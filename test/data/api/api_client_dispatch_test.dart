@@ -87,6 +87,29 @@ void main() {
     );
   });
 
+  group('ApiClient base URL normalization', () {
+    test('a multi-slash base resolves to the same absolute API URL', () async {
+      http.Request? captured;
+      final mock = MockClient((request) async {
+        captured = request;
+        return http.Response('{}', 200);
+      });
+
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com//',
+        getAccessToken: () async => 'token',
+      );
+
+      await client.getJson('/api/v1/mine/videos');
+
+      expect(
+        captured!.url.toString(),
+        'https://api.example.com/api/v1/mine/videos',
+      );
+    });
+  });
+
   group('ApiClient 401 refresh-retry', () {
     test(
       'retries once after refresh succeeds, then returns the body',

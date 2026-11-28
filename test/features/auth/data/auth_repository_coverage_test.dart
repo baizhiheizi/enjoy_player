@@ -553,6 +553,23 @@ void main() {
       );
       expect(uri.toString(), isNot(contains('//api')));
     });
+
+    test('trims every trailing slash from base URL', () async {
+      final client = MockClient((_) async => http.Response('{}', 200));
+      final repo = buildRepoWithBaseUrl(
+        client,
+        () async => 'https://enjoy.bot//',
+      );
+
+      final uri = await repo.buildPkceAuthorizeUri(
+        redirectUri: 'enjoyplayer://auth/callback',
+        codeChallenge: 'ch',
+        state: 'st',
+      );
+
+      expect(uri.path, '/api/v1/auth/authorize');
+      expect(uri.toString(), isNot(contains('//api')));
+    });
   });
 
   group('AuthRepository.fetchProfile', () {
