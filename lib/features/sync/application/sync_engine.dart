@@ -172,6 +172,7 @@ class SyncEngine {
   ) async {
     await retry.processRetry(
       rowId: item.id,
+      storedPayloadJson: item.payloadJson,
       upload: retry.toUploadCall(_youtubeTranscripts),
       removeByIdIfPayload: _queue.removeByIdIfPayload,
     );

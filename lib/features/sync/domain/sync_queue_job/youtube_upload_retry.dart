@@ -118,13 +118,15 @@ final class SyncYoutubeUploadRetry extends SyncQueueJob {
   ///   path then records the attempt (`markAttempted` plus the queue's
   ///   shared `SyncRetryPolicy` backoff / threshold — this job owns no
   ///   policy of its own, issue #752).
-  /// - success → **conditional remove**: the expected payload is derived
-  ///   from this job's own [encode] call — the single source of truth —
-  ///   and handed to `SyncQueueRepository.removeByIdIfPayload`, whose
-  ///   transactional read-compare-delete keeps a producer refresh that
-  ///   landed while the upload was in flight (the [encode]-stability
-  ///   contract on [SyncQueueJob.encode] is what makes those bytes equal
-  ///   to the row the producer wrote).
+  /// - success → **conditional remove**: [storedPayloadJson] — the queue
+  ///   row's payload snapshot this retry was decoded from — is handed to
+  ///   `SyncQueueRepository.removeByIdIfPayload`, whose transactional
+  ///   read-compare-delete keeps a producer refresh that landed while the
+  ///   upload was in flight. The [SyncQueueJob.encode]-stability contract
+  ///   (decode → encode reproduces the producer's bytes, pinned by test)
+  ///   is what makes the stored snapshot the exact payload the upload
+  ///   carried; re-encoding here would pay a fresh `jsonEncode` of the
+  ///   whole timeline (potentially MBs) on the drain isolate per attempt.
   ///
   /// The transport arrives as an already-started [upload] future (the
   /// caller builds it with [toUploadCall]), so this module still owns no
@@ -132,6 +134,7 @@ final class SyncYoutubeUploadRetry extends SyncQueueJob {
   /// exhaustive switch stays the only variant consumer and the only caller.
   Future<void> processRetry({
     required int rowId,
+    required String? storedPayloadJson,
     required Future<bool> upload,
     required Future<void> Function(int id, String expectedPayloadJson)
     removeByIdIfPayload,
@@ -143,10 +146,10 @@ final class SyncYoutubeUploadRetry extends SyncQueueJob {
         'false (worker rejected or transport failure)',
       );
     }
-    final expected = encode().payloadJson;
+    final expected = storedPayloadJson;
     if (expected == null) {
       throw StateError(
-        'SyncYoutubeUploadRetry.encode() must produce a payload',
+        'youtube_upload retry row $rowId has no stored payload to compare',
       );
     }
     await removeByIdIfPayload(rowId, expected);

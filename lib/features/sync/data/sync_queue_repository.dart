@@ -221,12 +221,13 @@ class SyncQueueRepository {
   /// Used by `SyncYoutubeUploadRetry.processRetry` (and the decode-null
   /// drop path) so a successful upload of an older payload does not delete
   /// a newer payload that the producer wrote while the upload was in
-  /// flight. Comparison is string equality — the retry path derives
-  /// [expectedPayloadJson] from `job.encode().payloadJson`, whose encode
-  /// stability contract (documented and tested on `SyncQueueJob.encode`,
-  /// issue #749) guarantees a decode→encode round trip reproduces exactly
-  /// the bytes the producer wrote; a different JSON string means a
-  /// different timeline.
+  /// flight. Comparison is string equality — the retry path hands the
+  /// queue row's stored payload snapshot through as
+  /// [expectedPayloadJson] (the bytes this job was decoded from); the
+  /// encode stability contract (documented and tested on
+  /// `SyncQueueJob.encode`, issue #749) guarantees a decode→encode round
+  /// trip reproduces exactly those bytes, so a different JSON string means
+  /// a different timeline.
   Future<SyncQueueRow?> removeByIdIfPayload(
     int id,
     String expectedPayloadJson,

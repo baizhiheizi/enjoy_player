@@ -519,12 +519,14 @@ void main() {
       ],
     );
 
-    test('derives the race-guard payload from this encode() call', () async {
+    test('passes the stored row payload through to the race guard', () async {
+      final stored = retry.encode().payloadJson;
       var removedId = -1;
       String? removedPayload;
 
       await retry.processRetry(
         rowId: 7,
+        storedPayloadJson: stored,
         upload: Future<bool>.value(true),
         removeByIdIfPayload: (id, expectedPayloadJson) async {
           removedId = id;
@@ -533,8 +535,30 @@ void main() {
       );
 
       expect(removedId, 7);
-      expect(removedPayload, retry.encode().payloadJson);
+      expect(removedPayload, stored);
     });
+
+    test(
+      'race guard receives the exact stored bytes, not a re-encode',
+      () async {
+        const stored =
+            '{"kind":"youtube_upload","videoId":"legacy","language":"en",'
+            '"source":"official","timeline":[{"text":"old order"}]}';
+        var removedPayload = '';
+
+        await retry.processRetry(
+          rowId: 7,
+          storedPayloadJson: stored,
+          upload: Future<bool>.value(true),
+          removeByIdIfPayload: (id, expectedPayloadJson) async {
+            removedPayload = expectedPayloadJson;
+          },
+        );
+
+        expect(removedPayload, stored);
+        expect(removedPayload, isNot(retry.encode().payloadJson));
+      },
+    );
 
     test(
       'upload returning false throws and never reaches the remove',
@@ -544,7 +568,28 @@ void main() {
         await expectLater(
           retry.processRetry(
             rowId: 7,
+            storedPayloadJson: retry.encode().payloadJson,
             upload: Future<bool>.value(false),
+            removeByIdIfPayload: (id, expectedPayloadJson) async {
+              removed = true;
+            },
+          ),
+          throwsA(isA<StateError>()),
+        );
+        expect(removed, isFalse);
+      },
+    );
+
+    test(
+      'missing stored payload throws and never reaches the remove',
+      () async {
+        var removed = false;
+
+        await expectLater(
+          retry.processRetry(
+            rowId: 7,
+            storedPayloadJson: null,
+            upload: Future<bool>.value(true),
             removeByIdIfPayload: (id, expectedPayloadJson) async {
               removed = true;
             },
