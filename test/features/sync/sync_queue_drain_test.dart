@@ -427,6 +427,126 @@ void main() {
     );
   });
 
+  group('SyncEngine upsert drain', () {
+    Future<SyncEngine> engineFor(
+      MockClient mock, {
+      required AppDatabase db,
+      required SyncQueueRepository queue,
+    }) async {
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://enjoy.example.com',
+        getAccessToken: () async => 'tok',
+      );
+      return SyncEngine(
+        db: db,
+        queue: queue,
+        upload: SyncUploadService(
+          db: db,
+          audioApi: AudioApi(client),
+          videoApi: VideoApi(client),
+          recordingApi: RecordingApi(client),
+          vocabularyApi: VocabularyApi(client),
+        ),
+        download: SyncDownloadService(
+          db: db,
+          audioApi: AudioApi(client),
+          videoApi: VideoApi(client),
+          recordingApi: RecordingApi(client),
+          vocabularyApi: VocabularyApi(client),
+        ),
+        youtubeTranscripts: YoutubeTranscriptsApi(client),
+      );
+    }
+
+    test('an upsert row whose local row is gone drops the queue row', () async {
+      final requests = <String>[];
+      final mock = MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        return http.Response('unexpected', 500);
+      });
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final queue = SyncQueueRepository(db);
+      final engine = await engineFor(mock, db: db, queue: queue);
+
+      await queue.addOrUpsert(
+        entityType: 'audio',
+        entityId: 'gone',
+        action: 'create',
+      );
+
+      final result = await engine.processQueue(const SyncOptions());
+      expect(result.success, isTrue);
+      expect(result.synced, 1);
+      expect(requests, isEmpty);
+      expect(await queue.pendingItems(), isEmpty);
+    });
+
+    test('an upsert row uploads the live row and clears the queue', () async {
+      final requests = <String>[];
+      final mock = MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        if (request.method == 'POST' &&
+            request.url.path == '/api/v1/mine/audios') {
+          return http.Response(
+            jsonEncode({
+              'audio': {'id': 'aud-1', 'updatedAt': '2026-07-01T00:00:00.000Z'},
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('unexpected', 500);
+      });
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final queue = SyncQueueRepository(db);
+      final engine = await engineFor(mock, db: db, queue: queue);
+
+      final now = DateTime.utc(2026, 7, 1);
+      await db.audioDao.insertRow(
+        AudioRow(
+          id: 'aud-1',
+          aid: 'aid-1',
+          provider: 'user',
+          title: 'Local',
+          description: null,
+          thumbnailUrl: null,
+          durationSeconds: 1,
+          language: 'en',
+          translationKey: null,
+          sourceText: null,
+          voice: null,
+          source: null,
+          localUri: null,
+          md5: null,
+          size: null,
+          localMtimeMs: null,
+          mediaUrl: null,
+          syncStatus: 'pending',
+          serverUpdatedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await queue.addOrUpsert(
+        entityType: 'audio',
+        entityId: 'aud-1',
+        action: 'create',
+      );
+
+      final result = await engine.processQueue(const SyncOptions());
+      expect(result.success, isTrue);
+      expect(result.synced, 1);
+      expect(requests, ['POST /api/v1/mine/audios']);
+      expect(await queue.pendingItems(), isEmpty);
+      final row = await db.audioDao.getById('aud-1');
+      expect(row!.syncStatus, 'synced');
+    });
+  });
+
   group('scheduleSyncQueueDrain + SyncEngine', () {
     test(
       'drain scheduled inside transaction successfully removes queue row',

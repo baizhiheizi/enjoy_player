@@ -423,6 +423,29 @@ void main() {
       }
     });
 
+    test('every delete variant encodes its own entity type', () {
+      final wires = <SyncQueueJobWire>[
+        const SyncAudioDelete(id: 'x').encode(),
+        const SyncVideoDelete(id: 'x').encode(),
+        const SyncRecordingDelete(id: 'x').encode(),
+        const SyncYoutubeSubscriptionDelete(id: 'x').encode(),
+        const SyncVocabularyItemDelete(id: 'x').encode(),
+        const SyncVocabularyContextDelete(id: 'x').encode(),
+      ];
+
+      expect(wires.map((w) => w.entityType), <String>[
+        'audio',
+        'video',
+        'recording',
+        'youtube_subscription',
+        'vocabulary_item',
+        'vocabulary_context',
+      ]);
+      expect(wires.map((w) => w.entityId), everyElement('x'));
+      expect(wires.map((w) => w.action), everyElement('delete'));
+      expect(wires.map((w) => w.payloadJson), everyElement(isNull));
+    });
+
     test('upsert constructors reject delete actions (loud, not silent)', () {
       expect(
         () => SyncAudioUpsert(id: 'a1', action: SyncAction.delete),
@@ -619,6 +642,25 @@ void main() {
         expect(job.encode().action, 'delete', reason: type.name);
         expect(job.encode().entityId, 'entity-1', reason: type.name);
       });
+    });
+
+    test('decode builds the same delete job as deleteFor', () {
+      for (final type in SyncEntityType.values) {
+        final decoded = SyncQueueJob.decode(
+          _row(
+            entityType: type.wireName,
+            entityId: 'entity-1',
+            action: SyncAction.delete.wireName,
+          ),
+        );
+        final built = SyncQueueJob.deleteFor(type, 'entity-1');
+
+        expect(decoded, isA<SyncDeleteJob>(), reason: type.name);
+        final deleteJob = decoded! as SyncDeleteJob;
+        expect(deleteJob.id, 'entity-1', reason: type.name);
+        expect(deleteJob.runtimeType, built.runtimeType, reason: type.name);
+        expect(deleteJob.encode(), built.encode(), reason: type.name);
+      }
     });
   });
 
