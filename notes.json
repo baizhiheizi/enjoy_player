@@ -2,7 +2,7 @@
   "version": 1,
   "cursors": {
     "labelling_after": null,
-    "investigation_after": 1519
+    "investigation_after": 1524
   },
   "issues": [],
   "fixes": [],
@@ -22,25 +22,25 @@
     {
       "area": "docs",
       "checked_at": "2026-11-29",
-      "result": "The 11-28 docs PR never published (no PR, no branch). Redone 2026-11-29 on repo-assist/docs-changelog-2026-11-29, PR intent #aw_changelog1129: [Unreleased] backfills ten PRs (#1498, #1500-#1504, #1509-#1512) + transcript.md post-#1503 drift fix.",
-      "follow_up": "track the new docs PR until merged; next changelog pass once post-#1515 merges accumulate"
+      "result": "Third redo landed as PR intent #aw_changelog1129b on repo-assist/docs-changelog-2026-11-29: [Unreleased] backfills twelve PRs (#1497-#1504, #1509-#1512, #1520) + the #1503 endpoint drift across six feature docs. Docs-only.",
+      "follow_up": "track the PR until merged; next changelog pass once post-#1520 merges accumulate"
     },
     {
       "area": "qa",
       "checked_at": "2026-11-29",
-      "result": "New duplicate-code wave #1516-#1519 (automated-analysis lane) is already owned by the maintainer's open PR #1520. Prior group #1506 fully resolved (#1505->#1509, #1508->#1510, #1507->#1511). Large-file lane done (#1487, #1504).",
+      "result": "Duplicate-code wave #1516-#1519 fully resolved by maintainer's merged #1520. Prior group #1506 done (#1505->#1509, #1508->#1510, #1507->#1511); large-file lane done (#1487, #1504). No open automated-analysis findings remain.",
       "follow_up": null
     },
     {
       "area": "performance",
       "checked_at": "2026-11-29",
-      "result": "Task 8 re-check, no action: no fresh profiling evidence since the 2026-11-28 survey (RegExp L1Store-cached, DateFormat/NumberFormat cached); perf lane owned by perf-assist (#1498, #1512 merged).",
+      "result": "No fresh profiling evidence since the 2026-11-28 survey (RegExp L1Store-cached, DateFormat/NumberFormat cached); perf lane owned by perf-improver (#1498, #1512 merged; three new open PRs #1521-#1523 are its own lane).",
       "follow_up": "re-check only with fresh profiling evidence"
     },
     {
       "area": "tests",
       "checked_at": "2026-11-29",
-      "result": "Task 9 survey, no worthwhile gap: proxy/network modules covered under differently-named test files (proxy_test, proxy_modes_test); high-value seams recently mined by dedicated test PRs (#1460 auto-scroll, #1497 tap-reveal withClock); test skips audited 11-26 (all justified).",
+      "result": "No worthwhile gap: proxy/network modules covered under differently-named test files; high-value seams mined by dedicated test PRs (#1460, #1497); test skips audited 11-26 (all justified).",
       "follow_up": null
     }
   ],
@@ -48,13 +48,13 @@
   "priorities": [
     {
       "task": 6,
-      "item": "track repo-assist/docs-changelog-2026-11-29 PR until merged",
-      "note": "Docs-only: [Unreleased] backfill #1498/#1500-#1504/#1509-#1512 + transcript.md post-#1503 drift. Temp id #aw_changelog1129; number assigned at publish."
+      "item": "track repo-assist/docs-changelog-2026-11-29 PR (#aw_changelog1129b) until merged",
+      "note": "Third attempt; prior two intents (11-28, 11-29 morning) never published. If this one also fails to publish, report_incomplete next run instead of a fourth redo."
     },
     {
       "task": 2,
       "item": "issue sweep",
-      "note": "Cursor 1519 (end reached, reset next run). All open issues are automation lanes. Stay out of: paused proactive-refactor, #1380 wave, perf-improver lane, #1251 vendored-fork, automated-analysis lanes (#1516-#1519 owned by maintainer PR #1520)."
+      "note": "Cursor 1524; all five open issues are automation lanes. Stay out of: paused proactive-refactor, #1380 wave, perf-improver lane (#1521-#1523 are its own PRs), #1251 vendored-fork (wontfix). Duplicate-code lanes resolved via merged #1520."
     }
   ]
 }
