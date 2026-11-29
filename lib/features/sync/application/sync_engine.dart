@@ -191,6 +191,35 @@ class SyncEngine {
     }
   }
 
+  /// Removes the queue row after its job succeeded.
+  Future<bool> _completeQueueRow(SyncQueueRow item) async {
+    await _queue.removeById(item.id);
+    return true;
+  }
+
+  /// Uploads the live local row for an upsert job.
+  ///
+  /// The queue row is dropped when the local row is gone — the payload-aware
+  /// guard keeps a row whose payload a producer refreshed while the drain was
+  /// reading it.
+  ///
+  /// [label] names the entity in the missing-row log line.
+  Future<bool> _uploadLiveRow<T>({
+    required SyncQueueRow item,
+    required String label,
+    required Future<T?> Function() readRow,
+    required Future<void> Function(T row) upload,
+  }) async {
+    final row = await readRow();
+    if (row == null) {
+      _log.warning('sync $label: missing locally, drop queue row');
+      await _dropQueueRow(item);
+      return true;
+    }
+    await upload(row);
+    return await _completeQueueRow(item);
+  }
+
   Future<bool> _processOne(SyncQueueRow item) async {
     final job = SyncQueueJob.decode(item);
     if (job == null) {
@@ -218,55 +247,46 @@ class SyncEngine {
           await _upload.deleteVocabularyContext(id);
 
         case SyncAudioUpsert(:final id):
-          final row = await MediaRegistry(_db).getAudioById(id);
-          if (row == null) {
-            _log.warning('sync audio $id: missing locally, drop queue row');
-            await _queue.removeById(item.id);
-            return true;
-          }
-          await _upload.uploadAudio(row);
+          return await _uploadLiveRow(
+            item: item,
+            label: 'audio $id',
+            readRow: () => MediaRegistry(_db).getAudioById(id),
+            upload: _upload.uploadAudio,
+          );
         case SyncVideoUpsert(:final id):
-          final row = await MediaRegistry(_db).getVideoById(id);
-          if (row == null) {
-            final retry = await SyncQueueJob.decodeYoutubeUploadRetry(
-              item.payloadJson,
-            );
-            if (retry == null) {
-              _log.warning('sync video $id: missing locally, drop queue row');
-              await _dropQueueRow(item);
-              return true;
-            }
+          final retry = await SyncQueueJob.decodeYoutubeUploadRetry(
+            item.payloadJson,
+          );
+          if (retry != null) {
             return await _processYoutubeUploadRetry(retry, item);
           }
-          await _upload.uploadVideo(row);
+          return await _uploadLiveRow(
+            item: item,
+            label: 'video $id',
+            readRow: () => MediaRegistry(_db).getVideoById(id),
+            upload: _upload.uploadVideo,
+          );
         case SyncRecordingUpsert(:final id):
-          final row = await _db.recordingDao.getById(id);
-          if (row == null) {
-            _log.warning('sync recording $id: missing locally, drop queue row');
-            await _queue.removeById(item.id);
-            return true;
-          }
-          await _upload.uploadRecording(row);
+          return await _uploadLiveRow(
+            item: item,
+            label: 'recording $id',
+            readRow: () => _db.recordingDao.getById(id),
+            upload: _upload.uploadRecording,
+          );
         case SyncVocabularyItemUpsert(:final id):
-          final row = await _db.vocabularyItemDao.getById(id);
-          if (row == null) {
-            _log.warning(
-              'sync vocabulary item $id: missing locally, drop queue row',
-            );
-            await _queue.removeById(item.id);
-            return true;
-          }
-          await _upload.uploadVocabularyItem(row);
+          return await _uploadLiveRow(
+            item: item,
+            label: 'vocabulary item $id',
+            readRow: () => _db.vocabularyItemDao.getById(id),
+            upload: _upload.uploadVocabularyItem,
+          );
         case SyncVocabularyContextUpsert(:final id):
-          final row = await _db.vocabularyContextDao.getById(id);
-          if (row == null) {
-            _log.warning(
-              'sync vocabulary context $id: missing locally, drop queue row',
-            );
-            await _queue.removeById(item.id);
-            return true;
-          }
-          await _upload.uploadVocabularyContext(row);
+          return await _uploadLiveRow(
+            item: item,
+            label: 'vocabulary context $id',
+            readRow: () => _db.vocabularyContextDao.getById(id),
+            upload: _upload.uploadVocabularyContext,
+          );
         case SyncYoutubeSubscriptionUpsert():
           break;
 
@@ -274,8 +294,7 @@ class SyncEngine {
           return await _processYoutubeUploadRetry(job, item);
       }
 
-      await _queue.removeById(item.id);
-      return true;
+      return await _completeQueueRow(item);
     } on SyncDuplicateMissingError catch (e, st) {
       _log.warning(
         'sync permanently failed ${item.entityType}:${item.entityId} '

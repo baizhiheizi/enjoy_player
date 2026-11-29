@@ -89,6 +89,8 @@ sealed class SyncQueueJob {
   ///
   /// Absorbed from `enqueuePendingSync` (issue #718) so the per-type
   /// incantations have exactly one owner, next to the variants they build.
+  /// [decode] routes its delete branch here too, so the producer and the
+  /// consumer share one mapping table.
   static SyncQueueJob deleteFor(SyncEntityType type, String id) =>
       switch (type) {
         SyncEntityType.audio => SyncAudioDelete(id: id),
@@ -134,20 +136,7 @@ sealed class SyncQueueJob {
     if (type == null || action == null) return null;
 
     if (action == SyncAction.delete) {
-      return switch (type) {
-        SyncEntityType.audio => SyncAudioDelete(id: row.entityId),
-        SyncEntityType.video => SyncVideoDelete(id: row.entityId),
-        SyncEntityType.recording => SyncRecordingDelete(id: row.entityId),
-        SyncEntityType.youtubeSubscription => SyncYoutubeSubscriptionDelete(
-          id: row.entityId,
-        ),
-        SyncEntityType.vocabularyItem => SyncVocabularyItemDelete(
-          id: row.entityId,
-        ),
-        SyncEntityType.vocabularyContext => SyncVocabularyContextDelete(
-          id: row.entityId,
-        ),
-      };
+      return deleteFor(type, row.entityId);
     }
 
     return switch (type) {
