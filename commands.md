@@ -1,25 +1,24 @@
 # Validated commands
 
-- `flutter pub get` — resolves against pub.dev; cold pub-cache download can exceed 10 min (re-run resumes from warm cache). On a fresh runner: budget with run_in_background + max timeout.
-- `flutter analyze` — must pass with zero issues.
-- `flutter test` — full app suite (~20 min on this runner; 7537 passing / 71 skipped as of 2026-11-24). `test/tool/patch_agp9_pub_plugins_test.dart` shells out to `flutter` — the suite must run with a WRITABLE SDK first on `PATH`. The sqlite3 system-lib pubspec workaround must stay in place for the WHOLE verify pass: native assets build the sqlite3 hook during `flutter test` itself (2026-11-24: reverting after pub get failed the suite with "Building native assets failed").
+- `flutter pub get` — resolves against pub.dev; cold pub-cache download can exceed 10 min (re-run resumes from warm cache). On a fresh runner: budget with run_in_background + max timeout. 2026-11-29: cache was warm — resolved in ~2 min.
+- `flutter analyze` — must pass with zero issues. Path packages (e.g. packages/forced_alignment dev-dep mcfcc_nsn) need their own pub get before root analyze sees them (else 4 uri_does_not_exist errors).
+- `flutter test` — full app suite (~20 min on this runner; 7622 passing / 83 skipped as of 2026-11-29). MUST run with the writable SDK FIRST ON PATH (not just absolute-path invocation): `PATH=<sdk>/bin:$PATH flutter test` — test/tool/patch_agp9_pub_plugins_test.dart shells out to bare `flutter`; without the PATH prefix it hits the read-only 3.47.6 toolcache and fails 3 tests (engine.stamp Read-only file system) — sandbox artifact, not a regression. The sqlite3 system-lib pubspec workaround (`hooks: user_defines: sqlite3: source: system`) must stay in pubspec.yaml for the WHOLE verify pass (pub get AND test — native assets build the sqlite3 hook during flutter test); revert before `git add`.
 - Path packages: CI's "Flutter test (path packages)" job runs `cd packages/<pkg> && flutter pub get && flutter test` for every package with a test dir — package-local benches + tests belong in packages/<pkg>/test/.
-- Pinned-SDK download: ~1 GB takes ~45 min on this sandbox's throttled link; `curl -C - -o flutter.tar.xz <url>` resumes a killed download.
+- Pinned-SDK download: ~1 GB takes ~45 min on this sandbox's throttled link; `curl -C - -o flutter.tar.xz <url>` resumes a killed download. Since 2026-11-27 the toolcache carries 3.50.1 read-only — copy instead of download.
 - `flutter test --run-skipped <file>` — runs the repo's local-only microbenchmarks; select one with `--plain-name '<name>'` (`-n` does not exist on the pinned Flutter). Run A/B arms sequentially, ONE implementation per fresh process.
 - `dart format lib test packages/*/lib packages/*/test` — the formatter (`flutter format` does not exist).
 - `dart run build_runner build --delete-conflicting-outputs` — regenerate Drift/Riverpod/Freezed outputs (~41 s warm).
 - `bash .github/scripts/validate_ci_gates.sh` — format + codegen drift + gates (`--fix`, `--analyze`, `--test`, `--all`).
-- `bash .github/scripts/check_dart_format.sh` / `check_codegen_drift.sh` — individual gates, both green 2026-11-20.
+- `bash .github/scripts/check_dart_format.sh` / `check_codegen_drift.sh` — individual gates, both green 2026-11-29 (run both with `PATH=<writable sdk>/bin:$PATH`).
 
-## SDK / sandbox setup (refreshed 2026-11-23)
+## SDK / sandbox setup (refreshed 2026-11-29)
 
-- 2026-11-23: `main` (since #1454) pins Flutter **3.50.1** via `mise.toml` (`[tools] flutter = "3.50.1"`) — the toolcache `flutter-3.47.6-stable` is TOO OLD to compile `lib/` (`ScrollCacheExtent`, defined in `src/rendering/viewport.dart` but not exported by 3.47.6's `widgets.dart`, is used by transcript_scrollable_list.dart). The pinned SDK downloads fine from `https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz` (the exact URL CI's `.github/actions/setup-flutter` uses; ~1 GB); `storage.flutter-io.cn` (workflow env mirror) is NOT reachable from this sandbox. Copy a fresh toolcache SDK only if the pin matches it; otherwise download the pinned version from googleapis.
-- Older-SDK toolcache copies are READ-ONLY — `flutter` exits 1 writing `bin/cache/engine.stamp`. Fix: `cp -a` the SDK to `/tmp/gh-aw/agent/sdk/<ver>` and put its `bin` first on `PATH`.
-- `package:sqlite3` (3.9.1) downloads its prebuilt Linux library from github.com and the TLS-intercepting proxy breaks it for curl AND Dart HttpClient (self-signed cert); `tool/prefetch_sqlite3_libs.sh` fails the same way. Working workaround: temporary top-level pubspec.yaml block
+- `main` pins Flutter **3.50.1** via `mise.toml`; the toolcache carries `flutter-3.50.1-stable` READ-ONLY. Copy recipe (2026-11-29 corrected): `cp -r --no-preserve=mode,ownership <src>/flutter <dst>` — this STRIPS ALL MODES (every file 644), so `find -perm /111` exec-bit mirroring matches NOTHING. Instead: `chmod -R u+w <dst>` then `find <dst>/bin -type f -exec chmod u+x {} +` (covers bin/internal/*.sh, bin/cache/dart-sdk/bin/dart+dartaotruntime, bin/flutter, bin/dart), then call by ABSOLUTE path; the flutter tool self-builds on first run (~1 min). A `PATH=` prefix alone falls through to the old toolcache wrapper until the new bin/flutter is +x.
+- `package:sqlite3` (3.9.1) downloads its prebuilt Linux library from github.com and the TLS-intercepting proxy breaks it for curl AND Dart HttpClient (self-signed cert). Working workaround: temporary top-level pubspec.yaml block
   ```yaml
   hooks:
     user_defines:
       sqlite3:
         source: system
   ```
-  (ONE nesting level under `user_defines:` — a second `sqlite3:` level is silently ignored, hook keeps downloading). NEVER commit it; revert before `git add`. System libsqlite3 (`/lib/x86_64-linux-gnu/libsqlite3.so`) ran the full suite.
+  (ONE nesting level under `user_defines:` — a second `sqlite3:` level is silently ignored, hook keeps downloading). NEVER commit it; revert before `git add`. System libsqlite3 ran the full suite.
