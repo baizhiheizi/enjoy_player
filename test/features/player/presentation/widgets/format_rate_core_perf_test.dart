@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:enjoy_player/features/player/presentation/widgets/player_dock_primitives.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String legacyFormatRateCore(double rate) {

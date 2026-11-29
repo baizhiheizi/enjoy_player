@@ -8,7 +8,9 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/player_dock_primitives.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_volume_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
