@@ -7,6 +7,11 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
         BulkPkRowsMixin<AppDatabase, VocabularyItemRow> {
   VocabularyItemDao(super.db);
 
+  static const String _dueCountSql =
+      'SELECT COUNT(*) AS due FROM vocabulary_items '
+      "WHERE next_review_at <= CAST(strftime('%s', 'now') AS INTEGER) "
+      'AND (last_reviewed_at IS NULL OR next_review_at > last_reviewed_at)';
+
   @override
   TableInfo<Table, VocabularyItemRow> get bulkPkTable => vocabularyItems;
 
@@ -57,16 +62,19 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<VocabularyItemRow>> listAll() => select(vocabularyItems).get();
 
-  /// Number of items currently due for review — one watched SQL aggregate
-  /// over the `next_review_at` index, re-evaluated with the current clock on
-  /// every table update.
+  /// Number of items currently due for review, re-evaluated against the
+  /// current clock on every table update.
   Stream<int> watchDueCount() {
     return customSelect(
-      'SELECT COUNT(*) AS due FROM vocabulary_items '
-      'WHERE next_review_at <= CAST(strftime(\'%s\', \'now\') AS INTEGER) '
-      'AND (last_reviewed_at IS NULL OR next_review_at > last_reviewed_at)',
+      _dueCountSql,
       readsFrom: {vocabularyItems},
     ).watchSingle().map((row) => row.read<int>('due')).distinct();
+  }
+
+  /// One-shot count of the items due for review.
+  Future<int> dueCount() async {
+    final row = await customSelect(_dueCountSql).getSingle();
+    return row.read<int>('due');
   }
 
   /// Live list without the `explanation` JSON blob (issue #810 G): every

@@ -125,7 +125,7 @@ Future<void> _runLegacyPass(AppDatabase db, List<int> sink) async {
 
 Future<void> _runAggregatePass(AppDatabase db, List<int> sink) async {
   for (var i = 0; i < executionsPerPass; i++) {
-    sink[0] += await db.vocabularyItemDao.watchDueCount().first;
+    sink[0] += await db.vocabularyItemDao.dueCount();
   }
 }
 
