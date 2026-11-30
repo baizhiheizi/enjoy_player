@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -10,7 +12,9 @@ import 'package:enjoy_player/features/ai/application/ai_capability_providers.dar
 import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
+import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/features/dictation/presentation/dictation_band.dart';
+import 'package:enjoy_player/features/dictation/presentation/dictation_panel.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
@@ -19,6 +23,7 @@ import 'package:enjoy_player/features/shadow_reading/application/recording_input
 import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
+import 'package:enjoy_player/features/shadow_reading/application/shadow_takes_ui_state.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
@@ -86,6 +91,11 @@ class _RetellAsr implements AsrCapability {
   }
 }
 
+class _IdlePreview extends Fake implements RecordingPreviewPlayback {
+  @override
+  Stream<bool> get playing => const Stream.empty();
+}
+
 class _KaraokeHighlightOff extends KaraokeHighlightSettings {
   @override
   Future<bool> build() async => false;
@@ -143,130 +153,181 @@ Future<void> _pumpTick(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('a Dictate take keeps its starting loop across a delayed save', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final directory = Directory.systemTemp.createTempSync('dictate-retell-');
-      addTearDown(() => directory.deleteSync(recursive: true));
-      final saveEntered = Completer<String>();
-      final releaseSave = Completer<void>();
-      final asr = _RetellAsr();
-      final recorder = _RetellRecorder();
-      recorder.stopResult = () {
-        final path = recorder.startedPaths.single;
-        File(path).writeAsBytesSync(buildPcm16Wav(List.filled(160, 3000)));
-        return path;
-      };
+  for (final startedInDictate in [true, false]) {
+    testWidgets(
+      startedInDictate
+          ? 'a Dictate take keeps its starting loop across a delayed save'
+          : 'an Echo take does not transcribe when Dictate opens during save',
+      (tester) async {
+        await tester.runAsync(() async {
+          final db = AppDatabase(executor: NativeDatabase.memory());
+          addTearDown(db.close);
+          final directory = Directory.systemTemp.createTempSync(
+            'dictate-retell-',
+          );
+          addTearDown(() => directory.deleteSync(recursive: true));
+          final saveEntered = Completer<String>();
+          final releaseSave = Completer<void>();
+          final asr = _RetellAsr();
+          final recorder = _RetellRecorder();
+          recorder.stopResult = () {
+            final path = recorder.startedPaths.single;
+            File(path).writeAsBytesSync(buildPcm16Wav(List.filled(160, 3000)));
+            return path;
+          };
 
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
-          displayPositionProvider.overrideWith((ref) => const Stream.empty()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue({}),
-          transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
-          karaokeHighlightSettingsProvider.overrideWith(
-            _KaraokeHighlightOff.new,
-          ),
-          recordingInputDeviceCtrlProvider.overrideWith(_InputDevices.new),
-          mediaAnalysisInputProvider('media-1').overrideWith((ref) => null),
-          asrCapabilityProvider.overrideWithValue(asr),
-          shadowTakeStoreFactoryProvider.overrideWithValue(
-            _DelayedSaveFactory(
-              db: db,
-              directory: directory,
-              recorder: recorder,
-              enqueueSync: (_, id, _) {
-                saveEntered.complete(id);
-                return releaseSave.future;
-              },
-            ),
-          ),
-          ...transcriptWordPracticeOffOverrides(),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      Future<void> show(List<TranscriptLine> lines, EchoState echo) =>
-          tester.pumpWidget(
-            UncontrolledProviderScope(
-              container: container,
-              child: MaterialApp(
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: Scaffold(
-                  body: ListView(
-                    children: [
-                      EchoRegionMergedCard(
-                        mediaId: 'media-1',
-                        lines: lines,
-                        echo: echo,
-                        activeCueIndex: echo.startLineIndex,
-                        secondaryLines: const [],
-                      ),
-                    ],
-                  ),
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+              displayPositionProvider.overrideWith(
+                (ref) => const Stream.empty(),
+              ),
+              transcriptLineRecordingCountsProvider(
+                'media-1',
+              ).overrideWithValue({}),
+              karaokeHighlightSettingsProvider.overrideWith(
+                _KaraokeHighlightOff.new,
+              ),
+              recordingInputDeviceCtrlProvider.overrideWith(_InputDevices.new),
+              recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
+              mediaAnalysisInputProvider('media-1').overrideWith((ref) => null),
+              asrCapabilityProvider.overrideWithValue(asr),
+              shadowTakeStoreFactoryProvider.overrideWithValue(
+                _DelayedSaveFactory(
+                  db: db,
+                  directory: directory,
+                  recorder: recorder,
+                  enqueueSync: (_, id, _) {
+                    saveEntered.complete(id);
+                    return releaseSave.future;
+                  },
                 ),
               ),
-            ),
+              ...transcriptWordPracticeOffOverrides(),
+            ],
           );
+          addTearDown(container.dispose);
 
-      await show(_lines, _echo);
-      final panel = tester.state(find.byType(ShadowReadingPanel));
-      final bus = container.read(shadowReadingHotkeyBusProvider.notifier);
-      bus.pulseRecording();
-      await recorder.started.future.timeout(const Duration(seconds: 3));
-      await tester.pump();
-      expect(recorder.startedPaths, hasLength(1));
+          final blurMode = container.read(transcriptBlurModeProvider.notifier);
+          if (startedInDictate) blurMode.activate();
 
-      const nextEcho = EchoState(
-        active: true,
-        startLineIndex: 1,
-        endLineIndex: 1,
-        startTimeSeconds: 1,
-        endTimeSeconds: 2,
-      );
-      const bothLines = [
-        ..._lines,
-        TranscriptLine(text: 'Next echo line', startMs: 1000, durationMs: 1000),
-      ];
-      await show(bothLines, nextEcho);
-      expect(tester.state(find.byType(ShadowReadingPanel)), same(panel));
+          Future<void> show(List<TranscriptLine> lines, EchoState echo) =>
+              tester.pumpWidget(
+                UncontrolledProviderScope(
+                  container: container,
+                  child: MaterialApp(
+                    localizationsDelegates: appLocalizationsDelegates,
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    home: Scaffold(
+                      body: ListView(
+                        children: [
+                          EchoRegionMergedCard(
+                            mediaId: 'media-1',
+                            lines: lines,
+                            echo: echo,
+                            activeCueIndex: echo.startLineIndex,
+                            secondaryLines: const [],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
 
-      bus.pulseRecording();
-      final id = await saveEntered.future.timeout(const Duration(seconds: 3));
-      final take = (await db.recordingDao.getById(id))!;
-      expect(take.referenceStart, 0);
-      expect(take.referenceDuration, 1000);
-      expect(take.referenceText, 'First echo line');
-      expect(asr.requests, isEmpty);
+          await show(_lines, _echo);
+          expect(
+            find.byType(DictationBand),
+            startedInDictate ? findsOneWidget : findsNothing,
+          );
+          final panel = tester.state(find.byType(ShadowReadingPanel));
+          final bus = container.read(shadowReadingHotkeyBusProvider.notifier);
+          bus.pulseRecording();
+          await recorder.started.future.timeout(const Duration(seconds: 3));
+          await tester.pump();
+          expect(recorder.startedPaths, hasLength(1));
 
-      container.read(transcriptBlurModeProvider.notifier).deactivate();
-      await tester.pump();
-      expect(find.byType(DictationBand), findsNothing);
-      expect(tester.state(find.byType(ShadowReadingPanel)), same(panel));
+          const nextEcho = EchoState(
+            active: true,
+            startLineIndex: 1,
+            endLineIndex: 1,
+            startTimeSeconds: 1,
+            endTimeSeconds: 2,
+          );
+          const bothLines = [
+            ..._lines,
+            TranscriptLine(
+              text: 'Next echo line',
+              startMs: 1000,
+              durationMs: 1000,
+            ),
+          ];
+          if (startedInDictate) await show(bothLines, nextEcho);
+          expect(tester.state(find.byType(ShadowReadingPanel)), same(panel));
 
-      final persisted = db.dictationDao
-          .watchByTarget('Audio', 'media-1')
-          .firstWhere((rows) => rows.isNotEmpty);
-      releaseSave.complete();
-      final attempt = (await persisted.timeout(
-        const Duration(seconds: 3),
-      )).single;
-      expect(attempt.referenceStartMs, 0);
-      expect(attempt.referenceDurationMs, 1000);
-      expect(attempt.referenceText, 'First echo line');
-      expect(asr.requests.single.language, 'en');
+          bus.pulseRecording();
+          final id = await saveEntered.future.timeout(
+            const Duration(seconds: 3),
+          );
+          final take = (await db.recordingDao.getById(id))!;
+          expect(take.referenceStart, 0);
+          expect(take.referenceDuration, 1000);
+          expect(take.referenceText, 'First echo line');
+          expect(asr.requests, isEmpty);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
-    });
-  });
+          blurMode.toggle();
+          await tester.pump();
+          expect(
+            find.byType(DictationBand),
+            startedInDictate ? findsNothing : findsOneWidget,
+          );
+          expect(tester.state(find.byType(ShadowReadingPanel)), same(panel));
+
+          if (startedInDictate) {
+            final persisted = db.dictationDao
+                .watchByTarget('Audio', 'media-1')
+                .firstWhere((rows) => rows.isNotEmpty);
+            releaseSave.complete();
+            final attempt = (await persisted.timeout(
+              const Duration(seconds: 3),
+            )).single;
+            expect(attempt.referenceStartMs, 0);
+            expect(attempt.referenceDurationMs, 1000);
+            expect(attempt.referenceText, 'First echo line');
+            expect(asr.requests.single.language, 'en');
+          } else {
+            final savedTakeSelected = Completer<void>();
+            final selection = container.listen(selectedTakeProvider, (
+              _,
+              selected,
+            ) {
+              if (selected == id) savedTakeSelected.complete();
+            });
+            addTearDown(selection.close);
+            releaseSave.complete();
+            await savedTakeSelected.future.timeout(const Duration(seconds: 3));
+            await tester.pump();
+            expect(
+              tester
+                  .widget<DictationPanel>(find.byType(DictationPanel))
+                  .state
+                  .status,
+              DictationAttemptStatus.idle,
+            );
+            expect(asr.requests, isEmpty);
+            expect(
+              await db.dictationDao.watchByTarget('Audio', 'media-1').first,
+              isEmpty,
+            );
+          }
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 1));
+        });
+      },
+    );
+  }
 
   testWidgets(
     'a playback tick repaints the dictation band without rebuilding the card',

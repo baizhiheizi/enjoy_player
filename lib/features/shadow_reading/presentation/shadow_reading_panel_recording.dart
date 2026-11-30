@@ -157,8 +157,6 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
         );
   }
 
-  EchoRegionKey get _takeRegion => _regionKey;
-
   Future<void> _playOrPauseTake(String path) async {
     try {
       await ref.read(recordingPreviewPlayerProvider).playOrPauseTake(path);

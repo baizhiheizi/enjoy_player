@@ -232,8 +232,12 @@ void main() {
       await audioFile.writeAsBytes([0, 1]);
       final asrEntered = Completer<void>();
       final asrResult = Completer<AsrResult>();
+      var asrRequests = 0;
       final asrOverride = asrCapabilityProvider.overrideWithValue(
         _CustomAsrCapability((_) {
+          if (++asrRequests > 1) {
+            return Future.value(const AsrResult(text: 'hello world'));
+          }
           asrEntered.complete();
           return asrResult.future;
         }),
@@ -242,6 +246,8 @@ void main() {
         overrides: [appDatabaseProvider.overrideWithValue(db), asrOverride],
       );
       addTearDown(container.dispose);
+      container.listen(provider, (_, _) {});
+      final ctrl = container.read(provider.notifier);
       const region = EchoRegionKey(
         targetType: 'video',
         targetId: 'v-1',
@@ -264,12 +270,24 @@ void main() {
       final dispatchNext = container.read(dictationVoiceTakeDispatcherProvider);
       final completion = dispatchNext(region, row);
       await asrEntered.future;
+      expect(
+        container.read(provider).status,
+        DictationAttemptStatus.transcribingVoice,
+      );
       container.updateOverrides([
         appDatabaseProvider.overrideWithValue(db),
         asrOverride,
       ]);
+      await ctrl.retryVoiceTranscription();
+      expect(asrRequests, 1);
+      final reset = container.read(provider);
+      expect(reset.status, DictationAttemptStatus.idle);
+      expect(reset.lastVoiceRecording, isNull);
+      expect(reset.selectedTake, isNull);
+
       asrResult.complete(const AsrResult(text: 'hello world'));
       await completion;
+      expect(container.read(provider).status, DictationAttemptStatus.idle);
 
       expect(
         await db.dictationDao.watchByTarget('video', 'v-1').first,
@@ -279,6 +297,54 @@ void main() {
         await nextDb.dictationDao.watchByTarget('video', 'v-1').first,
         isEmpty,
       );
+
+      await ctrl.onVoiceTakeRecorded(take('new-retell', audioFile.path));
+      expect(asrRequests, 2);
+      expect(container.read(provider).status, DictationAttemptStatus.checked);
+      expect(
+        await db.dictationDao.watchByTarget('video', 'v-1').first,
+        hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'an old ASR failure cannot restore retry after an account switch',
+    () async {
+      final nextDb = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(nextDb.close);
+      final audioFile = File('${tempDir.path}/retell-fail.wav');
+      await audioFile.writeAsBytes([0, 1]);
+      final asrResult = Completer<AsrResult>();
+      final asrEntered = Completer<void>();
+      final asrOverride = asrCapabilityProvider.overrideWithValue(
+        _CustomAsrCapability((_) {
+          asrEntered.complete();
+          return asrResult.future;
+        }),
+      );
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db), asrOverride],
+      );
+      addTearDown(container.dispose);
+      container.listen(provider, (_, _) {});
+      final ctrl = container.read(provider.notifier);
+
+      final completion = ctrl.onVoiceTakeRecorded(
+        take('retell-fail', audioFile.path),
+      );
+      await asrEntered.future;
+      container.updateOverrides([
+        appDatabaseProvider.overrideWithValue(nextDb),
+        asrOverride,
+      ]);
+      asrResult.completeError(StateError('ASR failed in the previous account'));
+      await completion;
+
+      final state = container.read(provider);
+      expect(state.status, DictationAttemptStatus.idle);
+      expect(state.errorMessage, isNull);
+      expect(state.lastVoiceRecording, isNull);
     },
   );
 

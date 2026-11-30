@@ -88,7 +88,11 @@ void main() {
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     try {
-      final container = ProviderContainer();
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
       addTearDown(container.dispose);
       container.listen(provider, (_, _) {});
 
