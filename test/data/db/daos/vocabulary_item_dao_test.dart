@@ -17,6 +17,14 @@ Future<int> _legacyDueCount(AppDatabase db) async {
   return due;
 }
 
+Future<void> _waitForEmissions(List<int> emissions, int count) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (emissions.length < count && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  await Future<void>.delayed(const Duration(milliseconds: 150));
+}
+
 VocabularyItemRow _vocabItem({
   String id = 'vi-1',
   String word = 'hello',
@@ -416,7 +424,7 @@ void main() {
         );
         final emissions = <int>[];
         final sub = db.vocabularyItemDao.watchDueCount().listen(emissions.add);
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await _waitForEmissions(emissions, 1);
         expect(emissions, [0]);
         await Future<void>.delayed(const Duration(milliseconds: 2500));
         await db.vocabularyItemDao.insertRow(
@@ -425,7 +433,7 @@ void main() {
             nextReviewAt: DateTime.now().add(const Duration(days: 400)),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        await _waitForEmissions(emissions, 2);
         expect(emissions, [0, 1]);
         await sub.cancel();
       },
@@ -440,7 +448,7 @@ void main() {
       );
       final emissions = <int>[];
       final sub = db.vocabularyItemDao.watchDueCount().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _waitForEmissions(emissions, 1);
       expect(emissions, [1]);
       await db.vocabularyItemDao.updateRow(
         _vocabItem(
@@ -448,7 +456,7 @@ void main() {
           nextReviewAt: DateTime.now().add(const Duration(days: 7)),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _waitForEmissions(emissions, 2);
       expect(emissions, [1, 0]);
       await db.vocabularyItemDao.updateRow(
         _vocabItem(
@@ -456,10 +464,10 @@ void main() {
           nextReviewAt: DateTime.now().subtract(const Duration(days: 1)),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _waitForEmissions(emissions, 3);
       expect(emissions, [1, 0, 1]);
       await db.vocabularyItemDao.deleteById('a');
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _waitForEmissions(emissions, 4);
       expect(emissions, [1, 0, 1, 0]);
       await sub.cancel();
     });
