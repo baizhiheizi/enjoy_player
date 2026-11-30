@@ -14,6 +14,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
       now: now ?? DateTime.now(),
     );
     if (queue.isEmpty) {
+      _lookupRun = Object();
       state = const ReviewSessionState(queue: []);
       return false;
     }
@@ -25,6 +26,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
     );
     final activeIndex = <String, int>{for (final item in queue) item.id: 0};
 
+    _lookupRun = Object();
     state = ReviewSessionState(
       queue: List<VocabularyItem>.from(queue),
       contextsByItemId: contextsByItemId,
@@ -40,6 +42,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
     Map<String, int> activeContextIndexByItemId = const {},
     Map<String, VocabularyContext> primaryContextByItemId = const {},
   }) {
+    _lookupRun = Object();
     if (queue.isEmpty) {
       state = const ReviewSessionState(queue: []);
       return;
@@ -62,6 +65,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
   }
 
   void clear() {
+    _lookupRun = Object();
     final hadPractice = state.practiceSheetOpen;
     _clearRunTallies();
     state = const ReviewSessionState(queue: []);

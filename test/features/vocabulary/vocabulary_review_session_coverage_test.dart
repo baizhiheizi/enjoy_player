@@ -330,24 +330,6 @@ void main() {
   });
 
   group('copyWith clear flags', () {
-    test('clearDictionaryError removes dictionaryError', () {
-      final state = ReviewSessionState(
-        queue: [_makeItem()],
-        dictionaryError: 'some_error',
-      );
-      final cleared = state.copyWith(clearDictionaryError: true);
-      expect(cleared.dictionaryError, isNull);
-    });
-
-    test('clearContextualError removes contextualError', () {
-      final state = ReviewSessionState(
-        queue: [_makeItem()],
-        contextualError: 'some_error',
-      );
-      final cleared = state.copyWith(clearContextualError: true);
-      expect(cleared.contextualError, isNull);
-    });
-
     test('clearMediaError removes mediaError', () {
       final state = ReviewSessionState(
         queue: [_makeItem()],
@@ -355,15 +337,6 @@ void main() {
       );
       final cleared = state.copyWith(clearMediaError: true);
       expect(cleared.mediaError, isNull);
-    });
-
-    test('setting new error value replaces old', () {
-      final state = ReviewSessionState(
-        queue: [_makeItem()],
-        dictionaryError: 'old',
-      );
-      final updated = state.copyWith(dictionaryError: 'new');
-      expect(updated.dictionaryError, 'new');
     });
   });
 

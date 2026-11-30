@@ -6,15 +6,12 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
     final item = state.currentItem;
     if (item == null ||
         state.dictionaryFetchInFlight ||
-        state.completed ||
         state.practiceSheetOpen) {
       return;
     }
-    state = state.copyWith(
-      dictionaryFetchInFlight: true,
-      clearDictionaryError: true,
-    );
+    final repo = ref.read(vocabularyRepositoryProvider);
     await _runAiFetch(
+      key: (dictionary: true, id: item.id),
       surface: 'Dictionary fetch',
       call: () => ref
           .read(dictionaryServiceProvider)
@@ -24,23 +21,13 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
             targetLanguage: item.targetLanguage,
           ),
       encode: encodeDictionaryExplanation,
-      persist: (json) => ref
-          .read(vocabularyRepositoryProvider)
-          .updateItemExplanation(itemId: item.id, explanation: json),
+      persist: (json) =>
+          repo.updateItemExplanation(itemId: item.id, explanation: json),
       onPersisted: (updated) {
-        final queue = List<VocabularyItem>.from(state.queue);
-        final idx = queue.indexWhere((i) => i.id == item.id);
-        if (idx >= 0) queue[idx] = updated;
-        return state.copyWith(
-          queue: queue,
-          dictionaryFetchInFlight: false,
-          clearDictionaryError: true,
-        );
+        final index = state.queue.indexWhere((entry) => entry.id == item.id);
+        if (index < 0) return state;
+        return state.copyWith(queue: List.of(state.queue)..[index] = updated);
       },
-      onError: (error) => state.copyWith(
-        dictionaryFetchInFlight: false,
-        dictionaryError: error,
-      ),
     );
   }
 
@@ -50,15 +37,12 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
     if (item == null ||
         ctx == null ||
         state.contextualFetchInFlight ||
-        state.completed ||
         state.practiceSheetOpen) {
       return;
     }
-    state = state.copyWith(
-      contextualFetchInFlight: true,
-      clearContextualError: true,
-    );
+    final repo = ref.read(vocabularyRepositoryProvider);
     await _runAiFetch(
+      key: (dictionary: false, id: ctx.id),
       surface: 'Contextual translation',
       call: () => ref
           .read(contextualTranslationServiceProvider)
@@ -69,59 +53,60 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
             context: item.word,
           ),
       encode: encodeContextualExplanation,
-      persist: (json) => ref
-          .read(vocabularyRepositoryProvider)
-          .updateContextExplanation(contextId: ctx.id, explanation: json),
+      persist: (json) =>
+          repo.updateContextExplanation(contextId: ctx.id, explanation: json),
       onPersisted: (updated) {
-        final contexts = Map<String, List<VocabularyContext>>.from(
-          state.contextsByItemId,
-        );
-        final list = List<VocabularyContext>.from(
-          contexts[item.id] ?? const [],
-        );
-        final i = list.indexWhere((c) => c.id == updated.id);
-        if (i >= 0) {
-          list[i] = updated;
-        }
-        contexts[item.id] = list;
+        final contexts = state.contextsFor(item.id);
+        final index = contexts.indexWhere((entry) => entry.id == ctx.id);
+        if (index < 0) return state;
         return state.copyWith(
-          contextsByItemId: contexts,
-          contextualFetchInFlight: false,
-          clearContextualError: true,
+          contextsByItemId: {
+            ...state.contextsByItemId,
+            item.id: List.of(contexts)..[index] = updated,
+          },
         );
       },
-      onError: (error) => state.copyWith(
-        contextualFetchInFlight: false,
-        contextualError: error,
-      ),
     );
   }
 
   Future<void> _runAiFetch<T, P extends Object>({
+    required ({bool dictionary, String id}) key,
     required String surface,
     required Future<T> Function() call,
     required String Function(T result) encode,
     required Future<P?> Function(String json) persist,
     required ReviewSessionState Function(P persisted) onPersisted,
-    required ReviewSessionState Function(String error) onError,
   }) async {
+    final run = _lookupRun;
+    state = state.copyWith(
+      lookupRequests: {...state.lookupRequests, key: null},
+    );
+
+    void finish({String? error, P? persisted}) {
+      if (!ref.mounted || !identical(run, _lookupRun)) return;
+      final requests = Map.of(state.lookupRequests);
+      if (error == null) {
+        requests.remove(key);
+      } else {
+        requests[key] = error;
+      }
+      final next = persisted == null ? state : onPersisted(persisted);
+      state = next.copyWith(lookupRequests: requests);
+    }
+
     await runAiCall<P?>(
       logLabel: 'VocabularyReviewSession',
       surface: surface,
       call: () async => persist(encode(await call())),
-      onSuccess: (persisted) {
-        if (persisted == null) {
-          state = onError(kVocabularyAiErrorPersistFailed);
-          return;
-        }
-        state = onPersisted(persisted);
-      },
+      onSuccess: (persisted) => persisted == null
+          ? finish(error: kVocabularyAiErrorPersistFailed)
+          : finish(persisted: persisted),
       onCredits: (failure, st) {
-        state = onError(kVocabularyAiErrorCredits);
+        finish(error: kVocabularyAiErrorCredits);
         return null;
       },
       onGeneric: (e, st) {
-        state = onError(kVocabularyAiErrorFetchFailed);
+        finish(error: kVocabularyAiErrorFetchFailed);
         return null;
       },
     );
