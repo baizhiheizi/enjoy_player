@@ -115,50 +115,51 @@ class EchoSessionDao extends DatabaseAccessor<AppDatabase>
     String targetType,
     String targetId,
     String? transcriptId,
-  ) async {
-    final latest = await getLatestForTarget(targetType, targetId);
-    final now = DateTime.now();
-    if (latest == null) {
-      await into(echoSessions).insert(
-        _newSession(
-          targetType: targetType,
-          targetId: targetId,
-          transcriptId: transcriptId,
-        ),
-      );
-    } else {
-      await (update(echoSessions)..where((t) => t.id.equals(latest.id))).write(
-        EchoSessionsCompanion(
-          transcriptId: Value(transcriptId),
-          updatedAt: Value(now),
-        ),
-      );
-    }
-  }
+  ) => _upsertTranscriptForTarget(
+    targetType,
+    targetId,
+    primary: true,
+    transcriptId: transcriptId,
+  );
 
   Future<void> updateSecondaryTranscriptForTarget(
     String targetType,
     String targetId,
     String? secondaryTranscriptId,
-  ) async {
+  ) => _upsertTranscriptForTarget(
+    targetType,
+    targetId,
+    primary: false,
+    transcriptId: secondaryTranscriptId,
+  );
+
+  Future<void> _upsertTranscriptForTarget(
+    String targetType,
+    String targetId, {
+    required bool primary,
+    String? transcriptId,
+  }) async {
     final latest = await getLatestForTarget(targetType, targetId);
-    final now = DateTime.now();
     if (latest == null) {
       await into(echoSessions).insert(
         _newSession(
           targetType: targetType,
           targetId: targetId,
-          secondaryTranscriptId: secondaryTranscriptId,
+          transcriptId: primary ? transcriptId : null,
+          secondaryTranscriptId: primary ? null : transcriptId,
         ),
       );
-    } else {
-      await (update(echoSessions)..where((t) => t.id.equals(latest.id))).write(
-        EchoSessionsCompanion(
-          secondaryTranscriptId: Value(secondaryTranscriptId),
-          updatedAt: Value(now),
-        ),
-      );
+      return;
     }
+    await (update(echoSessions)..where((t) => t.id.equals(latest.id))).write(
+      EchoSessionsCompanion(
+        transcriptId: primary ? Value(transcriptId) : const Value.absent(),
+        secondaryTranscriptId: primary
+            ? const Value.absent()
+            : Value(transcriptId),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   /// Most recently active sessions across all targets (Home Continue lookback).

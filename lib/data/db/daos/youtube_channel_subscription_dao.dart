@@ -25,50 +25,48 @@ class YoutubeChannelSubscriptionDao extends DatabaseAccessor<AppDatabase>
     youtubeChannelSubscriptions,
   )..where((t) => t.channelId.equals(channelId))).go();
 
-  Future<void> touchLastFetched(String channelId, DateTime fetchedAt) async {
-    await (update(
-      youtubeChannelSubscriptions,
-    )..where((t) => t.channelId.equals(channelId))).write(
-      YoutubeChannelSubscriptionsCompanion(lastFetchedAt: Value(fetchedAt)),
-    );
-  }
+  Future<void> _writeForChannel(
+    String channelId,
+    YoutubeChannelSubscriptionsCompanion fields,
+  ) => (update(
+    youtubeChannelSubscriptions,
+  )..where((t) => t.channelId.equals(channelId))).write(fields);
 
-  Future<void> updateDisplayName(String channelId, String displayName) async {
-    await (update(
-      youtubeChannelSubscriptions,
-    )..where((t) => t.channelId.equals(channelId))).write(
-      YoutubeChannelSubscriptionsCompanion(displayName: Value(displayName)),
-    );
-  }
+  Future<void> touchLastFetched(String channelId, DateTime fetchedAt) =>
+      _writeForChannel(
+        channelId,
+        YoutubeChannelSubscriptionsCompanion(lastFetchedAt: Value(fetchedAt)),
+      );
 
-  Future<void> updateThumbnail(String channelId, String? thumbnailUrl) async {
-    await (update(
-      youtubeChannelSubscriptions,
-    )..where((t) => t.channelId.equals(channelId))).write(
-      YoutubeChannelSubscriptionsCompanion(thumbnailUrl: Value(thumbnailUrl)),
-    );
-  }
+  Future<void> updateDisplayName(String channelId, String displayName) =>
+      _writeForChannel(
+        channelId,
+        YoutubeChannelSubscriptionsCompanion(displayName: Value(displayName)),
+      );
 
-  Future<void> updateLanguage(String channelId, String language) async {
-    await (update(youtubeChannelSubscriptions)
-          ..where((t) => t.channelId.equals(channelId)))
-        .write(YoutubeChannelSubscriptionsCompanion(language: Value(language)));
-  }
+  Future<void> updateThumbnail(String channelId, String? thumbnailUrl) =>
+      _writeForChannel(
+        channelId,
+        YoutubeChannelSubscriptionsCompanion(thumbnailUrl: Value(thumbnailUrl)),
+      );
+
+  Future<void> updateLanguage(String channelId, String language) =>
+      _writeForChannel(
+        channelId,
+        YoutubeChannelSubscriptionsCompanion(language: Value(language)),
+      );
 
   Future<void> updateSourceType(
     String channelId,
     YoutubeSourceType sourceType,
-  ) async {
-    await (update(
-      youtubeChannelSubscriptions,
-    )..where((t) => t.channelId.equals(channelId))).write(
-      YoutubeChannelSubscriptionsCompanion(sourceType: Value(sourceType)),
-    );
-  }
+  ) => _writeForChannel(
+    channelId,
+    YoutubeChannelSubscriptionsCompanion(sourceType: Value(sourceType)),
+  );
 
-  Future<void> updateFeedUrl(String channelId, String? feedUrl) async {
-    await (update(youtubeChannelSubscriptions)
-          ..where((t) => t.channelId.equals(channelId)))
-        .write(YoutubeChannelSubscriptionsCompanion(feedUrl: Value(feedUrl)));
-  }
+  Future<void> updateFeedUrl(String channelId, String? feedUrl) =>
+      _writeForChannel(
+        channelId,
+        YoutubeChannelSubscriptionsCompanion(feedUrl: Value(feedUrl)),
+      );
 }
