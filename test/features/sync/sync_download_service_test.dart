@@ -536,6 +536,28 @@ void main() {
       expect(result.synced, 1);
       expect(await db.vocabularyItemDao.getById('vi1'), isNotNull);
     });
+
+    test('a pull after completion fetches from the advanced cursor', () async {
+      const cursor = '2026-01-01T00:00:00.000Z';
+      final api = _FakeVocabularyApi(
+        itemPages: [
+          [_vocabItemJson('vi1')..['updatedAt'] = cursor],
+          [
+            _vocabItemJson('vi2')..['updatedAt'] = '2026-01-02T00:00:00.000Z',
+            _vocabItemJson('vi3')..['updatedAt'] = '2026-01-03T00:00:00.000Z',
+          ],
+        ],
+      );
+      final service = buildService(vocabularyApi: api);
+
+      expect((await service.downloadVocabulary()).synced, 1);
+      final next = await service.downloadVocabulary();
+
+      expect(next.success, isTrue);
+      expect(next.synced, 2);
+      expect(api.itemUpdatedAfterCalls, [null, cursor]);
+      expect(await db.vocabularyItemDao.getById('vi3'), isNotNull);
+    });
   });
 
   group('SyncDownloadService vocabulary item wire shape', () {
