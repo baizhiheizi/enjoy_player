@@ -57,26 +57,16 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<VocabularyItemRow>> listAll() => select(vocabularyItems).get();
 
-  /// Number of items currently due for review, without loading text or blobs.
+  /// Number of items currently due for review — one watched SQL aggregate
+  /// over the `next_review_at` index, re-evaluated with the current clock on
+  /// every table update.
   Stream<int> watchDueCount() {
-    final query = selectOnly(vocabularyItems)
-      ..addColumns([
-        vocabularyItems.nextReviewAt,
-        vocabularyItems.lastReviewedAt,
-      ]);
-    return query.watch().map((rows) {
-      final now = DateTime.now();
-      var due = 0;
-      for (final row in rows) {
-        final nextReviewAt = row.read(vocabularyItems.nextReviewAt)!;
-        if (nextReviewAt.isAfter(now)) continue;
-        final lastReviewedAt = row.read(vocabularyItems.lastReviewedAt);
-        if (lastReviewedAt == null || nextReviewAt.isAfter(lastReviewedAt)) {
-          due++;
-        }
-      }
-      return due;
-    }).distinct();
+    return customSelect(
+      'SELECT COUNT(*) AS due FROM vocabulary_items '
+      'WHERE next_review_at <= CAST(strftime(\'%s\', \'now\') AS INTEGER) '
+      'AND (last_reviewed_at IS NULL OR next_review_at > last_reviewed_at)',
+      readsFrom: {vocabularyItems},
+    ).watchSingle().map((row) => row.read<int>('due')).distinct();
   }
 
   /// Live list without the `explanation` JSON blob (issue #810 G): every
