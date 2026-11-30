@@ -46,13 +46,15 @@ void openTranscriptLookup({
     _ => 0.0,
   };
 
+  final activeTrackLanguage = _resolveActiveTrackLanguage(ref, chrome?.mediaId);
+
   final sourceLang = resolveLookupSourceLanguage(
     chromeLanguage: chrome?.language,
-    activeTrackLanguage: _resolveActiveTrackLanguage(ref, chrome?.mediaId),
+    activeTrackLanguage: activeTrackLanguage,
   );
 
   final src = resolveLookupSource(sourceLang, learningTag: learnTag);
-  final ctx = buildVocabularyContext(
+  final span = resolveVocabularyContextSpan(
     lines: lines,
     echo: echo,
     currentTimeSeconds: tSec,
@@ -69,14 +71,11 @@ void openTranscriptLookup({
       _ => null,
     };
     if (sourceType != null) {
-      mediaCtx = buildMediaVocabularyContext(
+      mediaCtx = mediaVocabularyContextFromSpan(
+        span: span,
         lines: lines,
-        echo: echo,
-        currentTimeSeconds: tSec,
-        primaryLanguage: src,
         sourceType: sourceType,
         sourceId: mediaId,
-        seedLineIndex: lineIndex,
       );
     }
   }
@@ -88,7 +87,7 @@ void openTranscriptLookup({
       learningTag: learnTag,
       sourceLanguage: src,
     ),
-    contextualContext: ctx,
+    contextualContext: span?.text,
     mediaVocabularyContext: mediaCtx,
     sourceContext: chrome == null
         ? null
@@ -103,7 +102,7 @@ void openTranscriptLookup({
   );
   _log.fine(
     'lookup sheet: text="$selectedText" line=$lineIndex source=$src target=${request.targetLanguage} '
-    '(chrome=${chrome?.language ?? "?"} activeTrack=${_resolveActiveTrackLanguage(ref, chrome?.mediaId) ?? "?"} '
+    '(chrome=${chrome?.language ?? "?"} activeTrack=${activeTrackLanguage ?? "?"} '
     'learn=$learnTag native=$nativeTag)',
   );
 }

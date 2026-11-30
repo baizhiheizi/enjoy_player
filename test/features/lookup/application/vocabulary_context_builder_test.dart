@@ -299,27 +299,4 @@ void main() {
       expect(r!.text, 'Second sentence here too.');
     });
   });
-
-  group('buildVocabularyContext', () {
-    test('returns just the text from resolveVocabularyContextSpan', () {
-      final lines = [_line('Hello world.', startMs: 0)];
-      final text = buildVocabularyContext(
-        lines: lines,
-        echo: EchoState.inactive,
-        currentTimeSeconds: 0.5,
-        primaryLanguage: 'en',
-      );
-      expect(text, 'Hello world.');
-    });
-
-    test('returns null when no span can be built', () {
-      final text = buildVocabularyContext(
-        lines: const [],
-        echo: EchoState.inactive,
-        currentTimeSeconds: 0,
-        primaryLanguage: 'en',
-      );
-      expect(text, isNull);
-    });
-  });
 }

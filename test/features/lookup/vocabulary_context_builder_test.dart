@@ -26,7 +26,7 @@ void main() {
     });
   });
 
-  group('buildVocabularyContext', () {
+  group('resolveVocabularyContextSpan text selection', () {
     test('echo with multiple sentences uses the full echo region', () {
       final lines = <TranscriptLine>[
         _line('Hello world.', startMs: 0),
@@ -40,12 +40,12 @@ void main() {
         startTimeSeconds: 0,
         endTimeSeconds: 2,
       );
-      final ctx = buildVocabularyContext(
+      final ctx = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 0.5,
         primaryLanguage: 'en',
-      );
+      )?.text;
       expect(ctx, 'Hello world. How are you?');
     });
 
@@ -64,12 +64,12 @@ void main() {
           startTimeSeconds: 0,
           endTimeSeconds: 1,
         );
-        final ctx = buildVocabularyContext(
+        final ctx = resolveVocabularyContextSpan(
           lines: lines,
           echo: echo,
           currentTimeSeconds: 0.2,
           primaryLanguage: 'en',
-        );
+        )?.text;
         expect(ctx, 'She said hello to the whole room.');
       },
     );
@@ -90,12 +90,12 @@ void main() {
           startTimeSeconds: 1,
           endTimeSeconds: 3,
         );
-        final ctx = buildVocabularyContext(
+        final ctx = resolveVocabularyContextSpan(
           lines: lines,
           echo: echo,
           currentTimeSeconds: 1.5,
           primaryLanguage: 'en',
-        );
+        )?.text;
         expect(ctx, 'She said hello to the whole room.');
       },
     );
@@ -162,12 +162,12 @@ void main() {
         _line('After line.', startMs: 2900, durationMs: 1000),
       ];
       const echo = EchoState.inactive;
-      final ctx = buildVocabularyContext(
+      final ctx = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 1.0,
         primaryLanguage: 'en',
-      );
+      )?.text;
       expect(ctx, 'Hello world.');
     });
 
@@ -178,12 +178,12 @@ void main() {
         _line('Then she left.', startMs: 2000, durationMs: 1000),
       ];
       const echo = EchoState.inactive;
-      final ctx = buildVocabularyContext(
+      final ctx = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 0.5,
         primaryLanguage: 'en',
-      );
+      )?.text;
       expect(ctx, 'She said hello to the whole room.');
     });
   });

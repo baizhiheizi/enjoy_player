@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 
 void main() {
-  group('buildMediaVocabularyContext', () {
+  group('mediaVocabularyContextFromSpan', () {
     test('multi-sentence echo keeps full region and spans locator ms', () {
       final lines = <TranscriptLine>[
         const TranscriptLine(
@@ -28,11 +29,15 @@ void main() {
         startTimeSeconds: 1,
         endTimeSeconds: 2,
       );
-      final ctx = buildMediaVocabularyContext(
+      final span = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 1.2,
         primaryLanguage: 'en',
+      );
+      final ctx = mediaVocabularyContextFromSpan(
+        span: span,
+        lines: lines,
         sourceType: VocabularySourceType.video,
         sourceId: 'media-1',
       );
@@ -54,11 +59,15 @@ void main() {
         const TranscriptLine(text: 'After.', startMs: 2000, durationMs: 1000),
       ];
       const echo = EchoState.inactive;
-      final ctx = buildMediaVocabularyContext(
+      final span = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 0.5,
         primaryLanguage: 'en',
+      );
+      final ctx = mediaVocabularyContextFromSpan(
+        span: span,
+        lines: lines,
         sourceType: VocabularySourceType.audio,
         sourceId: 'audio-1',
       );
@@ -89,19 +98,33 @@ void main() {
         startTimeSeconds: 1.5,
         endTimeSeconds: 2.5,
       );
-      final ctx = buildMediaVocabularyContext(
+      final span = resolveVocabularyContextSpan(
         lines: lines,
         echo: echo,
         currentTimeSeconds: 0.5,
         primaryLanguage: 'en',
+        seedLineIndex: 1,
+      );
+      final ctx = mediaVocabularyContextFromSpan(
+        span: span,
+        lines: lines,
         sourceType: VocabularySourceType.video,
         sourceId: 'media-1',
-        seedLineIndex: 1,
       );
       expect(ctx, isNotNull);
       expect(ctx!.text, 'The places where one smart move ripples.');
       expect(ctx.locator.start, 1500);
       expect(ctx.locator.duration, 1000);
+    });
+
+    test('null span maps to null', () {
+      final ctx = mediaVocabularyContextFromSpan(
+        span: null,
+        lines: const [],
+        sourceType: VocabularySourceType.video,
+        sourceId: 'media-1',
+      );
+      expect(ctx, isNull);
     });
   });
 }

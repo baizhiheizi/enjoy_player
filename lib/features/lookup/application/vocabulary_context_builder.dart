@@ -58,21 +58,6 @@ bool isMoreThanOneSentence(String text, String primaryLanguage) {
   return false;
 }
 
-/// Returns surrounding transcript text for contextual translation (LLM).
-String? buildVocabularyContext({
-  required List<TranscriptLine> lines,
-  required EchoState echo,
-  required double currentTimeSeconds,
-  required String primaryLanguage,
-  int? seedLineIndex,
-}) => resolveVocabularyContextSpan(
-  lines: lines,
-  echo: echo,
-  currentTimeSeconds: currentTimeSeconds,
-  primaryLanguage: primaryLanguage,
-  seedLineIndex: seedLineIndex,
-)?.text;
-
 /// Resolves context text and the inclusive cue line range used to build it.
 ///
 /// Rules:
@@ -132,10 +117,13 @@ VocabularyContextSpan? resolveVocabularyContextSpan({
   final expanded = expandContextLines(seedIdx, seedIdx, lines.length);
   final expStart = expanded.startArrayIndex;
   final expEnd = expanded.endArrayIndex;
-  final expandedLines = lines.sublist(expStart, expEnd + 1);
-  if (expandedLines.isEmpty) return null;
+  final windowCount = expEnd - expStart + 1;
+  final plains = List<String>.filled(windowCount, '');
+  for (var i = 0; i < windowCount; i++) {
+    plains[i] = plainCueText(lines[expStart + i].text);
+  }
 
-  final expandedText = expandedLines.map((l) => plainCueText(l.text)).join(' ');
+  final expandedText = plains.join(' ');
   if (expandedText.isEmpty) return null;
 
   final sentenceBoundaries = getSentenceBoundaries(
@@ -144,30 +132,28 @@ VocabularyContextSpan? resolveVocabularyContextSpan({
   );
 
   if (sentenceBoundaries.isEmpty) {
-    return _fallbackSpan(lines, expStart, expEnd);
+    return _spanFromPlains(plains, expStart, 0, windowCount - 1);
   }
 
   var charIndex = 0;
   final lineCharPositions = <({int start, int end, int lineIndex})>[];
-  for (var i = 0; i < expandedLines.length; i++) {
-    final line = expandedLines[i];
-    final plain = plainCueText(line.text);
+  for (var i = 0; i < windowCount; i++) {
     final lineStart = charIndex;
-    charIndex += plain.length;
+    charIndex += plains[i].length;
     final lineEnd = charIndex;
     lineCharPositions.add((
       start: lineStart,
       end: lineEnd,
       lineIndex: expStart + i,
     ));
-    if (i < expandedLines.length - 1) {
+    if (i < windowCount - 1) {
       charIndex += 1;
     }
   }
 
   final baseLineIndex = seedIdx - expStart;
   if (baseLineIndex < 0 || baseLineIndex >= lineCharPositions.length) {
-    return _fallbackSpan(lines, expStart, expEnd);
+    return _spanFromPlains(plains, expStart, 0, windowCount - 1);
   }
 
   final baseStartCharIndex = lineCharPositions[baseLineIndex].start;
@@ -232,17 +218,19 @@ VocabularyContextSpan? resolveVocabularyContextSpan({
     contextEndLineIndex = expEnd;
   }
   if (contextStartLineIndex > contextEndLineIndex) {
-    return _fallbackSpan(lines, expStart, expEnd);
+    return _spanFromPlains(plains, expStart, 0, windowCount - 1);
   }
 
   final endExclusive = math.min(contextEndLineIndex + 1, lines.length);
   if (contextStartLineIndex < 0 || contextStartLineIndex >= endExclusive) {
-    return _fallbackSpan(lines, expStart, expEnd);
+    return _spanFromPlains(plains, expStart, 0, windowCount - 1);
   }
 
-  final text = _joinLines(lines, contextStartLineIndex, contextEndLineIndex);
+  final firstIdx = contextStartLineIndex - expStart;
+  final lastIdx = contextEndLineIndex - expStart;
+  final text = _joinPlainRange(plains, firstIdx, lastIdx);
   if (text == null) {
-    return _fallbackSpan(lines, expStart, expEnd);
+    return _spanFromPlains(plains, expStart, 0, windowCount - 1);
   }
   return (
     text: text,
@@ -251,14 +239,32 @@ VocabularyContextSpan? resolveVocabularyContextSpan({
   );
 }
 
-VocabularyContextSpan? _fallbackSpan(
-  List<TranscriptLine> lines,
-  int start,
-  int end,
+VocabularyContextSpan? _spanFromPlains(
+  List<String> plains,
+  int windowStart,
+  int firstIdx,
+  int lastIdx,
 ) {
-  final text = _joinLines(lines, start, end);
+  final text = _joinPlainRange(plains, firstIdx, lastIdx);
   if (text == null) return null;
-  return (text: text, startLineIndex: start, endLineIndex: end);
+  return (
+    text: text,
+    startLineIndex: windowStart + firstIdx,
+    endLineIndex: windowStart + lastIdx,
+  );
+}
+
+String? _joinPlainRange(List<String> plains, int firstIdx, int lastIdx) {
+  if (firstIdx < 0 || lastIdx >= plains.length || firstIdx > lastIdx) {
+    return null;
+  }
+  final buf = StringBuffer();
+  for (var i = firstIdx; i <= lastIdx; i++) {
+    if (i > firstIdx) buf.write(' ');
+    buf.write(plains[i]);
+  }
+  final s = buf.toString().trim();
+  return s.isEmpty ? null : s;
 }
 
 String? _joinLines(List<TranscriptLine> lines, int start, int end) {

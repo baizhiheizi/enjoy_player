@@ -1,9 +1,8 @@
-/// Persistable media vocabulary context from transcript + echo state.
+/// Persistable media vocabulary context from a resolved transcript span.
 library;
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 
 /// Structured context for [VocabularyRepository.addWithContext].
@@ -21,23 +20,13 @@ final class MediaVocabularyContext {
   final MediaLocator locator;
 }
 
-/// Builds text + media locator (ms) using the same span rules as AI context.
-MediaVocabularyContext? buildMediaVocabularyContext({
+/// Maps a resolved [VocabularyContextSpan] onto text + media locator (ms).
+MediaVocabularyContext? mediaVocabularyContextFromSpan({
+  required VocabularyContextSpan? span,
   required List<TranscriptLine> lines,
-  required EchoState echo,
-  required double currentTimeSeconds,
-  required String primaryLanguage,
   required VocabularySourceType sourceType,
   required String sourceId,
-  int? seedLineIndex,
 }) {
-  final span = resolveVocabularyContextSpan(
-    lines: lines,
-    echo: echo,
-    currentTimeSeconds: currentTimeSeconds,
-    primaryLanguage: primaryLanguage,
-    seedLineIndex: seedLineIndex,
-  );
   if (span == null) return null;
 
   final startLine = lines[span.startLineIndex];
