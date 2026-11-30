@@ -2,6 +2,7 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -14,6 +15,40 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
 part 'dictation_providers.g.dart';
+
+DictationSessionCtrlProvider echoRegionSessionCtrl(EchoRegionKey key) =>
+    dictationSessionCtrlProvider(
+      key.targetType,
+      key.targetId,
+      key.startMs,
+      key.durationMs,
+      key.referenceText,
+      key.language,
+    );
+
+bool _isCurrentDatabase(Ref ref, AppDatabase database) {
+  if (!ref.mounted) return false;
+  try {
+    return identical(ref.read(appDatabaseProvider), database);
+  } catch (_) {
+    return false;
+  }
+}
+
+final dictationVoiceTakeDispatcherProvider =
+    Provider<Future<void> Function(EchoRegionKey, RecordingRow)>((ref) {
+      final database = ref.watch(appDatabaseProvider);
+      return (region, take) async {
+        if (!_isCurrentDatabase(ref, database)) return;
+        final provider = echoRegionSessionCtrl(region);
+        final subscription = ref.container.listen(provider, (_, _) {});
+        try {
+          await ref.read(provider.notifier).onVoiceTakeRecorded(take);
+        } finally {
+          subscription.close();
+        }
+      };
+    });
 
 final dictationEchoRegionHistoryProvider = StreamProvider.autoDispose
     .family<
@@ -33,6 +68,7 @@ final dictationEchoRegionHistoryProvider = StreamProvider.autoDispose
 class DictationSessionCtrl extends _$DictationSessionCtrl {
   static const _uuid = Uuid();
 
+  late AppDatabase _database;
   bool _disposed = false;
   int _transcriptionGeneration = 0;
   bool _isCheckingText = false;
@@ -46,6 +82,9 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
     String referenceText,
     String language,
   ) {
+    _database = ref.watch(appDatabaseProvider);
+    _disposed = false;
+    _isCheckingText = false;
     ref.onDispose(_markDisposed);
     return const DictationSessionState();
   }
@@ -100,45 +139,36 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
     final text = state.textDraft.trim();
     if (text.isEmpty) return;
 
+    final operationRef = ref;
+    final database = _database;
+    bool stillCurrent() =>
+        !_disposed && _isCurrentDatabase(operationRef, database);
+    if (!stillCurrent()) return;
+
     _isCheckingText = true;
     try {
       final diff = computeDictationDiff(referenceText, text);
       final row = _dictationRow(userInput: text, diff: diff);
-      await _persistAndApplyChecked(row, diff, () => !_disposed);
+      await _persistAndApplyChecked(row, diff, stillCurrent, database);
     } catch (e, st) {
       logNamed('DictationSessionCtrl').warning('checkTextAnswer failed', e, st);
-      if (!_disposed) {
+      if (stillCurrent()) {
         state = state.copyWith(
           status: DictationAttemptStatus.failed,
           errorMessage: () => e.toString(),
         );
       }
     } finally {
-      _isCheckingText = false;
+      if (operationRef.mounted) _isCheckingText = false;
     }
   }
 
-  Future<void> onVoiceTakeRecorded(RecordingRow take) async {
-    if (_disposed) return;
-    state = state.copyWith(
-      status: DictationAttemptStatus.transcribingVoice,
-      lastVoiceRecording: () => take,
-      selectedTake: () => take,
-      errorMessage: () => null,
-    );
-
-    await _transcribeTake(take);
-  }
+  Future<void> onVoiceTakeRecorded(RecordingRow take) => _transcribeTake(take);
 
   Future<void> retryVoiceTranscription() async {
     if (_disposed) return;
     final take = state.lastVoiceRecording;
     if (take == null) return;
-
-    state = state.copyWith(
-      status: DictationAttemptStatus.transcribingVoice,
-      errorMessage: () => null,
-    );
 
     await _transcribeTake(take);
   }
@@ -181,16 +211,32 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
     DictationRow row,
     DictationDiffResult diff,
     bool Function() stillCurrent,
+    AppDatabase database,
   ) async {
-    final db = ref.read(appDatabaseProvider);
-    await db.dictationDao.insertRow(row);
+    await database.dictationDao.insertRow(row);
 
     if (!stillCurrent()) return;
     _applyChecked(row, diff);
   }
 
   Future<void> _transcribeTake(RecordingRow take) async {
+    if (_disposed) return;
+    final operationRef = ref;
+    final database = _database;
+    if (!_isCurrentDatabase(operationRef, database)) return;
     final generation = ++_transcriptionGeneration;
+    bool stillCurrent() =>
+        !_disposed &&
+        generation == _transcriptionGeneration &&
+        _isCurrentDatabase(operationRef, database);
+
+    state = state.copyWith(
+      status: DictationAttemptStatus.transcribingVoice,
+      lastVoiceRecording: () => take,
+      selectedTake: () => take,
+      errorMessage: () => null,
+    );
+
     try {
       final localPath = take.localPath;
       if (localPath == null || localPath.isEmpty) {
@@ -201,9 +247,9 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
         throw Exception('Audio file not found: $localPath');
       }
       final bytes = await file.readAsBytes();
-      if (_disposed || generation != _transcriptionGeneration) return;
+      if (!stillCurrent()) return;
 
-      final asr = ref.read(asrServiceProvider);
+      final asr = operationRef.read(asrServiceProvider);
       final asrResult = await asr.transcribe(
         AsrRequest(
           audioBytes: bytes,
@@ -215,7 +261,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
         ),
       );
 
-      if (_disposed || generation != _transcriptionGeneration) return;
+      if (!stillCurrent()) return;
 
       final recognizedText = asrResult.text.trim();
       if (recognizedText.isEmpty) {
@@ -228,22 +274,16 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
 
       final diff = computeDictationDiff(referenceText, recognizedText);
       final row = _dictationRow(userInput: recognizedText, diff: diff);
-      await _persistAndApplyChecked(
-        row,
-        diff,
-        () => !_disposed && generation == _transcriptionGeneration,
-      );
+      await _persistAndApplyChecked(row, diff, stillCurrent, database);
     } catch (e, st) {
       logNamed(
         'DictationSessionCtrl',
       ).warning('ASR transcription failed', e, st);
-      if (_disposed || generation != _transcriptionGeneration) return;
-      try {
-        state = state.copyWith(
-          status: DictationAttemptStatus.failed,
-          errorMessage: () => e.toString(),
-        );
-      } catch (_) {}
+      if (!stillCurrent()) return;
+      state = state.copyWith(
+        status: DictationAttemptStatus.failed,
+        errorMessage: () => e.toString(),
+      );
     }
   }
 }

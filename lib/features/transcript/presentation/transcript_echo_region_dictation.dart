@@ -17,16 +17,6 @@ import 'package:enjoy_player/features/dictation/presentation/dictation_list.dart
 import 'package:enjoy_player/features/dictation/presentation/dictation_panel.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 
-DictationSessionCtrlProvider echoRegionSessionCtrl(EchoRegionKey key) =>
-    dictationSessionCtrlProvider(
-      key.targetType,
-      key.targetId,
-      key.startMs,
-      key.durationMs,
-      key.referenceText,
-      key.language,
-    );
-
 class EchoRegionDictationBand extends ConsumerStatefulWidget {
   const EchoRegionDictationBand({
     required this.region,

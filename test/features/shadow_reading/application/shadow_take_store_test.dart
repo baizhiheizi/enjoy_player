@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
@@ -8,89 +7,11 @@ import 'package:record/record.dart';
 
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
-import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
-/// Minimal RIFF PCM16 mono WAV (44-byte header + samples).
-Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {
-  const bitsPerSample = 16;
-  const numChannels = 1;
-  final blockAlign = numChannels * bitsPerSample ~/ 8;
-  final byteRate = sampleRate * blockAlign;
-  final dataSize = samples.length * blockAlign;
-  final data = ByteData(44 + dataSize);
-  void ascii(int offset, String s) {
-    for (var i = 0; i < s.length; i++) {
-      data.setUint8(offset + i, s.codeUnitAt(i));
-    }
-  }
-
-  ascii(0, 'RIFF');
-  data.setUint32(4, 36 + dataSize, Endian.little);
-  ascii(8, 'WAVE');
-  ascii(12, 'fmt ');
-  data.setUint32(16, 16, Endian.little);
-  data.setUint16(20, 1, Endian.little);
-  data.setUint16(22, numChannels, Endian.little);
-  data.setUint32(24, sampleRate, Endian.little);
-  data.setUint32(28, byteRate, Endian.little);
-  data.setUint16(32, blockAlign, Endian.little);
-  data.setUint16(34, bitsPerSample, Endian.little);
-  ascii(36, 'data');
-  data.setUint32(40, dataSize, Endian.little);
-  for (var i = 0; i < samples.length; i++) {
-    data.setInt16(44 + i * 2, samples[i], Endian.little);
-  }
-  return data.buffer.asUint8List();
-}
-
-class FakeMicRecorder implements MicRecorder {
-  bool permissionGranted = true;
-  Object? permissionError;
-  Object? startError;
-  Object? stopError;
-  String? Function()? stopResult;
-
-  final startedPaths = <String>[];
-  RecordConfig? lastConfig;
-  int stopCalls = 0;
-  int disposeCalls = 0;
-
-  @override
-  Future<bool> hasPermission() async {
-    final e = permissionError;
-    if (e != null) throw e;
-    return permissionGranted;
-  }
-
-  @override
-  Future<void> start(RecordConfig config, {required String path}) async {
-    final e = startError;
-    if (e != null) throw e;
-    lastConfig = config;
-    startedPaths.add(path);
-  }
-
-  @override
-  Future<String?> stop() async {
-    stopCalls++;
-    final e = stopError;
-    if (e != null) throw e;
-    final r = stopResult;
-    return r == null ? null : r();
-  }
-
-  @override
-  Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
-      const Stream<Amplitude>.empty();
-
-  @override
-  Future<void> dispose() async {
-    disposeCalls++;
-  }
-}
+import '../../../helpers/fake_mic_recorder.dart';
 
 final _region = EchoRegionKey.fromSeconds(
   targetType: 'video',

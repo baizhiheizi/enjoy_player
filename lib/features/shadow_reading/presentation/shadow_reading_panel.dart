@@ -24,6 +24,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/player/application/player_margin_provider.dart';
@@ -81,7 +82,7 @@ class ShadowReadingPanel extends ConsumerStatefulWidget {
     this.showLiveProgress = false,
     this.takesRowInLoop = false,
     this.analyticsSurface = AnalyticsEvents.surfaceShadowReading,
-    this.onTakePersisted,
+    this.dictate = false,
     super.key,
   });
 
@@ -93,8 +94,7 @@ class ShadowReadingPanel extends ConsumerStatefulWidget {
   final String referenceText;
   final bool echoActive;
 
-  /// Optional callback invoked whenever a recorded take is persisted.
-  final ValueChanged<RecordingRow>? onTakePersisted;
+  final bool dictate;
 
   /// Whether the pitch contour tracks the live player position. The
   /// player-transcript embed sets this; the vocabulary recorder embed has no
