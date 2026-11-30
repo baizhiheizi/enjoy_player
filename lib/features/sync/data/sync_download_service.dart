@@ -45,6 +45,9 @@ class SyncDownloadService {
   final RecordingApi _recordingApi;
   final VocabularyApi _vocabularyApi;
 
+  static final _vocabularyPulls =
+      Expando<({bool fresh, Future<SyncResult> result})>();
+
   bool _vocabCursorRepairDone = false;
   static const _pageSize = 50;
 
@@ -59,22 +62,41 @@ class SyncDownloadService {
 
   /// Word-book continuity (ADR-0054): unlike media, vocabulary pulls on
   /// every signed-in sync rather than only via manual "Add to library".
-  Future<SyncResult> downloadVocabularyItems() async {
-    await _repairVocabularyCursorsOnce();
-    return _downloadVocabularyItemsInternal(resetCursor: false);
-  }
-
-  Future<SyncResult> downloadVocabularyContexts() async {
-    await _repairVocabularyCursorsOnce();
-    return _downloadVocabularyContextsInternal(resetCursor: false);
-  }
+  Future<SyncResult> downloadVocabulary() => _queueVocabularyPull(fresh: false);
 
   /// Resets both vocabulary cursors and pulls the full server word book.
-  Future<SyncResult> downloadVocabularyFresh() async {
+  Future<SyncResult> downloadVocabularyFresh() =>
+      _queueVocabularyPull(fresh: true);
+
+  Future<SyncResult> _queueVocabularyPull({required bool fresh}) {
+    final previous = _vocabularyPulls[_db];
+    if (!fresh && previous != null && !previous.fresh) {
+      return previous.result;
+    }
+
+    Future<SyncResult> run() => _downloadVocabulary(resetCursor: fresh);
+    late final Future<SyncResult> result;
+    result =
+        (previous == null
+                ? run()
+                : previous.result.then(
+                    (_) => run(),
+                    onError: (Object _, StackTrace _) => run(),
+                  ))
+            .whenComplete(() {
+              if (identical(_vocabularyPulls[_db]?.result, result)) {
+                _vocabularyPulls[_db] = null;
+              }
+            });
+    _vocabularyPulls[_db] = (fresh: fresh, result: result);
+    return result;
+  }
+
+  Future<SyncResult> _downloadVocabulary({required bool resetCursor}) async {
     await _repairVocabularyCursorsOnce();
     final results = await Future.wait([
-      _downloadVocabularyItemsInternal(resetCursor: true),
-      _downloadVocabularyContextsInternal(resetCursor: true),
+      _downloadVocabularyItemsInternal(resetCursor: resetCursor),
+      _downloadVocabularyContextsInternal(resetCursor: resetCursor),
     ]);
     return results[0].merge(results[1]);
   }
@@ -248,13 +270,11 @@ class SyncDownloadService {
   }
 
   Future<SyncResult> downloadAllEntitiesFresh() async {
-    await _repairVocabularyCursorsOnce();
     final results = await Future.wait([
       _downloadAudiosInternal(resetCursor: true),
       _downloadVideosInternal(resetCursor: true),
       _downloadRecordingsInternal(resetCursor: true),
-      _downloadVocabularyItemsInternal(resetCursor: true),
-      _downloadVocabularyContextsInternal(resetCursor: true),
+      downloadVocabularyFresh(),
     ]);
     var combined = results[0];
     for (var i = 1; i < results.length; i++) {

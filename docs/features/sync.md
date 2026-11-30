@@ -22,6 +22,8 @@
 - **Review audits (`vocabulary_reviews`) never sync** — never uploaded, never downloaded, never enqueued. Undo history is per-device only.
 - Enqueued from [`VocabularyRepository`](../../lib/features/vocabulary/data/vocabulary_repository.dart): item/context `create` on `addWithContext`, item `update` on `markReviewed` / `undoLatestReview` / explanation write-through / context-count bump, item `delete` after the local cascade (contexts + reviews) on `deleteItem`.
 
+**Overlapping pulls:** Full sync and word-book refresh share an in-flight incremental vocabulary pull. An explicit re-pull waits for any earlier vocabulary pull to finish, then restarts both feeds without a cursor; later incremental pulls wait for that re-pull. The same ordering applies to the vocabulary portion of an all-entities re-pull. Item and context feeds still run concurrently within a pull, and vocabulary pulls do not wait on outbound uploads.
+
 **Recording metadata** on the wire (`duration`, `referenceStart`, `referenceDuration`) uses **milliseconds**, matching the enjoy web/extension `Recording` type. The local Drift `recordings` row uses the same Dart field names (`duration`, `referenceStart`, `referenceDuration`); SQLite columns are `duration`, `reference_start`, `reference_duration`. Audio and video rows still use **seconds** for `duration` in their payloads.
 
 ### Lazy recording pull

@@ -70,15 +70,7 @@ class SyncEngine {
   }
 
   /// Pulls vocabulary items + contexts (ADR-0054 auto-pull exception).
-  ///
-  /// Items + contexts are independent — fetched concurrently (issue #481).
-  Future<SyncResult> pullVocabulary() async {
-    final results = await Future.wait([
-      _download.downloadVocabularyItems(),
-      _download.downloadVocabularyContexts(),
-    ]);
-    return results[0].merge(results[1]);
-  }
+  Future<SyncResult> pullVocabulary() => _download.downloadVocabulary();
 
   /// Resets vocabulary cursors and re-pulls the full server word book without
   /// mirroring remote media rows (ADR-0054).

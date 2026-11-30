@@ -261,6 +261,104 @@ void main() {
       final result = await engine.pullVocabulary();
       expect(result.success, isTrue);
     });
+
+    test(
+      'full sync shares the incremental pull before a fresh cursor restart',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        const initialCursor = '2026-01-01T00:00:00.000Z';
+        const incrementalCursor = '2026-01-02T00:00:00.000Z';
+        const freshCursor = '2026-01-03T00:00:00.000Z';
+        final cursorKeys = [
+          SettingsKeys.syncCursorVocabularyItem,
+          SettingsKeys.syncCursorVocabularyContext,
+        ];
+        await db.settingsDao.writeSetting(
+          SettingsKeys.syncVocabularyCursorRepairV2,
+          '1',
+        );
+        for (final key in cursorKeys) {
+          await db.settingsDao.writeSetting(key, initialCursor);
+        }
+        await SyncQueueRepository(db).addOrUpsert(
+          entityType: 'video',
+          entityId: 'queued-delete',
+          action: 'delete',
+        );
+
+        final incrementalStarted = Completer<void>();
+        final releaseIncremental = Completer<void>();
+        final uploadStarted = Completer<void>();
+        final releaseUpload = Completer<void>();
+        final requests = {'items': <String?>[], 'contexts': <String?>[]};
+        var incrementalFeedsStarted = 0;
+        final mock = MockClient((request) async {
+          const headers = {'content-type': 'application/json'};
+          if (request.method == 'DELETE') {
+            uploadStarted.complete();
+            await releaseUpload.future;
+            return http.Response('{}', 200, headers: headers);
+          }
+          final feed = request.url.path.endsWith('vocabulary_items')
+              ? 'items'
+              : 'contexts';
+          final cursors = requests[feed]!;
+          cursors.add(request.url.queryParameters['updated_after']);
+          final requestNumber = cursors.length;
+          if (requestNumber == 1) {
+            if (++incrementalFeedsStarted == 2) incrementalStarted.complete();
+            await releaseIncremental.future;
+          } else if (requestNumber == 2) {
+            expect(await db.vocabularyItemDao.getById('items-1'), isNotNull);
+            expect(
+              await db.vocabularyContextDao.getById('contexts-1'),
+              isNotNull,
+            );
+          } else {
+            return http.Response('[]', 200, headers: headers);
+          }
+          return http.Response(
+            jsonEncode([
+              {
+                'id': '$feed-$requestNumber',
+                'vocabulary_item_id': 'items-$requestNumber',
+                'updated_at': requestNumber == 1
+                    ? incrementalCursor
+                    : freshCursor,
+              },
+            ]),
+            200,
+            headers: headers,
+          );
+        });
+
+        final engine = _buildEngine(db, mock);
+        final rebuiltEngine = _buildEngine(db, mock);
+        final full = engine.fullSync(const SyncOptions());
+        try {
+          await Future.wait([incrementalStarted.future, uploadStarted.future]);
+          final refresh = engine.pullVocabulary();
+          final fresh = rebuiltEngine.pullVocabularyFresh();
+          final following = rebuiltEngine.pullVocabulary();
+          releaseIncremental.complete();
+
+          expect((await refresh).synced, 2);
+          expect((await fresh).synced, 2);
+          expect((await following).success, isTrue);
+          for (final cursors in requests.values) {
+            expect(cursors, [initialCursor, null, freshCursor]);
+          }
+          for (final key in cursorKeys) {
+            expect(await db.settingsDao.readSetting(key), freshCursor);
+          }
+        } finally {
+          if (!releaseIncremental.isCompleted) releaseIncremental.complete();
+          releaseUpload.complete();
+        }
+        expect((await full).synced, 3);
+      },
+    );
   });
 
   group('SyncEngine.pullVocabularyFresh', () {
