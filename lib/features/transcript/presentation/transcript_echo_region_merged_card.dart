@@ -32,6 +32,7 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_pro
 
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -331,11 +332,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             echoActive: echo.active,
             showLiveProgress: true,
             takesRowInLoop: true,
-            onTakePersisted: blurMode
-                ? (row) => ref
-                      .read(echoRegionSessionCtrl(region).notifier)
-                      .onVoiceTakeRecorded(row)
-                : null,
+            dictate: blurMode,
           ),
         ],
       ],

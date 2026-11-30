@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -219,6 +220,65 @@ void main() {
           .watchByEchoRegion('video', 'v-1', 1000, 2000)
           .first;
       expect(saved, isEmpty);
+    },
+  );
+
+  test(
+    'voice dispatch and completion stay bound to the capturing database',
+    () async {
+      final nextDb = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(nextDb.close);
+      final audioFile = File('${tempDir.path}/retell.wav');
+      await audioFile.writeAsBytes([0, 1]);
+      final asrEntered = Completer<void>();
+      final asrResult = Completer<AsrResult>();
+      final asrOverride = asrCapabilityProvider.overrideWithValue(
+        _CustomAsrCapability((_) {
+          asrEntered.complete();
+          return asrResult.future;
+        }),
+      );
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db), asrOverride],
+      );
+      addTearDown(container.dispose);
+      const region = EchoRegionKey(
+        targetType: 'video',
+        targetId: 'v-1',
+        startMs: 1000,
+        durationMs: 2000,
+        referenceText: 'Hello world',
+        language: 'en',
+      );
+      final row = take('retell', audioFile.path);
+      final dispatchFirst = container.read(
+        dictationVoiceTakeDispatcherProvider,
+      );
+      container.updateOverrides([
+        appDatabaseProvider.overrideWithValue(nextDb),
+        asrOverride,
+      ]);
+      await dispatchFirst(region, row);
+      expect(asrEntered.isCompleted, isFalse);
+
+      final dispatchNext = container.read(dictationVoiceTakeDispatcherProvider);
+      final completion = dispatchNext(region, row);
+      await asrEntered.future;
+      container.updateOverrides([
+        appDatabaseProvider.overrideWithValue(db),
+        asrOverride,
+      ]);
+      asrResult.complete(const AsrResult(text: 'hello world'));
+      await completion;
+
+      expect(
+        await db.dictationDao.watchByTarget('video', 'v-1').first,
+        isEmpty,
+      );
+      expect(
+        await nextDb.dictationDao.watchByTarget('video', 'v-1').first,
+        isEmpty,
+      );
     },
   );
 

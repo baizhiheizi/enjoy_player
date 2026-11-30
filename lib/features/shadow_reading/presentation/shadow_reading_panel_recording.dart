@@ -12,9 +12,17 @@ String _shortSaveError(Object e) {
 /// start/stop/persist, cancel, playback, deletion, the takes sheet/margin,
 /// and the four hotkey pulse handlers.
 mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
+  ({
+    EchoRegionKey region,
+    String analyticsSurface,
+    Future<void> Function(EchoRegionKey, RecordingRow)? transcribe,
+  })?
+  _activeTake;
+
   void _clearRecordingFlags({bool deferBusReset = false}) {
     _recording = false;
     _recordingPending = false;
+    _activeTake = null;
     if (deferBusReset) {
       final bus = _hotkeyBusInstance;
       if (bus != null) {
@@ -53,11 +61,12 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
   Future<void> _toggleRecord(AppLocalizations l10n) async {
     if (!widget.echoActive) return;
     if (_recording) {
+      final take = _activeTake!;
       _clearRecordingFlags();
       setState(() {});
       TakePersistResult outcome;
       try {
-        outcome = await _takeStore.stopAndPersist(region: _takeRegion);
+        outcome = await _takeStore.stopAndPersist(region: take.region);
       } catch (e) {
         if (mounted) {
           final message = e is TakeFileMissingException
@@ -67,18 +76,19 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
         }
         return;
       }
+      final transcribe = take.transcribe;
+      if (transcribe != null) unawaited(transcribe(take.region, outcome.row));
       if (!mounted) return;
       if (outcome.looksSilent) {
         AppNotice.warning(context, l10n.shadowRecordingSilentWarning);
       }
-      _selectTake(outcome.row.id);
-      widget.onTakePersisted?.call(outcome.row);
+      if (_regionKey == take.region) _selectTake(outcome.row.id);
       ref
           .read(analyticsProvider)
           .capture(
             AnalyticsEvents.practiceSessionCompleted,
             properties: AnalyticsEvents.practiceCompleted(
-              surface: widget.analyticsSurface,
+              surface: take.analyticsSurface,
               durationSeconds: (outcome.row.duration / 1000).round(),
               itemsCompleted: 1,
             ),
@@ -86,39 +96,52 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
       return;
     }
 
-    await ref.read(mediaAnalysisInputProvider(widget.mediaId).future);
+    final take = (
+      region: _regionKey,
+      analyticsSurface: widget.analyticsSurface,
+      transcribe: widget.dictate
+          ? ref.read(dictationVoiceTakeDispatcherProvider)
+          : null,
+    );
+    await ref.read(mediaAnalysisInputProvider(take.region.targetId).future);
+    if (!mounted) return;
 
     _setRecordingActiveOnBus(true);
     _recordingPending = true;
 
     await ref.read(recordingInputDeviceCtrlProvider.notifier).refresh();
+    if (!mounted || !_recordingPending) return;
     final deviceState = ref.read(recordingInputDeviceCtrlProvider).valueOrNull;
     final selectedDevice = deviceState?.selectedDevice;
 
     try {
-      await _takeStore.start(device: selectedDevice);
-    } on MicPermissionDeniedException {
-      _clearRecordingFlags();
-      if (mounted) {
-        AppNotice.warning(context, l10n.shadowRecordingMicDenied);
+      final store = _takeStore;
+      await store.start(device: selectedDevice);
+      if (!mounted || !_recordingPending) {
+        await store.cancel();
+        return;
       }
+    } on MicPermissionDeniedException {
+      if (!mounted || !_recordingPending) return;
+      _clearRecordingFlags();
+      AppNotice.warning(context, l10n.shadowRecordingMicDenied);
       return;
     } catch (e, st) {
       _log.warning('take start failed', e, st);
+      if (!mounted || !_recordingPending) return;
       _clearRecordingFlags();
-      if (mounted) setState(() {});
-      if (mounted) {
-        AppNotice.error(
-          context,
-          l10n.shadowRecordingSaveFailed(_shortSaveError(e)),
-        );
-      }
+      setState(() {});
+      AppNotice.error(
+        context,
+        l10n.shadowRecordingSaveFailed(_shortSaveError(e)),
+      );
       return;
     }
     _log.fine(
       'take start device="${selectedDevice?.label ?? "<os-default>"}"'
       '${deviceState?.autoPicked == false ? " (user)" : " (auto)"}',
     );
+    _activeTake = take;
     _recording = true;
     _recordingPending = false;
     ref.read(loopPitchVisibleProvider.notifier).hide();
@@ -128,7 +151,7 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
         .capture(
           AnalyticsEvents.practiceSessionStarted,
           properties: AnalyticsEvents.practiceStarted(
-            surface: widget.analyticsSurface,
+            surface: take.analyticsSurface,
             itemCount: 1,
           ),
         );
