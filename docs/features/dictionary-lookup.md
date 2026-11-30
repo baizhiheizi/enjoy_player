@@ -6,7 +6,7 @@ While playback is open, the user can **select 1–100 characters** on the **acti
 
 1. **Translation** — `POST /translations` via `translationServiceProvider`.
 2. **Definition (dictionary)** — `POST /dictionary/query` via `dictionaryServiceProvider` (word = selected text only). In the sheet UI this section is labeled **Definition** / **释义** (`lookupSectionDictionary`).
-3. **Contextual translation** — LLM markdown via `POST /chat/completions` through `contextualTranslationServiceProvider` (system prompts aligned with web `contextual-translation`); includes optional **surrounding transcript context** from `buildVocabularyContext` (same span rules as add-to-vocabulary: seeded from the tapped cue, falling back to the position-active line; prefer a complete sentence; a multi-sentence echo region wins only when the seed lies inside it; unpunctuated transcripts use a bounded ±3 cue window).
+3. **Contextual translation** — LLM markdown via `POST /chat/completions` through `contextualTranslationServiceProvider` (system prompts aligned with web `contextual-translation`); includes optional **surrounding transcript context** resolved once per open by `resolveVocabularyContextSpan` and shared with add-to-vocabulary (span rules: seeded from the tapped cue, falling back to the position-active line; prefer a complete sentence; a multi-sentence echo region wins only when the seed lies inside it; unpunctuated transcripts use a bounded ±3 cue window). The media locator for add-to-vocabulary maps the same span via `mediaVocabularyContextFromSpan`, so one word tap pays one span resolution for both the AI context and the persisted context.
 
 Sections appear in the sheet in that order: translation, then definition/dictionary, then contextual translation.
 
