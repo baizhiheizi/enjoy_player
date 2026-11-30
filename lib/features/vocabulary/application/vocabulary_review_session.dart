@@ -54,6 +54,8 @@ mixin VocabularyReviewSessionBase on Notifier<ReviewSessionState> {
   /// When flashcard practice (clip/echo) was opened — for practice duration.
   DateTime? _practiceOpenedAt;
 
+  Object _lookupRun = Object();
+
   Analytics get _analytics => ref.read(analyticsProvider);
 
   void _clearRunTallies() {

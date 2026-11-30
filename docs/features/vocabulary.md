@@ -61,6 +61,8 @@ This document is the implementation contract for Enjoy Player (Flutter). It desc
 3. **Manage** — All Words tab: search + status/language filters → delete confirm → Export Anki.
 4. **During review (card back)** — Context tab (practice overlay for play clip / echo reading; open player; contextual AI; context pager when multi-context); Dictionary tab (persist explanation on item); Notes placeholder.
 
+Lookup progress and errors follow the word or selected context that requested them. Leaving review clears that run’s lookup status; an earlier request can still save an explanation to its original word or context without updating the new run.
+
 ### Keyboard (desktop review)
 
 | Key | Action |

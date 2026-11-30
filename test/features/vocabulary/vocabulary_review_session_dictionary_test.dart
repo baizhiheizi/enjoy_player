@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -85,6 +87,62 @@ void main() {
   tearDown(() async {
     container.dispose();
     await db.close();
+  });
+
+  test('dictionary lookup status follows the word and review run', () async {
+    final first = Completer<void>();
+    final retry = Completer<void>();
+    var requests = 0;
+    final scoped = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        dictionaryCapabilityProvider.overrideWithValue(
+          _DeletingDictionary(() async {
+            await (requests++ == 0 ? first.future : retry.future);
+            throw const CreditsFailure('HTTP 402');
+          }),
+        ),
+      ],
+    );
+    addTearDown(scoped.dispose);
+    final repo = VocabularyRepository(db);
+    final items = [
+      for (final word in ['hello', 'world'])
+        (await repo.addWithContext(
+          word: word,
+          language: 'en',
+          targetLanguage: 'zh',
+          text: word,
+          sourceType: VocabularySourceType.video,
+          sourceId: 'v1',
+          mediaLocator: const MediaLocator(start: 0, duration: 1000),
+        )).item,
+    ];
+    final session = scoped.read(vocabularyReviewSessionProvider.notifier);
+    ReviewSessionState current() =>
+        scoped.read(vocabularyReviewSessionProvider);
+    session.startWithQueue(items);
+    final pending = session.fetchDictionary();
+    expect(current().dictionaryFetchInFlight, isTrue);
+
+    session.skip();
+    expect(current().currentItem?.word, 'world');
+    expect(current().dictionaryFetchInFlight, isFalse);
+    first.complete();
+    await pending;
+    expect(current().dictionaryError, isNull);
+
+    session.previous();
+    expect(current().currentItem?.word, 'hello');
+    expect(current().dictionaryError, 'credits');
+    final stale = session.fetchDictionary();
+    expect(current().dictionaryFetchInFlight, isTrue);
+    session.clear();
+    session.startWithQueue(items);
+    retry.complete();
+    await stale;
+    expect(current().dictionaryFetchInFlight, isFalse);
+    expect(current().dictionaryError, isNull);
   });
 
   test('fetchDictionary persists explanation without changing SRS', () async {

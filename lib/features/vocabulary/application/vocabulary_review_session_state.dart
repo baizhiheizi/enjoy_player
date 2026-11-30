@@ -19,10 +19,7 @@ final class ReviewSessionState {
     this.index = 0,
     this.flipped = false,
     this.ratingInFlight = false,
-    this.dictionaryFetchInFlight = false,
-    this.contextualFetchInFlight = false,
-    this.dictionaryError,
-    this.contextualError,
+    this.lookupRequests = const {},
     this.mediaError,
     this.ratedStack = const [],
     this.history = const [],
@@ -36,10 +33,26 @@ final class ReviewSessionState {
   final int index;
   final bool flipped;
   final bool ratingInFlight;
-  final bool dictionaryFetchInFlight;
-  final bool contextualFetchInFlight;
-  final String? dictionaryError;
-  final String? contextualError;
+  final Map<({bool dictionary, String id}), String?> lookupRequests;
+
+  ({bool dictionary, String id})? get _dictionaryKey {
+    final id = currentItem?.id;
+    return id == null ? null : (dictionary: true, id: id);
+  }
+
+  ({bool dictionary, String id})? get _contextualKey {
+    final id = currentPrimaryContext?.id;
+    return id == null ? null : (dictionary: false, id: id);
+  }
+
+  bool _isFetching(Object? key) =>
+      lookupRequests.containsKey(key) && lookupRequests[key] == null;
+
+  bool get dictionaryFetchInFlight => _isFetching(_dictionaryKey);
+  bool get contextualFetchInFlight => _isFetching(_contextualKey);
+  String? get dictionaryError => lookupRequests[_dictionaryKey];
+  String? get contextualError => lookupRequests[_contextualKey];
+
   final String? mediaError;
   final List<String> ratedStack;
   final List<ReviewHistoryEntry> history;
@@ -117,12 +130,7 @@ final class ReviewSessionState {
     int? index,
     bool? flipped,
     bool? ratingInFlight,
-    bool? dictionaryFetchInFlight,
-    bool? contextualFetchInFlight,
-    String? dictionaryError,
-    bool clearDictionaryError = false,
-    String? contextualError,
-    bool clearContextualError = false,
+    Map<({bool dictionary, String id}), String?>? lookupRequests,
     String? mediaError,
     bool clearMediaError = false,
     List<String>? ratedStack,
@@ -137,16 +145,7 @@ final class ReviewSessionState {
       index: index ?? this.index,
       flipped: flipped ?? this.flipped,
       ratingInFlight: ratingInFlight ?? this.ratingInFlight,
-      dictionaryFetchInFlight:
-          dictionaryFetchInFlight ?? this.dictionaryFetchInFlight,
-      contextualFetchInFlight:
-          contextualFetchInFlight ?? this.contextualFetchInFlight,
-      dictionaryError: clearDictionaryError
-          ? null
-          : (dictionaryError ?? this.dictionaryError),
-      contextualError: clearContextualError
-          ? null
-          : (contextualError ?? this.contextualError),
+      lookupRequests: lookupRequests ?? this.lookupRequests,
       mediaError: clearMediaError ? null : (mediaError ?? this.mediaError),
       ratedStack: ratedStack ?? this.ratedStack,
       history: history ?? this.history,

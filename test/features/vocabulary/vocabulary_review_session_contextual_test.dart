@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -63,6 +66,63 @@ void main() {
   tearDown(() async {
     container.dispose();
     await db.close();
+  });
+
+  test('pending lookup status follows the context and review run', () async {
+    final release = Completer<void>();
+    final releaseNext = Completer<void>();
+    var requests = 0;
+    final scoped = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        contextualTranslationCapabilityProvider.overrideWithValue(
+          _DeletingContextual(() async {
+            await (requests++ == 0 ? release.future : releaseNext.future);
+            throw const CreditsFailure('HTTP 402');
+          }),
+        ),
+      ],
+    );
+    addTearDown(scoped.dispose);
+    final repo = VocabularyRepository(db);
+    for (var i = 0; i < 2; i++) {
+      await repo.addWithContext(
+        word: 'hello',
+        language: 'en',
+        targetLanguage: 'zh',
+        text: 'Sentence $i.',
+        sourceType: VocabularySourceType.video,
+        sourceId: 'v1',
+        mediaLocator: MediaLocator(start: i * 1000, duration: 1000),
+        now: DateTime.utc(2020, 1, i + 1),
+      );
+    }
+    const options = ReviewSelectionOptions(mode: VocabularyReviewMode.all);
+    final session = scoped.read(vocabularyReviewSessionProvider.notifier);
+    ReviewSessionState current() =>
+        scoped.read(vocabularyReviewSessionProvider);
+    await session.start(options);
+    session.flip();
+    final pending = session.fetchContextualTranslation();
+    expect(current().contextualFetchInFlight, isTrue);
+    await session.selectNextContext();
+    expect(current().contextualFetchInFlight, isFalse);
+    await session.selectPreviousContext();
+    expect(current().contextualFetchInFlight, isTrue);
+
+    session.clear();
+    await session.start(options);
+    session.flip();
+    final next = session.fetchContextualTranslation();
+    release.complete();
+    await pending;
+    expect(current().contextualFetchInFlight, isTrue);
+    expect(current().contextualError, isNull);
+    releaseNext.complete();
+    await next;
+    expect(current().contextualError, 'credits');
+    await session.selectNextContext();
+    expect(current().contextualError, isNull);
   });
 
   test('fetchContextualTranslation updates only primary context', () async {
