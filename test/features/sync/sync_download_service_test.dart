@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -76,12 +78,14 @@ class _FakeVocabularyApi extends VocabularyApi {
   _FakeVocabularyApi({
     List<List<Map<String, dynamic>>>? itemPages,
     List<List<Map<String, dynamic>>>? contextPages,
+    this.beforeItems,
   }) : _itemPages = itemPages ?? [],
        _contextPages = contextPages ?? [],
        super(_dummyClient);
 
   final List<List<Map<String, dynamic>>> _itemPages;
   final List<List<Map<String, dynamic>>> _contextPages;
+  final Future<void> Function(String?)? beforeItems;
   final List<String?> itemUpdatedAfterCalls = [];
   final List<String?> contextUpdatedAfterCalls = [];
   int _itemCallCount = 0;
@@ -93,6 +97,7 @@ class _FakeVocabularyApi extends VocabularyApi {
     String? updatedAfter,
   }) async {
     itemUpdatedAfterCalls.add(updatedAfter);
+    if (beforeItems case final before?) await before(updatedAfter);
     if (_itemCallCount >= _itemPages.length) return [];
     return _itemPages[_itemCallCount++];
   }
@@ -515,7 +520,7 @@ void main() {
     });
   });
 
-  group('SyncDownloadService.downloadVocabularyItems', () {
+  group('SyncDownloadService vocabulary item download', () {
     test('upserts vocabulary items', () async {
       final service = buildService(
         vocabularyApi: _FakeVocabularyApi(
@@ -525,15 +530,37 @@ void main() {
         ),
       );
 
-      final result = await service.downloadVocabularyItems();
+      final result = await service.downloadVocabulary();
 
       expect(result.success, isTrue);
       expect(result.synced, 1);
       expect(await db.vocabularyItemDao.getById('vi1'), isNotNull);
     });
+
+    test('a pull after completion fetches from the advanced cursor', () async {
+      const cursor = '2026-01-01T00:00:00.000Z';
+      final api = _FakeVocabularyApi(
+        itemPages: [
+          [_vocabItemJson('vi1')..['updatedAt'] = cursor],
+          [
+            _vocabItemJson('vi2')..['updatedAt'] = '2026-01-02T00:00:00.000Z',
+            _vocabItemJson('vi3')..['updatedAt'] = '2026-01-03T00:00:00.000Z',
+          ],
+        ],
+      );
+      final service = buildService(vocabularyApi: api);
+
+      expect((await service.downloadVocabulary()).synced, 1);
+      final next = await service.downloadVocabulary();
+
+      expect(next.success, isTrue);
+      expect(next.synced, 2);
+      expect(api.itemUpdatedAfterCalls, [null, cursor]);
+      expect(await db.vocabularyItemDao.getById('vi3'), isNotNull);
+    });
   });
 
-  group('SyncDownloadService.downloadVocabularyItems (server wire shape)', () {
+  group('SyncDownloadService vocabulary item wire shape', () {
     test('persists rows whose explanation is a server jsonb object', () async {
       final service = buildService(
         vocabularyApi: _FakeVocabularyApi(
@@ -553,7 +580,7 @@ void main() {
         ),
       );
 
-      final result = await service.downloadVocabularyItems();
+      final result = await service.downloadVocabulary();
 
       expect(result.success, isTrue);
       expect(result.failed, 0);
@@ -566,7 +593,7 @@ void main() {
     });
   });
 
-  group('SyncDownloadService.downloadVocabularyItems (cursor invariant)', () {
+  group('SyncDownloadService vocabulary item cursor invariant', () {
     test(
       'does not advance the cursor when a page row fails to merge',
       () async {
@@ -579,7 +606,7 @@ void main() {
         );
         final service = buildService(vocabularyApi: api);
 
-        final result = await service.downloadVocabularyItems();
+        final result = await service.downloadVocabulary();
 
         expect(result.success, isFalse);
         expect(result.failed, 1);
@@ -606,7 +633,7 @@ void main() {
       );
       final service = buildService(vocabularyApi: api);
 
-      await service.downloadVocabularyItems();
+      await service.downloadVocabulary();
 
       expect(api.itemUpdatedAfterCalls.length, 1);
       expect(api.itemUpdatedAfterCalls.single, isNull);
@@ -635,7 +662,7 @@ void main() {
       );
       final service = buildService(vocabularyApi: api);
 
-      await service.downloadVocabularyItems();
+      await service.downloadVocabulary();
 
       expect(api.itemUpdatedAfterCalls.single, isNull);
       expect(
@@ -664,12 +691,12 @@ void main() {
           [_vocabItemJson('vi2')],
         ],
       );
-      await buildService(vocabularyApi: second).downloadVocabularyItems();
+      await buildService(vocabularyApi: second).downloadVocabulary();
 
       expect(second.itemUpdatedAfterCalls.single, '2026-02-02T00:00:00.000Z');
     });
 
-    test('runs once per service instance across items and contexts', () async {
+    test('runs once for both feeds across repeated vocabulary pulls', () async {
       final api = _FakeVocabularyApi(
         itemPages: [
           [_vocabItemJson('vi1')],
@@ -679,53 +706,47 @@ void main() {
         ],
       );
       final service = buildService(vocabularyApi: api);
-      await service.downloadVocabularyItems();
+      await service.downloadVocabulary();
 
       await db.settingsDao.writeSetting(
         SettingsKeys.syncCursorVocabularyItem,
         '2026-03-03T00:00:00.000Z',
       );
-      await service.downloadVocabularyContexts();
+      await service.downloadVocabulary();
 
       expect(
         await db.settingsDao.readSetting(SettingsKeys.syncCursorVocabularyItem),
         '2026-03-03T00:00:00.000Z',
       );
-      expect(api.contextUpdatedAfterCalls.single, isNull);
+      expect(api.contextUpdatedAfterCalls, [null, '2026-01-01T00:00:00.000Z']);
     });
   });
 
-  group(
-    'SyncDownloadService.downloadVocabularyContexts (server wire shape)',
-    () {
-      test(
-        'persists rows whose explanation is a server jsonb object',
-        () async {
-          final service = buildService(
-            vocabularyApi: _FakeVocabularyApi(
-              contextPages: [
-                [
-                  _vocabContextJson('vc1', explanation: {'translation': '你好'}),
-                ],
-              ],
-            ),
-          );
-
-          final result = await service.downloadVocabularyContexts();
-
-          expect(result.success, isTrue);
-          expect(result.failed, 0);
-          expect(result.synced, 1);
-          final row = await db.vocabularyContextDao.getById('vc1');
-          expect(row, isNotNull);
-          expect(row!.contextText, 'a greeting');
-          expect(row.explanation, contains('你好'));
-        },
+  group('SyncDownloadService vocabulary context wire shape', () {
+    test('persists rows whose explanation is a server jsonb object', () async {
+      final service = buildService(
+        vocabularyApi: _FakeVocabularyApi(
+          contextPages: [
+            [
+              _vocabContextJson('vc1', explanation: {'translation': '你好'}),
+            ],
+          ],
+        ),
       );
-    },
-  );
 
-  group('SyncDownloadService.downloadVocabularyContexts', () {
+      final result = await service.downloadVocabulary();
+
+      expect(result.success, isTrue);
+      expect(result.failed, 0);
+      expect(result.synced, 1);
+      final row = await db.vocabularyContextDao.getById('vc1');
+      expect(row, isNotNull);
+      expect(row!.contextText, 'a greeting');
+      expect(row.explanation, contains('你好'));
+    });
+  });
+
+  group('SyncDownloadService vocabulary context download', () {
     test('upserts vocabulary contexts', () async {
       await db.vocabularyItemDao.updateRow(
         VocabularyItemRow(
@@ -752,7 +773,7 @@ void main() {
         ),
       );
 
-      final result = await service.downloadVocabularyContexts();
+      final result = await service.downloadVocabulary();
 
       expect(result.success, isTrue);
       expect(result.synced, 1);
@@ -824,6 +845,49 @@ void main() {
 
       expect(result.success, isTrue);
       expect(result.synced, 5);
+    });
+
+    test('waits for an incremental pull before resetting vocabulary', () async {
+      const initialCursor = '2026-01-01T00:00:00.000Z';
+      const newestCursor = '2026-01-02T00:00:00.000Z';
+      await db.settingsDao.writeSetting(
+        SettingsKeys.syncVocabularyCursorRepairV2,
+        '1',
+      );
+      await db.settingsDao.writeSetting(
+        SettingsKeys.syncCursorVocabularyItem,
+        initialCursor,
+      );
+      final requested = Completer<void>();
+      final respond = Completer<void>();
+      final api = _FakeVocabularyApi(
+        beforeItems: (cursor) async {
+          if (cursor == initialCursor) {
+            requested.complete();
+            await respond.future;
+          } else {
+            expect(await db.vocabularyItemDao.getById('vi-old'), isNotNull);
+          }
+        },
+        itemPages: [
+          [_vocabItemJson('vi-old')],
+          [_vocabItemJson('vi-new')..['updatedAt'] = newestCursor],
+        ],
+      );
+      final service = buildService(vocabularyApi: api);
+
+      final incremental = service.downloadVocabulary();
+      await requested.future;
+      final fresh = service.downloadAllEntitiesFresh();
+      respond.complete();
+
+      expect((await incremental).synced, 1);
+      expect((await fresh).synced, 1);
+      expect(api.itemUpdatedAfterCalls, [initialCursor, null]);
+      expect(
+        await db.settingsDao.readSetting(SettingsKeys.syncCursorVocabularyItem),
+        newestCursor,
+      );
     });
 
     test('batches tombstones for deleted videos via deleteManyByIds', () async {
