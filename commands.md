@@ -22,3 +22,4 @@
         source: system
   ```
   (ONE nesting level under `user_defines:` — a second `sqlite3:` level is silently ignored, hook keeps downloading). NEVER commit it; revert before `git add`. System libsqlite3 ran the full suite.
+- 2026-11-30: SDK copy reused at /tmp/gh-aw/agent/sdk/flutter (this run's copy recipe executed from scratch — ~2 min). Full suite on pinned 3.50.1: 7633 passed / 87 skipped, ZERO failures with `PATH=/tmp/gh-aw/agent/sdk/flutter/bin:$PATH flutter test` (the patch_agp9 artifact did NOT recur with the PATH prefix set for the whole run). Codegen drift gate green (no annotation changes). Pub get warm-cache ~fast; azure_speech + forced_alignment path-package pub gets both clean, no stray pubspec.lock files this time.
