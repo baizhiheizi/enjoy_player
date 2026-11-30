@@ -21,21 +21,21 @@
     },
     {
       "area": "docs",
-      "checked_at": "2026-11-29",
-      "result": "Third redo landed as PR intent #aw_changelog1129b on repo-assist/docs-changelog-2026-11-29: [Unreleased] backfills twelve PRs (#1497-#1504, #1509-#1512, #1520) + the #1503 endpoint drift across six feature docs. Docs-only.",
-      "follow_up": "track the PR until merged; next changelog pass once post-#1520 merges accumulate"
+      "checked_at": "2026-11-30",
+      "result": "Changelog publish path broken: three PR intents (11-28, 11-29 x2) never published; last publish 11-28 08:39 UTC. Escalated via report_incomplete 11-30; no fourth redo. Doc drift clean (perf-measurement.md current; #1526 no doc impact). Backlog window #1497->#1526.",
+      "follow_up": "parked until publish path fixed or maintainer asks backfill"
     },
     {
       "area": "qa",
-      "checked_at": "2026-11-29",
-      "result": "Duplicate-code wave #1516-#1519 fully resolved by maintainer's merged #1520. Prior group #1506 done (#1505->#1509, #1508->#1510, #1507->#1511); large-file lane done (#1487, #1504). No open automated-analysis findings remain.",
-      "follow_up": null
+      "checked_at": "2026-11-30",
+      "result": "Duplicate-code wave #1527-#1530 (11-30) fully covered by open PR #1531 (an-lee, mergeable clean, suite green) - stayed out; #1528 is the group tracker. file_picker mismatch re-verified 11-30.",
+      "follow_up": "re-engage only if #1531 stalls"
     },
     {
       "area": "performance",
-      "checked_at": "2026-11-29",
-      "result": "No fresh profiling evidence since the 2026-11-28 survey (RegExp L1Store-cached, DateFormat/NumberFormat cached); perf lane owned by perf-improver (#1498, #1512 merged; three new open PRs #1521-#1523 are its own lane).",
-      "follow_up": "re-check only with fresh profiling evidence"
+      "checked_at": "2026-11-30",
+      "result": "Benchmark evidence run blocked: sandbox Flutter SDK framework snapshot fails kernel compile before project code; repo unaffected (CI green on #1531). #1521-#1523 merged 11-30 (watched SQL aggregate + like-for-like benchmark fix).",
+      "follow_up": "retry benchmark only after sandbox SDK repaired"
     },
     {
       "area": "tests",
@@ -47,14 +47,9 @@
   "completed_actions": [],
   "priorities": [
     {
-      "task": 6,
-      "item": "track repo-assist/docs-changelog-2026-11-29 PR (#aw_changelog1129b) until merged",
-      "note": "Third attempt; prior two intents (11-28, 11-29 morning) never published. If this one also fails to publish, report_incomplete next run instead of a fourth redo."
-    },
-    {
       "task": 2,
       "item": "issue sweep",
-      "note": "Cursor 1524; all five open issues are automation lanes. Stay out of: paused proactive-refactor, #1380 wave, perf-improver lane (#1521-#1523 are its own PRs), #1251 vendored-fork (wontfix). Duplicate-code lanes resolved via merged #1520."
+      "note": "Cursor 1524; all nine open issues are automation lanes. New wave #1527-#1530 is owned by open PR #1531 (an-lee) - re-engage only if it stalls. Stay out of: paused proactive-refactor, #1380 wave, perf-improver lane, #1251 vendored-fork (wontfix)."
     }
   ]
 }
