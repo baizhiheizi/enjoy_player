@@ -52,15 +52,17 @@ class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {
     }
   }
 
+  Future<int> _countWhere(Expression<bool> where) =>
+      (selectOnly(aiCache)
+            ..addColumns([aiCache.key.count()])
+            ..where(where))
+          .map((row) => row.read<int>(aiCache.key.count()) ?? 0)
+          .getSingle();
+
   Future<int> evictOldestExcept(String kind, int keep) async {
     if (keep < 0) return 0;
     try {
-      final total =
-          await (selectOnly(aiCache)
-                ..addColumns([aiCache.key.count()])
-                ..where(aiCache.kind.equals(kind)))
-              .map((row) => row.read<int>(aiCache.key.count()) ?? 0)
-              .getSingle();
+      final total = await _countWhere(aiCache.kind.equals(kind));
       if (total <= keep) return 0;
       final toDelete = total - keep;
       await customStatement(
@@ -77,17 +79,10 @@ class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {
 
   Future<int> pruneOlderThan(String kind, DateTime cutoff) async {
     try {
-      final before =
-          await (selectOnly(aiCache)
-                ..addColumns([aiCache.key.count()])
-                ..where(
-                  aiCache.kind.equals(kind) &
-                      aiCache.updatedAt.isSmallerThanValue(
-                        cutoff.millisecondsSinceEpoch,
-                      ),
-                ))
-              .map((row) => row.read<int>(aiCache.key.count()) ?? 0)
-              .getSingle();
+      final before = await _countWhere(
+        aiCache.kind.equals(kind) &
+            aiCache.updatedAt.isSmallerThanValue(cutoff.millisecondsSinceEpoch),
+      );
       await (delete(aiCache)..where(
             (t) =>
                 t.kind.equals(kind) &
@@ -135,11 +130,7 @@ class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {
 
   Future<int> countForKind(String kind) async {
     try {
-      return await (selectOnly(aiCache)
-            ..addColumns([aiCache.key.count()])
-            ..where(aiCache.kind.equals(kind)))
-          .map((row) => row.read<int>(aiCache.key.count()) ?? 0)
-          .getSingle();
+      return await _countWhere(aiCache.kind.equals(kind));
     } on Object catch (e, st) {
       _log.warning('ai_cache countForKind failed kind=$kind', e, st);
       return 0;
