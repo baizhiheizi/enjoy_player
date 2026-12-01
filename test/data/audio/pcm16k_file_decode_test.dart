@@ -118,4 +118,43 @@ void main() {
       throwsA(isA<Pcm16kDecodeException>()),
     );
   });
+
+  test('decodeFileToPcm16kMono decodes a local file:// URI', () async {
+    final wav = await File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}'
+      'enjoy_pcm16k_uri_${DateTime.now().microsecondsSinceEpoch}.wav',
+    ).writeAsBytes(_pcm16Wav(sampleRate: 8000, channels: 1), flush: true);
+    addTearDown(() {
+      if (wav.existsSync()) wav.deleteSync();
+    });
+
+    final pcm = await decodeFileToPcm16kMono(Uri.file(wav.path).toString());
+    expect(pcm.length, closeTo(1600, 2));
+  });
+
+  test(
+    'decodeFileToPcm16kMono fails closed when FFmpeg cannot decode',
+    () async {
+      final junk = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}'
+        'enjoy_pcm16k_file_junk_${DateTime.now().microsecondsSinceEpoch}.bin',
+      );
+      await junk.writeAsBytes(const [0, 1, 2, 3, 4, 5, 6, 7], flush: true);
+      addTearDown(() {
+        if (junk.existsSync()) junk.deleteSync();
+      });
+
+      await expectLater(
+        decodeFileToPcm16kMono(junk.path),
+        throwsA(isA<Pcm16kDecodeException>()),
+      );
+    },
+  );
+
+  test('decodeToPcm16kMono fails closed when FFmpeg cannot decode', () async {
+    await expectLater(
+      decodeToPcm16kMono(Uint8List.fromList(const [0, 1, 2, 3, 4, 5, 6, 7])),
+      throwsA(isA<Pcm16kDecodeException>()),
+    );
+  });
 }
