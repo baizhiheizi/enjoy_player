@@ -850,39 +850,38 @@ void main() {
       },
     );
 
-    testWidgets(
-      'tile paints the in-library chip under the cloud-sync badge',
-      (tester) async {
-        await tester.pumpWidget(
-          _wrap(
-            child: SizedBox(
-              width: 220,
-              child: MediaCardTile(
-                title: 'Library tile',
-                inLibrary: true,
-                cloudSyncBadge: MediaCardSyncBadge.synced,
-                onTap: () {},
-              ),
+    testWidgets('tile paints the in-library chip under the cloud-sync badge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          child: SizedBox(
+            width: 220,
+            child: MediaCardTile(
+              title: 'Library tile',
+              inLibrary: true,
+              cloudSyncBadge: MediaCardSyncBadge.synced,
+              onTap: () {},
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final positioned = find.byType(Positioned).evaluate().toList();
-        final chipIndex = positioned.indexWhere(
-          (e) =>
-              e.widget is Positioned &&
-              (e.widget as Positioned).child is MediaCardInLibraryChip,
-        );
-        final syncIndex = positioned.indexWhere(
-          (e) =>
-              e.widget is Positioned &&
-              (e.widget as Positioned).child is MediaCardSyncBadgePill,
-        );
-        expect(chipIndex, greaterThanOrEqualTo(0));
-        expect(syncIndex, greaterThan(chipIndex));
-      },
-    );
+      final positioned = find.byType(Positioned).evaluate().toList();
+      final chipIndex = positioned.indexWhere(
+        (e) =>
+            e.widget is Positioned &&
+            (e.widget as Positioned).child is MediaCardInLibraryChip,
+      );
+      final syncIndex = positioned.indexWhere(
+        (e) =>
+            e.widget is Positioned &&
+            (e.widget as Positioned).child is MediaCardSyncBadgePill,
+      );
+      expect(chipIndex, greaterThanOrEqualTo(0));
+      expect(syncIndex, greaterThan(chipIndex));
+    });
 
     testWidgets(
       'desktop row hover reveals delete via shared MediaCardPressable',
