@@ -189,13 +189,15 @@ class MediaCardTile extends StatelessWidget {
                 ),
                 if (adding) const MediaCardAddingScrim(),
               ],
-              overlays: [
+              underBadgeOverlays: [
                 if (inLibrary)
                   Positioned(
                     top: t.space8,
                     right: t.space8,
                     child: const MediaCardInLibraryChip(),
                   ),
+              ],
+              overlays: [
                 if (language != null &&
                     languagePlacement == MediaCardLanguagePlacement.cover)
                   Positioned(

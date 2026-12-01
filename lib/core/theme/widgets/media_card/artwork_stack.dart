@@ -31,6 +31,7 @@ class MediaCardArtworkStack extends StatelessWidget {
     this.zoomOnHover = false,
     this.hover = false,
     this.underHairlineOverlays = const [],
+    this.underBadgeOverlays = const [],
     this.overlays = const [],
   });
 
@@ -57,6 +58,9 @@ class MediaCardArtworkStack extends StatelessWidget {
 
   /// Layers painted above the thumbnail and below the hairline border.
   final List<Widget> underHairlineOverlays;
+
+  /// Layers painted above the hairline border and below the corner badges.
+  final List<Widget> underBadgeOverlays;
 
   /// Additional corner overlays painted above the hairline and default badges.
   final List<Widget> overlays;
@@ -107,6 +111,7 @@ class MediaCardArtworkStack extends StatelessWidget {
               borderRadius: borderRadius,
               light: light,
             ),
+            ...underBadgeOverlays,
             if (providerBadge != null && providerBadge!.isNotEmpty)
               Positioned(
                 top: badgeInset,
