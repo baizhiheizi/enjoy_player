@@ -25,15 +25,12 @@ typedef WebViewEnvironmentCreator =
 /// under the application support directory.
 final class WebViewEnvironmentBootstrap {
   WebViewEnvironmentBootstrap({
-    required bool Function() platformMatches,
-    required String userDataFolderName,
-    required String logLabel,
+    required this._platformMatches,
+    required this._userDataFolderName,
+    required this._logLabel,
     WebViewSupportDirectoryResolver? resolveSupportDirectory,
     WebViewEnvironmentCreator? createEnvironment,
-  }) : _platformMatches = platformMatches,
-       _userDataFolderName = userDataFolderName,
-       _logLabel = logLabel,
-       _resolveSupportDirectory =
+  }) : _resolveSupportDirectory =
            resolveSupportDirectory ?? getApplicationSupportDirectory,
        _createEnvironment = createEnvironment ?? _defaultCreateEnvironment;
 
