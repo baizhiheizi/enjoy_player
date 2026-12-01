@@ -6,14 +6,12 @@ import 'dart:io';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'linux_webview_environment.dart';
+import 'webview_environment_bootstrap.dart';
 import 'windows_webview_environment.dart';
 
 export 'linux_webview_environment.dart' show ensureLinuxWebViewEnvironment;
 export 'windows_webview_environment.dart'
     show ensureWindowsWebViewEnvironment, windowsWebViewUserDataFolder;
-
-final Future<WebViewEnvironment?> _unsupportedPlatformEnvironment =
-    Future<WebViewEnvironment?>.value(null);
 
 /// Resolves the shared WebView environment every [InAppWebView] must use.
 ///
@@ -25,5 +23,5 @@ final Future<WebViewEnvironment?> _unsupportedPlatformEnvironment =
 Future<WebViewEnvironment?> ensureAppWebViewEnvironment() {
   if (Platform.isWindows) return ensureWindowsWebViewEnvironment();
   if (Platform.isLinux) return ensureLinuxWebViewEnvironment();
-  return _unsupportedPlatformEnvironment;
+  return unsupportedWebViewEnvironment;
 }
