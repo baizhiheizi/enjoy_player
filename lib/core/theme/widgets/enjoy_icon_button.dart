@@ -24,29 +24,8 @@ class EnjoyIconButton extends StatefulWidget {
   State<EnjoyIconButton> createState() => _EnjoyIconButtonState();
 }
 
-class _EnjoyIconButtonState extends State<EnjoyIconButton> {
-  final _states = WidgetStatesController();
-  bool _pressed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _states.addListener(_onStates);
-  }
-
-  @override
-  void dispose() {
-    _states
-      ..removeListener(_onStates)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _onStates() {
-    final pressed = _states.value.contains(WidgetState.pressed);
-    if (pressed != _pressed && mounted) setState(() => _pressed = pressed);
-  }
-
+class _EnjoyIconButtonState extends State<EnjoyIconButton>
+    with _PressedFeedbackState<EnjoyIconButton> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
@@ -148,12 +127,6 @@ class _EnjoyIconButtonState extends State<EnjoyIconButton> {
       );
     }
 
-    final instant = MediaQuery.disableAnimationsOf(context);
-    return AnimatedScale(
-      scale: _pressed && !instant ? 0.94 : 1,
-      duration: _pressed ? const Duration(milliseconds: 90) : t.motionFast,
-      curve: _pressed ? Curves.easeOut : EnjoyThemeTokens.ease,
-      child: button,
-    );
+    return _wrapPressFeedback(context, t, pressedScale: 0.94, child: button);
   }
 }

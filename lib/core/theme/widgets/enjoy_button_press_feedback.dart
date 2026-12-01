@@ -1,5 +1,44 @@
 part of 'enjoy_button.dart';
 
+mixin _PressedFeedbackState<T extends StatefulWidget> on State<T> {
+  final WidgetStatesController _states = WidgetStatesController();
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _states.addListener(_onStates);
+  }
+
+  @override
+  void dispose() {
+    _states
+      ..removeListener(_onStates)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onStates() {
+    final pressed = _states.value.contains(WidgetState.pressed);
+    if (pressed != _pressed && mounted) setState(() => _pressed = pressed);
+  }
+
+  Widget _wrapPressFeedback(
+    BuildContext context,
+    EnjoyThemeTokens t, {
+    required double pressedScale,
+    required Widget child,
+  }) {
+    final instant = MediaQuery.disableAnimationsOf(context);
+    return AnimatedScale(
+      scale: _pressed && !instant ? pressedScale : 1,
+      duration: _pressed ? const Duration(milliseconds: 90) : t.motionFast,
+      curve: _pressed ? Curves.easeOut : EnjoyThemeTokens.ease,
+      child: child,
+    );
+  }
+}
+
 class _BrandFill extends StatelessWidget {
   const _BrandFill({
     required this.t,

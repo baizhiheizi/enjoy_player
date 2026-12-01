@@ -142,29 +142,8 @@ class EnjoyButton extends StatefulWidget {
   State<EnjoyButton> createState() => _EnjoyButtonState();
 }
 
-class _EnjoyButtonState extends State<EnjoyButton> {
-  final _states = WidgetStatesController();
-  bool _pressed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _states.addListener(_onStates);
-  }
-
-  @override
-  void dispose() {
-    _states
-      ..removeListener(_onStates)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _onStates() {
-    final pressed = _states.value.contains(WidgetState.pressed);
-    if (pressed != _pressed && mounted) setState(() => _pressed = pressed);
-  }
-
+class _EnjoyButtonState extends State<EnjoyButton>
+    with _PressedFeedbackState<EnjoyButton> {
   void _handleTap(BuildContext context) {
     if (widget.onPressed == null) return;
     Haptics.selection(context);
@@ -337,12 +316,6 @@ class _EnjoyButtonState extends State<EnjoyButton> {
         );
     }
 
-    final instant = MediaQuery.disableAnimationsOf(context);
-    return AnimatedScale(
-      scale: _pressed && !instant ? 0.97 : 1,
-      duration: _pressed ? const Duration(milliseconds: 90) : t.motionFast,
-      curve: _pressed ? Curves.easeOut : EnjoyThemeTokens.ease,
-      child: button,
-    );
+    return _wrapPressFeedback(context, t, pressedScale: 0.97, child: button);
   }
 }
