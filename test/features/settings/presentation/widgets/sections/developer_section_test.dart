@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -47,24 +48,24 @@ void main() {
     await db.close();
   });
 
-  testWidgets('renders API URL and AI API URL expansion tiles', (tester) async {
+  testWidgets('renders API URL and AI API URL disclosure rows', (tester) async {
     await tester.pumpWidget(buildHost(container));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
     expect(find.byIcon(EnjoyIcons.server), findsOneWidget);
     expect(find.byIcon(EnjoyIcons.robot), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.chevronDown), findsNWidgets(2));
   });
 
   testWidgets('expanding the API URL tile reveals the editor', (tester) async {
     await tester.pumpWidget(buildHost(container));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(ExpansionTile).first);
+    await tester.tap(find.byIcon(EnjoyIcons.server));
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsAtLeast(1));
-    expect(find.byType(FilledButton), findsAtLeast(1));
+    expect(find.byType(EnjoyButton), findsOneWidget);
   });
 
   testWidgets(
@@ -73,12 +74,11 @@ void main() {
       await tester.pumpWidget(buildHost(container));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(ExpansionTile).at(1));
+      await tester.tap(find.byIcon(EnjoyIcons.robot));
       await tester.pumpAndSettle();
 
       expect(find.byType(TextField), findsAtLeast(1));
-      expect(find.byType(FilledButton), findsAtLeast(1));
-      expect(find.byType(OutlinedButton), findsAtLeast(1));
+      expect(find.byType(EnjoyButton), findsNWidgets(2));
     },
   );
 

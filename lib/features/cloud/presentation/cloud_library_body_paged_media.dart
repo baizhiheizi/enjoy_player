@@ -44,7 +44,7 @@ class _CloudEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return EnjoyRefreshIndicator(
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -112,7 +112,7 @@ class _CloudPagedMediaState extends ConsumerState<_CloudPagedMedia>
       );
     }
 
-    return RefreshIndicator(
+    return EnjoyRefreshIndicator(
       onRefresh: widget.onRefresh,
       child: widget.contentBuilder(context, scroll, widget.page),
     );

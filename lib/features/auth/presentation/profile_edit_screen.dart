@@ -14,6 +14,9 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/utils/avatar_url.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -25,6 +28,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/profile_form_act
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_hero_card.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_identity_row.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class ProfileEditScreen extends ConsumerStatefulWidget {
@@ -204,66 +208,80 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Column(
-                      children: [
-                        Container(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: t.logo,
+                        ),
+                        child: Container(
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: t.logo,
+                            color: cs.surface,
                           ),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: cs.surface,
-                            ),
-                            child: avatarImage == null
-                                ? EnjoyAvatar(name: p.name, size: 92)
-                                : CircleAvatar(
-                                    radius: 46,
-                                    backgroundImage: avatarImage,
-                                  ),
-                          ),
+                          child: avatarImage == null
+                              ? EnjoyAvatar(name: p.name, size: 84)
+                              : CircleAvatar(
+                                  radius: 42,
+                                  backgroundImage: avatarImage,
+                                ),
                         ),
-                        SizedBox(height: t.space12),
-                        TextButton.icon(
+                      ),
+                      SizedBox(width: t.space20),
+                      Flexible(
+                        child: EnjoyButton.secondary(
                           onPressed: _saving ? null : () => _pickAvatar(l10n),
-                          icon: const Icon(EnjoyIcons.camera),
-                          label: Text(l10n.profileChangeAvatar),
+                          icon: EnjoyIcons.camera,
+                          child: Text(l10n.profileChangeAvatar),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: t.space24),
+                  EnjoyLabeledField(
+                    label: l10n.profileFieldName,
+                    child: TextFormField(
+                      controller: _name,
+                      enabled: !_saving,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? l10n.profileFieldRequired
+                          : null,
+                    ),
+                  ),
+                  SizedBox(height: t.space20),
+                  EnjoyCard(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: t.space16,
+                      vertical: t.space4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ProfileIdentityRow(
+                          label: l10n.profileFieldEnjoyId,
+                          value: p.id,
+                          displayValue: formatEnjoyId(p.id),
+                          mono: true,
+                          copyable: true,
+                        ),
+                        const SettingsRowDivider(insetForLeading: false),
+                        ProfileIdentityRow(
+                          label: l10n.profileFieldEmail,
+                          value: p.email,
+                          copyable: p.email.isNotEmpty,
+                        ),
+                        const SettingsRowDivider(insetForLeading: false),
+                        ProfileIdentityRow(
+                          label: l10n.profileFieldMixinId,
+                          value: mixinValue,
+                          copyable: mixinCopyable,
                         ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: t.space24),
-                  TextFormField(
-                    controller: _name,
-                    enabled: !_saving,
-                    decoration: InputDecoration(
-                      labelText: l10n.profileFieldName,
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? l10n.profileFieldRequired
-                        : null,
-                  ),
-                  SizedBox(height: t.space16),
-                  ProfileIdentityRow(
-                    label: l10n.profileFieldEnjoyId,
-                    value: p.id,
-                    displayValue: formatEnjoyId(p.id),
-                    mono: true,
-                    copyable: true,
-                  ),
-                  ProfileIdentityRow(
-                    label: l10n.profileFieldEmail,
-                    value: p.email,
-                    copyable: p.email.isNotEmpty,
-                  ),
-                  ProfileIdentityRow(
-                    label: l10n.profileFieldMixinId,
-                    value: mixinValue,
-                    copyable: mixinCopyable,
                   ),
                   SizedBox(height: t.space32),
                   ProfileFormActions(

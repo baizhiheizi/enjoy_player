@@ -87,18 +87,18 @@ class _TransportVolumeButtonState extends ConsumerState<TransportVolumeButton> {
 
   Widget _sliderCard(BuildContext overlayCtx) {
     final t = EnjoyThemeTokens.of(context);
-    return MouseRegion(
-      onEnter: (_) => _onPointerInside(true),
-      onExit: (_) => _onPointerInside(false),
-      child: Material(
+    final instant = MediaQuery.disableAnimationsOf(context);
+    final card = DecoratedBox(
+      decoration: ShapeDecoration(
         color: t.raised,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(t.radiusMd),
           side: BorderSide(color: t.line),
         ),
-        clipBehavior: Clip.antiAlias,
-        elevation: 10,
-        shadowColor: Colors.black.withValues(alpha: 0.5),
+        shadows: t.shadowFloat,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
         child: SizedBox(
           width: _popupW,
           height: _popupH,
@@ -109,12 +109,7 @@ class _TransportVolumeButtonState extends ConsumerState<TransportVolumeButton> {
               child: SliderTheme(
                 data: SliderTheme.of(overlayCtx).copyWith(
                   trackHeight: 3,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 6,
-                  ),
-                  overlayShape: const RoundSliderOverlayShape(
-                    overlayRadius: 12,
-                  ),
+                  overlayShape: SliderComponentShape.noOverlay,
                 ),
                 child: Consumer(
                   builder: (_, ref, _) {
@@ -143,6 +138,26 @@ class _TransportVolumeButtonState extends ConsumerState<TransportVolumeButton> {
           ),
         ),
       ),
+    );
+    return MouseRegion(
+      onEnter: (_) => _onPointerInside(true),
+      onExit: (_) => _onPointerInside(false),
+      child: instant
+          ? card
+          : TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: t.motionFast,
+              curve: EnjoyThemeTokens.ease,
+              builder: (context, value, child) => Opacity(
+                opacity: value,
+                child: Transform.scale(
+                  scale: 0.94 + 0.06 * value,
+                  alignment: Alignment.bottomCenter,
+                  child: child,
+                ),
+              ),
+              child: card,
+            ),
     );
   }
 

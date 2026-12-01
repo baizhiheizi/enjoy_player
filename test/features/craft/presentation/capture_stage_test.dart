@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -326,7 +327,7 @@ void main() {
           .copyWith(isTranscribing: true);
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoadingIcon), findsOneWidget);
       expect(find.text('Transcribing…'), findsOneWidget);
     },
   );

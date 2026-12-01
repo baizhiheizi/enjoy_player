@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
@@ -75,7 +76,7 @@ void main() {
       ]) {
         expect(find.text(title), findsOneWidget);
       }
-      expect(find.byType(DropdownButton<VocabularyStatus>), findsNothing);
+      expect(find.byType(EnjoyDropdownField<VocabularyStatus>), findsNothing);
     });
 
     testWidgets('due and all tiles show their queue size', (tester) async {
@@ -123,9 +124,9 @@ void main() {
 
       await tester.tap(find.text('By status'));
       await tester.pumpAndSettle();
-      expect(find.byType(DropdownButton<VocabularyStatus>), findsOneWidget);
+      expect(find.byType(EnjoyDropdownField<VocabularyStatus>), findsOneWidget);
 
-      await tester.tap(find.byType(DropdownButton<VocabularyStatus>));
+      await tester.tap(find.byType(EnjoyDropdownField<VocabularyStatus>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mastered').last);
       await tester.pumpAndSettle();
@@ -146,7 +147,7 @@ void main() {
 
       await tester.tap(find.text('By language'));
       await tester.pumpAndSettle();
-      expect(find.byType(DropdownButton<String>), findsOneWidget);
+      expect(find.byType(EnjoyDropdownField<String>), findsOneWidget);
     });
 
     testWidgets('random steps the number of words', (tester) async {

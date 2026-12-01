@@ -9,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
@@ -27,7 +29,7 @@ class DeveloperSectionBody extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _DeveloperExpansionTile(
+        _DeveloperDisclosureRow(
           icon: EnjoyIcons.server,
           title: l10n.settingsApiBaseUrl,
           subtitle: l10n.settingsApiBaseUrlHint,
@@ -42,7 +44,7 @@ class DeveloperSectionBody extends ConsumerWidget {
           ],
         ),
         const SettingsRowDivider(),
-        _DeveloperExpansionTile(
+        _DeveloperDisclosureRow(
           icon: EnjoyIcons.robot,
           title: l10n.settingsAiApiBaseUrl,
           subtitle: l10n.settingsAiApiBaseUrlHint,
@@ -75,8 +77,8 @@ class DeveloperSectionBody extends ConsumerWidget {
   }
 }
 
-class _DeveloperExpansionTile extends StatelessWidget {
-  const _DeveloperExpansionTile({
+class _DeveloperDisclosureRow extends StatefulWidget {
+  const _DeveloperDisclosureRow({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -89,50 +91,97 @@ class _DeveloperExpansionTile extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.symmetric(
-          horizontal: kSettingsRowHorizontalPadding,
-          vertical: t.space4,
-        ),
-        childrenPadding: EdgeInsets.fromLTRB(
-          kSettingsRowHorizontalPadding,
-          t.space8,
-          kSettingsRowHorizontalPadding,
-          t.space16,
-        ),
-        minTileHeight: 56,
-        leading: _ExpansionLeading(icon: icon),
-        title: Text(
-          title,
-          style: tt.titleMedium?.copyWith(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-        ),
-        children: children,
-      ),
-    );
-  }
+  State<_DeveloperDisclosureRow> createState() =>
+      _DeveloperDisclosureRowState();
 }
 
-class _ExpansionLeading extends StatelessWidget {
-  const _ExpansionLeading({required this.icon});
-
-  final IconData icon;
+class _DeveloperDisclosureRowState extends State<_DeveloperDisclosureRow> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
-    return EnjoyIconTile(icon: icon, size: kSettingsRowLeadingSize);
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        EnjoyPressable(
+          onTap: () => setState(() => _expanded = !_expanded),
+          pressedScale: 0.992,
+          borderRadius: BorderRadius.zero,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: kSettingsRowHorizontalPadding,
+                vertical: t.space12,
+              ),
+              child: Row(
+                children: [
+                  EnjoyIconTile(
+                    icon: widget.icon,
+                    size: kSettingsRowLeadingSize,
+                  ),
+                  const SizedBox(width: kSettingsRowLeadingGap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.title,
+                          style: tt.titleMedium?.copyWith(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            color: t.ink,
+                          ),
+                        ),
+                        SizedBox(height: t.space4 / 2),
+                        Text(
+                          widget.subtitle,
+                          style: tt.bodySmall?.copyWith(color: t.ink2),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: t.space8),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: t.motionStandard,
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      EnjoyIcons.chevronDown,
+                      size: 18,
+                      color: t.ink3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: t.motionStandard,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _expanded
+              ? Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    kSettingsRowHorizontalPadding,
+                    t.space8,
+                    kSettingsRowHorizontalPadding,
+                    t.space16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.children,
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
   }
 }
 
@@ -226,7 +275,7 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final action = widget.resetAction;
-    final saveButton = FilledButton(
+    final saveButton = EnjoyButton.primary(
       onPressed: (!_loaded || _saving) ? null : _save,
       child: _saving ? const LoadingIcon(size: 20) : Text(widget.saveLabel),
     );
@@ -250,7 +299,7 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
               Expanded(child: saveButton),
               SizedBox(width: t.space8),
               Expanded(
-                child: OutlinedButton(
+                child: EnjoyButton.secondary(
                   onPressed: (!_loaded || _saving) ? null : _reset,
                   child: Text(action.label),
                 ),

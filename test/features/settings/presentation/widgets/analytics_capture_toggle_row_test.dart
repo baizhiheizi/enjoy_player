@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_capture_pref.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/analytics_capture_toggle_row.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -48,7 +49,7 @@ void main() {
     await _pumpRow(tester, container);
 
     expect(find.text('Usage analytics'), findsOneWidget);
-    final switches = tester.widgetList<Switch>(find.byType(Switch));
+    final switches = tester.widgetList<EnjoySwitch>(find.byType(EnjoySwitch));
     expect(switches.single.value, isTrue);
   });
 
@@ -59,11 +60,11 @@ void main() {
     addTearDown(container.dispose);
 
     await _pumpRow(tester, container);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(EnjoySwitch));
     await tester.pumpAndSettle();
 
     expect(
-      tester.widgetList<Switch>(find.byType(Switch)).single.value,
+      tester.widgetList<EnjoySwitch>(find.byType(EnjoySwitch)).single.value,
       isFalse,
     );
     expect(await container.read(analyticsCapturePrefProvider.future), isFalse);

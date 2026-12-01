@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -341,7 +342,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final dropdown = find.byType(DropdownButton<TranslationStyle>);
+      final dropdown = find.byType(EnjoyDropdownField<TranslationStyle>);
       expect(dropdown, findsOneWidget);
       await tester.tap(dropdown);
       await tester.pumpAndSettle();

@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -108,7 +109,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
           data: (plans) => _buildContent(context, plans),
           loading: () => const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: LoadingIcon(size: 24)),
           ),
           error: (_, _) => PlansUnavailableView(
             onRetry: () => ref.invalidate(subscriptionPlansProvider),

@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -52,26 +53,14 @@ class VoicePicker extends StatelessWidget {
                     color: theme.colorScheme.error,
                   ),
                 )
-              : DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: effectiveVoice,
-                    hint: Text(
+              : EnjoyDropdownField<String>(
+                  value: effectiveVoice,
+                  compact: true,
+                  hint:
                       defaultVoiceForLanguage(baseLang)?.label ??
-                          l10n.craftVoiceLabel,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    isExpanded: true,
-                    borderRadius: BorderRadius.circular(t.radiusMd),
-                    items: voices.map((v) {
-                      return DropdownMenuItem(
-                        value: v.id,
-                        child: Text(v.label, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (v) {
-                      if (v != null) onChanged(v);
-                    },
-                  ),
+                      l10n.craftVoiceLabel,
+                  items: [for (final v in voices) (v.id, v.label)],
+                  onChanged: onChanged,
                 ),
         ),
       ],

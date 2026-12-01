@@ -1,13 +1,12 @@
 /// Modal sheet to pick one of several BCP-47 tags or locale-backed options.
 library;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
 
 /// One row in [showLanguageChoiceSheet].
@@ -30,7 +29,6 @@ Future<String?> showLanguageChoiceSheet({
     isScrollControlled: true,
     builder: (ctx) {
       final t = EnjoyThemeTokens.of(ctx);
-      final cs = Theme.of(ctx).colorScheme;
       final maxHeight = MediaQuery.sizeOf(ctx).height * 0.72;
       return SafeArea(
         child: Padding(
@@ -45,42 +43,17 @@ Future<String?> showLanguageChoiceSheet({
                 Flexible(
                   child: ListView.builder(
                     shrinkWrap: true,
+                    padding: EdgeInsets.symmetric(horizontal: t.space12),
                     itemCount: options.length,
                     itemBuilder: (itemCtx, index) {
                       final opt = options[index];
                       final selected = opt.value == selectedValue;
-                      return EnjoyPressable(
-                        borderRadius: BorderRadius.circular(t.radiusMd),
+                      return EnjoyOptionRow(
+                        title: opt.label,
+                        selected: selected,
                         onTap: Haptics.wrapTap(itemCtx, () {
                           Navigator.of(itemCtx).pop(opt.value);
                         }),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: t.space20,
-                            vertical: t.space12,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  opt.label,
-                                  style: Theme.of(itemCtx).textTheme.bodyLarge
-                                      ?.copyWith(
-                                        fontWeight: selected
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                      ),
-                                ),
-                              ),
-                              if (selected)
-                                EnjoyChromeIcon(
-                                  EnjoyChromeGlyph.check,
-                                  color: cs.primary,
-                                  size: 22,
-                                ),
-                            ],
-                          ),
-                        ),
                       );
                     },
                   ),

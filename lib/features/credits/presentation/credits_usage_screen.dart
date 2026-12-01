@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
@@ -61,7 +62,7 @@ class _CreditsUsageBody extends ConsumerWidget {
     final pageAsync = ref.watch(creditsUsagePageProvider);
     final ctrl = ref.read(creditsUsageFiltersCtrlProvider.notifier);
 
-    return RefreshIndicator(
+    return EnjoyRefreshIndicator(
       onRefresh: () async {
         ref.invalidate(creditsUsagePageProvider);
         await ref.read(creditsUsagePageProvider.future);

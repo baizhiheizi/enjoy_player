@@ -3,8 +3,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 
 /// Hairline between the panel's sections.
 class SubtitlePanelDivider extends StatelessWidget {
@@ -76,7 +77,7 @@ class SubtitleToggleTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Switch.adaptive(value: value, onChanged: onChanged),
+              EnjoySwitch(value: value, onChanged: onChanged),
             ],
           ),
         ),

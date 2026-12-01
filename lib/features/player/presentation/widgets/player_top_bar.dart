@@ -80,12 +80,26 @@ class PlayerTopBar extends ConsumerWidget {
               Expanded(
                 child: Row(
                   children: [
-                    IconButton(
-                      tooltip: collapseTooltip,
-                      icon: const Icon(EnjoyIcons.chevronDown, size: 20),
-                      color: t.ink2,
-                      onPressed: () =>
-                          unawaited(collapseExpandedPlayer(ref, context)),
+                    Tooltip(
+                      message: collapseTooltip,
+                      child: EnjoyPressable(
+                        onTap: () =>
+                            unawaited(collapseExpandedPlayer(ref, context)),
+                        borderRadius: BorderRadius.circular(t.radiusControl),
+                        pressedScale: 0.94,
+                        semanticsLabel: collapseTooltip,
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Center(
+                            child: Icon(
+                              EnjoyIcons.chevronDown,
+                              size: 20,
+                              color: t.ink2,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -193,6 +207,7 @@ class _ModeSegmented extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
+    final light = Theme.of(context).brightness == Brightness.light;
     final keycaps = !compact && echoModeShortcutVisible();
 
     void select(PlayerLens next) {
@@ -234,6 +249,13 @@ class _ModeSegmented extends ConsumerWidget {
               color: selected ? t.raised : Colors.transparent,
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(radius),
+                side: selected
+                    ? BorderSide(
+                        color: light
+                            ? t.line.withValues(alpha: 0.7)
+                            : Colors.white.withValues(alpha: 0.08),
+                      )
+                    : BorderSide.none,
               ),
               shadows: selected ? t.shadowLift : const [],
             ),
@@ -269,6 +291,7 @@ class _ModeSegmented extends ConsumerWidget {
         color: t.sunk,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(compact ? 14 : 13),
+          side: BorderSide(color: t.line.withValues(alpha: 0.6)),
         ),
       ),
       child: Row(
@@ -360,18 +383,20 @@ class _MoreAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return IconButton(
-      key: const ValueKey('player-top-bar-more'),
-      tooltip: l10n.playerMore,
-      icon: const Icon(EnjoyIcons.more, size: 20),
-      color: t.ink2,
-      style: IconButton.styleFrom(
-        fixedSize: const Size(40, 40),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(t.radiusControl),
+    return Tooltip(
+      message: l10n.playerMore,
+      child: EnjoyPressable(
+        key: const ValueKey('player-top-bar-more'),
+        onTap: () => openPlayerMoreMenu(context, mediaId),
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        pressedScale: 0.94,
+        semanticsLabel: l10n.playerMore,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(child: Icon(EnjoyIcons.more, size: 20, color: t.ink2)),
         ),
       ),
-      onPressed: () => openPlayerMoreMenu(context, mediaId),
     );
   }
 }
@@ -425,11 +450,25 @@ class _PhoneTopBar extends ConsumerWidget {
       children: [
         Row(
           children: [
-            IconButton(
-              tooltip: l10n.hotkeysDescToggleExpand,
-              icon: const Icon(EnjoyIcons.chevronDown, size: 20),
-              color: t.ink2,
-              onPressed: () => unawaited(collapseExpandedPlayer(ref, context)),
+            Tooltip(
+              message: l10n.hotkeysDescToggleExpand,
+              child: EnjoyPressable(
+                onTap: () => unawaited(collapseExpandedPlayer(ref, context)),
+                borderRadius: BorderRadius.circular(t.radiusControl),
+                pressedScale: 0.94,
+                semanticsLabel: l10n.hotkeysDescToggleExpand,
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Center(
+                    child: Icon(
+                      EnjoyIcons.chevronDown,
+                      size: 20,
+                      color: t.ink2,
+                    ),
+                  ),
+                ),
+              ),
             ),
             Expanded(
               child: Center(

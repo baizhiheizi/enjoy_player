@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/subscription/domain/payment_processor.dart';
@@ -60,11 +61,7 @@ class AutoRenewPanel extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    const LoadingIcon(size: 18, color: Colors.white),
                     SizedBox(width: t.space12),
                     Text(l10n.subscriptionRedirectingToPayment),
                   ],
@@ -157,11 +154,7 @@ class PrepaidPanel extends StatelessWidget {
         EnjoyButton.brand(
           onPressed: onContinue,
           child: busy
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const LoadingIcon(size: 20, color: Colors.white)
               : Text(l10n.subscriptionContinueToPayment),
         ),
       ],

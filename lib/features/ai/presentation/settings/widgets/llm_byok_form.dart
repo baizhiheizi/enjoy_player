@@ -1,9 +1,12 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_openai_models.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/llm_presets.dart';
@@ -101,20 +104,10 @@ class _LlmByokFormState extends State<LlmByokForm> {
             runSpacing: t.space8,
             children: [
               for (final preset in presets)
-                FilterChip(
-                  label: Text(preset.label),
+                _PresetPill(
+                  label: preset.label,
                   selected: widget.presetId == preset.id,
-                  onSelected: (_) => widget.onPresetSelected?.call(preset),
-                  showCheckmark: false,
-                  side: BorderSide(
-                    color: widget.presetId == preset.id
-                        ? cs.primary.withValues(alpha: 0.38)
-                        : cs.outlineVariant.withValues(alpha: 0.22),
-                  ),
-                  backgroundColor: cs.surfaceContainerHighest.withValues(
-                    alpha: 0.22,
-                  ),
-                  selectedColor: cs.primaryContainer.withValues(alpha: 0.48),
+                  onTap: () => widget.onPresetSelected?.call(preset),
                 ),
             ],
           ),
@@ -168,12 +161,20 @@ class _LlmByokFormState extends State<LlmByokForm> {
                     ),
                   ),
                   SizedBox(width: t.space12),
-                  OutlinedButton.icon(
+                  EnjoyButton.secondary(
+                    size: EnjoyButtonSize.small,
                     onPressed: _fetchingModels ? null : _fetchModels,
-                    icon: _fetchingModels
-                        ? const LoadingIcon(size: 16)
-                        : const Icon(EnjoyIcons.list),
-                    label: Text(l10n.settingsAiProvidersFetchModels),
+                    icon: _fetchingModels ? null : EnjoyIcons.list,
+                    child: _fetchingModels
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const LoadingIcon(size: 14),
+                              SizedBox(width: t.space8),
+                              Text(l10n.settingsAiProvidersFetchModels),
+                            ],
+                          )
+                        : Text(l10n.settingsAiProvidersFetchModels),
                   ),
                 ],
               ),
@@ -189,23 +190,14 @@ class _LlmByokFormState extends State<LlmByokForm> {
             ),
           ],
           if (_fetchedModels.isNotEmpty) ...[
-            SizedBox(height: t.space8),
-            DropdownButtonFormField<String>(
-              initialValue: _fetchedModels.contains(widget.modelController.text)
+            SizedBox(height: t.space12),
+            EnjoyDropdownField<String>(
+              label: l10n.settingsAiProvidersFetchedModelsLabel,
+              value: _fetchedModels.contains(widget.modelController.text)
                   ? widget.modelController.text
                   : null,
-              decoration: InputDecoration(
-                labelText: l10n.settingsAiProvidersFetchedModelsLabel,
-              ),
-              items: [
-                for (final id in _fetchedModels)
-                  DropdownMenuItem(value: id, child: Text(id)),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  widget.modelController.text = value;
-                }
-              },
+              items: [for (final id in _fetchedModels) (id, id)],
+              onChanged: (value) => widget.modelController.text = value,
             ),
           ],
         ],
@@ -243,5 +235,47 @@ class _LlmByokFormState extends State<LlmByokForm> {
         setState(() => _fetchingModels = false);
       }
     }
+  }
+}
+
+class _PresetPill extends StatelessWidget {
+  const _PresetPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    return EnjoyPressable(
+      onTap: onTap,
+      selected: selected,
+      shape: const StadiumBorder(),
+      pressedScale: 0.96,
+      child: AnimatedContainer(
+        duration: t.motionFast,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: ShapeDecoration(
+          color: selected ? t.ink : t.paper,
+          shape: StadiumBorder(
+            side: BorderSide(color: selected ? t.ink : t.line),
+          ),
+        ),
+        child: Text(
+          label,
+          style: tt.labelMedium?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: selected ? t.ground : t.ink2,
+          ),
+        ),
+      ),
+    );
   }
 }

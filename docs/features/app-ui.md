@@ -36,8 +36,8 @@ One stroke family — **Phosphor** (MIT) vendored as `PhosphorRegular` / `Phosph
 ### Shape, depth, interaction, motion
 
 - Radii `6 / 8 / 12 / 16 / 22 / 30 / pill` (`radiusXs … radius2xl`), always via `RoundedSuperellipseBorder` / `ClipRSuperellipse` (`enjoyShape()` in `app_theme.dart`).
-- Depth: `t.shadowCard` (resting), `t.shadowFloat` (floating chrome), `t.shadowPopover`; dark surfaces get a lit hairline instead of heavy shadow.
-- Interaction: `EnjoyPressable` (press-scale, quiet hover / press wash, focus ring, keyboard activation, haptics). `NoSplash` globally.
+- Depth: `t.shadowCard` (resting), `t.shadowFloat` (floating chrome), `t.shadowPopover`; dark surfaces get a lit hairline instead of heavy shadow. Multi-layer optical shadows (`elevation.dart`) omit white spread halos in dark mode.
+- Interaction: `EnjoyPressable` (press-scale, quiet hover / press wash, focus ring, keyboard activation, haptics). `NoSplash` globally. `EnjoyScrollBehavior` disables Android overscroll stretch/glow and keeps bouncy physics on Apple platforms vs clamping elsewhere.
 - Motion: `EnjoyThemeTokens.ease` (soft landing) and `.emphasized` (selection travel); `motionFast 160 / Medium 220 / Standard 280 ms`. Page transition = `EnjoyGlidePageTransitionsBuilder` everywhere except iOS (`CupertinoPageTransitionsBuilder`). `MediaQuery.disableAnimations` respected.
 
 **Enforcement (issue #793).** The shape / depth / interaction / type / icon rules above are pinned by `test/core/theme/duet_design_language_test.dart`, which walks `lib/` and fails on a re-introduced `InkWell(` (a Material ink ripple), a Material `Icons.` reference, a Material `SegmentedButton` outside the two AI BYOK pickers, a raw `fontFamily: 'monospace'` (bypasses Geist Mono — use `enjoyMonoStyle()`), or a literal `Color(0x…)` outside `lib/core/theme/`. `lib/core/theme/` is exempt from the color rule because the palette itself lives there, and `appNoticeBackground()` stays a standalone `Brightness`-keyed function — the test keeps `app_notice.dart` exempt under its historical ADR-0089 §9 dark-toast rationale. Segmented controls use `EnjoySegmentedControl` — except the two AI BYOK forms (`llm_byok_form.dart` / `speech_byok_form.dart`), which still mount Material `SegmentedButton` styled by the global `segmentedButtonTheme` rather than the shared control, because their labels need the two lines that a fixed-height Duet segment cannot give them (a 38 px segment ellipsizes `OpenAI-compatible` / `Anthropic-compatible` / `Google-compatible` into indistinguishable fragments); the legacy `enjoySegmentedButtonStyle()` shim was deleted once Craft, its last caller, had moved over.
@@ -174,13 +174,19 @@ Legacy:     `auroraStart`/`auroraEnd`/`aurora` = logo stops · `shadowCard`=lift
 | `NavItemPill` | `core/theme/widgets/nav_item_pill.dart` | Sidebar / settings-rail row (ADR-0018) |
 | `showEnjoySheet` / `showEnjoyAdaptiveSheet` / `showEnjoyAlertDialog` / `showEnjoyDialog` | `core/theme/widgets/enjoy_modal.dart` | Popover-surface sheets / dialogs, shared scrim + `enjoyDialogAnimationStyle`; dialog titles are Literata 22 (theme `dialogTheme.titleTextStyle`) |
 | `showEnjoyConfirmDialog` | `core/theme/widgets/enjoy_modal.dart` | Every yes / no confirmation: secondary Cancel + `EnjoyButton.destructive` (delete, remove, discard, sign out, reset) or `EnjoyButton.brand` confirm; resolves `true` only on confirm. `deemphasizeConfirm: true` (implies `destructive`) renders the guardrail layout for high-stakes destructive confirmations — low-emphasis error confirm leading a primary safe action — used by the subscription cancel |
-| `SheetDragHandle` / `PaddedSheetDragHandle` | `core/theme/widgets/sheet_drag_handle.dart` | 36×5 grabber |
+| `SheetDragHandle` / `PaddedSheetDragHandle` | `core/theme/widgets/sheet_drag_handle.dart` | 36×4 `ink3` grabber |
 | `SheetHeader` / `SheetHeaderStyle` | `core/theme/widgets/sheet_header.dart` | Sheet title block — drag handle + padded title (`medium` = titleMedium 600, `large` = titleLarge) + optional muted subtitle |
 | `MediaCardTile` / `MediaCardRow` | `core/theme/widgets/media_card.dart` (→ `media_card/`) | Poster tile (artwork is the card) with optional discover affordances (adding scrim, in-library chip, custom `meta` slot) / list row |
 | `SettingsRow` / `SettingsRowDivider` / `SettingsValuePill` | `features/settings/presentation/widgets/settings_row.dart` | Grouped-list row with icon tile, value, chevron |
 | `AppNotice` | `core/notices/app_notice.dart` | Dark toast with semantic glyph |
 | `Skeleton` (+ helpers) | `core/theme/widgets/skeleton.dart` (+ `skeleton_presets.dart`, `skeleton_scrollable_presets.dart`) | Shimmer placeholders; see [skeleton-loading.md](skeleton-loading.md) |
-| `LoadingIcon` / `SectionLabel` | `core/presentation/` | Inline spinner; in-card section label |
+| `LoadingIcon` / `SectionLabel` | `core/presentation/` | Custom-painted 260° arc spinner (determinate + indeterminate, reduced-motion safe); in-card section label |
+| `EnjoyScrollBehavior` | `core/interaction/enjoy_scroll_behavior.dart` | Suppresses Android overscroll stretch/glow globally; platform scroll physics (ADR-0018) |
+| `EnjoySwitch` | `core/theme/widgets/enjoy_switch.dart` | Bespoke capsule toggle (`brandInk` fill, raised thumb, lift shadow) (ADR-0018) |
+| `EnjoyCheckbox` / `EnjoyRadioDot` | `core/theme/widgets/enjoy_selection_controls.dart` | Superellipse checkbox and animated inner-dot radio (ADR-0018) |
+| `EnjoyOptionRow` | `core/theme/widgets/enjoy_option_row.dart` | Single/multi-choice `EnjoyPressable` selection row with subtitle and active border (ADR-0018) |
+| `EnjoyDropdownField` / `EnjoyLabeledField` | `core/theme/widgets/enjoy_dropdown_field.dart` | Quiet labeled form wrapper and `MenuAnchor` dropdown selector (ADR-0018) |
+| `EnjoyRefreshIndicator` | `core/theme/widgets/enjoy_refresh_indicator.dart` | Duet surface-styled pull-to-refresh wrapper (`t.raised`, `t.brandInk`) (ADR-0018) |
 | `AppSidebar` / `SidebarAccountChip` | `features/player/presentation/widgets/app_sidebar.dart`, `features/auth/presentation/widgets/sidebar_account_chip.dart` | Desktop navigation on the canvas |
 
 ## ADRs

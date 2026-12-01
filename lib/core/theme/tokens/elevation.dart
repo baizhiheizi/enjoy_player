@@ -3,66 +3,106 @@ part of '../enjoy_tokens.dart';
 List<BoxShadow> _shadowLift(bool light) => light
     ? const [
         BoxShadow(
-          color: Color.fromRGBO(18, 20, 26, 0.08),
-          blurRadius: 2,
+          color: Color.fromRGBO(18, 20, 26, 0.04),
+          blurRadius: 1,
           offset: Offset(0, 1),
         ),
-        BoxShadow(color: Color.fromRGBO(18, 20, 26, 0.05), spreadRadius: 1),
+        BoxShadow(
+          color: Color.fromRGBO(18, 20, 26, 0.055),
+          blurRadius: 6,
+          offset: Offset(0, 2),
+        ),
       ]
     : const [
         BoxShadow(
-          color: Color.fromRGBO(0, 0, 0, 0.5),
+          color: Color.fromRGBO(0, 0, 0, 0.36),
           blurRadius: 2,
           offset: Offset(0, 1),
         ),
-        BoxShadow(color: Color.fromRGBO(255, 255, 255, 0.06), spreadRadius: 1),
+        BoxShadow(
+          color: Color.fromRGBO(0, 0, 0, 0.22),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+        ),
       ];
 
 List<BoxShadow> _shadowFloat(bool light) => light
     ? const [
         BoxShadow(
-          color: Color.fromRGBO(18, 20, 26, 0.05),
+          color: Color.fromRGBO(18, 20, 26, 0.04),
           blurRadius: 2,
           offset: Offset(0, 1),
         ),
         BoxShadow(
-          color: Color.fromRGBO(18, 20, 26, 0.12),
-          blurRadius: 44,
-          offset: Offset(0, 14),
+          color: Color.fromRGBO(18, 20, 26, 0.07),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+        BoxShadow(
+          color: Color.fromRGBO(18, 20, 26, 0.11),
+          blurRadius: 36,
+          offset: Offset(0, 16),
         ),
       ]
     : const [
         BoxShadow(
-          color: Color.fromRGBO(0, 0, 0, 0.4),
+          color: Color.fromRGBO(0, 0, 0, 0.35),
           blurRadius: 2,
           offset: Offset(0, 1),
         ),
         BoxShadow(
+          color: Color.fromRGBO(0, 0, 0, 0.45),
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+        BoxShadow(
           color: Color.fromRGBO(0, 0, 0, 0.55),
-          blurRadius: 52,
-          offset: Offset(0, 18),
+          blurRadius: 44,
+          offset: Offset(0, 20),
         ),
       ];
 
 List<BoxShadow> _shadowBrandButton(bool light) => light
     ? const [
         BoxShadow(
-          color: Color.fromRGBO(79, 70, 229, 0.26),
+          color: Color.fromRGBO(79, 70, 229, 0.18),
+          blurRadius: 6,
+          offset: Offset(0, 2),
+        ),
+        BoxShadow(
+          color: Color.fromRGBO(79, 70, 229, 0.24),
           blurRadius: 18,
           offset: Offset(0, 6),
         ),
       ]
-    : const [];
+    : const [
+        BoxShadow(
+          color: Color.fromRGBO(109, 93, 252, 0.24),
+          blurRadius: 16,
+          offset: Offset(0, 4),
+        ),
+      ];
 
 List<BoxShadow> _shadowRecordButton(bool light) => light
     ? const [
         BoxShadow(
-          color: Color.fromRGBO(124, 58, 237, 0.32),
+          color: Color.fromRGBO(124, 58, 237, 0.22),
+          blurRadius: 6,
+          offset: Offset(0, 2),
+        ),
+        BoxShadow(
+          color: Color.fromRGBO(124, 58, 237, 0.28),
           blurRadius: 18,
           offset: Offset(0, 6),
         ),
       ]
-    : const [];
+    : const [
+        BoxShadow(
+          color: Color.fromRGBO(143, 85, 240, 0.28),
+          blurRadius: 16,
+          offset: Offset(0, 4),
+        ),
+      ];
 
 final class _ElevationTokens {
   const _ElevationTokens({

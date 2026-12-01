@@ -16,6 +16,7 @@ import 'package:logging/logging.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_bootstrap.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/interaction/enjoy_scroll_behavior.dart';
 import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/recovery/recovery_actions.dart';
@@ -125,6 +126,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
       return MaterialApp.router(
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: appScaffoldMessengerKey,
+        scrollBehavior: const EnjoyScrollBehavior(),
         onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
         theme: theme,
         darkTheme: darkTheme ?? theme,
@@ -139,6 +141,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: appScaffoldMessengerKey,
+      scrollBehavior: const EnjoyScrollBehavior(),
       theme: theme,
       darkTheme: darkTheme ?? theme,
       themeMode: themeMode,

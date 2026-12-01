@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
@@ -294,26 +295,14 @@ class _ChoiceRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InputDecorator(
-        decoration: InputDecoration(labelText: label, isDense: true),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            isExpanded: true,
-            isDense: true,
-            value: value,
-            borderRadius: BorderRadius.circular(t.radiusControl),
-            items: [
-              for (final entry in entries)
-                DropdownMenuItem<T>(value: entry.$1, child: Text(entry.$2)),
-            ],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
-        ),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: EnjoyDropdownField<T>(
+        label: label,
+        value: value,
+        compact: true,
+        items: entries,
+        onChanged: onChanged,
       ),
     );
   }

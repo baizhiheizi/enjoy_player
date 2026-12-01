@@ -102,6 +102,7 @@ class _EnjoyBottomNavItem extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final label = destination.semanticsLabel ?? destination.label;
     final color = selected ? t.brandInk : t.ink3;
+    final instant = MediaQuery.disableAnimationsOf(context);
 
     return EnjoyPressable(
       onTap: onTap,
@@ -116,8 +117,10 @@ class _EnjoyBottomNavItem extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 52,
+          AnimatedContainer(
+            duration: instant ? Duration.zero : t.motionMedium,
+            curve: EnjoyThemeTokens.emphasized,
+            width: selected ? 52 : 34,
             height: 30,
             alignment: Alignment.center,
             decoration: ShapeDecoration(
