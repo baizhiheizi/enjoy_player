@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
-/// Grabber for modal bottom sheets (36×5 capsule, Aurora).
+/// Grabber for modal bottom sheets (36×4 capsule, Duet).
 ///
 /// Use with [showModalBottomSheet] `showDragHandle: false` and prefer
 /// [PaddedSheetDragHandle] for the standard vertical inset above sheet headers.
@@ -11,13 +11,13 @@ class SheetDragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     return Container(
       width: 36,
-      height: 5,
+      height: 4,
       decoration: BoxDecoration(
-        color: scheme.onSurface.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(3),
+        color: t.ink3.withValues(alpha: 0.30),
+        borderRadius: BorderRadius.circular(2),
       ),
     );
   }

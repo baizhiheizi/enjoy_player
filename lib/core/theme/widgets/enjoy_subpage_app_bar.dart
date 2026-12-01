@@ -1,6 +1,7 @@
 /// Compact push-route app bar — back chevron + title + optional actions.
 library;
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,27 +44,36 @@ class EnjoySubpageAppBar extends StatelessWidget
               )
             : null);
 
-    return AppBar(
-      automaticallyImplyLeading: false,
-      leading: effectiveLeading,
-      leadingWidth: effectiveLeading == null ? 0 : 56,
-      toolbarHeight: 64,
-      title: Text(
-        title,
-        style: tt.titleMedium?.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.25,
+    return Material(
+      color: t.paper,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.line)),
         ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        child: AppBar(
+          automaticallyImplyLeading: false,
+          leading: effectiveLeading,
+          leadingWidth: effectiveLeading == null ? 0 : 56,
+          toolbarHeight: 64,
+          backgroundColor: Colors.transparent,
+          title: Text(
+            title,
+            style: tt.titleMedium?.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.25,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          actions: [
+            ...?actions,
+            SizedBox(width: t.space8),
+          ],
+          centerTitle: false,
+          titleSpacing: effectiveLeading == null ? t.space20 : t.space4,
+        ),
       ),
-      actions: [
-        ...?actions,
-        SizedBox(width: t.space8),
-      ],
-      centerTitle: false,
-      titleSpacing: effectiveLeading == null ? t.space20 : t.space4,
     );
   }
 }
@@ -79,18 +89,29 @@ class EnjoyBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
+    final tooltip = MaterialLocalizations.of(context).backButtonTooltip;
     return Center(
-      child: IconButton(
-        icon: Icon(icon ?? EnjoyIcons.back, size: 20),
-        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-        color: cs.onSurface,
-        style: IconButton.styleFrom(
-          minimumSize: const Size(36, 36),
-          fixedSize: const Size(36, 36),
-          padding: EdgeInsets.zero,
+      child: Tooltip(
+        message: tooltip,
+        child: EnjoyPressable(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(t.radiusControl),
+          pressedScale: 0.93,
+          semanticsLabel: tooltip,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Center(
+              child: Icon(
+                icon ?? EnjoyIcons.back,
+                size: 20,
+                color: cs.onSurface,
+              ),
+            ),
+          ),
         ),
-        onPressed: onPressed,
       ),
     );
   }

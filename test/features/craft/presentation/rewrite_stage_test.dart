@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -118,7 +119,7 @@ void main() {
       expect(find.text('Rewritten text in target language.'), findsOneWidget);
 
       expect(find.text('Style'), findsOneWidget);
-      expect(find.byType(DropdownButton<TranslationStyle>), findsOneWidget);
+      expect(find.byType(EnjoyDropdownField<TranslationStyle>), findsOneWidget);
     },
   );
 
@@ -263,7 +264,7 @@ void main() {
         .useTextInput('Some text to rewrite.');
     await tester.pumpAndSettle();
 
-    expect(find.byType(DropdownButton<TranslationStyle>), findsOneWidget);
+    expect(find.byType(EnjoyDropdownField<TranslationStyle>), findsOneWidget);
     expect(find.byType(VoicePicker), findsOneWidget);
   });
 

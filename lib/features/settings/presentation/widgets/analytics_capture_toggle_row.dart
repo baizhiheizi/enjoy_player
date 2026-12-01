@@ -12,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_capture_pref.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -30,7 +32,7 @@ final class AnalyticsCaptureToggleRow extends ConsumerWidget {
       trailing: ref
           .watch(analyticsCapturePrefProvider)
           .when(
-            data: (enabled) => Switch.adaptive(
+            data: (enabled) => EnjoySwitch(
               value: enabled,
               onChanged: (value) => unawaited(
                 ref
@@ -38,11 +40,7 @@ final class AnalyticsCaptureToggleRow extends ConsumerWidget {
                     .setEnabled(value),
               ),
             ),
-            loading: () => const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            loading: () => const LoadingIcon(size: 20),
             error: (_, _) => const SizedBox.shrink(),
           ),
     );

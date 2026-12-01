@@ -14,12 +14,17 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/data/files/media_resolver.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -73,12 +78,8 @@ void _showImportProgressDialog(
           child: AlertDialog(
             content: Row(
               children: [
-                const SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-                const SizedBox(width: 24),
+                const LoadingIcon(size: 24, strokeWidth: 2.5),
+                const SizedBox(width: 20),
                 Expanded(child: Text(label(l10n))),
               ],
             ),
@@ -238,28 +239,62 @@ Future<void> showImportChooser(
       anchorBox.size.bottomRight(Offset.zero),
       ancestor: overlay,
     );
-    final picked = await showMenu<int>(
-      context: anchor,
-      constraints: const BoxConstraints(minWidth: 220, maxWidth: 320),
-      position: RelativeRect.fromLTRB(
-        bottomRight.dx,
-        topLeft.dy,
-        overlay.size.width - bottomRight.dx,
-        overlay.size.height - topLeft.dy,
-      ),
-      items: [
-        for (final (i, (icon, label, _)) in options.indexed)
-          PopupMenuItem<int>(
-            value: i,
-            child: Row(
-              children: [
-                Icon(icon, size: 18),
-                const SizedBox(width: 12),
-                Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-              ],
+    final rightInset = (overlay.size.width - bottomRight.dx).clamp(
+      12.0,
+      overlay.size.width,
+    );
+    final picked = await Navigator.of(anchor, rootNavigator: true).push<int>(
+      AnchoredPopoverRoute<int>(
+        barrierLabel: l10n.actionImport,
+        insets: (_) => EdgeInsets.only(top: topLeft.dy, right: rightInset),
+        slideOffset: const Offset(0, -0.02),
+        builder: (menuCtx) {
+          final t = EnjoyThemeTokens.of(menuCtx);
+          return Material(
+            type: MaterialType.transparency,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 228, maxWidth: 292),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: t.raised,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(t.radiusCard),
+                    side: BorderSide(color: t.line),
+                  ),
+                  shadows: t.shadowFloat,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (icon, label, _)) in options.indexed)
+                        EnjoyOptionRow(
+                          leading: EnjoyIconTile(
+                            icon: icon,
+                            size: 28,
+                            tone: i == 2
+                                ? EnjoyIconTileTone.brand
+                                : EnjoyIconTileTone.neutral,
+                          ),
+                          title: label,
+                          showSelectedCheck: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          minHeight: 40,
+                          onTap: () => Navigator.of(menuCtx).pop(i),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-      ],
+          );
+        },
+      ),
     );
     if (picked != null) options[picked].$3();
     return;
@@ -268,21 +303,33 @@ Future<void> showImportChooser(
   await showEnjoySheet<void>(
     context: context,
     builder: (ctx) {
+      final t = EnjoyThemeTokens.of(ctx);
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const PaddedSheetDragHandle(),
-            for (final (icon, label, onTap) in options)
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onTap();
-                },
-              ),
-          ],
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(t.space12, 0, t.space12, t.space12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PaddedSheetDragHandle(),
+              for (final (i, (icon, label, onTap)) in options.indexed)
+                EnjoyOptionRow(
+                  leading: EnjoyIconTile(
+                    icon: icon,
+                    size: 30,
+                    tone: i == 2
+                        ? EnjoyIconTileTone.brand
+                        : EnjoyIconTileTone.neutral,
+                  ),
+                  title: label,
+                  showSelectedCheck: false,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onTap();
+                  },
+                ),
+            ],
+          ),
         ),
       );
     },

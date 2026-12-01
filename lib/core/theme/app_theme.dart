@@ -182,6 +182,10 @@ final class _AppTheme extends _AppThemeBase
       primaryIconTheme: primaryIconTheme,
       dividerTheme: dividerTheme,
       dialogTheme: dialogTheme,
+      datePickerTheme: datePickerTheme.copyWith(
+        cancelButtonStyle: outlinedButtonStyle,
+        confirmButtonStyle: filledButtonStyle,
+      ),
       popupMenuTheme: popupMenuTheme,
       menuTheme: menuTheme,
       dropdownMenuTheme: dropdownMenuTheme,

@@ -91,8 +91,8 @@ mixin _AppThemeSurfaces on _AppThemeBase {
       borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusSheet)),
     ),
     clipBehavior: Clip.antiAlias,
-    dragHandleColor: cs.onSurfaceVariant.withValues(alpha: 0.35),
-    dragHandleSize: const Size(36, 5),
+    dragHandleColor: cs.onSurfaceVariant.withValues(alpha: 0.30),
+    dragHandleSize: const Size(36, 4),
     showDragHandle: true,
     constraints: const BoxConstraints(maxWidth: 640),
   );
@@ -107,12 +107,9 @@ mixin _AppThemeSurfaces on _AppThemeBase {
       DividerThemeData(color: t.line, thickness: 1, space: 1);
 
   DialogThemeData get dialogTheme => DialogThemeData(
-    elevation: 16,
-    shadowColor: Colors.black.withValues(alpha: light ? 0.32 : 0.8),
-    shape: enjoyShape(
-      t.radiusDialog,
-      side: BorderSide(color: light ? Colors.transparent : t.line),
-    ),
+    elevation: 8,
+    shadowColor: Colors.black.withValues(alpha: light ? 0.14 : 0.55),
+    shape: enjoyShape(t.radiusDialog, side: BorderSide(color: t.line)),
     backgroundColor: t.raised,
     surfaceTintColor: Colors.transparent,
     barrierColor: t.scrim,
@@ -133,6 +130,45 @@ mixin _AppThemeSurfaces on _AppThemeBase {
       t.space8,
       t.space20,
       t.space20,
+    ),
+  );
+
+  DatePickerThemeData get datePickerTheme => DatePickerThemeData(
+    backgroundColor: t.raised,
+    surfaceTintColor: Colors.transparent,
+    elevation: 8,
+    shadowColor: Colors.black.withValues(alpha: light ? 0.14 : 0.55),
+    shape: enjoyShape(t.radiusDialog, side: BorderSide(color: t.line)),
+    headerBackgroundColor: t.sunk,
+    headerForegroundColor: t.ink,
+    headerHeadlineStyle: tt.headlineLarge?.copyWith(color: t.ink),
+    headerHelpStyle: tt.labelSmall?.copyWith(
+      color: t.ink3,
+      letterSpacing: 0.9,
+      fontWeight: FontWeight.w600,
+    ),
+    dividerColor: t.line,
+    dayShape: WidgetStatePropertyAll(enjoyShape(10)),
+    todayBorder: BorderSide(color: t.original, width: 1.5),
+    todayForegroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.originalInk,
+    ),
+    dayBackgroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? t.primary : null,
+    ),
+    dayForegroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected)
+          ? t.onPrimary
+          : s.contains(WidgetState.disabled)
+          ? disabledFg
+          : t.ink,
+    ),
+    yearShape: WidgetStatePropertyAll(enjoyShape(10)),
+    yearBackgroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? t.primary : null,
+    ),
+    yearForegroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.ink,
     ),
   );
 

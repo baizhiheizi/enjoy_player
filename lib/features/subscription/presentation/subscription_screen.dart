@@ -22,6 +22,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
@@ -82,7 +83,7 @@ class _SubscriptionBody extends ConsumerWidget {
     final statusAsync = ref.watch(subscriptionStatusProvider);
     final pad = metrics.padding(top: t.space16, bottom: t.space32);
 
-    return RefreshIndicator(
+    return EnjoyRefreshIndicator(
       onRefresh: onRefresh,
       child: statusAsync.when(
         data: (status) {

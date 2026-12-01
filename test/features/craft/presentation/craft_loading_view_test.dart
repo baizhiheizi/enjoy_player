@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_loading_view.dart';
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-  testWidgets('CraftLoadingView shows a CircularProgressIndicator', (
-    tester,
-  ) async {
+  testWidgets('CraftLoadingView shows a LoadingIcon', (tester) async {
     await tester.pumpWidget(wrap(const CraftLoadingView(message: 'Loading…')));
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
   });
 
   testWidgets('CraftLoadingView renders the supplied message text', (

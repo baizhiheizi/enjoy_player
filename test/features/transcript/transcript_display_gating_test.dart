@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/data/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/settings/application/transcript_typeface_settings.dart';
@@ -85,7 +86,9 @@ void main() {
     await tester.pumpWidget(_harness(karaoke: karaoke, readiness: lineOnly));
     await tester.pumpAndSettle();
 
-    final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+    final switches = tester
+        .widgetList<EnjoySwitch>(find.byType(EnjoySwitch))
+        .toList();
     expect(switches, hasLength(2));
     expect(switches[0].onChanged, isNull);
     expect(switches[1].onChanged, isNull);
@@ -169,7 +172,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+    final switches = tester
+        .widgetList<EnjoySwitch>(find.byType(EnjoySwitch))
+        .toList();
     expect(switches, hasLength(2));
     expect(switches[0].onChanged, isNotNull);
     expect(switches[0].value, isTrue);

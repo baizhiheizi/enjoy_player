@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -275,9 +276,12 @@ void main() {
         expect(find.byIcon(EnjoyIcons.delete), findsNothing);
         await tester.longPress(find.text('T'));
         await tester.pumpAndSettle();
-        final listTile = find.widgetWithText(ListTile, 'Remove this item');
-        expect(listTile, findsOneWidget);
-        await tester.tap(listTile);
+        final optionRow = find.widgetWithText(
+          EnjoyOptionRow,
+          'Remove this item',
+        );
+        expect(optionRow, findsOneWidget);
+        await tester.tap(optionRow);
         await tester.pumpAndSettle();
         expect(deleted, 1);
       });
@@ -655,9 +659,12 @@ void main() {
         expect(find.byIcon(EnjoyIcons.delete), findsNothing);
         await tester.longPress(find.text('T'));
         await tester.pumpAndSettle();
-        final listTile = find.widgetWithText(ListTile, 'Remove this audio');
-        expect(listTile, findsOneWidget);
-        await tester.tap(listTile);
+        final optionRow = find.widgetWithText(
+          EnjoyOptionRow,
+          'Remove this audio',
+        );
+        expect(optionRow, findsOneWidget);
+        await tester.tap(optionRow);
         await tester.pumpAndSettle();
         expect(deleted, 1);
       });
@@ -680,7 +687,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.longPress(find.text('T'));
         await tester.pumpAndSettle();
-        expect(find.byType(ListTile), findsNothing);
+        expect(find.byType(EnjoyOptionRow), findsNothing);
       });
     });
 

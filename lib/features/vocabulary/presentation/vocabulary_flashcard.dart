@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/utils/ipa_formatter.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
@@ -305,9 +306,8 @@ class _FlashcardBack extends StatelessWidget {
                 Align(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: cs.outlineVariant.withValues(alpha: 0.45),
-                      ),
+                      color: enjoySegmentTrackColor(context),
+                      border: Border.all(color: t.line),
                       borderRadius: BorderRadius.circular(t.radiusFull),
                     ),
                     child: Padding(
@@ -317,9 +317,9 @@ class _FlashcardBack extends StatelessWidget {
                         tabAlignment: TabAlignment.center,
                         dividerColor: Colors.transparent,
                         indicatorSize: TabBarIndicatorSize.tab,
-                        indicator: BoxDecoration(
-                          color: cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(t.radiusFull),
+                        indicator: enjoySegmentThumbDecoration(
+                          context,
+                          radius: t.radiusFull,
                         ),
                         labelColor: cs.onSurface,
                         unselectedLabelColor: cs.onSurfaceVariant,

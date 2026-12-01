@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'subtitle_track_picker_helpers.dart';
@@ -57,13 +58,8 @@ class _CompactOptionRow<T> extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          Radio<T>(
-            value: value,
-            enabled: enabled,
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          const SizedBox(width: 4),
+          EnjoyRadioDot(selected: selected, enabled: enabled),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,

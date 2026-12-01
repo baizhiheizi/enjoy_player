@@ -6,12 +6,12 @@ mixin _AppThemeInputs on _AppThemeBase {
   late final MenuStyle menuStyle = MenuStyle(
     backgroundColor: WidgetStatePropertyAll(t.raised),
     surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    elevation: const WidgetStatePropertyAll(12),
+    elevation: const WidgetStatePropertyAll(6),
     shadowColor: WidgetStatePropertyAll(
-      Colors.black.withValues(alpha: light ? 0.28 : 0.7),
+      Colors.black.withValues(alpha: light ? 0.14 : 0.45),
     ),
     shape: WidgetStatePropertyAll(
-      enjoyShape(t.radiusMd, side: BorderSide(color: t.line)),
+      enjoyShape(t.radiusCard - 2, side: BorderSide(color: t.line)),
     ),
     padding: WidgetStatePropertyAll(EdgeInsets.all(t.space4 + 2)),
   );
@@ -26,9 +26,9 @@ mixin _AppThemeInputs on _AppThemeBase {
   late final PopupMenuThemeData popupMenuTheme = PopupMenuThemeData(
     color: t.raised,
     surfaceTintColor: Colors.transparent,
-    shadowColor: Colors.black.withValues(alpha: light ? 0.28 : 0.7),
-    shape: enjoyShape(t.radiusMd, side: BorderSide(color: t.line)),
-    elevation: 12,
+    shadowColor: Colors.black.withValues(alpha: light ? 0.14 : 0.45),
+    shape: enjoyShape(t.radiusCard - 2, side: BorderSide(color: t.line)),
+    elevation: 6,
     textStyle: tt.bodyMedium,
     labelTextStyle: WidgetStatePropertyAll(tt.bodyMedium),
     menuPadding: EdgeInsets.all(t.space4 + 2),
@@ -59,14 +59,18 @@ mixin _AppThemeInputs on _AppThemeBase {
   late final TooltipThemeData tooltipTheme = TooltipThemeData(
     decoration: ShapeDecoration(
       color: t.ink,
-      shape: enjoyShape(t.radiusSm - 1),
+      shape: enjoyShape(
+        t.radiusSm - 1,
+        side: light ? BorderSide.none : BorderSide(color: t.line),
+      ),
+      shadows: t.shadowLift,
     ),
     textStyle: tt.labelSmall?.copyWith(
       color: t.ground,
       fontSize: 12,
       fontWeight: FontWeight.w500,
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     waitDuration: const Duration(milliseconds: 450),
     preferBelow: true,
     verticalOffset: 18,

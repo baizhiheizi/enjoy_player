@@ -17,6 +17,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
@@ -147,7 +148,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
           ];
         }
 
-        return RefreshIndicator(
+        return EnjoyRefreshIndicator(
           onRefresh: _onRefresh,
           notificationPredicate: (notification) => notification.depth <= 1,
           child: CustomScrollView(

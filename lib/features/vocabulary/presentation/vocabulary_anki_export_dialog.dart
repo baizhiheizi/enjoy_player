@@ -8,8 +8,11 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
@@ -22,7 +25,7 @@ import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_l10n.da
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 Future<void> showVocabularyAnkiExportDialog(BuildContext context) {
-  return showDialog<void>(
+  return showEnjoyDialog<void>(
     context: context,
     builder: (ctx) => const VocabularyAnkiExportDialog(),
   );
@@ -60,7 +63,7 @@ class _VocabularyAnkiExportDialogState
         child: itemsAsync.when(
           loading: () => const SizedBox(
             height: 120,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: LoadingIcon(size: 24)),
           ),
           error: (e, _) => Text(l10n.errorGenericLoadFailed),
           data: (items) {
@@ -99,56 +102,49 @@ class _VocabularyAnkiExportDialogState
                   decoration: InputDecoration(
                     hintText: l10n.vocabularySearchPlaceholder,
                     isDense: true,
-                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (v) =>
                       setState(() => _filters = _filters.copyWith(query: v)),
                 ),
-                SizedBox(height: t.space8),
+                SizedBox(height: t.space12),
                 Wrap(
                   spacing: t.space8,
                   runSpacing: t.space8,
                   children: [
-                    DropdownButton<VocabularyStatus?>(
+                    EnjoyFilterMenu<VocabularyStatus?>(
+                      label: l10n.vocabularyFilterStatus,
+                      height: 36,
                       value: _filters.status,
-                      hint: Text(l10n.vocabularyFilterStatus),
-                      items: [
-                        DropdownMenuItem(
-                          value: null,
-                          child: Text(l10n.vocabularyFilterAll),
-                        ),
+                      entries: [
+                        (null, l10n.vocabularyFilterAll),
                         for (final s in VocabularyStatus.values)
-                          DropdownMenuItem(
-                            value: s,
-                            child: Text(vocabularyStatusLabel(l10n, s)),
-                          ),
+                          (s, vocabularyStatusLabel(l10n, s)),
                       ],
-                      onChanged: _exporting
-                          ? null
-                          : (v) => setState(() {
-                              _filters = v == null
-                                  ? _filters.copyWith(clearStatus: true)
-                                  : _filters.copyWith(status: v);
-                            }),
+                      onChanged: (v) {
+                        if (_exporting) return;
+                        setState(() {
+                          _filters = v == null
+                              ? _filters.copyWith(clearStatus: true)
+                              : _filters.copyWith(status: v);
+                        });
+                      },
                     ),
-                    DropdownButton<String?>(
+                    EnjoyFilterMenu<String?>(
+                      label: l10n.vocabularyFilterLanguage,
+                      height: 36,
                       value: _filters.language,
-                      hint: Text(l10n.vocabularyFilterLanguage),
-                      items: [
-                        DropdownMenuItem(
-                          value: null,
-                          child: Text(l10n.vocabularyFilterAll),
-                        ),
-                        for (final lang in languages)
-                          DropdownMenuItem(value: lang, child: Text(lang)),
+                      entries: [
+                        (null, l10n.vocabularyFilterAll),
+                        for (final lang in languages) (lang, lang),
                       ],
-                      onChanged: _exporting
-                          ? null
-                          : (v) => setState(() {
-                              _filters = v == null
-                                  ? _filters.copyWith(clearLanguage: true)
-                                  : _filters.copyWith(language: v);
-                            }),
+                      onChanged: (v) {
+                        if (_exporting) return;
+                        setState(() {
+                          _filters = v == null
+                              ? _filters.copyWith(clearLanguage: true)
+                              : _filters.copyWith(language: v);
+                        });
+                      },
                     ),
                   ],
                 ),
@@ -170,12 +166,12 @@ class _VocabularyAnkiExportDialogState
         ),
       ),
       actions: [
-        TextButton(
+        EnjoyButton.secondary(
           onPressed: _exporting ? null : () => Navigator.of(context).pop(),
           child: Text(l10n.vocabularyCancel),
         ),
         if (isPaid)
-          TextButton(
+          EnjoyButton.brand(
             onPressed: _exporting ? null : () => _export(context, l10n),
             child: Text(l10n.vocabularyExport),
           ),

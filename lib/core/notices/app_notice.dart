@@ -145,14 +145,13 @@ abstract final class AppNotice {
       final maxW = mq.size.width;
       final innerMax = math.max(0.0, maxW - horizontal * 2);
       final snackMaxWidth = maxW >= 600 && innerMax > 0
-          ? math.min(520.0, innerMax)
+          ? math.min(440.0, innerMax)
           : null;
       final sideMargin = snackMaxWidth != null
           ? math.max(horizontal, (maxW - snackMaxWidth) / 2)
           : horizontal;
 
       final radius = tokens.radiusLg;
-      final elevation = tokens.elevationModal;
 
       final textStyle = theme.textTheme.bodyMedium?.copyWith(
         color: foregroundColor,
@@ -176,10 +175,10 @@ abstract final class AppNotice {
       final controller = m.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          elevation: elevation,
+          elevation: 6,
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(radius),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
           ),
           backgroundColor: backgroundColor,
           duration: duration,
@@ -265,7 +264,7 @@ class _AppNoticeBody extends StatelessWidget {
             SizedBox(width: tokens.space12),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(message, style: textStyle),
               ),
             ),
@@ -274,7 +273,7 @@ class _AppNoticeBody extends StatelessWidget {
         ),
         if (action != null)
           Padding(
-            padding: EdgeInsets.only(top: tokens.space4, bottom: 14),
+            padding: EdgeInsets.only(top: tokens.space4, bottom: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -282,7 +281,16 @@ class _AppNoticeBody extends StatelessWidget {
                   child: TextButton(
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.brandOnDark,
-                      padding: EdgeInsets.symmetric(horizontal: tokens.space8),
+                      backgroundColor: Colors.white.withValues(alpha: 0.10),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(tokens.radiusFull),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: tokens.space12,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: action.onPressed,
                     child: Text(
@@ -292,7 +300,10 @@ class _AppNoticeBody extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onDismiss != null) _dismissButton(context),
+                if (onDismiss != null) ...[
+                  SizedBox(width: tokens.space4),
+                  _dismissButton(context),
+                ],
               ],
             ),
           ),
@@ -300,14 +311,17 @@ class _AppNoticeBody extends StatelessWidget {
     );
   }
 
-  /// Same affordance as SnackBar's built-in close icon: SDK semantics key,
-  /// 24dp glyph, `closeButtonTooltip`, and the default 48dp tap target.
   Widget _dismissButton(BuildContext context) => IconButton(
     key: StandardComponentType.closeButton.key,
     tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
     onPressed: onDismiss,
     icon: const Icon(EnjoyIcons.close),
-    iconSize: 18,
-    color: foregroundColor.withValues(alpha: 0.7),
+    iconSize: 16,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+    style: IconButton.styleFrom(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    color: foregroundColor.withValues(alpha: 0.72),
   );
 }

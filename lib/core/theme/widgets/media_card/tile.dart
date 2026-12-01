@@ -186,10 +186,10 @@ class _MediaCardTileState extends State<MediaCardTile> {
                           end: Alignment.bottomCenter,
                           stops: [0, 0.28, 0.62, 1],
                           colors: [
-                            Color(0x33000000),
+                            Color(0x1E000000),
                             Color(0x00000000),
                             Color(0x00000000),
-                            Color(0x4D000000),
+                            Color(0x38000000),
                           ],
                         ),
                       ),

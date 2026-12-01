@@ -64,6 +64,47 @@ Future<T?> showEnjoySheet<T>({
   );
 }
 
+Future<T?> _showEnjoyAnimatedDialog<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext context) builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  final instant = MediaQuery.disableAnimationsOf(context);
+  final barrierLabel =
+      Localizations.of<MaterialLocalizations>(
+        context,
+        MaterialLocalizations,
+      )?.modalBarrierDismissLabel ??
+      'Dismiss';
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: useRootNavigator,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: barrierLabel,
+    barrierColor: enjoyModalBarrierColor(context),
+    transitionDuration: instant
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    pageBuilder: (ctx, _, _) => builder(ctx),
+    transitionBuilder: (ctx, animation, secondaryAnimation, child) {
+      if (instant) return child;
+      final isClosing = animation.status == AnimationStatus.reverse;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: isClosing ? Curves.easeInCubic : EnjoyThemeTokens.ease,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.965, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 /// Adaptive Enjoy sheet: bottom sheet on compact widths, centered dialog on wide.
 ///
 /// Same barrier color and surface styling as [showEnjoySheet] / [showEnjoyDialog].
@@ -87,12 +128,10 @@ Future<T?> showEnjoyAdaptiveSheet<T>({
   }
 
   final t = EnjoyThemeTokens.of(context);
-  return showDialog<T>(
+  return _showEnjoyAnimatedDialog<T>(
     context: context,
     useRootNavigator: useRootNavigator,
     barrierDismissible: barrierDismissible,
-    barrierColor: enjoyModalBarrierColor(context),
-    animationStyle: enjoyDialogAnimationStyle,
     builder: (ctx) {
       return Dialog(
         insetPadding: EdgeInsets.symmetric(
@@ -124,12 +163,10 @@ Future<T?> showEnjoyAlertDialog<T>({
   bool useRootNavigator = true,
 }) {
   final t = EnjoyThemeTokens.of(context);
-  return showDialog<T>(
+  return _showEnjoyAnimatedDialog<T>(
     context: context,
     useRootNavigator: useRootNavigator,
     barrierDismissible: barrierDismissible,
-    barrierColor: enjoyModalBarrierColor(context),
-    animationStyle: enjoyDialogAnimationStyle,
     builder: (ctx) {
       final resolved = actions ?? actionsBuilder?.call(ctx);
       return AlertDialog(
@@ -221,12 +258,10 @@ Future<T?> showEnjoyDialog<T>({
   bool barrierDismissible = true,
   bool useRootNavigator = true,
 }) {
-  return showDialog<T>(
+  return _showEnjoyAnimatedDialog<T>(
     context: context,
     useRootNavigator: useRootNavigator,
     barrierDismissible: barrierDismissible,
-    barrierColor: enjoyModalBarrierColor(context),
-    animationStyle: enjoyDialogAnimationStyle,
     builder: builder,
   );
 }

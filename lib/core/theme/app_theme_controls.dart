@@ -5,10 +5,11 @@ mixin _AppThemeControls on _AppThemeBase {
     // ignore: deprecated_member_use
     year2023: true,
     trackHeight: 4,
-    thumbShape: const RoundSliderThumbShape(
-      enabledThumbRadius: 8,
-      elevation: 2,
-      pressedElevation: 3,
+    thumbShape: _EnjoySliderThumbShape(
+      radius: 7,
+      fillColor: Colors.white,
+      borderColor: t.original,
+      disabledBorderColor: t.line,
     ),
     overlayShape: SliderComponentShape.noOverlay,
     activeTrackColor: t.original,
@@ -71,9 +72,9 @@ mixin _AppThemeControls on _AppThemeBase {
         // ignore: deprecated_member_use
         year2023: true,
         color: cs.primary,
-        linearTrackColor: t.fill,
+        linearTrackColor: t.sunk,
         circularTrackColor: Colors.transparent,
-        linearMinHeight: 4,
+        linearMinHeight: 3,
         borderRadius: BorderRadius.circular(t.radiusFull),
         strokeCap: StrokeCap.round,
       );
@@ -97,19 +98,69 @@ mixin _AppThemeControls on _AppThemeBase {
 
   ScrollbarThemeData get scrollbarTheme => ScrollbarThemeData(
     thickness: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.hovered) ? 8 : 5,
+      (s) => s.contains(WidgetState.hovered) ? 6 : 4,
     ),
     radius: Radius.circular(t.radiusFull),
     thumbColor: WidgetStateProperty.resolveWith(
       (s) => t.ink3.withValues(
         alpha: s.contains(WidgetState.dragged)
-            ? 0.6
+            ? 0.62
             : s.contains(WidgetState.hovered)
-            ? 0.5
-            : 0.4,
+            ? 0.46
+            : 0.26,
       ),
     ),
-    crossAxisMargin: 3,
+    crossAxisMargin: 2.5,
     mainAxisMargin: 6,
   );
+}
+
+class _EnjoySliderThumbShape extends SliderComponentShape {
+  const _EnjoySliderThumbShape({
+    required this.radius,
+    required this.fillColor,
+    required this.borderColor,
+    required this.disabledBorderColor,
+  });
+
+  final double radius;
+  final Color fillColor;
+  final Color borderColor;
+  final Color disabledBorderColor;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final enabled = enableAnimation.value > 0.5;
+    final shadowPaint = Paint()
+      ..color = const Color.fromRGBO(18, 20, 26, 0.16)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    canvas.drawCircle(center.translate(0, 1), radius, shadowPaint);
+
+    final fillPaint = Paint()..color = fillColor;
+    canvas.drawCircle(center, radius, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = enabled ? borderColor : disabledBorderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawCircle(center, radius - 0.75, strokePaint);
+  }
 }

@@ -3,8 +3,12 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 export 'package:enjoy_player/data/subtitle/subtitle_filename.dart';
@@ -39,23 +43,22 @@ Future<String?> showImportSubtitleLanguageDialog(
           ),
         ),
         SizedBox(height: EnjoyThemeTokens.of(context).space12),
-        TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.none,
-          decoration: InputDecoration(
-            labelText: l10n.subtitlesImportLanguageFieldLabel,
-            border: const OutlineInputBorder(),
+        EnjoyLabeledField(
+          label: l10n.subtitlesImportLanguageFieldLabel,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.none,
           ),
         ),
       ],
     ),
     actionsBuilder: (ctx) => [
-      TextButton(
+      EnjoyButton.secondary(
         onPressed: () => Navigator.pop(ctx),
         child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
       ),
-      FilledButton(
+      EnjoyButton.brand(
         onPressed: () => Navigator.pop(ctx, ctrl.text),
         child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
       ),
@@ -75,34 +78,59 @@ Future<AsrLanguageSelection?> showAsrLanguageDialog(
     context: context,
     title: Text(l10n.asrLanguageTitle),
     content: StatefulBuilder(
-      builder: (context, setState) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CheckboxListTile(
-            value: autoDetect,
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.asrLanguageAutoDetect),
-            onChanged: (value) => setState(() => autoDetect = value ?? false),
-          ),
-          TextField(
-            controller: ctrl,
-            enabled: !autoDetect,
-            textCapitalization: TextCapitalization.none,
-            decoration: InputDecoration(
-              labelText: l10n.subtitlesImportLanguageFieldLabel,
-              border: const OutlineInputBorder(),
+      builder: (context, setState) {
+        final t = EnjoyThemeTokens.of(context);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            EnjoyPressable(
+              onTap: () => setState(() => autoDetect = !autoDetect),
+              borderRadius: BorderRadius.circular(t.radiusControl),
+              washColor: t.sunk,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    EnjoyCheckbox(
+                      value: autoDetect,
+                      onChanged: (value) => setState(() => autoDetect = value),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.asrLanguageAutoDetect,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: t.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
+            SizedBox(height: t.space8),
+            EnjoyLabeledField(
+              label: l10n.subtitlesImportLanguageFieldLabel,
+              child: TextField(
+                controller: ctrl,
+                enabled: !autoDetect,
+                textCapitalization: TextCapitalization.none,
+              ),
+            ),
+          ],
+        );
+      },
     ),
     actionsBuilder: (ctx) => [
-      TextButton(
+      EnjoyButton.secondary(
         onPressed: () => Navigator.pop(ctx),
         child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
       ),
-      FilledButton(
+      EnjoyButton.brand(
         onPressed: () {
           final language = ctrl.text.trim();
           if (!autoDetect && language.isEmpty) return;

@@ -303,7 +303,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
     expect(find.text('Enter verification code'), findsOneWidget);
   });
 
@@ -323,7 +323,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
     expect(find.text('Complete sign-in in your browser\u2026'), findsOneWidget);
   });
 

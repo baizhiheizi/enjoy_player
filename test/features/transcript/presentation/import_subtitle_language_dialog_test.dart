@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,7 +114,7 @@ void main() {
     await tester.tap(find.text('open-asr'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(find.byType(EnjoyCheckbox), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
@@ -138,7 +139,7 @@ void main() {
     await tester.tap(find.text('open-asr'));
     await tester.pumpAndSettle();
 
-    final checkbox = find.byType(CheckboxListTile);
+    final checkbox = find.byType(EnjoyCheckbox);
     expect(checkbox, findsOneWidget);
     await tester.tap(checkbox);
     await tester.pumpAndSettle();

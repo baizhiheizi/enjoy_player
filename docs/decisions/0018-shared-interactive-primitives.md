@@ -34,6 +34,20 @@ Modal bottom sheets each hand-built their own title block: the padded drag handl
 
 **Decision**: add **`SheetHeader`** to `lib/core/theme/widgets/`. It owns the drag handle and the padded title (plus an optional muted subtitle) and parameterizes what actually varies: the title text, a `SheetHeaderStyle` variant (`medium` = `titleMedium` at weight 600, `large` = `titleLarge`), and the optional subtitle. The five sheets now render a `SheetHeader` instead of assembling the block by hand, so a typography or inset change lands in one place.
 
+## Amendment — 2026-12-01: Duet scroll, selection, dropdown, and refresh primitives
+
+Material's stock overscroll glow/stretch (`StretchingOverscrollIndicator` / `GlowingOverscrollIndicator`), platform-default switches/checkboxes/radios, `DropdownButtonFormField`, `ExpansionTile`, `CircularProgressIndicator`, and Material `RefreshIndicator` exposed raw Android chrome across sheets, forms, lists, and settings screens.
+
+**Decision**: extend `lib/core/interaction/`, `lib/core/presentation/`, and `lib/core/theme/widgets/` with bespoke Duet primitives so no stock Android widget chrome leaks through:
+
+- **`EnjoyScrollBehavior`** (`lib/core/interaction/enjoy_scroll_behavior.dart`) — suppresses overscroll glow/stretch indicators globally and pairs `BouncingScrollPhysics` on macOS/iOS with `ClampingScrollPhysics` elsewhere.
+- **`EnjoySwitch`** (`lib/core/theme/widgets/enjoy_switch.dart`) — tactile capsule switch (`brandInk` active fill, raised knob with lift shadow, reduced-motion safe) replacing raw `Switch` / `Switch.adaptive`.
+- **`EnjoyCheckbox` & `EnjoyRadioDot`** (`lib/core/theme/widgets/enjoy_selection_controls.dart`) — superellipse check box and animated inner-dot radio replacing raw `Checkbox` / `Radio`.
+- **`EnjoyOptionRow`** (`lib/core/theme/widgets/enjoy_option_row.dart`) — unified `EnjoyPressable` selection row with `EnjoyCheckbox` / `EnjoyRadioDot`, optional subtitle, and hairline highlight replacing `CheckboxListTile` / `RadioListTile` / `SwitchListTile`.
+- **`EnjoyDropdownField<T>` & `EnjoyLabeledField`** (`lib/core/theme/widgets/enjoy_dropdown_field.dart`) — quiet labeled field chrome and anchored `MenuAnchor` selector replacing `DropdownButtonFormField`.
+- **`EnjoyRefreshIndicator`** (`lib/core/theme/widgets/enjoy_refresh_indicator.dart`) — surface-styled pull-to-refresh indicator (`t.raised`, `t.brandInk`) wrapping feature lists.
+- **`LoadingIcon`** (`lib/core/presentation/loading_icon.dart`) — custom-painted 260° arc spinner (determinate and indeterminate, reduced-motion safe) replacing `CircularProgressIndicator` across inline loading slots.
+
 ## Consequences
 
 - **Pros**: One visual/tactile language; easier a11y sweeps (focus + cursor + tooltip patterns); fewer ad-hoc `FilledButton` variants; one place for popover motion and barrier semantics.

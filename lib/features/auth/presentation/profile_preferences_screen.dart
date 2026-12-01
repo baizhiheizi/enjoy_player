@@ -13,6 +13,7 @@ import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -84,14 +85,20 @@ class _ProfilePreferencesScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: _goal,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.profileFieldGoal,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 200,
+                      child: EnjoyLabeledField(
+                        label: l10n.profileFieldGoal,
+                        child: TextFormField(
+                          controller: _goal,
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
                     ),
                   ),
-                  SizedBox(height: t.space24),
+                  SizedBox(height: t.space20),
                   ref
                       .watch(appPreferencesCtrlProvider)
                       .when(
@@ -102,110 +109,78 @@ class _ProfilePreferencesScreenState
                           final learnTag = pref.effectiveLearningLanguage;
                           final nativeTag = pref.effectiveNativeLanguage;
                           final nativeAllowed = allowedNativeTags(learnTag);
+                          final effectiveNative =
+                              nativeAllowed.any(
+                                (tag) => tagsEqual(tag, nativeTag),
+                              )
+                              ? nativeTag
+                              : nativeAllowed.first;
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              DropdownButtonFormField<String>(
+                              EnjoyDropdownField<String>(
                                 key: ValueKey<String>(
                                   'profile-locale-$displayTag',
                                 ),
-                                initialValue: displayTag,
-                                decoration: InputDecoration(
-                                  labelText: l10n.profileFieldDisplayLanguage,
-                                ),
+                                label: l10n.profileFieldDisplayLanguage,
+                                value: displayTag,
+                                enabled: !_saving,
                                 items: [
                                   for (final loc in kAppDisplayLocales)
-                                    DropdownMenuItem(
-                                      value: localeToBcp47(loc),
-                                      child: Text(
-                                        _languageOptionLabel(
-                                          l10n,
-                                          localeToBcp47(loc),
-                                        ),
+                                    (
+                                      localeToBcp47(loc),
+                                      _languageOptionLabel(
+                                        l10n,
+                                        localeToBcp47(loc),
                                       ),
                                     ),
                                 ],
-                                onChanged: _saving
-                                    ? null
-                                    : (v) async {
-                                        if (v == null) return;
-                                        await ref
-                                            .read(
-                                              appPreferencesCtrlProvider
-                                                  .notifier,
-                                            )
-                                            .setLocale(
-                                              displayLocaleFromRawOrDefault(v),
-                                            );
-                                      },
+                                onChanged: (v) async {
+                                  await ref
+                                      .read(appPreferencesCtrlProvider.notifier)
+                                      .setLocale(
+                                        displayLocaleFromRawOrDefault(v),
+                                      );
+                                },
                               ),
-                              SizedBox(height: t.space16),
-                              DropdownButtonFormField<String>(
+                              SizedBox(height: t.space20),
+                              EnjoyDropdownField<String>(
                                 key: ValueKey<String>(
                                   'profile-learn-$learnTag',
                                 ),
-                                initialValue: learnTag,
-                                decoration: InputDecoration(
-                                  labelText: l10n.profileFieldLearningLanguage,
-                                  helperText:
-                                      l10n.profileLearningLanguageReadOnly,
-                                ),
+                                label: l10n.profileFieldLearningLanguage,
+                                helperText:
+                                    l10n.profileLearningLanguageReadOnly,
+                                value: learnTag,
+                                enabled: !_saving,
                                 items: [
                                   for (final tag in kSupportedFocusLanguageTags)
-                                    DropdownMenuItem(
-                                      value: tag,
-                                      child: Text(
-                                        _languageOptionLabel(l10n, tag),
-                                      ),
-                                    ),
+                                    (tag, _languageOptionLabel(l10n, tag)),
                                 ],
-                                onChanged: _saving
-                                    ? null
-                                    : (v) async {
-                                        if (v == null) return;
-                                        await ref
-                                            .read(
-                                              appPreferencesCtrlProvider
-                                                  .notifier,
-                                            )
-                                            .setLearningLanguage(v);
-                                      },
+                                onChanged: (v) async {
+                                  await ref
+                                      .read(appPreferencesCtrlProvider.notifier)
+                                      .setLearningLanguage(v);
+                                },
                               ),
-                              SizedBox(height: t.space16),
-                              DropdownButtonFormField<String>(
+                              SizedBox(height: t.space20),
+                              EnjoyDropdownField<String>(
                                 key: ValueKey<String>(
                                   'profile-native-$nativeTag',
                                 ),
-                                initialValue:
-                                    nativeAllowed.any(
-                                      (tag) => tagsEqual(tag, nativeTag),
-                                    )
-                                    ? nativeTag
-                                    : nativeAllowed.first,
-                                decoration: InputDecoration(
-                                  labelText: l10n.profileFieldNativeLanguage,
-                                  helperText: l10n.settingsNativeMustDifferHint,
-                                ),
+                                label: l10n.profileFieldNativeLanguage,
+                                helperText: l10n.settingsNativeMustDifferHint,
+                                value: effectiveNative,
+                                enabled: !_saving && nativeAllowed.length > 1,
                                 items: [
                                   for (final tag in nativeAllowed)
-                                    DropdownMenuItem(
-                                      value: tag,
-                                      child: Text(
-                                        _languageOptionLabel(l10n, tag),
-                                      ),
-                                    ),
+                                    (tag, _languageOptionLabel(l10n, tag)),
                                 ],
-                                onChanged: _saving || nativeAllowed.length <= 1
-                                    ? null
-                                    : (v) async {
-                                        if (v == null) return;
-                                        await ref
-                                            .read(
-                                              appPreferencesCtrlProvider
-                                                  .notifier,
-                                            )
-                                            .setNativeLanguage(v);
-                                      },
+                                onChanged: (v) async {
+                                  await ref
+                                      .read(appPreferencesCtrlProvider.notifier)
+                                      .setNativeLanguage(v);
+                                },
                               ),
                             ],
                           );

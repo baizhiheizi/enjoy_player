@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -42,9 +43,8 @@ void main() {
       await tester.tap(find.text('Import'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PopupMenuItem<int>), findsNWidgets(3));
+      expect(find.byType(EnjoyOptionRow), findsNWidgets(3));
       expect(find.text('From file…'), findsOneWidget);
-      expect(find.byType(ListTile), findsNothing);
       final menuTop = tester.getTopLeft(find.text('From file…')).dy;
       expect(
         menuTop,
@@ -60,7 +60,7 @@ void main() {
     await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.byType(EnjoyOptionRow), findsNWidgets(3));
     expect(find.byType(PopupMenuItem<int>), findsNothing);
   });
 }

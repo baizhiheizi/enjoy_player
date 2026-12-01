@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -32,21 +33,14 @@ class StylePicker extends StatelessWidget {
         ),
         SizedBox(width: t.space12),
         Expanded(
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<TranslationStyle>(
-              value: value,
-              isExpanded: true,
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              items: TranslationStyle.values.map((style) {
-                return DropdownMenuItem(
-                  value: style,
-                  child: Text(_label(l10n, style)),
-                );
-              }).toList(),
-              onChanged: (s) {
-                if (s != null) onChanged(s);
-              },
-            ),
+          child: EnjoyDropdownField<TranslationStyle>(
+            value: value,
+            compact: true,
+            items: [
+              for (final style in TranslationStyle.values)
+                (style, _label(l10n, style)),
+            ],
+            onChanged: onChanged,
           ),
         ),
       ],

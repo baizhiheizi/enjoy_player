@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -186,8 +189,18 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
     return PopScope(
       canPop: !_mandatory || _allowProgrammaticClose,
       child: AlertDialog(
-        title: Text(
-          _mandatory ? l10n.updateMandatoryTitle : l10n.updateAvailableTitle,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const EnjoyLogo(size: 28),
+            SizedBox(height: t.space12),
+            Text(
+              _mandatory
+                  ? l10n.updateMandatoryTitle
+                  : l10n.updateAvailableTitle,
+            ),
+          ],
         ),
         content: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
@@ -201,6 +214,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                     widget.release.currentVersion,
                     widget.release.manifest.version,
                   ),
+                  style: enjoyMonoStyle(context, size: 12.5, color: t.ink2),
                 ),
                 if (notes.isNotEmpty && !_busy && !_failed) ...[
                   SizedBox(height: t.space12),
@@ -208,11 +222,23 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                 ],
                 if (_busy || _failed) ...[
                   SizedBox(height: t.space16),
-                  _UpdateProgressBody(
-                    progress: _progress,
-                    l10n: l10n,
-                    colorScheme: cs,
-                    tokens: t,
+                  DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: t.sunk,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(t.radiusLg),
+                        side: BorderSide(color: t.line),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(t.space12),
+                      child: _UpdateProgressBody(
+                        progress: _progress,
+                        l10n: l10n,
+                        colorScheme: cs,
+                        tokens: t,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -227,32 +253,38 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   List<Widget> _buildActions(AppLocalizations l10n) {
     if (_busy) {
       return [
-        TextButton(onPressed: _cancelBusy, child: Text(l10n.updateCancel)),
+        EnjoyButton.ghost(
+          onPressed: _cancelBusy,
+          child: Text(l10n.updateCancel),
+        ),
       ];
     }
     if (_failed) {
       return [
         if (!_mandatory)
-          TextButton(
+          EnjoyButton.secondary(
             onPressed: () => _closeOptional(after: widget.onLater),
             child: Text(l10n.updateLater),
           ),
-        FilledButton(onPressed: _startApply, child: Text(l10n.updateRetry)),
+        EnjoyButton.brand(
+          onPressed: _startApply,
+          child: Text(l10n.updateRetry),
+        ),
       ];
     }
 
     return [
       if (!_mandatory && widget.onDismiss != null)
-        TextButton(
+        EnjoyButton.ghost(
           onPressed: () => _closeOptional(after: widget.onDismiss!),
           child: Text(l10n.updateDismiss),
         ),
       if (!_mandatory)
-        TextButton(
+        EnjoyButton.secondary(
           onPressed: () => _closeOptional(after: widget.onLater),
           child: Text(l10n.updateLater),
         ),
-      FilledButton(onPressed: _startApply, child: Text(l10n.updateNow)),
+      EnjoyButton.brand(onPressed: _startApply, child: Text(l10n.updateNow)),
     ];
   }
 }

@@ -4,13 +4,18 @@
 /// `settings_screen.dart`; preserves the mic picker dialog behavior.
 library;
 
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -83,40 +88,46 @@ Future<void> showRecordingMicPicker(BuildContext context, WidgetRef ref) async {
               children: [
                 Text(
                   l10n.settingsRecordingMicDialogTitle,
-                  style: Theme.of(
+                  style: enjoyDisplayStyle(
                     dialogCtx,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    size: 22,
+                    color: t.ink,
+                    height: 1.2,
+                  ),
                 ),
                 SizedBox(height: t.space16),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: mq.height * 0.5),
                   child: SingleChildScrollView(
-                    child: RadioGroup<String?>(
-                      groupValue: groupValue,
-                      onChanged: apply,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RadioListTile<String?>(
-                            value: null,
-                            title: Text(l10n.settingsRecordingMicAutoOption),
-                          ),
-                          if (devices.isEmpty)
-                            ListTile(
-                              enabled: false,
-                              title: Text(l10n.settingsRecordingMicEmpty),
-                            )
-                          else
-                            for (final d in devices)
-                              RadioListTile<String?>(
-                                value: d.id,
-                                title: Text(
-                                  d.label,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        EnjoyOptionRow(
+                          title: l10n.settingsRecordingMicAutoOption,
+                          selected: groupValue == null,
+                          showSelectedCheck: false,
+                          leading: EnjoyRadioDot(selected: groupValue == null),
+                          onTap: () => unawaited(apply(null)),
+                        ),
+                        if (devices.isEmpty)
+                          EnjoyOptionRow(
+                            title: l10n.settingsRecordingMicEmpty,
+                            enabled: false,
+                            showSelectedCheck: false,
+                          )
+                        else
+                          for (final d in devices)
+                            EnjoyOptionRow(
+                              title: d.label,
+                              selected: groupValue == d.id,
+                              showSelectedCheck: false,
+                              leading: EnjoyRadioDot(
+                                selected: groupValue == d.id,
                               ),
-                        ],
-                      ),
+                              onTap: () => unawaited(apply(d.id)),
+                            ),
+                      ],
                     ),
                   ),
                 ),

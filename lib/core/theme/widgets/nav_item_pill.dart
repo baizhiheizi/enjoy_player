@@ -56,12 +56,20 @@ class NavItemPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final light = Theme.of(context).brightness == Brightness.light;
     final radius = BorderRadius.circular(t.radiusControl - 1);
 
     final plate = selected
         ? ShapeDecoration(
             color: t.paper,
-            shape: RoundedSuperellipseBorder(borderRadius: radius),
+            shape: RoundedSuperellipseBorder(
+              borderRadius: radius,
+              side: BorderSide(
+                color: light
+                    ? t.line.withValues(alpha: 0.85)
+                    : Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
             shadows: t.shadowLift,
           )
         : ShapeDecoration(
@@ -104,7 +112,7 @@ class NavItemPill extends StatelessWidget {
                   overflow: overflow,
                   style: tt.labelLarge?.copyWith(
                     fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     letterSpacing: -0.1,
                     color: selected ? t.ink : t.ink2,
                   ),

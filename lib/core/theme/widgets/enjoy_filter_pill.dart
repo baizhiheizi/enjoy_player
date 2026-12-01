@@ -83,7 +83,7 @@ class EnjoyFilterPill extends StatelessWidget {
 }
 
 /// A paper pill that opens a menu of filter choices.
-class EnjoyFilterMenu<T> extends StatelessWidget {
+class EnjoyFilterMenu<T> extends StatefulWidget {
   const EnjoyFilterMenu({
     super.key,
     required this.label,
@@ -112,18 +112,40 @@ class EnjoyFilterMenu<T> extends StatelessWidget {
   final double height;
 
   @override
+  State<EnjoyFilterMenu<T>> createState() => _EnjoyFilterMenuState<T>();
+}
+
+class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final current = entries
-        .firstWhere((e) => e.$1 == value, orElse: () => entries.first)
+    final instant = MediaQuery.disableAnimationsOf(context);
+    final current = widget.entries
+        .firstWhere(
+          (e) => e.$1 == widget.value,
+          orElse: () => widget.entries.first,
+        )
         .$2;
-    final text = formatLabel?.call(label, current) ?? '$label  $current';
+    final text =
+        widget.formatLabel?.call(widget.label, current) ??
+        '${widget.label}  $current';
     return MenuAnchor(
+      onOpen: () {
+        if (mounted) setState(() => _open = true);
+      },
+      onClose: () {
+        if (mounted) setState(() => _open = false);
+      },
       menuChildren: [
-        for (final entry in entries)
+        for (final entry in widget.entries)
           MenuItemButton(
-            onPressed: () => onChanged(entry.$1),
+            onPressed: () => widget.onChanged(entry.$1),
+            trailingIcon: entry.$1 == widget.value
+                ? Icon(EnjoyIcons.check, size: 15, color: t.brandInk)
+                : null,
             child: Text(entry.$2),
           ),
       ],
@@ -131,7 +153,8 @@ class EnjoyFilterMenu<T> extends StatelessWidget {
         onTap: () => controller.isOpen ? controller.close() : controller.open(),
         borderRadius: BorderRadius.circular(kEnjoyFilterPillRadius),
         child: _PillChrome(
-          height: height,
+          height: widget.height,
+          open: _open,
           padding: const EdgeInsets.only(left: 12, right: 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -145,7 +168,12 @@ class EnjoyFilterMenu<T> extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(EnjoyIcons.chevronDown, size: 14, color: t.ink3),
+              AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: instant ? Duration.zero : t.motionFast,
+                curve: EnjoyThemeTokens.ease,
+                child: Icon(EnjoyIcons.chevronDown, size: 14, color: t.ink3),
+              ),
             ],
           ),
         ),
@@ -159,15 +187,18 @@ class _PillChrome extends StatelessWidget {
     required this.height,
     required this.padding,
     required this.child,
+    this.open = false,
   });
 
   final double height;
   final EdgeInsets padding;
   final Widget child;
+  final bool open;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final light = Theme.of(context).brightness == Brightness.light;
     return Container(
       height: height,
       padding: padding,
@@ -175,8 +206,12 @@ class _PillChrome extends StatelessWidget {
         color: t.paper,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(kEnjoyFilterPillRadius),
-          side: BorderSide(color: t.line),
+          side: BorderSide(
+            color: open ? t.original : t.line,
+            width: open ? 1.5 : 1,
+          ),
         ),
+        shadows: light ? t.shadowLift : const [],
       ),
       child: child,
     );

@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 
@@ -97,27 +98,27 @@ void showMediaCardMobileDeleteMenu(
     showEnjoySheet<void>(
       context: context,
       builder: (sheetContext) {
-        final cs = Theme.of(sheetContext).colorScheme;
+        final t = EnjoyThemeTokens.of(sheetContext);
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const PaddedSheetDragHandle(),
-              ListTile(
-                leading: Icon(EnjoyIcons.delete, color: cs.error),
-                title: Text(
-                  title,
-                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                    color: cs.error,
-                    fontWeight: FontWeight.w600,
-                  ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(t.space12, 0, t.space12, t.space12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const PaddedSheetDragHandle(),
+                EnjoyOptionRow(
+                  leading: const Icon(EnjoyIcons.delete),
+                  title: title,
+                  destructive: true,
+                  showSelectedCheck: false,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    onDelete();
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  onDelete();
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
