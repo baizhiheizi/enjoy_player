@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/media_card_sync_badge.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/foundation.dart';
@@ -766,6 +767,122 @@ void main() {
           .toList();
       expect(shapes, hasLength(2));
     });
+
+    testWidgets(
+      'tile and row share MediaCardArtworkStack badge insets and sync offset',
+      (tester) async {
+        await _withPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(
+            _wrap(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 220,
+                    child: MediaCardTile(
+                      title: 'With delete',
+                      providerBadge: 'YouTube',
+                      cloudSyncBadge: MediaCardSyncBadge.synced,
+                      onDelete: () {},
+                      onTap: () {},
+                    ),
+                  ),
+                  SizedBox(
+                    width: 220,
+                    child: MediaCardTile(
+                      title: 'Without delete',
+                      cloudSyncBadge: MediaCardSyncBadge.pending,
+                      onTap: () {},
+                    ),
+                  ),
+                  MediaCardRow(
+                    title: 'Row item',
+                    providerBadge: 'Craft',
+                    cloudSyncBadge: MediaCardSyncBadge.localOnly,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MediaCardArtworkStack), findsNWidgets(3));
+          expect(find.byType(MediaCardPressable), findsNWidgets(3));
+
+          final t = EnjoyThemeTokens.build(
+            _buildTheme(Brightness.dark).colorScheme,
+          );
+          final tileProviderPos = tester.widget<Positioned>(
+            find.ancestor(
+              of: find.text('YouTube'),
+              matching: find.byType(Positioned),
+            ),
+          );
+          expect(tileProviderPos.top, t.space8);
+          expect(tileProviderPos.left, t.space8);
+
+          final rowProviderPos = tester.widget<Positioned>(
+            find.ancestor(
+              of: find.text('Craft'),
+              matching: find.byType(Positioned),
+            ),
+          );
+          expect(rowProviderPos.top, 3.0);
+          expect(rowProviderPos.left, 3.0);
+
+          final syncPositions = tester
+              .widgetList<Positioned>(
+                find.ancestor(
+                  of: find.byType(MediaCardSyncBadgePill),
+                  matching: find.byType(Positioned),
+                ),
+              )
+              .toList();
+          expect(syncPositions, hasLength(3));
+          expect(syncPositions[0].top, t.space8);
+          expect(syncPositions[0].right, 44.0);
+          expect(syncPositions[1].top, t.space8);
+          expect(syncPositions[1].right, t.space8);
+          expect(syncPositions[2].top, 3.0);
+          expect(syncPositions[2].right, 3.0);
+        });
+      },
+    );
+
+    testWidgets(
+      'desktop row hover reveals delete via shared MediaCardPressable',
+      (tester) async {
+        await _withPlatform(TargetPlatform.macOS, () async {
+          await tester.pumpWidget(
+            _wrap(
+              child: MediaCardRow(
+                title: 'Hover row',
+                onDelete: () {},
+                onTap: () {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final revealOpacity = find.ancestor(
+            of: find.byIcon(EnjoyIcons.delete),
+            matching: find.byType(AnimatedOpacity),
+          );
+          expect(tester.widget<AnimatedOpacity>(revealOpacity).opacity, 0.0);
+
+          final gesture = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await gesture.addPointer();
+          await gesture.moveTo(tester.getCenter(find.byType(MediaCardRow)));
+          await tester.pumpAndSettle();
+          expect(tester.widget<AnimatedOpacity>(revealOpacity).opacity, 1.0);
+
+          await gesture.removePointer();
+        });
+      },
+    );
   });
 
   test('isMobilePlatform is read by delete-button helper', () {
