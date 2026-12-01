@@ -10,6 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
+import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -20,6 +23,7 @@ import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_page.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_language_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/network_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/recording_section.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
@@ -72,6 +76,12 @@ GoRouter _router() => GoRouter(
             sectionId: SettingsSectionIds.recording,
           ),
         ),
+        GoRoute(
+          path: 'network',
+          builder: (_, _) => const SettingsSectionPageScreen(
+            sectionId: SettingsSectionIds.network,
+          ),
+        ),
       ],
     ),
   ],
@@ -87,11 +97,18 @@ Future<AppLocalizations> _pumpHub(WidgetTester tester, AppDatabase db) async {
     seedColor: const Color(0xFF7B61FF),
     brightness: Brightness.dark,
   );
+  final coordinator = SystemProxyCoordinator(
+    reader: () async => const ResolvedProxy(
+      http: ProxyEndpoint('127.0.0.1', 7890),
+      source: 'scutil',
+    ),
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         deviceGlobalAppDatabaseProvider.overrideWithValue(db),
         appDatabaseProvider.overrideWithValue(db),
+        systemProxyCoordinatorProvider.overrideWithValue(coordinator),
         authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
         appPreferencesCtrlProvider.overrideWith(_StaticPrefsCtrl.new),
         recordingInputDeviceCtrlProvider.overrideWith(
@@ -173,6 +190,22 @@ void main() {
 
     expect(find.byType(RecordingSectionBody), findsOneWidget);
     expect(find.text(l10n.settingsRecordingMicTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping Network pushes the section page with the proxy rows', (
+    tester,
+  ) async {
+    final l10n = await _pumpHub(tester, db);
+
+    expect(find.text(l10n.settingsSectionNetwork), findsOneWidget);
+
+    await tester.tap(find.text(l10n.settingsSectionNetwork));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsSectionPageScreen), findsOneWidget);
+    expect(find.byType(NetworkSectionBody), findsOneWidget);
+    expect(find.text(l10n.settingsNetworkProxyModeTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

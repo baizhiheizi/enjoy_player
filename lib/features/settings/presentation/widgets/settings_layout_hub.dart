@@ -207,6 +207,7 @@ class _HubSectionRow extends ConsumerWidget {
       SettingsSectionIds.cloudSync => '/settings/sync',
       SettingsSectionIds.appearanceLanguage => '/settings/appearance-language',
       SettingsSectionIds.aiProviders => '/settings/ai-providers',
+      SettingsSectionIds.network => '/settings/network',
       SettingsSectionIds.recording => '/settings/recording',
       SettingsSectionIds.keyboardShortcuts => '/settings/keyboard',
       SettingsSectionIds.developer => '/settings/developer',

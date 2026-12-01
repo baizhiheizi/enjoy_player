@@ -271,6 +271,13 @@ GoRouter appRouter(Ref ref) {
             builder: (context, state) => const AiProvidersScreen(),
           ),
           GoRoute(
+            name: 'settings-network',
+            path: '/settings/network',
+            builder: (context, state) => const SettingsSectionPageScreen(
+              sectionId: SettingsSectionIds.network,
+            ),
+          ),
+          GoRoute(
             name: 'settings-appearance-language',
             path: '/settings/appearance-language',
             builder: (context, state) => const SettingsSectionPageScreen(
