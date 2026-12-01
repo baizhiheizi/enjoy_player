@@ -48,6 +48,19 @@ Future<Float32List> decodeToPcm16kMono(Uint8List bytes) async {
 bool pcm16kInputIsRemoteHttp(String pathOrUri) =>
     isNetworkMediaInput(pathOrUri);
 
+String _validatedLocalInput(String pathOrUri) {
+  final input = FfmpegMediaProbe.mediaInputForFfmpeg(pathOrUri);
+  if (pcm16kInputIsRemoteHttp(input)) {
+    throw Pcm16kDecodeException(
+      'HTTP(S) media must be downloaded locally before FFmpeg: $input',
+    );
+  }
+  if (!File(input).existsSync()) {
+    throw Pcm16kDecodeException('file does not exist: $input');
+  }
+  return input;
+}
+
 /// Decode a local media [pathOrUri] to 16 kHz mono Float32.
 ///
 /// The whole-file read plus WAV parse plus resample run inside a worker
@@ -55,16 +68,7 @@ bool pcm16kInputIsRemoteHttp(String pathOrUri) =>
 /// receives the file **path** directly (no multi-hundred-MB byte round-trip
 /// through the UI isolate).
 Future<Float32List> decodeFileToPcm16kMono(String pathOrUri) async {
-  final input = FfmpegMediaProbe.mediaInputForFfmpeg(pathOrUri);
-  if (pcm16kInputIsRemoteHttp(input)) {
-    throw Pcm16kDecodeException(
-      'HTTP(S) media must be downloaded locally before FFmpeg: $input',
-    );
-  }
-  final file = File(input);
-  if (!file.existsSync()) {
-    throw Pcm16kDecodeException('file does not exist: $input');
-  }
+  final input = _validatedLocalInput(pathOrUri);
   final inProcess = await Isolate.run(
     () => _decodeWavFileTo16kMono(input),
     debugName: 'pcm16k-file-decode',
@@ -84,41 +88,16 @@ Future<Float32List> decodeFileWindowToPcm16kMono({
   required double startSeconds,
   required double durationSeconds,
 }) async {
-  final input = FfmpegMediaProbe.mediaInputForFfmpeg(pathOrUri);
-  if (pcm16kInputIsRemoteHttp(input)) {
-    throw Pcm16kDecodeException(
-      'HTTP(S) media must be downloaded locally before FFmpeg: $input',
-    );
-  }
-  if (!File(input).existsSync()) {
-    throw Pcm16kDecodeException('file does not exist: $input');
-  }
+  final input = _validatedLocalInput(pathOrUri);
   final start = startSeconds < 0 ? 0.0 : startSeconds;
   final duration = durationSeconds <= 0 ? 0.05 : durationSeconds;
-  final dir = await Directory.systemTemp.createTemp('enjoy_pcm16k_win_');
-  try {
-    final output = File('${dir.path}${Platform.pathSeparator}out.wav');
-    await _runFfmpegToWav(
-      input: input,
-      outputPath: output.path,
-      startSeconds: start,
-      durationSeconds: duration,
-      failLabel: 'window extract',
-    );
-    final outputPath = output.path;
-    final decoded = await Isolate.run(
-      () => _decodeWavFileTo16kMono(outputPath),
-      debugName: 'pcm16k-wav-decode',
-    );
-    if (decoded == null || decoded.isEmpty) {
-      throw const Pcm16kDecodeException('ffmpeg window output was not PCM WAV');
-    }
-    return decoded;
-  } finally {
-    try {
-      await dir.delete(recursive: true);
-    } on Object catch (_) {}
-  }
+  return _ffmpegConvertInputToPcm(
+    input,
+    failLabel: 'window extract',
+    tempPrefix: 'enjoy_pcm16k_win_',
+    startSeconds: start,
+    durationSeconds: duration,
+  );
 }
 
 /// In-process RIFF WAVE decode + mix-to-mono + resample. Returns null when
@@ -133,12 +112,13 @@ Float32List? _decodeWavFileTo16kMono(String path) {
   return decodePcmWavTo16kMono(File(path).readAsBytesSync());
 }
 
-Future<Float32List> _ffmpegFallback(Uint8List bytes) async {
-  final dir = await Directory.systemTemp.createTemp('enjoy_pcm16k_');
+Future<T> _withTempDir<T>(
+  String prefix,
+  Future<T> Function(Directory dir) action,
+) async {
+  final dir = await Directory.systemTemp.createTemp(prefix);
   try {
-    final input = File('${dir.path}${Platform.pathSeparator}in.bin');
-    await input.writeAsBytes(bytes, flush: true);
-    return await _ffmpegConvertInputToPcm(input.path, failLabel: 'convert');
+    return await action(dir);
   } finally {
     try {
       await dir.delete(recursive: true);
@@ -146,33 +126,62 @@ Future<Float32List> _ffmpegFallback(Uint8List bytes) async {
   }
 }
 
-/// FFmpeg `-i` [input] (local path or HTTP URL) → 16 kHz mono PCM.
+Future<Float32List> _ffmpegFallback(Uint8List bytes) {
+  return _withTempDir('enjoy_pcm16k_', (dir) async {
+    final input = File('${dir.path}${Platform.pathSeparator}in.bin');
+    await input.writeAsBytes(bytes, flush: true);
+    return _ffmpegConvertInDir(
+      dir: dir,
+      input: input.path,
+      failLabel: 'convert',
+    );
+  });
+}
+
+/// FFmpeg `-i` [input] → 16 kHz mono PCM.
 Future<Float32List> _ffmpegConvertInputToPcm(
   String input, {
   required String failLabel,
-}) async {
-  final dir = await Directory.systemTemp.createTemp('enjoy_pcm16k_in_');
-  try {
-    final output = File('${dir.path}${Platform.pathSeparator}out.wav');
-    await _runFfmpegToWav(
+  String tempPrefix = 'enjoy_pcm16k_in_',
+  double? startSeconds,
+  double? durationSeconds,
+}) {
+  return _withTempDir(
+    tempPrefix,
+    (dir) => _ffmpegConvertInDir(
+      dir: dir,
       input: input,
-      outputPath: output.path,
       failLabel: failLabel,
-    );
-    final outputPath = output.path;
-    final decoded = await Isolate.run(
-      () => _decodeWavFileTo16kMono(outputPath),
-      debugName: 'pcm16k-wav-decode',
-    );
-    if (decoded == null || decoded.isEmpty) {
-      throw const Pcm16kDecodeException('ffmpeg output was not PCM WAV');
-    }
-    return decoded;
-  } finally {
-    try {
-      await dir.delete(recursive: true);
-    } on Object catch (_) {}
+      startSeconds: startSeconds,
+      durationSeconds: durationSeconds,
+    ),
+  );
+}
+
+Future<Float32List> _ffmpegConvertInDir({
+  required Directory dir,
+  required String input,
+  required String failLabel,
+  double? startSeconds,
+  double? durationSeconds,
+}) async {
+  final output = File('${dir.path}${Platform.pathSeparator}out.wav');
+  await _runFfmpegToWav(
+    input: input,
+    outputPath: output.path,
+    startSeconds: startSeconds,
+    durationSeconds: durationSeconds,
+    failLabel: failLabel,
+  );
+  final outputPath = output.path;
+  final decoded = await Isolate.run(
+    () => _decodeWavFileTo16kMono(outputPath),
+    debugName: 'pcm16k-wav-decode',
+  );
+  if (decoded == null || decoded.isEmpty) {
+    throw Pcm16kDecodeException('ffmpeg $failLabel output was not PCM WAV');
   }
+  return decoded;
 }
 
 /// Android / iOS / macOS ship FFmpegKit. Windows / Linux use a CLI binary.
