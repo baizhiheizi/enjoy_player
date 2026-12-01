@@ -5,22 +5,20 @@
 /// sits below on the page (no container), like a poster wall.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:io';
 
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/platform/mobile_platform.dart';
-
 import '../../enjoy_tokens.dart';
+import 'artwork_stack.dart';
 import 'glass_overlays.dart';
 import 'helpers.dart';
 import 'media_card_sync_badge.dart';
 import 'mono_chips.dart';
-import 'thumbnail.dart';
+import 'pressable.dart';
 
-class MediaCardTile extends StatefulWidget {
+class MediaCardTile extends StatelessWidget {
   const MediaCardTile({
     super.key,
     this.title = '',
@@ -61,7 +59,7 @@ class MediaCardTile extends StatefulWidget {
   /// When [thumbnailFile] is null, optional `http(s)` artwork (e.g. cloud index).
   final String? thumbnailNetworkUrl;
 
-  /// When [thumbnailFile] is null or fails to load, used for [GenerativeMediaCover].
+  /// When [thumbnailFile] is null or fails to load, used for generative cover art.
   final String? coverSeed;
   final String? subtitle;
   final bool isVideo;
@@ -122,59 +120,38 @@ class MediaCardTile extends StatefulWidget {
   final double metaHeight;
 
   @override
-  State<MediaCardTile> createState() => _MediaCardTileState();
-}
-
-class _MediaCardTileState extends State<MediaCardTile> {
-  final _hover = ValueNotifier<bool>(false);
-
-  @override
-  void dispose() {
-    _hover.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final light = Theme.of(context).brightness == Brightness.light;
     final radius = BorderRadius.circular(t.radiusTile);
-    final instant = MediaQuery.disableAnimationsOf(context);
     final pointerDelete =
-        widget.onDelete != null && showMediaCardPointerDeleteButton();
+        onDelete != null && showMediaCardPointerDeleteButton();
+    final kindLabel = subtitle;
 
-    final artwork = ValueListenableBuilder<bool>(
-      valueListenable: _hover,
-      builder: (context, hover, _) {
-        return DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: RoundedSuperellipseBorder(borderRadius: radius),
-            shadows: hover
-                ? t.shadowFloat
-                : (light ? t.shadowLift : const <BoxShadow>[]),
-          ),
-          child: ClipRSuperellipse(
-            borderRadius: radius,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AnimatedScale(
-                  scale: hover && !instant ? 1.035 : 1,
-                  duration: t.motionStandard,
-                  curve: EnjoyThemeTokens.ease,
-                  child: mediaCardHeroArtworkShell(
-                    widget.heroArtworkMediaId,
-                    MediaCardThumbnail(
-                      file: widget.thumbnailFile,
-                      networkUrl: widget.thumbnailNetworkUrl,
-                      coverSeed: widget.coverSeed,
-                      isVideo: widget.isVideo,
-                      cs: cs,
-                    ),
-                  ),
-                ),
+    return MediaCardPressable(
+      onTap: onTap,
+      onDelete: onDelete,
+      deleteTooltip: deleteTooltip,
+      showHoverWash: false,
+      pressedScale: 0.98,
+      borderRadius: radius,
+      builder: (context, hoverListenable) {
+        final artwork = ValueListenableBuilder<bool>(
+          valueListenable: hoverListenable,
+          builder: (context, hover, _) {
+            return MediaCardArtworkStack(
+              borderRadius: radius,
+              thumbnailFile: thumbnailFile,
+              thumbnailNetworkUrl: thumbnailNetworkUrl,
+              coverSeed: coverSeed,
+              isVideo: isVideo,
+              heroArtworkMediaId: heroArtworkMediaId,
+              providerBadge: providerBadge,
+              cloudSyncBadge: cloudSyncBadge,
+              syncBadgeRightInset: pointerDelete ? 44 : null,
+              zoomOnHover: true,
+              hover: hover,
+              underHairlineOverlays: [
                 IgnorePointer(
                   child: AnimatedOpacity(
                     opacity: hover ? 1 : 0.7,
@@ -199,10 +176,10 @@ class _MediaCardTileState extends State<MediaCardTile> {
                 IgnorePointer(
                   child: Center(
                     child: AnimatedOpacity(
-                      opacity: hover && !widget.adding ? 1 : 0,
+                      opacity: hover && !adding ? 1 : 0,
                       duration: t.motionFast,
                       child: AnimatedScale(
-                        scale: hover && !widget.adding ? 1 : 0.85,
+                        scale: hover && !adding ? 1 : 0.85,
                         duration: t.motionStandard,
                         curve: EnjoyThemeTokens.ease,
                         child: const MediaCardPlayGlyph(),
@@ -210,51 +187,32 @@ class _MediaCardTileState extends State<MediaCardTile> {
                     ),
                   ),
                 ),
-                if (widget.adding) const MediaCardAddingScrim(),
-                mediaCardArtworkHairlineOverlay(
-                  borderRadius: radius,
-                  light: light,
-                ),
-                if (widget.inLibrary)
+                if (adding) const MediaCardAddingScrim(),
+              ],
+              underBadgeOverlays: [
+                if (inLibrary)
                   Positioned(
                     top: t.space8,
                     right: t.space8,
                     child: const MediaCardInLibraryChip(),
                   ),
-                if (widget.providerBadge != null &&
-                    widget.providerBadge!.isNotEmpty)
-                  Positioned(
-                    top: t.space8,
-                    left: t.space8,
-                    child: MediaCardProviderBadgePill(
-                      label: widget.providerBadge!,
-                    ),
-                  ),
-                if (widget.cloudSyncBadge != null)
-                  Positioned(
-                    top: t.space8,
-                    right: pointerDelete ? 44 : t.space8,
-                    child: MediaCardSyncBadgePill(
-                      state: widget.cloudSyncBadge!,
-                    ),
-                  ),
-                if (widget.language != null &&
-                    widget.languagePlacement ==
-                        MediaCardLanguagePlacement.cover)
+              ],
+              overlays: [
+                if (language != null &&
+                    languagePlacement == MediaCardLanguagePlacement.cover)
                   Positioned(
                     left: t.space8,
                     bottom: t.space8,
                     child: MediaCardCoverLanguageChip(
-                      label: widget.language!,
-                      onTap: widget.onLanguageTap,
+                      label: language!,
+                      onTap: onLanguageTap,
                     ),
                   ),
-                if (widget.durationLabel != null &&
-                    widget.durationLabel!.isNotEmpty)
+                if (durationLabel != null && durationLabel!.isNotEmpty)
                   Positioned(
                     right: t.space8,
                     bottom: t.space8,
-                    child: MediaCardDurationBadge(label: widget.durationLabel!),
+                    child: MediaCardDurationBadge(label: durationLabel!),
                   ),
                 if (pointerDelete)
                   Positioned(
@@ -264,97 +222,81 @@ class _MediaCardTileState extends State<MediaCardTile> {
                       hover: hover,
                       child: MediaCardGlassIconButton(
                         icon: EnjoyIcons.delete,
-                        tooltip: mediaCardDeleteTooltip(
-                          context,
-                          widget.deleteTooltip,
-                        ),
-                        onPressed: widget.onDelete!,
+                        tooltip: mediaCardDeleteTooltip(context, deleteTooltip),
+                        onPressed: onDelete!,
                       ),
                     ),
                   ),
               ],
-            ),
-          ),
+            );
+          },
         );
-      },
-    );
 
-    final kindLabel = widget.subtitle;
-    return EnjoyPressable(
-      onTap: widget.onTap,
-      onLongPress: widget.onDelete != null && isMobilePlatform
-          ? () => showMediaCardMobileDeleteMenu(
-              context,
-              onDelete: widget.onDelete!,
-              label: widget.deleteTooltip,
-            )
-          : null,
-      onHoverChanged: (h) => _hover.value = h,
-      showHoverWash: false,
-      pressedScale: 0.98,
-      borderRadius: radius,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AspectRatio(aspectRatio: 16 / 9, child: artwork),
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: widget.metaHeight),
-            child:
-                widget.meta ??
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              widget.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: tt.titleSmall?.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.1,
-                                height: 1.35,
-                                color: t.ink,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AspectRatio(aspectRatio: 16 / 9, child: artwork),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: metaHeight),
+              child:
+                  meta ??
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.titleSmall?.copyWith(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.1,
+                                  height: 1.35,
+                                  color: t.ink,
+                                ),
                               ),
                             ),
-                          ),
-                          if (widget.language != null &&
-                              widget.languagePlacement ==
-                                  MediaCardLanguagePlacement.title) ...[
-                            const SizedBox(width: 8),
-                            MediaCardTitleLanguage(
-                              label: widget.language!,
-                              onTap: widget.onLanguageTap,
-                            ),
+                            if (language != null &&
+                                languagePlacement ==
+                                    MediaCardLanguagePlacement.title) ...[
+                              const SizedBox(width: 8),
+                              MediaCardTitleLanguage(
+                                label: language!,
+                                onTap: onLanguageTap,
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      if (kindLabel != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          kindLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodySmall?.copyWith(
-                            fontSize: 12.5,
-                            color: t.ink3,
-                            height: 1.3,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
                         ),
+                        if (kindLabel != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            kindLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tt.bodySmall?.copyWith(
+                              fontSize: 12.5,
+                              color: t.ink3,
+                              height: 1.3,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-          ),
-        ],
-      ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
