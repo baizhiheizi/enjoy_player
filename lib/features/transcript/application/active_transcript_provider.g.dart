@@ -59,7 +59,7 @@ final class ActiveTranscriptIdProvider
 }
 
 String _$activeTranscriptIdHash() =>
-    r'8aec48fe39baa042b4c7b3dfebaeab35a50e9e8a';
+    r'308d51f6e04f32684cfa83bd9a85bf5a572dc296';
 
 final class ActiveTranscriptIdFamily extends $Family
     with $FunctionalFamilyOverride<Stream<String?>, String> {
@@ -129,7 +129,7 @@ final class SecondaryTranscriptIdProvider
 }
 
 String _$secondaryTranscriptIdHash() =>
-    r'8e1a187eb91eb9764d439f49b42349fa14a8575b';
+    r'894c30a729cf7566c8d13bb71550c9253730e0c4';
 
 final class SecondaryTranscriptIdFamily extends $Family
     with $FunctionalFamilyOverride<Stream<String?>, String> {

@@ -4,14 +4,16 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/media_target_resolver.dart';
+import '../../../data/db/dexie_target_type_provider.dart';
 
 part 'active_transcript_provider.g.dart';
 
 @riverpod
 Stream<String?> activeTranscriptId(Ref ref, String mediaId) {
   final db = ref.watch(appDatabaseProvider);
-  return Stream.fromFuture(dexieTargetTypeForId(db, mediaId)).asyncExpand((tt) {
+  return Stream.fromFuture(
+    ref.watch(dexieTargetTypeForMediaProvider(mediaId).future),
+  ).asyncExpand((tt) {
     if (tt == null) return Stream<String?>.value(null);
     return db.echoSessionDao
         .watchActiveTranscriptIds(tt, mediaId)
@@ -23,7 +25,9 @@ Stream<String?> activeTranscriptId(Ref ref, String mediaId) {
 @riverpod
 Stream<String?> secondaryTranscriptId(Ref ref, String mediaId) {
   final db = ref.watch(appDatabaseProvider);
-  return Stream.fromFuture(dexieTargetTypeForId(db, mediaId)).asyncExpand((tt) {
+  return Stream.fromFuture(
+    ref.watch(dexieTargetTypeForMediaProvider(mediaId).future),
+  ).asyncExpand((tt) {
     if (tt == null) return Stream<String?>.value(null);
     return db.echoSessionDao
         .watchActiveTranscriptIds(tt, mediaId)
