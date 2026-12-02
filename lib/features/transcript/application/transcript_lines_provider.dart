@@ -9,7 +9,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/media_target_resolver.dart';
+import '../../../data/db/dexie_target_type_provider.dart';
 import '../../../data/subtitle/transcript_line.dart';
 import 'transcript_repository_provider.dart';
 
@@ -32,9 +32,9 @@ final transcriptHasLinesForMediaProvider = StreamProvider.autoDispose
     .family<bool, String>((ref, mediaId) {
       if (mediaId.isEmpty) return Stream.value(false);
       final db = ref.watch(appDatabaseProvider);
-      return Stream.fromFuture(dexieTargetTypeForId(db, mediaId)).asyncExpand((
-        tt,
-      ) {
+      return Stream.fromFuture(
+        ref.watch(dexieTargetTypeForMediaProvider(mediaId).future),
+      ).asyncExpand((tt) {
         if (tt == null) return Stream.value(false);
         return db.transcriptDao.watchExistsForTarget(tt, mediaId);
       });
