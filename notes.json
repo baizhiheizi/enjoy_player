@@ -2,15 +2,31 @@
   "version": 1,
   "cursors": {
     "labelling_after": null,
-    "investigation_after": 1524
+    "investigation_after": 1559
   },
-  "issues": [],
-  "fixes": [],
+  "issues": [
+    {
+      "number": 1559,
+      "state": "awaiting_approval",
+      "updated_at": "2026-12-02",
+      "note": "Fix PR open (branch repo-assist/fix-issue-1559-keyring-first-launch, draft) + linking comment posted; awaiting review. Re-engage only if findings/CI land. Asked reporter for a GDB backtrace through the plugin method-call handler (unexplained LibsecretError->terminate escape)."
+    }
+  ],
+  "fixes": [
+    {
+      "issue": 1559,
+      "pr": null,
+      "branch": "repo-assist/fix-issue-1559-keyring-first-launch",
+      "status": "open",
+      "updated_at": "2026-12-02",
+      "note": "d842f214: vendored fss_linux readFromKeyring returns empty blob on NULL-without-GError lookup (was: retry 8x then KeyringSecretEmpty -> SIGABRT first launch). 3.0.2+enjoy.2; FreshSecretStorageTest; auth.md section. Gates green; native gtest 18/18 via mock."
+    }
+  ],
   "checks": [
     {
       "area": "release",
       "checked_at": "2026-11-26",
-      "result": "v0.11.0 Release object published 2026-11-25 03:39 UTC. Backfill v0.10.2/v0.10.0/v0.9.0 Release objects still missing; maintainer-only.",
+      "result": "v0.11.0 Release object published 2026-11-25. Backfill v0.10.2/v0.10.0/v0.9.0 Release objects still missing; maintainer-only.",
       "follow_up": "monthly item narrowed to the backfill"
     },
     {
@@ -21,27 +37,27 @@
     },
     {
       "area": "docs",
-      "checked_at": "2026-11-30",
-      "result": "Changelog publish path broken: three PR intents (11-28, 11-29 x2) never published; last publish 11-28 08:39 UTC. Escalated via report_incomplete 11-30; no fourth redo. Doc drift clean (perf-measurement.md current; #1526 no doc impact). Backlog window #1497->#1526.",
+      "checked_at": "2026-12-02",
+      "result": "Drift spot-checks clean: app-ui.md/ADR-0018 current; #1552 internal-only; #1553 self-documented. auth.md gained the Linux-empty-keyring section in the fix PR. Changelog publish path still broken (escalated 11-30, parked); window #1497->#1556.",
       "follow_up": "parked until publish path fixed or maintainer asks backfill"
     },
     {
       "area": "qa",
-      "checked_at": "2026-11-30",
-      "result": "Duplicate-code wave #1527-#1530 (11-30) fully covered by open PR #1531 (an-lee, mergeable clean, suite green) - stayed out; #1528 is the group tracker. file_picker mismatch re-verified 11-30.",
-      "follow_up": "re-engage only if #1531 stalls"
+      "checked_at": "2026-12-02",
+      "result": "file_picker mismatch re-verified: lock resolves ^12.0.0 -> 12.3.0 while ADR-0029 table lists 12.0.0-beta.4. Ask kept in the 2026-12 monthly issue.",
+      "follow_up": "maintainer decision: re-pin or update ADR"
     },
     {
       "area": "performance",
-      "checked_at": "2026-11-30",
-      "result": "Benchmark evidence run blocked: sandbox Flutter SDK framework snapshot fails kernel compile before project code; repo unaffected (CI green on #1531). #1521-#1523 merged 11-30 (watched SQL aggregate + like-for-like benchmark fix).",
-      "follow_up": "retry benchmark only after sandbox SDK repaired"
+      "checked_at": "2026-12-02",
+      "result": "Deferred with evidence: perf-assist merged #1521-#1523, #1537, #1553 this week; sandbox benchmark still blocked (SDK snapshot kernel-compile failure, 11-30). No speculative perf PR per fresh-evidence rule.",
+      "follow_up": "retry benchmark evidence only after sandbox SDK repaired"
     },
     {
       "area": "tests",
-      "checked_at": "2026-11-29",
-      "result": "No worthwhile gap: proxy/network modules covered under differently-named test files; high-value seams mined by dedicated test PRs (#1460, #1497); test skips audited 11-26 (all justified).",
-      "follow_up": null
+      "checked_at": "2026-12-02",
+      "result": "Native fss_linux suite now 18 tests (FreshSecretStorageTest covers never-stored-item state; SetUp clears leftovers for repeat-run determinism). Maintainer-machine only: not in CI; sandbox has no Secret Service (no root, no keyring daemon).",
+      "follow_up": "CI wiring needs a runner Secret Service; out of scope for the fix PR"
     }
   ],
   "completed_actions": [],
@@ -49,7 +65,7 @@
     {
       "task": 2,
       "item": "issue sweep",
-      "note": "Cursor 1524; all nine open issues are automation lanes. New wave #1527-#1530 is owned by open PR #1531 (an-lee) - re-engage only if it stalls. Stay out of: paused proactive-refactor, #1380 wave, perf-improver lane, #1251 vendored-fork (wontfix)."
+      "note": "Cursor 1559 (end). #1542/#1554/#1558 automation lanes; #1555 owned by open PR #1560 (an-lee); #1557 vigil:too-large needs maintainer scope decision; #1559 -> my open draft PR. Stay out of: proactive-refactor, #1380 wave, perf-improver lane, #1251 (wontfix)."
     }
   ]
 }
