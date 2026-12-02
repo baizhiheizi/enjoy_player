@@ -152,5 +152,64 @@ TEST_F(SecretStorageTest, StoredValuesAreValidUtf8) {
   EXPECT_TRUE(isValidUtf8(key));
 }
 
+// Exercises the never-stored-item state of a first launch: no item exists
+// for the account attribute, so the lookup reports "no matching item"
+// instead of an empty blob. Unlike SecretStorageTest, the fixture never
+// seeds "{}" and SetUp clears any leftover item from earlier runs so the
+// NULL lookup path is exercised every time; TearDown only deletes keys (a
+// deleteKeyring would create the very item whose absence these tests
+// depend on).
+const SecretSchema kFreshSchema = {
+    "default",
+    SECRET_SCHEMA_NONE,
+    {{"account", SECRET_SCHEMA_ATTRIBUTE_STRING}}};
+
+class FreshSecretStorageTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    FHashTable attrs;
+    attrs.insert("account", "fss_native_fresh.secureStorage");
+    GError *err = nullptr;
+    secret_password_clear_sync(&kFreshSchema, attrs.getGHashTable(), nullptr,
+                               &err);
+    if (err) {
+      g_error_free(err);
+    }
+    storage_ = std::make_unique<SecretStorage>("fss_native_fresh");
+    storage_->addAttribute("account", "fss_native_fresh.secureStorage");
+  }
+
+  void TearDown() override { storage_->deleteItem("k"); }
+
+  std::unique_ptr<SecretStorage> storage_;
+};
+
+TEST_F(FreshSecretStorageTest, ReadFromKeyringReturnsEmptyObject) {
+  nlohmann::json data = storage_->readFromKeyring();
+  EXPECT_TRUE(data.is_object());
+  EXPECT_EQ(data.size(), 0u);
+}
+
+TEST_F(FreshSecretStorageTest, GetItemReturnsEmpty) {
+  EXPECT_EQ(storage_->getItem("any"), "");
+}
+
+TEST_F(FreshSecretStorageTest, ContainsKeyIsFalse) {
+  nlohmann::json data = storage_->readFromKeyring();
+  EXPECT_FALSE(data.contains("any"));
+}
+
+TEST_F(FreshSecretStorageTest, DeleteItemIsNoOp) {
+  EXPECT_NO_THROW(storage_->deleteItem("any"));
+  nlohmann::json data = storage_->readFromKeyring();
+  EXPECT_EQ(data.size(), 0u);
+}
+
+TEST_F(FreshSecretStorageTest, AddItemStoresAndReadsBack) {
+  ASSERT_TRUE(storage_->addItem("k", "v"));
+  EXPECT_EQ(storage_->getItem("k"), "v");
+  EXPECT_EQ(storage_->getItem("other"), "");
+}
+
 }  // namespace test
 }  // namespace flutter_secure_storage_linux
