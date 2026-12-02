@@ -95,6 +95,98 @@ void main() {
     client.close();
   });
 
+  test('falls back to alloy when an Azure Neural voice id is passed', () async {
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['voice'], 'alloy');
+      return http.Response.bytes(Uint8List(0), 200);
+    });
+
+    final cap = ByokTtsOpenAiCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.openAiCompatible,
+        baseUrl: 'https://api.openai.com/v1',
+        model: 'tts-1',
+      ),
+      secrets: _FakeSecretStore('sk-test'),
+      httpClient: client,
+    );
+
+    await cap.synthesize(
+      const TtsRequest(text: 'Hi', language: 'en', voice: 'en-US-JennyNeural'),
+    );
+    client.close();
+  });
+
+  test('falls back to alloy for gpt-4o-mini-tts-only voice on tts-1', () async {
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['voice'], 'alloy');
+      return http.Response.bytes(Uint8List(0), 200);
+    });
+
+    final cap = ByokTtsOpenAiCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.openAiCompatible,
+        baseUrl: 'https://api.openai.com/v1',
+        model: 'tts-1',
+      ),
+      secrets: _FakeSecretStore('sk-test'),
+      httpClient: client,
+    );
+
+    await cap.synthesize(
+      const TtsRequest(text: 'Hi', language: 'en', voice: 'marin'),
+    );
+    client.close();
+  });
+
+  test('passes gpt-4o-mini-tts voice through when model supports it', () async {
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['voice'], 'marin');
+      return http.Response.bytes(Uint8List(0), 200);
+    });
+
+    final cap = ByokTtsOpenAiCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.openAiCompatible,
+        baseUrl: 'https://api.openai.com/v1',
+        model: 'gpt-4o-mini-tts',
+      ),
+      secrets: _FakeSecretStore('sk-test'),
+      httpClient: client,
+    );
+
+    await cap.synthesize(
+      const TtsRequest(text: 'Hi', language: 'en', voice: 'marin'),
+    );
+    client.close();
+  });
+
+  test('preserves custom third-party OpenAI-compatible voice ids', () async {
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['voice'], 'af_heart');
+      return http.Response.bytes(Uint8List(0), 200);
+    });
+
+    final cap = ByokTtsOpenAiCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.openAiCompatible,
+        baseUrl: 'https://tts.example.com/v1',
+        model: 'kokoro',
+      ),
+      secrets: _FakeSecretStore('sk-test'),
+      httpClient: client,
+    );
+
+    await cap.synthesize(
+      const TtsRequest(text: 'Hi', language: 'en', voice: 'af_heart'),
+    );
+    client.close();
+  });
+
   test('throws when API key is missing', () async {
     final cap = ByokTtsOpenAiCapability(
       config: const SpeechByokConfig(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_configs.dart';
@@ -24,15 +25,28 @@ AiModalityConfigRepository aiModalityConfigRepository(Ref ref) {
 
 @Riverpod(keepAlive: true)
 class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
+  int _mutation = 0;
+
   @override
   AiModalityConfigs build() {
+    _mutation = 0;
     unawaited(Future<void>.microtask(_hydrate));
     return AiModalityConfigs.defaults;
   }
 
   Future<void> _hydrate() async {
-    final repo = ref.read(aiModalityConfigRepositoryProvider);
-    state = await repo.load();
+    if (!ref.mounted) return;
+    final generation = _mutation;
+    try {
+      final repo = ref.read(aiModalityConfigRepositoryProvider);
+      final loaded = await repo.load();
+      if (!ref.mounted || _mutation != generation) return;
+      state = loaded;
+    } catch (e, st) {
+      logNamed(
+        'ai.modality_config',
+      ).warning('Hydrate failed; using defaults', e, st);
+    }
   }
 
   Future<ByokValidationResult> saveModality({
@@ -47,7 +61,9 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
       apiKey: apiKey,
     );
     if (result.isValid) {
-      state = await repo.load();
+      _mutation++;
+      final loaded = await repo.load();
+      if (ref.mounted) state = loaded;
     }
     return result;
   }
@@ -55,7 +71,9 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
   Future<void> removeByok(ModalityKind modality) async {
     final repo = ref.read(aiModalityConfigRepositoryProvider);
     await repo.removeByok(modality);
-    state = await repo.load();
+    _mutation++;
+    final loaded = await repo.load();
+    if (ref.mounted) state = loaded;
   }
 
   Future<void> setEnjoy(ModalityKind modality) async {

@@ -7,6 +7,7 @@ import 'package:enjoy_player/features/ai/domain/capabilities/tts_capability.dart
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
+import 'package:enjoy_player/features/ai/domain/openai_tts_voices.dart';
 
 /// TTS via user Azure Speech subscription key + region (native synthesis).
 final class ByokTtsAzureCapability extends ByokAzureSpeechCapability
@@ -42,9 +43,10 @@ final class ByokTtsAzureCapability extends ByokAzureSpeechCapability
       );
     }
 
-    final voice = request.voice?.trim().isNotEmpty == true
-        ? request.voice!.trim()
-        : config.model?.trim();
+    final voice = resolveAzureTtsVoice(
+      request.voice,
+      fallbackVoice: config.model,
+    );
 
     try {
       final outcome = await sdk.synthesize(

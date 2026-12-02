@@ -26,19 +26,21 @@ import 'package:enjoy_player/features/craft/application/craft_capture_stage.dart
 import 'package:enjoy_player/features/craft/application/craft_controller_core.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_stage.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
 import 'package:enjoy_player/features/craft/application/craft_synthesize_stage.dart';
 import 'package:enjoy_player/features/craft/application/craft_translate_stage.dart';
-import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
 import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_save_result.dart';
 import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
 import 'package:enjoy_player/features/craft/domain/craft_stage.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 
 export 'package:enjoy_player/features/craft/application/craft_service_providers.dart'
     show
         craftSynthesizerProvider,
         craftTranscriberProvider,
-        craftTranslatorProvider;
+        craftTranslatorProvider,
+        craftTtsVoiceCatalogProvider;
 
 /// Two-tool Craft controller for the full-screen Craft route.
 class CraftController extends Notifier<CraftJobState>
@@ -51,6 +53,10 @@ class CraftController extends Notifier<CraftJobState>
   @override
   CraftJobState build() {
     prefsHydrationMutated = false;
+    ref.listen<TtsVoiceCatalog>(
+      craftTtsVoiceCatalogProvider,
+      _onVoiceCatalogChanged,
+    );
     final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
     final native = canonicalMediaLanguageTag(
       prefs?.effectiveNativeLanguage ?? 'en',
@@ -75,18 +81,48 @@ class CraftController extends Notifier<CraftJobState>
     if (!ref.mounted) return;
     if (prefsHydrationMutated || state.editingMediaId != null) return;
 
+    final catalog = activeVoiceCatalog;
     final base = baseLanguage(state.targetLanguage);
-    final remembered = prefs.voices[base];
-    final rememberedValid =
-        remembered != null &&
-        voicesForLanguage(base).any((v) => v.id == remembered);
+    final remembered = prefs.voices[catalog.preferenceKey(base)];
+    final rememberedValid = catalog.containsVoiceForLanguage(base, remembered);
 
     state = state.copyWith(
       screenMode: prefs.screenMode,
       style: prefs.styleFor(prefs.screenMode),
       customPrompt: prefs.customPrompt,
       selectedVoice: rememberedValid ? remembered : null,
+      clearSelectedVoice: !rememberedValid,
     );
+  }
+
+  void _onVoiceCatalogChanged(TtsVoiceCatalog? previous, TtsVoiceCatalog next) {
+    if (previous == next) return;
+    final language =
+        state.screenMode == CraftScreenMode.advanced ||
+            state.stage == CraftStage.audio
+        ? state.synthLanguage
+        : state.targetLanguage;
+    final base = baseLanguage(language);
+    final current = state.selectedVoice;
+
+    if (current != null) {
+      if (next.containsVoiceForLanguage(base, current)) return;
+      final replacement = voiceMatchingLanguage(language, null);
+      state = state.copyWith(
+        selectedVoice: replacement,
+        clearSelectedVoice: replacement == null,
+        clearPreview: true,
+      );
+      return;
+    }
+
+    if (prefsHydrationMutated || state.editingMediaId != null) return;
+    final remembered = ref
+        .read(craftPreferencesCtrlProvider)
+        .voices[next.preferenceKey(base)];
+    if (next.containsVoiceForLanguage(base, remembered)) {
+      state = state.copyWith(selectedVoice: remembered);
+    }
   }
 
   void swapLanguages() {

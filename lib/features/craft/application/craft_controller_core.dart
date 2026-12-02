@@ -10,9 +10,10 @@ import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/features/ai/application/ai_call_runner.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
-import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
+import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 
 /// Hydration latch and the shared language / voice helpers every Craft
 /// stage mixin builds on.
@@ -29,20 +30,26 @@ mixin CraftControllerCore on Notifier<CraftJobState> {
   bool sameBaseLanguage(String a, String b) =>
       baseLanguage(a) == baseLanguage(b);
 
-  /// Keep [current] when it belongs to [language]; otherwise fall back to
-  /// the remembered voice for that language, then the catalog default.
+  @protected
+  TtsVoiceCatalog get activeVoiceCatalog =>
+      ref.read(craftTtsVoiceCatalogProvider);
+
+  /// Keep [current] when it belongs to [language] in the active TTS catalog;
+  /// otherwise fall back to the remembered voice, then the catalog default.
   @protected
   String? voiceMatchingLanguage(String language, String? current) {
+    final catalog = activeVoiceCatalog;
     final base = baseLanguage(language);
-    final voices = voicesForLanguage(base);
-    if (current != null && voices.any((v) => v.id == current)) {
+    if (catalog.containsVoiceForLanguage(base, current)) {
       return current;
     }
-    final remembered = ref.read(craftPreferencesCtrlProvider).voices[base];
-    if (remembered != null && voices.any((v) => v.id == remembered)) {
+    final remembered = ref
+        .read(craftPreferencesCtrlProvider)
+        .voices[catalog.preferenceKey(base)];
+    if (catalog.containsVoiceForLanguage(base, remembered)) {
       return remembered;
     }
-    return defaultVoiceForLanguage(base)?.id;
+    return catalog.defaultVoiceForLanguage(base)?.id;
   }
 
   @protected

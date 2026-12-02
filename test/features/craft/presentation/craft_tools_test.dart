@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/craft/application/craft_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
 import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/presentation/audio_stage_preview_player.dart';
 import 'package:enjoy_player/features/craft/presentation/synthesize_tool.dart';
 import 'package:enjoy_player/features/craft/presentation/translate_tool.dart';
@@ -628,6 +629,35 @@ void main() {
 
       expect(find.text('Sign in to use Craft'), findsOneWidget);
       expect(find.widgetWithText(EnjoyButton, 'Sign in'), findsOneWidget);
+    });
+
+    testWidgets('shows OpenAI voices in VoicePicker under OpenAI BYOK', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            ..._baseOverrides(),
+            craftTtsVoiceCatalogProvider.overrideWithValue(
+              const TtsVoiceCatalog.openAi(),
+            ),
+          ],
+          child: const SynthesizeTool(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alloy'), findsOneWidget);
+
+      await tester.tap(find.byType(EnjoyDropdownField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nova').last);
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SynthesizeTool)),
+      );
+      expect(container.read(craftControllerProvider).selectedVoice, 'nova');
     });
   });
 }

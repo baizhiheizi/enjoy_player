@@ -111,4 +111,26 @@ void main() {
     expect(configs.assessment.provider, AIProvider.enjoy);
     expect(configs.asr.provider, AIProvider.enjoy);
   });
+
+  test('disposing before hydration completes does not throw', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        aiModalityConfigRepositoryProvider.overrideWith(
+          (ref) => AiModalityConfigRepository(
+            db,
+            _FakeSecretStore(),
+            const ByokConfigValidator(),
+          ),
+        ),
+      ],
+    );
+
+    container.read(aiModalityConfigCtrlProvider);
+    container.dispose();
+    await Future<void>.delayed(Duration.zero);
+  });
 }

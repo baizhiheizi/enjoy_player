@@ -1,4 +1,4 @@
-/// Voice picker dropdown for the synthesize tool (Azure Neural voices).
+/// Voice picker dropdown for the synthesize tool (Azure Neural or OpenAI voices).
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
-import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class VoicePicker extends StatelessWidget {
@@ -15,11 +15,13 @@ class VoicePicker extends StatelessWidget {
     required this.language,
     required this.selectedVoice,
     required this.onChanged,
+    this.catalog = const TtsVoiceCatalog.azure(),
   });
 
   final String language;
   final String? selectedVoice;
   final void Function(String) onChanged;
+  final TtsVoiceCatalog catalog;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class VoicePicker extends StatelessWidget {
     final theme = Theme.of(context);
     final t = EnjoyThemeTokens.of(context);
     final baseLang = language.split('-').first.toLowerCase();
-    final voices = voicesForLanguage(baseLang);
+    final voices = catalog.voicesForLanguage(baseLang);
     final effectiveVoice =
         selectedVoice != null && voices.any((v) => v.id == selectedVoice)
         ? selectedVoice
@@ -57,7 +59,7 @@ class VoicePicker extends StatelessWidget {
                   value: effectiveVoice,
                   compact: true,
                   hint:
-                      defaultVoiceForLanguage(baseLang)?.label ??
+                      catalog.defaultVoiceForLanguage(baseLang)?.label ??
                       l10n.craftVoiceLabel,
                   items: [for (final v in voices) (v.id, v.label)],
                   onChanged: onChanged,

@@ -17,9 +17,9 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/craft/application/craft_controller.dart';
-import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
 import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/presentation/style_picker.dart';
 import 'package:enjoy_player/features/craft/presentation/voice_picker.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
@@ -56,9 +56,9 @@ class _RewriteStageState extends ConsumerState<RewriteStage> {
     _controllersInitialized = true;
   }
 
-  void _seedVoiceIfNeeded(CraftJobState state) {
+  void _seedVoiceIfNeeded(CraftJobState state, TtsVoiceCatalog catalog) {
     if (state.selectedVoice != null) return;
-    final defaultVoice = defaultVoiceForLanguage(
+    final defaultVoice = catalog.defaultVoiceForLanguage(
       state.targetLanguage.split('-').first.toLowerCase(),
     );
     if (defaultVoice == null) return;
@@ -66,12 +66,14 @@ class _RewriteStageState extends ConsumerState<RewriteStage> {
       if (!mounted) return;
       final current = ref.read(craftControllerProvider);
       if (current.selectedVoice == null) {
+        final activeCatalog = ref.read(craftTtsVoiceCatalogProvider);
+        final resolved = activeCatalog.defaultVoiceForLanguage(
+          current.targetLanguage.split('-').first.toLowerCase(),
+        );
+        if (resolved == null) return;
         ref
             .read(craftControllerProvider.notifier)
-            .setSelectedVoice(
-              defaultVoice.id,
-              forLanguage: current.targetLanguage,
-            );
+            .setSelectedVoice(resolved.id, forLanguage: current.targetLanguage);
       }
     });
   }
@@ -93,6 +95,7 @@ class _RewriteStageState extends ConsumerState<RewriteStage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(craftControllerProvider);
+    final voiceCatalog = ref.watch(craftTtsVoiceCatalogProvider);
     final theme = Theme.of(context);
     final t = EnjoyThemeTokens.of(context);
 
@@ -113,7 +116,7 @@ class _RewriteStageState extends ConsumerState<RewriteStage> {
       );
     }
 
-    _seedVoiceIfNeeded(state);
+    _seedVoiceIfNeeded(state, voiceCatalog);
 
     final targetBase = state.targetLanguage.split('-').first.toUpperCase();
     final raw = state.rawTranscript;
@@ -178,6 +181,7 @@ class _RewriteStageState extends ConsumerState<RewriteStage> {
               VoicePicker(
                 language: state.targetLanguage,
                 selectedVoice: state.selectedVoice,
+                catalog: voiceCatalog,
                 onChanged: (voice) {
                   if (state.isBusy) return;
                   ref

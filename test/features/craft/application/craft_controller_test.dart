@@ -12,8 +12,14 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
+import 'package:enjoy_player/features/ai/application/ai_modality_configs.dart';
+import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
+import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
+import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -29,6 +35,7 @@ import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
 import 'package:enjoy_player/features/craft/domain/craft_stage.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
 import 'package:enjoy_player/features/craft/domain/craft_edit_source.dart';
@@ -2024,5 +2031,195 @@ void main() {
       expect(s.selectedVoice, 'en-US-GuyNeural');
       expect(s.screenMode, CraftScreenMode.express);
     });
+  });
+
+  group('OpenAI BYOK TTS voices', () {
+    AiModalityConfigs openAiTtsConfigs({String model = 'tts-1'}) =>
+        AiModalityConfigs(
+          asr: AiModalityConfigs.defaults.asr,
+          tts: AIServiceConfig(
+            provider: AIProvider.byok,
+            speechByok: SpeechByokConfig(
+              kind: SpeechByokKind.openAiCompatible,
+              baseUrl: 'https://api.openai.com/v1',
+              model: model,
+            ),
+          ),
+          llm: AiModalityConfigs.defaults.llm,
+          translation: AiModalityConfigs.defaults.translation,
+          dictionary: AiModalityConfigs.defaults.dictionary,
+          assessment: AiModalityConfigs.defaults.assessment,
+        );
+
+    ProviderContainer openAiContainer({String model = 'tts-1'}) {
+      return ProviderContainer(
+        overrides: [
+          aiModalityConfigsProvider.overrideWithValue(
+            openAiTtsConfigs(model: model),
+          ),
+          craftTranslatorProvider.overrideWithValue(translator),
+          craftSynthesizerProvider.overrideWithValue(synthesizer),
+          craftTranscriberProvider.overrideWithValue(transcriber),
+          craftLibraryRepositoryProvider.overrideWithValue(repo),
+          craftTimelineEnricherProvider.overrideWithValue(
+            CraftTimelineEnricher(enabled: false),
+          ),
+          appDatabaseProvider.overrideWithValue(db),
+          appPreferencesCtrlProvider.overrideWith(_FixedPrefsCtrl.new),
+          authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(_profile)),
+        ],
+      );
+    }
+
+    test(
+      'Express rewrite + generateAudio selects alloy instead of Azure voice',
+      () async {
+        final c = openAiContainer();
+        addTearDown(c.dispose);
+        await c.read(authCtrlProvider.future);
+        final n = notifierOf(c);
+        await pumpEventQueue();
+
+        await n.useTextInput('I had a great day at the park today.');
+        expect(stateOf(c).selectedVoice, 'alloy');
+
+        await n.generateAudio();
+        expect(synthesizer.lastVoice, 'alloy');
+        expect(stateOf(c).selectedVoice, 'alloy');
+      },
+    );
+
+    test(
+      'persists OpenAI voice separately from Azure voices and keeps it across language changes',
+      () async {
+        const persisted = CraftPreferences(
+          voices: {'en': 'en-US-GuyNeural', 'openai': 'nova'},
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.craftPreferencesV1.name,
+          jsonEncode(persisted.toJson()),
+        );
+
+        final c = openAiContainer();
+        addTearDown(c.dispose);
+        await c.read(authCtrlProvider.future);
+        final n = notifierOf(c);
+        await pumpEventQueue();
+
+        expect(stateOf(c).selectedVoice, 'nova');
+
+        n.setSynthLanguage('nb-NO');
+        expect(stateOf(c).selectedVoice, 'nova');
+
+        n.setSelectedVoice('shimmer', forLanguage: 'nb-NO');
+        await pumpEventQueue();
+        expect(c.read(craftPreferencesCtrlProvider).voices, {
+          'en': 'en-US-GuyNeural',
+          'openai': 'shimmer',
+        });
+      },
+    );
+
+    test(
+      'loadForEdit replaces saved Azure voice with OpenAI voice under OpenAI BYOK',
+      () async {
+        repo.editSource = const CraftEditSource(
+          mediaId: 'media-azure',
+          practiceText: 'Hello from Azure.',
+          language: 'en-US',
+          voice: 'en-US-JennyNeural',
+          sourceFlag: 'craft-direct',
+        );
+
+        final c = openAiContainer();
+        addTearDown(c.dispose);
+        await c.read(authCtrlProvider.future);
+        final n = notifierOf(c);
+        await pumpEventQueue();
+
+        final ok = await n.loadForEdit('media-azure');
+        expect(ok, isTrue);
+        expect(stateOf(c).selectedVoice, 'alloy');
+      },
+    );
+
+    test(
+      'switching TTS provider reconciles selectedVoice without clearing draft text',
+      () async {
+        const persisted = CraftPreferences(
+          voices: {'en': 'en-US-GuyNeural', 'openai': 'nova'},
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.craftPreferencesV1.name,
+          jsonEncode(persisted.toJson()),
+        );
+
+        var activeCatalog = const TtsVoiceCatalog.azure();
+        final c = ProviderContainer(
+          overrides: [
+            craftTtsVoiceCatalogProvider.overrideWith((_) => activeCatalog),
+            craftTranslatorProvider.overrideWithValue(translator),
+            craftSynthesizerProvider.overrideWithValue(synthesizer),
+            craftTranscriberProvider.overrideWithValue(transcriber),
+            craftLibraryRepositoryProvider.overrideWithValue(repo),
+            craftTimelineEnricherProvider.overrideWithValue(
+              CraftTimelineEnricher(enabled: false),
+            ),
+            appDatabaseProvider.overrideWithValue(db),
+            appPreferencesCtrlProvider.overrideWith(_FixedPrefsCtrl.new),
+            authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(_profile)),
+          ],
+        );
+        addTearDown(c.dispose);
+        await c.read(authCtrlProvider.future);
+        final n = notifierOf(c);
+        await pumpEventQueue();
+
+        expect(stateOf(c).selectedVoice, 'en-US-GuyNeural');
+        await n.useTextInput('Keep my translated draft when switching TTS.');
+        expect(stateOf(c).translatedText, 'translated text');
+
+        activeCatalog = const TtsVoiceCatalog.openAi(
+          includeExtendedOpenAiVoices: true,
+        );
+        c.invalidate(craftTtsVoiceCatalogProvider);
+        expect(stateOf(c).selectedVoice, 'nova');
+        expect(stateOf(c).translatedText, 'translated text');
+
+        n.setSelectedVoice('marin', forLanguage: 'en-US');
+        expect(stateOf(c).selectedVoice, 'marin');
+
+        activeCatalog = const TtsVoiceCatalog.openAi(
+          includeExtendedOpenAiVoices: false,
+        );
+        c.invalidate(craftTtsVoiceCatalogProvider);
+        expect(stateOf(c).selectedVoice, 'alloy');
+
+        activeCatalog = const TtsVoiceCatalog.azure();
+        c.invalidate(craftTtsVoiceCatalogProvider);
+        expect(stateOf(c).selectedVoice, 'en-US-GuyNeural');
+      },
+    );
+
+    test(
+      'synthesize reconciles a stale Azure voice to alloy under OpenAI BYOK',
+      () async {
+        final c = openAiContainer();
+        addTearDown(c.dispose);
+        await c.read(authCtrlProvider.future);
+        final n = notifierOf(c);
+        await pumpEventQueue();
+
+        n.state = stateOf(c).copyWith(
+          synthText: 'Synthesize this text with OpenAI.',
+          synthLanguage: 'en-US',
+          selectedVoice: 'en-US-JennyNeural',
+        );
+        await n.synthesize();
+
+        expect(synthesizer.lastVoice, 'alloy');
+        expect(stateOf(c).selectedVoice, 'alloy');
+      },
+    );
   });
 }

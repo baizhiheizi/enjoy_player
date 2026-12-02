@@ -73,6 +73,36 @@ void main() {
     expect(result.audioBytes, audio);
   });
 
+  test('drops OpenAI voice ids instead of forwarding them to Azure', () async {
+    final audio = Uint8List.fromList([0x52, 0x49, 0x46, 0x46]);
+    final encoded = base64Encode(audio);
+    Object? capturedVoice = 'unset';
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          final args = Map<String, dynamic>.from(
+            call.arguments as Map<Object?, Object?>,
+          );
+          capturedVoice = args['voice'];
+          return encoded;
+        });
+
+    final cap = ByokTtsAzureCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.azureSpeech,
+        region: 'eastus',
+      ),
+      secrets: _FakeSecretStore('azure-sub-key'),
+      sdk: AzureSpeech.instance,
+    );
+
+    await cap.synthesize(
+      const TtsRequest(text: 'Hello', language: 'en', voice: 'nova'),
+    );
+
+    expect(capturedVoice, isNull);
+  });
+
   test('throws when subscription key is missing', () async {
     final cap = ByokTtsAzureCapability(
       config: const SpeechByokConfig(

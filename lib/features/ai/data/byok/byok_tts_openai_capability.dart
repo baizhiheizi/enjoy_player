@@ -7,6 +7,7 @@ import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
+import 'package:enjoy_player/features/ai/domain/openai_tts_voices.dart';
 import 'package:http/http.dart' as http;
 
 /// TTS via user OpenAI-compatible speech endpoint.
@@ -43,9 +44,7 @@ final class ByokTtsOpenAiCapability implements TtsCapability {
       apiKey: apiKey,
       model: model,
       input: text,
-      voice: request.voice?.trim().isNotEmpty == true
-          ? request.voice!.trim()
-          : 'alloy',
+      voice: resolveOpenAiTtsVoice(request.voice, model: model),
       client: _httpClient,
     );
 

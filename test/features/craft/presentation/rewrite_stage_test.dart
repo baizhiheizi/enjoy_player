@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
 import 'package:enjoy_player/features/craft/domain/craft_transcriber.dart';
 import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/presentation/rewrite_stage.dart';
 import 'package:enjoy_player/features/craft/presentation/voice_picker.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
@@ -322,6 +323,34 @@ void main() {
       );
       expect(find.text('Re-translate'), findsNothing);
       expect(find.textContaining('rewrite #2'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'RewriteStage seeds and displays OpenAI voices under OpenAI BYOK',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            ..._baseOverrides(),
+            craftTtsVoiceCatalogProvider.overrideWithValue(
+              const TtsVoiceCatalog.openAi(),
+            ),
+          ],
+          child: const RewriteStage(),
+        ),
+      );
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RewriteStage)),
+      );
+      await container
+          .read(craftControllerProvider.notifier)
+          .useTextInput('Some text to rewrite.');
+      await tester.pumpAndSettle();
+
+      expect(container.read(craftControllerProvider).selectedVoice, 'alloy');
+      expect(find.text('Alloy'), findsOneWidget);
     },
   );
 }

@@ -32,13 +32,16 @@ mixin CraftSynthesizeMixin on CraftControllerCore {
     );
   }
 
-  /// Selects a voice, remembering it under [forLanguage]'s base code so the
-  /// pick survives sessions. Defaults to [CraftJobState.synthLanguage]; the
-  /// RewriteStage picker passes [CraftJobState.targetLanguage] explicitly
+  /// Selects a voice, remembering it under the active TTS catalog's preference
+  /// key so the pick survives sessions. Defaults to [CraftJobState.synthLanguage];
+  /// the RewriteStage picker passes [CraftJobState.targetLanguage] explicitly
   /// because synthLanguage may still be stale there.
   void setSelectedVoice(String? voice, {String? forLanguage}) {
     prefsHydrationMutated = true;
     final language = forLanguage ?? state.synthLanguage;
+    final preferenceKey = activeVoiceCatalog.preferenceKey(
+      baseLanguage(language),
+    );
     state = state.copyWith(
       selectedVoice: voice,
       clearSelectedVoice: voice == null,
@@ -47,7 +50,7 @@ mixin CraftSynthesizeMixin on CraftControllerCore {
     unawaited(
       ref
           .read(craftPreferencesCtrlProvider.notifier)
-          .setVoice(baseLanguage(language), voice),
+          .setVoice(preferenceKey, voice),
     );
   }
 
@@ -61,7 +64,13 @@ mixin CraftSynthesizeMixin on CraftControllerCore {
       return;
     }
 
+    final effectiveVoice = state.selectedVoice == null
+        ? null
+        : voiceMatchingLanguage(state.synthLanguage, state.selectedVoice);
+
     state = state.copyWith(
+      selectedVoice: effectiveVoice,
+      clearSelectedVoice: effectiveVoice == null,
       isSynthesizing: true,
       clearFailure: true,
       clearPreview: true,
@@ -72,7 +81,7 @@ mixin CraftSynthesizeMixin on CraftControllerCore {
       final result = await synthesizer.synthesize(
         text: normalized,
         language: state.synthLanguage,
-        voice: state.selectedVoice,
+        voice: effectiveVoice,
       );
       state = state.copyWith(
         previewAudioBytes: result.audioBytes,

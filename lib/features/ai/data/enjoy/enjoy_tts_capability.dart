@@ -7,6 +7,7 @@ import 'package:enjoy_player/features/ai/data/azure_tts_result_mapper.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/tts_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
+import 'package:enjoy_player/features/ai/domain/openai_tts_voices.dart';
 
 /// Enjoy TTS: worker-issued Azure token + native Speech SDK synthesis.
 ///
@@ -45,10 +46,11 @@ final class EnjoyTtsCapability implements TtsCapability {
     }
 
     final textLength = text.length;
+    final voice = resolveAzureTtsVoice(request.voice);
 
     log.info(
       'Synthesizing $textLength chars in $azureLanguage'
-      '${request.voice != null ? ' voice=${request.voice}' : ''}',
+      '${voice != null ? ' voice=$voice' : ''}',
     );
 
     final token = await _tokenCache.getToken(
@@ -63,7 +65,7 @@ final class EnjoyTtsCapability implements TtsCapability {
           language: azureLanguage,
           token: token.token,
           region: token.region,
-          voice: request.voice,
+          voice: voice,
         ),
       );
 

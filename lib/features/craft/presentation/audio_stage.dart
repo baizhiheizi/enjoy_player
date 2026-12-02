@@ -73,6 +73,7 @@ class _AudioStageState extends ConsumerState<AudioStage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(craftControllerProvider);
+    final voiceCatalog = ref.watch(craftTtsVoiceCatalogProvider);
     final theme = Theme.of(context);
     final t = EnjoyThemeTokens.of(context);
 
@@ -136,6 +137,7 @@ class _AudioStageState extends ConsumerState<AudioStage> {
                 synthLanguage: state.synthLanguage,
                 selectedVoice: state.selectedVoice,
                 voiceLabel: voiceLabel,
+                catalog: voiceCatalog,
                 theme: theme,
                 onToggle: () {
                   setState(() => _voiceExpanded = !_voiceExpanded);

@@ -4,18 +4,13 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
-import 'package:enjoy_player/features/craft/domain/azure_voice.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/presentation/voice_picker.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-/// Maps an Azure voice id to its display label, falling back to the id itself.
-String? voiceDisplayLabel(String? voiceId) {
-  if (voiceId == null || voiceId.isEmpty) return null;
-  for (final v in kAzureVoices) {
-    if (v.id == voiceId) return v.label;
-  }
-  return voiceId;
-}
+/// Maps a TTS voice id (Azure or OpenAI) to its display label, falling back to
+/// the id itself.
+String? voiceDisplayLabel(String? voiceId) => ttsVoiceDisplayLabel(voiceId);
 
 class AudioStageVoiceChip extends StatelessWidget {
   const AudioStageVoiceChip({
@@ -27,6 +22,7 @@ class AudioStageVoiceChip extends StatelessWidget {
     required this.theme,
     required this.onToggle,
     required this.onVoiceChanged,
+    this.catalog = const TtsVoiceCatalog.azure(),
   });
 
   final bool expanded;
@@ -36,6 +32,7 @@ class AudioStageVoiceChip extends StatelessWidget {
   final ThemeData theme;
   final VoidCallback onToggle;
   final void Function(String) onVoiceChanged;
+  final TtsVoiceCatalog catalog;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +93,7 @@ class AudioStageVoiceChip extends StatelessWidget {
               child: VoicePicker(
                 language: synthLanguage,
                 selectedVoice: selectedVoice,
+                catalog: catalog,
                 onChanged: onVoiceChanged,
               ),
             ),

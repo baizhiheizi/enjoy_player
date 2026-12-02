@@ -142,5 +142,24 @@ void main() {
       });
       expect(prefs.voices, isEmpty);
     });
+
+    test('preserves OpenAI voice alongside Azure language voices', () {
+      final prefs = CraftPreferences.fromJson(const {
+        'v': 1,
+        'voices': {'en': 'en-US-GuyNeural', 'OPENAI': 'Nova'},
+      });
+      expect(prefs.voices, {'en': 'en-US-GuyNeural', 'openai': 'nova'});
+    });
+
+    test(
+      'drops invalid voices under openai key and OpenAI voices under language keys',
+      () {
+        final prefs = CraftPreferences.fromJson(const {
+          'v': 1,
+          'voices': {'openai': 'en-US-GuyNeural', 'en': 'alloy'},
+        });
+        expect(prefs.voices, isEmpty);
+      },
+    );
   });
 }

@@ -54,6 +54,7 @@ class _SynthesizeToolState extends ConsumerState<SynthesizeTool> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(craftControllerProvider);
+    final voiceCatalog = ref.watch(craftTtsVoiceCatalogProvider);
     final controller = ref.read(craftControllerProvider.notifier);
 
     _text.sync(state.synthText);
@@ -80,6 +81,7 @@ class _SynthesizeToolState extends ConsumerState<SynthesizeTool> {
           VoicePicker(
             language: state.synthLanguage,
             selectedVoice: state.selectedVoice,
+            catalog: voiceCatalog,
             onChanged: controller.setSelectedVoice,
           ),
           SizedBox(height: tokens.space16),

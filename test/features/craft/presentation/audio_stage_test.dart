@@ -18,6 +18,7 @@ import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
 import 'package:enjoy_player/features/craft/domain/craft_transcriber.dart';
 import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
+import 'package:enjoy_player/features/craft/domain/tts_voice_catalog.dart';
 import 'package:enjoy_player/features/craft/presentation/audio_stage.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
@@ -352,4 +353,43 @@ void main() {
 
     expect(find.byType(EnjoyDropdownField<String>), findsOneWidget);
   });
+
+  testWidgets(
+    'AudioStage voice chip displays and expands OpenAI voices under OpenAI BYOK',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            ..._baseOverrides(),
+            craftTtsVoiceCatalogProvider.overrideWithValue(
+              const TtsVoiceCatalog.openAi(),
+            ),
+          ],
+          child: const AudioStage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AudioStage)),
+      );
+      await container.read(authCtrlProvider.future);
+      await container.read(appPreferencesCtrlProvider.future);
+      await container
+          .read(craftControllerProvider.notifier)
+          .useTextInput('Some text to speak.');
+      await tester.pumpAndSettle();
+      await container.read(craftControllerProvider.notifier).generateAudio();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alloy'), findsOneWidget);
+
+      await tester.tap(find.text('Voice'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(EnjoyDropdownField<String>));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nova'), findsOneWidget);
+    },
+  );
 }

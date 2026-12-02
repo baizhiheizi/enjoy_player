@@ -54,7 +54,7 @@ Craft choices persist across sessions so learners don't re-pick them every time.
 | Last screen mode | Express / Advanced — reopening Craft restores it |
 | Translation style **per mode** | `expressStyle` (first-run default `auto`) and `advancedStyle` (first-run default `natural`) |
 | Custom prompt | Remembered alongside the style it belongs to |
-| Voice **per base language** | Map like `{'en': 'en-US-GuyNeural'}`; entries validate against `kAzureVoices` on load and are dropped if the catalog changed |
+| Voice **per backend / base language** | Map like `{'en': 'en-US-GuyNeural', 'openai': 'nova'}`; language keys validate against `kAzureVoices` and the reserved `'openai'` key validates against `kOpenAiTtsVoices`, keeping Azure and OpenAI picks separate across provider switches |
 
 Deliberately **not** persisted: the language pair. It always re-seeds from the learner's profile settings on entry — `CraftController.build()` reads `AppPreferencesCtrl.effectiveNativeLanguage` / `effectiveLearningLanguage` synchronously (so the Express idle pill never renders the `—` placeholder), and the lazy per-widget seeding that used to live in `CaptureStage._startRecording` / `TranslateTool.initState` is gone.
 
@@ -92,7 +92,7 @@ A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `a
 
 - **Editable native transcript card** (labelled "Your words") — an `EnjoyCard` with a quote glyph header, a hairline Re-translate action, and a recessed `TextField` so learners can correct recognition errors; edits write to `rawTranscript` (+ synced `sourceText`). When the native text differs from the last successful rewrite input (`isRawTranscriptDirty`), a **Re-translate** action appears on the card (`craftReTranslateButton`)
 - **Editable target text card** (labelled "In [target]…") — a mono `accentInk`/`accentSoft` language badge plus `TextEditingController` that defers background state changes while focused; an explicit Re-translate or Regenerate unfocuses the field before replacing it with the new result. The field is height-capped (`maxLines: 10`) to avoid layout overflow
-- **Options panel** — an `EnjoyCard` holding the always-visible `StylePicker` + Azure Neural `VoicePicker`, split by a hairline divider; style starts from the remembered Express style (**Auto** on first run); voice from the remembered per-language pick, falling back via `defaultVoiceForLanguage` when unset
+- **Options panel** — an `EnjoyCard` holding the always-visible `StylePicker` + provider-aware `VoicePicker`, split by a hairline divider; style starts from the remembered Express style (**Auto** on first run); voice from the active TTS catalog's remembered pick (`craftTtsVoiceCatalogProvider`), falling back via `TtsVoiceCatalog.defaultVoiceForLanguage` when unset
 - Re-translate / Regenerate keep the form visible with inline progress when a target already exists (full-screen "Crafting…" spinner only for the first rewrite)
 - Three action buttons (all `EnjoyButton`):
   - **Regenerate** → `controller.regenerate()` — re-runs the LLM rewrite on the current native transcript with the current style (same path as Re-translate; no-op if below `craftMinTextLength`)
@@ -148,28 +148,20 @@ Advanced source, translated result, and synthesis fields share the Express rewri
 
 - **Text** input (either the translated result or pasted learning-language text), with a ghost `EnjoyIconButton` paste affordance
 - **Target language** (pre-filled) shown as a mono code in a `CraftLangTile` with a chevron affordance
-- **Voice picker** (Azure Neural voices per language)
+- **Voice picker** (provider-aware: Azure Neural voices per language for Enjoy / Azure BYOK, or OpenAI built-in voices for OpenAI-compatible BYOK)
 - **Preview** to hear a sample before saving — the shared `CraftPreviewPlayer` (play/pause + seek bar), identical to the Express audio stage
 - **Save** generates the audio file and inserts the media row
 
-### Voice picker (v1)
+### Voice picker
 
-Azure Neural voices grouped by language. Supported languages map to the subset of the lookup catalog that Enjoy TTS supports:
+`craftTtsVoiceCatalogProvider` (`TtsVoiceCatalog`, `lib/features/craft/domain/tts_voice_catalog.dart`) resolves the selectable voice list from the active TTS provider (`aiModalityConfigsProvider.tts`):
 
-| Code | Language | Voices |
-|------|----------|--------|
-| en-US | English (US) | 15+ neural voices |
-| zh-CN | Chinese (Mandarin) | 8+ neural voices |
-| ja-JP | Japanese | 5+ neural voices |
-| ko-KR | Korean | 3+ neural voices |
-| es-ES / es-MX | Spanish | 6+ neural voices |
-| fr-FR / fr-CA | French | 6+ neural voices |
-| de-DE | German | 5+ neural voices |
-| pt-BR / pt-PT | Portuguese | 3+ neural voices |
-| it-IT | Italian | 3+ neural voices |
-| ru-RU | Russian | 2+ neural voices |
+- **Enjoy AI / BYOK Azure Speech**: Azure Neural voices grouped by language (`AzureVoice` in `lib/features/craft/domain/azure_voice.dart`), covering `en`, `zh`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, and `ru`.
+- **BYOK OpenAI-compatible**: Multilingual built-in OpenAI `/audio/speech` voices (`lib/features/ai/domain/openai_tts_voices.dart`), available across all languages with `'alloy'` as the default:
+  - `tts-1` / `tts-1-hd` (and generic OpenAI-compatible models): `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`.
+  - `gpt-4o-mini-tts` (and dated snapshots): adds `ballad`, `cedar`, `marin`, `verse`.
 
-Per-call voice selection is v1 scope; the provider-default voice is used for initial creation. Voice names and gender labels come from `AzureVoice` (`lib/features/craft/domain/azure_voice.dart`).
+Switching the TTS provider or OpenAI model in Settings reconciles `CraftJobState.selectedVoice` in place without clearing the active draft, and both `ByokTtsOpenAiCapability` and the Azure TTS capabilities (`EnjoyTtsCapability`, `ByokTtsAzureCapability`) defensively drop incompatible cross-backend voice IDs while still letting custom third-party OpenAI-compatible voice IDs pass through.
 
 ### Text length gates
 
@@ -270,7 +262,7 @@ All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft
 | Constraint | Detail |
 |------------|--------|
 | Text length | 5 000 characters (truncated with ellipsis) |
-| Voice picker | Azure Neural only; no local/offline TTS |
+| Voice picker | Azure Neural (Enjoy / Azure BYOK) and OpenAI built-in voices (OpenAI-compatible BYOK); no local/offline TTS |
 | Output format | Audio-only (no video generation) |
 | Per-call voice | Provider-default voice used; picker is v1 |
 | Offline | Requires network (Enjoy worker or BYOK endpoint) |
@@ -290,12 +282,12 @@ No `isWide` width calculations or ad-hoc max widths live in Craft widgets — al
 
 | Layer | Key files |
 |-------|----------|
-| **Domain** | `craft_mode.dart`, `craft_screen_mode.dart`, `craft_stage.dart`, `craft_transcriber.dart`, `craft_failure.dart`, `craft_request.dart`, `craft_job_state.dart`, `craft_job_status.dart`, `craft_preferences.dart`, `craft_translator.dart`, `craft_synthesizer.dart`, `azure_voice.dart`, `translation_style.dart`, `word_boundary_segmenter.dart`, `transcript_timestamp_estimator.dart`, `wav_duration.dart` |
+| **Domain** | `craft_mode.dart`, `craft_screen_mode.dart`, `craft_stage.dart`, `craft_transcriber.dart`, `craft_failure.dart`, `craft_request.dart`, `craft_job_state.dart`, `craft_job_status.dart`, `craft_preferences.dart`, `craft_translator.dart`, `craft_synthesizer.dart`, `azure_voice.dart`, `tts_voice_catalog.dart`, `translation_style.dart`, `word_boundary_segmenter.dart`, `transcript_timestamp_estimator.dart`, `wav_duration.dart` |
 | **Application** | `craft_controller.dart` (+ `craft_controller_core.dart`, `craft_translate_stage.dart`, `craft_synthesize_stage.dart`, `craft_capture_stage.dart`, `craft_library_stage.dart`, `craft_service_providers.dart`), `craft_preview_controller.dart`, `craft_preferences_provider.dart`, `craft_history_provider.dart` |
 | **Data** | `craft_translation_service_translator.dart`, `craft_tts_service_synthesizer.dart`, `craft_asr_service_transcriber.dart` |
 | **Presentation** | `craft_screen.dart`, `craft_history_screen.dart`, `express_flow.dart`, `capture_stage.dart` (+ `capture_stage_idle_view.dart`, `capture_stage_recording_view.dart`, `capture_stage_text_fallback.dart`), `rewrite_stage.dart`, `audio_stage.dart` (+ `audio_stage_script_block.dart`, `audio_stage_preview_player.dart`, `audio_stage_voice_chip.dart`, `audio_stage_actions.dart`), `widgets/craft_preview_player.dart`, `advanced_tools.dart`, `translate_tool.dart`, `synthesize_tool.dart`, `voice_picker.dart`, `style_picker.dart` |
 | **Integration** | `LibraryRepository.importCraftedFromText()`, `getCraftEditSource()`, `updateCraftedFromText()` (library data layer); `CraftEditSource` (library domain layer) |
-| **AI wiring** | `EnjoyTtsCapability` (`lib/features/ai/data/enjoy/`), `ChatService` / `TtsService` / `AsrService` providers |
+| **AI wiring** | `EnjoyTtsCapability` (`lib/features/ai/data/enjoy/`), `ByokTtsOpenAiCapability` / `ByokTtsAzureCapability` (`lib/features/ai/data/byok/`), `openai_tts_voices.dart` (`lib/features/ai/domain/`), `ChatService` / `TtsService` / `AsrService` providers |
 | **Native plugin** | [`packages/azure_speech`](../../packages/azure_speech/) (synthesize, word boundary events) |
 
 `CraftController` is assembled from one mixin per pipeline so no single file owns the whole Craft surface: `CraftControllerCore` (hydration latch, language/voice helpers, the shared `runCraftAiCall` runner), `CraftTranslateMixin` (text inputs + translation), `CraftSynthesizeMixin` (voice inputs + TTS + audio handoff), `CraftCaptureMixin` (capture, ASR, rewrite), and `CraftLibraryMixin` (save, dedup, edit restore). The three service providers live in `craft_service_providers.dart` and are re-exported by `craft_controller.dart`, so the public import surface (`CraftController`, `craftControllerProvider`, `craftSynthesizerProvider`, `craftTranslatorProvider`, `craftTranscriberProvider`) is unchanged.
