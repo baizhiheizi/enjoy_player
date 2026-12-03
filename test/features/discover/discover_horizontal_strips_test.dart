@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:enjoy_player/core/interaction/horizontal_drag_scroll_behavior.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
@@ -53,35 +55,52 @@ Finder _horizontalDragScrollConfiguration() {
   );
 }
 
+Future<void> _expectMouseDragScrolls(WidgetTester tester) async {
+  final list = tester.widget<ListView>(find.byType(ListView));
+  final scrollbar = tester.widget<Scrollbar>(find.byType(Scrollbar));
+  expect(scrollbar.controller, same(list.controller));
+  expect(scrollbar.interactive, isTrue);
+  expect(list.controller!.offset, 0);
+
+  await tester.drag(
+    find.byType(ListView),
+    const Offset(-55, 0),
+    kind: PointerDeviceKind.mouse,
+  );
+  await tester.pumpAndSettle();
+
+  expect(list.controller!.offset, greaterThan(0));
+}
+
 void main() {
   group('Discover horizontal strips', () {
-    testWidgets(
-      'recommended avatar strip uses stable horizontal scroll behavior',
-      (tester) async {
-        await tester.pumpWidget(
-          _localized(
-            const DiscoverRecommendedAvatarStrip(
+    testWidgets('recommended avatar strip scrolls on mouse drag', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _localized(
+          const SizedBox(
+            width: 100,
+            child: DiscoverRecommendedAvatarStrip(
               recommended: _recommended,
               subscribedChannelIds: {},
             ),
-            overrides: [
-              for (final channel in _recommended)
-                recommendedChannelAvatarProvider(
-                  channel.channelId,
-                ).overrideWith((ref) async => null),
-            ],
           ),
-        );
-        await tester.pumpAndSettle();
+          overrides: [
+            for (final channel in _recommended)
+              recommendedChannelAvatarProvider(
+                channel.channelId,
+              ).overrideWith((ref) async => null),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(_horizontalDragScrollConfiguration(), findsOneWidget);
-        expect(find.byType(ListView), findsOneWidget);
-      },
-    );
+      expect(_horizontalDragScrollConfiguration(), findsOneWidget);
+      await _expectMouseDragScrolls(tester);
+    });
 
-    testWidgets('channel filter strip uses stable horizontal scroll behavior', (
-      tester,
-    ) async {
+    testWidgets('channel filter strip scrolls on mouse drag', (tester) async {
       final subscribedAt = DateTime.utc(2024, 1, 1);
       final subs = [
         DiscoverChannel(
@@ -94,7 +113,7 @@ void main() {
 
       await tester.pumpWidget(
         _localized(
-          const DiscoverChannelFilterStrip(),
+          const SizedBox(width: 100, child: DiscoverChannelFilterStrip()),
           overrides: [
             discoverSubscriptionsProvider.overrideWith(
               (ref) => Stream.value(subs),
@@ -109,6 +128,7 @@ void main() {
 
       expect(_horizontalDragScrollConfiguration(), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
+      await _expectMouseDragScrolls(tester);
     });
 
     testWidgets(

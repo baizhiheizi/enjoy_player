@@ -3,12 +3,12 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/interaction/haptics.dart';
-import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
-class EnjoyCheckbox extends StatefulWidget {
+import 'selection_control_interaction.dart';
+
+class EnjoyCheckbox extends StatelessWidget {
   const EnjoyCheckbox({
     super.key,
     required this.value,
@@ -21,105 +21,67 @@ class EnjoyCheckbox extends StatefulWidget {
   final double size;
 
   @override
-  State<EnjoyCheckbox> createState() => _EnjoyCheckboxState();
-}
-
-class _EnjoyCheckboxState extends State<EnjoyCheckbox> {
-  bool _hovered = false;
-  bool _pressed = false;
-  bool _focused = false;
-
-  bool get _enabled => widget.onChanged != null;
-
-  void _toggle() {
-    final cb = widget.onChanged;
-    if (cb == null) return;
-    Haptics.selection(context);
-    cb(!widget.value);
-  }
-
-  void _setHovered(bool v) {
-    runOutsideMouseTrackerIfMounted(() => mounted, () {
-      if (_hovered == v) return;
-      setState(() => _hovered = v);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
+    return Semantics(
+      checked: value,
+      enabled: onChanged != null,
+      child: SelectionControlInteraction(
+        value: value,
+        onChanged: onChanged,
+        builder: _buildControl,
+      ),
+    );
+  }
+
+  Widget _buildControl(
+    BuildContext context,
+    bool enabled,
+    bool hovered,
+    bool pressed,
+    bool focused,
+  ) {
     final t = EnjoyThemeTokens.of(context);
     final instant = MediaQuery.disableAnimationsOf(context);
     final duration = instant ? Duration.zero : t.motionFast;
 
-    final fill = widget.value
-        ? (_enabled ? t.brandInk : t.brandInk.withValues(alpha: 0.42))
-        : (_enabled ? t.paper : t.sunk);
-    final borderColor = _focused
+    final fill = value
+        ? (enabled ? t.brandInk : t.brandInk.withValues(alpha: 0.42))
+        : (enabled ? t.paper : t.sunk);
+    final borderColor = focused
         ? t.brandInk
-        : widget.value
+        : value
         ? Colors.transparent
-        : (_hovered && _enabled ? t.ink3 : t.line);
+        : (hovered && enabled ? t.ink3 : t.line);
 
-    final box = AnimatedScale(
-      scale: _pressed && _enabled && !instant ? 0.92 : 1,
+    return AnimatedScale(
+      scale: pressed && enabled && !instant ? 0.92 : 1,
       duration: duration,
       curve: EnjoyThemeTokens.ease,
       child: AnimatedContainer(
         duration: duration,
         curve: EnjoyThemeTokens.ease,
-        width: widget.size,
-        height: widget.size,
+        width: size,
+        height: size,
         decoration: ShapeDecoration(
           color: fill,
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(5),
             side: BorderSide(
               color: borderColor,
-              width: _focused ? t.focusRingWidth : 1.5,
+              width: focused ? t.focusRingWidth : 1.5,
             ),
           ),
         ),
         child: AnimatedOpacity(
-          opacity: widget.value ? 1 : 0,
+          opacity: value ? 1 : 0,
           duration: duration,
           child: Center(
             child: Icon(
               EnjoyIcons.check,
-              size: widget.size * 0.67,
+              size: size * 0.67,
               color: Colors.white,
             ),
           ),
-        ),
-      ),
-    );
-
-    return Semantics(
-      checked: widget.value,
-      enabled: _enabled,
-      child: FocusableActionDetector(
-        enabled: _enabled,
-        mouseCursor: _enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onShowHoverHighlight: _setHovered,
-        onShowFocusHighlight: (v) {
-          if (_focused != v) setState(() => _focused = v);
-        },
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              _toggle();
-              return null;
-            },
-          ),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: _enabled ? (_) => setState(() => _pressed = true) : null,
-          onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
-          onTap: _enabled ? _toggle : null,
-          child: box,
         ),
       ),
     );

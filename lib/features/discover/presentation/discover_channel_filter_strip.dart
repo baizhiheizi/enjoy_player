@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/interaction/horizontal_drag_scroll_behavior.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
@@ -21,42 +20,23 @@ import 'package:enjoy_player/features/discover/presentation/discover_channel_ava
 import 'package:enjoy_player/features/discover/presentation/discover_manage_channels.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-class DiscoverChannelFilterStrip extends ConsumerStatefulWidget {
+import 'discover_horizontal_strip.dart';
+
+class DiscoverChannelFilterStrip extends ConsumerWidget {
   const DiscoverChannelFilterStrip({super.key});
 
   static const avatarSize = 60.0;
   static const rowHeight = 96.0;
 
   @override
-  ConsumerState<DiscoverChannelFilterStrip> createState() =>
-      _DiscoverChannelFilterStripState();
-}
-
-class _DiscoverChannelFilterStripState
-    extends ConsumerState<DiscoverChannelFilterStrip> {
-  late final ScrollController _scrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final selectedId = ref.watch(discoverSelectedChannelProvider);
     final subsAsync = ref.watch(discoverSubscriptionsProvider);
 
     return subsAsync.when(
       loading: () => const SizedBox(
-        height: DiscoverChannelFilterStrip.rowHeight,
+        height: rowHeight,
         child: Center(child: LoadingIcon(size: 18)),
       ),
       error: (_, _) => const SizedBox.shrink(),
@@ -64,59 +44,45 @@ class _DiscoverChannelFilterStripState
         return LayoutBuilder(
           builder: (context, constraints) {
             final gutter = pageGutterOf(context, constraints.maxWidth);
-            return SizedBox(
-              height: DiscoverChannelFilterStrip.rowHeight,
-              child: ScrollConfiguration(
-                behavior: const HorizontalDragScrollBehavior(),
-                child: Scrollbar(
-                  controller: _scrollController,
-                  interactive: true,
-                  notificationPredicate: (n) =>
-                      n.metrics.axis == Axis.horizontal,
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    scrollDirection: Axis.horizontal,
-                    primary: false,
-                    padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 6),
-                    separatorBuilder: (_, _) => const SizedBox(width: 18),
-                    itemCount: 2 + subs.length,
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return _AllFilterChip(
-                          label: l10n.discoverFilterAll,
-                          selected: selectedId == null,
-                          onTap: () {
-                            Haptics.selection(context);
-                            ref
-                                .read(discoverSelectedChannelProvider.notifier)
-                                .select(null);
-                          },
-                        );
-                      }
-                      if (index == 1 + subs.length) {
-                        return _ManageFilterChip(
-                          tooltip: l10n.discoverStripSubscribe,
-                          onTap: () {
-                            Haptics.selection(context);
-                            unawaited(showDiscoverManageChannels(context, ref));
-                          },
-                        );
-                      }
-                      final channel = subs[index - 1];
-                      return _ChannelFilterChip(
-                        channel: channel,
-                        selected: selectedId == channel.channelId,
-                        onTap: () {
-                          Haptics.selection(context);
-                          ref
-                              .read(discoverSelectedChannelProvider.notifier)
-                              .select(channel.channelId);
-                        },
-                      );
+            return DiscoverHorizontalStrip(
+              height: rowHeight,
+              padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 6),
+              separatorBuilder: (_, _) => const SizedBox(width: 18),
+              itemCount: 2 + subs.length,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return _AllFilterChip(
+                    label: l10n.discoverFilterAll,
+                    selected: selectedId == null,
+                    onTap: () {
+                      Haptics.selection(context);
+                      ref
+                          .read(discoverSelectedChannelProvider.notifier)
+                          .select(null);
                     },
-                  ),
-                ),
-              ),
+                  );
+                }
+                if (index == 1 + subs.length) {
+                  return _ManageFilterChip(
+                    tooltip: l10n.discoverStripSubscribe,
+                    onTap: () {
+                      Haptics.selection(context);
+                      unawaited(showDiscoverManageChannels(context, ref));
+                    },
+                  );
+                }
+                final channel = subs[index - 1];
+                return _ChannelFilterChip(
+                  channel: channel,
+                  selected: selectedId == channel.channelId,
+                  onTap: () {
+                    Haptics.selection(context);
+                    ref
+                        .read(discoverSelectedChannelProvider.notifier)
+                        .select(channel.channelId);
+                  },
+                );
+              },
             );
           },
         );

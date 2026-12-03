@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/interaction/horizontal_drag_scroll_behavior.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -19,7 +18,9 @@ import 'package:enjoy_player/features/discover/presentation/discover_actions.dar
 import 'package:enjoy_player/features/discover/presentation/discover_channel_avatar.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-class DiscoverRecommendedAvatarStrip extends ConsumerStatefulWidget {
+import 'discover_horizontal_strip.dart';
+
+class DiscoverRecommendedAvatarStrip extends ConsumerWidget {
   const DiscoverRecommendedAvatarStrip({
     required this.recommended,
     required this.subscribedChannelIds,
@@ -33,35 +34,14 @@ class DiscoverRecommendedAvatarStrip extends ConsumerStatefulWidget {
   final Set<String> subscribedChannelIds;
 
   @override
-  ConsumerState<DiscoverRecommendedAvatarStrip> createState() =>
-      _DiscoverRecommendedAvatarStripState();
-}
-
-class _DiscoverRecommendedAvatarStripState
-    extends ConsumerState<DiscoverRecommendedAvatarStrip> {
-  late final ScrollController _scrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
 
-    final available = widget.recommended
-        .where((c) => !widget.subscribedChannelIds.contains(c.channelId))
+    final available = recommended
+        .where((c) => !subscribedChannelIds.contains(c.channelId))
         .toList(growable: false);
 
     if (available.isEmpty) {
@@ -74,33 +54,20 @@ class _DiscoverRecommendedAvatarStripState
       );
     }
 
-    return SizedBox(
-      height: DiscoverRecommendedAvatarStrip.rowHeight,
-      child: ScrollConfiguration(
-        behavior: const HorizontalDragScrollBehavior(),
-        child: Scrollbar(
-          controller: _scrollController,
-          interactive: true,
-          notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
-          child: ListView.separated(
-            controller: _scrollController,
-            scrollDirection: Axis.horizontal,
-            primary: false,
-            itemCount: available.length,
-            separatorBuilder: (_, _) => SizedBox(width: t.space12),
-            itemBuilder: (itemContext, index) {
-              final channel = available[index];
-              return _RecommendedAvatarTile(
-                channel: channel,
-                onTap: () {
-                  Haptics.selection(itemContext);
-                  unawaited(subscribeRecommendedChannel(context, ref, channel));
-                },
-              );
-            },
-          ),
-        ),
-      ),
+    return DiscoverHorizontalStrip(
+      height: rowHeight,
+      itemCount: available.length,
+      separatorBuilder: (_, _) => SizedBox(width: t.space12),
+      itemBuilder: (itemContext, index) {
+        final channel = available[index];
+        return _RecommendedAvatarTile(
+          channel: channel,
+          onTap: () {
+            Haptics.selection(itemContext);
+            unawaited(subscribeRecommendedChannel(context, ref, channel));
+          },
+        );
+      },
     );
   }
 }

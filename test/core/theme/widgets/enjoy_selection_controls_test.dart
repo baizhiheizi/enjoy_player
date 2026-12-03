@@ -1,5 +1,7 @@
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,6 +28,33 @@ void main() {
       );
 
       await tester.tap(find.byType(EnjoyCheckbox));
+      await tester.pumpAndSettle();
+      expect(value, isTrue);
+    });
+
+    testWidgets('shows keyboard focus and activates with Space', (
+      tester,
+    ) async {
+      var value = false;
+      await tester.pumpWidget(
+        _host(EnjoyCheckbox(value: value, onChanged: (next) => value = next)),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final checkbox = find.byType(EnjoyCheckbox);
+      final box = tester.widget<AnimatedContainer>(
+        find.descendant(of: checkbox, matching: find.byType(AnimatedContainer)),
+      );
+      final tokens = EnjoyThemeTokens.of(tester.element(checkbox));
+      final border =
+          (box.decoration! as ShapeDecoration).shape
+              as RoundedSuperellipseBorder;
+      expect(border.side.width, tokens.focusRingWidth);
+      expect(border.side.color, tokens.brandInk);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
       expect(value, isTrue);
     });
