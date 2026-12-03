@@ -65,3 +65,7 @@ The per-listener merge is a deliberate tradeoff, not an oversight (review on #80
 ## Future
 
 - Metadata editing, search filters.
+
+## Media table definitions
+
+[`MediaCoreColumns`](../../lib/data/db/tables/media_core_columns.dart) defines the shared columns and primary key for `audios` and `videos`. The individual tables declare their provider IDs, indexes, and audio-specific fields.

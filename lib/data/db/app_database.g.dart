@@ -8,64 +8,10 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $VideosTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
-    'syncStatus',
-  );
-  @override
-  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
-    'sync_status',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
-    'serverUpdatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> serverUpdatedAt =
-      GeneratedColumn<DateTime>(
-        'server_updated_at',
-        aliasedName,
-        true,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _vidMeta = const VerificationMeta('vid');
-  @override
-  late final GeneratedColumn<String> vid = GeneratedColumn<String>(
-    'vid',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -210,14 +156,63 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> serverUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'server_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _vidMeta = const VerificationMeta('vid');
+  @override
+  late final GeneratedColumn<String> vid = GeneratedColumn<String>(
+    'vid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
   List<GeneratedColumn> get $columns => [
-    syncStatus,
-    serverUpdatedAt,
-    createdAt,
-    updatedAt,
     id,
-    vid,
     provider,
     title,
     description,
@@ -231,6 +226,11 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
     size,
     localMtimeMs,
     mediaUrl,
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    vid,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -244,49 +244,10 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('sync_status')) {
-      context.handle(
-        _syncStatusMeta,
-        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
-      );
-    }
-    if (data.containsKey('server_updated_at')) {
-      context.handle(
-        _serverUpdatedAtMeta,
-        serverUpdatedAt.isAcceptableOrUnknown(
-          data['server_updated_at']!,
-          _serverUpdatedAtMeta,
-        ),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
-    }
-    if (data.containsKey('vid')) {
-      context.handle(
-        _vidMeta,
-        vid.isAcceptableOrUnknown(data['vid']!, _vidMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_vidMeta);
     }
     if (data.containsKey('provider')) {
       context.handle(
@@ -383,6 +344,45 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
         mediaUrl.isAcceptableOrUnknown(data['media_url']!, _mediaUrlMeta),
       );
     }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('vid')) {
+      context.handle(
+        _vidMeta,
+        vid.isAcceptableOrUnknown(data['vid']!, _vidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_vidMeta);
+    }
     return context;
   }
 
@@ -392,29 +392,9 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
   VideoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return VideoRow(
-      syncStatus: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sync_status'],
-      ),
-      serverUpdatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}server_updated_at'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
-      )!,
-      vid: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}vid'],
       )!,
       provider: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -468,6 +448,26 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
         DriftSqlType.string,
         data['${effectivePrefix}media_url'],
       ),
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      ),
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      vid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vid'],
+      )!,
     );
   }
 
@@ -478,12 +478,7 @@ class $VideosTable extends Videos with TableInfo<$VideosTable, VideoRow> {
 }
 
 class VideoRow extends DataClass implements Insertable<VideoRow> {
-  final String? syncStatus;
-  final DateTime? serverUpdatedAt;
-  final DateTime createdAt;
-  final DateTime updatedAt;
   final String id;
-  final String vid;
   final String provider;
   final String title;
   final String? description;
@@ -494,20 +489,10 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
   final String language;
   final String? source;
 
-  /// Local file URI (replaces web `fileHandle` / `blob`).
+  /// Local file URI.
   final String? localUri;
 
   /// macOS security-scoped bookmark bytes for [localUri].
-  ///
-  /// The sandboxed macOS build only grants access to user-picked files for the
-  /// current process — the grant is lost on restart. We persist a
-  /// `URL.bookmarkData(options: .withSecurityScope, …)` blob captured at
-  /// import time and resolve it on every open (`startAccessing…`). See
-  /// ADR-0060 and `security_scoped_bookmark.dart`.
-  ///
-  /// `null` for rows imported before this column existed, rows whose source
-  /// file was copied into app-managed `media/`, and rows on non-macOS
-  /// platforms.
   final Uint8List? bookmarkData;
   final String? md5;
   final int? size;
@@ -516,13 +501,13 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
   /// Used for cheap open trust checks; device-local (not synced).
   final int? localMtimeMs;
   final String? mediaUrl;
+  final String? syncStatus;
+  final DateTime? serverUpdatedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String vid;
   const VideoRow({
-    this.syncStatus,
-    this.serverUpdatedAt,
-    required this.createdAt,
-    required this.updatedAt,
     required this.id,
-    required this.vid,
     required this.provider,
     required this.title,
     this.description,
@@ -536,20 +521,16 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
     this.size,
     this.localMtimeMs,
     this.mediaUrl,
+    this.syncStatus,
+    this.serverUpdatedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.vid,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (!nullToAbsent || syncStatus != null) {
-      map['sync_status'] = Variable<String>(syncStatus);
-    }
-    if (!nullToAbsent || serverUpdatedAt != null) {
-      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
     map['id'] = Variable<String>(id);
-    map['vid'] = Variable<String>(vid);
     map['provider'] = Variable<String>(provider);
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || description != null) {
@@ -581,21 +562,21 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
     if (!nullToAbsent || mediaUrl != null) {
       map['media_url'] = Variable<String>(mediaUrl);
     }
+    if (!nullToAbsent || syncStatus != null) {
+      map['sync_status'] = Variable<String>(syncStatus);
+    }
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['vid'] = Variable<String>(vid);
     return map;
   }
 
   VideosCompanion toCompanion(bool nullToAbsent) {
     return VideosCompanion(
-      syncStatus: syncStatus == null && nullToAbsent
-          ? const Value.absent()
-          : Value(syncStatus),
-      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(serverUpdatedAt),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
       id: Value(id),
-      vid: Value(vid),
       provider: Value(provider),
       title: Value(title),
       description: description == null && nullToAbsent
@@ -623,6 +604,15 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
       mediaUrl: mediaUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(mediaUrl),
+      syncStatus: syncStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncStatus),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      vid: Value(vid),
     );
   }
 
@@ -632,12 +622,7 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return VideoRow(
-      syncStatus: serializer.fromJson<String?>(json['syncStatus']),
-      serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       id: serializer.fromJson<String>(json['id']),
-      vid: serializer.fromJson<String>(json['vid']),
       provider: serializer.fromJson<String>(json['provider']),
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String?>(json['description']),
@@ -651,18 +636,18 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
       size: serializer.fromJson<int?>(json['size']),
       localMtimeMs: serializer.fromJson<int?>(json['localMtimeMs']),
       mediaUrl: serializer.fromJson<String?>(json['mediaUrl']),
+      syncStatus: serializer.fromJson<String?>(json['syncStatus']),
+      serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      vid: serializer.fromJson<String>(json['vid']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'syncStatus': serializer.toJson<String?>(syncStatus),
-      'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'id': serializer.toJson<String>(id),
-      'vid': serializer.toJson<String>(vid),
       'provider': serializer.toJson<String>(provider),
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String?>(description),
@@ -676,16 +661,16 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
       'size': serializer.toJson<int?>(size),
       'localMtimeMs': serializer.toJson<int?>(localMtimeMs),
       'mediaUrl': serializer.toJson<String?>(mediaUrl),
+      'syncStatus': serializer.toJson<String?>(syncStatus),
+      'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'vid': serializer.toJson<String>(vid),
     };
   }
 
   VideoRow copyWith({
-    Value<String?> syncStatus = const Value.absent(),
-    Value<DateTime?> serverUpdatedAt = const Value.absent(),
-    DateTime? createdAt,
-    DateTime? updatedAt,
     String? id,
-    String? vid,
     String? provider,
     String? title,
     Value<String?> description = const Value.absent(),
@@ -699,15 +684,13 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
     Value<int?> size = const Value.absent(),
     Value<int?> localMtimeMs = const Value.absent(),
     Value<String?> mediaUrl = const Value.absent(),
+    Value<String?> syncStatus = const Value.absent(),
+    Value<DateTime?> serverUpdatedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? vid,
   }) => VideoRow(
-    syncStatus: syncStatus.present ? syncStatus.value : this.syncStatus,
-    serverUpdatedAt: serverUpdatedAt.present
-        ? serverUpdatedAt.value
-        : this.serverUpdatedAt,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
-    vid: vid ?? this.vid,
     provider: provider ?? this.provider,
     title: title ?? this.title,
     description: description.present ? description.value : this.description,
@@ -721,19 +704,17 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
     size: size.present ? size.value : this.size,
     localMtimeMs: localMtimeMs.present ? localMtimeMs.value : this.localMtimeMs,
     mediaUrl: mediaUrl.present ? mediaUrl.value : this.mediaUrl,
+    syncStatus: syncStatus.present ? syncStatus.value : this.syncStatus,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    vid: vid ?? this.vid,
   );
   VideoRow copyWithCompanion(VideosCompanion data) {
     return VideoRow(
-      syncStatus: data.syncStatus.present
-          ? data.syncStatus.value
-          : this.syncStatus,
-      serverUpdatedAt: data.serverUpdatedAt.present
-          ? data.serverUpdatedAt.value
-          : this.serverUpdatedAt,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
-      vid: data.vid.present ? data.vid.value : this.vid,
       provider: data.provider.present ? data.provider.value : this.provider,
       title: data.title.present ? data.title.value : this.title,
       description: data.description.present
@@ -757,18 +738,22 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
           ? data.localMtimeMs.value
           : this.localMtimeMs,
       mediaUrl: data.mediaUrl.present ? data.mediaUrl.value : this.mediaUrl,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      vid: data.vid.present ? data.vid.value : this.vid,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('VideoRow(')
-          ..write('syncStatus: $syncStatus, ')
-          ..write('serverUpdatedAt: $serverUpdatedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
-          ..write('vid: $vid, ')
           ..write('provider: $provider, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
@@ -781,19 +766,19 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
           ..write('md5: $md5, ')
           ..write('size: $size, ')
           ..write('localMtimeMs: $localMtimeMs, ')
-          ..write('mediaUrl: $mediaUrl')
+          ..write('mediaUrl: $mediaUrl, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('vid: $vid')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(
-    syncStatus,
-    serverUpdatedAt,
-    createdAt,
-    updatedAt,
     id,
-    vid,
     provider,
     title,
     description,
@@ -807,17 +792,17 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
     size,
     localMtimeMs,
     mediaUrl,
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    vid,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is VideoRow &&
-          other.syncStatus == this.syncStatus &&
-          other.serverUpdatedAt == this.serverUpdatedAt &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
-          other.vid == this.vid &&
           other.provider == this.provider &&
           other.title == this.title &&
           other.description == this.description &&
@@ -830,16 +815,16 @@ class VideoRow extends DataClass implements Insertable<VideoRow> {
           other.md5 == this.md5 &&
           other.size == this.size &&
           other.localMtimeMs == this.localMtimeMs &&
-          other.mediaUrl == this.mediaUrl);
+          other.mediaUrl == this.mediaUrl &&
+          other.syncStatus == this.syncStatus &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.vid == this.vid);
 }
 
 class VideosCompanion extends UpdateCompanion<VideoRow> {
-  final Value<String?> syncStatus;
-  final Value<DateTime?> serverUpdatedAt;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
   final Value<String> id;
-  final Value<String> vid;
   final Value<String> provider;
   final Value<String> title;
   final Value<String?> description;
@@ -853,14 +838,14 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
   final Value<int?> size;
   final Value<int?> localMtimeMs;
   final Value<String?> mediaUrl;
+  final Value<String?> syncStatus;
+  final Value<DateTime?> serverUpdatedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> vid;
   final Value<int> rowid;
   const VideosCompanion({
-    this.syncStatus = const Value.absent(),
-    this.serverUpdatedAt = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
-    this.vid = const Value.absent(),
     this.provider = const Value.absent(),
     this.title = const Value.absent(),
     this.description = const Value.absent(),
@@ -874,15 +859,15 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
     this.size = const Value.absent(),
     this.localMtimeMs = const Value.absent(),
     this.mediaUrl = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.vid = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VideosCompanion.insert({
-    this.syncStatus = const Value.absent(),
-    this.serverUpdatedAt = const Value.absent(),
-    required DateTime createdAt,
-    required DateTime updatedAt,
     required String id,
-    required String vid,
     this.provider = const Value.absent(),
     required String title,
     this.description = const Value.absent(),
@@ -896,19 +881,19 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
     this.size = const Value.absent(),
     this.localMtimeMs = const Value.absent(),
     this.mediaUrl = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String vid,
     this.rowid = const Value.absent(),
-  }) : createdAt = Value(createdAt),
+  }) : id = Value(id),
+       title = Value(title),
+       createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
-       id = Value(id),
-       vid = Value(vid),
-       title = Value(title);
+       vid = Value(vid);
   static Insertable<VideoRow> custom({
-    Expression<String>? syncStatus,
-    Expression<DateTime>? serverUpdatedAt,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
     Expression<String>? id,
-    Expression<String>? vid,
     Expression<String>? provider,
     Expression<String>? title,
     Expression<String>? description,
@@ -922,15 +907,15 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
     Expression<int>? size,
     Expression<int>? localMtimeMs,
     Expression<String>? mediaUrl,
+    Expression<String>? syncStatus,
+    Expression<DateTime>? serverUpdatedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? vid,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (syncStatus != null) 'sync_status': syncStatus,
-      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
-      if (vid != null) 'vid': vid,
       if (provider != null) 'provider': provider,
       if (title != null) 'title': title,
       if (description != null) 'description': description,
@@ -944,17 +929,17 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
       if (size != null) 'size': size,
       if (localMtimeMs != null) 'local_mtime_ms': localMtimeMs,
       if (mediaUrl != null) 'media_url': mediaUrl,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (vid != null) 'vid': vid,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   VideosCompanion copyWith({
-    Value<String?>? syncStatus,
-    Value<DateTime?>? serverUpdatedAt,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
     Value<String>? id,
-    Value<String>? vid,
     Value<String>? provider,
     Value<String>? title,
     Value<String?>? description,
@@ -968,15 +953,15 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
     Value<int?>? size,
     Value<int?>? localMtimeMs,
     Value<String?>? mediaUrl,
+    Value<String?>? syncStatus,
+    Value<DateTime?>? serverUpdatedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? vid,
     Value<int>? rowid,
   }) {
     return VideosCompanion(
-      syncStatus: syncStatus ?? this.syncStatus,
-      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
-      vid: vid ?? this.vid,
       provider: provider ?? this.provider,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -990,6 +975,11 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
       size: size ?? this.size,
       localMtimeMs: localMtimeMs ?? this.localMtimeMs,
       mediaUrl: mediaUrl ?? this.mediaUrl,
+      syncStatus: syncStatus ?? this.syncStatus,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      vid: vid ?? this.vid,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -997,23 +987,8 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (syncStatus.present) {
-      map['sync_status'] = Variable<String>(syncStatus.value);
-    }
-    if (serverUpdatedAt.present) {
-      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
-    }
-    if (vid.present) {
-      map['vid'] = Variable<String>(vid.value);
     }
     if (provider.present) {
       map['provider'] = Variable<String>(provider.value);
@@ -1054,6 +1029,21 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
     if (mediaUrl.present) {
       map['media_url'] = Variable<String>(mediaUrl.value);
     }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (vid.present) {
+      map['vid'] = Variable<String>(vid.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1063,12 +1053,7 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
   @override
   String toString() {
     return (StringBuffer('VideosCompanion(')
-          ..write('syncStatus: $syncStatus, ')
-          ..write('serverUpdatedAt: $serverUpdatedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
-          ..write('vid: $vid, ')
           ..write('provider: $provider, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
@@ -1082,6 +1067,11 @@ class VideosCompanion extends UpdateCompanion<VideoRow> {
           ..write('size: $size, ')
           ..write('localMtimeMs: $localMtimeMs, ')
           ..write('mediaUrl: $mediaUrl, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('vid: $vid, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1093,64 +1083,10 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AudiosTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
-    'syncStatus',
-  );
-  @override
-  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
-    'sync_status',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
-    'serverUpdatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> serverUpdatedAt =
-      GeneratedColumn<DateTime>(
-        'server_updated_at',
-        aliasedName,
-        true,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _aidMeta = const VerificationMeta('aid');
-  @override
-  late final GeneratedColumn<String> aid = GeneratedColumn<String>(
-    'aid',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -1222,6 +1158,132 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant('und'),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localUriMeta = const VerificationMeta(
+    'localUri',
+  );
+  @override
+  late final GeneratedColumn<String> localUri = GeneratedColumn<String>(
+    'local_uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bookmarkDataMeta = const VerificationMeta(
+    'bookmarkData',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> bookmarkData =
+      GeneratedColumn<Uint8List>(
+        'bookmark_data',
+        aliasedName,
+        true,
+        type: DriftSqlType.blob,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _md5Meta = const VerificationMeta('md5');
+  @override
+  late final GeneratedColumn<String> md5 = GeneratedColumn<String>(
+    'md5',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localMtimeMsMeta = const VerificationMeta(
+    'localMtimeMs',
+  );
+  @override
+  late final GeneratedColumn<int> localMtimeMs = GeneratedColumn<int>(
+    'local_mtime_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mediaUrlMeta = const VerificationMeta(
+    'mediaUrl',
+  );
+  @override
+  late final GeneratedColumn<String> mediaUrl = GeneratedColumn<String>(
+    'media_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> serverUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'server_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _aidMeta = const VerificationMeta('aid');
+  @override
+  late final GeneratedColumn<String> aid = GeneratedColumn<String>(
+    'aid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _translationKeyMeta = const VerificationMeta(
     'translationKey',
@@ -1254,95 +1316,15 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
-  @override
-  late final GeneratedColumn<String> source = GeneratedColumn<String>(
-    'source',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _localUriMeta = const VerificationMeta(
-    'localUri',
-  );
-  @override
-  late final GeneratedColumn<String> localUri = GeneratedColumn<String>(
-    'local_uri',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _bookmarkDataMeta = const VerificationMeta(
-    'bookmarkData',
-  );
-  @override
-  late final GeneratedColumn<Uint8List> bookmarkData =
-      GeneratedColumn<Uint8List>(
-        'bookmark_data',
-        aliasedName,
-        true,
-        type: DriftSqlType.blob,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _md5Meta = const VerificationMeta('md5');
-  @override
-  late final GeneratedColumn<String> md5 = GeneratedColumn<String>(
-    'md5',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
-  @override
-  late final GeneratedColumn<int> size = GeneratedColumn<int>(
-    'size',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _localMtimeMsMeta = const VerificationMeta(
-    'localMtimeMs',
-  );
-  @override
-  late final GeneratedColumn<int> localMtimeMs = GeneratedColumn<int>(
-    'local_mtime_ms',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _mediaUrlMeta = const VerificationMeta(
-    'mediaUrl',
-  );
-  @override
-  late final GeneratedColumn<String> mediaUrl = GeneratedColumn<String>(
-    'media_url',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   @override
   List<GeneratedColumn> get $columns => [
-    syncStatus,
-    serverUpdatedAt,
-    createdAt,
-    updatedAt,
     id,
-    aid,
     provider,
     title,
     description,
     thumbnailUrl,
     durationSeconds,
     language,
-    translationKey,
-    sourceText,
-    voice,
     source,
     localUri,
     bookmarkData,
@@ -1350,6 +1332,14 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
     size,
     localMtimeMs,
     mediaUrl,
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    aid,
+    translationKey,
+    sourceText,
+    voice,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1363,49 +1353,10 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('sync_status')) {
-      context.handle(
-        _syncStatusMeta,
-        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
-      );
-    }
-    if (data.containsKey('server_updated_at')) {
-      context.handle(
-        _serverUpdatedAtMeta,
-        serverUpdatedAt.isAcceptableOrUnknown(
-          data['server_updated_at']!,
-          _serverUpdatedAtMeta,
-        ),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
-    }
-    if (data.containsKey('aid')) {
-      context.handle(
-        _aidMeta,
-        aid.isAcceptableOrUnknown(data['aid']!, _aidMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_aidMeta);
     }
     if (data.containsKey('provider')) {
       context.handle(
@@ -1452,27 +1403,6 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
       context.handle(
         _languageMeta,
         language.isAcceptableOrUnknown(data['language']!, _languageMeta),
-      );
-    }
-    if (data.containsKey('translation_key')) {
-      context.handle(
-        _translationKeyMeta,
-        translationKey.isAcceptableOrUnknown(
-          data['translation_key']!,
-          _translationKeyMeta,
-        ),
-      );
-    }
-    if (data.containsKey('source_text')) {
-      context.handle(
-        _sourceTextMeta,
-        sourceText.isAcceptableOrUnknown(data['source_text']!, _sourceTextMeta),
-      );
-    }
-    if (data.containsKey('voice')) {
-      context.handle(
-        _voiceMeta,
-        voice.isAcceptableOrUnknown(data['voice']!, _voiceMeta),
       );
     }
     if (data.containsKey('source')) {
@@ -1523,6 +1453,66 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
         mediaUrl.isAcceptableOrUnknown(data['media_url']!, _mediaUrlMeta),
       );
     }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('aid')) {
+      context.handle(
+        _aidMeta,
+        aid.isAcceptableOrUnknown(data['aid']!, _aidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_aidMeta);
+    }
+    if (data.containsKey('translation_key')) {
+      context.handle(
+        _translationKeyMeta,
+        translationKey.isAcceptableOrUnknown(
+          data['translation_key']!,
+          _translationKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_text')) {
+      context.handle(
+        _sourceTextMeta,
+        sourceText.isAcceptableOrUnknown(data['source_text']!, _sourceTextMeta),
+      );
+    }
+    if (data.containsKey('voice')) {
+      context.handle(
+        _voiceMeta,
+        voice.isAcceptableOrUnknown(data['voice']!, _voiceMeta),
+      );
+    }
     return context;
   }
 
@@ -1532,29 +1522,9 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
   AudioRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AudioRow(
-      syncStatus: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sync_status'],
-      ),
-      serverUpdatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}server_updated_at'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
-      )!,
-      aid: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}aid'],
       )!,
       provider: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1580,18 +1550,6 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
         DriftSqlType.string,
         data['${effectivePrefix}language'],
       )!,
-      translationKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}translation_key'],
-      ),
-      sourceText: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_text'],
-      ),
-      voice: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}voice'],
-      ),
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -1620,6 +1578,38 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
         DriftSqlType.string,
         data['${effectivePrefix}media_url'],
       ),
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      ),
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      aid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}aid'],
+      )!,
+      translationKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}translation_key'],
+      ),
+      sourceText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_text'],
+      ),
+      voice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voice'],
+      ),
     );
   }
 
@@ -1630,25 +1620,21 @@ class $AudiosTable extends Audios with TableInfo<$AudiosTable, AudioRow> {
 }
 
 class AudioRow extends DataClass implements Insertable<AudioRow> {
-  final String? syncStatus;
-  final DateTime? serverUpdatedAt;
-  final DateTime createdAt;
-  final DateTime updatedAt;
   final String id;
-  final String aid;
   final String provider;
   final String title;
   final String? description;
   final String? thumbnailUrl;
+
+  /// Duration in whole seconds (weapp `Video.duration`).
   final int durationSeconds;
   final String language;
-  final String? translationKey;
-  final String? sourceText;
-  final String? voice;
   final String? source;
+
+  /// Local file URI.
   final String? localUri;
 
-  /// macOS security-scoped bookmark bytes for [localUri]. See ADR-0060.
+  /// macOS security-scoped bookmark bytes for [localUri].
   final Uint8List? bookmarkData;
   final String? md5;
   final int? size;
@@ -1657,22 +1643,22 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
   /// Used for cheap open trust checks; device-local (not synced).
   final int? localMtimeMs;
   final String? mediaUrl;
+  final String? syncStatus;
+  final DateTime? serverUpdatedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String aid;
+  final String? translationKey;
+  final String? sourceText;
+  final String? voice;
   const AudioRow({
-    this.syncStatus,
-    this.serverUpdatedAt,
-    required this.createdAt,
-    required this.updatedAt,
     required this.id,
-    required this.aid,
     required this.provider,
     required this.title,
     this.description,
     this.thumbnailUrl,
     required this.durationSeconds,
     required this.language,
-    this.translationKey,
-    this.sourceText,
-    this.voice,
     this.source,
     this.localUri,
     this.bookmarkData,
@@ -1680,20 +1666,19 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     this.size,
     this.localMtimeMs,
     this.mediaUrl,
+    this.syncStatus,
+    this.serverUpdatedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.aid,
+    this.translationKey,
+    this.sourceText,
+    this.voice,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (!nullToAbsent || syncStatus != null) {
-      map['sync_status'] = Variable<String>(syncStatus);
-    }
-    if (!nullToAbsent || serverUpdatedAt != null) {
-      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
     map['id'] = Variable<String>(id);
-    map['aid'] = Variable<String>(aid);
     map['provider'] = Variable<String>(provider);
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || description != null) {
@@ -1704,15 +1689,6 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     }
     map['duration_seconds'] = Variable<int>(durationSeconds);
     map['language'] = Variable<String>(language);
-    if (!nullToAbsent || translationKey != null) {
-      map['translation_key'] = Variable<String>(translationKey);
-    }
-    if (!nullToAbsent || sourceText != null) {
-      map['source_text'] = Variable<String>(sourceText);
-    }
-    if (!nullToAbsent || voice != null) {
-      map['voice'] = Variable<String>(voice);
-    }
     if (!nullToAbsent || source != null) {
       map['source'] = Variable<String>(source);
     }
@@ -1734,21 +1710,30 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     if (!nullToAbsent || mediaUrl != null) {
       map['media_url'] = Variable<String>(mediaUrl);
     }
+    if (!nullToAbsent || syncStatus != null) {
+      map['sync_status'] = Variable<String>(syncStatus);
+    }
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['aid'] = Variable<String>(aid);
+    if (!nullToAbsent || translationKey != null) {
+      map['translation_key'] = Variable<String>(translationKey);
+    }
+    if (!nullToAbsent || sourceText != null) {
+      map['source_text'] = Variable<String>(sourceText);
+    }
+    if (!nullToAbsent || voice != null) {
+      map['voice'] = Variable<String>(voice);
+    }
     return map;
   }
 
   AudiosCompanion toCompanion(bool nullToAbsent) {
     return AudiosCompanion(
-      syncStatus: syncStatus == null && nullToAbsent
-          ? const Value.absent()
-          : Value(syncStatus),
-      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(serverUpdatedAt),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
       id: Value(id),
-      aid: Value(aid),
       provider: Value(provider),
       title: Value(title),
       description: description == null && nullToAbsent
@@ -1759,15 +1744,6 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
           : Value(thumbnailUrl),
       durationSeconds: Value(durationSeconds),
       language: Value(language),
-      translationKey: translationKey == null && nullToAbsent
-          ? const Value.absent()
-          : Value(translationKey),
-      sourceText: sourceText == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceText),
-      voice: voice == null && nullToAbsent
-          ? const Value.absent()
-          : Value(voice),
       source: source == null && nullToAbsent
           ? const Value.absent()
           : Value(source),
@@ -1785,6 +1761,24 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
       mediaUrl: mediaUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(mediaUrl),
+      syncStatus: syncStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncStatus),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      aid: Value(aid),
+      translationKey: translationKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(translationKey),
+      sourceText: sourceText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceText),
+      voice: voice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voice),
     );
   }
 
@@ -1794,21 +1788,13 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AudioRow(
-      syncStatus: serializer.fromJson<String?>(json['syncStatus']),
-      serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       id: serializer.fromJson<String>(json['id']),
-      aid: serializer.fromJson<String>(json['aid']),
       provider: serializer.fromJson<String>(json['provider']),
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String?>(json['description']),
       thumbnailUrl: serializer.fromJson<String?>(json['thumbnailUrl']),
       durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
       language: serializer.fromJson<String>(json['language']),
-      translationKey: serializer.fromJson<String?>(json['translationKey']),
-      sourceText: serializer.fromJson<String?>(json['sourceText']),
-      voice: serializer.fromJson<String?>(json['voice']),
       source: serializer.fromJson<String?>(json['source']),
       localUri: serializer.fromJson<String?>(json['localUri']),
       bookmarkData: serializer.fromJson<Uint8List?>(json['bookmarkData']),
@@ -1816,27 +1802,27 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
       size: serializer.fromJson<int?>(json['size']),
       localMtimeMs: serializer.fromJson<int?>(json['localMtimeMs']),
       mediaUrl: serializer.fromJson<String?>(json['mediaUrl']),
+      syncStatus: serializer.fromJson<String?>(json['syncStatus']),
+      serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      aid: serializer.fromJson<String>(json['aid']),
+      translationKey: serializer.fromJson<String?>(json['translationKey']),
+      sourceText: serializer.fromJson<String?>(json['sourceText']),
+      voice: serializer.fromJson<String?>(json['voice']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'syncStatus': serializer.toJson<String?>(syncStatus),
-      'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'id': serializer.toJson<String>(id),
-      'aid': serializer.toJson<String>(aid),
       'provider': serializer.toJson<String>(provider),
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String?>(description),
       'thumbnailUrl': serializer.toJson<String?>(thumbnailUrl),
       'durationSeconds': serializer.toJson<int>(durationSeconds),
       'language': serializer.toJson<String>(language),
-      'translationKey': serializer.toJson<String?>(translationKey),
-      'sourceText': serializer.toJson<String?>(sourceText),
-      'voice': serializer.toJson<String?>(voice),
       'source': serializer.toJson<String?>(source),
       'localUri': serializer.toJson<String?>(localUri),
       'bookmarkData': serializer.toJson<Uint8List?>(bookmarkData),
@@ -1844,25 +1830,25 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
       'size': serializer.toJson<int?>(size),
       'localMtimeMs': serializer.toJson<int?>(localMtimeMs),
       'mediaUrl': serializer.toJson<String?>(mediaUrl),
+      'syncStatus': serializer.toJson<String?>(syncStatus),
+      'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'aid': serializer.toJson<String>(aid),
+      'translationKey': serializer.toJson<String?>(translationKey),
+      'sourceText': serializer.toJson<String?>(sourceText),
+      'voice': serializer.toJson<String?>(voice),
     };
   }
 
   AudioRow copyWith({
-    Value<String?> syncStatus = const Value.absent(),
-    Value<DateTime?> serverUpdatedAt = const Value.absent(),
-    DateTime? createdAt,
-    DateTime? updatedAt,
     String? id,
-    String? aid,
     String? provider,
     String? title,
     Value<String?> description = const Value.absent(),
     Value<String?> thumbnailUrl = const Value.absent(),
     int? durationSeconds,
     String? language,
-    Value<String?> translationKey = const Value.absent(),
-    Value<String?> sourceText = const Value.absent(),
-    Value<String?> voice = const Value.absent(),
     Value<String?> source = const Value.absent(),
     Value<String?> localUri = const Value.absent(),
     Value<Uint8List?> bookmarkData = const Value.absent(),
@@ -1870,26 +1856,22 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     Value<int?> size = const Value.absent(),
     Value<int?> localMtimeMs = const Value.absent(),
     Value<String?> mediaUrl = const Value.absent(),
+    Value<String?> syncStatus = const Value.absent(),
+    Value<DateTime?> serverUpdatedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? aid,
+    Value<String?> translationKey = const Value.absent(),
+    Value<String?> sourceText = const Value.absent(),
+    Value<String?> voice = const Value.absent(),
   }) => AudioRow(
-    syncStatus: syncStatus.present ? syncStatus.value : this.syncStatus,
-    serverUpdatedAt: serverUpdatedAt.present
-        ? serverUpdatedAt.value
-        : this.serverUpdatedAt,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
-    aid: aid ?? this.aid,
     provider: provider ?? this.provider,
     title: title ?? this.title,
     description: description.present ? description.value : this.description,
     thumbnailUrl: thumbnailUrl.present ? thumbnailUrl.value : this.thumbnailUrl,
     durationSeconds: durationSeconds ?? this.durationSeconds,
     language: language ?? this.language,
-    translationKey: translationKey.present
-        ? translationKey.value
-        : this.translationKey,
-    sourceText: sourceText.present ? sourceText.value : this.sourceText,
-    voice: voice.present ? voice.value : this.voice,
     source: source.present ? source.value : this.source,
     localUri: localUri.present ? localUri.value : this.localUri,
     bookmarkData: bookmarkData.present ? bookmarkData.value : this.bookmarkData,
@@ -1897,19 +1879,22 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     size: size.present ? size.value : this.size,
     localMtimeMs: localMtimeMs.present ? localMtimeMs.value : this.localMtimeMs,
     mediaUrl: mediaUrl.present ? mediaUrl.value : this.mediaUrl,
+    syncStatus: syncStatus.present ? syncStatus.value : this.syncStatus,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    aid: aid ?? this.aid,
+    translationKey: translationKey.present
+        ? translationKey.value
+        : this.translationKey,
+    sourceText: sourceText.present ? sourceText.value : this.sourceText,
+    voice: voice.present ? voice.value : this.voice,
   );
   AudioRow copyWithCompanion(AudiosCompanion data) {
     return AudioRow(
-      syncStatus: data.syncStatus.present
-          ? data.syncStatus.value
-          : this.syncStatus,
-      serverUpdatedAt: data.serverUpdatedAt.present
-          ? data.serverUpdatedAt.value
-          : this.serverUpdatedAt,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
-      aid: data.aid.present ? data.aid.value : this.aid,
       provider: data.provider.present ? data.provider.value : this.provider,
       title: data.title.present ? data.title.value : this.title,
       description: data.description.present
@@ -1922,13 +1907,6 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
           ? data.durationSeconds.value
           : this.durationSeconds,
       language: data.language.present ? data.language.value : this.language,
-      translationKey: data.translationKey.present
-          ? data.translationKey.value
-          : this.translationKey,
-      sourceText: data.sourceText.present
-          ? data.sourceText.value
-          : this.sourceText,
-      voice: data.voice.present ? data.voice.value : this.voice,
       source: data.source.present ? data.source.value : this.source,
       localUri: data.localUri.present ? data.localUri.value : this.localUri,
       bookmarkData: data.bookmarkData.present
@@ -1940,55 +1918,63 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
           ? data.localMtimeMs.value
           : this.localMtimeMs,
       mediaUrl: data.mediaUrl.present ? data.mediaUrl.value : this.mediaUrl,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      aid: data.aid.present ? data.aid.value : this.aid,
+      translationKey: data.translationKey.present
+          ? data.translationKey.value
+          : this.translationKey,
+      sourceText: data.sourceText.present
+          ? data.sourceText.value
+          : this.sourceText,
+      voice: data.voice.present ? data.voice.value : this.voice,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('AudioRow(')
-          ..write('syncStatus: $syncStatus, ')
-          ..write('serverUpdatedAt: $serverUpdatedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
-          ..write('aid: $aid, ')
           ..write('provider: $provider, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('language: $language, ')
-          ..write('translationKey: $translationKey, ')
-          ..write('sourceText: $sourceText, ')
-          ..write('voice: $voice, ')
           ..write('source: $source, ')
           ..write('localUri: $localUri, ')
           ..write('bookmarkData: $bookmarkData, ')
           ..write('md5: $md5, ')
           ..write('size: $size, ')
           ..write('localMtimeMs: $localMtimeMs, ')
-          ..write('mediaUrl: $mediaUrl')
+          ..write('mediaUrl: $mediaUrl, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('aid: $aid, ')
+          ..write('translationKey: $translationKey, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('voice: $voice')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hashAll([
-    syncStatus,
-    serverUpdatedAt,
-    createdAt,
-    updatedAt,
     id,
-    aid,
     provider,
     title,
     description,
     thumbnailUrl,
     durationSeconds,
     language,
-    translationKey,
-    sourceText,
-    voice,
     source,
     localUri,
     $driftBlobEquality.hash(bookmarkData),
@@ -1996,51 +1982,51 @@ class AudioRow extends DataClass implements Insertable<AudioRow> {
     size,
     localMtimeMs,
     mediaUrl,
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    aid,
+    translationKey,
+    sourceText,
+    voice,
   ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AudioRow &&
-          other.syncStatus == this.syncStatus &&
-          other.serverUpdatedAt == this.serverUpdatedAt &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
-          other.aid == this.aid &&
           other.provider == this.provider &&
           other.title == this.title &&
           other.description == this.description &&
           other.thumbnailUrl == this.thumbnailUrl &&
           other.durationSeconds == this.durationSeconds &&
           other.language == this.language &&
-          other.translationKey == this.translationKey &&
-          other.sourceText == this.sourceText &&
-          other.voice == this.voice &&
           other.source == this.source &&
           other.localUri == this.localUri &&
           $driftBlobEquality.equals(other.bookmarkData, this.bookmarkData) &&
           other.md5 == this.md5 &&
           other.size == this.size &&
           other.localMtimeMs == this.localMtimeMs &&
-          other.mediaUrl == this.mediaUrl);
+          other.mediaUrl == this.mediaUrl &&
+          other.syncStatus == this.syncStatus &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.aid == this.aid &&
+          other.translationKey == this.translationKey &&
+          other.sourceText == this.sourceText &&
+          other.voice == this.voice);
 }
 
 class AudiosCompanion extends UpdateCompanion<AudioRow> {
-  final Value<String?> syncStatus;
-  final Value<DateTime?> serverUpdatedAt;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
   final Value<String> id;
-  final Value<String> aid;
   final Value<String> provider;
   final Value<String> title;
   final Value<String?> description;
   final Value<String?> thumbnailUrl;
   final Value<int> durationSeconds;
   final Value<String> language;
-  final Value<String?> translationKey;
-  final Value<String?> sourceText;
-  final Value<String?> voice;
   final Value<String?> source;
   final Value<String?> localUri;
   final Value<Uint8List?> bookmarkData;
@@ -2048,23 +2034,23 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
   final Value<int?> size;
   final Value<int?> localMtimeMs;
   final Value<String?> mediaUrl;
+  final Value<String?> syncStatus;
+  final Value<DateTime?> serverUpdatedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> aid;
+  final Value<String?> translationKey;
+  final Value<String?> sourceText;
+  final Value<String?> voice;
   final Value<int> rowid;
   const AudiosCompanion({
-    this.syncStatus = const Value.absent(),
-    this.serverUpdatedAt = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
-    this.aid = const Value.absent(),
     this.provider = const Value.absent(),
     this.title = const Value.absent(),
     this.description = const Value.absent(),
     this.thumbnailUrl = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.language = const Value.absent(),
-    this.translationKey = const Value.absent(),
-    this.sourceText = const Value.absent(),
-    this.voice = const Value.absent(),
     this.source = const Value.absent(),
     this.localUri = const Value.absent(),
     this.bookmarkData = const Value.absent(),
@@ -2072,24 +2058,24 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     this.size = const Value.absent(),
     this.localMtimeMs = const Value.absent(),
     this.mediaUrl = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.aid = const Value.absent(),
+    this.translationKey = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.voice = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AudiosCompanion.insert({
-    this.syncStatus = const Value.absent(),
-    this.serverUpdatedAt = const Value.absent(),
-    required DateTime createdAt,
-    required DateTime updatedAt,
     required String id,
-    required String aid,
     this.provider = const Value.absent(),
     required String title,
     this.description = const Value.absent(),
     this.thumbnailUrl = const Value.absent(),
     this.durationSeconds = const Value.absent(),
     this.language = const Value.absent(),
-    this.translationKey = const Value.absent(),
-    this.sourceText = const Value.absent(),
-    this.voice = const Value.absent(),
     this.source = const Value.absent(),
     this.localUri = const Value.absent(),
     this.bookmarkData = const Value.absent(),
@@ -2097,28 +2083,28 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     this.size = const Value.absent(),
     this.localMtimeMs = const Value.absent(),
     this.mediaUrl = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String aid,
+    this.translationKey = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.voice = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : createdAt = Value(createdAt),
+  }) : id = Value(id),
+       title = Value(title),
+       createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
-       id = Value(id),
-       aid = Value(aid),
-       title = Value(title);
+       aid = Value(aid);
   static Insertable<AudioRow> custom({
-    Expression<String>? syncStatus,
-    Expression<DateTime>? serverUpdatedAt,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
     Expression<String>? id,
-    Expression<String>? aid,
     Expression<String>? provider,
     Expression<String>? title,
     Expression<String>? description,
     Expression<String>? thumbnailUrl,
     Expression<int>? durationSeconds,
     Expression<String>? language,
-    Expression<String>? translationKey,
-    Expression<String>? sourceText,
-    Expression<String>? voice,
     Expression<String>? source,
     Expression<String>? localUri,
     Expression<Uint8List>? bookmarkData,
@@ -2126,24 +2112,24 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     Expression<int>? size,
     Expression<int>? localMtimeMs,
     Expression<String>? mediaUrl,
+    Expression<String>? syncStatus,
+    Expression<DateTime>? serverUpdatedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? aid,
+    Expression<String>? translationKey,
+    Expression<String>? sourceText,
+    Expression<String>? voice,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (syncStatus != null) 'sync_status': syncStatus,
-      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
-      if (aid != null) 'aid': aid,
       if (provider != null) 'provider': provider,
       if (title != null) 'title': title,
       if (description != null) 'description': description,
       if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (language != null) 'language': language,
-      if (translationKey != null) 'translation_key': translationKey,
-      if (sourceText != null) 'source_text': sourceText,
-      if (voice != null) 'voice': voice,
       if (source != null) 'source': source,
       if (localUri != null) 'local_uri': localUri,
       if (bookmarkData != null) 'bookmark_data': bookmarkData,
@@ -2151,26 +2137,26 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
       if (size != null) 'size': size,
       if (localMtimeMs != null) 'local_mtime_ms': localMtimeMs,
       if (mediaUrl != null) 'media_url': mediaUrl,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (aid != null) 'aid': aid,
+      if (translationKey != null) 'translation_key': translationKey,
+      if (sourceText != null) 'source_text': sourceText,
+      if (voice != null) 'voice': voice,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   AudiosCompanion copyWith({
-    Value<String?>? syncStatus,
-    Value<DateTime?>? serverUpdatedAt,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
     Value<String>? id,
-    Value<String>? aid,
     Value<String>? provider,
     Value<String>? title,
     Value<String?>? description,
     Value<String?>? thumbnailUrl,
     Value<int>? durationSeconds,
     Value<String>? language,
-    Value<String?>? translationKey,
-    Value<String?>? sourceText,
-    Value<String?>? voice,
     Value<String?>? source,
     Value<String?>? localUri,
     Value<Uint8List?>? bookmarkData,
@@ -2178,24 +2164,24 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     Value<int?>? size,
     Value<int?>? localMtimeMs,
     Value<String?>? mediaUrl,
+    Value<String?>? syncStatus,
+    Value<DateTime?>? serverUpdatedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? aid,
+    Value<String?>? translationKey,
+    Value<String?>? sourceText,
+    Value<String?>? voice,
     Value<int>? rowid,
   }) {
     return AudiosCompanion(
-      syncStatus: syncStatus ?? this.syncStatus,
-      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
-      aid: aid ?? this.aid,
       provider: provider ?? this.provider,
       title: title ?? this.title,
       description: description ?? this.description,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       language: language ?? this.language,
-      translationKey: translationKey ?? this.translationKey,
-      sourceText: sourceText ?? this.sourceText,
-      voice: voice ?? this.voice,
       source: source ?? this.source,
       localUri: localUri ?? this.localUri,
       bookmarkData: bookmarkData ?? this.bookmarkData,
@@ -2203,6 +2189,14 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
       size: size ?? this.size,
       localMtimeMs: localMtimeMs ?? this.localMtimeMs,
       mediaUrl: mediaUrl ?? this.mediaUrl,
+      syncStatus: syncStatus ?? this.syncStatus,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      aid: aid ?? this.aid,
+      translationKey: translationKey ?? this.translationKey,
+      sourceText: sourceText ?? this.sourceText,
+      voice: voice ?? this.voice,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2210,23 +2204,8 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (syncStatus.present) {
-      map['sync_status'] = Variable<String>(syncStatus.value);
-    }
-    if (serverUpdatedAt.present) {
-      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
-    }
-    if (aid.present) {
-      map['aid'] = Variable<String>(aid.value);
     }
     if (provider.present) {
       map['provider'] = Variable<String>(provider.value);
@@ -2245,15 +2224,6 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     }
     if (language.present) {
       map['language'] = Variable<String>(language.value);
-    }
-    if (translationKey.present) {
-      map['translation_key'] = Variable<String>(translationKey.value);
-    }
-    if (sourceText.present) {
-      map['source_text'] = Variable<String>(sourceText.value);
-    }
-    if (voice.present) {
-      map['voice'] = Variable<String>(voice.value);
     }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
@@ -2276,6 +2246,30 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
     if (mediaUrl.present) {
       map['media_url'] = Variable<String>(mediaUrl.value);
     }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (aid.present) {
+      map['aid'] = Variable<String>(aid.value);
+    }
+    if (translationKey.present) {
+      map['translation_key'] = Variable<String>(translationKey.value);
+    }
+    if (sourceText.present) {
+      map['source_text'] = Variable<String>(sourceText.value);
+    }
+    if (voice.present) {
+      map['voice'] = Variable<String>(voice.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2285,21 +2279,13 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
   @override
   String toString() {
     return (StringBuffer('AudiosCompanion(')
-          ..write('syncStatus: $syncStatus, ')
-          ..write('serverUpdatedAt: $serverUpdatedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
-          ..write('aid: $aid, ')
           ..write('provider: $provider, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('language: $language, ')
-          ..write('translationKey: $translationKey, ')
-          ..write('sourceText: $sourceText, ')
-          ..write('voice: $voice, ')
           ..write('source: $source, ')
           ..write('localUri: $localUri, ')
           ..write('bookmarkData: $bookmarkData, ')
@@ -2307,6 +2293,14 @@ class AudiosCompanion extends UpdateCompanion<AudioRow> {
           ..write('size: $size, ')
           ..write('localMtimeMs: $localMtimeMs, ')
           ..write('mediaUrl: $mediaUrl, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('aid: $aid, ')
+          ..write('translationKey: $translationKey, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('voice: $voice, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11870,12 +11864,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$VideosTableCreateCompanionBuilder =
     VideosCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
       required String id,
-      required String vid,
       Value<String> provider,
       required String title,
       Value<String?> description,
@@ -11889,16 +11878,16 @@ typedef $$VideosTableCreateCompanionBuilder =
       Value<int?> size,
       Value<int?> localMtimeMs,
       Value<String?> mediaUrl,
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      required String vid,
       Value<int> rowid,
     });
 typedef $$VideosTableUpdateCompanionBuilder =
     VideosCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
       Value<String> id,
-      Value<String> vid,
       Value<String> provider,
       Value<String> title,
       Value<String?> description,
@@ -11912,6 +11901,11 @@ typedef $$VideosTableUpdateCompanionBuilder =
       Value<int?> size,
       Value<int?> localMtimeMs,
       Value<String?> mediaUrl,
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<String> vid,
       Value<int> rowid,
     });
 
@@ -11924,33 +11918,8 @@ class $$VideosTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get vid => $composableBuilder(
-    column: $table.vid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12018,6 +11987,31 @@ class $$VideosTableFilterComposer
     column: $table.mediaUrl,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vid => $composableBuilder(
+    column: $table.vid,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$VideosTableOrderingComposer
@@ -12029,33 +12023,8 @@ class $$VideosTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get vid => $composableBuilder(
-    column: $table.vid,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -12123,6 +12092,31 @@ class $$VideosTableOrderingComposer
     column: $table.mediaUrl,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vid => $composableBuilder(
+    column: $table.vid,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VideosTableAnnotationComposer
@@ -12134,27 +12128,8 @@ class $$VideosTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get vid =>
-      $composableBuilder(column: $table.vid, builder: (column) => column);
 
   GeneratedColumn<String> get provider =>
       $composableBuilder(column: $table.provider, builder: (column) => column);
@@ -12204,6 +12179,25 @@ class $$VideosTableAnnotationComposer
 
   GeneratedColumn<String> get mediaUrl =>
       $composableBuilder(column: $table.mediaUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get vid =>
+      $composableBuilder(column: $table.vid, builder: (column) => column);
 }
 
 class $$VideosTableTableManager
@@ -12234,12 +12228,7 @@ class $$VideosTableTableManager
               $$VideosTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String?> syncStatus = const Value.absent(),
-                Value<DateTime?> serverUpdatedAt = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
                 Value<String> id = const Value.absent(),
-                Value<String> vid = const Value.absent(),
                 Value<String> provider = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> description = const Value.absent(),
@@ -12253,14 +12242,14 @@ class $$VideosTableTableManager
                 Value<int?> size = const Value.absent(),
                 Value<int?> localMtimeMs = const Value.absent(),
                 Value<String?> mediaUrl = const Value.absent(),
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> vid = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VideosCompanion(
-                syncStatus: syncStatus,
-                serverUpdatedAt: serverUpdatedAt,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
                 id: id,
-                vid: vid,
                 provider: provider,
                 title: title,
                 description: description,
@@ -12274,16 +12263,16 @@ class $$VideosTableTableManager
                 size: size,
                 localMtimeMs: localMtimeMs,
                 mediaUrl: mediaUrl,
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                vid: vid,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<String?> syncStatus = const Value.absent(),
-                Value<DateTime?> serverUpdatedAt = const Value.absent(),
-                required DateTime createdAt,
-                required DateTime updatedAt,
                 required String id,
-                required String vid,
                 Value<String> provider = const Value.absent(),
                 required String title,
                 Value<String?> description = const Value.absent(),
@@ -12297,14 +12286,14 @@ class $$VideosTableTableManager
                 Value<int?> size = const Value.absent(),
                 Value<int?> localMtimeMs = const Value.absent(),
                 Value<String?> mediaUrl = const Value.absent(),
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required String vid,
                 Value<int> rowid = const Value.absent(),
               }) => VideosCompanion.insert(
-                syncStatus: syncStatus,
-                serverUpdatedAt: serverUpdatedAt,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
                 id: id,
-                vid: vid,
                 provider: provider,
                 title: title,
                 description: description,
@@ -12318,6 +12307,11 @@ class $$VideosTableTableManager
                 size: size,
                 localMtimeMs: localMtimeMs,
                 mediaUrl: mediaUrl,
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                vid: vid,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -12353,21 +12347,13 @@ typedef $$VideosTableProcessedTableManager =
     >;
 typedef $$AudiosTableCreateCompanionBuilder =
     AudiosCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
       required String id,
-      required String aid,
       Value<String> provider,
       required String title,
       Value<String?> description,
       Value<String?> thumbnailUrl,
       Value<int> durationSeconds,
       Value<String> language,
-      Value<String?> translationKey,
-      Value<String?> sourceText,
-      Value<String?> voice,
       Value<String?> source,
       Value<String?> localUri,
       Value<Uint8List?> bookmarkData,
@@ -12375,25 +12361,25 @@ typedef $$AudiosTableCreateCompanionBuilder =
       Value<int?> size,
       Value<int?> localMtimeMs,
       Value<String?> mediaUrl,
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      required String aid,
+      Value<String?> translationKey,
+      Value<String?> sourceText,
+      Value<String?> voice,
       Value<int> rowid,
     });
 typedef $$AudiosTableUpdateCompanionBuilder =
     AudiosCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
       Value<String> id,
-      Value<String> aid,
       Value<String> provider,
       Value<String> title,
       Value<String?> description,
       Value<String?> thumbnailUrl,
       Value<int> durationSeconds,
       Value<String> language,
-      Value<String?> translationKey,
-      Value<String?> sourceText,
-      Value<String?> voice,
       Value<String?> source,
       Value<String?> localUri,
       Value<Uint8List?> bookmarkData,
@@ -12401,6 +12387,14 @@ typedef $$AudiosTableUpdateCompanionBuilder =
       Value<int?> size,
       Value<int?> localMtimeMs,
       Value<String?> mediaUrl,
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<String> aid,
+      Value<String?> translationKey,
+      Value<String?> sourceText,
+      Value<String?> voice,
       Value<int> rowid,
     });
 
@@ -12413,33 +12407,8 @@ class $$AudiosTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get aid => $composableBuilder(
-    column: $table.aid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12470,21 +12439,6 @@ class $$AudiosTableFilterComposer
 
   ColumnFilters<String> get language => $composableBuilder(
     column: $table.language,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get translationKey => $composableBuilder(
-    column: $table.translationKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sourceText => $composableBuilder(
-    column: $table.sourceText,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get voice => $composableBuilder(
-    column: $table.voice,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12522,6 +12476,46 @@ class $$AudiosTableFilterComposer
     column: $table.mediaUrl,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aid => $composableBuilder(
+    column: $table.aid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get translationKey => $composableBuilder(
+    column: $table.translationKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voice => $composableBuilder(
+    column: $table.voice,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AudiosTableOrderingComposer
@@ -12533,33 +12527,8 @@ class $$AudiosTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get aid => $composableBuilder(
-    column: $table.aid,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -12590,21 +12559,6 @@ class $$AudiosTableOrderingComposer
 
   ColumnOrderings<String> get language => $composableBuilder(
     column: $table.language,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get translationKey => $composableBuilder(
-    column: $table.translationKey,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sourceText => $composableBuilder(
-    column: $table.sourceText,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get voice => $composableBuilder(
-    column: $table.voice,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -12642,6 +12596,46 @@ class $$AudiosTableOrderingComposer
     column: $table.mediaUrl,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aid => $composableBuilder(
+    column: $table.aid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get translationKey => $composableBuilder(
+    column: $table.translationKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get voice => $composableBuilder(
+    column: $table.voice,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AudiosTableAnnotationComposer
@@ -12653,27 +12647,8 @@ class $$AudiosTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get syncStatus => $composableBuilder(
-    column: $table.syncStatus,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get serverUpdatedAt => $composableBuilder(
-    column: $table.serverUpdatedAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get aid =>
-      $composableBuilder(column: $table.aid, builder: (column) => column);
 
   GeneratedColumn<String> get provider =>
       $composableBuilder(column: $table.provider, builder: (column) => column);
@@ -12699,19 +12674,6 @@ class $$AudiosTableAnnotationComposer
   GeneratedColumn<String> get language =>
       $composableBuilder(column: $table.language, builder: (column) => column);
 
-  GeneratedColumn<String> get translationKey => $composableBuilder(
-    column: $table.translationKey,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get sourceText => $composableBuilder(
-    column: $table.sourceText,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get voice =>
-      $composableBuilder(column: $table.voice, builder: (column) => column);
-
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
@@ -12736,6 +12698,38 @@ class $$AudiosTableAnnotationComposer
 
   GeneratedColumn<String> get mediaUrl =>
       $composableBuilder(column: $table.mediaUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get aid =>
+      $composableBuilder(column: $table.aid, builder: (column) => column);
+
+  GeneratedColumn<String> get translationKey => $composableBuilder(
+    column: $table.translationKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get voice =>
+      $composableBuilder(column: $table.voice, builder: (column) => column);
 }
 
 class $$AudiosTableTableManager
@@ -12766,21 +12760,13 @@ class $$AudiosTableTableManager
               $$AudiosTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String?> syncStatus = const Value.absent(),
-                Value<DateTime?> serverUpdatedAt = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
                 Value<String> id = const Value.absent(),
-                Value<String> aid = const Value.absent(),
                 Value<String> provider = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> thumbnailUrl = const Value.absent(),
                 Value<int> durationSeconds = const Value.absent(),
                 Value<String> language = const Value.absent(),
-                Value<String?> translationKey = const Value.absent(),
-                Value<String?> sourceText = const Value.absent(),
-                Value<String?> voice = const Value.absent(),
                 Value<String?> source = const Value.absent(),
                 Value<String?> localUri = const Value.absent(),
                 Value<Uint8List?> bookmarkData = const Value.absent(),
@@ -12788,23 +12774,23 @@ class $$AudiosTableTableManager
                 Value<int?> size = const Value.absent(),
                 Value<int?> localMtimeMs = const Value.absent(),
                 Value<String?> mediaUrl = const Value.absent(),
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> aid = const Value.absent(),
+                Value<String?> translationKey = const Value.absent(),
+                Value<String?> sourceText = const Value.absent(),
+                Value<String?> voice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudiosCompanion(
-                syncStatus: syncStatus,
-                serverUpdatedAt: serverUpdatedAt,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
                 id: id,
-                aid: aid,
                 provider: provider,
                 title: title,
                 description: description,
                 thumbnailUrl: thumbnailUrl,
                 durationSeconds: durationSeconds,
                 language: language,
-                translationKey: translationKey,
-                sourceText: sourceText,
-                voice: voice,
                 source: source,
                 localUri: localUri,
                 bookmarkData: bookmarkData,
@@ -12812,25 +12798,25 @@ class $$AudiosTableTableManager
                 size: size,
                 localMtimeMs: localMtimeMs,
                 mediaUrl: mediaUrl,
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                aid: aid,
+                translationKey: translationKey,
+                sourceText: sourceText,
+                voice: voice,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<String?> syncStatus = const Value.absent(),
-                Value<DateTime?> serverUpdatedAt = const Value.absent(),
-                required DateTime createdAt,
-                required DateTime updatedAt,
                 required String id,
-                required String aid,
                 Value<String> provider = const Value.absent(),
                 required String title,
                 Value<String?> description = const Value.absent(),
                 Value<String?> thumbnailUrl = const Value.absent(),
                 Value<int> durationSeconds = const Value.absent(),
                 Value<String> language = const Value.absent(),
-                Value<String?> translationKey = const Value.absent(),
-                Value<String?> sourceText = const Value.absent(),
-                Value<String?> voice = const Value.absent(),
                 Value<String?> source = const Value.absent(),
                 Value<String?> localUri = const Value.absent(),
                 Value<Uint8List?> bookmarkData = const Value.absent(),
@@ -12838,23 +12824,23 @@ class $$AudiosTableTableManager
                 Value<int?> size = const Value.absent(),
                 Value<int?> localMtimeMs = const Value.absent(),
                 Value<String?> mediaUrl = const Value.absent(),
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required String aid,
+                Value<String?> translationKey = const Value.absent(),
+                Value<String?> sourceText = const Value.absent(),
+                Value<String?> voice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudiosCompanion.insert(
-                syncStatus: syncStatus,
-                serverUpdatedAt: serverUpdatedAt,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
                 id: id,
-                aid: aid,
                 provider: provider,
                 title: title,
                 description: description,
                 thumbnailUrl: thumbnailUrl,
                 durationSeconds: durationSeconds,
                 language: language,
-                translationKey: translationKey,
-                sourceText: sourceText,
-                voice: voice,
                 source: source,
                 localUri: localUri,
                 bookmarkData: bookmarkData,
@@ -12862,6 +12848,14 @@ class $$AudiosTableTableManager
                 size: size,
                 localMtimeMs: localMtimeMs,
                 mediaUrl: mediaUrl,
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                aid: aid,
+                translationKey: translationKey,
+                sourceText: sourceText,
+                voice: voice,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

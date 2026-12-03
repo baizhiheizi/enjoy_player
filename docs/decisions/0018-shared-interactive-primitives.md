@@ -48,6 +48,11 @@ Material's stock overscroll glow/stretch (`StretchingOverscrollIndicator` / `Glo
 - **`EnjoyRefreshIndicator`** (`lib/core/theme/widgets/enjoy_refresh_indicator.dart`) — surface-styled pull-to-refresh indicator (`t.raised`, `t.brandInk`) wrapping feature lists.
 - **`LoadingIcon`** (`lib/core/presentation/loading_icon.dart`) — custom-painted 260° arc spinner (determinate and indeterminate, reduced-motion safe) replacing `CircularProgressIndicator` across inline loading slots.
 
+## Selection and Discover interactions
+
+- `EnjoyCheckbox` and `EnjoySwitch` share `SelectionControlInteraction` for hover, focus, press, keyboard activation, and selection haptics. The checkbox exposes checked semantics and the switch exposes toggled semantics.
+- The Discover filter and recommended-avatar strips use `DiscoverHorizontalStrip` for mouse and touch dragging and an interactive horizontal scrollbar. The shared widget owns the scroll controller.
+
 ## Consequences
 
 - **Pros**: One visual/tactile language; easier a11y sweeps (focus + cursor + tooltip patterns); fewer ad-hoc `FilledButton` variants; one place for popover motion and barrier semantics.

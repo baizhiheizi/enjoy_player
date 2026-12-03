@@ -20,6 +20,8 @@ The Discover tab shows a **merged video feed** only (responsive grid of recent u
 - **Channel avatars** — filter the feed to one subscription
 - **Manage channels** — opens subscription management (see below)
 
+The filter and recommended-avatar strips support horizontal mouse and touch dragging. Their scrollbars are interactive.
+
 Desktop: header **Refresh** button. No inline subscription or recommended lists on the main scroll.
 
 Feed tiles show the channel and a compact relative age (`discoverAgeLabel`: just now, `12m ago`, `3h ago`, yesterday, `4d ago`, then a short date); the "Updated …" caption beside **Recent uploads** uses the same helper. Imported entries carry a labeled **✓ In library** chip on the artwork instead of the **+ Add to library** button.
