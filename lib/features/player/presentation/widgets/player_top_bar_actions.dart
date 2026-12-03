@@ -1,0 +1,111 @@
+/// The player top bar's right cluster: the Subtitles chip, ⋯ More and the
+/// Share wrapper.
+library;
+
+import 'dart:async' show unawaited;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/features/share_poster/presentation/share_practice_poster_button.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+
+import 'player_more_menu.dart';
+import 'player_top_bar_chip.dart';
+
+class PlayerTopBarSubtitlesAction extends ConsumerStatefulWidget {
+  const PlayerTopBarSubtitlesAction({
+    required this.mediaId,
+    required this.showLabel,
+    super.key,
+  });
+
+  final String mediaId;
+  final bool showLabel;
+
+  @override
+  ConsumerState<PlayerTopBarSubtitlesAction> createState() =>
+      _PlayerTopBarSubtitlesActionState();
+}
+
+class _PlayerTopBarSubtitlesActionState
+    extends ConsumerState<PlayerTopBarSubtitlesAction> {
+  bool _open = false;
+
+  Future<void> _toggle() async {
+    setState(() => _open = true);
+    try {
+      await showSubtitleTrackPicker(context, ref, widget.mediaId);
+    } finally {
+      if (mounted) setState(() => _open = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return PlayerTopBarChip(
+      key: const ValueKey('player-top-bar-subtitles'),
+      icon: EnjoyIcons.subtitles,
+      label: l10n.subtitles,
+      tooltip: l10n.subtitlesPanelTitle,
+      showLabel: widget.showLabel,
+      open: _open,
+      onTap: _open ? null : () => unawaited(_toggle()),
+    );
+  }
+}
+
+class PlayerTopBarMoreAction extends StatelessWidget {
+  const PlayerTopBarMoreAction({required this.mediaId, super.key});
+
+  final String mediaId;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: l10n.playerMore,
+      child: EnjoyPressable(
+        key: const ValueKey('player-top-bar-more'),
+        onTap: () => openPlayerMoreMenu(context, mediaId),
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        pressedScale: 0.94,
+        semanticsLabel: l10n.playerMore,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(child: Icon(EnjoyIcons.more, size: 20, color: t.ink2)),
+        ),
+      ),
+    );
+  }
+}
+
+class PlayerTopBarShareAction extends StatelessWidget {
+  const PlayerTopBarShareAction({
+    required this.mediaId,
+    required this.echoActive,
+    this.labeled = false,
+    super.key,
+  });
+
+  final String mediaId;
+  final bool echoActive;
+  final bool labeled;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!echoActive) return const SizedBox.shrink();
+    final t = EnjoyThemeTokens.of(context);
+    return IconTheme(
+      data: IconThemeData(size: 18, color: t.ink2),
+      child: SharePracticePosterButton(mediaId: mediaId, labeled: labeled),
+    );
+  }
+}
