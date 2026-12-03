@@ -68,10 +68,11 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
   Stream<List<TranscriptLine>> _watchLines(
     String mediaId, {
     required bool primary,
+    Future<String?>? targetTypeFuture,
   }) {
-    return Stream.fromFuture(dexieTargetTypeForId(_db, mediaId)).asyncExpand((
-      tt,
-    ) {
+    return Stream.fromFuture(
+      targetTypeFuture ?? dexieTargetTypeForId(_db, mediaId),
+    ).asyncExpand((tt) {
       if (tt == null) return Stream.value(const <TranscriptLine>[]);
       final activeIds = _db.echoSessionDao
           .watchActiveTranscriptIds(tt, mediaId)
@@ -138,8 +139,13 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
     return _db.transcriptDao.getById(id);
   }
 
-  Stream<List<TranscriptTrack>> _watchTracks(String mediaId) =>
-      Stream.fromFuture(dexieTargetTypeForId(_db, mediaId)).asyncExpand((tt) {
+  Stream<List<TranscriptTrack>> _watchTracks(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) =>
+      Stream.fromFuture(
+        targetTypeFuture ?? dexieTargetTypeForId(_db, mediaId),
+      ).asyncExpand((tt) {
         if (tt == null) {
           return Stream.value(<TranscriptTrack>[]);
         }

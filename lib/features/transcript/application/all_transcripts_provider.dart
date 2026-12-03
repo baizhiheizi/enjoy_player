@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/db/dexie_target_type_provider.dart';
 import '../domain/transcript_track.dart';
 import 'transcript_repository_provider.dart';
 
@@ -19,5 +20,12 @@ import 'transcript_repository_provider.dart';
 /// whenever the sibling autoDispose `activeTranscriptIdProvider` is not warm.
 final allTranscriptsForMediaProvider = StreamProvider.autoDispose
     .family<List<TranscriptTrack>, String>((ref, mediaId) {
-      return ref.watch(transcriptRepositoryProvider).watchTracks(mediaId);
+      return ref
+          .watch(transcriptRepositoryProvider)
+          .watchTracks(
+            mediaId,
+            targetTypeFuture: ref.watch(
+              dexieTargetTypeForMediaProvider(mediaId).future,
+            ),
+          );
     });

@@ -106,18 +106,34 @@ class TranscriptRepository {
   }
 
   /// Reactive lines for the active primary (shadow-reading) transcript.
-  Stream<List<TranscriptLine>> watchPrimaryLines(String mediaId) =>
-      _watchLines(mediaId, primary: true);
+  ///
+  /// When [targetTypeFuture] is provided it replaces the per-watch
+  /// `dexieTargetTypeForId` probe, so callers sharing one resolution (the
+  /// per-open riverpod family) pay the lookup once instead of per watch.
+  Stream<List<TranscriptLine>> watchPrimaryLines(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) => _watchLines(mediaId, primary: true, targetTypeFuture: targetTypeFuture);
 
   /// Reactive lines for the active secondary (translation) transcript.
-  Stream<List<TranscriptLine>> watchSecondaryLines(String mediaId) =>
-      _watchLines(mediaId, primary: false);
+  ///
+  /// See [watchPrimaryLines] for [targetTypeFuture].
+  Stream<List<TranscriptLine>> watchSecondaryLines(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) =>
+      _watchLines(mediaId, primary: false, targetTypeFuture: targetTypeFuture);
 
   Future<TranscriptRow?> primaryTranscriptRowForMedia(String mediaId) =>
       _primaryTranscriptRowForMedia(mediaId);
 
-  Stream<List<TranscriptTrack>> watchTracks(String mediaId) =>
-      _watchTracks(mediaId);
+  /// Reactive sorted track list for [mediaId].
+  ///
+  /// See [watchPrimaryLines] for [targetTypeFuture].
+  Stream<List<TranscriptTrack>> watchTracks(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) => _watchTracks(mediaId, targetTypeFuture: targetTypeFuture);
 
   /// All transcript rows for [mediaId] in the pick-first order (official >
   /// auto > ai > user, then earliest createdAt), or an empty list when the

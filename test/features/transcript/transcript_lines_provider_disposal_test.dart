@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -27,13 +28,19 @@ class _WatchSpyRepo extends TranscriptRepository {
   final _controllers = <StreamController<List<TranscriptLine>>>[];
 
   @override
-  Stream<List<TranscriptLine>> watchPrimaryLines(String mediaId) {
+  Stream<List<TranscriptLine>> watchPrimaryLines(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) {
     primaryWatches.add(mediaId);
     return _watchStream(() => primaryCancels.add(mediaId));
   }
 
   @override
-  Stream<List<TranscriptLine>> watchSecondaryLines(String mediaId) {
+  Stream<List<TranscriptLine>> watchSecondaryLines(
+    String mediaId, {
+    Future<String?>? targetTypeFuture,
+  }) {
     secondaryWatches.add(mediaId);
     return _watchStream(() => secondaryCancels.add(mediaId));
   }
@@ -77,7 +84,10 @@ void main() {
       () async {
         final repo = _WatchSpyRepo(db);
         final container = ProviderContainer(
-          overrides: [transcriptRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+          ],
         );
         addTearDown(container.dispose);
         addTearDown(repo.closeWatchStreams);
@@ -104,7 +114,10 @@ void main() {
       () async {
         final repo = _WatchSpyRepo(db);
         final container = ProviderContainer(
-          overrides: [transcriptRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+          ],
         );
         addTearDown(container.dispose);
         addTearDown(repo.closeWatchStreams);
@@ -136,7 +149,10 @@ void main() {
       () async {
         final repo = _WatchSpyRepo(db);
         final container = ProviderContainer(
-          overrides: [transcriptRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+          ],
         );
         addTearDown(container.dispose);
         addTearDown(repo.closeWatchStreams);
@@ -174,7 +190,10 @@ void main() {
         () async {
           final repo = _WatchSpyRepo(db);
           final container = ProviderContainer(
-            overrides: [transcriptRepositoryProvider.overrideWithValue(repo)],
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              transcriptRepositoryProvider.overrideWithValue(repo),
+            ],
           );
           addTearDown(container.dispose);
           addTearDown(repo.closeWatchStreams);

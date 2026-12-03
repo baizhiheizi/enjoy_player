@@ -1,9 +1,10 @@
 /// Reactive subtitle lines for the active primary and secondary transcripts.
 ///
-/// All of the lines orchestration (target-type resolution, active-row-only
-/// fetch, size-gated isolate preload, merge + distinct) lives behind
+/// All of the lines orchestration (active-row-only fetch, size-gated isolate
+/// preload, merge + distinct) lives behind
 /// `TranscriptRepository.watchPrimaryLines` / `watchSecondaryLines`; these
-/// providers only bind the streams to Riverpod.
+/// providers bind the streams to Riverpod and hand over the shared per-media
+/// target-type resolution so one media open pays the lookup once.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,14 +18,24 @@ import 'transcript_repository_provider.dart';
 final transcriptLinesForMediaProvider = StreamProvider.autoDispose
     .family<List<TranscriptLine>, String>((ref, mediaId) {
       final repo = ref.watch(transcriptRepositoryProvider);
-      return repo.watchPrimaryLines(mediaId);
+      return repo.watchPrimaryLines(
+        mediaId,
+        targetTypeFuture: ref.watch(
+          dexieTargetTypeForMediaProvider(mediaId).future,
+        ),
+      );
     });
 
 /// Lines for the secondary (translation) transcript.
 final secondaryTranscriptLinesForMediaProvider = StreamProvider.autoDispose
     .family<List<TranscriptLine>, String>((ref, mediaId) {
       final repo = ref.watch(transcriptRepositoryProvider);
-      return repo.watchSecondaryLines(mediaId);
+      return repo.watchSecondaryLines(
+        mediaId,
+        targetTypeFuture: ref.watch(
+          dexieTargetTypeForMediaProvider(mediaId).future,
+        ),
+      );
     });
 
 /// Whether the media has any transcript row (cheap; no cue JSON decode).
