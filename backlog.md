@@ -1,14 +1,19 @@
-# Optimization backlog (updated 2026-12-01)
+# Optimization backlog (updated 2026-12-03)
 
 ## Ready-to-ship (validated on main)
-- (none in tree — 2026-12-01 draft on perf-assist/media-open-probe-dedupe awaits review)
+- (none in tree — 2026-12-03 draft on perf-assist/line-track-probe-dedupe awaits review)
 
 ## Shipped as draft, awaiting review
-- MEDIUM: 6 Dexie target-type SELECT probes per media open (2 per provider × activeTranscriptId + secondaryTranscriptId + transcriptHasLinesForMedia) → ADDRESSED 2026-12-01 by draft PR (branch perf-assist/media-open-probe-dedupe, commit 624c2a38): all three watch the shared dexieTargetTypeForMediaProvider future; 6 → 2 probes per open. Measured ~1.15–1.2× per-open wall on in-memory DB (container construction dominates; probe share −3×), projection sink parity 945.
+- 2026-12-01: media-open probe dedupe (branch perf-assist/media-open-probe-dedupe) MERGED as PR #1553, commit bcda50a5, 2026-12-02 01:58 UTC (28th merged perf-improver PR).
+- 2026-12-03: line/track probe dedupe (branch perf-assist/line-track-probe-dedupe): watchPrimaryLines/watchSecondaryLines/watchTracks take optional `targetTypeFuture`; the three per-open watch surfaces (transcriptLinesForMediaProvider, secondaryTranscriptLinesForMediaProvider, allTranscriptsForMediaProvider) hand over the shared dexieTargetTypeForMediaProvider future — 3 independent probes (6 SELECTs) per open → 1 probe (2 SELECTs) shared. Measured ~1.25–1.55× per-open wall (direct-repo bench, sink 525 parity); resolutions==1 pin.
 
-## Follow-ups from the 2026-12-01 draft (needs care, NOT this PR)
-- MEDIUM-ish: `TranscriptRepository.watchPrimaryLines`/`watchSecondaryLines` (transcript_repository_lines.dart:72) each still run their own probe pair + subscribe `watchActiveTranscriptIds` per open. Threading a pre-resolved `targetType` (precedent: resolve.dart:62 optional param) turns the provider builds ASYNC → consumer-visible loading timing change. Needs timing-risk review before shipping.
-- DISCUSSION-ITEM: deeper watcher-sharing of `watchActiveTranscriptIds` (one subscription feeding id providers + lines) requires moving id providers off StreamProvider shapes (riverpod 3.5 generated stream providers have NO `.stream` modifier — verified in package source). All consumers verified AsyncValue-only (.value/.valueOrNull/listen/read), so a shape change is API-compatible, but `.distinct()`→record-structural-equality semantics shift = maintainer conversation first.
+## Remaining probe sites (user-action frequency, NOT per-open — bundle if a related surface is touched)
+- MINOR: `autoTranslateSelectionId` (auto_translate_selection_providers.dart:43) probes directly; could watch the shared provider. Fires per picker build when signed-in.
+- MINOR: practice_poster_builder.dart:109 probes per poster build (share-poster user action).
+- MINOR: `_primaryTranscriptRowForMedia` probes per call (editor open, player interactions, auto-translate/enrichment controllers — user-action frequency).
+
+## DISCUSSION-ITEM (unchanged)
+- deeper watcher-sharing of `watchActiveTranscriptIds` (one subscription feeding id providers + lines) requires moving id providers off StreamProvider shapes (riverpod 3.5 generated stream providers have NO `.stream` modifier — verified in package source). All consumers verified AsyncValue-only, so a shape change is API-compatible, but `.distinct()`→record-structural-equality semantics shift = maintainer conversation first.
 
 ## Candidates (remaining minors; not PR-worthy alone — bundle if a related surface is touched)
 - MINOR: NetworkProxySettings.build awaits readSetting twice serially (proxy_providers.dart:22-27) → one batched SettingsDao read; fires per cold start. (re-verified 2026-12-01)
@@ -28,8 +33,8 @@
 - P3-reframed: `VocabularyReviewSessionLifecycle.start()` calls `repo.listAll()` and filters in Dart (vocabulary_review_session_lifecycle.dart:10).
 
 ## Context
-- Twenty-seven perf-improver PRs merged (latest #1537 lookup-span single-resolve, commit 2df1e3d7, merged 2026-11-30 22:36 UTC). 2026-12-01 draft (media-open probe dedupe) awaits review — December issue references it by branch link; resolve the real PR number next run (publishes ≥ #1553).
+- Twenty-eight perf-improver PRs merged (latest #1553 media-open probe dedupe, commit bcda50a5, merged 2026-12-02 01:58 UTC). 2026-12-03 draft (line/track probe dedupe) awaits review — December issue #1554 references it by branch link; resolve the real PR number next run.
 - 2026-12-01 verdict: #1541 Duet restyle + #1544/#1549–#1552 refactors swept CLEAN (71 lib files) — zero added RegExp/intl/blur/per-tick-allocation defects; hoisting discipline throughout.
 - 2026-11-28 survey verdicts still stand: startup path, lookup hot paths, sync drain/sort/queue, api client dispatch, youtube poll loop all CLEAN.
-- Provider-cache/structural-pin method, decode-memo pattern, typed-data DSP rewrite, exact-scan pattern, stored-bytes passthrough, watched-SQL-aggregate, single-strip span pattern all proven (see notes.md).
+- Provider-cache/structural-pin method, decode-memo pattern, typed-data DSP rewrite, exact-scan pattern, stored-bytes passthrough, watched-SQL-aggregate, single-strip span pattern, shared-target-type-future threading all proven (see notes.md).
 - Dead code noted: mispronouncedWordIndexes (word_note_indexes.dart) has no production callers; repository listDue has no production caller (DAO listDue kept as-is).
