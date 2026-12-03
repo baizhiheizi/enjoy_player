@@ -4,7 +4,7 @@ repository: https://github.com/mogol/flutter_secure_storage
 # Vendored copy of upstream 3.0.2 with the fixes listed in CHANGELOG.md
 # (workspace-resolution marker removed; it only applies inside upstream's
 # melos workspace). Drop this override once an upstream release ships both.
-version: 3.0.2+enjoy.1
+version: 3.0.2+enjoy.2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

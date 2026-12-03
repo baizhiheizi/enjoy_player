@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.0.2+enjoy.2
+
+### Fixed: first launch aborted when no credential was ever stored
+
+On a profile where Enjoy Player had never stored anything,
+`secret_password_lookupv_sync` returned NULL **without** a `GError` —
+libsecret's documented outcome for "no matching item". `readFromKeyring()`
+treated that NULL the same as the failed-transfer empty string, retried it
+8×/25 ms, then threw `LibsecretError(code: "KeyringSecretEmpty")`, which
+aborted the process during `loadInitialAuthState` before the window could
+appear (SIGABRT on the official v0.11.0 AppImage, observed with libsecret
+0.21.8.2 and gnome-keyring 51.1; see #1559, where the reporter also
+verified this fix locally).
+
+A NULL lookup result now returns the empty JSON object immediately — the
+same state `warmupKeyring()` already returns for a fresh profile without a
+default collection, and consistent with `storeToKeyring`'s verification
+loop, which treats a NULL read-back as "the store did not land". The
+non-NULL empty-string retry/throw for failed secret transfers is
+unchanged, and so is the store-verification loop, where a NULL read-back
+after a store genuinely means failure.
+
 ## 3.0.2+enjoy.1
 
 Vendored copy of upstream `flutter_secure_storage_linux` **3.0.2** with the

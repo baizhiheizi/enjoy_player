@@ -184,12 +184,18 @@ public:
       return value;
     }
 
-    // A non-NULL but EMPTY lookup result means the item exists with an empty
-    // secret — a failed secret transfer, never a legitimate state for this
-    // plugin (the blob is always a JSON object, at minimum "{}"). Retrying a
-    // few times rides out the transient window; if it persists, throw rather
-    // than hand callers a phantom-empty blob whose read-modify-write would
-    // wipe the keys that are actually stored.
+    // A NULL result without a GError is libsecret's documented outcome for
+    // "no matching item": the fresh-profile state where nothing was ever
+    // stored. Return the empty object immediately — on a first launch this
+    // is the normal state, and treating it as an error aborted startup
+    // before the UI could appear.
+    //
+    // A non-NULL but EMPTY lookup result is different: the item exists with
+    // an empty secret — a failed secret transfer, never a legitimate state
+    // for this plugin (the blob is always a JSON object, at minimum "{}").
+    // Retrying a few times rides out the transient window; if it persists,
+    // throw rather than hand callers a phantom-empty blob whose
+    // read-modify-write would wipe the keys that are actually stored.
     for (int attempt = 0;; attempt++) {
       secret_autofree gchar *result = secret_password_lookupv_sync(
           &the_schema, m_attributes.getGHashTable(), nullptr, &err);
@@ -197,7 +203,10 @@ public:
       if (err) {
         throw LibsecretError("secret_password_lookupv_sync", err);
       }
-      if (result != NULL && strcmp(result, "") != 0) {
+      if (result == NULL) {
+        return value;
+      }
+      if (strcmp(result, "") != 0) {
         value = nlohmann::json::parse(result);
         return value;
       }
