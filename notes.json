@@ -4,42 +4,26 @@
     "labelling_after": null,
     "investigation_after": 1559
   },
-  "issues": [
-    {
-      "number": 1559,
-      "state": "awaiting_approval",
-      "updated_at": "2026-12-02",
-      "note": "Fix PR open (branch repo-assist/fix-issue-1559-keyring-first-launch, draft) + linking comment posted; awaiting review. Re-engage only if findings/CI land. Asked reporter for a GDB backtrace through the plugin method-call handler (unexplained LibsecretError->terminate escape)."
-    }
-  ],
-  "fixes": [
-    {
-      "issue": 1559,
-      "pr": null,
-      "branch": "repo-assist/fix-issue-1559-keyring-first-launch",
-      "status": "open",
-      "updated_at": "2026-12-02",
-      "note": "d842f214: vendored fss_linux readFromKeyring returns empty blob on NULL-without-GError lookup (was: retry 8x then KeyringSecretEmpty -> SIGABRT first launch). 3.0.2+enjoy.2; FreshSecretStorageTest; auth.md section. Gates green; native gtest 18/18 via mock."
-    }
-  ],
+  "issues": [],
+  "fixes": [],
   "checks": [
     {
       "area": "release",
-      "checked_at": "2026-11-26",
-      "result": "v0.11.0 Release object published 2026-11-25. Backfill v0.10.2/v0.10.0/v0.9.0 Release objects still missing; maintainer-only.",
-      "follow_up": "monthly item narrowed to the backfill"
+      "checked_at": "2026-12-03",
+      "result": "v0.11.0 published 2026-11-25. v0.11.1 release-prep PR drafted (repo-assist/release-prepare-v0.11.1, 97eff295): 0.11.1+21 + installer sync, [Unreleased] folded with full #1497->#1570 backfill, docs/releases/0.11.1.md; gates green. v0.10.2/v0.10.0/v0.9.0 Release objects still missing; maintainer-only.",
+      "follow_up": "follow release PR only if findings/CI land; changelog date should move to the tag day if tagging slips"
+    },
+    {
+      "area": "docs",
+      "checked_at": "2026-12-03",
+      "result": "Changelog gap (nothing since #1496; window #1497->#1570) resolved by the release-prep fold, pending merge. Publish path confirmed working (#1561 landed 12-02); 11-28/11-29 failures transient; lane unparked.",
+      "follow_up": null
     },
     {
       "area": "ci",
       "checked_at": "2026-11-28",
       "result": "Task 4 pass, no action: deps majors maintainer-held; no Dependabot PRs; actions SHA-pinned and current (cosmetic tag-vs-SHA stragglers in release/build plumbing left alone).",
       "follow_up": null
-    },
-    {
-      "area": "docs",
-      "checked_at": "2026-12-02",
-      "result": "Drift spot-checks clean: app-ui.md/ADR-0018 current; #1552 internal-only; #1553 self-documented. auth.md gained the Linux-empty-keyring section in the fix PR. Changelog publish path still broken (escalated 11-30, parked); window #1497->#1556.",
-      "follow_up": "parked until publish path fixed or maintainer asks backfill"
     },
     {
       "area": "qa",
@@ -56,8 +40,8 @@
     {
       "area": "tests",
       "checked_at": "2026-12-02",
-      "result": "Native fss_linux suite now 18 tests (FreshSecretStorageTest covers never-stored-item state; SetUp clears leftovers for repeat-run determinism). Maintainer-machine only: not in CI; sandbox has no Secret Service (no root, no keyring daemon).",
-      "follow_up": "CI wiring needs a runner Secret Service; out of scope for the fix PR"
+      "result": "Native fss_linux suite now 18 tests (FreshSecretStorageTest covers never-stored-item state; SetUp clears leftovers for repeat-run determinism). Maintainer-machine only: not in CI; sandbox has no Secret Service.",
+      "follow_up": "CI wiring needs a runner Secret Service"
     }
   ],
   "completed_actions": [],
@@ -65,7 +49,12 @@
     {
       "task": 2,
       "item": "issue sweep",
-      "note": "Cursor 1559 (end). #1542/#1554/#1558 automation lanes; #1555 owned by open PR #1560 (an-lee); #1557 vigil:too-large needs maintainer scope decision; #1559 -> my open draft PR. Stay out of: proactive-refactor, #1380 wave, perf-improver lane, #1251 (wontfix)."
+      "note": "Cursor 1559 (end of that window). 2026-12-03 sweep: no actionable issue. #1542/#1554/#1571 automation reports; #1555 moved to maintainer-owned #1568 (stay out); #1557 too-large. Stay out of: proactive-refactor, #1380 wave, perf-improver, #1251, vigil lanes."
+    },
+    {
+      "task": 7,
+      "item": "release prep follow-up",
+      "note": "Release PR (repo-assist/release-prepare-v0.11.1) awaiting review/tag; expected #1572 (free at 15:48 UTC). Next fold resumes from HEAD after merge."
     }
   ]
 }
