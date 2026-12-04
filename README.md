@@ -71,7 +71,7 @@ Every line of your media, three ways through it. Switch any time — the line st
 - **Pronunciation assessment** — Azure speech scoring per take: overall, accuracy, completeness, fluency and prosody, with per-word detail and your pitch contour laid over the original's.
 - **Dictate** — Every line's text becomes shape bars (`H`); listen first, then hover or press-and-hold a line to peek. Or prove it: retell the line by voice or type what you hear, and every word is checked against the original.
 - **Lookup in context** — Translation, a dictionary entry, and an AI explanation of what the phrase means in this scene, in 15 lookup languages.
-- **Spaced-repetition vocabulary** — Three-button flashcards on an SM-2 schedule, several contexts per word, Anki CSV export on paid plans.
+- **Spaced-repetition vocabulary** — Save a word from a transcript with its context, or add one by hand when you meet it elsewhere. Three-button flashcards on an SM-2 schedule, several contexts per word, Anki CSV export on paid plans.
 - **Craft** — Say or type something in your own language; Craft rewrites it the way a native speaker would, reads it aloud, and sends it to the player to shadow.
 - **YouTube** — Paste a link and play, with captions fetched and rendered as an interactive transcript.
 - **Practice poster** — Turn a take into a 9:16 poster (cover frame, the line, your score) and share it.

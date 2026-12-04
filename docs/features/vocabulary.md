@@ -2,11 +2,11 @@
 
 ## Summary
 
-Vocabulary is Enjoy’s **local-first spaced-repetition (SRS) word book**: save a word while watching/listening (or reading on web), keep every **context** (sentence + locator back into media), review with **3-button flashcards**, optionally **sync** items/contexts to the cloud, and **export Anki CSV** (Pro).
+Vocabulary is Enjoy’s **local-first spaced-repetition (SRS) word book**: save a word while watching/listening (or reading on web), type one in yourself (no context needed), keep every **context** (sentence + locator back into media), review with **3-button flashcards**, optionally **sync** items/contexts to the cloud, and **export Anki CSV** (Pro).
 
 This document is the implementation contract for Enjoy Player (Flutter). It describes **what the Enjoy web app actually implements today** (`~/dev/enjoy/apps/web`), not the aspirational marketing copy under `enjoy/apps/docs/**/vocabulary.md`.
 
-**Status in Flutter:** P0–**P4 shipping**. Local Drift schema + SRS + lookup add/remove; Vocabulary destination (`/vocabulary`; Duet layout per the `Vocabulary` board: header with Export to Anki · Pro and Review *n* due, the due card (logo, due count, ~15 s/card estimate) beside the four-status breakdown, an All Words / Review segmented control; All Words is a word table — word, first context sentence, status chip, next review, language code, delete — with search and Status / Language filter menus; Review pairs the due card with the inline Custom review panel), flashcard session (flip/rate/skip/undo, desktop in-session shortcuts); review Context/Dictionary write-through; in-route adaptive practice overlay for clip play + in-session echo recorder; open-in-player to full player; multi-context pager; cloud sync of items/contexts with SRS-preserving conflict resolution ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)); Pro-gated Anki CSV export from the Vocabulary header.
+**Status in Flutter:** P0–**P5 shipping**. Local Drift schema + SRS + lookup add/remove + manual **Add word** entry; Vocabulary destination (`/vocabulary`; Duet layout per the `Vocabulary` board: header with Export to Anki · Pro and Review *n* due, the due card (logo, due count, ~15 s/card estimate) beside the four-status breakdown, an All Words / Review segmented control; All Words is a word table — word, first context sentence, status chip, next review, language code, delete — with search and Status / Language filter menus; Review pairs the due card with the inline Custom review panel), flashcard session (flip/rate/skip/undo, desktop in-session shortcuts); review Context/Dictionary write-through; in-route adaptive practice overlay for clip play + in-session echo recorder; open-in-player to full player; multi-context pager; cloud sync of items/contexts with SRS-preserving conflict resolution ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)); Pro-gated Anki CSV export from the Vocabulary header.
 
 **Tracking:** [#375](https://github.com/baizhiheizi/enjoy_player/issues/375).
 
@@ -26,7 +26,8 @@ This document is the implementation contract for Enjoy Player (Flutter). It desc
 | Claim in marketing docs | Web code today |
 |-------------------------|----------------|
 | Tags / difficulty grouping | **Not implemented** |
-| Manual entry & batch import | **Not implemented** |
+| Manual entry | **Yes** — web `addWord` / Flutter `VocabularyRepository.addWord`: a context-less item ([ADR-0109](../decisions/0109-manual-vocabulary-entry.md)) |
+| Batch import | **Not implemented** |
 | Distinct New / Review / Test study modes | **Not implemented** (one flashcard session with selection options) |
 | Daily trend charts / “weakest words” | **Not implemented** |
 | Custom study plans | **Not implemented** |
@@ -50,6 +51,7 @@ This document is the implementation contract for Enjoy Player (Flutter). It desc
 | Home due nudge | `VocabularyReviewSection` | Optional home card once feature ships |
 | Add from transcript | Selection → `TextSelectionPanel` → `AddToVocabularyButton` | CTA on existing [dictionary lookup sheet](dictionary-lookup.md) |
 | Add from ebook | Ebook selection toolbar | **Defer** until Flutter ebook exists |
+| Add manually | Vocabulary header → `Add word` | Vocabulary screen → **Add word** sheet (wide: beside the page title; phone: in the segmented-control row) |
 | Review session | Review tab → options → fullscreen flashcard | Immersive full-window review route (`/vocabulary/review`): `RootShell` hides sidebar / bottom nav and the mini media player bar for the session (shell-covering immersion; still under `ShellRoute`, ADR-0053) |
 | Export Anki | List → Export (Pro) | Same, gated by [subscription](subscription.md) |
 | Extension API-only add | Sidepanel (no Dexie) | Out of scope for player |
@@ -57,9 +59,10 @@ This document is the implementation contract for Enjoy Player (Flutter). It desc
 ### Primary flows
 
 1. **Add word + context** — User selects text → lookup sheet → header bookmark icon (Add to Vocabulary / Add Context / Already in Vocabulary). Remove deletes the **entire item** (all contexts), not one context.
-2. **Review** — Open Vocabulary → Review → choose due / all / filter / random → immersive full-window cards (no app sidebar / bottom nav) → flip → rate `0|1|2` or skip → optional undo last rating → session complete → leave restores normal shell chrome.
-3. **Manage** — All Words tab: search + status/language filters → delete confirm → Export Anki.
-4. **During review (card back)** — Context tab (practice overlay for play clip / echo reading; open player; contextual AI; context pager when multi-context); Dictionary tab (persist explanation on item); Notes placeholder.
+2. **Add word manually** — Vocabulary → **Add word** → type a word (Enter submits) → **Add word**. The item is saved with **no context**; the source → target pair starts at the learner's learning → native languages and can be changed or swapped. A word the book already holds for that pair closes the sheet with *Already in Vocabulary* and changes nothing. See [Manual add (Add word)](#manual-add-add-word).
+3. **Review** — Open Vocabulary → Review → choose due / all / filter / random → immersive full-window cards (no app sidebar / bottom nav) → flip → rate `0|1|2` or skip → optional undo last rating → session complete → leave restores normal shell chrome.
+4. **Manage** — All Words tab: search + status/language filters → delete confirm → Export Anki.
+5. **During review (card back)** — Context tab (practice overlay for play clip / echo reading; open player; contextual AI; context pager when multi-context); Dictionary tab (persist explanation on item); Notes placeholder.
 
 Lookup progress and errors follow the word or selected context that requested them. Leaving review clears that run’s lookup status; an earlier request can still save an explanation to its original word or context without updating the new run.
 
@@ -95,7 +98,7 @@ Word-level SRS entity. One row per `(normalizedWord, language, targetLanguage)`.
 | `nextReviewAt` | ISO 8601 | Due when predicate matches (below) |
 | `reviewsCount` | `number` | Incremented on **every** rating including “don’t know” |
 | `lastReviewedAt` | ISO 8601? | Set on each rating |
-| `contextsCount` | `number` | Denormalized count of contexts |
+| `contextsCount` | `number` | Denormalized count of contexts; **0** for a manual entry (the item has no `vocabulary_contexts` row) |
 | `explanation` | JSON? | Cached dictionary result (`DictionaryResult` / web `DictionaryResponse`) |
 | `createdAt` / `updatedAt` | ISO 8601 | |
 | `syncStatus` | enum? | `local` \| `synced` \| `pending` (web `SyncableEntity`) |
@@ -236,7 +239,20 @@ Atomic transaction (item + context + sync queue):
 | `interval` | `0` |
 | `nextReviewAt` | `now + 24 hours` (ISO) |
 | `reviewsCount` | `0` |
-| `contextsCount` | `1` (on first context) |
+| `contextsCount` | `1` (on first context); `0` for `addWord` |
+
+Both write paths (`addWithContext`, `addWord`) build the row through one `_insertNewItem` helper, so the defaults (and the UUID v5 identity) cannot drift between them.
+
+### Manual add (`addWord`)
+
+Atomic transaction, mirroring web `addWord` ([ADR-0109](../decisions/0109-manual-vocabulary-entry.md)):
+
+1. Reject input without a letter or a digit ([`hasWordContent`](../../lib/features/vocabulary/domain/vocabulary_normalize.dart)); `normalizeWord` alone lets punctuation between spaces survive as a blank.
+2. Normalize; find by `(normalizedWord, language, targetLanguage)`.
+3. Existing → return `{ item, created: false }` — nothing is written, no sync row is queued.
+4. Otherwise insert the item with `contextsCount: 0` and queue item `create`.
+
+A transcript context added later for the same word attaches to the manual item and bumps `contextsCount` like any other existing item.
 
 ### Delete
 
@@ -418,6 +434,7 @@ Offline: full local CRUD/review. AI dictionary / contextual translation require 
 ### Vocabulary page
 
 - Compact header with back + title; centered column (`contentMaxWidth`).
+- **Add word** sits beside the page title on wide panes and at the end of the segmented-control row on phones (see [Manual add](#manual-add-add-word)).
 - List-first chrome: the **Due** count is a badge on the **Review** tab, and the Total / Due / status breakdown renders inline as a stats row above the tab content (`VocabularyStatsRow` in `widgets/vocabulary_stats_cards.dart` — a Due card and a status card side by side, stacked below 856 px).
 - Equal-width segmented tabs: **Review** | **All Words** (due badge on Review).
 - **All Words table:** the first context sentence of every visible word is read in one bulk query (repository `firstContextTextsForItems`, chunked at 900 ids) — one query per visible list, not one per rendered row. Items without a context simply show no second line.
@@ -492,6 +509,26 @@ States:
 Wire into [`dictionary_lookup_sheet.dart`](../../lib/features/lookup/presentation/dictionary_lookup_sheet.dart) without changing lookup language catalog rules ([ADR-0042](../decisions/0042-multi-language-lookup-catalog.md)).
 
 Default `targetLanguage`: user’s native preference (web `settingsStore.nativeLanguage`). Source: lookup source resolution already in lookup feature.
+
+### Manual add (Add word)
+
+Issue [#1430](https://github.com/ZuodaoTech/everyone-can-use-english/issues/1430): words met outside the player (reading in another app) join the same review queue. [`showVocabularyAddWordSheet`](../../lib/features/vocabulary/presentation/vocabulary_add_word_sheet.dart) opens an adaptive modal — a bottom sheet under 600 px, a centered dialog (440 px content) on wide panes.
+
+**Entry points**
+
+| Pane | Placement |
+|------|-----------|
+| Wide (≥ 600 px) | `Add word` secondary button as the header's **title accessory** (beside the page title; `EditorialHeader` wraps it under the title when the header is crowded, so the title never truncates) |
+| Phone (< 600 px) | Small `Add word` secondary button at the end of the **segmented-control row** (visible on both tabs). The header keeps its `Review n due` brand action, which leaves no room for a second labelled control |
+| Empty book | `EmptyState.action` — the brand **Add word** CTA under *No words yet* |
+
+**Sheet**: title · *Add a word to review it later — no context needed.* · autofocus word field (*Type a word…*, Enter submits) · the shared lookup [`LookupLanguagePickerRow`](../../lib/features/lookup/presentation/widgets/lookup_language_picker_row.dart) (source ⇄ target, ADR-0042 catalog) · Cancel / **Add word** (brand).
+
+- **Languages default to the profile**: learning → native, resolved exactly like a transcript lookup (`resolveLookupSource` / `resolveLookupTarget`). Until the preferences load, the app defaults (`en-US` → `zh-CN`) show and are replaced when they arrive; a pair the learner changed or swapped by hand is never overwritten.
+- **Submit is enabled only when the input has a letter or a digit** (`hasWordContent`). While the save is in flight the field and Cancel are disabled, language changes are dropped, and barrier taps and system back are blocked (`PopScope`). A drag can still close the sheet — the framework's drag dismissal bypasses `popDisposition` — so `_submit` reports only while the sheet is still mounted and pops only when its route is still current: a save landing after a fling-away is stored but not re-announced, and the screen underneath is never popped.
+- Tapping the language row releases the keyboard first, so the picker sheet is not squeezed between the field and the keyboard.
+- `created: true` → sheet closes, *Word added*; `created: false` → sheet closes, *Already in Vocabulary* (the web dialog's behaviour); a failed save keeps the sheet open with *Could not add the word.*
+- Nothing is looked up at add time: the flashcard front shows the word and *No context available*; flipping loads the dictionary (signed-in) as for any other card, and the Context tab shows the no-context state. The word appears in All Words immediately through the live items stream (no second line, since there is no first context).
 
 ### Home widget (optional P1+)
 
@@ -601,6 +638,7 @@ Flutter: add ARB keys under `lib/l10n/` matching user-visible strings (stats lab
 ## Edge cases & constraints
 
 - Same surface form + different `targetLanguage` (or source language) → **separate items**.
+- A manual entry is a valid item with **zero contexts**: every reader of contexts (word list second line, flashcard Context tab, Anki front, export bundle) treats a missing context as "no context", never as an error.
 - Remove from add control deletes **whole word**, not one context.
 - Review audit / undo is **device-local**.
 - New item `interval = 0` but due in 24h; first rating still forces min interval 1 day.
@@ -648,9 +686,16 @@ Flutter: add ARB keys under `lib/l10n/` matching user-visible strings (stats lab
 - [x] Pro gate + CSV builder + share/save file UX
 - [x] Filter dialog parity with web
 
+### P5 — Manual entry
+
+- [x] `VocabularyRepository.addWord` (context-less item, web `addWord` parity, ADR-0109)
+- [x] Add word sheet (adaptive sheet / dialog, profile language defaults, lookup language picker)
+- [x] Entry points: title accessory (wide), segmented-control row (phone), empty-state CTA
+- [x] Context-less card reviews end to end (front, back Context / Dictionary tabs, rate)
+
 ### Explicitly out of scope unless product asks
 
-- Tags, difficulty, batch/manual import, trend charts, Notes content
+- Tags, difficulty, batch import, trend charts, Notes content
 - Ebook add (until ebook reader)
 - Extension-only API path
 - Marketing “New/Review/Test” modes as separate products
@@ -675,6 +720,8 @@ Flutter: add ARB keys under `lib/l10n/` matching user-visible strings (stats lab
 | SRS | All rating branches; ease clamps; interval caps; mastery at 5; status from pre/post count |
 | Normalize / ids | Unicode words; stable context id for same locator; different targetLanguage → different item id |
 | addWithContext | New item; add second context; exact duplicate no-op; cascade delete |
+| addWord | Context-less defaults and id; `created: false` leaves the row untouched and queues nothing; different language pair is a separate item; no letter or digit rejected; a later transcript context attaches to the manual item |
+| Manual card | Sheet / dialog open, Enter submits, language pair defaults and swap, notices; a context-less item starts a due session, flips and rates |
 | Due query | Boundary on `nextReviewAt`; invalid `nextReviewAt <= lastReviewedAt` excluded |
 | Undo | Restores pre-image; second undo / empty stack |
 | Widget | Add button states; flashcard flip/rate; list filters; Pro export gate |
@@ -743,7 +790,8 @@ The flashcard and related UI were extracted from a single file into focused modu
 | [`widgets/vocabulary_practice_sheet.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_practice_sheet.dart) | `VocabularyPracticeOverlay` + `VocabularyPracticeSheet` — in-route modal overlay for clip play / echo |
 | [`widgets/vocabulary_practice_clip_body.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_practice_clip_body.dart) | `VocabularyPracticeClipBody` — clip mini-player body (video surface target) |
 | [`widgets/vocabulary_practice_echo_body.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_practice_echo_body.dart) | `VocabularyPracticeEchoBody` — recorder-only echo practice body |
-| [`vocabulary_screen.dart`](../../lib/features/vocabulary/presentation/vocabulary_screen.dart) | `VocabularyScreen` + `_HeaderActions` — route scaffold, header actions |
+| [`vocabulary_screen.dart`](../../lib/features/vocabulary/presentation/vocabulary_screen.dart) | `VocabularyScreen` + `_HeaderActions` + `_AddWordButton` — route scaffold, header actions, the manual-entry action (title accessory on wide panes, segmented-control row on phones) |
+| [`vocabulary_add_word_sheet.dart`](../../lib/features/vocabulary/presentation/vocabulary_add_word_sheet.dart) | `showVocabularyAddWordSheet` + `VocabularyAddWordSheet` — manual entry: word field, lookup language pair, Cancel / Add word |
 | [`widgets/vocabulary_stats_cards.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_stats_cards.dart) | `VocabularyStatsRow` (Due card + status card) — inline vocabulary stats row above the tab content |
 | [`widgets/vocabulary_review_tab.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_review_tab.dart) | `VocabularyReviewTab` — Review tab body with the Due review card |
 | [`widgets/vocabulary_review_launch.dart`](../../lib/features/vocabulary/presentation/widgets/vocabulary_review_launch.dart) | `startVocabularyReview` — shared review-session launch helper |
@@ -757,7 +805,7 @@ The flashcard and related UI were extracted from a single file into focused modu
 
 Minimum ARB coverage (from web `en/vocabulary.json`):
 
-`title`, `description`, `review`, `allWords`, `total`, `due`, `new`, `learning`, `reviewing`, `mastered`, `noWords`, `noWordsDescription`, `noDueItems`, `noDueItemsDescription`, `selectReviewItems`, `reviewDueItems`, `reviewAll`, `reviewByStatus`, `reviewByLanguage`, `reviewRandom`, `numberOfWords`, `startReview`, `keyboardShortcuts`, `howWellDoYouKnow`, `dontKnow`, `know`, `knowWell`, `skip`, `progress`, `reviewComplete`, `addToVocabulary`, `addContext`, `alreadyInVocabulary`, `adding`, `searchPlaceholder`, `confirmDelete`, `delete`, `exportToAnki`, `proRequired`, `proRequiredDescription`, `upgradeToPro`, `context`, `dictionary`, `notes`, `notesPlaceholder`, `openInPlayer`, `openInPlayerDescription`, `shadowReading`, `contextualTranslation`, `noContextAvailable`, `dictionaryNotAvailable`, relative next-review labels (`overdue`, `today`, `tomorrow`, `inDays`).
+`title`, `description`, `review`, `allWords`, `total`, `due`, `new`, `learning`, `reviewing`, `mastered`, `noWords`, `noWordsDescription`, `noDueItems`, `noDueItemsDescription`, `selectReviewItems`, `reviewDueItems`, `reviewAll`, `reviewByStatus`, `reviewByLanguage`, `reviewRandom`, `numberOfWords`, `startReview`, `keyboardShortcuts`, `howWellDoYouKnow`, `dontKnow`, `know`, `knowWell`, `skip`, `progress`, `reviewComplete`, `addToVocabulary`, `addContext`, `alreadyInVocabulary`, `adding`, `addWord`, `addWordDescription`, `addWordPlaceholder`, `wordAdded`, `addWordFailed`, `searchPlaceholder`, `confirmDelete`, `delete`, `exportToAnki`, `proRequired`, `proRequiredDescription`, `upgradeToPro`, `context`, `dictionary`, `notes`, `notesPlaceholder`, `openInPlayer`, `openInPlayerDescription`, `shadowReading`, `contextualTranslation`, `noContextAvailable`, `dictionaryNotAvailable`, relative next-review labels (`overdue`, `today`, `tomorrow`, `inDays`).
 
 ---
 
@@ -776,6 +824,7 @@ Does not rewrite ADR-0010 / ADR-0013 — extended/clarified via ADR-0054.
 ## Acceptance criteria (feature complete)
 
 - [x] User can add a word + media context from the lookup sheet; duplicates merge correctly.
+- [x] User can add a word manually (no context) and review it with the same flashcards.
 - [x] Vocabulary screen shows stats, list filters/search, delete.
 - [x] Review session supports due/custom selection, flip, 3 ratings, skip, undo; SRS matches web tests.
 - [x] Dictionary / contextual results can persist onto item/context.

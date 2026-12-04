@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -27,6 +29,7 @@ import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_add_word_sheet.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -195,6 +198,28 @@ void main() {
     );
   }
 
+  final addWordButtons = find.widgetWithText(EnjoyButton, 'Add word');
+  final sheetSubmit = find.descendant(
+    of: find.byType(VocabularyAddWordSheet),
+    matching: find.widgetWithText(EnjoyButton, 'Add word'),
+  );
+
+  Future<void> pumpFrame(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  Future<void> submitWord(WidgetTester tester, String word) async {
+    await tester.enterText(
+      find.byKey(const ValueKey('vocabulary-add-word-field')),
+      word,
+    );
+    await tester.pump();
+    await tester.tap(sheetSubmit);
+    await pumpFrame(tester);
+    await pumpFrame(tester);
+  }
+
   testWidgets('empty book shows the no-words state under the header', (
     tester,
   ) async {
@@ -349,6 +374,139 @@ void main() {
     expect(engine.pullCalls, 1);
 
     debugDefaultTargetPlatformOverride = null;
+    await disposeHarness(tester);
+  });
+
+  testWidgets('desktop puts Add word beside the page title', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await addHello(DateTime.utc(2099));
+    await pumpScreen(tester);
+
+    expect(addWordButtons, findsOneWidget);
+    expect(
+      tester.getTopLeft(addWordButtons).dy,
+      greaterThan(tester.getBottomLeft(find.text('YOUR WORD BOOK')).dy),
+    );
+    expect(
+      tester.getTopLeft(addWordButtons).dx,
+      greaterThan(tester.getTopRight(find.text('Vocabulary')).dx),
+    );
+    expect(
+      tester.getTopLeft(addWordButtons).dx,
+      lessThan(tester.getTopLeft(find.text('Export to Anki')).dx),
+    );
+    expect(
+      tester.widget<EnjoyButton>(addWordButtons).size,
+      EnjoyButtonSize.medium,
+    );
+
+    await disposeHarness(tester);
+  });
+
+  testWidgets('phone puts a small Add word in the segmented-control row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await addHello(DateTime.utc(2099));
+    await pumpScreen(tester);
+
+    expect(addWordButtons, findsOneWidget);
+    expect(
+      tester.widget<EnjoyButton>(addWordButtons).size,
+      EnjoyButtonSize.small,
+    );
+    expect(
+      tester.getTopLeft(addWordButtons).dy,
+      greaterThan(tester.getBottomLeft(find.text('Vocabulary')).dy),
+    );
+    expect(
+      tester.getTopLeft(addWordButtons).dy,
+      lessThan(tester.getTopLeft(find.byType(TextField)).dy),
+    );
+
+    await tester.tap(find.text('Review'));
+    await pumpFrame(tester);
+    expect(addWordButtons, findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(addWordButtons);
+    await pumpFrame(tester);
+    expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    await disposeHarness(tester);
+  });
+
+  testWidgets(
+    'the empty book offers Add word and the first word lands in the list',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester);
+
+      expect(find.text('No words yet'), findsOneWidget);
+      expect(addWordButtons, findsNWidgets(2));
+      expect(
+        tester
+            .widgetList<EnjoyButton>(addWordButtons)
+            .where((b) => b.variant == EnjoyButtonVariant.brand),
+        hasLength(1),
+      );
+
+      await tester.tap(
+        find.descendant(of: find.byType(EmptyState), matching: addWordButtons),
+      );
+      await pumpFrame(tester);
+      expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
+
+      await submitWord(tester, 'serendipity');
+
+      expect(find.byType(VocabularyAddWordSheet), findsNothing);
+      expect(find.text('No words yet'), findsNothing);
+      expect(find.text('serendipity'), findsOneWidget);
+      expect(find.text('Word added'), findsOneWidget);
+      final items = await VocabularyRepository(db).listAll();
+      expect(items.single.contextsCount, 0);
+      expect(items.single.language, 'en-US');
+      expect(items.single.targetLanguage, 'zh-CN');
+
+      await disposeHarness(tester);
+    },
+  );
+
+  testWidgets('adding a word that is already in the book leaves one row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await VocabularyRepository(db).addWithContext(
+      word: 'hello',
+      language: 'en-US',
+      targetLanguage: 'zh-CN',
+      text: 'Hello world',
+      sourceType: VocabularySourceType.video,
+      sourceId: 'v1',
+      mediaLocator: const MediaLocator(start: 0, duration: 1000),
+    );
+    await pumpScreen(tester);
+    expect(find.text('hello'), findsOneWidget);
+
+    await tester.tap(addWordButtons);
+    await pumpFrame(tester);
+    await submitWord(tester, 'HELLO!');
+
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Hello world'), findsOneWidget);
+    expect(find.text('Already in Vocabulary'), findsOneWidget);
+    expect(await VocabularyRepository(db).listAll(), hasLength(1));
+
     await disposeHarness(tester);
   });
 }

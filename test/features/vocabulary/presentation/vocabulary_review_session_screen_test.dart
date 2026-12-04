@@ -165,4 +165,48 @@ void main() {
     await tester.tap(find.byIcon(EnjoyIcons.close));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a manually added word reviews without a context', (
+    tester,
+  ) async {
+    await VocabularyRepository(db).addWord(
+      word: 'Serendipity!',
+      language: 'en-US',
+      targetLanguage: 'zh-CN',
+      now: DateTime.utc(2020, 1, 1),
+    );
+    await container
+        .read(vocabularyReviewSessionProvider.notifier)
+        .start(
+          const ReviewSelectionOptions(mode: VocabularyReviewMode.due),
+          now: DateTime.utc(2030, 1, 1),
+        );
+
+    await tester.pumpWidget(_wrap(container: container, router: router));
+    await tester.pumpAndSettle();
+
+    expect(find.text('serendipity'), findsOneWidget);
+    expect(find.text('No context available'), findsOneWidget);
+    expect(
+      container.read(vocabularyReviewSessionProvider).currentPrimaryContext,
+      isNull,
+    );
+
+    await tester.tap(find.text('Tap to flip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dictionary'), findsOneWidget);
+    expect(find.text('No context available'), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.play), findsNothing);
+
+    await tester.tap(find.text('Know'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(EnjoyIcons.checkCircle), findsOneWidget);
+    final item = await VocabularyRepository(
+      db,
+    ).getItem(container.read(vocabularyReviewSessionProvider).ratedStack.last);
+    expect(item!.reviewsCount, 1);
+    expect(item.contextsCount, 0);
+  });
 }

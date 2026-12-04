@@ -54,36 +54,13 @@ class VocabularyRepository {
       final isNewItem = existing == null;
 
       if (isNewItem) {
-        final id = enjoyVocabularyItemId(
+        item = await _insertNewItem(
           normalizedWord: normalized,
           language: language,
           targetLanguage: targetLanguage,
-        );
-        final row = VocabularyItemRow(
-          id: id,
-          word: normalized,
-          language: language,
-          targetLanguage: targetLanguage,
-          status: VocabularyStatus.new_.wire,
-          easeFactor: kDefaultEaseFactor,
-          interval: 0,
-          nextReviewAt: newItemNextReviewAt(at),
-          reviewsCount: 0,
-          lastReviewedAt: null,
           contextsCount: 1,
-          explanation: null,
-          syncStatus: 'local',
-          serverUpdatedAt: null,
-          createdAt: at,
-          updatedAt: at,
+          at: at,
         );
-        await _db.vocabularyItemDao.insertRow(row);
-        await enqueueSync?.call(
-          SyncEntityType.vocabularyItem,
-          id,
-          SyncAction.create,
-        );
-        item = _itemFromRow(row);
       } else {
         item = _itemFromRow(existing);
       }
@@ -164,6 +141,46 @@ class VocabularyRepository {
         context: _contextFromRow(contextRow),
         isNewContext: true,
       );
+    });
+  }
+
+  /// Manual entry (web `addWord`): saves [word] with no context.
+  ///
+  /// A book that already holds the word for the `(language, targetLanguage)`
+  /// pair is left untouched and reported with `created: false`.
+  ///
+  /// Throws [ArgumentError] when [word] fails [hasWordContent].
+  Future<AddVocabularyWordResult> addWord({
+    required String word,
+    required String language,
+    required String targetLanguage,
+    DateTime? now,
+  }) async {
+    if (!hasWordContent(word)) {
+      throw ArgumentError.value(word, 'word', 'Cannot add an empty word');
+    }
+    final normalized = normalizeWord(word);
+    final at = now ?? DateTime.now();
+    return _db.transaction(() async {
+      final existing = await _db.vocabularyItemDao.getByWordLanguageTarget(
+        word: normalized,
+        language: language,
+        targetLanguage: targetLanguage,
+      );
+      if (existing != null) {
+        return AddVocabularyWordResult(
+          item: _itemFromRow(existing),
+          created: false,
+        );
+      }
+      final item = await _insertNewItem(
+        normalizedWord: normalized,
+        language: language,
+        targetLanguage: targetLanguage,
+        contextsCount: 0,
+        at: at,
+      );
+      return AddVocabularyWordResult(item: item, created: true);
     });
   }
 
@@ -468,6 +485,47 @@ class VocabularyRepository {
       }
     }
     return null;
+  }
+
+  /// Inserts a fresh item with the new-item defaults (web `createItem`) and
+  /// queues its upload. The caller holds the surrounding transaction.
+  Future<VocabularyItem> _insertNewItem({
+    required String normalizedWord,
+    required String language,
+    required String targetLanguage,
+    required int contextsCount,
+    required DateTime at,
+  }) async {
+    final id = enjoyVocabularyItemId(
+      normalizedWord: normalizedWord,
+      language: language,
+      targetLanguage: targetLanguage,
+    );
+    final row = VocabularyItemRow(
+      id: id,
+      word: normalizedWord,
+      language: language,
+      targetLanguage: targetLanguage,
+      status: VocabularyStatus.new_.wire,
+      easeFactor: kDefaultEaseFactor,
+      interval: 0,
+      nextReviewAt: newItemNextReviewAt(at),
+      reviewsCount: 0,
+      lastReviewedAt: null,
+      contextsCount: contextsCount,
+      explanation: null,
+      syncStatus: 'local',
+      serverUpdatedAt: null,
+      createdAt: at,
+      updatedAt: at,
+    );
+    await _db.vocabularyItemDao.insertRow(row);
+    await enqueueSync?.call(
+      SyncEntityType.vocabularyItem,
+      id,
+      SyncAction.create,
+    );
+    return _itemFromRow(row);
   }
 
   VocabularyItem _itemFromRow(VocabularyItemRow row) => VocabularyItem(

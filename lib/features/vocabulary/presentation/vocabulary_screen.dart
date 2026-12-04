@@ -27,6 +27,7 @@ import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_add_word_sheet.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_anki_export_dialog.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_word_list.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_empty_states.dart';
@@ -90,12 +91,14 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
             ),
           ];
         } else if (stats.total == 0) {
-          content = const [
+          content = [
             SliverFillRemaining(
               hasScrollBody: false,
               child: VocabularyEmptyState(
                 kind: VocabularyEmptyKind.noWords,
-                physics: BouncingScrollPhysics(),
+                action: () => unawaited(showVocabularyAddWordSheet(context)),
+                actionLabel: l10n.vocabularyAddWord,
+                physics: const BouncingScrollPhysics(),
               ),
             ),
           ];
@@ -130,6 +133,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                       value: _tab,
                       onChanged: (v) => setState(() => _tab = v),
                     ),
+                    if (phone) const _AddWordButton(compact: true),
                     if (_tab == _VocabularyTab.words)
                       const VocabularyWordToolbar(),
                   ],
@@ -159,6 +163,9 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                   widthMode: EditorialHeaderWidthMode.browse,
                   overline: l10n.vocabularyOverline,
                   title: l10n.vocabularyTitle,
+                  titleAccessory: phone
+                      ? null
+                      : const _AddWordButton(compact: false),
                   trailing: _HeaderActions(
                     due: stats.due,
                     compact: phone,
@@ -304,6 +311,26 @@ class _HeaderActions extends ConsumerWidget {
             child: Text(l10n.vocabularyReviewDueAction(due)),
           ),
       ],
+    );
+  }
+}
+
+/// Manual-entry action: beside the page title on wide panes (it wraps under
+/// the title when the header is crowded), in the segmented-control row on
+/// phones, where the small size keeps it on the same line.
+class _AddWordButton extends StatelessWidget {
+  const _AddWordButton({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return EnjoyButton.secondary(
+      icon: EnjoyIcons.add,
+      size: compact ? EnjoyButtonSize.small : EnjoyButtonSize.medium,
+      onPressed: () => unawaited(showVocabularyAddWordSheet(context)),
+      child: Text(l10n.vocabularyAddWord),
     );
   }
 }

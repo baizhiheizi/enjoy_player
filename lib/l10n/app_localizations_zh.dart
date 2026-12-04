@@ -2792,6 +2792,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vocabularyAdding => '添加中…';
 
   @override
+  String get vocabularyAddWord => '添加生词';
+
+  @override
+  String get vocabularyAddWordDescription => '手动添加一个单词稍后一起复习，无需语境。';
+
+  @override
+  String get vocabularyAddWordPlaceholder => '输入一个单词…';
+
+  @override
+  String get vocabularyWordAdded => '已添加生词';
+
+  @override
+  String get vocabularyAddWordFailed => '添加生词失败。';
+
+  @override
   String get vocabularyRemoving => '删除中…';
 
   @override
@@ -2843,7 +2858,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vocabularyNoWords => '还没有单词';
 
   @override
-  String get vocabularyNoWordsDescription => '在字幕中选中文本并选择「加入生词本」即可开始。';
+  String get vocabularyNoWordsDescription =>
+      '可以直接输入单词手动添加，也可以在字幕中选中文本，连同语境一起加入。';
 
   @override
   String get vocabularyNoDueItems => '当前没有待复习';
@@ -6936,6 +6952,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get vocabularyAdding => '添加中…';
 
   @override
+  String get vocabularyAddWord => '添加生词';
+
+  @override
+  String get vocabularyAddWordDescription => '手动添加一个单词稍后一起复习，无需语境。';
+
+  @override
+  String get vocabularyAddWordPlaceholder => '输入一个单词…';
+
+  @override
+  String get vocabularyWordAdded => '已添加生词';
+
+  @override
+  String get vocabularyAddWordFailed => '添加生词失败。';
+
+  @override
   String get vocabularyRemoving => '删除中…';
 
   @override
@@ -6987,7 +7018,8 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get vocabularyNoWords => '还没有单词';
 
   @override
-  String get vocabularyNoWordsDescription => '在字幕中选中文本，选择「加入生词本」即可开始。';
+  String get vocabularyNoWordsDescription =>
+      '可以直接输入单词手动添加，也可以在字幕中选中文本，连同语境一起加入。';
 
   @override
   String get vocabularyNoDueItems => '当前没有待复习';
