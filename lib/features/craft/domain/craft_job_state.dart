@@ -2,12 +2,12 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 
 import 'craft_failure.dart';
 import 'craft_request.dart';
 import 'craft_screen_mode.dart';
 import 'craft_stage.dart';
-import 'craft_synthesizer.dart';
 import 'translation_style.dart';
 
 /// The full state of one Craft session — covers both Translate and
@@ -75,7 +75,7 @@ class CraftJobState {
   final String? selectedVoice;
   final Uint8List? previewAudioBytes;
   final String? previewFormat;
-  final List<CraftWordBoundary> previewWordBoundaries;
+  final List<TtsWordBoundary> previewWordBoundaries;
   final bool isSynthesizing;
   final bool isSaving;
 
@@ -138,7 +138,7 @@ class CraftJobState {
     String? selectedVoice,
     Uint8List? previewAudioBytes,
     String? previewFormat,
-    List<CraftWordBoundary>? previewWordBoundaries,
+    List<TtsWordBoundary>? previewWordBoundaries,
     bool? isSynthesizing,
     bool? isSaving,
     String? resultMediaId,

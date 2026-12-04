@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Builds a [CraftWordBoundary] with offset/duration in milliseconds.
-CraftWordBoundary wb(int offsetMs, int durMs, String text) =>
-    CraftWordBoundary(text: text, audioOffsetMs: offsetMs, durationMs: durMs);
+/// Builds a [TtsWordBoundary] with offset/duration in milliseconds.
+TtsWordBoundary wb(int offsetMs, int durMs, String text) =>
+    TtsWordBoundary(text: text, audioOffsetMs: offsetMs, durationMs: durMs);
 
 void main() {
   group('mergePunctuationTokens', () {

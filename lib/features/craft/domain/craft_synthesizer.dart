@@ -3,20 +3,9 @@ library;
 
 import 'dart:typed_data';
 
-/// One word boundary from the synthesis (for accurate transcript timestamps).
-class CraftWordBoundary {
-  const CraftWordBoundary({
-    required this.text,
-    required this.audioOffsetMs,
-    required this.durationMs,
-  });
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 
-  final String text;
-  final int audioOffsetMs;
-  final int durationMs;
-}
-
-/// Result of a synthesis call.
+/// Result of a synthesis call: audio bytes and format are guaranteed present.
 class CraftSynthesisResult {
   const CraftSynthesisResult({
     required this.audioBytes,
@@ -26,7 +15,7 @@ class CraftSynthesisResult {
 
   final Uint8List audioBytes;
   final String format;
-  final List<CraftWordBoundary> wordBoundaries;
+  final List<TtsWordBoundary> wordBoundaries;
 }
 
 /// Abstract synthesis interface consumed by [CraftController].
