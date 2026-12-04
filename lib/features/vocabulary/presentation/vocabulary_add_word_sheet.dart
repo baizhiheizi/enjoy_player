@@ -130,7 +130,8 @@ class _VocabularyAddWordSheetState
       } else {
         AppNotice.info(context, l10n.vocabularyAlreadyInVocabulary);
       }
-      Navigator.pop(context);
+      final route = ModalRoute.of(context);
+      if (route == null || route.isCurrent) Navigator.pop(context);
     } catch (e, st) {
       _log.warning('add word failed', e, st);
       if (!mounted) return;

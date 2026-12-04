@@ -349,4 +349,38 @@ void main() {
     expect((await onlyItem())?.word, 'serendipity');
     expect(find.text('Word added'), findsOneWidget);
   });
+
+  testWidgets('a save landing after a fling-away never pops the screen', (
+    tester,
+  ) async {
+    await setViewport(tester, _phone);
+    final repo = _GatedRepository(db);
+    addTearDown(() {
+      if (!repo.gate.isCompleted) repo.gate.complete();
+    });
+    await tester.pumpWidget(harness(repository: repo));
+    await openSheet(tester);
+
+    await tester.enterText(_field, 'serendipity');
+    await tester.pump();
+    await tester.tap(_submit);
+    await tester.pump();
+
+    await tester.fling(
+      find.text('Add a word to review it later — no context needed.'),
+      const Offset(0, 400),
+      4000,
+    );
+    await pumpFrames(tester);
+    expect(find.byType(VocabularyAddWordSheet), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+
+    repo.gate.complete();
+    await pumpFrames(tester);
+
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.byType(VocabularyAddWordSheet), findsNothing);
+    expect(find.text('Word added'), findsNothing);
+    expect((await onlyItem())?.word, 'serendipity');
+  });
 }
