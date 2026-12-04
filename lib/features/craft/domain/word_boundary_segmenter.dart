@@ -13,7 +13,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show compute;
 
 import 'package:enjoy_player/core/application/cjk_language.dart';
-import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 
 /// One transcript segment: a chunk of text with audio timing.
 class TranscriptSegment {
@@ -83,12 +83,12 @@ bool isPunctuationOnlyToken(String text) =>
 
 /// Merges punctuation-only tokens onto the previous word and extends timing
 /// so punctuation never starts a segment alone.
-List<CraftWordBoundary> mergePunctuationTokens(
-  List<CraftWordBoundary> wordBoundaries,
+List<TtsWordBoundary> mergePunctuationTokens(
+  List<TtsWordBoundary> wordBoundaries,
 ) {
   if (wordBoundaries.isEmpty) return const [];
 
-  final merged = <CraftWordBoundary>[];
+  final merged = <TtsWordBoundary>[];
   for (final token in wordBoundaries) {
     final trimmed = token.text.trim();
     if (trimmed.isEmpty) continue;
@@ -102,7 +102,7 @@ List<CraftWordBoundary> mergePunctuationTokens(
       final punctEnd = token.audioOffsetMs + token.durationMs;
       final newEnd = punctEnd > prevEnd ? punctEnd : prevEnd;
       merged.add(
-        CraftWordBoundary(
+        TtsWordBoundary(
           text: '${prev.text}$trimmed',
           audioOffsetMs: prev.audioOffsetMs,
           durationMs: newEnd - prev.audioOffsetMs,
@@ -132,7 +132,7 @@ List<CraftWordBoundary> mergePunctuationTokens(
 ///
 /// Returns an empty list if [wordBoundaries] is empty or only punctuation.
 List<TranscriptSegment> segmentWordBoundaries(
-  List<CraftWordBoundary> wordBoundaries, {
+  List<TtsWordBoundary> wordBoundaries, {
   String? language,
   ShadowLineBudget budget = ShadowLineBudget.defaults,
 }) {
@@ -141,8 +141,8 @@ List<TranscriptSegment> segmentWordBoundaries(
 
   final cjk = language != null && isCjkLanguage(language);
 
-  final sentences = <List<CraftWordBoundary>>[];
-  var current = <CraftWordBoundary>[];
+  final sentences = <List<TtsWordBoundary>>[];
+  var current = <TtsWordBoundary>[];
   for (final word in words) {
     current.add(word);
     if (_sentenceEnd.hasMatch(word.text)) {
@@ -152,7 +152,7 @@ List<TranscriptSegment> segmentWordBoundaries(
   }
   if (current.isNotEmpty) sentences.add(current);
 
-  final lines = <List<CraftWordBoundary>>[];
+  final lines = <List<TtsWordBoundary>>[];
   for (final sentence in sentences) {
     final sentenceLines = _shadowSplitSentence(
       sentence,
@@ -177,20 +177,20 @@ List<TranscriptSegment> segmentWordBoundaries(
 }
 
 /// Joins word texts, spaceless for CJK scripts.
-String _joinText(List<CraftWordBoundary> words, {required bool cjk}) {
+String _joinText(List<TtsWordBoundary> words, {required bool cjk}) {
   return words.map((w) => w.text).join(cjk ? '' : ' ').trim();
 }
 
 /// Splits a single sentence (no internal sentence-end) into shadow-friendly
 /// line groups.
-List<List<CraftWordBoundary>> _shadowSplitSentence(
-  List<CraftWordBoundary> sentence, {
+List<List<TtsWordBoundary>> _shadowSplitSentence(
+  List<TtsWordBoundary> sentence, {
   required ShadowLineBudget budget,
   required bool cjk,
 }) {
   if (sentence.isEmpty) return const [];
 
-  final lines = <List<CraftWordBoundary>>[];
+  final lines = <List<TtsWordBoundary>>[];
   var start = 0;
 
   while (start < sentence.length) {
@@ -231,7 +231,7 @@ List<List<CraftWordBoundary>> _shadowSplitSentence(
 }
 
 /// Index of the last word in [start..end] ending with clause punctuation.
-int _lastClauseBreak(List<CraftWordBoundary> words, int start, int end) {
+int _lastClauseBreak(List<TtsWordBoundary> words, int start, int end) {
   for (var i = end; i >= start; i--) {
     if (_clauseEnd.hasMatch(words[i].text)) return i;
   }
@@ -241,7 +241,7 @@ int _lastClauseBreak(List<CraftWordBoundary> words, int start, int end) {
 /// Index of the word *before* the largest inter-word silence gap in
 /// [start..end-1], or -1 if no gap ≥ [ShadowLineBudget.pauseGapMs].
 int _largestGapBreak(
-  List<CraftWordBoundary> words,
+  List<TtsWordBoundary> words,
   int start,
   int end,
   ShadowLineBudget budget,
@@ -264,7 +264,7 @@ int _largestGapBreak(
 /// an adjacent neighbor, preferring the previous line. Does not merge if the
 /// combined span would exceed [ShadowLineBudget.hardMaxMs].
 void _mergeShortFragments(
-  List<List<CraftWordBoundary>> lines, {
+  List<List<TtsWordBoundary>> lines, {
   required ShadowLineBudget budget,
 }) {
   var i = 0;
@@ -311,12 +311,12 @@ String segmentsToTimelineJson(List<TranscriptSegment> segments) {
 }
 
 String? _buildCraftPrimaryTimelineJsonArg(
-  ({List<CraftWordBoundary> wordBoundaries, String? language}) arg,
+  ({List<TtsWordBoundary> wordBoundaries, String? language}) arg,
 ) => buildCraftPrimaryTimelineJson(arg.wordBoundaries, language: arg.language);
 
 /// Size-gated [buildCraftPrimaryTimelineJson] offloading large boundary lists.
 Future<String?> buildCraftPrimaryTimelineJsonGated(
-  List<CraftWordBoundary> wordBoundaries, {
+  List<TtsWordBoundary> wordBoundaries, {
   String? language,
 }) {
   if (wordBoundaries.length <= 200) {
@@ -335,7 +335,7 @@ Future<String?> buildCraftPrimaryTimelineJsonGated(
 /// Returns `null` when [wordBoundaries] is empty or segmentation yields no
 /// valid lines (blank transcript — learner generates via STT in the player).
 String? buildCraftPrimaryTimelineJson(
-  List<CraftWordBoundary> wordBoundaries, {
+  List<TtsWordBoundary> wordBoundaries, {
   String? language,
 }) {
   final segments = segmentWordBoundaries(wordBoundaries, language: language);

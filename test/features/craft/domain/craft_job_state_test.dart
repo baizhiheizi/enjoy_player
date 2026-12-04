@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_stage.dart';
-import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -204,10 +204,10 @@ void main() {
     test('replaces previewWordBoundaries with the new list', () {
       const base = CraftJobState(
         previewWordBoundaries: [
-          CraftWordBoundary(text: 'a', audioOffsetMs: 0, durationMs: 10),
+          TtsWordBoundary(text: 'a', audioOffsetMs: 0, durationMs: 10),
         ],
       );
-      final next = const CraftWordBoundary(
+      final next = const TtsWordBoundary(
         text: 'b',
         audioOffsetMs: 20,
         durationMs: 30,
@@ -277,7 +277,7 @@ void main() {
         previewAudioBytes: Uint8List(8),
         previewFormat: 'mp3',
         previewWordBoundaries: const [
-          CraftWordBoundary(text: 'a', audioOffsetMs: 0, durationMs: 1),
+          TtsWordBoundary(text: 'a', audioOffsetMs: 0, durationMs: 1),
         ],
       );
       final s = base.copyWith(clearPreview: true);

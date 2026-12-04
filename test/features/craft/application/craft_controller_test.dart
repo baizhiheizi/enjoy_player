@@ -14,6 +14,7 @@ import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -106,7 +107,7 @@ class _FakeSynthesizer implements CraftSynthesizer {
 
   final Uint8List audioBytes;
   final String format;
-  final List<CraftWordBoundary> wordBoundaries;
+  final List<TtsWordBoundary> wordBoundaries;
   final Object? error;
 
   int callCount = 0;
@@ -729,7 +730,7 @@ void main() {
           audioBytes: bytes,
           format: 'mp3',
           wordBoundaries: const [
-            CraftWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
+            TtsWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
           ],
         );
         final c = container();
@@ -869,12 +870,8 @@ void main() {
     test('imports with word-boundary timeline when boundaries exist', () async {
       synthesizer = _FakeSynthesizer(
         wordBoundaries: const [
-          CraftWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
-          CraftWordBoundary(
-            text: 'world.',
-            audioOffsetMs: 300,
-            durationMs: 400,
-          ),
+          TtsWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
+          TtsWordBoundary(text: 'world.', audioOffsetMs: 300, durationMs: 400),
         ],
       );
       repo.importResultId = 'media-123';
@@ -930,8 +927,8 @@ void main() {
       () async {
         synthesizer = _FakeSynthesizer(
           wordBoundaries: const [
-            CraftWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
-            CraftWordBoundary(
+            TtsWordBoundary(text: 'Hello', audioOffsetMs: 0, durationMs: 300),
+            TtsWordBoundary(
               text: 'world.',
               audioOffsetMs: 300,
               durationMs: 400,
