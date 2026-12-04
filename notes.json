@@ -2,16 +2,16 @@
   "version": 1,
   "cursors": {
     "labelling_after": null,
-    "investigation_after": 1559
+    "investigation_after": 1585
   },
   "issues": [],
   "fixes": [],
   "checks": [
     {
       "area": "release",
-      "checked_at": "2026-12-03",
-      "result": "v0.11.0 published 2026-11-25. v0.11.1 release-prep PR drafted (repo-assist/release-prepare-v0.11.1, 97eff295): 0.11.1+21 + installer sync, [Unreleased] folded with full #1497->#1570 backfill, docs/releases/0.11.1.md; gates green. v0.10.2/v0.10.0/v0.9.0 Release objects still missing; maintainer-only.",
-      "follow_up": "follow release PR only if findings/CI land; changelog date should move to the tag day if tagging slips"
+      "checked_at": "2026-12-04",
+      "result": "v0.11.1 prep PR #1572: review findings addressed and pushed (970f1b62, 2026-12-04) - misattribution fixed, Upgrade section added, absolute links, window extended over #1578-#1581; gates green. v0.10.2/v0.10.0/v0.9.0 Release objects still missing.",
+      "follow_up": "follow release PR only if findings/CI land; changelog date moves to the tag day if tagging slips"
     },
     {
       "area": "docs",
@@ -47,14 +47,14 @@
   "completed_actions": [],
   "priorities": [
     {
-      "task": 2,
-      "item": "issue sweep",
-      "note": "Cursor 1559 (end of that window). 2026-12-03 sweep: no actionable issue. #1542/#1554/#1571 automation reports; #1555 moved to maintainer-owned #1568 (stay out); #1557 too-large. Stay out of: proactive-refactor, #1380 wave, perf-improver, #1251, vigil lanes."
-    },
-    {
       "task": 7,
       "item": "release prep follow-up",
-      "note": "Release PR (repo-assist/release-prepare-v0.11.1) awaiting review/tag; expected #1572 (free at 15:48 UTC). Next fold resumes from HEAD after merge."
+      "note": "PR #1572 fix commit 970f1b62 pushed 12-04; awaiting re-review/tag. Next fold resumes from new HEAD after merge."
+    },
+    {
+      "task": 2,
+      "item": "issue sweep",
+      "note": "Cursor 1585 (end). 2026-12-04 sweep: all 11 open issues reviewed; nothing actionable. duplicate-code-detector lane is another automation's (#1582-#1585 copilot-assigned; PR #1586 open, #1587 closed) - stay out, like: proactive-refactor, #1380, perf-improver, #1251, vigil lanes, #1568."
     }
   ]
 }
