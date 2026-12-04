@@ -8,6 +8,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
@@ -44,94 +45,45 @@ class DockRecordingControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(width: 40),
-        Container(
-          padding: EdgeInsets.all(phone ? 4 : 5),
-          decoration: ShapeDecoration(
-            color: t.sunk,
-            shape: const StadiumBorder(),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Tooltip(
-                message: l10n.asrLongMediaConfirmCancel,
+        DockPillGroup(
+          phone: phone,
+          children: [
+            DockPill(
+              icon: EnjoyIcons.close,
+              label: l10n.asrLongMediaConfirmCancel,
+              chipColor: t.sunk,
+              inkColor: t.ink2,
+              tooltip: l10n.asrLongMediaConfirmCancel,
+              onTap: onCancel,
+              width: isDesktop ? t.originalPillWidth : null,
+              height: phone ? 48.0 : t.originalPillHeight,
+              trailing: isDesktop
+                  ? const [SizedBox(width: 6), EnjoyKeycap(label: 'Esc')]
+                  : const [],
+            ),
+            Tooltip(
+              message: l10n.shadowRecordingStop,
+              child: Semantics(
+                label: l10n.shadowRecordingStop,
+                button: true,
                 child: EnjoyPressable(
-                  onTap: onCancel,
-                  borderRadius: BorderRadius.circular(t.radiusFull),
-                  pressedScale: 0.96,
-                  child: Container(
-                    width: isDesktop ? 150 : null,
-                    height: phone ? 48 : 52,
-                    padding: const EdgeInsets.only(left: 8, right: 12),
-                    decoration: ShapeDecoration(
-                      color: t.paper,
-                      shape: const StadiumBorder(),
-                      shadows: t.shadowLift,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: t.sunk,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            EnjoyIcons.close,
-                            size: 14,
-                            color: t.ink2,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            l10n.asrLongMediaConfirmCancel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: t.ink2,
-                                ),
-                          ),
-                        ),
-                        if (isDesktop) ...[
-                          const SizedBox(width: 6),
-                          const EnjoyKeycap(label: 'Esc'),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Tooltip(
-                message: l10n.shadowRecordingStop,
-                child: Semantics(
-                  label: l10n.shadowRecordingStop,
-                  button: true,
-                  child: EnjoyPressable(
-                    onTap: onStop,
-                    borderRadius: BorderRadius.circular(stopSize / 2),
-                    pressedScale: 0.94,
-                    child: SizedBox(
-                      width: stopSize,
-                      height: stopSize,
-                      child: Center(
-                        child: DockRecordRing(
-                          diskSize: stopSize - (phone ? 4 : 12),
-                          dotShape: DockRecordDotShape.stopSquare,
-                        ),
+                  onTap: onStop,
+                  borderRadius: BorderRadius.circular(stopSize / 2),
+                  pressedScale: 0.94,
+                  child: SizedBox(
+                    width: stopSize,
+                    height: stopSize,
+                    child: Center(
+                      child: DockRecordRing(
+                        diskSize: stopSize - (phone ? 4 : 12),
+                        dotShape: DockRecordDotShape.stopSquare,
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(width: 40),
       ],

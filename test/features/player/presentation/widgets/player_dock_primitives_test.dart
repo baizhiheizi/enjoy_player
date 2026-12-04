@@ -1,8 +1,11 @@
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
 import 'package:enjoy_player/features/player/domain/player_lens.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
@@ -268,6 +271,133 @@ void main() {
         tester.widget<Container>(_dotFinder()).constraints?.minWidth,
         DockRecordRing.dotSize,
       );
+    });
+  });
+
+  group('DockPill', () {
+    Widget pill({List<Widget> trailing = const []}) => DockPill(
+      icon: EnjoyIcons.play,
+      label: 'Play',
+      chipColor: const Color(0xFF112233),
+      inkColor: const Color(0xFF445566),
+      tooltip: 'tooltip',
+      onTap: () {},
+      width: 150,
+      height: 52,
+      trailing: trailing,
+    );
+
+    Container pillBody(WidgetTester tester) => tester
+        .widgetList<Container>(
+          find.byWidgetPredicate(
+            (w) => w is Container && w.decoration is ShapeDecoration,
+          ),
+        )
+        .first;
+
+    testWidgets('paints the paper stadium with the theme lift shadow', (
+      tester,
+    ) async {
+      final t = EnjoyThemeTokens.build(
+        ColorScheme.fromSeed(seedColor: Colors.blue),
+      );
+
+      await tester.pumpWidget(_host(pill()));
+
+      final decoration = pillBody(tester).decoration! as ShapeDecoration;
+      expect(decoration.color, t.paper);
+      expect(decoration.shape, isA<StadiumBorder>());
+      expect(decoration.shadows, t.shadowLift);
+      expect(tester.getSize(find.byType(DockPill)), const Size(150, 52));
+    });
+
+    testWidgets('renders the 36×36 icon chip and the label ramp', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(pill()));
+
+      final chip = tester
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.byIcon(EnjoyIcons.play),
+              matching: find.byWidgetPredicate((w) => w is Container),
+            ),
+          )
+          .first;
+      final chipDecoration = chip.decoration! as BoxDecoration;
+      expect(chipDecoration.color, const Color(0xFF112233));
+      expect(chipDecoration.shape, BoxShape.circle);
+      expect(tester.getSize(find.byIcon(EnjoyIcons.play)).height, 36);
+
+      final icon = tester.widget<Icon>(find.byIcon(EnjoyIcons.play));
+      expect(icon.size, 14);
+      expect(icon.color, const Color(0xFF445566));
+
+      final label = tester.widget<Text>(find.text('Play'));
+      expect(label.maxLines, 1);
+      expect(label.overflow, TextOverflow.ellipsis);
+      expect(label.style?.fontSize, 14);
+      expect(label.style?.fontWeight, FontWeight.w600);
+      expect(label.style?.color, const Color(0xFF445566));
+    });
+
+    testWidgets('mounts trailing widgets inside the right inset', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(pill(trailing: const [EnjoyKeycap(label: 'Esc')])),
+      );
+
+      expect(find.byType(EnjoyKeycap), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(DockPill)).right -
+            tester.getRect(find.byType(EnjoyKeycap)).right,
+        12,
+      );
+    });
+  });
+
+  group('DockPillGroup', () {
+    Widget group({bool phone = false}) => DockPillGroup(
+      phone: phone,
+      children: const [
+        SizedBox(width: 20, height: 10, key: ValueKey('left')),
+        SizedBox(width: 20, height: 30, key: ValueKey('right')),
+      ],
+    );
+
+    Container groupBody(WidgetTester tester) => tester
+        .widgetList<Container>(
+          find.byWidgetPredicate(
+            (w) => w is Container && w.decoration is ShapeDecoration,
+          ),
+        )
+        .first;
+
+    testWidgets('wraps children in a sunk stadium with 6px separators', (
+      tester,
+    ) async {
+      final t = EnjoyThemeTokens.build(
+        ColorScheme.fromSeed(seedColor: Colors.blue),
+      );
+
+      await tester.pumpWidget(_host(group()));
+
+      final decoration = groupBody(tester).decoration! as ShapeDecoration;
+      expect(decoration.color, t.sunk);
+      expect(decoration.shape, isA<StadiumBorder>());
+      expect(tester.getSize(find.byType(DockPillGroup)).height, 40);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('right'))).left -
+            tester.getRect(find.byKey(const ValueKey('left'))).right,
+        6,
+      );
+    });
+
+    testWidgets('shrinks the padding on phone', (tester) async {
+      await tester.pumpWidget(_host(group(phone: true)));
+
+      expect(tester.getSize(find.byType(DockPillGroup)).height, 38);
     });
   });
 

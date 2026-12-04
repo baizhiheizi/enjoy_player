@@ -8,6 +8,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Inner dot glyph drawn at the center of a [`DockRecordRing`].
@@ -129,71 +130,38 @@ class DockPlayPausePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Tooltip(
-      message: l10n.hotkeysDescTogglePlay,
-      child: EnjoyPressable(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(
-          phone ? t.originalButtonPhoneSize / 2 : t.originalPillHeight / 2,
+    if (phone) {
+      return Tooltip(
+        message: l10n.hotkeysDescTogglePlay,
+        child: EnjoyPressable(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(t.originalButtonPhoneSize / 2),
+          pressedScale: 0.96,
+          child: Container(
+            width: t.originalButtonPhoneSize,
+            height: t.originalButtonPhoneSize,
+            decoration: BoxDecoration(
+              color: t.originalSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              playing ? EnjoyIcons.pause : EnjoyIcons.play,
+              size: 20,
+              color: t.originalInk,
+            ),
+          ),
         ),
-        pressedScale: 0.96,
-        child: phone
-            ? Container(
-                width: t.originalButtonPhoneSize,
-                height: t.originalButtonPhoneSize,
-                decoration: BoxDecoration(
-                  color: t.originalSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  playing ? EnjoyIcons.pause : EnjoyIcons.play,
-                  size: 20,
-                  color: t.originalInk,
-                ),
-              )
-            : Container(
-                width: t.originalPillWidth,
-                height: t.originalPillHeight,
-                padding: const EdgeInsets.only(left: 8),
-                decoration: ShapeDecoration(
-                  color: t.paper,
-                  shape: const StadiumBorder(),
-                  shadows: t.shadowLift,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: t.originalSoft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        playing ? EnjoyIcons.pause : EnjoyIcons.play,
-                        size: 14,
-                        color: t.originalInk,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        playing ? l10n.pause : l10n.play,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: t.originalInk,
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                ),
-              ),
-      ),
+      );
+    }
+    return DockPill(
+      icon: playing ? EnjoyIcons.pause : EnjoyIcons.play,
+      label: playing ? l10n.pause : l10n.play,
+      chipColor: t.originalSoft,
+      inkColor: t.originalInk,
+      tooltip: l10n.hotkeysDescTogglePlay,
+      onTap: onToggle,
+      width: t.originalPillWidth,
+      height: t.originalPillHeight,
     );
   }
 }

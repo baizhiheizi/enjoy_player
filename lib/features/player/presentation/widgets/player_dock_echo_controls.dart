@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
@@ -46,7 +46,6 @@ class DockEchoControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
     final left = Row(
       children: [
         Flexible(
@@ -101,17 +100,7 @@ class DockEchoControls extends StatelessWidget {
         skipBack,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: ShapeDecoration(
-              color: t.sunk,
-              shape: const StadiumBorder(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [playPause, const SizedBox(width: 6), record],
-            ),
-          ),
+          child: DockPillGroup(phone: phone, children: [playPause, record]),
         ),
         skipForward,
       ],
