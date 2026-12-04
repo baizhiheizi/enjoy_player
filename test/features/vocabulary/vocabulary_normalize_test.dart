@@ -45,5 +45,25 @@ void main() {
       expect(normalizeWord('你好'), '你好');
       expect(normalizeWord('こんにちは'), 'こんにちは');
     });
+
+    test('punctuation between spaces normalizes to a blank, not to empty', () {
+      expect(normalizeWord(' !? — '), ' ');
+    });
+  });
+
+  group('hasWordContent', () {
+    test('accepts input carrying a letter or a digit', () {
+      expect(hasWordContent('serendipity'), isTrue);
+      expect(hasWordContent(' 42 '), isTrue);
+      expect(hasWordContent('你好'), isTrue);
+      expect(hasWordContent(' Serendipity! '), isTrue);
+    });
+
+    test('rejects input that carries neither', () {
+      expect(hasWordContent(''), isFalse);
+      expect(hasWordContent('   '), isFalse);
+      expect(hasWordContent('!!!'), isFalse);
+      expect(hasWordContent(' !? — '), isFalse);
+    });
   });
 }

@@ -413,6 +413,16 @@ final class AddVocabularyResult {
   final bool isNewContext;
 }
 
+/// Result of [VocabularyRepository.addWord].
+final class AddVocabularyWordResult {
+  const AddVocabularyWordResult({required this.item, required this.created});
+
+  final VocabularyItem item;
+
+  /// `false` when the book already held [item] for the same language pair.
+  final bool created;
+}
+
 /// Fields produced by [calculateNextReview] (web `ReviewUpdate`).
 final class ReviewUpdate {
   const ReviewUpdate({

@@ -5385,6 +5385,36 @@ abstract class AppLocalizations {
   /// **'Adding…'**
   String get vocabularyAdding;
 
+  /// Manual entry: the action that opens the Add word sheet (beside the page title, in the phone's segmented-control row, or on the empty word book), the sheet title and its submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add word'**
+  String get vocabularyAddWord;
+
+  /// No description provided for @vocabularyAddWordDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a word to review it later — no context needed.'**
+  String get vocabularyAddWordDescription;
+
+  /// No description provided for @vocabularyAddWordPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a word…'**
+  String get vocabularyAddWordPlaceholder;
+
+  /// No description provided for @vocabularyWordAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Word added'**
+  String get vocabularyWordAdded;
+
+  /// No description provided for @vocabularyAddWordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the word.'**
+  String get vocabularyAddWordFailed;
+
   /// No description provided for @vocabularyRemoving.
   ///
   /// In en, this message translates to:
@@ -5490,7 +5520,7 @@ abstract class AppLocalizations {
   /// No description provided for @vocabularyNoWordsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Select text in a transcript and choose Add to Vocabulary to start your word book.'**
+  /// **'Type a word to add it yourself, or select text in a transcript to save it with its context.'**
   String get vocabularyNoWordsDescription;
 
   /// No description provided for @vocabularyNoDueItems.

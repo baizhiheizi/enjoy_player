@@ -2920,6 +2920,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyAdding => 'Adding…';
 
   @override
+  String get vocabularyAddWord => 'Add word';
+
+  @override
+  String get vocabularyAddWordDescription =>
+      'Add a word to review it later — no context needed.';
+
+  @override
+  String get vocabularyAddWordPlaceholder => 'Type a word…';
+
+  @override
+  String get vocabularyWordAdded => 'Word added';
+
+  @override
+  String get vocabularyAddWordFailed => 'Could not add the word.';
+
+  @override
   String get vocabularyRemoving => 'Removing…';
 
   @override
@@ -2973,7 +2989,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabularyNoWordsDescription =>
-      'Select text in a transcript and choose Add to Vocabulary to start your word book.';
+      'Type a word to add it yourself, or select text in a transcript to save it with its context.';
 
   @override
   String get vocabularyNoDueItems => 'Nothing due right now';
