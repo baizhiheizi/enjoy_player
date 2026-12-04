@@ -383,4 +383,47 @@ void main() {
     expect(find.text('Word added'), findsNothing);
     expect((await onlyItem())?.word, 'serendipity');
   });
+
+  testWidgets(
+    'a save landing under the language picker never pops the screen',
+    (tester) async {
+      await setViewport(tester, _phone);
+      final repo = _GatedRepository(db);
+      addTearDown(() {
+        if (!repo.gate.isCompleted) repo.gate.complete();
+      });
+      await tester.pumpWidget(harness(repository: repo));
+      await openSheet(tester);
+
+      await tester.enterText(_field, 'serendipity');
+      await tester.pump();
+      await tester.tap(_submit);
+      await tester.pump();
+
+      await tester.tap(find.text('English').first);
+      await pumpFrames(tester);
+
+      final sheetContext = tester.element(find.byType(VocabularyAddWordSheet));
+      expect(ModalRoute.of(sheetContext)!.isCurrent, isFalse);
+
+      repo.gate.complete();
+      await tester.pump();
+      await pumpFrames(tester);
+
+      expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Word added'), findsOneWidget);
+      expect(find.text('Choose source language'), findsOneWidget);
+      expect((await onlyItem())?.word, 'serendipity');
+
+      await tester.tap(find.text('Deutsch').last);
+      await pumpFrames(tester);
+
+      expect(find.text('Choose source language'), findsNothing);
+      expect(find.text('Deutsch'), findsOneWidget);
+      expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('serendipity'), findsOneWidget);
+    },
+  );
 }
