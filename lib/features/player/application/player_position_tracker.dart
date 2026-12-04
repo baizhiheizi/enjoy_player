@@ -63,6 +63,7 @@ class PlayerPositionTracker {
 
   int? _subscribedGeneration;
   String? _subscribedMediaId;
+  WordPracticeSessionProvider? _wordPracticeSession;
 
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration>? _durationSub;
@@ -102,6 +103,7 @@ class PlayerPositionTracker {
     _detachSubscriptions();
     _subscribedGeneration = openGeneration;
     _subscribedMediaId = mediaId;
+    _wordPracticeSession = wordPracticeSessionProvider(mediaId);
     _lastPositionEmitBucket = null;
 
     const positionBucketMs = kPositionBucketSessionEmitMs;
@@ -111,9 +113,11 @@ class PlayerPositionTracker {
         final seconds = pos.inMilliseconds / 1000.0;
 
         final echoActive = ref.read(echoModeProvider).active;
+        final session = _wordPracticeSession;
         final wordLoopActive =
-            ref.read(wordPracticeSessionProvider(mediaId).exists) &&
-            ref.read(wordPracticeSessionProvider(mediaId)).isLooping;
+            session != null &&
+            ref.read(session.exists) &&
+            ref.read(session).isLooping;
         if (echoActive || wordLoopActive) {
           unawaited(() async {
             try {

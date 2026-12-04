@@ -27,6 +27,10 @@ class LoadingIcon extends StatefulWidget {
 class _LoadingIconState extends State<LoadingIcon>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  Paint? _trackPaint;
+  Paint? _arcPaint;
+  Color? _paintColor;
+  double? _paintStrokeWidth;
 
   @override
   void initState() {
@@ -66,9 +70,25 @@ class _LoadingIconState extends State<LoadingIcon>
     super.dispose();
   }
 
+  void _syncPaints(Color color, double strokeWidth) {
+    if (_paintColor == color && _paintStrokeWidth == strokeWidth) return;
+    _paintColor = color;
+    _paintStrokeWidth = strokeWidth;
+    _trackPaint = Paint()
+      ..color = color.withValues(alpha: 0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    _arcPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = widget.color ?? Theme.of(context).colorScheme.primary;
+    _syncPaints(color, widget.strokeWidth);
     return Semantics(
       label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
       child: SizedBox(
@@ -81,7 +101,8 @@ class _LoadingIconState extends State<LoadingIcon>
               painter: _ArcSpinnerPainter(
                 progress: _controller.value,
                 value: widget.value,
-                color: color,
+                trackPaint: _trackPaint!,
+                arcPaint: _arcPaint!,
                 strokeWidth: widget.strokeWidth,
               ),
             );
@@ -96,13 +117,15 @@ class _ArcSpinnerPainter extends CustomPainter {
   const _ArcSpinnerPainter({
     required this.progress,
     required this.value,
-    required this.color,
+    required this.trackPaint,
+    required this.arcPaint,
     required this.strokeWidth,
   });
 
   final double progress;
   final double? value;
-  final Color color;
+  final Paint trackPaint;
+  final Paint arcPaint;
   final double strokeWidth;
 
   @override
@@ -112,17 +135,7 @@ class _ArcSpinnerPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    final trackPaint = Paint()
-      ..color = color.withValues(alpha: 0.14)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
-
-    final arcPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
 
     if (value != null) {
       final sweep = 2 * math.pi * value!.clamp(0.0, 1.0);
@@ -138,7 +151,8 @@ class _ArcSpinnerPainter extends CustomPainter {
   bool shouldRepaint(covariant _ArcSpinnerPainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.value != value ||
-        oldDelegate.color != color ||
+        oldDelegate.trackPaint != trackPaint ||
+        oldDelegate.arcPaint != arcPaint ||
         oldDelegate.strokeWidth != strokeWidth;
   }
 }

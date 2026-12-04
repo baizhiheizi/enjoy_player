@@ -19,11 +19,14 @@ class NetworkProxySettings extends _$NetworkProxySettings {
   @override
   Future<ProxyConfig> build() async {
     final db = ref.watch(deviceGlobalAppDatabaseProvider);
-    final mode = ProxyMode.parse(
-      await db.settingsDao.readSetting(SettingsKeys.networkProxyMode),
+    final values = await db.settingsDao.readSettings(<SettingKey<String>>[
+      SettingsKeys.networkProxyMode,
+      SettingsKeys.networkProxyUrl,
+    ]);
+    final config = ProxyConfig(
+      mode: ProxyMode.parse(values[SettingsKeys.networkProxyMode.name]!),
+      url: values[SettingsKeys.networkProxyUrl.name]!,
     );
-    final url = await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl);
-    final config = ProxyConfig(mode: mode, url: url);
     await ref.read(systemProxyCoordinatorProvider).applyConfig(config);
     return config;
   }
