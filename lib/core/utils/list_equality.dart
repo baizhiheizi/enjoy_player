@@ -1,8 +1,9 @@
 /// Element-wise container equality with `==` semantics — the pure-Dart mirror
-/// of foundation's `listEquals` / `setEquals` for layers that keep no
-/// `package:flutter/` dependency (`lib/data/db/`, `lib/core/network/`,
-/// plain-Dart domain code), where a `Set<T>` would otherwise fall back to
-/// identity `==` and re-emit on every fresh allocation.
+/// of foundation's `listEquals` / `setEquals` for files that keep no
+/// `package:flutter/` dependency (e.g. `lib/data/db/media_registry.dart`,
+/// `lib/core/network/proxy/resolved_proxy.dart`), where a `Set<T>` would
+/// otherwise fall back to identity `==` and re-emit on every fresh
+/// allocation.
 library;
 
 /// Element-wise list equality: identical reference, then length, then

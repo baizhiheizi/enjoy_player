@@ -2,7 +2,6 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
