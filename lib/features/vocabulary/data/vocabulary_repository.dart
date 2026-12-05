@@ -151,18 +151,6 @@ class VocabularyRepository {
 
   Future<List<VocabularyItem>> listAll() => _listAll();
 
-  /// Items + contexts for Anki export (caller applies filters).
-  ///
-  /// Contexts are fetched in a single `WHERE vocabulary_item_id IN (…)`
-  /// query instead of one query per item (issue #468).
-  Future<
-    ({
-      List<VocabularyItem> items,
-      Map<String, List<VocabularyContext>> contextsByItemId,
-    })
-  >
-  loadExportBundle() => _loadExportBundle();
-
   Stream<List<VocabularyItem>> watchAll() => _watchAll();
 
   Stream<int> watchDueCount() => _watchDueCount();

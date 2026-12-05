@@ -91,25 +91,6 @@ extension _VocabularyRepositoryQueries on VocabularyRepository {
     return rows.map(_itemFromRow).toList();
   }
 
-  Future<
-    ({
-      List<VocabularyItem> items,
-      Map<String, List<VocabularyContext>> contextsByItemId,
-    })
-  >
-  _loadExportBundle() async {
-    final items = await listAll();
-    final allContexts = await _db.vocabularyContextDao.getByItemIds(
-      items.map((e) => e.id),
-    );
-    final contextsByItemId = <String, List<VocabularyContext>>{};
-    for (final row in allContexts) {
-      final ctx = _contextFromRow(row);
-      (contextsByItemId[row.vocabularyItemId] ??= []).add(ctx);
-    }
-    return (items: items, contextsByItemId: contextsByItemId);
-  }
-
   Stream<List<VocabularyItem>> _watchAll() => _db.vocabularyItemDao
       .watchAll()
       .map((rows) => rows.map(_itemFromRow).toList())
