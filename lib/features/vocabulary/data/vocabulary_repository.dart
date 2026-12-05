@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
@@ -149,18 +150,6 @@ class VocabularyRepository {
   Future<List<VocabularyItem>> listDue({DateTime? now}) => _listDue(now: now);
 
   Future<List<VocabularyItem>> listAll() => _listAll();
-
-  /// Items + contexts for Anki export (caller applies filters).
-  ///
-  /// Contexts are fetched in a single `WHERE vocabulary_item_id IN (…)`
-  /// query instead of one query per item (issue #468).
-  Future<
-    ({
-      List<VocabularyItem> items,
-      Map<String, List<VocabularyContext>> contextsByItemId,
-    })
-  >
-  loadExportBundle() => _loadExportBundle();
 
   Stream<List<VocabularyItem>> watchAll() => _watchAll();
 

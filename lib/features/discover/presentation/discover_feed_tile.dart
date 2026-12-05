@@ -17,6 +17,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
+import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_age_label.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
@@ -55,6 +56,16 @@ class DiscoverFeedTile extends ConsumerStatefulWidget {
     required this.channelAvatarUrl,
     super.key,
   });
+
+  /// The joined feed item (`discoverFeedItemsProvider` /
+  /// `discoverChannelFeedItemsProvider`) — the single tile-construction path
+  /// for every feed grid and list fallback.
+  factory DiscoverFeedTile.fromItem(DiscoverFeedItem item) => DiscoverFeedTile(
+    entry: item.entry,
+    inLibrary: item.inLibrary,
+    channelName: item.channelName,
+    channelAvatarUrl: item.channelAvatarUrl,
+  );
 
   final FeedEntry entry;
 

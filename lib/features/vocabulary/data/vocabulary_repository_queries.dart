@@ -91,36 +91,8 @@ extension _VocabularyRepositoryQueries on VocabularyRepository {
     return rows.map(_itemFromRow).toList();
   }
 
-  Future<
-    ({
-      List<VocabularyItem> items,
-      Map<String, List<VocabularyContext>> contextsByItemId,
-    })
-  >
-  _loadExportBundle() async {
-    final items = await listAll();
-    final allContexts = await _db.vocabularyContextDao.getByItemIds(
-      items.map((e) => e.id),
-    );
-    final contextsByItemId = <String, List<VocabularyContext>>{};
-    for (final row in allContexts) {
-      final ctx = _contextFromRow(row);
-      (contextsByItemId[row.vocabularyItemId] ??= []).add(ctx);
-    }
-    return (items: items, contextsByItemId: contextsByItemId);
-  }
-
   Stream<List<VocabularyItem>> _watchAll() => _db.vocabularyItemDao
       .watchAll()
       .map((rows) => rows.map(_itemFromRow).toList())
-      .distinctBy(_itemListEquals);
-}
-
-bool _itemListEquals(List<VocabularyItem> a, List<VocabularyItem> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
+      .distinctBy(listEquals);
 }

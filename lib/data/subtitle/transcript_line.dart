@@ -7,7 +7,8 @@
 library;
 
 import 'package:enjoy_player/core/json/json_cast.dart';
-import 'package:flutter/foundation.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
+import 'package:meta/meta.dart';
 
 /// Per-phone timing aligned with `@enjoy/alignment` `PhoneTiming`.
 ///
@@ -251,7 +252,7 @@ List<TranscriptWord>? _wordsFromJson(Object? raw) {
 }
 
 /// Null-aware element equality where `null` and empty are equivalent
-/// (foundation's [listEquals] requires non-null arguments).
+/// ([listEquals] requires non-null arguments).
 bool _sameNullableList<T>(List<T>? a, List<T>? b) {
   final aEmpty = a == null || a.isEmpty;
   final bEmpty = b == null || b.isEmpty;

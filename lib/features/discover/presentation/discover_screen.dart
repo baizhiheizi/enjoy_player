@@ -268,12 +268,7 @@ class _DiscoverFeedSliver extends StatelessWidget {
                             key: ValueKey<String>(
                               '$_discoverFeedKeyPrefix${item.entry.videoId}',
                             ),
-                            child: DiscoverFeedTile(
-                              entry: item.entry,
-                              inLibrary: item.inLibrary,
-                              channelName: item.channelName,
-                              channelAvatarUrl: item.channelAvatarUrl,
-                            ),
+                            child: DiscoverFeedTile.fromItem(item),
                           );
                         },
                         childCount: entries.isEmpty
@@ -316,12 +311,8 @@ class _DiscoverFeedSliver extends StatelessWidget {
                       items: entries,
                       keyPrefix: _discoverFeedKeyPrefix,
                       idOf: (item) => item.entry.videoId,
-                      tileBuilder: (context, item) => DiscoverFeedTile(
-                        entry: item.entry,
-                        inLibrary: item.inLibrary,
-                        channelName: item.channelName,
-                        channelAvatarUrl: item.channelAvatarUrl,
-                      ),
+                      tileBuilder: (context, item) =>
+                          DiscoverFeedTile.fromItem(item),
                     ),
                   );
                 },
