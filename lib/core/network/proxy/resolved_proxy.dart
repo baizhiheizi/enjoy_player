@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:enjoy_player/core/utils/list_equality.dart';
+
 final class ProxyEndpoint {
   const ProxyEndpoint(this.host, this.port, [this.userInfo]);
 
@@ -89,7 +91,7 @@ final class ResolvedProxy {
       other.http == http &&
       other.https == https &&
       other.source == source &&
-      _listEquals(other.bypass, bypass);
+      listEquals(other.bypass, bypass);
 
   @override
   int get hashCode => Object.hash(http, https, source, Object.hashAll(bypass));
@@ -99,12 +101,4 @@ bool isLoopbackHost(String host) {
   if (host.toLowerCase() == 'localhost') return true;
   final address = InternetAddress.tryParse(host);
   return address != null && address.isLoopback;
-}
-
-bool _listEquals(List<String> a, List<String> b) {
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
 }

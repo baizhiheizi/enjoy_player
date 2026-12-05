@@ -24,13 +24,13 @@ mixin MediaRegistryStreams {
   Stream<Set<String>> watchYoutubeVideoIds() {
     return _db.videoDao
         .watchContentIdsByProvider('youtube')
-        .distinctBy(_setEquals);
+        .distinctBy(setEquals);
   }
 
   /// Primary-key set (`id`) for all library rows of [kind], projected without blobs.
   Stream<Set<String>> watchAllIds(MediaKind kind) {
     final dao = kind == MediaKind.video ? _db.videoDao : _db.audioDao;
-    return dao.watchAllIds().distinctBy(_setEquals);
+    return dao.watchAllIds().distinctBy(setEquals);
   }
 
   /// The merged `videos` + `audios` library as one stream of [Media],
@@ -45,7 +45,7 @@ mixin MediaRegistryStreams {
       videosStream: _db.videoDao.watchAll(),
       audiosStream: _db.audioDao.watchAll(),
       merge: _mergeRowsByCreatedAtDesc,
-      areEqual: _listEquals,
+      areEqual: listEquals,
     );
   }
 
@@ -70,7 +70,7 @@ mixin MediaRegistryStreams {
             for (final row in rows) mediaFromLibraryProjection(row, kind: kind),
           ],
         )
-        .distinctBy(_listEquals);
+        .distinctBy(listEquals);
   }
 
   /// Media rows for one `provider` value across both tables, newest first.
@@ -79,7 +79,7 @@ mixin MediaRegistryStreams {
       videosStream: _db.videoDao.watchByProvider(provider),
       audiosStream: _db.audioDao.watchByProvider(provider),
       merge: _mergeRowsByUpdatedAtDesc,
-      areEqual: _listEquals,
+      areEqual: listEquals,
     );
   }
 
@@ -89,7 +89,7 @@ mixin MediaRegistryStreams {
       videosStream: _db.videoDao.watchByIds(ids),
       audiosStream: _db.audioDao.watchByIds(ids),
       merge: _mergeRowsByUpdatedAtDesc,
-      areEqual: _listEquals,
+      areEqual: listEquals,
     );
   }
 
@@ -107,7 +107,7 @@ mixin MediaRegistryStreams {
       audiosStream: _db.audioDao.watchRecentByUpdatedAt(limit),
       merge: (videos, audios) =>
           _mergeRowsByUpdatedAtDesc(videos, audios).take(limit).toList(),
-      areEqual: _listEquals,
+      areEqual: listEquals,
     );
   }
 
@@ -169,8 +169,8 @@ mixin MediaRegistryStreams {
       void emit() {
         if (closed) return;
         if (lastVideos != null &&
-            _listEquals(lastVideos!, videos) &&
-            _listEquals(lastAudios!, audios)) {
+            listEquals(lastVideos!, videos) &&
+            listEquals(lastAudios!, audios)) {
           return;
         }
         lastVideos = videos;
@@ -207,34 +207,4 @@ mixin MediaRegistryStreams {
       };
     }, isBroadcast: true).distinctBy(areEqual);
   }
-}
-
-/// Element-wise list equality with `==` semantics (identical reference,
-/// then length, then per-index), mirroring `flutter/foundation`'s
-/// `listEquals`.
-///
-/// Lives here so `lib/data/db/` keeps no `package:flutter/` dependency
-/// (PR #756): the registry was the only consumer of the foundation import
-/// in this file. [VideoRow] / [AudioRow] / [Media] all implement value
-/// `==`, so the comparison is by content, not by instance.
-bool _listEquals<T>(List<T> a, List<T> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
-}
-
-/// Set equality with `==` semantics, mirroring `flutter/foundation`'s
-/// `setEquals`. Same Flutter-free rationale as [_listEquals] — `Set<String>`
-/// falls back to identity `==`, which would re-emit on every fresh
-/// allocation even when the contents match.
-bool _setEquals(Set<String> a, Set<String> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (final value in a) {
-    if (!b.contains(value)) return false;
-  }
-  return true;
 }

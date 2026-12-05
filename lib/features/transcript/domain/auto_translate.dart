@@ -9,6 +9,7 @@ import 'package:meta/meta.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -127,8 +128,8 @@ class AutoTranslateUiState {
           other.primaryTranscriptId == primaryTranscriptId &&
           other.sourceLanguage == sourceLanguage &&
           other.targetLanguage == targetLanguage &&
-          _setEquals(other.inFlightIndexes, inFlightIndexes) &&
-          _setEquals(other.failedLineIndexes, failedLineIndexes);
+          setEquals(other.inFlightIndexes, inFlightIndexes) &&
+          setEquals(other.failedLineIndexes, failedLineIndexes);
 
   @override
   int get hashCode => Object.hash(
@@ -142,12 +143,6 @@ class AutoTranslateUiState {
     Object.hashAllUnordered(inFlightIndexes),
     Object.hashAllUnordered(failedLineIndexes),
   );
-}
-
-bool _setEquals(Set<int> a, Set<int> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  return a.containsAll(b);
 }
 
 /// Deterministic AI translation track id for a media + target language.

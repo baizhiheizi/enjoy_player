@@ -113,14 +113,5 @@ extension _VocabularyRepositoryQueries on VocabularyRepository {
   Stream<List<VocabularyItem>> _watchAll() => _db.vocabularyItemDao
       .watchAll()
       .map((rows) => rows.map(_itemFromRow).toList())
-      .distinctBy(_itemListEquals);
-}
-
-bool _itemListEquals(List<VocabularyItem> a, List<VocabularyItem> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
+      .distinctBy(listEquals);
 }
