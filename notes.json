@@ -2,27 +2,27 @@
   "version": 1,
   "cursors": {
     "labelling_after": null,
-    "investigation_after": 1585
+    "investigation_after": 1592
   },
   "issues": [],
   "fixes": [],
   "checks": [
     {
       "area": "release",
-      "checked_at": "2026-12-04",
-      "result": "v0.11.1 prep PR #1572: review findings addressed and pushed (970f1b62, 2026-12-04) - misattribution fixed, Upgrade section added, absolute links, window extended over #1578-#1581; gates green. v0.10.2/v0.10.0/v0.9.0 Release objects still missing.",
-      "follow_up": "follow release PR only if findings/CI land; changelog date moves to the tag day if tagging slips"
+      "checked_at": "2026-12-05",
+      "result": "v0.11.1 prep PR #1572: checks green on head fe5cadb (content = memory's 970f1b62 review fix; that SHA was stale); awaiting review/tag. v0.10.2/v0.10.0/v0.9.0 Release objects re-verified missing.",
+      "follow_up": "follow only if findings/CI land; changelog date moves to the tag day if tagging slips"
     },
     {
-      "area": "docs",
-      "checked_at": "2026-12-03",
-      "result": "Changelog gap (nothing since #1496; window #1497->#1570) resolved by the release-prep fold, pending merge. Publish path confirmed working (#1561 landed 12-02); 11-28/11-29 failures transient; lane unparked.",
-      "follow_up": null
+      "area": "tests",
+      "checked_at": "2026-12-05",
+      "result": "Task 9: draft PR covers ConstrainedAppViewport (3 tests: passthrough, narrow clamp+scroll, unbounded fallback); gates green. Other zero-test lib/core files are glue (platform channels, thin Riverpod, wrappers over tested EnjoyPressable).",
+      "follow_up": "watch PR CI/review; fss_linux CI wiring still needs a runner Secret Service"
     },
     {
       "area": "ci",
       "checked_at": "2026-11-28",
-      "result": "Task 4 pass, no action: deps majors maintainer-held; no Dependabot PRs; actions SHA-pinned and current (cosmetic tag-vs-SHA stragglers in release/build plumbing left alone).",
+      "result": "Task 4 pass, no action: deps majors maintainer-held; no Dependabot PRs; actions SHA-pinned and current (cosmetic tag-vs-SHA stragglers left alone).",
       "follow_up": null
     },
     {
@@ -34,27 +34,32 @@
     {
       "area": "performance",
       "checked_at": "2026-12-02",
-      "result": "Deferred with evidence: perf-assist merged #1521-#1523, #1537, #1553 this week; sandbox benchmark still blocked (SDK snapshot kernel-compile failure, 11-30). No speculative perf PR per fresh-evidence rule.",
+      "result": "Deferred with evidence: perf-assist merged #1521-#1523, #1537, #1553; sandbox benchmark still blocked (SDK kernel-compile failure, 11-30). No speculative perf PR.",
       "follow_up": "retry benchmark evidence only after sandbox SDK repaired"
     },
     {
-      "area": "tests",
-      "checked_at": "2026-12-02",
-      "result": "Native fss_linux suite now 18 tests (FreshSecretStorageTest covers never-stored-item state; SetUp clears leftovers for repeat-run determinism). Maintainer-machine only: not in CI; sandbox has no Secret Service.",
-      "follow_up": "CI wiring needs a runner Secret Service"
+      "area": "docs",
+      "checked_at": "2026-12-03",
+      "result": "Changelog gap resolved by the release-prep fold, pending merge (#1572). Publish path confirmed working (#1561 landed 12-02); lane unparked.",
+      "follow_up": null
     }
   ],
   "completed_actions": [],
   "priorities": [
     {
+      "task": 9,
+      "item": "viewport-test PR follow-up",
+      "note": "Draft PR: branch repo-assist/test-constrained-app-viewport, commit 76f18793, temp_id #aw_viewport_test (12-05), ConstrainedAppViewport coverage. Watch CI/review; fix forward on findings."
+    },
+    {
       "task": 7,
       "item": "release prep follow-up",
-      "note": "PR #1572 fix commit 970f1b62 pushed 12-04; awaiting re-review/tag. Next fold resumes from new HEAD after merge."
+      "note": "PR #1572 head fe5cadb, checks green, awaiting re-review/tag. Next fold resumes from new HEAD after merge."
     },
     {
       "task": 2,
       "item": "issue sweep",
-      "note": "Cursor 1585 (end). 2026-12-04 sweep: all 11 open issues reviewed; nothing actionable. duplicate-code-detector lane is another automation's (#1582-#1585 copilot-assigned; PR #1586 open, #1587 closed) - stay out, like: proactive-refactor, #1380, perf-improver, #1251, vigil lanes, #1568."
+      "note": "Cursor 1592 (end). 12-05 sweep: 13 open issues reviewed; nothing actionable. Duplicate-code lane stays with copilot (#1586/#1587 merged 12-04; new #1591/#1592 assigned @copilot). Stay out: proactive-refactor, #1380, perf-improver, #1251, vigil lanes, #1568."
     }
   ]
 }
