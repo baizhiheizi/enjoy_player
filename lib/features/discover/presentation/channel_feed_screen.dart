@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -87,12 +88,7 @@ class ChannelFeedScreen extends ConsumerWidget {
                 key: ValueKey<String>(
                   '$_channelFeedKeyPrefix${entries[index].entry.videoId}',
                 ),
-                child: DiscoverFeedTile(
-                  entry: entries[index].entry,
-                  inLibrary: entries[index].inLibrary,
-                  channelName: entries[index].channelName,
-                  channelAvatarUrl: entries[index].channelAvatarUrl,
-                ),
+                child: DiscoverFeedTile.fromItem(entries[index]),
               ),
             );
           }
@@ -115,12 +111,7 @@ class ChannelFeedScreen extends ConsumerWidget {
               items: entries,
               keyPrefix: _channelFeedKeyPrefix,
               idOf: (item) => item.entry.videoId,
-              tileBuilder: (context, item) => DiscoverFeedTile(
-                entry: item.entry,
-                inLibrary: item.inLibrary,
-                channelName: item.channelName,
-                channelAvatarUrl: item.channelAvatarUrl,
-              ),
+              tileBuilder: (context, item) => DiscoverFeedTile.fromItem(item),
             ),
           );
         },
