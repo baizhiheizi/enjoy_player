@@ -1,20 +1,15 @@
 /// Per-line tile construction and reuse cache for the echo region card.
 library;
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/lookup/application/transcript_lookup_open.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
-import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_line_request_policy.dart';
-import 'package:enjoy_player/features/transcript/application/auto_translate_resolved_text.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 typedef EchoTileInputs = ({
@@ -40,6 +35,8 @@ class EchoRegionTileCache {
   void clear() => _byLineIndex.clear();
 }
 
+int _blockScopeAnchorLineIndex() => 0;
+
 List<Widget> buildEchoRegionTiles({
   required WidgetRef ref,
   required BuildContext context,
@@ -59,53 +56,49 @@ List<Widget> buildEchoRegionTiles({
   required bool reuseUnchangedTiles,
   required EchoRegionTileCache cache,
 }) {
-  final l10n = AppLocalizations.of(context);
+  final scope = TranscriptLineTileScope(
+    ref: ref,
+    mediaId: mediaId,
+    lines: lines,
+    secondaryLines: secondaryLines,
+    matcher: matcher,
+    autoTranslateActive: autoTranslateActive,
+    sourceLanguage: autoTranslateSourceLanguage,
+    targetLanguage: autoTranslateTargetLanguage,
+    autoTranslateCtrl: ref.read(autoTranslateCtrlProvider(mediaId)),
+    l10n: AppLocalizations.of(context),
+    requestScope: AutoTranslateRequestScope.block,
+    anchorLineIndex: _blockScopeAnchorLineIndex,
+    alternateAnchorLineIndex: null,
+    recheckBeforeRequest: false,
+    isMounted: () => ref.context.mounted,
+  );
   final lineWidgets = <Widget>[];
   for (var i = echo.startLineIndex; i <= echo.endLineIndex; i++) {
-    final line = lines[i];
     final isActive = i == activeCueIndex;
-    final resolved = resolveAutoTranslateTextForDisplay(
-      autoTranslateActive: autoTranslateActive,
-      primaryLines: lines,
-      aiLines: secondaryLines,
+    final built = buildTranscriptLineTile(
+      scope: scope,
+      context: context,
       lineIndex: i,
-      sourceLanguage: autoTranslateSourceLanguage,
-      targetLanguage: autoTranslateTargetLanguage,
-      matcher: matcher,
-      line: line,
-      isLineFailed: (i) =>
-          ref.read(autoTranslateCtrlProvider(mediaId)).isLineFailed(i),
-      isLineInFlight: (i) =>
-          ref.read(autoTranslateCtrlProvider(mediaId)).isLineInFlight(i),
-      l10nLineFailed: l10n?.subtitlesAutoTranslateLineFailed,
-      l10nLinePending: l10n?.subtitlesAutoTranslatePendingLine,
+      isActive: isActive,
+      inEcho: true,
+      groupedInEcho: true,
+      selectable: true,
+      dimWhenInactive: false,
+      lookupEnabled: true,
+      retranslateEnabled: true,
+      lensDistance: 0,
+      wavyWordIndexes: wavyByLine?[i],
+      recordingCount: lineRecordingCounts?[i],
+      loopFontSize: loopFontSize,
+      tileKey: ValueKey<String>('echo-line-$i'),
     );
-    final secondaryText = resolved.secondaryText;
-    final canRetranslate = resolved.canRetranslate;
-    final lineFailed = resolved.isFailed;
-
-    if (shouldRequestAutoTranslateLine(
-      lineIndex: i,
-      anchorLineIndex: 0,
-      scope: AutoTranslateRequestScope.block,
-      isAutoTranslateActive: autoTranslateActive,
-      hasSecondaryText:
-          secondaryText != null && secondaryText.trim().isNotEmpty,
-      isLineFailed: lineFailed,
-    )) {
-      scheduleAutoTranslateLineRequest(
-        isMounted: () => ref.context.mounted,
-        request: () => ref
-            .read(autoTranslateCtrlProvider(mediaId).notifier)
-            .requestTranslateLine(i),
-      );
-    }
 
     final inputs = (
-      line: line,
+      line: lines[i],
       isActive: isActive,
-      secondaryText: secondaryText,
-      canRetranslate: canRetranslate,
+      secondaryText: built.secondaryText,
+      canRetranslate: built.canRetranslate,
       wavyWordIndexes: wavyByLine?[i],
       recordingCount: lineRecordingCounts?[i],
       loopFontSize: loopFontSize,
@@ -116,41 +109,11 @@ List<Widget> buildEchoRegionTiles({
       continue;
     }
 
-    final tile = TranscriptLineTile(
-      key: ValueKey<String>('echo-line-$i'),
-      wavyWordIndexes: inputs.wavyWordIndexes,
-      line: line,
-      lineIndex: i,
-      mediaId: mediaId,
-      secondaryText: secondaryText,
-      isActive: isActive,
-      inEcho: true,
-      groupedInEcho: true,
-      selectable: true,
-      recordingCount: inputs.recordingCount,
-      loopFontSize: loopFontSize,
-      onLookupRequested: (t) => openTranscriptLookup(
-        ref: ref,
-        context: context,
-        selectedText: t,
-        lines: lines,
-        lineIndex: i,
-      ),
-      onRetranslateSecondary: canRetranslate
-          ? () => unawaited(
-              ref
-                  .read(autoTranslateCtrlProvider(mediaId).notifier)
-                  .retranslateLine(i),
-            )
-          : null,
-      onTap: () => ref.read(playerInteractionsProvider).seekToLine(line, i),
-    );
-
     final entry = i == echo.endLineIndex
-        ? tile
+        ? built.tile
         : Padding(
             padding: EdgeInsets.only(bottom: loopLineGap),
-            child: tile,
+            child: built.tile,
           );
     if (reuseUnchangedTiles) {
       cache.store(i, (inputs: inputs, tile: entry));
