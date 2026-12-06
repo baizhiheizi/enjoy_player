@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -222,6 +223,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get asrErrorCreditsExhaustedHint =>
       'Upgrade your plan to keep generating transcripts.';
+
+  @override
+  String get asrErrorSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get asrErrorRateLimited =>
+      'Too many requests. Please wait a moment and try again.';
+
+  @override
+  String get asrErrorServiceUnavailable =>
+      'The transcription service is temporarily unavailable. Please try again later.';
 
   @override
   String get asrErrorNetwork =>

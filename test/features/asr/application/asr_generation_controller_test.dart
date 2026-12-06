@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -68,6 +70,22 @@ void main() {
         asrCapabilityProvider.overrideWithValue(capability),
       ],
     );
+  }
+
+  Future<String?> failingKeyFor(Object error) async {
+    final source = File('${tempDir.path}/audio.wav')
+      ..writeAsBytesSync([1, 2, 3]);
+    final container = containerFor(_ThrowingAsrCapability(error));
+    addTearDown(container.dispose);
+
+    await container
+        .read(asrGenerationControllerProvider('audio-1').notifier)
+        .generateTranscript(mediaSourceUri: source.path, kind: MediaKind.audio);
+
+    return container
+        .read(asrGenerationControllerProvider('audio-1'))
+        .valueOrNull
+        ?.errorMessage;
   }
 
   test(
@@ -234,6 +252,120 @@ void main() {
           ?.errorMessage,
       'asrErrorNetwork',
     );
+  });
+
+  test('maps a rate-limited rejection to asrErrorRateLimited', () async {
+    expect(
+      await failingKeyFor(const NetworkFailure('HTTP 429', statusCode: 429)),
+      'asrErrorRateLimited',
+    );
+  });
+
+  test('maps a server-side rejection to asrErrorServiceUnavailable', () async {
+    expect(
+      await failingKeyFor(const NetworkFailure('HTTP 503', statusCode: 503)),
+      'asrErrorServiceUnavailable',
+    );
+  });
+
+  test('maps an oversized upload rejection to asrErrorFileTooLarge', () async {
+    expect(
+      await failingKeyFor(const NetworkFailure('HTTP 413', statusCode: 413)),
+      'asrErrorFileTooLarge',
+    );
+  });
+
+  test('maps an unclassified client rejection to asrErrorGeneric', () async {
+    expect(
+      await failingKeyFor(const NetworkFailure('HTTP 400', statusCode: 400)),
+      'asrErrorGeneric',
+    );
+  });
+
+  test('maps a revoked session to asrErrorSessionExpired', () async {
+    expect(
+      await failingKeyFor(
+        const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
+      ),
+      'asrErrorSessionExpired',
+    );
+  });
+
+  group('asrProviderFailureReason', () {
+    test('reports a rejection without a status as network', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const NetworkFailure('down'),
+        ),
+        AnalyticsFailureReason.network,
+      );
+    });
+
+    test('reports rate limits and 5xx as server', () {
+      for (final statusCode in [429, 500, 503]) {
+        expect(
+          AsrGenerationController.asrProviderFailureReason(
+            NetworkFailure('HTTP $statusCode', statusCode: statusCode),
+          ),
+          AnalyticsFailureReason.server,
+          reason: 'status $statusCode',
+        );
+      }
+    });
+
+    test('reports an oversized upload as local', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const NetworkFailure('HTTP 413', statusCode: 413),
+        ),
+        AnalyticsFailureReason.local,
+      );
+    });
+
+    test('reports other client rejections as unknown', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const NetworkFailure('HTTP 400', statusCode: 400),
+        ),
+        AnalyticsFailureReason.unknown,
+      );
+    });
+
+    test('reports credits, provider billing, and session failures', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const CreditsFailure('HTTP 402'),
+        ),
+        AnalyticsFailureReason.credits,
+      );
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const ProviderBillingFailure('HTTP 402'),
+        ),
+        AnalyticsFailureReason.credits,
+      );
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
+        ),
+        AnalyticsFailureReason.auth,
+      );
+    });
+
+    test('reports transport exceptions as network', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          TimeoutException('timed out'),
+        ),
+        AnalyticsFailureReason.network,
+      );
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const SocketException('connection refused'),
+        ),
+        AnalyticsFailureReason.network,
+      );
+    });
   });
 
   test('uses an explicit language when ASR does not detect one', () async {

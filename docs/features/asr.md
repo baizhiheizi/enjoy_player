@@ -62,6 +62,18 @@ failures (including long-form preflight/settlement), provider timeout/retryable
 failures, unsupported media, network failures, and no-speech results to
 localized notices; raw exceptions are not displayed.
 
+**Provider rejections are classified by status, never as "network"**
+(`asrProviderFailureMessageKey`): the AI seam collapses every HTTP status except
+401 / 402 into a `NetworkFailure` that carries the status code, so the ASR
+surface reads that status instead of assuming a broken connection. A failure
+with no response at all (socket, TLS, timeout) keeps the "check your
+connection" copy; `413` reuses the file-too-large notice; `429` asks the user to
+wait; `5xx` reports a temporarily unavailable service; other `4xx` stay
+generic; `401` asks for a new sign-in; and a BYOK provider `402` shows that
+provider's billing copy instead of the Enjoy upsell. The analytics `reason`
+follows the same split (`server` for `429` / `5xx`, `auth` for `401`, `local`
+for `413`), so a server answer is never counted as a connection failure.
+
 **Credits exhaustion (spec 045)**: a credits rejection keeps the
 `asrErrorCreditsExhausted` lead-in and carries the parsed worker envelope on
 the job (`AsrGenerationJob.creditsFailure`), so the launcher snackbar shows the
