@@ -90,7 +90,6 @@ void main() {
             libraryFilteredListsProvider.overrideWith(
               (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
             ),
-            libraryMediaProvider.overrideWith((ref) => Stream.value(<Media>[])),
           ],
         ),
       );
@@ -127,7 +126,6 @@ void main() {
             libraryFilteredListsProvider.overrideWith(
               (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
             ),
-            libraryMediaProvider.overrideWith((ref) => Stream.value(<Media>[])),
           ],
         ),
       );
@@ -161,7 +159,6 @@ void main() {
             libraryFilteredListsProvider.overrideWith(
               (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
             ),
-            libraryMediaProvider.overrideWith((ref) => Stream.value(<Media>[])),
           ],
         ),
       );
@@ -200,7 +197,6 @@ void main() {
             libraryFilteredListsProvider.overrideWith(
               (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
             ),
-            libraryMediaProvider.overrideWith((ref) => Stream.value(<Media>[])),
           ],
         ),
       );

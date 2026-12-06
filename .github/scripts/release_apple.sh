@@ -167,6 +167,7 @@ if [[ "${RELEASE_SKIP_BUILD}" != true ]]; then
       release_append_posthog_defines defines
       apple_retry_spm_command "${root}" \
         flutter build ipa --release ${defines[@]+"${defines[@]}"} \
+        --split-debug-info=build/symbols/ios \
         --export-options-plist=ios/ExportOptions.export.plist
     }
     apple_with_spm_host_lock build_ios_ipa

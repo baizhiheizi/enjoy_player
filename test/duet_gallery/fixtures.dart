@@ -325,6 +325,5 @@ List<Override> libraryOverrides() {
     libraryFilteredListsProvider.overrideWith(
       (ref) => Stream.value((audio: audio, video: video)),
     ),
-    libraryMediaProvider.overrideWith((ref) => Stream.value(all)),
   ];
 }

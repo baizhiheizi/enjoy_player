@@ -109,12 +109,14 @@ if [[ "${RELEASE_SKIP_BUILD}" != true ]]; then
 
   if [[ "${BUILD_AAB}" == true ]]; then
     echo ">>> Build App Bundle (store / Play)"
-    flutter build appbundle --release --flavor store ${defines[@]+"${defines[@]}"}
+    flutter build appbundle --release --flavor store \
+      --split-debug-info=build/symbols/aab ${defines[@]+"${defines[@]}"}
   fi
 
   if [[ "${BUILD_APK}" == true ]]; then
     echo ">>> Build sideload APKs (direct / per ABI)"
     flutter build apk --release --split-per-abi --flavor direct \
+      --split-debug-info=build/symbols/apk \
       --dart-define=DISTRIBUTION_CHANNEL=direct ${defines[@]+"${defines[@]}"}
   fi
 

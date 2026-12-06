@@ -135,43 +135,34 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       SettingsKeys.prefsNativeLanguage,
       SettingsKeys.prefsThemeMode,
     ]);
-    var localeRaw = stored[SettingsKeys.prefsLocale.name];
-    var learnRaw = stored[SettingsKeys.prefsLearningLanguage.name];
-    var nativeRaw = stored[SettingsKeys.prefsNativeLanguage.name];
+    final localeRaw = stored[SettingsKeys.prefsLocale.name];
+    final learnRaw = stored[SettingsKeys.prefsLearningLanguage.name];
+    final nativeRaw = stored[SettingsKeys.prefsNativeLanguage.name];
     final themeRaw = stored[SettingsKeys.prefsThemeMode.name];
     final themeMode = themeModeFromStorage(themeRaw);
 
     final learnCanonical = canonicalFocusLanguageTag(learnRaw);
-    if (learnRaw == null || learnRaw.isEmpty || learnRaw != learnCanonical) {
-      await db.settingsDao.writeSetting(
-        SettingsKeys.prefsLearningLanguage,
-        learnCanonical,
-      );
-      learnRaw = learnCanonical;
-    }
-
     final nativeCoerced = coerceNativeIfEqualsLearning(
       nativeRaw,
       learnCanonical,
     );
-    if (nativeRaw == null || nativeRaw.isEmpty || nativeRaw != nativeCoerced) {
-      await db.settingsDao.writeSetting(
-        SettingsKeys.prefsNativeLanguage,
-        nativeCoerced,
-      );
-      nativeRaw = nativeCoerced;
-    }
-
     final decodedLocale = displayLocaleFromRawOrDefault(localeRaw);
     final canonicalLocaleTag = localeToBcp47(decodedLocale);
+
+    final normalization = <SettingKey<dynamic>, Object?>{};
+    if (learnRaw == null || learnRaw.isEmpty || learnRaw != learnCanonical) {
+      normalization[SettingsKeys.prefsLearningLanguage] = learnCanonical;
+    }
+    if (nativeRaw == null || nativeRaw.isEmpty || nativeRaw != nativeCoerced) {
+      normalization[SettingsKeys.prefsNativeLanguage] = nativeCoerced;
+    }
     if (localeRaw == null ||
         localeRaw.isEmpty ||
         localeRaw != canonicalLocaleTag) {
-      await db.settingsDao.writeSetting(
-        SettingsKeys.prefsLocale,
-        canonicalLocaleTag,
-      );
-      localeRaw = canonicalLocaleTag;
+      normalization[SettingsKeys.prefsLocale] = canonicalLocaleTag;
+    }
+    if (normalization.isNotEmpty) {
+      await db.settingsDao.writeSettings(normalization);
     }
 
     final out = AppPreferencesState(

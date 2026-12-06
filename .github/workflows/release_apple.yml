@@ -103,6 +103,15 @@ jobs:
           fi
           bash .github/scripts/release_apple.sh "${args[@]}"
 
+      - name: Upload Dart symbols
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: enjoy-player-dart-symbols-apple-${{ github.sha }}
+          path: build/symbols
+          if-no-files-found: warn
+
       - name: Publish macOS direct-download feeds
         if: >-
           (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||

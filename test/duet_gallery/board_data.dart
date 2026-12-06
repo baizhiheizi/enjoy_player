@@ -525,9 +525,6 @@ List<Override> boardOverrides(AppDatabase db, {AuthCtrl Function()? auth}) => [
   libraryFilteredListsProvider.overrideWith(
     (ref) => Stream.value((audio: boardAudios, video: boardVideos)),
   ),
-  libraryMediaProvider.overrideWith(
-    (ref) => Stream.value([...boardVideos, ...boardAudios]),
-  ),
   libraryKindCountsProvider.overrideWith(
     (ref) =>
         Stream.value((audio: boardAudios.length, video: boardVideos.length)),

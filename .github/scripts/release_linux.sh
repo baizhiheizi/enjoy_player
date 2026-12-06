@@ -56,7 +56,8 @@ if [[ "${RELEASE_SKIP_BUILD}" != true ]]; then
     || echo "prefetch_sqlite3_libs: skipped; the dart_build hook will fetch on its own" >&2
 
   echo ">>> Build Linux release (direct channel)"
-  flutter build linux --release --dart-define=DISTRIBUTION_CHANNEL=direct ${defines[@]+"${defines[@]}"}
+  flutter build linux --release --split-debug-info=build/symbols \
+    --dart-define=DISTRIBUTION_CHANNEL=direct ${defines[@]+"${defines[@]}"}
 
   version="$(release_version)"
   echo ">>> Package version: ${version}"

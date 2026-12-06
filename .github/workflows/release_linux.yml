@@ -46,6 +46,15 @@ jobs:
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
         run: bash .github/scripts/release_linux.sh
 
+      - name: Upload Dart symbols
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: enjoy-player-dart-symbols-linux-${{ github.sha }}
+          path: build/symbols
+          if-no-files-found: warn
+
       - name: Ensure publish tooling
         if: >-
           (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
