@@ -4,6 +4,13 @@ import 'package:http/http.dart' as http;
 
 AppFailure mapApiExceptionToAppFailure(ApiException e) {
   if (e.isUnauthorized) {
+    if (e.byokProvider) {
+      return AuthFailure(
+        e.message,
+        code: AuthFailureCode.invalidCredentials,
+        byokProvider: true,
+      );
+    }
     return AuthFailure(e.message, code: AuthFailureCode.sessionRevoked);
   }
   if (e.statusCode == 402) {

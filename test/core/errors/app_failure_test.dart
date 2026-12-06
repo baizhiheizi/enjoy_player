@@ -56,6 +56,17 @@ void main() {
       const a = AuthFailure('boom');
       expect(a.code, AuthFailureCode.unknown);
       expect(a.isSessionRevoked, isFalse);
+      expect(a.byokProvider, isFalse);
+    });
+
+    test('carries the BYOK provider origin', () {
+      const a = AuthFailure(
+        'boom',
+        code: AuthFailureCode.invalidCredentials,
+        byokProvider: true,
+      );
+      expect(a.byokProvider, isTrue);
+      expect(a.isSessionRevoked, isFalse);
     });
 
     test('isSessionRevoked true only for sessionRevoked code', () {

@@ -291,6 +291,19 @@ void main() {
     );
   });
 
+  test('maps a BYOK provider 401 to asrErrorProviderAuth', () async {
+    expect(
+      await failingKeyFor(
+        const AuthFailure(
+          'ASR failed (401)',
+          code: AuthFailureCode.invalidCredentials,
+          byokProvider: true,
+        ),
+      ),
+      'asrErrorProviderAuth',
+    );
+  });
+
   group('asrProviderFailureReason', () {
     test('reports a rejection without a status as network', () {
       expect(
@@ -349,6 +362,19 @@ void main() {
           const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
         ),
         AnalyticsFailureReason.auth,
+      );
+    });
+
+    test('reports a BYOK provider credential rejection as local', () {
+      expect(
+        AsrGenerationController.asrProviderFailureReason(
+          const AuthFailure(
+            'ASR failed (401)',
+            code: AuthFailureCode.invalidCredentials,
+            byokProvider: true,
+          ),
+        ),
+        AnalyticsFailureReason.local,
       );
     });
 

@@ -22,11 +22,14 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 /// [NetworkFailure] that carries the status code, so the status decides the
 /// copy: a rejection the server answered (rate limit, oversized upload,
 /// service outage) never tells the user to check their connection — only a
-/// failure with no response at all does.
+/// failure with no response at all does. A BYOK provider that refuses the
+/// stored key answers 401 too, and [AuthFailure.byokProvider] keeps that
+/// apart from an expired Enjoy session so the copy never points at the wrong
+/// fix.
 String asrProviderFailureMessageKey(Object error) {
   if (error is CreditsFailure) return 'asrErrorCreditsExhausted';
-  if (error is ProviderBillingFailure) return 'asrErrorProviderBilling';
-  if (error is AuthFailure) return 'asrErrorSessionExpired';
+  if (error is ProviderBillingFailure) return 'byokProviderBillingMessage';
+  if (error is AuthFailure) return _asrAuthFailureMessageKey(error);
   if (error is AsrLongFormJobException) {
     return asrLongFormFailureMessageKey(error);
   }
@@ -40,6 +43,17 @@ String asrProviderFailureMessageKey(Object error) {
     return 'asrErrorNetwork';
   }
   return 'asrErrorGeneric';
+}
+
+String _asrAuthFailureMessageKey(AuthFailure failure) {
+  if (failure.byokProvider) return 'asrErrorProviderAuth';
+  return switch (failure.code) {
+    AuthFailureCode.sessionRevoked => 'asrErrorSessionExpired',
+    AuthFailureCode.rateLimited => 'asrErrorRateLimited',
+    AuthFailureCode.serverError => 'asrErrorServiceUnavailable',
+    AuthFailureCode.invalidCredentials ||
+    AuthFailureCode.unknown => 'asrErrorGeneric',
+  };
 }
 
 String _asrHttpFailureMessageKey(int? statusCode) => switch (statusCode) {
@@ -147,7 +161,9 @@ String asrMessageForKey(AppLocalizations l10n, String? key) {
       return l10n.asrErrorByokMissing;
     case 'asrErrorCreditsExhausted':
       return l10n.asrErrorCreditsExhausted;
-    case 'asrErrorProviderBilling':
+    case 'asrErrorProviderAuth':
+      return l10n.asrErrorProviderAuth;
+    case 'byokProviderBillingMessage':
       return l10n.byokProviderBillingMessage;
     case 'asrErrorSessionExpired':
       return l10n.asrErrorSessionExpired;

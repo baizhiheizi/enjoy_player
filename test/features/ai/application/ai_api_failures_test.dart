@@ -56,6 +56,16 @@ void main() {
       final auth = failure;
       expect(auth, isA<AuthFailure>());
       expect((auth as AuthFailure).isSessionRevoked, isTrue);
+      expect(auth.byokProvider, isFalse);
+    });
+
+    test('BYOK provider 401 stays an AuthFailure marked as provider-side', () {
+      final failure = mapApiExceptionToAppFailure(err(401, byokProvider: true));
+      final auth = failure;
+      expect(auth, isA<AuthFailure>());
+      expect((auth as AuthFailure).byokProvider, isTrue);
+      expect(auth.code, AuthFailureCode.invalidCredentials);
+      expect(auth.isSessionRevoked, isFalse);
     });
 
     test('409 stays NetworkFailure at the AI seam (subscription-only)', () {

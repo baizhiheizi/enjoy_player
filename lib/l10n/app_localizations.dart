@@ -471,6 +471,12 @@ abstract class AppLocalizations {
   /// **'Upgrade your plan to keep generating transcripts.'**
   String get asrErrorCreditsExhaustedHint;
 
+  /// No description provided for @asrErrorProviderAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.'**
+  String get asrErrorProviderAuth;
+
   /// No description provided for @asrErrorSessionExpired.
   ///
   /// In en, this message translates to:

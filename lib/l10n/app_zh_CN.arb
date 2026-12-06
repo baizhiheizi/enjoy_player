@@ -85,6 +85,7 @@
   "asrErrorByokMissingHint": "前往 设置 → AI 服务 添加凭据。",
   "asrErrorCreditsExhausted": "Enjoy 积分已用完",
   "asrErrorCreditsExhaustedHint": "升级套餐即可继续。",
+  "asrErrorProviderAuth": "你的 AI 服务商拒绝了本次凭据。请前往 设置 → AI 服务 检查密钥。",
   "asrErrorSessionExpired": "登录已过期，请重新登录。",
   "asrErrorRateLimited": "请求过于频繁，请稍后再试。",
   "asrErrorServiceUnavailable": "转写服务暂时不可用，请稍后再试。",

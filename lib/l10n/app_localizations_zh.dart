@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -219,6 +218,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get asrErrorCreditsExhaustedHint =>
       'Upgrade your plan to keep generating transcripts.';
+
+  @override
+  String get asrErrorProviderAuth =>
+      'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.';
 
   @override
   String get asrErrorSessionExpired =>
@@ -4858,6 +4861,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get asrErrorCreditsExhaustedHint => '升级套餐即可继续。';
+
+  @override
+  String get asrErrorProviderAuth => '你的 AI 服务商拒绝了本次凭据。请前往 设置 → AI 服务 检查密钥。';
 
   @override
   String get asrErrorSessionExpired => '登录已过期，请重新登录。';

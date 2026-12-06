@@ -92,6 +92,7 @@
   "asrErrorByokMissingHint": "Open Settings → AI Providers to add credentials.",
   "asrErrorCreditsExhausted": "You've used all your Enjoy credits",
   "asrErrorCreditsExhaustedHint": "Upgrade your plan to keep generating transcripts.",
+  "asrErrorProviderAuth": "Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.",
   "asrErrorSessionExpired": "Your session has expired. Please sign in again.",
   "asrErrorRateLimited": "Too many requests. Please wait a moment and try again.",
   "asrErrorServiceUnavailable": "The transcription service is temporarily unavailable. Please try again later.",

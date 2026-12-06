@@ -23,6 +23,7 @@
     "asrErrorByokMissingHint",
     "asrErrorCreditsExhausted",
     "asrErrorCreditsExhaustedHint",
+    "asrErrorProviderAuth",
     "asrErrorSessionExpired",
     "asrErrorRateLimited",
     "asrErrorServiceUnavailable",

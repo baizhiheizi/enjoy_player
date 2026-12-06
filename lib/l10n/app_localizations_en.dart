@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -223,6 +222,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get asrErrorCreditsExhaustedHint =>
       'Upgrade your plan to keep generating transcripts.';
+
+  @override
+  String get asrErrorProviderAuth =>
+      'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.';
 
   @override
   String get asrErrorSessionExpired =>

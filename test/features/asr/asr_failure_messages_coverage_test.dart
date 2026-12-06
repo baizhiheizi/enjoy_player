@@ -193,16 +193,54 @@ void main() {
     test('maps a BYOK provider billing rejection', () {
       expect(
         asrProviderFailureMessageKey(const ProviderBillingFailure('HTTP 402')),
-        'asrErrorProviderBilling',
+        'byokProviderBillingMessage',
       );
     });
 
-    test('maps a revoked session', () {
+    test('maps a revoked Enjoy session to sign-in copy', () {
       expect(
         asrProviderFailureMessageKey(
           const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
         ),
         'asrErrorSessionExpired',
+      );
+    });
+
+    test('maps a BYOK provider 401 to the provider credentials copy', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure(
+            'ASR failed (401)',
+            code: AuthFailureCode.invalidCredentials,
+            byokProvider: true,
+          ),
+        ),
+        'asrErrorProviderAuth',
+      );
+    });
+
+    test('maps the remaining Enjoy auth codes by their meaning', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('slow down', code: AuthFailureCode.rateLimited),
+        ),
+        'asrErrorRateLimited',
+      );
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('boom', code: AuthFailureCode.serverError),
+        ),
+        'asrErrorServiceUnavailable',
+      );
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('boom', code: AuthFailureCode.invalidCredentials),
+        ),
+        'asrErrorGeneric',
+      );
+      expect(
+        asrProviderFailureMessageKey(const AuthFailure('boom')),
+        'asrErrorGeneric',
       );
     });
 
@@ -466,15 +504,19 @@ void main() {
       );
     });
 
-    test(
-      'resolves asrErrorProviderBilling to the shared BYOK billing copy',
-      () {
-        expect(
-          asrMessageForKey(l10n, 'asrErrorProviderBilling'),
-          l10n.byokProviderBillingMessage,
-        );
-      },
-    );
+    test('resolves asrErrorProviderAuth', () {
+      expect(
+        asrMessageForKey(l10n, 'asrErrorProviderAuth'),
+        l10n.asrErrorProviderAuth,
+      );
+    });
+
+    test('resolves the shared BYOK billing key', () {
+      expect(
+        asrMessageForKey(l10n, 'byokProviderBillingMessage'),
+        l10n.byokProviderBillingMessage,
+      );
+    });
 
     test('resolves asrErrorSessionExpired', () {
       expect(

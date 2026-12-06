@@ -410,11 +410,25 @@ class AsrGenerationController extends _$AsrGenerationController {
   /// Coarse analytics reason for a provider-side failure, kept in step with
   /// [asrProviderFailureMessageKey] so a server answer is never reported as a
   /// connection problem.
+  ///
+  /// Deliberately status-aware where `analyticsFailureReasonFromAppFailure`
+  /// stays coarse (every non-5xx `NetworkFailure` reads as `network` there):
+  /// ASR has to tell a rate limit from an outage from a rejected upload, and
+  /// the two mappings must keep agreeing on the same status buckets.
   static AnalyticsFailureReason asrProviderFailureReason(Object error) {
     if (error is CreditsFailure || error is ProviderBillingFailure) {
       return AnalyticsFailureReason.credits;
     }
-    if (error is AuthFailure) return AnalyticsFailureReason.auth;
+    if (error is AuthFailure) {
+      if (error.byokProvider) return AnalyticsFailureReason.local;
+      return switch (error.code) {
+        AuthFailureCode.sessionRevoked ||
+        AuthFailureCode.invalidCredentials => AnalyticsFailureReason.auth,
+        AuthFailureCode.rateLimited ||
+        AuthFailureCode.serverError => AnalyticsFailureReason.server,
+        AuthFailureCode.unknown => AnalyticsFailureReason.unknown,
+      };
+    }
     if (error is NetworkFailure) {
       return switch (error.statusCode) {
         null => AnalyticsFailureReason.network,

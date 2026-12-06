@@ -3,6 +3,13 @@
 /// The mapping is the single sanctioned place where `AppFailure` variants
 /// become a `reason` property value — and it can only emit the closed
 /// [AnalyticsFailureReason] enum, never a message or payload (spec FR-004).
+///
+/// It is deliberately coarse: a `NetworkFailure` that carries an HTTP status
+/// reads as `network` unless it is a 5xx. A surface that has to tell a rate
+/// limit from an outage from a rejected upload keeps a status-aware refinement
+/// beside its own failure mapping (ASR: `asrProviderFailureReason` in
+/// `asr_generation_controller.dart`) — the two must agree on the same status
+/// buckets, so change them together.
 library;
 
 import 'dart:async' show TimeoutException;
