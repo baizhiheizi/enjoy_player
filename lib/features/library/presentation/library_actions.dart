@@ -14,7 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/presentation/blocking_progress_dialog.dart';
 import 'package:enjoy_player/data/files/media_resolver.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -35,61 +35,6 @@ import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-/// After native pickers / activity resume, the navigator can still be locked.
-/// Dismiss the blocking dialog on the next frame, then run [then] one frame later
-/// so [Navigator.pop] and follow-up navigation (e.g. [openPlayerRoute]) do not hit
-/// `!_debugLocked` or pop the wrong route when the dialog was not shown on the same
-/// navigator as the dismiss call.
-void _dismissBlockingImportDialogThen(BuildContext context, VoidCallback then) {
-  if (!context.mounted) return;
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!context.mounted) return;
-    final nav = Navigator.of(context, rootNavigator: true);
-    if (nav.canPop()) {
-      nav.pop();
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!context.mounted) return;
-      then();
-    });
-  });
-}
-
-/// Blocking progress dialog shown on the root navigator while a file or YouTube
-/// import is in flight. [label] resolves to the localized status string from
-/// the [AppLocalizations] exposed inside the dialog's own [BuildContext], so
-/// callers pass `(l10n) => l10n.importingMedia` (file) or
-/// `(l10n) => l10n.youtubeImporting` (YouTube). Paired with
-/// [_dismissBlockingImportDialogThen] in the success / failure branches so the
-/// dialog always tears down before navigation.
-void _showImportProgressDialog(
-  BuildContext context,
-  String Function(AppLocalizations) label,
-) {
-  unawaited(
-    showEnjoyDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        final l10n = AppLocalizations.of(dialogContext)!;
-        return PopScope(
-          canPop: false,
-          child: AlertDialog(
-            content: Row(
-              children: [
-                const LoadingIcon(size: 24, strokeWidth: 2.5),
-                const SizedBox(width: 20),
-                Expanded(child: Text(label(l10n))),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
-
 /// Runs [import] behind the shared blocking-progress scaffold: shows the
 /// progress dialog, waits a frame, checks auth, then dismisses the dialog
 /// and either opens the player or surfaces an error notice.
@@ -103,33 +48,30 @@ Future<void> _runBlockingImport(
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final auth = ref.read(authCtrlProvider).valueOrNull;
-  _showImportProgressDialog(context, progressLabel);
-  await WidgetsBinding.instance.endOfFrame;
-
+  String? mediaId;
   try {
-    if (auth is! AuthSignedIn) return;
-    final id = await import(auth.profile.id);
-    if (!context.mounted) return;
-    _dismissBlockingImportDialogThen(
-      context,
-      () => openPlayerRoute(context, id),
+    mediaId = await runWithBlockingProgress<String?>(
+      context: context,
+      label: progressLabel,
+      work: () async {
+        if (auth is! AuthSignedIn) return null;
+        return import(auth.profile.id);
+      },
     );
   } on AppFailure catch (e) {
     if (!context.mounted) return;
-    _dismissBlockingImportDialogThen(
+    AppNotice.error(
       context,
-      () => AppNotice.error(
-        context,
-        e is UnsupportedImportFileFailure ? unsupportedFileLabel : e.message,
-      ),
+      e is UnsupportedImportFileFailure ? unsupportedFileLabel : e.message,
     );
+    return;
   } catch (_) {
     if (!context.mounted) return;
-    _dismissBlockingImportDialogThen(
-      context,
-      () => AppNotice.error(context, importFailureLabel(l10n)),
-    );
+    AppNotice.error(context, importFailureLabel(l10n));
+    return;
   }
+  if (!context.mounted || mediaId == null) return;
+  openPlayerRoute(context, mediaId);
 }
 
 Future<void> importMediaFromPicker(BuildContext context, WidgetRef ref) async {
