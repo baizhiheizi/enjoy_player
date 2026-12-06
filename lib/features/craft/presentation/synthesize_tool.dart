@@ -2,12 +2,11 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/presentation/blocking_progress_dialog.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -15,7 +14,6 @@ import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_lang_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/craft/application/craft_controller.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_busy_label.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
@@ -92,9 +90,7 @@ class _SynthesizeToolState extends ConsumerState<SynthesizeTool> {
           ),
           SizedBox(height: tokens.space16),
           EnjoyButton.brand(
-            onPressed: canSynthesize
-                ? () => _synthesizeWithOverlay(l10n)
-                : null,
+            onPressed: canSynthesize ? _synthesizeWithOverlay : null,
             icon: state.isSynthesizing ? null : EnjoyIcons.speak,
             child: state.isSynthesizing
                 ? CraftBusyLabel(label: l10n.craftLoadingSynthesizing)
@@ -135,38 +131,13 @@ class _SynthesizeToolState extends ConsumerState<SynthesizeTool> {
     controller.setSynthLanguage(picked);
   }
 
-  Future<void> _synthesizeWithOverlay(AppLocalizations l10n) async {
+  Future<void> _synthesizeWithOverlay() async {
     final controller = ref.read(craftControllerProvider.notifier);
-
-    unawaited(
-      showEnjoyDialog<void>(
-        context: context,
-        useRootNavigator: true,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return PopScope(
-            canPop: false,
-            child: AlertDialog(
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const LoadingIcon(size: 28, strokeWidth: 2.5),
-                  SizedBox(height: EnjoyThemeTokens.of(context).space16),
-                  Text(l10n.craftCraftingProgress),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    await runWithBlockingProgress<void>(
+      context: context,
+      label: (l10n) => l10n.craftCraftingProgress,
+      work: controller.synthesize,
     );
-    await WidgetsBinding.instance.endOfFrame;
-
-    await controller.synthesize();
-
-    if (!mounted) return;
-    final nav = Navigator.of(context, rootNavigator: true);
-    if (nav.canPop()) nav.pop();
   }
 
   Future<void> _save() async {
