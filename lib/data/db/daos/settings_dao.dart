@@ -119,6 +119,28 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     await setValue(key.name, key.codec.encode(value));
   }
 
+  /// Writes every entry of [values] in one batch, each encoded by its key's
+  /// codec. Placement errors surface as a failed future, as in
+  /// [writeSetting].
+  Future<void> writeSettings(Map<SettingKey<dynamic>, Object?> values) async {
+    for (final key in values.keys) {
+      _assertPlacement(key);
+    }
+    if (values.isEmpty) return;
+    await batch((b) {
+      for (final entry in values.entries) {
+        b.insert(
+          settingsKv,
+          SettingRow(
+            key: entry.key.name,
+            value: entry.key.codec.encode(entry.value),
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+      }
+    });
+  }
+
   /// Deletes [key]'s row.
   Future<void> deleteSetting<T>(SettingKey<T> key) async {
     _assertPlacement(key);

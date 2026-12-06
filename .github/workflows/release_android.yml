@@ -104,6 +104,15 @@ jobs:
           fi
           bash .github/scripts/release_android.sh "${args[@]}"
 
+      - name: Upload Dart symbols
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: enjoy-player-dart-symbols-android-${{ github.sha }}
+          path: build/symbols
+          if-no-files-found: warn
+
       - name: Publish sideload feeds
         if: >-
           (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||

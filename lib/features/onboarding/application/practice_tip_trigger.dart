@@ -44,7 +44,7 @@ import 'package:enjoy_player/features/transcript/application/video_row_for_media
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 
 /// Manual provider — same rationale as `mediaRegistryProvider` /
-/// `libraryMediaProvider` (riverpod_generator is not used for hand-written
+/// `libraryHomeRecentsProvider` (riverpod_generator is not used for hand-written
 /// seam classes here); a bare [Provider] in this repo's flutter_riverpod is
 /// keep-alive, so every surface shares ONE module instance for the app
 /// session and the module never outlives the container.

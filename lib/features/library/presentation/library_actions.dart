@@ -349,7 +349,6 @@ Future<void> importYoutubeFromDialog(
         submitted,
         contentLanguage: contentLanguage,
       );
-      container.invalidate(libraryMediaProvider);
       container.invalidate(libraryHomeRecentsProvider);
       return id;
     },

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
@@ -187,5 +188,76 @@ void main() {
         expect(values[SettingsKeys.apiAiBaseUrl.name], kDefaultAiApiBaseUrl);
       });
     });
+
+    group('writeSettings', () {
+      test('persists every entry without per-key inserts', () async {
+        final counter = _WriteCounter();
+        final countingDb = AppDatabase(
+          executor: NativeDatabase.memory().interceptWith(counter),
+        );
+        addTearDown(countingDb.close);
+
+        await countingDb.settingsDao.writeSettings({
+          SettingsKeys.apiBaseUrl: 'https://a.test',
+          SettingsKeys.apiAiBaseUrl: 'https://b.test',
+        });
+
+        expect(counter.insertCount, 0);
+        expect(
+          await countingDb.settingsDao.getValue(SettingsKeys.apiBaseUrl.name),
+          'https://a.test',
+        );
+        expect(
+          await countingDb.settingsDao.getValue(SettingsKeys.apiAiBaseUrl.name),
+          'https://b.test',
+        );
+      });
+
+      test('overwrites existing rows', () async {
+        await db.settingsDao.setValue(
+          SettingsKeys.apiBaseUrl.name,
+          'https://old.test',
+        );
+
+        await db.settingsDao.writeSettings({
+          SettingsKeys.apiBaseUrl: 'https://new.test',
+        });
+
+        expect(
+          await db.settingsDao.getValue(SettingsKeys.apiBaseUrl.name),
+          'https://new.test',
+        );
+      });
+
+      test('an empty map writes nothing', () async {
+        final counter = _WriteCounter();
+        final countingDb = AppDatabase(
+          executor: NativeDatabase.memory().interceptWith(counter),
+        );
+        addTearDown(countingDb.close);
+
+        await countingDb.settingsDao.writeSettings(const {});
+
+        expect(counter.insertCount, 0);
+        expect(
+          await countingDb.settingsDao.getValue(SettingsKeys.apiBaseUrl.name),
+          isNull,
+        );
+      });
+    });
   });
+}
+
+class _WriteCounter extends drift.QueryInterceptor {
+  int insertCount = 0;
+
+  @override
+  Future<int> runInsert(
+    drift.QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    insertCount++;
+    return executor.runInsert(statement, args);
+  }
 }

@@ -311,6 +311,32 @@ void main() {
         expect(state.themeMode, ThemeMode.system);
       });
 
+      test('fresh database build persists the canonical prefs', () async {
+        final container = await signedInContainer(profile: _kEmptyProfile);
+        addTearDown(container.dispose);
+
+        await container.read(appPreferencesCtrlProvider.future);
+        await _pump();
+        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+
+        expect(
+          await db.settingsDao.getValue(SettingsKeys.prefsLocale.name),
+          localeToBcp47(settled.locale!),
+        );
+        expect(
+          await db.settingsDao.getValue(
+            SettingsKeys.prefsLearningLanguage.name,
+          ),
+          SettingsKeys.prefsLearningLanguage.codec.encode(
+            settled.learningLanguage,
+          ),
+        );
+        expect(
+          await db.settingsDao.getValue(SettingsKeys.prefsNativeLanguage.name),
+          SettingsKeys.prefsNativeLanguage.codec.encode(settled.nativeLanguage),
+        );
+      });
+
       test('reads and normalizes stored prefs when signed in', () async {
         await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'en-US');
         await db.settingsDao.setValue(

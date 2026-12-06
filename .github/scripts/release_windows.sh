@@ -60,7 +60,8 @@ if [[ "${RELEASE_SKIP_BUILD}" != true ]]; then
 
   echo ">>> Build Windows release (direct channel)"
   release_pwsh "${root}/windows/scripts/fetch_ffmpeg.ps1"
-  flutter build windows --release --dart-define=DISTRIBUTION_CHANNEL=direct ${defines[@]+"${defines[@]}"}
+  flutter build windows --release --split-debug-info=build/symbols \
+    --dart-define=DISTRIBUTION_CHANNEL=direct ${defines[@]+"${defines[@]}"}
 
   if [[ "${BUILD_INSTALLER}" == true ]]; then
     echo ">>> Build Inno Setup installer"

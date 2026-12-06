@@ -11,10 +11,6 @@ import 'package:enjoy_player/features/library/domain/media.dart';
 
 import 'library_search_provider.dart';
 
-final libraryMediaProvider = StreamProvider<List<Media>>((ref) {
-  return ref.watch(mediaRegistryProvider).watchAll();
-});
-
 /// Up to 12 most recently updated items for [HomeScreen] (pre-sorted).
 ///
 /// Served from the registry's `LIMIT 12 ORDER BY updated_at DESC` merge

@@ -83,6 +83,15 @@ jobs:
           }
           & $gitBash @scriptArgs
 
+      - name: Upload Dart symbols
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: enjoy-player-dart-symbols-windows-${{ github.sha }}
+          path: ${{ env.GITHUB_WORKSPACE }}/build/symbols
+          if-no-files-found: warn
+
       - name: Ensure publish tooling
         if: >-
           (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||

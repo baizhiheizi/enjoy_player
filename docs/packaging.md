@@ -522,6 +522,29 @@ bash .github/scripts/rename_release_artifacts.sh android   # after flutter build
 bash .github/scripts/rename_release_artifacts.sh apple
 ```
 
+### Dart symbols
+
+Release builds split Dart debug info out of the shipped binary
+(`--split-debug-info`), so `libapp.so` / `App.framework` no longer carry DWARF.
+The platform scripts write the split symbols to `build/symbols`:
+
+| Platform | Symbols |
+|----------|---------|
+| Android (Play AAB) | `build/symbols/aab` |
+| Android (sideload APKs) | `build/symbols/apk` |
+| iOS | `build/symbols/ios` |
+| Linux | `build/symbols` |
+| Windows | `build/symbols` |
+
+The release workflows upload `build/symbols` as the
+`enjoy-player-dart-symbols-<platform>-<sha>` artifact. **Keep that artifact for
+the lifetime of the release** — `flutter symbolize` needs it to resolve Dart
+stack traces from crash reports.
+
+macOS release is xcodebuild-driven (`flutter build macos --config-only` then
+`xcodebuild`), so it does not pass `--split-debug-info` yet; adding it needs
+`EXTRA_GEN_SNAPSHOT_OPTIONS` on the `xcodebuild` invocation.
+
 ---
 
 ## Distribution channels
