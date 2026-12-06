@@ -174,6 +174,23 @@ class PlayerInteractions {
     ref.read(echoModeProvider.notifier).activateAtLine(line, index);
   }
 
+  /// Activates Echo on the resolved anchor (see [_resolveEchoAnchor]) when
+  /// Echo is inactive; returns the resolved anchor or `null` when no line can
+  /// anchor Echo.
+  Future<_EchoAnchor?> _ensureEchoAnchored(
+    PlaybackSession session, {
+    required bool fallbackToFirstLine,
+  }) async {
+    final anchor = await _resolveEchoAnchor(
+      session,
+      fallbackToFirstLine: fallbackToFirstLine,
+    );
+    if (anchor != null && !ref.read(echoModeProvider).active) {
+      _activateEchoOnLine(line: anchor.line, index: anchor.index);
+    }
+    return anchor;
+  }
+
   /// Seeks to [seconds] and resumes playback, retargeting Echo onto [line]
   /// when Echo is already active.
   Future<void> _seekWithEchoRetarget({
@@ -216,15 +233,7 @@ class PlayerInteractions {
 
     if (blur) {
       ref.read(transcriptBlurModeProvider.notifier).deactivate();
-      if (!echo.active) {
-        final anchor = await _resolveEchoAnchor(
-          session,
-          fallbackToFirstLine: false,
-        );
-        if (anchor != null) {
-          _activateEchoOnLine(line: anchor.line, index: anchor.index);
-        }
-      }
+      await _ensureEchoAnchored(session, fallbackToFirstLine: false);
       await _persistSession(session);
       return;
     }
@@ -253,14 +262,11 @@ class PlayerInteractions {
     if (blur) {
       ref.read(transcriptBlurModeProvider.notifier).deactivate();
     } else {
-      final anchor = await _resolveEchoAnchor(
+      final anchor = await _ensureEchoAnchored(
         session,
         fallbackToFirstLine: true,
       );
       if (anchor == null) return;
-      if (!ref.read(echoModeProvider).active) {
-        _activateEchoOnLine(line: anchor.line, index: anchor.index);
-      }
       ref.read(transcriptBlurModeProvider.notifier).activate();
     }
     await _persistSession(session);
@@ -286,26 +292,10 @@ class PlayerInteractions {
         if (ref.read(transcriptBlurModeProvider)) {
           ref.read(transcriptBlurModeProvider.notifier).deactivate();
         }
-        if (!ref.read(echoModeProvider).active) {
-          final anchor = await _resolveEchoAnchor(
-            session,
-            fallbackToFirstLine: true,
-          );
-          if (anchor != null) {
-            _activateEchoOnLine(line: anchor.line, index: anchor.index);
-          }
-        }
+        await _ensureEchoAnchored(session, fallbackToFirstLine: true);
         await _persistSession(session);
       case PlayerLens.dictate:
-        if (!ref.read(echoModeProvider).active) {
-          final anchor = await _resolveEchoAnchor(
-            session,
-            fallbackToFirstLine: true,
-          );
-          if (anchor != null) {
-            _activateEchoOnLine(line: anchor.line, index: anchor.index);
-          }
-        }
+        await _ensureEchoAnchored(session, fallbackToFirstLine: true);
         if (!ref.read(transcriptBlurModeProvider)) {
           ref.read(transcriptBlurModeProvider.notifier).activate();
         }
@@ -321,37 +311,32 @@ class PlayerInteractions {
         session: session,
       );
 
-  Future<void> expandEchoBackward() async {
+  /// Applies [resize] to the Echo region once Echo is active and lines exist.
+  Future<void> _resizeEcho(
+    void Function(List<TranscriptLine> lines) resize,
+  ) async {
     final echo = ref.read(echoModeProvider);
     if (!echo.active) return;
     final lines = await _lines();
     if (lines.isEmpty) return;
-    ref.read(echoModeProvider.notifier).expandEchoBackward(lines);
+    resize(lines);
   }
 
-  Future<void> expandEchoForward() async {
-    final echo = ref.read(echoModeProvider);
-    if (!echo.active) return;
-    final lines = await _lines();
-    if (lines.isEmpty) return;
-    ref.read(echoModeProvider.notifier).expandEchoForward(lines);
-  }
+  Future<void> expandEchoBackward() => _resizeEcho(
+    (lines) => ref.read(echoModeProvider.notifier).expandEchoBackward(lines),
+  );
 
-  Future<void> shrinkEchoBackward() async {
-    final echo = ref.read(echoModeProvider);
-    if (!echo.active) return;
-    final lines = await _lines();
-    if (lines.isEmpty) return;
-    ref.read(echoModeProvider.notifier).shrinkEchoBackward(lines);
-  }
+  Future<void> expandEchoForward() => _resizeEcho(
+    (lines) => ref.read(echoModeProvider.notifier).expandEchoForward(lines),
+  );
 
-  Future<void> shrinkEchoForward() async {
-    final echo = ref.read(echoModeProvider);
-    if (!echo.active) return;
-    final lines = await _lines();
-    if (lines.isEmpty) return;
-    ref.read(echoModeProvider.notifier).shrinkEchoForward(lines);
-  }
+  Future<void> shrinkEchoBackward() => _resizeEcho(
+    (lines) => ref.read(echoModeProvider.notifier).shrinkEchoBackward(lines),
+  );
+
+  Future<void> shrinkEchoForward() => _resizeEcho(
+    (lines) => ref.read(echoModeProvider.notifier).shrinkEchoForward(lines),
+  );
 
   Future<void> seekToProgressFraction(double fraction) async {
     final session = ref.read(playerControllerProvider);
