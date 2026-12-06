@@ -2,55 +2,19 @@
 /// [TranscriptVirtualItem] into exactly one list row.
 library;
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/lookup/application/transcript_lookup_open.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
-import 'package:enjoy_player/features/player/application/player_interactions.dart';
-import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
-import 'package:enjoy_player/features/transcript/application/auto_translate_line_request_policy.dart';
-import 'package:enjoy_player/features/transcript/application/auto_translate_resolved_text.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_virtual_items.dart';
-import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_auto_scroll_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
-/// Whether the cue at [lineIndex] is worth requesting a translation for,
-/// given an [anchor] cue index.
-///
-/// A top-level function rather than a closure built inside the item builder:
-/// that builder runs once per row, so a local function there allocated a fresh
-/// closure per row on every scroll-driven rebuild (issue #764 review).
-/// [alternateAnchorLineIndex] stays a resolver so the policy can short-circuit
-/// on eligibility before it reads the scroll controller.
-bool requestableAutoTranslate({
-  required int Function() alternateAnchorLineIndex,
-  required int lineIndex,
-  required int anchor,
-  required bool isAutoTranslateActive,
-  required bool hasSecondaryText,
-  required bool isLineFailed,
-}) {
-  return shouldRequestAutoTranslateLine(
-    lineIndex: lineIndex,
-    anchorLineIndex: anchor,
-    alternateAnchorLineIndex: alternateAnchorLineIndex,
-    scope: AutoTranslateRequestScope.viewport,
-    isAutoTranslateActive: isAutoTranslateActive,
-    hasSecondaryText: hasSecondaryText,
-    isLineFailed: isLineFailed,
-  );
-}
+import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 
 /// Values the per-row builder reads that are stable for one list build, so the
 /// [ListView.builder] closure allocates one scope per build instead of
@@ -66,11 +30,7 @@ final class TranscriptListItemScope {
     required this.recordingTake,
     required this.secondaryLines,
     required this.secondaryMatcher,
-    required this.autoTranslateActive,
-    required this.sourceLanguage,
-    required this.targetLanguage,
-    required this.autoTranslateCtrl,
-    required this.l10n,
+    required this.tiles,
     required this.lineRecordingCounts,
     required this.density,
   });
@@ -84,11 +44,7 @@ final class TranscriptListItemScope {
   final bool recordingTake;
   final List<TranscriptLine> secondaryLines;
   final TranscriptSecondaryMatcher secondaryMatcher;
-  final bool autoTranslateActive;
-  final String? sourceLanguage;
-  final String? targetLanguage;
-  final AutoTranslateUiState autoTranslateCtrl;
-  final AppLocalizations? l10n;
+  final TranscriptLineTileScope tiles;
   final Map<int, int>? lineRecordingCounts;
   final TranscriptDensity density;
 }
@@ -182,7 +138,6 @@ class _TranscriptLineListSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final line = scope.lines[lineIndex];
     final isActive = ref.watch(
       transcriptPlaybackHighlightProvider(
         scope.mediaId,
@@ -192,94 +147,28 @@ class _TranscriptLineListSlot extends ConsumerWidget {
         scope.echo.active &&
         lineIndex >= scope.echo.startLineIndex &&
         lineIndex <= scope.echo.endLineIndex;
-    final resolved = resolveAutoTranslateTextForDisplay(
-      autoTranslateActive: scope.autoTranslateActive,
-      primaryLines: scope.lines,
-      aiLines: scope.secondaryLines,
-      lineIndex: lineIndex,
-      sourceLanguage: scope.sourceLanguage,
-      targetLanguage: scope.targetLanguage,
-      matcher: scope.secondaryMatcher,
-      line: line,
-      isLineFailed: scope.autoTranslateCtrl.isLineFailed,
-      isLineInFlight: scope.autoTranslateCtrl.isLineInFlight,
-      l10nLineFailed: scope.l10n?.subtitlesAutoTranslateLineFailed,
-      l10nLinePending: scope.l10n?.subtitlesAutoTranslatePendingLine,
-    );
-    final secondaryText = resolved.secondaryText;
-    final canRetranslateLine = resolved.canRetranslate;
-    final lineFailed = resolved.isFailed;
-
-    final hasSecondary =
-        secondaryText != null && secondaryText.trim().isNotEmpty;
-    if (scope.autoTranslateActive &&
-        requestableAutoTranslate(
-          alternateAnchorLineIndex: scope.scroll.scrollFocusLineIndex,
-          lineIndex: lineIndex,
-          anchor: ref
-              .read(transcriptPlaybackHighlightProvider(scope.mediaId))
-              .cueIndex,
-          isAutoTranslateActive: scope.autoTranslateActive,
-          hasSecondaryText: hasSecondary,
-          isLineFailed: lineFailed,
-        )) {
-      scheduleAutoTranslateLineRequest(
-        isMounted: scope.scroll.isMounted,
-        shouldRequest: () => requestableAutoTranslate(
-          alternateAnchorLineIndex: scope.scroll.scrollFocusLineIndex,
-          lineIndex: lineIndex,
-          anchor: scope.ref
-              .read(transcriptPlaybackHighlightProvider(scope.mediaId))
-              .cueIndex,
-          isAutoTranslateActive: scope.autoTranslateActive,
-          hasSecondaryText: hasSecondary,
-          isLineFailed: lineFailed,
-        ),
-        request: () => scope.ref
-            .read(autoTranslateCtrlProvider(scope.mediaId).notifier)
-            .requestTranslateLine(lineIndex),
-      );
-    }
-
     final lensDistance = !scope.echo.active || inEcho
         ? 0
         : (lineIndex < scope.echo.startLineIndex
                   ? scope.echo.startLineIndex - lineIndex
                   : lineIndex - scope.echo.endLineIndex)
               .clamp(1, 3);
-    Widget tile = TranscriptLineTile(
-      line: line,
+    final built = buildTranscriptLineTile(
+      scope: scope.tiles,
+      context: context,
       lineIndex: lineIndex,
-      mediaId: scope.mediaId,
-      secondaryText: secondaryText,
       isActive: isActive,
       inEcho: inEcho,
       groupedInEcho: false,
       selectable: isActive,
       dimWhenInactive: scope.hasActiveCue,
-      recordingCount: scope.lineRecordingCounts?[lineIndex],
+      lookupEnabled: isActive,
+      retranslateEnabled: isActive || inEcho,
       lensDistance: lensDistance,
-      onLookupRequested: isActive
-          ? (t) => openTranscriptLookup(
-              ref: scope.ref,
-              context: context,
-              selectedText: t,
-              lines: scope.lines,
-              lineIndex: lineIndex,
-            )
-          : null,
-      onRetranslateSecondary: canRetranslateLine && (isActive || inEcho)
-          ? () => unawaited(
-              scope.ref
-                  .read(autoTranslateCtrlProvider(scope.mediaId).notifier)
-                  .retranslateLine(lineIndex),
-            )
-          : null,
-      onTap: () => scope.ref
-          .read(playerInteractionsProvider)
-          .seekToLine(line, lineIndex),
+      recordingCount: scope.lineRecordingCounts?[lineIndex],
     );
 
+    Widget tile = built.tile;
     if (isActive) {
       tile = KeyedSubtree(
         key: scope.scroll.scrollKeyForActiveLine(lineIndex),

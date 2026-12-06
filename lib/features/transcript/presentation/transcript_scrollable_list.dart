@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/player/application/echo_mode_provider.dart
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_display_providers.dart';
+import 'package:enjoy_player/features/transcript/application/auto_translate_line_request_policy.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
@@ -21,6 +22,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_playback
 import 'package:enjoy_player/features/transcript/application/transcript_virtual_items.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_auto_scroll_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_item_builder.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Off-screen pre-build window for the transcript list (px above + below the
@@ -151,11 +153,25 @@ class _TranscriptScrollableListState
       recordingTake: recordingTake,
       secondaryLines: secondaryLines,
       secondaryMatcher: secondaryMatcher,
-      autoTranslateActive: autoTranslateActive,
-      sourceLanguage: autoTranslate.sourceLanguage,
-      targetLanguage: autoTranslate.targetLanguage,
-      autoTranslateCtrl: autoTranslateCtrl,
-      l10n: l10n,
+      tiles: TranscriptLineTileScope(
+        ref: ref,
+        mediaId: widget.mediaId,
+        lines: widget.lines,
+        secondaryLines: secondaryLines,
+        matcher: secondaryMatcher,
+        autoTranslateActive: autoTranslateActive,
+        sourceLanguage: autoTranslate.sourceLanguage,
+        targetLanguage: autoTranslate.targetLanguage,
+        autoTranslateCtrl: autoTranslateCtrl,
+        l10n: l10n,
+        requestScope: AutoTranslateRequestScope.viewport,
+        anchorLineIndex: () => ref
+            .read(transcriptPlaybackHighlightProvider(widget.mediaId))
+            .cueIndex,
+        alternateAnchorLineIndex: _autoScroll.scrollFocusLineIndex,
+        recheckBeforeRequest: true,
+        isMounted: _autoScroll.isMounted,
+      ),
       lineRecordingCounts: lineRecordingCounts,
       density: density,
     );
