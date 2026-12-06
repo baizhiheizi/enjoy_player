@@ -16,6 +16,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -292,11 +293,9 @@ class AsrGenerationController extends _$AsrGenerationController {
           return;
         }
         _setError(
-          _mapProviderError(e),
+          asrProviderFailureMessageKey(e),
           creditsFailure: e is CreditsFailure ? e : null,
-          reason: e is CreditsFailure
-              ? AnalyticsFailureReason.credits
-              : analyticsFailureReasonFromObject(e),
+          reason: asrProviderFailureReason(e),
         );
         return;
       }
@@ -408,6 +407,45 @@ class AsrGenerationController extends _$AsrGenerationController {
         _ => AnalyticsFailureReason.unknown,
       };
 
+  /// Coarse analytics reason for a provider-side failure, kept in step with
+  /// [asrProviderFailureMessageKey] so a server answer is never reported as a
+  /// connection problem.
+  ///
+  /// Deliberately status-aware where `analyticsFailureReasonFromAppFailure`
+  /// stays coarse (every non-5xx `NetworkFailure` reads as `network` there):
+  /// ASR has to tell a rate limit from an outage from a rejected upload, and
+  /// the two mappings must keep agreeing on the same status buckets.
+  static AnalyticsFailureReason asrProviderFailureReason(Object error) {
+    if (error is CreditsFailure || error is ProviderBillingFailure) {
+      return AnalyticsFailureReason.credits;
+    }
+    if (error is AuthFailure) {
+      if (error.byokProvider) return AnalyticsFailureReason.local;
+      return switch (error.code) {
+        AuthFailureCode.sessionRevoked ||
+        AuthFailureCode.invalidCredentials => AnalyticsFailureReason.auth,
+        AuthFailureCode.rateLimited ||
+        AuthFailureCode.serverError => AnalyticsFailureReason.server,
+        AuthFailureCode.unknown => AnalyticsFailureReason.unknown,
+      };
+    }
+    if (error is NetworkFailure) {
+      return switch (error.statusCode) {
+        null => AnalyticsFailureReason.network,
+        413 => AnalyticsFailureReason.local,
+        429 || >= 500 => AnalyticsFailureReason.server,
+        _ => AnalyticsFailureReason.unknown,
+      };
+    }
+    if (error is TimeoutException ||
+        error is SocketException ||
+        error is HttpException ||
+        error is HandshakeException) {
+      return AnalyticsFailureReason.network;
+    }
+    return analyticsFailureReasonFromObject(error);
+  }
+
   void _setPhase(AsrGenerationPhase phase) {
     if (_cancelToken?.isCompleted ?? false) return;
     _updateJob((j) => j.copyWith(phase: phase));
@@ -463,15 +501,6 @@ class AsrGenerationController extends _$AsrGenerationController {
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncValue.data(update(current));
-  }
-
-  String _mapProviderError(Object e) {
-    if (e is CreditsFailure) return 'asrErrorCreditsExhausted';
-    if (e is NetworkFailure) return 'asrErrorNetwork';
-    if (e is AsrLongFormJobException) {
-      return asrLongFormFailureMessageKey(e);
-    }
-    return 'asrErrorGeneric';
   }
 }
 

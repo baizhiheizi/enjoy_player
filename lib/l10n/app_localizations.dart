@@ -471,6 +471,30 @@ abstract class AppLocalizations {
   /// **'Upgrade your plan to keep generating transcripts.'**
   String get asrErrorCreditsExhaustedHint;
 
+  /// No description provided for @asrErrorProviderAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.'**
+  String get asrErrorProviderAuth;
+
+  /// No description provided for @asrErrorSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get asrErrorSessionExpired;
+
+  /// No description provided for @asrErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Please wait a moment and try again.'**
+  String get asrErrorRateLimited;
+
+  /// No description provided for @asrErrorServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The transcription service is temporarily unavailable. Please try again later.'**
+  String get asrErrorServiceUnavailable;
+
   /// No description provided for @asrErrorNetwork.
   ///
   /// In en, this message translates to:

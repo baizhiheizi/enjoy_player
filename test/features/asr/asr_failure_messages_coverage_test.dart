@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
@@ -178,6 +182,158 @@ void main() {
     });
   });
 
+  group('asrProviderFailureMessageKey', () {
+    test('maps a credits rejection', () {
+      expect(
+        asrProviderFailureMessageKey(const CreditsFailure('HTTP 402')),
+        'asrErrorCreditsExhausted',
+      );
+    });
+
+    test('maps a BYOK provider billing rejection', () {
+      expect(
+        asrProviderFailureMessageKey(const ProviderBillingFailure('HTTP 402')),
+        'byokProviderBillingMessage',
+      );
+    });
+
+    test('maps a revoked Enjoy session to sign-in copy', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
+        ),
+        'asrErrorSessionExpired',
+      );
+    });
+
+    test('maps a BYOK provider 401 to the provider credentials copy', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure(
+            'ASR failed (401)',
+            code: AuthFailureCode.invalidCredentials,
+            byokProvider: true,
+          ),
+        ),
+        'asrErrorProviderAuth',
+      );
+    });
+
+    test('maps the remaining Enjoy auth codes by their meaning', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('slow down', code: AuthFailureCode.rateLimited),
+        ),
+        'asrErrorRateLimited',
+      );
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('boom', code: AuthFailureCode.serverError),
+        ),
+        'asrErrorServiceUnavailable',
+      );
+      expect(
+        asrProviderFailureMessageKey(
+          const AuthFailure('boom', code: AuthFailureCode.invalidCredentials),
+        ),
+        'asrErrorGeneric',
+      );
+      expect(
+        asrProviderFailureMessageKey(const AuthFailure('boom')),
+        'asrErrorGeneric',
+      );
+    });
+
+    test('maps a long-form job failure through its category', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const AsrLongFormJobException(
+            category: 'billing_exhausted',
+            retryable: false,
+          ),
+        ),
+        'asrErrorCreditsExhausted',
+      );
+    });
+
+    test('maps a failure with no HTTP status to the network copy', () {
+      expect(
+        asrProviderFailureMessageKey(const NetworkFailure('connection reset')),
+        'asrErrorNetwork',
+      );
+    });
+
+    test('maps an oversized upload rejection to file too large', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const NetworkFailure('HTTP 413', statusCode: 413),
+        ),
+        'asrErrorFileTooLarge',
+      );
+    });
+
+    test('maps a rate-limited rejection', () {
+      expect(
+        asrProviderFailureMessageKey(
+          const NetworkFailure('HTTP 429', statusCode: 429),
+        ),
+        'asrErrorRateLimited',
+      );
+    });
+
+    test('maps server-side rejections to service unavailable', () {
+      for (final statusCode in [500, 502, 503]) {
+        expect(
+          asrProviderFailureMessageKey(
+            NetworkFailure('HTTP $statusCode', statusCode: statusCode),
+          ),
+          'asrErrorServiceUnavailable',
+          reason: 'status $statusCode',
+        );
+      }
+    });
+
+    test('maps other client rejections to the generic copy', () {
+      for (final statusCode in [400, 403, 404, 409, 422]) {
+        expect(
+          asrProviderFailureMessageKey(
+            NetworkFailure('HTTP $statusCode', statusCode: statusCode),
+          ),
+          'asrErrorGeneric',
+          reason: 'status $statusCode',
+        );
+      }
+    });
+
+    test('maps transport exceptions to the network copy', () {
+      expect(
+        asrProviderFailureMessageKey(TimeoutException('timed out')),
+        'asrErrorNetwork',
+      );
+      expect(
+        asrProviderFailureMessageKey(
+          const SocketException('connection refused'),
+        ),
+        'asrErrorNetwork',
+      );
+      expect(
+        asrProviderFailureMessageKey(const HttpException('bad response')),
+        'asrErrorNetwork',
+      );
+      expect(
+        asrProviderFailureMessageKey(const HandshakeException('tls failed')),
+        'asrErrorNetwork',
+      );
+    });
+
+    test('maps an unclassified failure to the generic copy', () {
+      expect(
+        asrProviderFailureMessageKey(StateError('boom')),
+        'asrErrorGeneric',
+      );
+    });
+  });
+
   group('asrPhaseMessageKey', () {
     test('maps idle to empty string', () {
       expect(asrPhaseMessageKey(AsrGenerationPhase.idle), '');
@@ -345,6 +501,41 @@ void main() {
       expect(
         asrMessageForKey(l10n, 'asrErrorCreditsExhausted'),
         l10n.asrErrorCreditsExhausted,
+      );
+    });
+
+    test('resolves asrErrorProviderAuth', () {
+      expect(
+        asrMessageForKey(l10n, 'asrErrorProviderAuth'),
+        l10n.asrErrorProviderAuth,
+      );
+    });
+
+    test('resolves the shared BYOK billing key', () {
+      expect(
+        asrMessageForKey(l10n, 'byokProviderBillingMessage'),
+        l10n.byokProviderBillingMessage,
+      );
+    });
+
+    test('resolves asrErrorSessionExpired', () {
+      expect(
+        asrMessageForKey(l10n, 'asrErrorSessionExpired'),
+        l10n.asrErrorSessionExpired,
+      );
+    });
+
+    test('resolves asrErrorRateLimited', () {
+      expect(
+        asrMessageForKey(l10n, 'asrErrorRateLimited'),
+        l10n.asrErrorRateLimited,
+      );
+    });
+
+    test('resolves asrErrorServiceUnavailable', () {
+      expect(
+        asrMessageForKey(l10n, 'asrErrorServiceUnavailable'),
+        l10n.asrErrorServiceUnavailable,
       );
     });
 

@@ -50,9 +50,18 @@ enum AuthFailureCode {
 }
 
 final class AuthFailure extends AppFailure {
-  const AuthFailure(super.message, {this.code = AuthFailureCode.unknown});
+  const AuthFailure(
+    super.message, {
+    this.code = AuthFailureCode.unknown,
+    this.byokProvider = false,
+  });
 
   final AuthFailureCode code;
+
+  /// The rejection came from the user's own AI provider (BYOK) rather than
+  /// from Enjoy. A provider that refuses the stored key is not an Enjoy
+  /// session problem, so surfaces must not offer "sign in again" for it.
+  final bool byokProvider;
 
   bool get isSessionRevoked => code == AuthFailureCode.sessionRevoked;
 }

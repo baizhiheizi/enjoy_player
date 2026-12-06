@@ -220,6 +220,22 @@ class AppLocalizationsZh extends AppLocalizations {
       'Upgrade your plan to keep generating transcripts.';
 
   @override
+  String get asrErrorProviderAuth =>
+      'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.';
+
+  @override
+  String get asrErrorSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get asrErrorRateLimited =>
+      'Too many requests. Please wait a moment and try again.';
+
+  @override
+  String get asrErrorServiceUnavailable =>
+      'The transcription service is temporarily unavailable. Please try again later.';
+
+  @override
   String get asrErrorNetwork =>
       'Network error. Please check your connection and retry.';
 
@@ -4845,6 +4861,18 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get asrErrorCreditsExhaustedHint => '升级套餐即可继续。';
+
+  @override
+  String get asrErrorProviderAuth => '你的 AI 服务商拒绝了本次凭据。请前往 设置 → AI 服务 检查密钥。';
+
+  @override
+  String get asrErrorSessionExpired => '登录已过期，请重新登录。';
+
+  @override
+  String get asrErrorRateLimited => '请求过于频繁，请稍后再试。';
+
+  @override
+  String get asrErrorServiceUnavailable => '转写服务暂时不可用，请稍后再试。';
 
   @override
   String get asrErrorNetwork => '网络错误，请检查连接后重试。';

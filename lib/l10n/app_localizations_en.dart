@@ -224,6 +224,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Upgrade your plan to keep generating transcripts.';
 
   @override
+  String get asrErrorProviderAuth =>
+      'Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.';
+
+  @override
+  String get asrErrorSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get asrErrorRateLimited =>
+      'Too many requests. Please wait a moment and try again.';
+
+  @override
+  String get asrErrorServiceUnavailable =>
+      'The transcription service is temporarily unavailable. Please try again later.';
+
+  @override
   String get asrErrorNetwork =>
       'Network error. Please check your connection and retry.';
 
