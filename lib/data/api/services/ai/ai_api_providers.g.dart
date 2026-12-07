@@ -137,6 +137,47 @@ final class ChatApiProvider
 
 String _$chatApiHash() => r'd0842958db5ee5abf39de2fa65b0a8d60eac7950';
 
+@ProviderFor(craftAiApi)
+final craftAiApiProvider = CraftAiApiProvider._();
+
+final class CraftAiApiProvider
+    extends $FunctionalProvider<CraftAiApi, CraftAiApi, CraftAiApi>
+    with $Provider<CraftAiApi> {
+  CraftAiApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'craftAiApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$craftAiApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<CraftAiApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CraftAiApi create(Ref ref) {
+    return craftAiApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CraftAiApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CraftAiApi>(value),
+    );
+  }
+}
+
+String _$craftAiApiHash() => r'2d32962f103d4db4dc3242722e9306f96bb5529f';
+
 @ProviderFor(translationApi)
 final translationApiProvider = TranslationApiProvider._();
 

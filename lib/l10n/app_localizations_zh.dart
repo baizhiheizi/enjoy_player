@@ -4654,6 +4654,97 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerDictationNoSpeechDetected => '未检测到语音';
+
+  @override
+  String get settingsAiProvidersCraftCloudNotice =>
+      'Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
+
+  @override
+  String get craftV2Subtitle => '随口说或输入想表达的话，秒出地道表达并跟读';
+
+  @override
+  String craftEchoToday(int count) {
+    return '连刷今日 $count 句';
+  }
+
+  @override
+  String craftDailyEchoProgress(int current, int total) {
+    return '今日连刷 $current / $total';
+  }
+
+  @override
+  String get craftDailyEchoNext => '下一句';
+
+  @override
+  String get craftVariantNatural => '自然口语';
+
+  @override
+  String get craftVariantConcise => '更简洁';
+
+  @override
+  String get craftVariantFormal => '更正式';
+
+  @override
+  String get craftUpgradeDiffLabel => '润色对比';
+
+  @override
+  String craftChunkSaved(String phrase) {
+    return '已收藏「$phrase」到生词本';
+  }
+
+  @override
+  String get craftChunkSaveHint => '轻点词块即可收藏';
+
+  @override
+  String get craftInputPlaceholder => '输入想说的话，或点击紫麦直接说…';
+
+  @override
+  String get craftLongTextHint => '长文本将生成标准音频并直进 Echo 精听';
+
+  @override
+  String get craftEmptyTitle => '把此时想说的话，变成脱口而出的地道表达';
+
+  @override
+  String get craftEmptyChip1 => '这个排期太紧了，我们往后推两天吧';
+
+  @override
+  String get craftEmptyChip2 => '谢谢你这么快帮忙排查，真的帮大忙了';
+
+  @override
+  String get craftEmptyChip3 => '方便喝杯咖啡顺便对五分钟进度吗？';
+
+  @override
+  String get craftStreamingTranscribing => '正在识别语音…';
+
+  @override
+  String get craftStreamingRewriting => '正在生成地道表达…';
+
+  @override
+  String get craftStreamingSynthesizing => '正在合成音频…';
+
+  @override
+  String get craftEntryDeletedUndo => '已删除记录';
+
+  @override
+  String get craftUndoAction => '撤销';
+
+  @override
+  String get craftEditSourceTitle => '编辑原句并重新润色';
+
+  @override
+  String get craftVoicePickerTitle => '选择发音人';
+
+  @override
+  String get craftVoiceProLocked => 'Enjoy Pro 专属高清音色';
+
+  @override
+  String get craftMiniEchoTooltip => '原地跟读评测';
+
+  @override
+  String get craftTodayLabel => '今天';
+
+  @override
+  String get craftYesterdayLabel => '昨天';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8540,4 +8631,95 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String settingsNetworkTestFail(String label, String route, String error) {
     return '$label：失败，路由 $route（$error）';
   }
+
+  @override
+  String get settingsAiProvidersCraftCloudNotice =>
+      'Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
+
+  @override
+  String get craftV2Subtitle => '随口说或输入想表达的话，秒出地道表达并跟读';
+
+  @override
+  String craftEchoToday(int count) {
+    return '连刷今日 $count 句';
+  }
+
+  @override
+  String craftDailyEchoProgress(int current, int total) {
+    return '今日连刷 $current / $total';
+  }
+
+  @override
+  String get craftDailyEchoNext => '下一句';
+
+  @override
+  String get craftVariantNatural => '自然口语';
+
+  @override
+  String get craftVariantConcise => '更简洁';
+
+  @override
+  String get craftVariantFormal => '更正式';
+
+  @override
+  String get craftUpgradeDiffLabel => '润色对比';
+
+  @override
+  String craftChunkSaved(String phrase) {
+    return '已收藏「$phrase」到生词本';
+  }
+
+  @override
+  String get craftChunkSaveHint => '轻点词块即可收藏';
+
+  @override
+  String get craftInputPlaceholder => '输入想说的话，或点击紫麦直接说…';
+
+  @override
+  String get craftLongTextHint => '长文本将生成标准音频并直进 Echo 精听';
+
+  @override
+  String get craftEmptyTitle => '把此时想说的话，变成脱口而出的地道表达';
+
+  @override
+  String get craftEmptyChip1 => '这个排期太紧了，我们往后推两天吧';
+
+  @override
+  String get craftEmptyChip2 => '谢谢你这么快帮忙排查，真的帮大忙了';
+
+  @override
+  String get craftEmptyChip3 => '方便喝杯咖啡顺便对五分钟进度吗？';
+
+  @override
+  String get craftStreamingTranscribing => '正在识别语音…';
+
+  @override
+  String get craftStreamingRewriting => '正在生成地道表达…';
+
+  @override
+  String get craftStreamingSynthesizing => '正在合成音频…';
+
+  @override
+  String get craftEntryDeletedUndo => '已删除记录';
+
+  @override
+  String get craftUndoAction => '撤销';
+
+  @override
+  String get craftEditSourceTitle => '编辑原句并重新润色';
+
+  @override
+  String get craftVoicePickerTitle => '选择发音人';
+
+  @override
+  String get craftVoiceProLocked => 'Enjoy Pro 专属高清音色';
+
+  @override
+  String get craftMiniEchoTooltip => '原地跟读评测';
+
+  @override
+  String get craftTodayLabel => '今天';
+
+  @override
+  String get craftYesterdayLabel => '昨天';
 }

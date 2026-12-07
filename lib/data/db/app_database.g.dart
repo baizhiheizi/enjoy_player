@@ -11657,6 +11657,1362 @@ class VocabularyReviewsCompanion extends UpdateCompanion<VocabularyReviewRow> {
   }
 }
 
+class $CraftEntriesTable extends CraftEntries
+    with TableInfo<$CraftEntriesTable, CraftEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CraftEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> serverUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'server_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inputKindMeta = const VerificationMeta(
+    'inputKind',
+  );
+  @override
+  late final GeneratedColumn<String> inputKind = GeneratedColumn<String>(
+    'input_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('text'),
+  );
+  static const VerificationMeta _inputModeMeta = const VerificationMeta(
+    'inputMode',
+  );
+  @override
+  late final GeneratedColumn<String> inputMode = GeneratedColumn<String>(
+    'input_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('native_or_mixed'),
+  );
+  static const VerificationMeta _sourceTextMeta = const VerificationMeta(
+    'sourceText',
+  );
+  @override
+  late final GeneratedColumn<String> sourceText = GeneratedColumn<String>(
+    'source_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceLanguageMeta = const VerificationMeta(
+    'sourceLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLanguage = GeneratedColumn<String>(
+    'source_language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetLanguageMeta = const VerificationMeta(
+    'targetLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> targetLanguage = GeneratedColumn<String>(
+    'target_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nativeLanguageMeta = const VerificationMeta(
+    'nativeLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> nativeLanguage = GeneratedColumn<String>(
+    'native_language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _naturalTextMeta = const VerificationMeta(
+    'naturalText',
+  );
+  @override
+  late final GeneratedColumn<String> naturalText = GeneratedColumn<String>(
+    'natural_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _conciseTextMeta = const VerificationMeta(
+    'conciseText',
+  );
+  @override
+  late final GeneratedColumn<String> conciseText = GeneratedColumn<String>(
+    'concise_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _formalTextMeta = const VerificationMeta(
+    'formalText',
+  );
+  @override
+  late final GeneratedColumn<String> formalText = GeneratedColumn<String>(
+    'formal_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _activeVariantMeta = const VerificationMeta(
+    'activeVariant',
+  );
+  @override
+  late final GeneratedColumn<String> activeVariant = GeneratedColumn<String>(
+    'active_variant',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('natural'),
+  );
+  static const VerificationMeta _highlightsJsonMeta = const VerificationMeta(
+    'highlightsJson',
+  );
+  @override
+  late final GeneratedColumn<String> highlightsJson = GeneratedColumn<String>(
+    'highlights_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _tipMeta = const VerificationMeta('tip');
+  @override
+  late final GeneratedColumn<String> tip = GeneratedColumn<String>(
+    'tip',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _voiceMeta = const VerificationMeta('voice');
+  @override
+  late final GeneratedColumn<String> voice = GeneratedColumn<String>(
+    'voice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _audioVariantsJsonMeta = const VerificationMeta(
+    'audioVariantsJson',
+  );
+  @override
+  late final GeneratedColumn<String> audioVariantsJson =
+      GeneratedColumn<String>(
+        'audio_variants_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  static const VerificationMeta _alignmentJsonMeta = const VerificationMeta(
+    'alignmentJson',
+  );
+  @override
+  late final GeneratedColumn<String> alignmentJson = GeneratedColumn<String>(
+    'alignment_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bestPronunciationScoreMeta =
+      const VerificationMeta('bestPronunciationScore');
+  @override
+  late final GeneratedColumn<double> bestPronunciationScore =
+      GeneratedColumn<double>(
+        'best_pronunciation_score',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _practiceCountMeta = const VerificationMeta(
+    'practiceCount',
+  );
+  @override
+  late final GeneratedColumn<int> practiceCount = GeneratedColumn<int>(
+    'practice_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _contextRefJsonMeta = const VerificationMeta(
+    'contextRefJson',
+  );
+  @override
+  late final GeneratedColumn<String> contextRefJson = GeneratedColumn<String>(
+    'context_ref_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    id,
+    inputKind,
+    inputMode,
+    sourceText,
+    sourceLanguage,
+    targetLanguage,
+    nativeLanguage,
+    naturalText,
+    conciseText,
+    formalText,
+    activeVariant,
+    highlightsJson,
+    tip,
+    voice,
+    audioVariantsJson,
+    alignmentJson,
+    bestPronunciationScore,
+    practiceCount,
+    contextRefJson,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'craft_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CraftEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('input_kind')) {
+      context.handle(
+        _inputKindMeta,
+        inputKind.isAcceptableOrUnknown(data['input_kind']!, _inputKindMeta),
+      );
+    }
+    if (data.containsKey('input_mode')) {
+      context.handle(
+        _inputModeMeta,
+        inputMode.isAcceptableOrUnknown(data['input_mode']!, _inputModeMeta),
+      );
+    }
+    if (data.containsKey('source_text')) {
+      context.handle(
+        _sourceTextMeta,
+        sourceText.isAcceptableOrUnknown(data['source_text']!, _sourceTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceTextMeta);
+    }
+    if (data.containsKey('source_language')) {
+      context.handle(
+        _sourceLanguageMeta,
+        sourceLanguage.isAcceptableOrUnknown(
+          data['source_language']!,
+          _sourceLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_language')) {
+      context.handle(
+        _targetLanguageMeta,
+        targetLanguage.isAcceptableOrUnknown(
+          data['target_language']!,
+          _targetLanguageMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetLanguageMeta);
+    }
+    if (data.containsKey('native_language')) {
+      context.handle(
+        _nativeLanguageMeta,
+        nativeLanguage.isAcceptableOrUnknown(
+          data['native_language']!,
+          _nativeLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('natural_text')) {
+      context.handle(
+        _naturalTextMeta,
+        naturalText.isAcceptableOrUnknown(
+          data['natural_text']!,
+          _naturalTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('concise_text')) {
+      context.handle(
+        _conciseTextMeta,
+        conciseText.isAcceptableOrUnknown(
+          data['concise_text']!,
+          _conciseTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('formal_text')) {
+      context.handle(
+        _formalTextMeta,
+        formalText.isAcceptableOrUnknown(data['formal_text']!, _formalTextMeta),
+      );
+    }
+    if (data.containsKey('active_variant')) {
+      context.handle(
+        _activeVariantMeta,
+        activeVariant.isAcceptableOrUnknown(
+          data['active_variant']!,
+          _activeVariantMeta,
+        ),
+      );
+    }
+    if (data.containsKey('highlights_json')) {
+      context.handle(
+        _highlightsJsonMeta,
+        highlightsJson.isAcceptableOrUnknown(
+          data['highlights_json']!,
+          _highlightsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tip')) {
+      context.handle(
+        _tipMeta,
+        tip.isAcceptableOrUnknown(data['tip']!, _tipMeta),
+      );
+    }
+    if (data.containsKey('voice')) {
+      context.handle(
+        _voiceMeta,
+        voice.isAcceptableOrUnknown(data['voice']!, _voiceMeta),
+      );
+    }
+    if (data.containsKey('audio_variants_json')) {
+      context.handle(
+        _audioVariantsJsonMeta,
+        audioVariantsJson.isAcceptableOrUnknown(
+          data['audio_variants_json']!,
+          _audioVariantsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('alignment_json')) {
+      context.handle(
+        _alignmentJsonMeta,
+        alignmentJson.isAcceptableOrUnknown(
+          data['alignment_json']!,
+          _alignmentJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('best_pronunciation_score')) {
+      context.handle(
+        _bestPronunciationScoreMeta,
+        bestPronunciationScore.isAcceptableOrUnknown(
+          data['best_pronunciation_score']!,
+          _bestPronunciationScoreMeta,
+        ),
+      );
+    }
+    if (data.containsKey('practice_count')) {
+      context.handle(
+        _practiceCountMeta,
+        practiceCount.isAcceptableOrUnknown(
+          data['practice_count']!,
+          _practiceCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('context_ref_json')) {
+      context.handle(
+        _contextRefJsonMeta,
+        contextRefJson.isAcceptableOrUnknown(
+          data['context_ref_json']!,
+          _contextRefJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CraftEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CraftEntryRow(
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      ),
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      inputKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}input_kind'],
+      )!,
+      inputMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}input_mode'],
+      )!,
+      sourceText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_text'],
+      )!,
+      sourceLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_language'],
+      ),
+      targetLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_language'],
+      )!,
+      nativeLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}native_language'],
+      ),
+      naturalText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}natural_text'],
+      )!,
+      conciseText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}concise_text'],
+      )!,
+      formalText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}formal_text'],
+      )!,
+      activeVariant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_variant'],
+      )!,
+      highlightsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}highlights_json'],
+      )!,
+      tip: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tip'],
+      ),
+      voice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voice'],
+      ),
+      audioVariantsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_variants_json'],
+      )!,
+      alignmentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alignment_json'],
+      ),
+      bestPronunciationScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}best_pronunciation_score'],
+      ),
+      practiceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}practice_count'],
+      )!,
+      contextRefJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}context_ref_json'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $CraftEntriesTable createAlias(String alias) {
+    return $CraftEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
+  final String? syncStatus;
+  final DateTime? serverUpdatedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String id;
+  final String inputKind;
+  final String inputMode;
+  final String sourceText;
+  final String? sourceLanguage;
+  final String targetLanguage;
+  final String? nativeLanguage;
+  final String naturalText;
+  final String conciseText;
+  final String formalText;
+  final String activeVariant;
+  final String highlightsJson;
+  final String? tip;
+  final String? voice;
+  final String audioVariantsJson;
+  final String? alignmentJson;
+  final double? bestPronunciationScore;
+  final int practiceCount;
+  final String contextRefJson;
+  final DateTime? deletedAt;
+  const CraftEntryRow({
+    this.syncStatus,
+    this.serverUpdatedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.id,
+    required this.inputKind,
+    required this.inputMode,
+    required this.sourceText,
+    this.sourceLanguage,
+    required this.targetLanguage,
+    this.nativeLanguage,
+    required this.naturalText,
+    required this.conciseText,
+    required this.formalText,
+    required this.activeVariant,
+    required this.highlightsJson,
+    this.tip,
+    this.voice,
+    required this.audioVariantsJson,
+    this.alignmentJson,
+    this.bestPronunciationScore,
+    required this.practiceCount,
+    required this.contextRefJson,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || syncStatus != null) {
+      map['sync_status'] = Variable<String>(syncStatus);
+    }
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['id'] = Variable<String>(id);
+    map['input_kind'] = Variable<String>(inputKind);
+    map['input_mode'] = Variable<String>(inputMode);
+    map['source_text'] = Variable<String>(sourceText);
+    if (!nullToAbsent || sourceLanguage != null) {
+      map['source_language'] = Variable<String>(sourceLanguage);
+    }
+    map['target_language'] = Variable<String>(targetLanguage);
+    if (!nullToAbsent || nativeLanguage != null) {
+      map['native_language'] = Variable<String>(nativeLanguage);
+    }
+    map['natural_text'] = Variable<String>(naturalText);
+    map['concise_text'] = Variable<String>(conciseText);
+    map['formal_text'] = Variable<String>(formalText);
+    map['active_variant'] = Variable<String>(activeVariant);
+    map['highlights_json'] = Variable<String>(highlightsJson);
+    if (!nullToAbsent || tip != null) {
+      map['tip'] = Variable<String>(tip);
+    }
+    if (!nullToAbsent || voice != null) {
+      map['voice'] = Variable<String>(voice);
+    }
+    map['audio_variants_json'] = Variable<String>(audioVariantsJson);
+    if (!nullToAbsent || alignmentJson != null) {
+      map['alignment_json'] = Variable<String>(alignmentJson);
+    }
+    if (!nullToAbsent || bestPronunciationScore != null) {
+      map['best_pronunciation_score'] = Variable<double>(
+        bestPronunciationScore,
+      );
+    }
+    map['practice_count'] = Variable<int>(practiceCount);
+    map['context_ref_json'] = Variable<String>(contextRefJson);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  CraftEntriesCompanion toCompanion(bool nullToAbsent) {
+    return CraftEntriesCompanion(
+      syncStatus: syncStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncStatus),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      id: Value(id),
+      inputKind: Value(inputKind),
+      inputMode: Value(inputMode),
+      sourceText: Value(sourceText),
+      sourceLanguage: sourceLanguage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceLanguage),
+      targetLanguage: Value(targetLanguage),
+      nativeLanguage: nativeLanguage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nativeLanguage),
+      naturalText: Value(naturalText),
+      conciseText: Value(conciseText),
+      formalText: Value(formalText),
+      activeVariant: Value(activeVariant),
+      highlightsJson: Value(highlightsJson),
+      tip: tip == null && nullToAbsent ? const Value.absent() : Value(tip),
+      voice: voice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voice),
+      audioVariantsJson: Value(audioVariantsJson),
+      alignmentJson: alignmentJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alignmentJson),
+      bestPronunciationScore: bestPronunciationScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bestPronunciationScore),
+      practiceCount: Value(practiceCount),
+      contextRefJson: Value(contextRefJson),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory CraftEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CraftEntryRow(
+      syncStatus: serializer.fromJson<String?>(json['syncStatus']),
+      serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      id: serializer.fromJson<String>(json['id']),
+      inputKind: serializer.fromJson<String>(json['inputKind']),
+      inputMode: serializer.fromJson<String>(json['inputMode']),
+      sourceText: serializer.fromJson<String>(json['sourceText']),
+      sourceLanguage: serializer.fromJson<String?>(json['sourceLanguage']),
+      targetLanguage: serializer.fromJson<String>(json['targetLanguage']),
+      nativeLanguage: serializer.fromJson<String?>(json['nativeLanguage']),
+      naturalText: serializer.fromJson<String>(json['naturalText']),
+      conciseText: serializer.fromJson<String>(json['conciseText']),
+      formalText: serializer.fromJson<String>(json['formalText']),
+      activeVariant: serializer.fromJson<String>(json['activeVariant']),
+      highlightsJson: serializer.fromJson<String>(json['highlightsJson']),
+      tip: serializer.fromJson<String?>(json['tip']),
+      voice: serializer.fromJson<String?>(json['voice']),
+      audioVariantsJson: serializer.fromJson<String>(json['audioVariantsJson']),
+      alignmentJson: serializer.fromJson<String?>(json['alignmentJson']),
+      bestPronunciationScore: serializer.fromJson<double?>(
+        json['bestPronunciationScore'],
+      ),
+      practiceCount: serializer.fromJson<int>(json['practiceCount']),
+      contextRefJson: serializer.fromJson<String>(json['contextRefJson']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'syncStatus': serializer.toJson<String?>(syncStatus),
+      'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'id': serializer.toJson<String>(id),
+      'inputKind': serializer.toJson<String>(inputKind),
+      'inputMode': serializer.toJson<String>(inputMode),
+      'sourceText': serializer.toJson<String>(sourceText),
+      'sourceLanguage': serializer.toJson<String?>(sourceLanguage),
+      'targetLanguage': serializer.toJson<String>(targetLanguage),
+      'nativeLanguage': serializer.toJson<String?>(nativeLanguage),
+      'naturalText': serializer.toJson<String>(naturalText),
+      'conciseText': serializer.toJson<String>(conciseText),
+      'formalText': serializer.toJson<String>(formalText),
+      'activeVariant': serializer.toJson<String>(activeVariant),
+      'highlightsJson': serializer.toJson<String>(highlightsJson),
+      'tip': serializer.toJson<String?>(tip),
+      'voice': serializer.toJson<String?>(voice),
+      'audioVariantsJson': serializer.toJson<String>(audioVariantsJson),
+      'alignmentJson': serializer.toJson<String?>(alignmentJson),
+      'bestPronunciationScore': serializer.toJson<double?>(
+        bestPronunciationScore,
+      ),
+      'practiceCount': serializer.toJson<int>(practiceCount),
+      'contextRefJson': serializer.toJson<String>(contextRefJson),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  CraftEntryRow copyWith({
+    Value<String?> syncStatus = const Value.absent(),
+    Value<DateTime?> serverUpdatedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? id,
+    String? inputKind,
+    String? inputMode,
+    String? sourceText,
+    Value<String?> sourceLanguage = const Value.absent(),
+    String? targetLanguage,
+    Value<String?> nativeLanguage = const Value.absent(),
+    String? naturalText,
+    String? conciseText,
+    String? formalText,
+    String? activeVariant,
+    String? highlightsJson,
+    Value<String?> tip = const Value.absent(),
+    Value<String?> voice = const Value.absent(),
+    String? audioVariantsJson,
+    Value<String?> alignmentJson = const Value.absent(),
+    Value<double?> bestPronunciationScore = const Value.absent(),
+    int? practiceCount,
+    String? contextRefJson,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => CraftEntryRow(
+    syncStatus: syncStatus.present ? syncStatus.value : this.syncStatus,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    id: id ?? this.id,
+    inputKind: inputKind ?? this.inputKind,
+    inputMode: inputMode ?? this.inputMode,
+    sourceText: sourceText ?? this.sourceText,
+    sourceLanguage: sourceLanguage.present
+        ? sourceLanguage.value
+        : this.sourceLanguage,
+    targetLanguage: targetLanguage ?? this.targetLanguage,
+    nativeLanguage: nativeLanguage.present
+        ? nativeLanguage.value
+        : this.nativeLanguage,
+    naturalText: naturalText ?? this.naturalText,
+    conciseText: conciseText ?? this.conciseText,
+    formalText: formalText ?? this.formalText,
+    activeVariant: activeVariant ?? this.activeVariant,
+    highlightsJson: highlightsJson ?? this.highlightsJson,
+    tip: tip.present ? tip.value : this.tip,
+    voice: voice.present ? voice.value : this.voice,
+    audioVariantsJson: audioVariantsJson ?? this.audioVariantsJson,
+    alignmentJson: alignmentJson.present
+        ? alignmentJson.value
+        : this.alignmentJson,
+    bestPronunciationScore: bestPronunciationScore.present
+        ? bestPronunciationScore.value
+        : this.bestPronunciationScore,
+    practiceCount: practiceCount ?? this.practiceCount,
+    contextRefJson: contextRefJson ?? this.contextRefJson,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  CraftEntryRow copyWithCompanion(CraftEntriesCompanion data) {
+    return CraftEntryRow(
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      id: data.id.present ? data.id.value : this.id,
+      inputKind: data.inputKind.present ? data.inputKind.value : this.inputKind,
+      inputMode: data.inputMode.present ? data.inputMode.value : this.inputMode,
+      sourceText: data.sourceText.present
+          ? data.sourceText.value
+          : this.sourceText,
+      sourceLanguage: data.sourceLanguage.present
+          ? data.sourceLanguage.value
+          : this.sourceLanguage,
+      targetLanguage: data.targetLanguage.present
+          ? data.targetLanguage.value
+          : this.targetLanguage,
+      nativeLanguage: data.nativeLanguage.present
+          ? data.nativeLanguage.value
+          : this.nativeLanguage,
+      naturalText: data.naturalText.present
+          ? data.naturalText.value
+          : this.naturalText,
+      conciseText: data.conciseText.present
+          ? data.conciseText.value
+          : this.conciseText,
+      formalText: data.formalText.present
+          ? data.formalText.value
+          : this.formalText,
+      activeVariant: data.activeVariant.present
+          ? data.activeVariant.value
+          : this.activeVariant,
+      highlightsJson: data.highlightsJson.present
+          ? data.highlightsJson.value
+          : this.highlightsJson,
+      tip: data.tip.present ? data.tip.value : this.tip,
+      voice: data.voice.present ? data.voice.value : this.voice,
+      audioVariantsJson: data.audioVariantsJson.present
+          ? data.audioVariantsJson.value
+          : this.audioVariantsJson,
+      alignmentJson: data.alignmentJson.present
+          ? data.alignmentJson.value
+          : this.alignmentJson,
+      bestPronunciationScore: data.bestPronunciationScore.present
+          ? data.bestPronunciationScore.value
+          : this.bestPronunciationScore,
+      practiceCount: data.practiceCount.present
+          ? data.practiceCount.value
+          : this.practiceCount,
+      contextRefJson: data.contextRefJson.present
+          ? data.contextRefJson.value
+          : this.contextRefJson,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CraftEntryRow(')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('id: $id, ')
+          ..write('inputKind: $inputKind, ')
+          ..write('inputMode: $inputMode, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('nativeLanguage: $nativeLanguage, ')
+          ..write('naturalText: $naturalText, ')
+          ..write('conciseText: $conciseText, ')
+          ..write('formalText: $formalText, ')
+          ..write('activeVariant: $activeVariant, ')
+          ..write('highlightsJson: $highlightsJson, ')
+          ..write('tip: $tip, ')
+          ..write('voice: $voice, ')
+          ..write('audioVariantsJson: $audioVariantsJson, ')
+          ..write('alignmentJson: $alignmentJson, ')
+          ..write('bestPronunciationScore: $bestPronunciationScore, ')
+          ..write('practiceCount: $practiceCount, ')
+          ..write('contextRefJson: $contextRefJson, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    syncStatus,
+    serverUpdatedAt,
+    createdAt,
+    updatedAt,
+    id,
+    inputKind,
+    inputMode,
+    sourceText,
+    sourceLanguage,
+    targetLanguage,
+    nativeLanguage,
+    naturalText,
+    conciseText,
+    formalText,
+    activeVariant,
+    highlightsJson,
+    tip,
+    voice,
+    audioVariantsJson,
+    alignmentJson,
+    bestPronunciationScore,
+    practiceCount,
+    contextRefJson,
+    deletedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CraftEntryRow &&
+          other.syncStatus == this.syncStatus &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.id == this.id &&
+          other.inputKind == this.inputKind &&
+          other.inputMode == this.inputMode &&
+          other.sourceText == this.sourceText &&
+          other.sourceLanguage == this.sourceLanguage &&
+          other.targetLanguage == this.targetLanguage &&
+          other.nativeLanguage == this.nativeLanguage &&
+          other.naturalText == this.naturalText &&
+          other.conciseText == this.conciseText &&
+          other.formalText == this.formalText &&
+          other.activeVariant == this.activeVariant &&
+          other.highlightsJson == this.highlightsJson &&
+          other.tip == this.tip &&
+          other.voice == this.voice &&
+          other.audioVariantsJson == this.audioVariantsJson &&
+          other.alignmentJson == this.alignmentJson &&
+          other.bestPronunciationScore == this.bestPronunciationScore &&
+          other.practiceCount == this.practiceCount &&
+          other.contextRefJson == this.contextRefJson &&
+          other.deletedAt == this.deletedAt);
+}
+
+class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
+  final Value<String?> syncStatus;
+  final Value<DateTime?> serverUpdatedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> id;
+  final Value<String> inputKind;
+  final Value<String> inputMode;
+  final Value<String> sourceText;
+  final Value<String?> sourceLanguage;
+  final Value<String> targetLanguage;
+  final Value<String?> nativeLanguage;
+  final Value<String> naturalText;
+  final Value<String> conciseText;
+  final Value<String> formalText;
+  final Value<String> activeVariant;
+  final Value<String> highlightsJson;
+  final Value<String?> tip;
+  final Value<String?> voice;
+  final Value<String> audioVariantsJson;
+  final Value<String?> alignmentJson;
+  final Value<double?> bestPronunciationScore;
+  final Value<int> practiceCount;
+  final Value<String> contextRefJson;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const CraftEntriesCompanion({
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.inputKind = const Value.absent(),
+    this.inputMode = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.sourceLanguage = const Value.absent(),
+    this.targetLanguage = const Value.absent(),
+    this.nativeLanguage = const Value.absent(),
+    this.naturalText = const Value.absent(),
+    this.conciseText = const Value.absent(),
+    this.formalText = const Value.absent(),
+    this.activeVariant = const Value.absent(),
+    this.highlightsJson = const Value.absent(),
+    this.tip = const Value.absent(),
+    this.voice = const Value.absent(),
+    this.audioVariantsJson = const Value.absent(),
+    this.alignmentJson = const Value.absent(),
+    this.bestPronunciationScore = const Value.absent(),
+    this.practiceCount = const Value.absent(),
+    this.contextRefJson = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CraftEntriesCompanion.insert({
+    this.syncStatus = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String id,
+    this.inputKind = const Value.absent(),
+    this.inputMode = const Value.absent(),
+    required String sourceText,
+    this.sourceLanguage = const Value.absent(),
+    required String targetLanguage,
+    this.nativeLanguage = const Value.absent(),
+    this.naturalText = const Value.absent(),
+    this.conciseText = const Value.absent(),
+    this.formalText = const Value.absent(),
+    this.activeVariant = const Value.absent(),
+    this.highlightsJson = const Value.absent(),
+    this.tip = const Value.absent(),
+    this.voice = const Value.absent(),
+    this.audioVariantsJson = const Value.absent(),
+    this.alignmentJson = const Value.absent(),
+    this.bestPronunciationScore = const Value.absent(),
+    this.practiceCount = const Value.absent(),
+    this.contextRefJson = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       id = Value(id),
+       sourceText = Value(sourceText),
+       targetLanguage = Value(targetLanguage);
+  static Insertable<CraftEntryRow> custom({
+    Expression<String>? syncStatus,
+    Expression<DateTime>? serverUpdatedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? id,
+    Expression<String>? inputKind,
+    Expression<String>? inputMode,
+    Expression<String>? sourceText,
+    Expression<String>? sourceLanguage,
+    Expression<String>? targetLanguage,
+    Expression<String>? nativeLanguage,
+    Expression<String>? naturalText,
+    Expression<String>? conciseText,
+    Expression<String>? formalText,
+    Expression<String>? activeVariant,
+    Expression<String>? highlightsJson,
+    Expression<String>? tip,
+    Expression<String>? voice,
+    Expression<String>? audioVariantsJson,
+    Expression<String>? alignmentJson,
+    Expression<double>? bestPronunciationScore,
+    Expression<int>? practiceCount,
+    Expression<String>? contextRefJson,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (id != null) 'id': id,
+      if (inputKind != null) 'input_kind': inputKind,
+      if (inputMode != null) 'input_mode': inputMode,
+      if (sourceText != null) 'source_text': sourceText,
+      if (sourceLanguage != null) 'source_language': sourceLanguage,
+      if (targetLanguage != null) 'target_language': targetLanguage,
+      if (nativeLanguage != null) 'native_language': nativeLanguage,
+      if (naturalText != null) 'natural_text': naturalText,
+      if (conciseText != null) 'concise_text': conciseText,
+      if (formalText != null) 'formal_text': formalText,
+      if (activeVariant != null) 'active_variant': activeVariant,
+      if (highlightsJson != null) 'highlights_json': highlightsJson,
+      if (tip != null) 'tip': tip,
+      if (voice != null) 'voice': voice,
+      if (audioVariantsJson != null) 'audio_variants_json': audioVariantsJson,
+      if (alignmentJson != null) 'alignment_json': alignmentJson,
+      if (bestPronunciationScore != null)
+        'best_pronunciation_score': bestPronunciationScore,
+      if (practiceCount != null) 'practice_count': practiceCount,
+      if (contextRefJson != null) 'context_ref_json': contextRefJson,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CraftEntriesCompanion copyWith({
+    Value<String?>? syncStatus,
+    Value<DateTime?>? serverUpdatedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? id,
+    Value<String>? inputKind,
+    Value<String>? inputMode,
+    Value<String>? sourceText,
+    Value<String?>? sourceLanguage,
+    Value<String>? targetLanguage,
+    Value<String?>? nativeLanguage,
+    Value<String>? naturalText,
+    Value<String>? conciseText,
+    Value<String>? formalText,
+    Value<String>? activeVariant,
+    Value<String>? highlightsJson,
+    Value<String?>? tip,
+    Value<String?>? voice,
+    Value<String>? audioVariantsJson,
+    Value<String?>? alignmentJson,
+    Value<double?>? bestPronunciationScore,
+    Value<int>? practiceCount,
+    Value<String>? contextRefJson,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return CraftEntriesCompanion(
+      syncStatus: syncStatus ?? this.syncStatus,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      id: id ?? this.id,
+      inputKind: inputKind ?? this.inputKind,
+      inputMode: inputMode ?? this.inputMode,
+      sourceText: sourceText ?? this.sourceText,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
+      nativeLanguage: nativeLanguage ?? this.nativeLanguage,
+      naturalText: naturalText ?? this.naturalText,
+      conciseText: conciseText ?? this.conciseText,
+      formalText: formalText ?? this.formalText,
+      activeVariant: activeVariant ?? this.activeVariant,
+      highlightsJson: highlightsJson ?? this.highlightsJson,
+      tip: tip ?? this.tip,
+      voice: voice ?? this.voice,
+      audioVariantsJson: audioVariantsJson ?? this.audioVariantsJson,
+      alignmentJson: alignmentJson ?? this.alignmentJson,
+      bestPronunciationScore:
+          bestPronunciationScore ?? this.bestPronunciationScore,
+      practiceCount: practiceCount ?? this.practiceCount,
+      contextRefJson: contextRefJson ?? this.contextRefJson,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inputKind.present) {
+      map['input_kind'] = Variable<String>(inputKind.value);
+    }
+    if (inputMode.present) {
+      map['input_mode'] = Variable<String>(inputMode.value);
+    }
+    if (sourceText.present) {
+      map['source_text'] = Variable<String>(sourceText.value);
+    }
+    if (sourceLanguage.present) {
+      map['source_language'] = Variable<String>(sourceLanguage.value);
+    }
+    if (targetLanguage.present) {
+      map['target_language'] = Variable<String>(targetLanguage.value);
+    }
+    if (nativeLanguage.present) {
+      map['native_language'] = Variable<String>(nativeLanguage.value);
+    }
+    if (naturalText.present) {
+      map['natural_text'] = Variable<String>(naturalText.value);
+    }
+    if (conciseText.present) {
+      map['concise_text'] = Variable<String>(conciseText.value);
+    }
+    if (formalText.present) {
+      map['formal_text'] = Variable<String>(formalText.value);
+    }
+    if (activeVariant.present) {
+      map['active_variant'] = Variable<String>(activeVariant.value);
+    }
+    if (highlightsJson.present) {
+      map['highlights_json'] = Variable<String>(highlightsJson.value);
+    }
+    if (tip.present) {
+      map['tip'] = Variable<String>(tip.value);
+    }
+    if (voice.present) {
+      map['voice'] = Variable<String>(voice.value);
+    }
+    if (audioVariantsJson.present) {
+      map['audio_variants_json'] = Variable<String>(audioVariantsJson.value);
+    }
+    if (alignmentJson.present) {
+      map['alignment_json'] = Variable<String>(alignmentJson.value);
+    }
+    if (bestPronunciationScore.present) {
+      map['best_pronunciation_score'] = Variable<double>(
+        bestPronunciationScore.value,
+      );
+    }
+    if (practiceCount.present) {
+      map['practice_count'] = Variable<int>(practiceCount.value);
+    }
+    if (contextRefJson.present) {
+      map['context_ref_json'] = Variable<String>(contextRefJson.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CraftEntriesCompanion(')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('id: $id, ')
+          ..write('inputKind: $inputKind, ')
+          ..write('inputMode: $inputMode, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('nativeLanguage: $nativeLanguage, ')
+          ..write('naturalText: $naturalText, ')
+          ..write('conciseText: $conciseText, ')
+          ..write('formalText: $formalText, ')
+          ..write('activeVariant: $activeVariant, ')
+          ..write('highlightsJson: $highlightsJson, ')
+          ..write('tip: $tip, ')
+          ..write('voice: $voice, ')
+          ..write('audioVariantsJson: $audioVariantsJson, ')
+          ..write('alignmentJson: $alignmentJson, ')
+          ..write('bestPronunciationScore: $bestPronunciationScore, ')
+          ..write('practiceCount: $practiceCount, ')
+          ..write('contextRefJson: $contextRefJson, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11682,6 +13038,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $VocabularyContextsTable(this);
   late final $VocabularyReviewsTable vocabularyReviews =
       $VocabularyReviewsTable(this);
+  late final $CraftEntriesTable craftEntries = $CraftEntriesTable(this);
   late final Index idxVideosProviderVid = Index(
     'idx_videos_provider_vid',
     'CREATE INDEX idx_videos_provider_vid ON videos (provider, vid)',
@@ -11786,6 +13143,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_vocabulary_reviews_item_at',
     'CREATE INDEX idx_vocabulary_reviews_item_at ON vocabulary_reviews (vocabulary_item_id, at)',
   );
+  late final Index idxCraftEntriesCreatedAt = Index(
+    'idx_craft_entries_created_at',
+    'CREATE INDEX idx_craft_entries_created_at ON craft_entries (created_at)',
+  );
+  late final Index idxCraftEntriesUpdatedAt = Index(
+    'idx_craft_entries_updated_at',
+    'CREATE INDEX idx_craft_entries_updated_at ON craft_entries (updated_at)',
+  );
+  late final Index idxCraftEntriesDeletedAt = Index(
+    'idx_craft_entries_deleted_at',
+    'CREATE INDEX idx_craft_entries_deleted_at ON craft_entries (deleted_at)',
+  );
   late final VideoDao videoDao = VideoDao(this as AppDatabase);
   late final AudioDao audioDao = AudioDao(this as AppDatabase);
   late final TranscriptDao transcriptDao = TranscriptDao(this as AppDatabase);
@@ -11813,6 +13182,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final VocabularyReviewDao vocabularyReviewDao = VocabularyReviewDao(
     this as AppDatabase,
   );
+  late final CraftEntryDao craftEntryDao = CraftEntryDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11833,6 +13203,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     vocabularyItems,
     vocabularyContexts,
     vocabularyReviews,
+    craftEntries,
     idxVideosProviderVid,
     idxVideosLocalUri,
     idxVideosUpdatedAt,
@@ -11859,6 +13230,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxVocabularyContextsItemId,
     idxVocabularyContextsItemSource,
     idxVocabularyReviewsItemAt,
+    idxCraftEntriesCreatedAt,
+    idxCraftEntriesUpdatedAt,
+    idxCraftEntriesDeletedAt,
   ];
 }
 
@@ -17474,6 +18848,608 @@ typedef $$VocabularyReviewsTableProcessedTableManager =
       VocabularyReviewRow,
       PrefetchHooks Function()
     >;
+typedef $$CraftEntriesTableCreateCompanionBuilder =
+    CraftEntriesCompanion Function({
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      required String id,
+      Value<String> inputKind,
+      Value<String> inputMode,
+      required String sourceText,
+      Value<String?> sourceLanguage,
+      required String targetLanguage,
+      Value<String?> nativeLanguage,
+      Value<String> naturalText,
+      Value<String> conciseText,
+      Value<String> formalText,
+      Value<String> activeVariant,
+      Value<String> highlightsJson,
+      Value<String?> tip,
+      Value<String?> voice,
+      Value<String> audioVariantsJson,
+      Value<String?> alignmentJson,
+      Value<double?> bestPronunciationScore,
+      Value<int> practiceCount,
+      Value<String> contextRefJson,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$CraftEntriesTableUpdateCompanionBuilder =
+    CraftEntriesCompanion Function({
+      Value<String?> syncStatus,
+      Value<DateTime?> serverUpdatedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<String> id,
+      Value<String> inputKind,
+      Value<String> inputMode,
+      Value<String> sourceText,
+      Value<String?> sourceLanguage,
+      Value<String> targetLanguage,
+      Value<String?> nativeLanguage,
+      Value<String> naturalText,
+      Value<String> conciseText,
+      Value<String> formalText,
+      Value<String> activeVariant,
+      Value<String> highlightsJson,
+      Value<String?> tip,
+      Value<String?> voice,
+      Value<String> audioVariantsJson,
+      Value<String?> alignmentJson,
+      Value<double?> bestPronunciationScore,
+      Value<int> practiceCount,
+      Value<String> contextRefJson,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$CraftEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $CraftEntriesTable> {
+  $$CraftEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputKind => $composableBuilder(
+    column: $table.inputKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputMode => $composableBuilder(
+    column: $table.inputMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nativeLanguage => $composableBuilder(
+    column: $table.nativeLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get naturalText => $composableBuilder(
+    column: $table.naturalText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conciseText => $composableBuilder(
+    column: $table.conciseText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formalText => $composableBuilder(
+    column: $table.formalText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activeVariant => $composableBuilder(
+    column: $table.activeVariant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get highlightsJson => $composableBuilder(
+    column: $table.highlightsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tip => $composableBuilder(
+    column: $table.tip,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get voice => $composableBuilder(
+    column: $table.voice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioVariantsJson => $composableBuilder(
+    column: $table.audioVariantsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alignmentJson => $composableBuilder(
+    column: $table.alignmentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bestPronunciationScore => $composableBuilder(
+    column: $table.bestPronunciationScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get practiceCount => $composableBuilder(
+    column: $table.practiceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contextRefJson => $composableBuilder(
+    column: $table.contextRefJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CraftEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CraftEntriesTable> {
+  $$CraftEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputKind => $composableBuilder(
+    column: $table.inputKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputMode => $composableBuilder(
+    column: $table.inputMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nativeLanguage => $composableBuilder(
+    column: $table.nativeLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get naturalText => $composableBuilder(
+    column: $table.naturalText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conciseText => $composableBuilder(
+    column: $table.conciseText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formalText => $composableBuilder(
+    column: $table.formalText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activeVariant => $composableBuilder(
+    column: $table.activeVariant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get highlightsJson => $composableBuilder(
+    column: $table.highlightsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tip => $composableBuilder(
+    column: $table.tip,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get voice => $composableBuilder(
+    column: $table.voice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioVariantsJson => $composableBuilder(
+    column: $table.audioVariantsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alignmentJson => $composableBuilder(
+    column: $table.alignmentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get bestPronunciationScore => $composableBuilder(
+    column: $table.bestPronunciationScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get practiceCount => $composableBuilder(
+    column: $table.practiceCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contextRefJson => $composableBuilder(
+    column: $table.contextRefJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CraftEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CraftEntriesTable> {
+  $$CraftEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get inputKind =>
+      $composableBuilder(column: $table.inputKind, builder: (column) => column);
+
+  GeneratedColumn<String> get inputMode =>
+      $composableBuilder(column: $table.inputMode, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nativeLanguage => $composableBuilder(
+    column: $table.nativeLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get naturalText => $composableBuilder(
+    column: $table.naturalText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get conciseText => $composableBuilder(
+    column: $table.conciseText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formalText => $composableBuilder(
+    column: $table.formalText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get activeVariant => $composableBuilder(
+    column: $table.activeVariant,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get highlightsJson => $composableBuilder(
+    column: $table.highlightsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tip =>
+      $composableBuilder(column: $table.tip, builder: (column) => column);
+
+  GeneratedColumn<String> get voice =>
+      $composableBuilder(column: $table.voice, builder: (column) => column);
+
+  GeneratedColumn<String> get audioVariantsJson => $composableBuilder(
+    column: $table.audioVariantsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get alignmentJson => $composableBuilder(
+    column: $table.alignmentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get bestPronunciationScore => $composableBuilder(
+    column: $table.bestPronunciationScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get practiceCount => $composableBuilder(
+    column: $table.practiceCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contextRefJson => $composableBuilder(
+    column: $table.contextRefJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$CraftEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CraftEntriesTable,
+          CraftEntryRow,
+          $$CraftEntriesTableFilterComposer,
+          $$CraftEntriesTableOrderingComposer,
+          $$CraftEntriesTableAnnotationComposer,
+          $$CraftEntriesTableCreateCompanionBuilder,
+          $$CraftEntriesTableUpdateCompanionBuilder,
+          (
+            CraftEntryRow,
+            BaseReferences<_$AppDatabase, $CraftEntriesTable, CraftEntryRow>,
+          ),
+          CraftEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$CraftEntriesTableTableManager(_$AppDatabase db, $CraftEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CraftEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CraftEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CraftEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> inputKind = const Value.absent(),
+                Value<String> inputMode = const Value.absent(),
+                Value<String> sourceText = const Value.absent(),
+                Value<String?> sourceLanguage = const Value.absent(),
+                Value<String> targetLanguage = const Value.absent(),
+                Value<String?> nativeLanguage = const Value.absent(),
+                Value<String> naturalText = const Value.absent(),
+                Value<String> conciseText = const Value.absent(),
+                Value<String> formalText = const Value.absent(),
+                Value<String> activeVariant = const Value.absent(),
+                Value<String> highlightsJson = const Value.absent(),
+                Value<String?> tip = const Value.absent(),
+                Value<String?> voice = const Value.absent(),
+                Value<String> audioVariantsJson = const Value.absent(),
+                Value<String?> alignmentJson = const Value.absent(),
+                Value<double?> bestPronunciationScore = const Value.absent(),
+                Value<int> practiceCount = const Value.absent(),
+                Value<String> contextRefJson = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CraftEntriesCompanion(
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                id: id,
+                inputKind: inputKind,
+                inputMode: inputMode,
+                sourceText: sourceText,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                nativeLanguage: nativeLanguage,
+                naturalText: naturalText,
+                conciseText: conciseText,
+                formalText: formalText,
+                activeVariant: activeVariant,
+                highlightsJson: highlightsJson,
+                tip: tip,
+                voice: voice,
+                audioVariantsJson: audioVariantsJson,
+                alignmentJson: alignmentJson,
+                bestPronunciationScore: bestPronunciationScore,
+                practiceCount: practiceCount,
+                contextRefJson: contextRefJson,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String?> syncStatus = const Value.absent(),
+                Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required String id,
+                Value<String> inputKind = const Value.absent(),
+                Value<String> inputMode = const Value.absent(),
+                required String sourceText,
+                Value<String?> sourceLanguage = const Value.absent(),
+                required String targetLanguage,
+                Value<String?> nativeLanguage = const Value.absent(),
+                Value<String> naturalText = const Value.absent(),
+                Value<String> conciseText = const Value.absent(),
+                Value<String> formalText = const Value.absent(),
+                Value<String> activeVariant = const Value.absent(),
+                Value<String> highlightsJson = const Value.absent(),
+                Value<String?> tip = const Value.absent(),
+                Value<String?> voice = const Value.absent(),
+                Value<String> audioVariantsJson = const Value.absent(),
+                Value<String?> alignmentJson = const Value.absent(),
+                Value<double?> bestPronunciationScore = const Value.absent(),
+                Value<int> practiceCount = const Value.absent(),
+                Value<String> contextRefJson = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CraftEntriesCompanion.insert(
+                syncStatus: syncStatus,
+                serverUpdatedAt: serverUpdatedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                id: id,
+                inputKind: inputKind,
+                inputMode: inputMode,
+                sourceText: sourceText,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                nativeLanguage: nativeLanguage,
+                naturalText: naturalText,
+                conciseText: conciseText,
+                formalText: formalText,
+                activeVariant: activeVariant,
+                highlightsJson: highlightsJson,
+                tip: tip,
+                voice: voice,
+                audioVariantsJson: audioVariantsJson,
+                alignmentJson: alignmentJson,
+                bestPronunciationScore: bestPronunciationScore,
+                practiceCount: practiceCount,
+                contextRefJson: contextRefJson,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CraftEntriesTable, CraftEntryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CraftEntriesTable,
+                    CraftEntryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CraftEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CraftEntriesTable,
+      CraftEntryRow,
+      $$CraftEntriesTableFilterComposer,
+      $$CraftEntriesTableOrderingComposer,
+      $$CraftEntriesTableAnnotationComposer,
+      $$CraftEntriesTableCreateCompanionBuilder,
+      $$CraftEntriesTableUpdateCompanionBuilder,
+      (
+        CraftEntryRow,
+        BaseReferences<_$AppDatabase, $CraftEntriesTable, CraftEntryRow>,
+      ),
+      CraftEntryRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -17512,6 +19488,8 @@ class $AppDatabaseManager {
       $$VocabularyContextsTableTableManager(_db, _db.vocabularyContexts);
   $$VocabularyReviewsTableTableManager get vocabularyReviews =>
       $$VocabularyReviewsTableTableManager(_db, _db.vocabularyReviews);
+  $$CraftEntriesTableTableManager get craftEntries =>
+      $$CraftEntriesTableTableManager(_db, _db.craftEntries);
 }
 
 mixin _$VideoDaoMixin on DatabaseAccessor<AppDatabase> {
@@ -17718,4 +19696,16 @@ class VocabularyReviewDaoManager {
         _db.attachedDatabase,
         _db.vocabularyReviews,
       );
+}
+
+mixin _$CraftEntryDaoMixin on DatabaseAccessor<AppDatabase> {
+  $CraftEntriesTable get craftEntries => attachedDatabase.craftEntries;
+  CraftEntryDaoManager get managers => CraftEntryDaoManager(this);
+}
+
+class CraftEntryDaoManager {
+  final _$CraftEntryDaoMixin _db;
+  CraftEntryDaoManager(this._db);
+  $$CraftEntriesTableTableManager get craftEntries =>
+      $$CraftEntriesTableTableManager(_db.attachedDatabase, _db.craftEntries);
 }

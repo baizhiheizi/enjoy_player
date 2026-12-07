@@ -222,6 +222,89 @@ final class CreditsPackagesApiProvider
 String _$creditsPackagesApiHash() =>
     r'04dadba8211a4987347f37a2f8ba676e4525111d';
 
+@ProviderFor(audioApi)
+final audioApiProvider = AudioApiProvider._();
+
+final class AudioApiProvider
+    extends $FunctionalProvider<AudioApi, AudioApi, AudioApi>
+    with $Provider<AudioApi> {
+  AudioApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'audioApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$audioApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<AudioApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AudioApi create(Ref ref) {
+    return audioApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AudioApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AudioApi>(value),
+    );
+  }
+}
+
+String _$audioApiHash() => r'023f30ef81cefe0269f3e9a93ac5e9f749ce92f2';
+
+@ProviderFor(craftEntriesApi)
+final craftEntriesApiProvider = CraftEntriesApiProvider._();
+
+final class CraftEntriesApiProvider
+    extends
+        $FunctionalProvider<CraftEntriesApi, CraftEntriesApi, CraftEntriesApi>
+    with $Provider<CraftEntriesApi> {
+  CraftEntriesApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'craftEntriesApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$craftEntriesApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<CraftEntriesApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CraftEntriesApi create(Ref ref) {
+    return craftEntriesApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CraftEntriesApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CraftEntriesApi>(value),
+    );
+  }
+}
+
+String _$craftEntriesApiHash() => r'2ac2f1963587c504b105a4d749422223eecd7305';
+
 @ProviderFor(directUploadsApi)
 final directUploadsApiProvider = DirectUploadsApiProvider._();
 

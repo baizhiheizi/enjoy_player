@@ -225,7 +225,7 @@ final class SyncUploadServiceProvider
   }
 }
 
-String _$syncUploadServiceHash() => r'75e54e3904e9fe76d8335a69405eade2a7be84d9';
+String _$syncUploadServiceHash() => r'2789a996dc6a0c6c016fbe2cd9063fb51c359a1a';
 
 @ProviderFor(syncDownloadService)
 final syncDownloadServiceProvider = SyncDownloadServiceProvider._();
@@ -273,7 +273,7 @@ final class SyncDownloadServiceProvider
 }
 
 String _$syncDownloadServiceHash() =>
-    r'f38c5b04cddd594bf81ae50c4f66879e0ef755c7';
+    r'abd4fae350d28d8299e1571479fbf9bdbd370e87';
 
 @ProviderFor(recordingTargetSyncService)
 final recordingTargetSyncServiceProvider =

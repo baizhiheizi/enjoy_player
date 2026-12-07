@@ -69,7 +69,7 @@ mixin CraftTranslateMixin on CraftControllerCore {
 
   Future<void> translate() async {
     final normalized = normalizeCraftText(state.sourceText);
-    if (normalized.length < craftMinTextLength) return;
+    if (!meetsCraftMinTextLength(normalized)) return;
 
     final src = state.sourceLanguage;
     if (src == null || src.isEmpty) return;

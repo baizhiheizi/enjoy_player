@@ -1,0 +1,216 @@
+import 'package:drift/native.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/audio_api.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/api/services/recording_api.dart';
+import 'package:enjoy_player/data/api/services/video_api.dart';
+import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
+import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
+import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+class _FakeCraftEntriesApi extends CraftEntriesApi {
+  _FakeCraftEntriesApi() : super(_dummyClient);
+
+  static final ApiClient _dummyClient = ApiClient(
+    httpClient: http.Client(),
+    getBaseUrl: () async => 'https://enjoy.test',
+    getAccessToken: () async => 'tok',
+  );
+
+  List<Map<String, dynamic>> serverList = [];
+  String? lastUpdatedAfter;
+  bool? lastIncludeDeleted;
+  String? patchedId;
+  Map<String, dynamic>? patchedBody;
+  String? deletedId;
+
+  @override
+  Future<List<Map<String, dynamic>>> list({
+    int? limit,
+    String? updatedAfter,
+    bool includeDeleted = true,
+  }) async {
+    lastUpdatedAfter = updatedAfter;
+    lastIncludeDeleted = includeDeleted;
+    return serverList;
+  }
+
+  @override
+  Future<Map<String, dynamic>> update(
+    String id,
+    Map<String, dynamic> craftEntry,
+  ) async {
+    patchedId = id;
+    patchedBody = craftEntry;
+    return {'id': id, 'updatedAt': '2026-12-07T10:00:00.000000Z'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> delete(String id) async {
+    deletedId = id;
+    return {'id': id};
+  }
+}
+
+void main() {
+  late AppDatabase db;
+  late _FakeCraftEntriesApi api;
+  late SyncDownloadService downloadService;
+  late SyncUploadService uploadService;
+
+  setUp(() {
+    db = AppDatabase(executor: NativeDatabase.memory());
+    api = _FakeCraftEntriesApi();
+    final dummyClient = _FakeCraftEntriesApi._dummyClient;
+    downloadService = SyncDownloadService(
+      db: db,
+      audioApi: AudioApi(dummyClient),
+      videoApi: VideoApi(dummyClient),
+      recordingApi: RecordingApi(dummyClient),
+      vocabularyApi: VocabularyApi(dummyClient),
+      craftEntriesApi: api,
+    );
+    uploadService = SyncUploadService(
+      db: db,
+      audioApi: AudioApi(dummyClient),
+      videoApi: VideoApi(dummyClient),
+      recordingApi: RecordingApi(dummyClient),
+      vocabularyApi: VocabularyApi(dummyClient),
+      craftEntriesApi: api,
+    );
+  });
+
+  tearDown(() => db.close());
+
+  test('downloadCraftEntries applies upserts and removes tombstones', () async {
+    await db.craftEntryDao.insertRow(
+      CraftEntryRow(
+        id: 'to-delete',
+        inputKind: 'text',
+        inputMode: 'native_or_mixed',
+        sourceText: 'old',
+        targetLanguage: 'en-US',
+        naturalText: 'Old.',
+        conciseText: '',
+        formalText: '',
+        activeVariant: 'natural',
+        highlightsJson: '[]',
+        audioVariantsJson: '{}',
+        practiceCount: 0,
+        contextRefJson: '{}',
+        createdAt: DateTime.utc(2026, 12, 1),
+        updatedAt: DateTime.utc(2026, 12, 1),
+      ),
+    );
+
+    api.serverList = [
+      {
+        'id': 'c1',
+        'inputKind': 'text',
+        'inputMode': 'native_or_mixed',
+        'sourceText': '你好',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Hello.',
+        'conciseText': 'Hi.',
+        'formalText': 'Good day.',
+        'activeVariant': 'natural',
+        'highlights': const [],
+        'audioVariants': const <String, dynamic>{},
+        'practiceCount': 2,
+        'bestPronunciationScore': 91.5,
+        'deletedAt': null,
+        'createdAt': '2026-12-07T01:00:00.000000Z',
+        'updatedAt': '2026-12-07T02:00:00.000000Z',
+      },
+      {
+        'id': 'to-delete',
+        'deletedAt': '2026-12-07T03:00:00.000000Z',
+        'updatedAt': '2026-12-07T03:00:00.000000Z',
+      },
+    ];
+
+    final res = await downloadService.downloadCraftEntries();
+    expect(res.success, isTrue);
+    expect(api.lastIncludeDeleted, isTrue);
+
+    final kept = await db.craftEntryDao.getById('c1');
+    expect(kept, isNotNull);
+    expect(kept!.naturalText, 'Hello.');
+    expect(kept.bestPronunciationScore, 91.5);
+    expect(await db.craftEntryDao.getById('to-delete'), isNull);
+  });
+
+  test('mergeCraftEntryLastWriteWins keeps max score and local alignment', () {
+    final local = CraftEntryRow(
+      id: 'c1',
+      inputKind: 'text',
+      inputMode: 'native_or_mixed',
+      sourceText: '你好',
+      targetLanguage: 'en-US',
+      naturalText: 'Hello.',
+      conciseText: '',
+      formalText: '',
+      activeVariant: 'natural',
+      highlightsJson: '[]',
+      audioVariantsJson: '{}',
+      alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
+      bestPronunciationScore: 95.0,
+      practiceCount: 4,
+      contextRefJson: '{}',
+      createdAt: DateTime.utc(2026, 12, 1),
+      updatedAt: DateTime.utc(2026, 12, 2),
+    );
+
+    final merged = mergeCraftEntryLastWriteWins(
+      local: local,
+      server: {
+        'id': 'c1',
+        'sourceText': '你好',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Hello there.',
+        'activeVariant': 'concise',
+        'bestPronunciationScore': 80.0,
+        'practiceCount': 2,
+        'createdAt': '2026-12-01T00:00:00Z',
+        'updatedAt': '2026-12-05T00:00:00Z',
+      },
+    );
+
+    expect(merged.activeVariant, 'concise');
+    expect(merged.bestPronunciationScore, 95.0);
+    expect(merged.practiceCount, 4);
+    expect(merged.alignmentJson, local.alignmentJson);
+  });
+
+  test('uploadCraftEntry and deleteCraftEntry call API', () async {
+    final row = CraftEntryRow(
+      id: 'c2',
+      inputKind: 'text',
+      inputMode: 'native_or_mixed',
+      sourceText: '再见',
+      targetLanguage: 'en-US',
+      naturalText: 'See you.',
+      conciseText: '',
+      formalText: '',
+      activeVariant: 'concise',
+      highlightsJson: '[]',
+      audioVariantsJson: '{}',
+      bestPronunciationScore: 88.0,
+      practiceCount: 1,
+      contextRefJson: '{}',
+      createdAt: DateTime.utc(2026, 12, 1),
+      updatedAt: DateTime.utc(2026, 12, 1),
+    );
+    await db.craftEntryDao.insertRow(row);
+    await uploadService.uploadCraftEntry(row);
+    expect(api.patchedId, 'c2');
+    expect(api.patchedBody?['activeVariant'], 'concise');
+
+    await uploadService.deleteCraftEntry('c2');
+    expect(api.deletedId, 'c2');
+  });
+}

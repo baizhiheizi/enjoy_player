@@ -1,0 +1,295 @@
+/// Client for `/api/v1/ai/craft` SSE streaming and voice catalog.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:enjoy_player/core/json/json_cast.dart';
+import 'package:enjoy_player/data/api/rest_api.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
+
+sealed class CraftStreamEvent {
+  const CraftStreamEvent();
+}
+
+final class CraftEntryCreatedEvent extends CraftStreamEvent {
+  const CraftEntryCreatedEvent({required this.id, required this.createdAt});
+
+  final String id;
+  final DateTime createdAt;
+}
+
+final class CraftSourceEvent extends CraftStreamEvent {
+  const CraftSourceEvent({
+    required this.sourceText,
+    this.detectedLanguage,
+    required this.inputMode,
+  });
+
+  final String sourceText;
+  final String? detectedLanguage;
+  final CraftInputMode inputMode;
+}
+
+final class CraftRewriteDoneEvent extends CraftStreamEvent {
+  const CraftRewriteDoneEvent({
+    required this.inputMode,
+    required this.naturalText,
+    required this.conciseText,
+    required this.formalText,
+    required this.highlights,
+    this.tip,
+  });
+
+  final CraftInputMode inputMode;
+  final String naturalText;
+  final String conciseText;
+  final String formalText;
+  final List<CraftHighlight> highlights;
+  final String? tip;
+}
+
+final class CraftAudioReadyEvent extends CraftStreamEvent {
+  const CraftAudioReadyEvent({
+    required this.variant,
+    required this.voice,
+    required this.speed,
+    required this.audioUrl,
+    this.durationMs,
+    this.cached = false,
+  });
+
+  final CraftVariant variant;
+  final String voice;
+  final double speed;
+  final String audioUrl;
+  final int? durationMs;
+  final bool cached;
+}
+
+final class CraftDoneEvent extends CraftStreamEvent {
+  const CraftDoneEvent({required this.entry, required this.creditsCharged});
+
+  final CraftEntryModel entry;
+  final int creditsCharged;
+}
+
+final class CraftErrorEvent extends CraftStreamEvent {
+  const CraftErrorEvent({
+    required this.error,
+    required this.message,
+    this.statusCode,
+  });
+
+  final String error;
+  final String message;
+  final int? statusCode;
+}
+
+class CraftAiApi extends RestApi {
+  CraftAiApi(super.client);
+
+  static const _craftPath = '/api/v1/ai/craft';
+  static const _voicesPath = '/api/v1/ai/craft/voices';
+
+  Future<CraftVoicesCatalog> fetchVoices({String? targetLanguage}) async {
+    final json = await client.getJson(
+      _voicesPath,
+      queryParameters: {
+        if (targetLanguage != null && targetLanguage.isNotEmpty)
+          'language': targetLanguage,
+      },
+    );
+    return CraftVoicesCatalog.fromJson(json);
+  }
+
+  Stream<CraftStreamEvent> streamCraftText({
+    required String text,
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? voice,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) => _streamRequest(
+    body: {
+      'text': text,
+      'targetLanguage': targetLanguage,
+      if (nativeLanguage != null && nativeLanguage.isNotEmpty)
+        'nativeLanguage': nativeLanguage,
+      if (voice != null && voice.isNotEmpty) 'voice': voice,
+      if (contextChunk != null && contextChunk.isNotEmpty)
+        'contextChunk': contextChunk,
+      if (contextRef != null && contextRef.isNotEmpty) 'contextRef': contextRef,
+    },
+  );
+
+  Stream<CraftStreamEvent> streamCraftVoice({
+    String? audioFilePath,
+    List<int>? audioBytes,
+    String audioFilename = 'voice.m4a',
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? voice,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) => _streamRequest(
+    fileFieldName: 'audio',
+    filePath: audioFilePath,
+    fileBytes: audioBytes,
+    fileFilename: audioFilename,
+    fields: {
+      'target_language': targetLanguage,
+      if (nativeLanguage != null && nativeLanguage.isNotEmpty)
+        'native_language': nativeLanguage,
+      if (sourceLanguage != null && sourceLanguage.isNotEmpty)
+        'source_language': sourceLanguage,
+      if (voice != null && voice.isNotEmpty) 'voice': voice,
+      if (contextChunk != null && contextChunk.isNotEmpty)
+        'context_chunk': contextChunk,
+      if (contextRef != null && contextRef.isNotEmpty)
+        'context_ref': jsonEncode(contextRef),
+    },
+  );
+
+  Stream<CraftStreamEvent> _streamRequest({
+    Map<String, dynamic>? body,
+    String? fileFieldName,
+    String? filePath,
+    List<int>? fileBytes,
+    String? fileFilename,
+    Map<String, String> fields = const {},
+  }) async* {
+    final streamed = await client.postSseStream(
+      _craftPath,
+      body: body,
+      fileFieldName: fileFieldName,
+      filePath: filePath,
+      fileBytes: fileBytes,
+      fileFilename: fileFilename,
+      fields: fields,
+    );
+    yield* parseCraftSseByteStream(streamed.stream);
+  }
+}
+
+Stream<CraftStreamEvent> parseCraftSseByteStream(
+  Stream<List<int>> byteStream,
+) async* {
+  String? currentEvent;
+  final dataLines = <String>[];
+
+  CraftStreamEvent? flushFrame() {
+    if (dataLines.isEmpty) {
+      currentEvent = null;
+      return null;
+    }
+    final eventName = currentEvent ?? 'message';
+    final rawData = dataLines.join('\n');
+    currentEvent = null;
+    dataLines.clear();
+    return parseCraftSseEvent(eventName, rawData);
+  }
+
+  await for (final line
+      in byteStream
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .transform(const LineSplitter())) {
+    if (line.isEmpty) {
+      final event = flushFrame();
+      if (event != null) yield event;
+      continue;
+    }
+    if (line.startsWith(':')) continue;
+    if (line.startsWith('event:')) {
+      currentEvent = line.substring(6).trim();
+    } else if (line.startsWith('data:')) {
+      dataLines.add(line.substring(5).trimLeft());
+    }
+  }
+
+  final trailing = flushFrame();
+  if (trailing != null) yield trailing;
+}
+
+CraftStreamEvent? parseCraftSseEvent(String eventName, String rawData) {
+  if (rawData.isEmpty) return null;
+  Map<String, dynamic>? decoded;
+  try {
+    decoded = castJsonObjectOrNull(jsonDecode(rawData));
+  } on FormatException {
+    return null;
+  }
+  if (decoded == null) return null;
+
+  switch (eventName) {
+    case 'entry_created':
+      final createdAtRaw = (decoded['created_at'] ?? decoded['createdAt'])
+          ?.toString();
+      return CraftEntryCreatedEvent(
+        id: (decoded['id'] ?? '').toString(),
+        createdAt:
+            DateTime.tryParse(createdAtRaw ?? '') ?? DateTime.now().toUtc(),
+      );
+    case 'source':
+      final modeRaw = (decoded['input_mode'] ?? decoded['inputMode'])
+          ?.toString();
+      return CraftSourceEvent(
+        sourceText: (decoded['source_text'] ?? decoded['sourceText'] ?? '')
+            .toString(),
+        detectedLanguage:
+            (decoded['detected_language'] ?? decoded['detectedLanguage'])
+                ?.toString(),
+        inputMode: modeRaw == 'l2_polish'
+            ? CraftInputMode.l2Polish
+            : CraftInputMode.nativeOrMixed,
+      );
+    case 'rewrite_done':
+      final modeRaw = (decoded['input_mode'] ?? decoded['inputMode'])
+          ?.toString();
+      return CraftRewriteDoneEvent(
+        inputMode: modeRaw == 'l2_polish'
+            ? CraftInputMode.l2Polish
+            : CraftInputMode.nativeOrMixed,
+        naturalText: (decoded['natural_text'] ?? decoded['naturalText'] ?? '')
+            .toString(),
+        conciseText: (decoded['concise_text'] ?? decoded['conciseText'] ?? '')
+            .toString(),
+        formalText: (decoded['formal_text'] ?? decoded['formalText'] ?? '')
+            .toString(),
+        highlights: decodeCraftHighlightsDynamic(decoded['highlights']),
+        tip: decoded['tip']?.toString(),
+      );
+    case 'audio_ready':
+      final speedRaw = decoded['speed'];
+      final durationRaw = decoded['duration_ms'] ?? decoded['durationMs'];
+      return CraftAudioReadyEvent(
+        variant: CraftVariantWire.parse(decoded['variant']?.toString()),
+        voice: (decoded['voice'] ?? '').toString(),
+        speed: speedRaw is num ? speedRaw.toDouble() : 1.0,
+        audioUrl: (decoded['audio_url'] ?? decoded['audioUrl'] ?? '')
+            .toString(),
+        durationMs: durationRaw is num ? durationRaw.toInt() : null,
+        cached: decoded['cached'] == true,
+      );
+    case 'done':
+      final entryMap = castJsonObjectOrNull(decoded['entry']);
+      if (entryMap == null) return null;
+      final creditsRaw =
+          decoded['credits_charged'] ?? decoded['creditsCharged'];
+      return CraftDoneEvent(
+        entry: CraftEntryModel.fromWireJson(entryMap),
+        creditsCharged: creditsRaw is num ? creditsRaw.toInt() : 0,
+      );
+    case 'error':
+      final statusRaw = decoded['status_code'] ?? decoded['statusCode'];
+      return CraftErrorEvent(
+        error: (decoded['error'] ?? 'craft_failed').toString(),
+        message: (decoded['message'] ?? 'Craft failed').toString(),
+        statusCode: statusRaw is num ? statusRaw.toInt() : null,
+      );
+    default:
+      return null;
+  }
+}

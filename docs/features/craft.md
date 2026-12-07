@@ -1,5 +1,18 @@
 # Craft from Text
 
+## Craft 2.0 (Enjoy Cloud Native)
+
+Starting with schema **v23**, **Craft** moves to a single-screen Duet workbench (`CraftScreen` + `CraftEntriesController`) backed exclusively by **Enjoy Cloud** (`enjoy_web` — no BYOK configuration; Settings → AI Providers displays a notice that Craft runs natively on Enjoy Cloud).
+
+Key capabilities:
+- **Hybrid bottom dock**: type/paste or tap the violet mic button (`MicCaptureSession` with `buildCraftMicRecordConfig`: `AudioEncoder.aacLc`, 16 kHz / 32 kbps mono `.m4a` across all 5 native platforms).
+- **Script-aware threshold**: `meetsCraftMinTextLength` requires CJK ≥ 2 characters or non-CJK ≥ 4 non-space characters.
+- **SSE streaming & cloud sync**: `POST /api/v1/ai/craft` streams `entry_created`, `source`, `rewrite_done`, `audio_ready`, and `done` into local Drift table `craft_entries` (`SyncEntityType.craftEntry`, forward `updated_after` cursor + `include_deleted=true` tombstones).
+- **Card workbench**: three instant variants (`natural`, `concise`, `formal`), `l2_polish` Upgrade Diff, tappable highlighted chunks (1-tap save to Vocabulary), `1.0×` / `0.85×` MP3 playback via `audioplayers` (`CraftAudioCache` in `{appSupport}/craft_cache/`, never a second `media_kit` `Player`), fire-and-forget background `forced_alignment`, inline Mini-Echo (16 kHz WAV + native Azure pronunciation assessment with wavy violet underlines and monotonic score sync), inline source edit (`re_rewrite`), soft delete with 5s undo notice, and **Daily Echo** ("Echo today (N)") sequential practice.
+- **Long-text auto-route**: inputs > 250 characters or > 3 sentences automatically synthesize into a standard Library `Audio` item (`CraftLibraryRepository`) and open `/player/:id` directly into Echo mode.
+
+## Legacy Reference (Craft 1.0)
+
 ## Summary
 
 **Craft** helps language learners build a personal library of shadow-reading audio by turning spoken or typed thoughts into idiomatic target-language audio. Generated items are regular library media (`provider = 'craft'`) — they support echo mode, transcripts, library browsing, and cloud sync without special wiring.

@@ -53,7 +53,7 @@ mixin CraftSynthesizeMixin on CraftControllerCore {
 
   Future<void> synthesize() async {
     final normalized = normalizeCraftText(state.synthText);
-    if (normalized.length < craftMinTextLength) return;
+    if (!meetsCraftMinTextLength(normalized)) return;
 
     final auth = ref.read(authCtrlProvider).valueOrNull;
     if (auth is! AuthSignedIn) {

@@ -4,8 +4,7 @@ import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-bool legacyMeetsMin(String input) =>
-    normalizeCraftText(input).length >= craftMinTextLength;
+bool legacyMeetsMin(String input) => meetsCraftMinTextLength(input);
 
 bool legacyIsDirty(String raw, String rewritten) =>
     normalizeCraftText(raw) != normalizeCraftText(rewritten);

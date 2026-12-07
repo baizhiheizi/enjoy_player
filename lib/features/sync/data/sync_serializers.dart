@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_item_conflict.dart';
 export 'package:enjoy_player/core/utils/remote_thumbnail_url.dart'
     show isRemoteThumbnailUrl, remoteThumbnailForCard;
@@ -487,5 +488,52 @@ YoutubeChannelSubscriptionRow subscriptionRowFromServerJson(
     language: json['language'] as String? ?? 'und',
     subscribedAt: subscribedAt,
     lastFetchedAt: lastFetchedAt,
+  );
+}
+
+Map<String, dynamic> prepareForSyncCraftEntryMap(CraftEntryRow row) {
+  return <String, dynamic>{
+    'activeVariant': row.activeVariant,
+    if (row.bestPronunciationScore != null)
+      'bestPronunciationScore': row.bestPronunciationScore,
+    'practiceCount': row.practiceCount,
+    'sourceText': row.sourceText,
+  };
+}
+
+CraftEntryRow craftEntryRowFromServerJson(Map<String, dynamic> json) {
+  return CraftEntryModel.fromWireJson(json).toRow(
+    syncStatus: json['syncStatus'] as String? ?? 'synced',
+    serverUpdatedAt: parseIsoDate(json['updatedAt'] ?? json['updated_at']),
+  );
+}
+
+CraftEntryRow mergeCraftEntryLastWriteWins({
+  required CraftEntryRow? local,
+  required Map<String, dynamic> server,
+}) {
+  final serverRow = craftEntryRowFromServerJson(server);
+  if (local == null) return serverRow;
+  if (local.deletedAt != null && serverRow.deletedAt == null) {
+    if (local.updatedAt.isAfter(serverRow.updatedAt)) return local;
+  }
+  final serverScore = serverRow.bestPronunciationScore;
+  final localScore = local.bestPronunciationScore;
+  final mergedScore = (serverScore != null && localScore != null)
+      ? (serverScore >= localScore ? serverScore : localScore)
+      : (serverScore ?? localScore);
+  final mergedPracticeCount = serverRow.practiceCount >= local.practiceCount
+      ? serverRow.practiceCount
+      : local.practiceCount;
+  if (local.updatedAt.isAfter(serverRow.updatedAt)) {
+    return local.copyWith(
+      bestPronunciationScore: Value(mergedScore),
+      practiceCount: mergedPracticeCount,
+    );
+  }
+  return serverRow.copyWith(
+    alignmentJson: Value(local.alignmentJson),
+    bestPronunciationScore: Value(mergedScore),
+    practiceCount: mergedPracticeCount,
   );
 }

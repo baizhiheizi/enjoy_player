@@ -17,6 +17,7 @@ import 'settings_keys.dart';
 import 'youtube_subscription_source.dart';
 import 'tables/ai_cache.dart';
 import 'tables/audios.dart';
+import 'tables/craft_entries.dart';
 import 'tables/dictations.dart';
 import 'tables/echo_sessions.dart';
 import 'tables/recordings.dart';
@@ -34,6 +35,7 @@ import 'tables/youtube_feed_entries.dart';
 part 'app_database.g.dart';
 part 'daos/ai_cache_dao.dart';
 part 'daos/audio_dao.dart';
+part 'daos/craft_entry_dao.dart';
 part 'daos/dictation_dao.dart';
 part 'daos/echo_session_dao.dart';
 part 'daos/recording_dao.dart';
@@ -67,6 +69,7 @@ final _log = logNamed('db.app_database');
     VocabularyItems,
     VocabularyContexts,
     VocabularyReviews,
+    CraftEntries,
   ],
   daos: [
     VideoDao,
@@ -84,6 +87,7 @@ final _log = logNamed('db.app_database');
     VocabularyItemDao,
     VocabularyContextDao,
     VocabularyReviewDao,
+    CraftEntryDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -119,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
   bool get isDeviceGlobalDatabase => _dbName == deviceGlobalDatabaseName;
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -341,6 +345,20 @@ class AppDatabase extends _$AppDatabase {
         await m.database.customStatement(
           'CREATE INDEX IF NOT EXISTS idx_echo_sessions_last_active '
           'ON echo_sessions (last_active_at DESC)',
+        );
+      } else if (next == 23) {
+        await m.createTable(craftEntries);
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_craft_entries_created_at '
+          'ON craft_entries (created_at)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_craft_entries_updated_at '
+          'ON craft_entries (updated_at)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_craft_entries_deleted_at '
+          'ON craft_entries (deleted_at)',
         );
       }
       current = next;

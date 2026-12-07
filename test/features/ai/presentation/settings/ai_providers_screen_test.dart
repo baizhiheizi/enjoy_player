@@ -91,10 +91,13 @@ void main() {
     },
   );
 
-  testWidgets('AiProvidersScreen shows privacy callout', (tester) async {
+  testWidgets('AiProvidersScreen shows privacy and Craft cloud callouts', (
+    tester,
+  ) async {
     await tester.pumpWidget(buildHost(container));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(EnjoyIcons.shield), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.cloud), findsOneWidget);
   });
 }
