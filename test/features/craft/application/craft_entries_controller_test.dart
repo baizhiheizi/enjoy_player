@@ -158,6 +158,19 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
   }
 }
 
+Future<void> _waitUntil(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('Timed out after $timeout waiting for condition');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   test(
     'submitText streams, persists to Drift, auto-plays, switches variant, saves chunk, and supports undo delete',
@@ -207,7 +220,7 @@ void main() {
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
       await ctrl.submitText('排期太紧');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _waitUntil(() => engine.playedPaths.length == 1);
 
       final saved = await db.craftEntryDao.getById('entry-1');
       expect(saved, isNotNull);
@@ -216,7 +229,7 @@ void main() {
 
       final model = CraftEntryModel.fromRow(saved);
       await ctrl.switchVariant(model, CraftVariant.concise);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _waitUntil(() => engine.playedPaths.length == 2);
       final switched = await db.craftEntryDao.getById('entry-1');
       expect(switched!.activeVariant, 'concise');
       expect(engine.playedPaths.length, 2);
