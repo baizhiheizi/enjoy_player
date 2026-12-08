@@ -1,5 +1,51 @@
 # Changelog
 
+## 3.0.2+enjoy.3
+
+### Fixed: a keyring error aborted the process instead of reaching Dart
+
+The plugin reported failures by throwing `LibsecretError` and catching it in
+`flutter_secure_storage_linux_plugin_handle_method_call`. That catch can
+never run inside a Flutter Linux app: `libflutter_linux_gtk.so` exports its
+own `_Unwind_*` symbols (a bundled libunwind), so `__cxa_throw` unwinds with
+the engine's unwinder instead of libgcc's. `__gxx_personality_v0` is
+consulted for the throwing frame only — `getItem`, `read`, and
+`handle_method_call` are never visited — and calls `__cxa_call_terminate`,
+which aborts the process:
+
+```
+terminate called after throwing an instance of 'LibsecretError'
+terminate called recursively
+Lost connection to device.
+```
+
+Any keyring error was therefore fatal, and the very first secure-storage read
+of a cold start (`enjoy_player.access_token`) hit it whenever the stored item
+was in a state the plugin refuses to read (see below). Reproduced on a
+profile whose libsecret item existed with an **empty secret**; the throw site
+is `Secret.hpp` `readFromKeyring()` after the 8×/25 ms retry window.
+
+Failures are now reported by value through a `KeyringError` out-parameter and
+converted into `fl_method_error_response_new` (a Dart `PlatformException`), so
+`loadInitialAuthState` degrades to signed-out instead of dying. No `throw`
+remains in the plugin, and JSON parsing/dumping run in no-throw mode
+(`json::parse(..., allow_exceptions = false)`,
+`dump(..., error_handler_t::replace)`).
+
+Behaviour that changes with it:
+
+- a persistently empty item secret now surfaces as a method error with code
+  `KeyringSecretEmpty` (previously an abort); `addItem` still rebuilds the
+  blob from scratch and heals the item, so the next sign-in repairs the
+  keyring;
+- a stored blob that is not a JSON object reports the new
+  `KeyringSecretUnreadable` code instead of relying on a `json::parse_error`
+  reaching a `catch`; `addItem` heals it the same way.
+
+`LibsecretError` is gone; the native tests in
+`linux/test/flutter_secure_storage_linux_plugin_test.cc` assert on
+`KeyringError` instead of `EXPECT_NO_THROW`.
+
 ## 3.0.2+enjoy.2
 
 ### Fixed: first launch aborted when no credential was ever stored

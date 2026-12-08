@@ -11,10 +11,14 @@ class SecretStorageTest : public ::testing::Test {
   void SetUp() override {
     storage_ = std::make_unique<SecretStorage>("fss_native_test");
     storage_->addAttribute("account", "fss_native_test.secureStorage");
-    storage_->deleteKeyring();
+    KeyringError error;
+    ASSERT_TRUE(storage_->deleteKeyring(&error)) << error.message();
   }
 
-  void TearDown() override { storage_->deleteKeyring(); }
+  void TearDown() override {
+    KeyringError error;
+    storage_->deleteKeyring(&error);
+  }
 
   std::unique_ptr<SecretStorage> storage_;
 };
@@ -25,7 +29,7 @@ static bool isValidUtf8(const std::string& s) {
   size_t i = 0;
   while (i < s.size()) {
     unsigned char c = bytes[i];
-    int trailing = 0;
+    size_t trailing = 0;
     if (c <= 0x7F) {
       ++i;
       continue;
@@ -39,7 +43,7 @@ static bool isValidUtf8(const std::string& s) {
       return false;
     }
     ++i;
-    for (int t = 0; t < trailing; ++t, ++i) {
+    for (size_t t = 0; t < trailing; ++t, ++i) {
       if (i >= s.size() || (bytes[i] & 0xC0) != 0x80) return false;
     }
   }
@@ -47,55 +51,81 @@ static bool isValidUtf8(const std::string& s) {
 }
 
 TEST_F(SecretStorageTest, WriteAndReadRoundTrip) {
-  ASSERT_TRUE(storage_->addItem("key1", "value1"));
-  EXPECT_EQ(storage_->getItem("key1"), "value1");
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("key1", "value1", &error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("key1", &value, &error)) << error.message();
+  EXPECT_EQ(value, "value1");
 }
 
 TEST_F(SecretStorageTest, ReadMissingKeyReturnsEmpty) {
-  EXPECT_EQ(storage_->getItem("nonexistent"), "");
+  KeyringError error;
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("nonexistent", &value, &error))
+      << error.message();
+  EXPECT_EQ(value, "");
 }
 
 TEST_F(SecretStorageTest, OverwriteReturnsNewValue) {
-  storage_->addItem("k", "first");
-  storage_->addItem("k", "second");
-  EXPECT_EQ(storage_->getItem("k"), "second");
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "first", &error)) << error.message();
+  ASSERT_TRUE(storage_->addItem("k", "second", &error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("k", &value, &error)) << error.message();
+  EXPECT_EQ(value, "second");
 }
 
 TEST_F(SecretStorageTest, ContainsKeyTrueAfterWrite) {
-  storage_->addItem("k", "v");
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_TRUE(data.contains("k"));
 }
 
 TEST_F(SecretStorageTest, ContainsKeyFalseForMissing) {
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_FALSE(data.contains("nonexistent"));
 }
 
 TEST_F(SecretStorageTest, DeleteRemovesKey) {
-  storage_->addItem("k", "v");
-  storage_->deleteItem("k");
-  EXPECT_EQ(storage_->getItem("k"), "");
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+  ASSERT_TRUE(storage_->deleteItem("k", &error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("k", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_FALSE(data.contains("k"));
 }
 
 TEST_F(SecretStorageTest, DeleteNonexistentIsNoOp) {
-  EXPECT_NO_THROW(storage_->deleteItem("never_written"));
+  KeyringError error;
+  EXPECT_TRUE(storage_->deleteItem("never_written", &error))
+      << error.message();
 }
 
 TEST_F(SecretStorageTest, DeleteAllClearsStorage) {
-  storage_->addItem("a", "1");
-  storage_->addItem("b", "2");
-  storage_->deleteKeyring();
-  EXPECT_EQ(storage_->getItem("a"), "");
-  EXPECT_EQ(storage_->getItem("b"), "");
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("a", "1", &error)) << error.message();
+  ASSERT_TRUE(storage_->addItem("b", "2", &error)) << error.message();
+  ASSERT_TRUE(storage_->deleteKeyring(&error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("a", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
+  ASSERT_TRUE(storage_->getItem("b", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
 }
 
 TEST_F(SecretStorageTest, ReadAllReturnsAllEntries) {
-  storage_->addItem("k1", "v1");
-  storage_->addItem("k2", "v2");
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k1", "v1", &error)) << error.message();
+  ASSERT_TRUE(storage_->addItem("k2", "v2", &error)) << error.message();
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_EQ(data["k1"], "v1");
   EXPECT_EQ(data["k2"], "v2");
 }
@@ -104,49 +134,60 @@ TEST_F(SecretStorageTest, ReadAllReturnsAllEntries) {
 // readFromKeyring() to return a null JSON value, which is undefined to
 // iterate and inconsistent across nlohmann versions.
 TEST_F(SecretStorageTest, DeleteKeyringStoresEmptyObjectNotNull) {
-  storage_->addItem("k", "v");
-  storage_->deleteKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+  ASSERT_TRUE(storage_->deleteKeyring(&error)) << error.message();
 
-  nlohmann::json data = storage_->readFromKeyring();
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_FALSE(data.is_null()) << "got: " << data.dump();
   EXPECT_TRUE(data.is_object());
   EXPECT_EQ(data.size(), 0u);
 }
 
 TEST_F(SecretStorageTest, IteratingItemsAfterDeleteKeyringIsEmptyAndSafe) {
-  storage_->addItem("k", "v");
-  storage_->deleteKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+  ASSERT_TRUE(storage_->deleteKeyring(&error)) << error.message();
 
-  nlohmann::json data = storage_->readFromKeyring();
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   int count = 0;
-  ASSERT_NO_THROW({
-    for (const auto& item : data.items()) {
-      (void)item;
-      ++count;
-    }
-  });
+  for (const auto& item : data.items()) {
+    (void)item;
+    ++count;
+  }
   EXPECT_EQ(count, 0);
 }
 
 TEST_F(SecretStorageTest, WriteAndReadAfterDeleteKeyringIsCorrect) {
-  storage_->addItem("before", "old");
-  storage_->deleteKeyring();
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("before", "old", &error)) << error.message();
+  ASSERT_TRUE(storage_->deleteKeyring(&error)) << error.message();
 
-  ASSERT_TRUE(storage_->addItem("after", "new"));
-  EXPECT_EQ(storage_->getItem("after"), "new");
-  EXPECT_EQ(storage_->getItem("before"), "");
+  ASSERT_TRUE(storage_->addItem("after", "new", &error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("after", &value, &error)) << error.message();
+  EXPECT_EQ(value, "new");
+  ASSERT_TRUE(storage_->getItem("before", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
 
-  nlohmann::json data = storage_->readFromKeyring();
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_TRUE(data.is_object());
   EXPECT_EQ(data.size(), 1u) << "got: " << data.dump();
 }
 
 TEST_F(SecretStorageTest, StoredValuesAreValidUtf8) {
+  KeyringError error;
   const std::string key = "utf8_key";
   const std::string value = "valid-utf8-\xC3\xA9-value";
-  storage_->addItem(key.c_str(), value.c_str());
+  ASSERT_TRUE(storage_->addItem(key.c_str(), value.c_str(), &error))
+      << error.message();
 
-  const std::string result = storage_->getItem(key.c_str());
+  std::string result;
+  ASSERT_TRUE(storage_->getItem(key.c_str(), &result, &error))
+      << error.message();
   EXPECT_EQ(result, value);
   EXPECT_TRUE(isValidUtf8(result));
   EXPECT_TRUE(isValidUtf8(key));
@@ -167,48 +208,140 @@ const SecretSchema kFreshSchema = {
 class FreshSecretStorageTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    FHashTable attrs;
-    attrs.insert("account", "fss_native_fresh.secureStorage");
-    GError *err = nullptr;
-    secret_password_clear_sync(&kFreshSchema, attrs.getGHashTable(), nullptr,
-                               &err);
-    if (err) {
-      g_error_free(err);
-    }
+    clearItem();
     storage_ = std::make_unique<SecretStorage>("fss_native_fresh");
     storage_->addAttribute("account", "fss_native_fresh.secureStorage");
   }
 
-  void TearDown() override { storage_->deleteItem("k"); }
+  void TearDown() override {
+    KeyringError error;
+    storage_->deleteItem("k", &error);
+    clearItem();
+  }
+
+  static GHashTable* attributes() {
+    GHashTable* attrs = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
+                                              g_free);
+    g_hash_table_insert(attrs, g_strdup("account"),
+                        g_strdup("fss_native_fresh.secureStorage"));
+    return attrs;
+  }
+
+  static void clearItem() {
+    GHashTable* attrs = attributes();
+    GError* err = nullptr;
+    secret_password_clearv_sync(&kFreshSchema, attrs, nullptr, &err);
+    if (err) {
+      g_error_free(err);
+    }
+    g_hash_table_destroy(attrs);
+  }
+
+  // Writes the item with a raw secret, bypassing SecretStorage's verified
+  // store, so the poisoned states gnome-keyring can produce are reachable.
+  static void seedRawSecret(const char* secret) {
+    GHashTable* attrs = attributes();
+    GError* err = nullptr;
+    secret_password_storev_sync(&kFreshSchema, attrs, nullptr,
+                                "fss_native_fresh", secret, nullptr, &err);
+    ASSERT_EQ(err, nullptr) << (err ? err->message : "");
+    g_hash_table_destroy(attrs);
+  }
+
+  static std::string rawSecret() {
+    GHashTable* attrs = attributes();
+    gchar* raw = secret_password_lookupv_sync(&kFreshSchema, attrs, nullptr,
+                                              nullptr);
+    std::string result = raw == nullptr ? "<NULL>" : raw;
+    secret_password_free(raw);
+    g_hash_table_destroy(attrs);
+    return result;
+  }
 
   std::unique_ptr<SecretStorage> storage_;
 };
 
 TEST_F(FreshSecretStorageTest, ReadFromKeyringReturnsEmptyObject) {
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_TRUE(data.is_object());
   EXPECT_EQ(data.size(), 0u);
 }
 
 TEST_F(FreshSecretStorageTest, GetItemReturnsEmpty) {
-  EXPECT_EQ(storage_->getItem("any"), "");
+  KeyringError error;
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("any", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
 }
 
 TEST_F(FreshSecretStorageTest, ContainsKeyIsFalse) {
-  nlohmann::json data = storage_->readFromKeyring();
+  KeyringError error;
+  nlohmann::json data;
+  ASSERT_TRUE(storage_->readFromKeyring(&data, &error)) << error.message();
   EXPECT_FALSE(data.contains("any"));
 }
 
 TEST_F(FreshSecretStorageTest, DeleteItemIsNoOp) {
-  EXPECT_NO_THROW(storage_->deleteItem("any"));
-  nlohmann::json data = storage_->readFromKeyring();
-  EXPECT_EQ(data.size(), 0u);
+  KeyringError error;
+  EXPECT_TRUE(storage_->deleteItem("any", &error)) << error.message();
 }
 
 TEST_F(FreshSecretStorageTest, AddItemStoresAndReadsBack) {
-  ASSERT_TRUE(storage_->addItem("k", "v"));
-  EXPECT_EQ(storage_->getItem("k"), "v");
-  EXPECT_EQ(storage_->getItem("other"), "");
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("k", &value, &error)) << error.message();
+  EXPECT_EQ(value, "v");
+  ASSERT_TRUE(storage_->getItem("other", &value, &error)) << error.message();
+  EXPECT_EQ(value, "");
+}
+
+// An item whose secret transfer failed leaves an empty secret behind. Reads
+// must report the failure instead of handing callers a phantom-empty blob
+// whose read-modify-write would wipe keys that are still stored.
+TEST_F(FreshSecretStorageTest, EmptySecretItemFailsReads) {
+  seedRawSecret("");
+
+  KeyringError error;
+  nlohmann::json data;
+  EXPECT_FALSE(storage_->readFromKeyring(&data, &error));
+  EXPECT_STREQ(error.code(), "KeyringSecretEmpty");
+
+  std::string value;
+  KeyringError getError;
+  EXPECT_FALSE(storage_->getItem("k", &value, &getError));
+  EXPECT_STREQ(getError.code(), "KeyringSecretEmpty");
+}
+
+// The write path rebuilds the blob from scratch and heals the poisoned item,
+// so a cold start that reports the failure can still sign in afterwards.
+TEST_F(FreshSecretStorageTest, WriteHealsEmptySecretItem) {
+  seedRawSecret("");
+
+  KeyringError error;
+  ASSERT_TRUE(storage_->addItem("k", "v", &error)) << error.message();
+
+  std::string value;
+  ASSERT_TRUE(storage_->getItem("k", &value, &error)) << error.message();
+  EXPECT_EQ(value, "v");
+  EXPECT_EQ(rawSecret(), "{\"k\":\"v\"}");
+}
+
+// A blob that is not a JSON object is unrecoverable for every caller, so it
+// takes the same path: reads report it, the next write rebuilds the item.
+TEST_F(FreshSecretStorageTest, UnreadableBlobFailsReadsAndWriteHealsIt) {
+  seedRawSecret("{\"k\": ");
+
+  KeyringError error;
+  nlohmann::json data;
+  EXPECT_FALSE(storage_->readFromKeyring(&data, &error));
+  EXPECT_STREQ(error.code(), "KeyringSecretUnreadable");
+
+  KeyringError writeError;
+  ASSERT_TRUE(storage_->addItem("k", "v", &writeError)) << writeError.message();
+  EXPECT_EQ(rawSecret(), "{\"k\":\"v\"}");
 }
 
 }  // namespace test

@@ -186,6 +186,25 @@ The app must be running when you finish sign-in in the browser — the running i
 
 The scheme literal has one home: `kEnjoyPlayerUrlScheme` in [`app_links.dart`](../../lib/core/application/app_links.dart), shared by the desktop-entry writer, the deep-link matcher, the PKCE callback parser and the PKCE redirect URI.
 
+### Signed out after every restart / `libsecret_error: … empty secret`
+
+Secure storage on Linux is one libsecret item per application id
+(`ai.enjoy.player.enjoy_player.secureStorage`). If a secret transfer failed
+while that item was written, the item survives with an **empty secret** and
+every read reports `KeyringSecretEmpty` (an unreadable blob reports
+`KeyringSecretUnreadable`). The app keeps starting — it cold-starts signed
+out and logs a `libsecret_error:` warning — but the stored session is gone
+and the warning repeats on every launch until the item is repaired.
+
+Signing in again rewrites the blob and heals the item. To clear it by hand:
+
+```bash
+secret-tool clear account ai.enjoy.player.enjoy_player.secureStorage
+```
+
+See [ADR-0110](../decisions/0110-linux-native-backends-no-cpp-exceptions.md)
+and [Auth — Linux keyring edge cases](auth.md#linux-keyring-edge-cases).
+
 ### Database won't open ("corrupt local database")
 
 The recovery surface works on Linux — it uses `xdg-open` to reveal the database directory (same code path as macOS uses `open` and Windows uses `explorer`). Tap "Copy error" or "Open logs folder" as needed.

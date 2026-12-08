@@ -21,38 +21,20 @@ G_DEFINE_TYPE(FlutterSecureStorageLinuxPlugin, flutter_secure_storage_linux_plug
               g_object_get_type())
 
 static SecretStorage keyring;
-void deleteIt(const gchar *key) { keyring.deleteItem(key); }
-void deleteAll() { keyring.deleteKeyring(); }
-void write(const gchar *key, const gchar *value)
-{
-  keyring.addItem(key, value);
+
+static FlMethodResponse *badArgumentsResponse(const gchar *message) {
+  return FL_METHOD_RESPONSE(
+      fl_method_error_response_new("Bad arguments", message, nullptr));
 }
 
-FlValue *read(const gchar *key)
-{
-  auto str = keyring.getItem(key);
-  if (str == "")
-  {
-    return nullptr;
-  }
-  return fl_value_new_string(str.c_str());
-}
-
-FlValue *readAll()
-{
-  FlValue *result = fl_value_new_map();
-  nlohmann::json data = keyring.readFromKeyring();
-  for (auto each : data.items())
-  {
-    fl_value_set_string_take(result, each.key().c_str(),
-                             fl_value_new_string(std::string(each.value()).c_str()));
-  }
-  return result;
-}
-
-FlValue* containsKey(const gchar* key) {
-  nlohmann::json data = keyring.readFromKeyring();
-  return fl_value_new_bool(data.contains(key));
+// Every failure travels back to Dart as a method-channel error. Nothing in
+// this plugin throws: a C++ exception cannot be caught inside a Flutter Linux
+// app (see KeyringError in include/Secret.hpp) and would abort the process.
+static FlMethodResponse *keyringErrorResponse(const KeyringError &error) {
+  g_autofree gchar *safe = g_utf8_make_valid(error.message(), -1);
+  g_warning("libsecret_error: %s", safe);
+  return FL_METHOD_RESPONSE(
+      fl_method_error_response_new(error.code(), safe, nullptr));
 }
 
 // Called when a method call is received from Flutter.
@@ -66,109 +48,127 @@ static void flutter_secure_storage_linux_plugin_handle_method_call(
 
   if (fl_value_get_type(args) != FL_VALUE_TYPE_MAP)
   {
-    response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-        "Bad arguments", "args given to function is not a map", nullptr));
+    response = badArgumentsResponse("args given to function is not a map");
+    fl_method_call_respond(method_call, response, nullptr);
+    return;
+  }
+
+  FlValue *key = fl_value_lookup_string(args, "key");
+  FlValue *value = fl_value_lookup_string(args, "value");
+  const gchar *keyString =
+      key == nullptr ? nullptr : fl_value_get_string(key);
+  const gchar *valueString =
+      value == nullptr ? nullptr : fl_value_get_string(value);
+
+  KeyringError error;
+
+  if (strcmp(method, "write") == 0)
+  {
+    if (!keyString || !valueString)
+    {
+      response = badArgumentsResponse("Key or Value was null");
+    }
+    else if (!keyring.addItem(keyString, valueString, &error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      response =
+          FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    }
+  }
+  else if (strcmp(method, "read") == 0)
+  {
+    std::string stored;
+    if (!keyString)
+    {
+      response = badArgumentsResponse("Key is null");
+    }
+    else if (!keyring.getItem(keyString, &stored, &error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      g_autoptr(FlValue) result =
+          stored.empty() ? nullptr : fl_value_new_string(stored.c_str());
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+    }
+  }
+  else if (strcmp(method, "readAll") == 0)
+  {
+    nlohmann::json data;
+    if (!keyring.readFromKeyring(&data, &error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      g_autoptr(FlValue) result = fl_value_new_map();
+      for (const auto &each : data.items())
+      {
+        const std::string text =
+            each.value().is_string()
+                ? each.value().get<std::string>()
+                : each.value().dump(-1, ' ', false,
+                                    nlohmann::json::error_handler_t::replace);
+        fl_value_set_string_take(result, each.key().c_str(),
+                                 fl_value_new_string(text.c_str()));
+      }
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+    }
+  }
+  else if (strcmp(method, "delete") == 0)
+  {
+    if (!keyString)
+    {
+      response = badArgumentsResponse("Key is null");
+    }
+    else if (!keyring.deleteItem(keyString, &error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      response =
+          FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    }
+  }
+  else if (strcmp(method, "deleteAll") == 0)
+  {
+    if (!keyring.deleteKeyring(&error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    }
+  }
+  else if (strcmp(method, "containsKey") == 0)
+  {
+    nlohmann::json data;
+    if (!keyString)
+    {
+      response = badArgumentsResponse("Key is null");
+    }
+    else if (!keyring.readFromKeyring(&data, &error))
+    {
+      response = keyringErrorResponse(error);
+    }
+    else
+    {
+      g_autoptr(FlValue) result = fl_value_new_bool(data.contains(keyString));
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+    }
   }
   else
   {
-    FlValue *key = fl_value_lookup_string(args, "key");
-    FlValue *value = fl_value_lookup_string(args, "value");
-    const gchar *keyString =
-        key == nullptr ? nullptr : fl_value_get_string(key);
-    const gchar *valueString =
-        value == nullptr ? nullptr : fl_value_get_string(value);
-
-    try
-    {
-      if (strcmp(method, "write") == 0)
-      {
-        if (!keyString || !valueString)
-        {
-          response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-              "Bad arguments", "Key or Value was null", nullptr));
-        }
-        else
-        {
-          write(keyString, valueString);
-          response =
-              FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
-        }
-      }
-      else if (strcmp(method, "read") == 0)
-      {
-        if (!keyString)
-        {
-          response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-              "Bad arguments", "Key is null", nullptr));
-        }
-        else
-        {
-          g_autoptr(FlValue) result = read(keyString);
-          response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
-        }
-      }
-      else if (strcmp(method, "readAll") == 0)
-      {
-        g_autoptr(FlValue) result = readAll();
-        response =
-            FL_METHOD_RESPONSE(fl_method_success_response_new(result));
-      }
-      else if (strcmp(method, "delete") == 0)
-      {
-        if (!keyString)
-        {
-          response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-              "Bad arguments", "Key is null", nullptr));
-        }
-        else
-        {
-          deleteIt(keyString);
-          response =
-              FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
-        }
-      }
-      else if (strcmp(method, "deleteAll") == 0)
-      {
-        deleteAll();
-        response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
-      } 
-      else if (strcmp(method, "containsKey") == 0) {
-        if (!keyString) {
-           response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-              "Bad arguments", "Key is null", nullptr));
-        } else {
-          g_autoptr(FlValue) result = containsKey(keyString);
-          response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
-        }
-      }
-      else
-      {
-        response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
-      }
-    }
-    catch (const gchar *e)
-    {
-      const bool is_locked = (strcmp(e, "KeyringLocked") == 0);
-      g_autofree gchar *safe = g_utf8_make_valid(e, -1);
-      g_warning("libsecret_error: %s", safe);
-      response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-          is_locked ? "KeyringLocked" : "Libsecret error", safe, nullptr));
-    }
-    catch (const LibsecretError& e)
-    {
-      g_autofree gchar *safe = g_utf8_make_valid(e.what(), -1);
-      g_warning("libsecret_error: %s", safe);
-      response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-          e.code(), safe, nullptr));
-    }
-    catch (const std::exception& e)
-    {
-      g_autofree gchar *safe = g_utf8_make_valid(e.what(), -1);
-      response = FL_METHOD_RESPONSE(fl_method_error_response_new(
-          "StorageError", safe, nullptr));
-    }
-    fl_method_call_respond(method_call, response, nullptr);
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
   }
+
+  fl_method_call_respond(method_call, response, nullptr);
 }
 
 static void flutter_secure_storage_linux_plugin_dispose(GObject *object)
