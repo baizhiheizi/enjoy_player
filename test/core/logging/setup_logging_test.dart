@@ -80,6 +80,16 @@ void main() {
     onTimeout: () => fail('stalled at stage: $stage'),
   );
 
+  /// Same bound, but reports whether the banner line had already landed, which
+  /// splits "the header write stalled" from "flushing the buffer stalled".
+  Future<void> withinBannerStage(Future<void> banner) => banner.timeout(
+    const Duration(seconds: 60),
+    onTimeout: () async => fail(
+      'stalled at stage: session banner '
+      '(banner line written: ${(await readLog()).contains('[INFO] session:')})',
+    ),
+  );
+
   test(
     'session banner is the first log line; early records flush after it',
     () async {
@@ -279,7 +289,7 @@ void main() {
     }
 
     documentsGate.complete();
-    await withinStage('session banner', debugSessionBannerFuture!);
+    await withinBannerStage(debugSessionBannerFuture!);
     await untilLogContains('burst record 299');
 
     final content = await readLog();
