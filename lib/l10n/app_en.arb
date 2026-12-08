@@ -2453,5 +2453,7 @@
   "craftVoiceProLocked": "Available with Enjoy Pro",
   "craftMiniEchoTooltip": "Mini-Echo practice",
   "craftTodayLabel": "Today",
-  "craftYesterdayLabel": "Yesterday"
+  "craftYesterdayLabel": "Yesterday",
+  "craftSendAction": "Send",
+  "craftDeleteAction": "Delete"
 }

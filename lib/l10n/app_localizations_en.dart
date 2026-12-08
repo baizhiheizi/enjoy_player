@@ -4964,4 +4964,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftYesterdayLabel => 'Yesterday';
+
+  @override
+  String get craftSendAction => 'Send';
+
+  @override
+  String get craftDeleteAction => 'Delete';
 }

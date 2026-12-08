@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_controller.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
@@ -112,6 +113,22 @@ class _FakePlayerController extends PlayerController {
   PlaybackSession? build() => null;
 }
 
+class _SpyCraftEntriesController extends CraftEntriesController {
+  var buildCalls = 0;
+  var cancelCaptureCalls = 0;
+
+  @override
+  CraftEntriesState build() {
+    buildCalls++;
+    return const CraftEntriesState();
+  }
+
+  @override
+  Future<void> cancelCapture() async {
+    cancelCaptureCalls++;
+  }
+}
+
 class _FakePlayerInteractions extends PlayerInteractions {
   _FakePlayerInteractions(super.ref);
 }
@@ -169,6 +186,7 @@ _mountHarness(
   String initialLocation = '/library',
   bool fullscreen = false,
   ReviewSessionState? vocabState,
+  _SpyCraftEntriesController? craftEntries,
 }) async {
   hotkeysCheatsheetOpen.value = false;
   addTearDown(() => hotkeysCheatsheetOpen.value = false);
@@ -210,6 +228,8 @@ _mountHarness(
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
       shadowReadingHotkeyBusProvider.overrideWith(() => fakeShadow),
       craftControllerProvider.overrideWith(() => fakeCraft),
+      if (craftEntries != null)
+        craftEntriesControllerProvider.overrideWith(() => craftEntries),
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
       playerControllerProvider.overrideWith(() => _FakePlayerController()),
       playerInteractionsProvider.overrideWith(
@@ -358,5 +378,33 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(h.vocabSession.clearPracticeCalls, 1);
+  });
+
+  testWidgets(
+    'escape resolution never boots the Craft 2.0 entries controller',
+    (tester) async {
+      final spy = _SpyCraftEntriesController();
+      final h = await _mountHarness(tester, craftEntries: spy);
+      final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
+
+      const ModalCloseHotkeyCommand().canExecute(ctx);
+
+      expect(spy.buildCalls, 0);
+    },
+  );
+
+  testWidgets('craft 2.0 capture active → cancelRecording cancels capture', (
+    tester,
+  ) async {
+    final spy = _SpyCraftEntriesController();
+    final h = await _mountHarness(tester, craftEntries: spy);
+    h.container.read(craftCaptureActiveProvider.notifier).set(true);
+    final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
+
+    expect(const ModalCloseHotkeyCommand().canExecute(ctx), isTrue);
+    const ModalCloseHotkeyCommand().execute(ctx);
+    await tester.pump();
+
+    expect(spy.cancelCaptureCalls, 1);
   });
 }

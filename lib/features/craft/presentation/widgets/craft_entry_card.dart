@@ -95,7 +95,7 @@ class CraftEntryCard extends StatelessWidget {
                 ),
                 EnjoyIconButton(
                   icon: EnjoyIcons.delete,
-                  tooltip: l10n.craftUndoAction,
+                  tooltip: l10n.craftDeleteAction,
                   size: 28,
                   variant: EnjoyButtonVariant.ghost,
                   onPressed: onDelete,
@@ -219,7 +219,7 @@ class CraftEntryCard extends StatelessWidget {
                       ? EnjoyIcons.hourglass
                       : (showNormal ? EnjoyIcons.stop : EnjoyIcons.play),
                   onPressed: isLoadingAudio ? null : onPlay,
-                  child: Text(showNormal ? '1.0×' : '1.0×'),
+                  child: const Text('1.0×'),
                 ),
                 EnjoyButton.secondary(
                   size: EnjoyButtonSize.small,
@@ -237,7 +237,7 @@ class CraftEntryCard extends StatelessWidget {
                   onPressed: isAssessingEcho ? null : onToggleMiniEcho,
                   child: Text(
                     isRecordingEcho
-                        ? l10n.craftUndoAction
+                        ? l10n.craftCaptureStop
                         : l10n.craftMiniEchoTooltip,
                   ),
                 ),
@@ -365,8 +365,9 @@ class _AnnotatedExpressionText extends StatelessWidget {
     final spans = <InlineSpan>[];
     for (final m in tokens) {
       final token = m.group(0)!;
-      final normalized = token.toLowerCase().replaceAll(RegExp(r'[^\w]'), '');
-      final match = wordsMap[normalized];
+      final raw = token.toLowerCase();
+      final match =
+          wordsMap[raw] ?? wordsMap[raw.replaceAll(RegExp(r'[^\w]'), '')];
       final flagged =
           match != null &&
           (match.accuracy < 75 ||

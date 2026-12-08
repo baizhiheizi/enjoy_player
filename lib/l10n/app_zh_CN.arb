@@ -1599,5 +1599,7 @@
   "craftVoiceProLocked": "Enjoy Pro 专属高清音色",
   "craftMiniEchoTooltip": "原地跟读评测",
   "craftTodayLabel": "今天",
-  "craftYesterdayLabel": "昨天"
+  "craftYesterdayLabel": "昨天",
+  "craftSendAction": "发送",
+  "craftDeleteAction": "删除"
 }

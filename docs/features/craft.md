@@ -108,7 +108,7 @@ A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `a
 - **Options panel** — an `EnjoyCard` holding the always-visible `StylePicker` + Azure Neural `VoicePicker`, split by a hairline divider; style starts from the remembered Express style (**Auto** on first run); voice from the remembered per-language pick, falling back via `defaultVoiceForLanguage` when unset
 - Re-translate / Regenerate keep the form visible with inline progress when a target already exists (full-screen "Crafting…" spinner only for the first rewrite)
 - Three action buttons (all `EnjoyButton`):
-  - **Regenerate** → `controller.regenerate()` — re-runs the LLM rewrite on the current native transcript with the current style (same path as Re-translate; no-op if below `craftMinTextLength`)
+  - **Regenerate** → `controller.regenerate()` — re-runs the LLM rewrite on the current native transcript with the current style (same path as Re-translate; no-op if below `meetsCraftMinTextLength`)
   - **Re-record** → `controller.resetForNextCapture()` — back to the capture stage
   - **Generate audio** → `controller.generateAudio()` — synthesizes with `selectedVoice` and advances to the audio stage
 
@@ -136,7 +136,7 @@ Every Express stage watches `state.failure` and renders a calm error card using 
 | Failure | Trigger | Action |
 |---------|---------|--------|
 | `CraftAsrFailure` | ASR service error (offline, vendor down) | Retry |
-| `CraftEmptyTranscriptFailure` | ASR returned a transcript shorter than `craftMinTextLength` | Retry |
+| `CraftEmptyTranscriptFailure` | ASR returned a transcript that fails `meetsCraftMinTextLength` | Retry |
 
 Existing failures (`CraftTranslateFailure`, `CraftTtsFailure`, `CraftSaveFailure`, etc.) surface in the same way.
 
@@ -186,9 +186,9 @@ Per-call voice selection is v1 scope; the provider-default voice is used for ini
 
 ### Text length gates
 
-`craftMinTextLength` (10, post-normalization) gates the Craft actions: Translate and Synthesize in Advanced mode, Regenerate in the Express rewrite stage. The gates are evaluated by `meetsCraftMinTextLength` (`lib/features/craft/domain/craft_request.dart`), an allocation-free scan that never materializes the normalized string, so a rebuild on every keystroke does not re-run the whitespace collapse over the whole transcript. The same scan backs `collapsedLength`, which decides `CraftJobState.isRawTranscriptDirty` before falling back to a full comparison.
+`meetsCraftMinTextLength` (`lib/features/craft/domain/craft_request.dart`) gates the Craft actions: Translate and Synthesize in Advanced mode, Regenerate in the Express rewrite stage, and submit in the Craft 2.0 dock. Craft 1.0 required 10 post-normalization characters; Craft 2.0 is script-aware — at least 2 CJK/Kana/Hangul characters, or 4 non-space characters otherwise. The gate normalizes via `normalizeCraftText` (which delegates to `collapseWhitespace`: collapse whitespace runs to single spaces, then trim) and then scans runes.
 
-The scans must stay exactly equivalent to `normalizeCraftText` (which delegates to `collapseWhitespace`: collapse whitespace runs to single spaces, then trim). The two differ on one code unit — U+0085 NEL is trimmed at the edges but is not collapsed — so the scan keeps a separate whitespace-run set and trim set, and the equivalence is pinned by the differential test (`test/features/craft/domain/craft_text_gate_perf_test.dart`) rather than by reading the scan.
+`collapsedLength` returns `normalizeCraftText(input).length`, and `CraftJobState.isRawTranscriptDirty` uses it as a cheap length check before falling back to a full string comparison. That shortcut is pinned against the full `normalizeCraftText` comparison by the differential test (`test/features/craft/domain/craft_text_gate_perf_test.dart`).
 
 ## Provider / capability routing
 
@@ -271,7 +271,7 @@ All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft
 | `CraftSameLanguageFailure` | Source and target language match | Switch to Speak directly |
 | `CraftVendorUnsupportedLanguageFailure` | Vendor doesn't support the language | Retry (change language) |
 | `CraftAsrFailure` | ASR service error (Express mode only) | Retry |
-| `CraftEmptyTranscriptFailure` | ASR transcript shorter than `craftMinTextLength` (Express mode only) | Retry |
+| `CraftEmptyTranscriptFailure` | ASR transcript fails `meetsCraftMinTextLength` (Express mode only) | Retry |
 | `CraftCreditsFailure` | Enjoy credits exhausted (worker 402) on any stage — carries the envelope so the message shows required vs. remaining credits | Retry + **View plans & packages** → `/subscription` (spec 045) |
 
 **All-or-nothing write**: Translation, synthesis, and save run in a single try block. If any stage fails, no repository write happens — no orphan transcript rows or audio files.

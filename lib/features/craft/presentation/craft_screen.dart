@@ -423,7 +423,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         action: router == null
             ? null
             : (
-                label: l10n.craftDailyEchoNext,
+                label: l10n.subscriptionUpgradeShort,
                 onPressed: () => unawaited(router.push('/subscription')),
               ),
       );
@@ -550,7 +550,7 @@ class _DailyEchoBanner extends StatelessWidget {
           const SizedBox(width: 6),
           EnjoyIconButton(
             icon: EnjoyIcons.close,
-            tooltip: l10n.craftUndoAction,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
             onPressed: onStop,
           ),
         ],

@@ -8927,6 +8927,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get craftYesterdayLabel;
+
+  /// No description provided for @craftSendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get craftSendAction;
+
+  /// No description provided for @craftDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get craftDeleteAction;
 }
 
 class _AppLocalizationsDelegate

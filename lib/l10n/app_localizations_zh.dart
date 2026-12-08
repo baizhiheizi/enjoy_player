@@ -4745,6 +4745,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftYesterdayLabel => '昨天';
+
+  @override
+  String get craftSendAction => '发送';
+
+  @override
+  String get craftDeleteAction => '删除';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8722,4 +8728,10 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get craftYesterdayLabel => '昨天';
+
+  @override
+  String get craftSendAction => '发送';
+
+  @override
+  String get craftDeleteAction => '删除';
 }

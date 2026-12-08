@@ -7,15 +7,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-final _log = logNamed('craft.audioCache');
 
 abstract interface class CraftCardAudioEngine {
   Future<void> playFile(String path);
@@ -27,6 +24,7 @@ abstract interface class CraftCardAudioEngine {
 
 final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   final _complete = StreamController<void>.broadcast();
+  final _played = StreamController<String>.broadcast();
   final List<String> playedPaths = <String>[];
   final List<int> playedBytesLengths = <int>[];
   int stopCount = 0;
@@ -35,9 +33,12 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   @override
   Stream<void> get onComplete => _complete.stream;
 
+  Stream<String> get played => _played.stream;
+
   @override
   Future<void> playFile(String path) async {
     playedPaths.add(path);
+    if (!_played.isClosed) _played.add(path);
   }
 
   @override
@@ -58,6 +59,7 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   Future<void> dispose() async {
     disposed = true;
     await _complete.close();
+    await _played.close();
   }
 }
 
@@ -71,6 +73,7 @@ final class CraftAudioCache {
 
   final http.Client httpClient;
   final CraftCacheDirResolver _resolveCacheDir;
+  final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
 
   static Future<Directory> _defaultCacheDir() async {
     final support = await getApplicationSupportDirectory();
@@ -89,20 +92,19 @@ final class CraftAudioCache {
     return File(p.join(dir.path, '${keyForUrl(url)}.mp3'));
   }
 
-  Future<Uint8List?> readCachedBytes(String url) async {
+  Future<File> getOrDownload(String url) async {
+    final pending = _inFlight[url];
+    if (pending != null) return pending;
+    final started = _downloadToCache(url);
+    _inFlight[url] = started;
     try {
-      final file = await _fileForUrl(url);
-      if (await file.exists()) {
-        final bytes = await file.readAsBytes();
-        if (bytes.isNotEmpty) return bytes;
-      }
-    } on Object catch (e, st) {
-      _log.fine('craft_cache read failed: $e', e, st);
+      return await started;
+    } finally {
+      _inFlight.remove(url)?.ignore();
     }
-    return null;
   }
 
-  Future<File> getOrDownload(String url) async {
+  Future<File> _downloadToCache(String url) async {
     final file = await _fileForUrl(url);
     if (await file.exists() && await file.length() > 0) {
       return file;
@@ -118,7 +120,15 @@ final class CraftAudioCache {
     if (bytes.isEmpty) {
       throw const FormatException('Empty audio response');
     }
-    await file.writeAsBytes(bytes, flush: true);
+    final partial = File('${file.path}.part');
+    try {
+      await partial.writeAsBytes(bytes, flush: true);
+      if (await file.exists()) await file.delete();
+      await partial.rename(file.path);
+    } on Object {
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
     return file;
   }
 }

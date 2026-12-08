@@ -3,8 +3,6 @@ library;
 
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
-
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 
@@ -432,8 +430,3 @@ DateTime? _parseDate(dynamic value) {
 
 String _normalizeVoiceKeyToken(String input) =>
     input.replaceAll('_', '').toLowerCase();
-
-CraftEntryRow craftEntryRowWithVoicePreserved(
-  CraftEntryRow row, {
-  required String? existingAlignmentJson,
-}) => row.copyWith(alignmentJson: Value(existingAlignmentJson));

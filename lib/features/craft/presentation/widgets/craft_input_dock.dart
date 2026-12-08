@@ -96,7 +96,7 @@ class CraftInputDock extends StatelessWidget {
                     if (textValue.trim().isNotEmpty)
                       EnjoyIconButton(
                         icon: EnjoyIcons.arrowRight,
-                        tooltip: l10n.craftDailyEchoNext,
+                        tooltip: l10n.craftSendAction,
                         variant: canSubmitText
                             ? EnjoyButtonVariant.brand
                             : EnjoyButtonVariant.secondary,
@@ -137,7 +137,7 @@ class _CapturingRow extends StatelessWidget {
       children: [
         EnjoyIconButton(
           icon: EnjoyIcons.close,
-          tooltip: l10n.craftUndoAction,
+          tooltip: l10n.craftCaptureCancel,
           variant: EnjoyButtonVariant.ghost,
           onPressed: onCancel,
         ),
@@ -166,7 +166,7 @@ class _CapturingRow extends StatelessWidget {
           size: EnjoyButtonSize.small,
           icon: EnjoyIcons.stop,
           onPressed: onStop,
-          child: Text(l10n.craftDailyEchoNext),
+          child: Text(l10n.craftCaptureStop),
         ),
       ],
     );

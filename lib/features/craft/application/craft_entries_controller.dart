@@ -264,6 +264,20 @@ final craftEntriesControllerProvider =
       CraftEntriesController.new,
     );
 
+class CraftCaptureActivity extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool active) {
+    if (state == active) return;
+    state = active;
+  }
+}
+
+final craftCaptureActiveProvider = NotifierProvider<CraftCaptureActivity, bool>(
+  CraftCaptureActivity.new,
+);
+
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   static const _uuid = Uuid();
 
@@ -275,6 +289,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   StreamSubscription<CraftStreamEvent>? _streamSub;
   final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
   bool _voicesLoaded = false;
+  CraftCaptureActivity? _captureActivity;
 
   @override
   CraftEntriesState build() {
@@ -282,6 +297,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final initialLearn = _canonicalTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
+    _captureActivity = ref.read(craftCaptureActiveProvider.notifier);
     ref.onDispose(_disposeResources);
     ref.listen(authCtrlProvider, (previous, next) {
       if (next.valueOrNull is AuthSignedIn && !_voicesLoaded) {
@@ -292,7 +308,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     return CraftEntriesState(targetLanguage: initialLearn);
   }
 
+  void _publishCapturing(bool capturing) => _captureActivity?.set(capturing);
+
   Future<void> _disposeResources() async {
+    _captureActivity?.set(false);
     await _ampSub?.cancel();
     _ampSub = null;
     await _streamSub?.cancel();
@@ -501,17 +520,20 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         captureAmplitudeDb: -60,
         clearFailure: true,
       );
+      _publishCapturing(true);
     } on MicPermissionDeniedException {
       state = state.copyWith(
         isCapturing: false,
         failure: const CraftAsrFailure(),
       );
+      _publishCapturing(false);
     } on Object catch (e, st) {
       _log.warning('startVoiceCapture failed: $e', e, st);
       state = state.copyWith(
         isCapturing: false,
         failure: const CraftAsrFailure(),
       );
+      _publishCapturing(false);
     }
   }
 
@@ -521,6 +543,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     _ampSub = null;
     final path = await _voiceMic?.stop();
     state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
+    _publishCapturing(false);
     if (path == null || path.isEmpty) return;
 
     final file = File(path);
@@ -558,6 +581,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     _ampSub = null;
     await _voiceMic?.cancel();
     state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
+    _publishCapturing(false);
   }
 
   Future<void> _runSseStream({
@@ -856,13 +880,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     _audioEngine = engine;
     _audioCompleteSub = engine.onComplete.listen((_) {
       if (!ref.mounted) return;
-      final completedId = state.playingEntryId;
       state = state.copyWith(clearPlayingEntryId: true);
-      if (completedId != null &&
-          state.isDailyEchoActive &&
-          state.currentDailyEchoId == completedId) {
-        return;
-      }
     });
     return engine;
   }
@@ -1069,9 +1087,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         'reRewrite': true,
       });
       if (!ref.mounted) return false;
-      final refreshed = CraftEntryModel.fromWireJson(
-        json,
-      ).copyWith(alignmentJson: null);
+      final refreshed = CraftEntryModel.fromWireJson(json);
       await ref
           .read(appDatabaseProvider)
           .craftEntryDao

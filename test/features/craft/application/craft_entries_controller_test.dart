@@ -158,18 +158,13 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
   }
 }
 
-Future<void> _waitUntil(
-  bool Function() condition, {
-  Duration timeout = const Duration(seconds: 5),
-}) async {
-  final deadline = DateTime.now().add(timeout);
-  while (!condition()) {
-    if (DateTime.now().isAfter(deadline)) {
-      fail('Timed out after $timeout waiting for condition');
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-}
+Future<void> _awaitPlay(
+  Future<String> play, {
+  Duration timeout = const Duration(seconds: 20),
+}) => play.timeout(
+  timeout,
+  onTimeout: () => fail('No playback started within $timeout'),
+);
 
 void main() {
   test(
@@ -219,8 +214,9 @@ void main() {
       await container.read(appPreferencesCtrlProvider.future);
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
+      final autoPlay = engine.played.first;
       await ctrl.submitText('排期太紧');
-      await _waitUntil(() => engine.playedPaths.length == 1);
+      await _awaitPlay(autoPlay);
 
       final saved = await db.craftEntryDao.getById('entry-1');
       expect(saved, isNotNull);
@@ -228,8 +224,9 @@ void main() {
       expect(engine.playedPaths.length, 1);
 
       final model = CraftEntryModel.fromRow(saved);
+      final variantPlay = engine.played.first;
       await ctrl.switchVariant(model, CraftVariant.concise);
-      await _waitUntil(() => engine.playedPaths.length == 2);
+      await _awaitPlay(variantPlay);
       final switched = await db.craftEntryDao.getById('entry-1');
       expect(switched!.activeVariant, 'concise');
       expect(engine.playedPaths.length, 2);
