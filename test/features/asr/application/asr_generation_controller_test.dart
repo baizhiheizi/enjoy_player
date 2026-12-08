@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:enjoy_player/features/asr/application/asr_failure_analytics.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_controller.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
@@ -307,9 +308,7 @@ void main() {
   group('asrProviderFailureReason', () {
     test('reports a rejection without a status as network', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
-          const NetworkFailure('down'),
-        ),
+        asrProviderFailureReason(const NetworkFailure('down')),
         AnalyticsFailureReason.network,
       );
     });
@@ -317,7 +316,7 @@ void main() {
     test('reports rate limits and 5xx as server', () {
       for (final statusCode in [429, 500, 503]) {
         expect(
-          AsrGenerationController.asrProviderFailureReason(
+          asrProviderFailureReason(
             NetworkFailure('HTTP $statusCode', statusCode: statusCode),
           ),
           AnalyticsFailureReason.server,
@@ -328,7 +327,7 @@ void main() {
 
     test('reports an oversized upload as local', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
+        asrProviderFailureReason(
           const NetworkFailure('HTTP 413', statusCode: 413),
         ),
         AnalyticsFailureReason.local,
@@ -337,7 +336,7 @@ void main() {
 
     test('reports other client rejections as unknown', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
+        asrProviderFailureReason(
           const NetworkFailure('HTTP 400', statusCode: 400),
         ),
         AnalyticsFailureReason.unknown,
@@ -346,19 +345,15 @@ void main() {
 
     test('reports credits, provider billing, and session failures', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
-          const CreditsFailure('HTTP 402'),
-        ),
+        asrProviderFailureReason(const CreditsFailure('HTTP 402')),
         AnalyticsFailureReason.credits,
       );
       expect(
-        AsrGenerationController.asrProviderFailureReason(
-          const ProviderBillingFailure('HTTP 402'),
-        ),
+        asrProviderFailureReason(const ProviderBillingFailure('HTTP 402')),
         AnalyticsFailureReason.credits,
       );
       expect(
-        AsrGenerationController.asrProviderFailureReason(
+        asrProviderFailureReason(
           const AuthFailure('HTTP 401', code: AuthFailureCode.sessionRevoked),
         ),
         AnalyticsFailureReason.auth,
@@ -367,7 +362,7 @@ void main() {
 
     test('reports a BYOK provider credential rejection as local', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
+        asrProviderFailureReason(
           const AuthFailure(
             'ASR failed (401)',
             code: AuthFailureCode.invalidCredentials,
@@ -380,15 +375,11 @@ void main() {
 
     test('reports transport exceptions as network', () {
       expect(
-        AsrGenerationController.asrProviderFailureReason(
-          TimeoutException('timed out'),
-        ),
+        asrProviderFailureReason(TimeoutException('timed out')),
         AnalyticsFailureReason.network,
       );
       expect(
-        AsrGenerationController.asrProviderFailureReason(
-          const SocketException('connection refused'),
-        ),
+        asrProviderFailureReason(const SocketException('connection refused')),
         AnalyticsFailureReason.network,
       );
     });

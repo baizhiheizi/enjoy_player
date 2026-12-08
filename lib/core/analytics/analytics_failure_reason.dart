@@ -8,7 +8,7 @@
 /// reads as `network` unless it is a 5xx. A surface that has to tell a rate
 /// limit from an outage from a rejected upload keeps a status-aware refinement
 /// beside its own failure mapping (ASR: `asrProviderFailureReason` in
-/// `asr_generation_controller.dart`) — the two must agree on the same status
+/// `asr_failure_analytics.dart`) — the two must agree on the same status
 /// buckets, so change them together.
 library;
 
