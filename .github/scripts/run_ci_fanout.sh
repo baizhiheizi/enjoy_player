@@ -57,10 +57,34 @@ labels=()
 groups=()
 pids=()
 
+# The workflow's concurrency group cancels an in-flight run on a new push, and
+# the job timeout can terminate it mid-fan-out. Either path would otherwise
+# leave the legs' flutter_tester processes and dart_build daemons holding lanes
+# on a host shared with other projects — the exact resource this script exists
+# to conserve, and CI_NICE_LEVEL only lowers their priority, it does not free
+# anything. Each leg therefore gets its own session (setsid, so its pid is its
+# process-group id) and the trap kills the whole group.
+leader=()
+if command -v setsid >/dev/null 2>&1; then
+  leader=(setsid)
+fi
+
+reaped=0
+
+cleanup() {
+  if [ "$reaped" -eq 1 ]; then return; fi
+  reaped=1
+  for pid in "${pids[@]+"${pids[@]}"}"; do
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+trap 'cleanup; exit 143' INT TERM
+
 spawn() {
   local label="$1" group="$2"
   shift 2
-  "${lowprio[@]+"${lowprio[@]}"}" "$@" >"$log_dir/$label.log" 2>&1 &
+  "${lowprio[@]+"${lowprio[@]}"}" "${leader[@]+"${leader[@]}"}" "$@" >"$log_dir/$label.log" 2>&1 &
   pids+=("$!")
   labels+=("$label")
   groups+=("$group")
@@ -119,6 +143,10 @@ for index in "${!pids[@]}"; do
     echo "::error::CI leg '$label' failed with exit $leg_status"
   fi
 done
+
+# Every leg has been waited on, so the trap has nothing left to kill; clearing
+# the list keeps it from signalling recycled pids on the normal exit path.
+pids=()
 
 if [ "${#failed_labels[@]}" -gt 0 ]; then
   for label in "${failed_labels[@]}"; do

@@ -94,6 +94,76 @@ void main() {
     expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
   });
 
+  test('the fan-out kills its legs when the job goes away', () {
+    expect(
+      fanout,
+      contains('trap cleanup EXIT'),
+      reason:
+          'cancel-in-progress and the job timeout can both end the job '
+          'mid-fan-out; without a trap the legs keep holding lanes on a host '
+          'shared with other projects',
+    );
+    expect(fanout, contains('kill -TERM -- "-\$pid"'));
+    expect(
+      fanout,
+      contains('setsid'),
+      reason:
+          'killing a process group needs the leg to lead one, and a plain '
+          'background job in a non-interactive shell does not',
+    );
+    expect(fanout, contains('pids=()'));
+  });
+
+  test('every CI script the job runs is reachable from the relevance gate', () {
+    final pattern = RegExp(
+      r"^\s*PATTERN:\s*'(.*)'\s*$",
+      multiLine: true,
+    ).firstMatch(workflow)!.group(1)!;
+    final gate = RegExp(pattern);
+    for (final script in [
+      'run_ci_fanout.sh',
+      'run_codegen_leg.sh',
+      'check_codegen_drift.sh',
+      'split_test_shards.sh',
+      'merge_shard_lcov.sh',
+      'check_coverage_gate.sh',
+      'check_dart_format.sh',
+      'test_git_hooks.sh',
+      'check_no_new_path_deps.sh',
+    ]) {
+      expect(
+        gate.hasMatch('.github/scripts/$script'),
+        isTrue,
+        reason:
+            'a PR that edits only $script would compute relevant=false, skip '
+            'every step and report both required checks green — the defect '
+            '#1084 fixed for tool/prefetch_sqlite3_libs.sh. The paths-filter '
+            'test only asserts paths ⊆ PATTERN, so it cannot catch this.',
+      );
+    }
+  });
+
+  test('a coverage failure reaches a required check', () {
+    expect(
+      workflow,
+      contains('steps.verdict.outputs.coverage'),
+      reason:
+          'the aggregates read step outputs, not the verdict step\'s exit '
+          'code, so a failed Coverage gate would red only the non-required CI '
+          'check',
+    );
+    expect(workflow, contains('needs.ci.outputs.coverage'));
+    expect(
+      workflow,
+      contains(
+        "if: \${{ always() && steps.relevance.outputs.relevant == 'true' }}",
+      ),
+      reason:
+          'without always() a failed Coverage gate fails the job and skips '
+          'the verdict, leaving every output at pass',
+    );
+  });
+
   test('coverage instrumentation is a push-only cost', () {
     expect(
       workflow,

@@ -20,6 +20,7 @@ on:
       - ".github/scripts/check_codegen_drift.sh"
       - ".github/scripts/merge_shard_lcov.sh"
       - ".github/scripts/run_ci_fanout.sh"
+      - ".github/scripts/run_codegen_leg.sh"
       - ".github/scripts/split_test_shards.sh"
       - ".github/scripts/test_git_hooks.sh"
       - ".github/scripts/validate_ci_gates.sh"
@@ -62,7 +63,16 @@ jobs:
   ci:
     name: CI
     runs-on: [self-hosted, Linux, ci]
-    timeout-minutes: 60
+    # The backstop for the whole run, not for one leg. Each shard measured
+    # 16.5 min at `--concurrency=6` (~99 lane-minutes), so four shards are
+    # ~396 lane-minutes; at CI_TEST_CONCURRENCY=2 — 8 lanes — that is ~50
+    # minutes of fan-out, plus the ~8 minutes of checkout, pub-cache restore,
+    # mise, two `pub get` runs, sqlite prefetch and fast gates that now
+    # precede it in this same job. 60 would sit right on that estimate, so a
+    # pool IO stall (ADR-0111 records a single `onUpgrade` case at 13.9
+    # minutes) would time the job out and take all four shards, the codegen
+    # leg and the path packages down together with no partial signal.
+    timeout-minutes: 120
     # The environment (and with it the ci-approval reviewer gate for PRs from
     # outside the org) lives on the only job that executes repository code, so
     # untrusted PRs still wait on a single reviewer approval.
@@ -76,6 +86,7 @@ jobs:
       gates: ${{ steps.gates.outputs.gates }}
       tests: ${{ steps.fanout.outputs.tests }}
       codegen: ${{ steps.fanout.outputs.codegen }}
+      coverage: ${{ steps.verdict.outputs.coverage }}
     steps:
       # Required status checks must always report, so this workflow triggers on
       # every PR and this step decides whether the job has work to do. An API
@@ -92,7 +103,7 @@ jobs:
           # branches carry $. Wrapping the whole group in ^(...)$ would make
           # every prefix branch match just its literal directory name.
           # .github/scripts/test_git_hooks.sh pins this behavior.
-          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|merge_shard_lcov|run_ci_fanout|split_test_shards|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
+          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|merge_shard_lcov|run_ci_fanout|run_codegen_leg|split_test_shards|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
@@ -263,15 +274,30 @@ jobs:
 
       # The single verdict for the slot. It reads the leg results rather than
       # the step outcome so a codegen-only failure still reports the gates and
-      # the test legs separately to the required checks below.
+      # the test legs separately to the required checks below. It runs on
+      # `always()` because a failed `Coverage gate` fails the job and would
+      # otherwise skip it, leaving every output at `pass` and both required
+      # checks green — the 32% floor would red only the non-required `CI`
+      # check. `coverage` is a job output for the same reason: the aggregates
+      # read step outputs, not this step's exit code.
       - name: Verdict
-        if: steps.relevance.outputs.relevant == 'true'
+        id: verdict
+        if: ${{ always() && steps.relevance.outputs.relevant == 'true' }}
+        env:
+          COVERAGE_REQUIRED: ${{ github.event_name != 'pull_request' && '1' || '' }}
+          COVERAGE_OUTCOME: ${{ steps.coverage.outcome }}
         run: |
           gates='${{ steps.gates.outputs.gates }}'
           tests='${{ steps.fanout.outputs.tests }}'
           codegen='${{ steps.fanout.outputs.codegen }}'
-          if [ "$gates" != "pass" ] || [ "$tests" != "pass" ] || [ "$codegen" != "pass" ]; then
-            echo "::error::CI verdict: gates=$gates tests=$tests codegen=$codegen"
+          coverage=pass
+          if [ -n "$COVERAGE_REQUIRED" ] && [ "$COVERAGE_OUTCOME" != "success" ]; then
+            coverage=fail
+          fi
+          echo "coverage=$coverage" >> "$GITHUB_OUTPUT"
+          if [ "$gates" != "pass" ] || [ "$tests" != "pass" ] \
+            || [ "$codegen" != "pass" ] || [ "$coverage" != "pass" ]; then
+            echo "::error::CI verdict: gates=$gates tests=$tests codegen=$codegen coverage=$coverage"
             exit 1
           fi
 
@@ -293,6 +319,7 @@ jobs:
           RELEVANT: ${{ needs.ci.outputs.relevant }}
           GATES: ${{ needs.ci.outputs.gates }}
           TESTS: ${{ needs.ci.outputs.tests }}
+          COVERAGE: ${{ needs.ci.outputs.coverage }}
         run: |
           if [ "$RELEVANT" != "true" ]; then
             if [ "$JOB" = "success" ]; then
@@ -302,8 +329,8 @@ jobs:
             echo "::error::Analyze & test aggregate: ci job result is $JOB"
             exit 1
           fi
-          if [ "$GATES" != "pass" ] || [ "$TESTS" != "pass" ]; then
-            echo "::error::Analyze & test aggregate: gates=$GATES tests=$TESTS (ci job: $JOB)"
+          if [ "$GATES" != "pass" ] || [ "$TESTS" != "pass" ] || [ "$COVERAGE" != "pass" ]; then
+            echo "::error::Analyze & test aggregate: gates=$GATES tests=$TESTS coverage=$COVERAGE (ci job: $JOB)"
             exit 1
           fi
 

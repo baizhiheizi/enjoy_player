@@ -99,10 +99,19 @@ Two facts made the split unnecessary for the lane budget ADR-0105 protects:
 
 ## Consequences
 
-- **Slot cost per PR run drops from ~83 to ~25 slot-minutes** (one slot, ~25
-  minutes of wall clock at 8 lanes), and the seven setup round trips collapse
-  to one. Fewer, shorter jobs also shrink the queue that produced the 65.7
-  minute median.
+- **Slot cost per PR run drops from ~83 to ~58 slot-minutes** — one slot held
+  for one run instead of seven held for seven. The seven setup round trips
+  collapse to one. Fewer, shorter jobs also shrink the queue that produced the
+  65.7 minute median.
+- **The wall clock is longer than the lane cut suggests, and that has to be
+  budgeted.** Each shard measured 16.5 minutes at `--concurrency=6`, so four
+  shards are ~396 lane-minutes; at 8 lanes that is ~50 minutes of fan-out plus
+  the ~8 minutes of setup and fast gates that now precede it in the same job.
+  The job timeout is sized from that arithmetic (120 minutes), not from the
+  6-lane critical path this ADR replaces — an earlier draft carried "~25
+  minutes at 8 lanes" forward and would have timed the job out on the first
+  pool IO stall, taking all four shards, the codegen leg and the path packages
+  down together with no partial signal.
 - **Wall clock stops being a sum of jobs.** The codegen leg, the path-package
   suites and the DST case now hide inside the test legs' wall clock instead of
   adding to it.
@@ -168,6 +177,14 @@ Two facts made the split unnecessary for the lane budget ADR-0105 protects:
   12 lanes.** Rejected for now: a concurrency group allows one running and one
   pending run, so PRs would queue behind each other. If the pool ever needs
   it, `CI_TEST_CONCURRENCY: '3'` plus that group is the combination.
-- **Move coverage to `main` pushes in the same change.** Rejected here: it
-  weakens a gate this ADR otherwise preserves, and it is independent of the
-  slot cost that motivated the change.
+- **Move coverage to `main` pushes in the same change.** Adopted — see decision
+  5. It was rejected in the first draft of this ADR as a gate weakening; the
+  measurement changed that. `--coverage` costs 74% of the test wall clock
+  (246 s → 428 s on the full suite), and the gate it buys on a PR is a 32%
+  floor against a suite that measures 73.70%, so a 30-point regression clears
+  it. `codecov.yml`'s `target: auto` with a 1% threshold measures against the
+  base commit instead, which is a stronger gate on `main` than the fixed
+  target ever was on a PR. The 32% floor stays on the same job as a hard
+  collapse guard, and the `coverage` job output carries its verdict into the
+  `Analyze & test` aggregate so a floor failure reds a required check rather
+  than only the non-required `CI` one.

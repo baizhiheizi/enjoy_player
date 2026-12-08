@@ -16,15 +16,30 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 worktree="$(mktemp -d "${TMPDIR:-/tmp}/codegen-leg.XXXXXX")"
 
+cleaned=0
+
 cleanup() {
+  if [ "$cleaned" -eq 1 ]; then return; fi
+  cleaned=1
   git -C "$root" worktree remove --force "$worktree" >/dev/null 2>&1 \
     || rm -rf "$worktree"
   git -C "$root" worktree prune >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
+trap 'cleanup; exit 143' INT TERM
 
 git -C "$root" worktree add --detach "$worktree" HEAD >/dev/null
 
 cd "$worktree"
-flutter pub get
+
+# A fresh worktree has no .dart_tool, so this is a real resolution on every run
+# rather than the no-op the main job's second `pub get` is — and a mirror that
+# serves metadata ahead of its archives would red `Codegen drift` on its own.
+# The main job's step carries the same fallback for exactly that reason
+# (ADR-0097).
+if ! flutter pub get; then
+  echo "::warning::Mirror dependency resolution failed in the codegen worktree; retrying with pub.dev."
+  PUB_HOSTED_URL=https://pub.dev flutter pub get
+fi
+
 bash .github/scripts/check_codegen_drift.sh
