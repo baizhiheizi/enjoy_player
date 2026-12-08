@@ -114,6 +114,84 @@ void main() {
     expect(find.byType(EnjoySubpageAppBar), findsNothing);
   });
 
+  testWidgets('under-cap pane clamps inset to the compact gutter', (
+    tester,
+  ) async {
+    late EnjoyPageMetrics metrics;
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      wrap(
+        EnjoyPage(
+          kind: EnjoyPageKind.form,
+          body: (context, m) {
+            metrics = m;
+            return const Text('narrow');
+          },
+        ),
+      ),
+    );
+
+    final tokens = EnjoyThemeTokens.of(tester.element(find.text('narrow')));
+    expect(metrics.paneWidth, 400);
+    expect(metrics.gutter, tokens.pageGutterCompact);
+    expect(metrics.maxWidth, tokens.formMaxWidth);
+    expect(metrics.horizontalInset, metrics.gutter);
+  });
+
+  testWidgets('pane exactly at the cap keeps the plain gutter inset', (
+    tester,
+  ) async {
+    late EnjoyPageMetrics metrics;
+    await tester.binding.setSurfaceSize(const Size(680, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      wrap(
+        EnjoyPage(
+          kind: EnjoyPageKind.form,
+          body: (context, m) {
+            metrics = m;
+            return const Text('exact');
+          },
+        ),
+      ),
+    );
+
+    final tokens = EnjoyThemeTokens.of(tester.element(find.text('exact')));
+    expect(metrics.paneWidth, tokens.formMaxWidth);
+    expect(metrics.gutter, tokens.pageGutter);
+    expect(metrics.horizontalInset, metrics.gutter);
+  });
+
+  testWidgets(
+    'under-cap pane above the compact breakpoint uses the default gutter',
+    (tester) async {
+      late EnjoyPageMetrics metrics;
+      await tester.binding.setSurfaceSize(const Size(640, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        wrap(
+          EnjoyPage(
+            kind: EnjoyPageKind.form,
+            body: (context, m) {
+              metrics = m;
+              return const Text('mid');
+            },
+          ),
+        ),
+      );
+
+      final tokens = EnjoyThemeTokens.of(tester.element(find.text('mid')));
+      expect(metrics.paneWidth, 640);
+      expect(metrics.paneWidth, lessThan(tokens.formMaxWidth));
+      expect(metrics.gutter, tokens.pageGutter);
+      expect(metrics.horizontalInset, metrics.gutter);
+    },
+  );
+
   test('maxWidthForPageKind maps families', () {
     final tokens = EnjoyThemeTokens.build(
       ColorScheme.fromSeed(
