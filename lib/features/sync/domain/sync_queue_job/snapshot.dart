@@ -31,5 +31,8 @@ Future<SyncQueueJob?> _snapshotUpsert(
     case SyncEntityType.vocabularyContext:
       if (!await db.vocabularyContextDao.markSyncPending(id)) return null;
       return SyncVocabularyContextUpsert(id: id, action: action);
+    case SyncEntityType.craftEntry:
+      if (!await db.craftEntryDao.markSyncPending(id)) return null;
+      return SyncCraftEntryUpsert(id: id, action: action);
   }
 }

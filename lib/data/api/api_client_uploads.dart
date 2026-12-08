@@ -139,6 +139,88 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     return _decodeMapResponse(response);
   }
 
+  /// Sends a JSON or multipart POST expecting a `text/event-stream` response.
+  Future<http.StreamedResponse> postSseStream(
+    String path, {
+    Map<String, dynamic>? body,
+    String? fileFieldName,
+    String? filePath,
+    List<int>? fileBytes,
+    String? fileFilename,
+    Map<String, String> fields = const {},
+    bool requireAuth = true,
+    bool allowRefreshRetry = true,
+  }) async {
+    final merged = await _resolveApiUrl(path);
+    final bearer = await _ensureAuthenticated(requireAuth);
+
+    Future<http.BaseRequest> buildRequest(String? token) async {
+      if (fileFieldName != null && (filePath != null || fileBytes != null)) {
+        final req = http.MultipartRequest('POST', merged);
+        req.headers['Accept'] = 'text/event-stream';
+        if (token != null) req.headers['Authorization'] = 'Bearer $token';
+        if (filePath != null && filePath.isNotEmpty) {
+          req.files.add(
+            await http.MultipartFile.fromPath(
+              fileFieldName,
+              filePath,
+              filename: fileFilename,
+            ),
+          );
+        } else {
+          req.files.add(
+            http.MultipartFile.fromBytes(
+              fileFieldName,
+              fileBytes ?? const [],
+              filename: fileFilename,
+            ),
+          );
+        }
+        req.fields.addAll(fields);
+        return req;
+      }
+
+      final req = http.Request('POST', merged);
+      req.headers['Accept'] = 'text/event-stream';
+      req.headers['Content-Type'] = 'application/json; charset=UTF-8';
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      if (body != null) {
+        req.bodyBytes = _encodeSnakeJsonBody(body);
+      }
+      return req;
+    }
+
+    final req = await buildRequest(bearer);
+    _apiHttpTrace('HTTP → POST $merged (sse)');
+    var streamed = await _client.send(req);
+
+    if (streamed.statusCode == 401 &&
+        requireAuth &&
+        allowRefreshRetry &&
+        refreshAccessToken != null) {
+      await streamed.stream.drain<void>();
+      final refreshed = await refreshAccessToken!();
+      if (refreshed) {
+        final nextToken = await getAccessToken();
+        final retryReq = await buildRequest(nextToken);
+        streamed = await _client.send(retryReq);
+      }
+    }
+
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      final bytes = await streamed.stream.toBytes();
+      final response = http.Response.bytes(
+        bytes,
+        streamed.statusCode,
+        headers: streamed.headers,
+        request: streamed.request,
+      );
+      await _failResponse(response);
+    }
+
+    return streamed;
+  }
+
   /// Sends an unbuffered [request] (bytes / multipart) with the shared
   /// trace + stopwatch + error logging scaffolding, buffering the streamed
   /// reply into an [http.Response].

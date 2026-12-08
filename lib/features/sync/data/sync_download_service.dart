@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
@@ -37,6 +38,7 @@ class SyncDownloadService {
     required this._videoApi,
     required this._recordingApi,
     required this._vocabularyApi,
+    this._craftEntriesApi,
   });
 
   final AppDatabase _db;
@@ -44,6 +46,7 @@ class SyncDownloadService {
   final VideoApi _videoApi;
   final RecordingApi _recordingApi;
   final VocabularyApi _vocabularyApi;
+  final CraftEntriesApi? _craftEntriesApi;
 
   static final _vocabularyPulls =
       Expando<({bool fresh, Future<SyncResult> result})>();
@@ -67,6 +70,34 @@ class SyncDownloadService {
   /// Resets both vocabulary cursors and pulls the full server word book.
   Future<SyncResult> downloadVocabularyFresh() =>
       _queueVocabularyPull(fresh: true);
+
+  Future<SyncResult> downloadCraftEntries({bool resetCursor = false}) {
+    final api = _craftEntriesApi;
+    if (api == null) {
+      return Future.value(
+        const SyncResult(success: true, synced: 0, failed: 0),
+      );
+    }
+    return _downloadEntityInternal<CraftEntryRow>(
+      resetCursor: resetCursor,
+      cursorKey: SettingsKeys.syncCursorCraftEntry,
+      fetchPage: ({int? limit, String? updatedAfter}) async {
+        final raw = await api.list(
+          limit: limit,
+          updatedAfter: updatedAfter,
+          includeDeleted: true,
+        );
+        return raw.map<Map<String, dynamic>>(castJsonObject).toList();
+      },
+      getManyByIds: _db.craftEntryDao.getManyByIds,
+      getLocal: _db.craftEntryDao.getById,
+      upsertRows: _db.craftEntryDao.upsertRows,
+      insertRow: _db.craftEntryDao.insertRow,
+      merge: mergeCraftEntryLastWriteWins,
+      onTombstone: _db.craftEntryDao.deleteId,
+      onTombstones: _db.craftEntryDao.deleteManyByIds,
+    );
+  }
 
   Future<SyncResult> _queueVocabularyPull({required bool fresh}) {
     final previous = _vocabularyPulls[_db];

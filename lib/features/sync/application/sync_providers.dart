@@ -55,6 +55,7 @@ SyncUploadService syncUploadService(Ref ref) => SyncUploadService(
   recordingApi: RecordingApi(ref.watch(apiClientProvider)),
   vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
   craftAudioCloudUploader: ref.watch(craftAudioCloudUploaderProvider),
+  craftEntriesApi: ref.watch(craftEntriesApiProvider),
 );
 
 @Riverpod(keepAlive: true)
@@ -64,6 +65,7 @@ SyncDownloadService syncDownloadService(Ref ref) => SyncDownloadService(
   videoApi: VideoApi(ref.watch(apiClientProvider)),
   recordingApi: RecordingApi(ref.watch(apiClientProvider)),
   vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
+  craftEntriesApi: ref.watch(craftEntriesApiProvider),
 );
 
 @Riverpod(keepAlive: true)

@@ -65,12 +65,16 @@ class SyncEngine {
     final results = await Future.wait([
       processQueue(options),
       pullVocabulary(),
+      pullCraftEntries(),
     ]);
-    return results[0].merge(results[1]);
+    return results[0].merge(results[1]).merge(results[2]);
   }
 
   /// Pulls vocabulary items + contexts (ADR-0054 auto-pull exception).
   Future<SyncResult> pullVocabulary() => _download.downloadVocabulary();
+
+  /// Pulls Craft 2.0 entries including soft-delete tombstones.
+  Future<SyncResult> pullCraftEntries() => _download.downloadCraftEntries();
 
   /// Resets vocabulary cursors and re-pulls the full server word book without
   /// mirroring remote media rows (ADR-0054).
@@ -237,6 +241,8 @@ class SyncEngine {
           await _upload.deleteVocabularyItem(id);
         case SyncVocabularyContextDelete(:final id):
           await _upload.deleteVocabularyContext(id);
+        case SyncCraftEntryDelete(:final id):
+          await _upload.deleteCraftEntry(id);
 
         case SyncAudioUpsert(:final id):
           return await _uploadLiveRow(
@@ -278,6 +284,13 @@ class SyncEngine {
             label: 'vocabulary context $id',
             readRow: () => _db.vocabularyContextDao.getById(id),
             upload: _upload.uploadVocabularyContext,
+          );
+        case SyncCraftEntryUpsert(:final id):
+          return await _uploadLiveRow(
+            item: item,
+            label: 'craft entry $id',
+            readRow: () => _db.craftEntryDao.getById(id),
+            upload: _upload.uploadCraftEntry,
           );
         case SyncYoutubeSubscriptionUpsert():
           break;

@@ -8759,6 +8759,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No speech detected'**
   String get playerDictationNoSpeechDetected;
+
+  /// No description provided for @settingsAiProvidersCraftCloudNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft runs natively on Enjoy Cloud (no custom API keys required).'**
+  String get settingsAiProvidersCraftCloudNotice;
+
+  /// No description provided for @craftV2Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak or type what you want to say — instant native expression'**
+  String get craftV2Subtitle;
+
+  /// No description provided for @craftEchoToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo today ({count})'**
+  String craftEchoToday(int count);
+
+  /// No description provided for @craftDailyEchoProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Echo {current} / {total}'**
+  String craftDailyEchoProgress(int current, int total);
+
+  /// No description provided for @craftDailyEchoNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get craftDailyEchoNext;
+
+  /// No description provided for @craftVariantNatural.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural'**
+  String get craftVariantNatural;
+
+  /// No description provided for @craftVariantConcise.
+  ///
+  /// In en, this message translates to:
+  /// **'Concise'**
+  String get craftVariantConcise;
+
+  /// No description provided for @craftVariantFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get craftVariantFormal;
+
+  /// No description provided for @craftUpgradeDiffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgraded from your phrasing'**
+  String get craftUpgradeDiffLabel;
+
+  /// No description provided for @craftChunkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved \"{phrase}\" to Vocabulary'**
+  String craftChunkSaved(String phrase);
+
+  /// No description provided for @craftChunkSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to save to Vocabulary'**
+  String get craftChunkSaveHint;
+
+  /// No description provided for @craftInputPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or hold mic to speak...'**
+  String get craftInputPlaceholder;
+
+  /// No description provided for @craftLongTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long text opens directly in Echo Player'**
+  String get craftLongTextHint;
+
+  /// No description provided for @craftEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn everyday thoughts into native speech'**
+  String get craftEmptyTitle;
+
+  /// No description provided for @craftEmptyChip1.
+  ///
+  /// In en, this message translates to:
+  /// **'This schedule feels too tight, let\'s push it back two days.'**
+  String get craftEmptyChip1;
+
+  /// No description provided for @craftEmptyChip2.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for looking into this so quickly — I really appreciate it.'**
+  String get craftEmptyChip2;
+
+  /// No description provided for @craftEmptyChip3.
+  ///
+  /// In en, this message translates to:
+  /// **'Could we grab a coffee and sync up for five minutes?'**
+  String get craftEmptyChip3;
+
+  /// No description provided for @craftStreamingTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing speech...'**
+  String get craftStreamingTranscribing;
+
+  /// No description provided for @craftStreamingRewriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Crafting native expressions...'**
+  String get craftStreamingRewriting;
+
+  /// No description provided for @craftStreamingSynthesizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Synthesizing audio...'**
+  String get craftStreamingSynthesizing;
+
+  /// No description provided for @craftEntryDeletedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get craftEntryDeletedUndo;
+
+  /// No description provided for @craftUndoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get craftUndoAction;
+
+  /// No description provided for @craftEditSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & re-craft'**
+  String get craftEditSourceTitle;
+
+  /// No description provided for @craftVoicePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select voice'**
+  String get craftVoicePickerTitle;
+
+  /// No description provided for @craftVoiceProLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Available with Enjoy Pro'**
+  String get craftVoiceProLocked;
+
+  /// No description provided for @craftMiniEchoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini-Echo practice'**
+  String get craftMiniEchoTooltip;
+
+  /// No description provided for @craftTodayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get craftTodayLabel;
+
+  /// No description provided for @craftYesterdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get craftYesterdayLabel;
+
+  /// No description provided for @craftSendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get craftSendAction;
+
+  /// No description provided for @craftDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get craftDeleteAction;
 }
 
 class _AppLocalizationsDelegate

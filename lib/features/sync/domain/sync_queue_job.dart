@@ -101,6 +101,7 @@ sealed class SyncQueueJob {
         ),
         SyncEntityType.vocabularyItem => SyncVocabularyItemDelete(id: id),
         SyncEntityType.vocabularyContext => SyncVocabularyContextDelete(id: id),
+        SyncEntityType.craftEntry => SyncCraftEntryDelete(id: id),
       };
 
   /// Reads the live row for [type] and builds the upsert job with a payload
@@ -166,6 +167,11 @@ sealed class SyncQueueJob {
         payloadJson: row.payloadJson,
       ),
       SyncEntityType.vocabularyContext => SyncVocabularyContextUpsert(
+        id: row.entityId,
+        action: action,
+        payloadJson: row.payloadJson,
+      ),
+      SyncEntityType.craftEntry => SyncCraftEntryUpsert(
         id: row.entityId,
         action: action,
         payloadJson: row.payloadJson,

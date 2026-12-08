@@ -4869,4 +4869,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerDictationNoSpeechDetected => 'No speech detected';
+
+  @override
+  String get settingsAiProvidersCraftCloudNotice =>
+      'Craft runs natively on Enjoy Cloud (no custom API keys required).';
+
+  @override
+  String get craftV2Subtitle =>
+      'Speak or type what you want to say — instant native expression';
+
+  @override
+  String craftEchoToday(int count) {
+    return 'Echo today ($count)';
+  }
+
+  @override
+  String craftDailyEchoProgress(int current, int total) {
+    return 'Daily Echo $current / $total';
+  }
+
+  @override
+  String get craftDailyEchoNext => 'Next';
+
+  @override
+  String get craftVariantNatural => 'Natural';
+
+  @override
+  String get craftVariantConcise => 'Concise';
+
+  @override
+  String get craftVariantFormal => 'Formal';
+
+  @override
+  String get craftUpgradeDiffLabel => 'Upgraded from your phrasing';
+
+  @override
+  String craftChunkSaved(String phrase) {
+    return 'Saved \"$phrase\" to Vocabulary';
+  }
+
+  @override
+  String get craftChunkSaveHint => 'Tap to save to Vocabulary';
+
+  @override
+  String get craftInputPlaceholder => 'Type or hold mic to speak...';
+
+  @override
+  String get craftLongTextHint => 'Long text opens directly in Echo Player';
+
+  @override
+  String get craftEmptyTitle => 'Turn everyday thoughts into native speech';
+
+  @override
+  String get craftEmptyChip1 =>
+      'This schedule feels too tight, let\'s push it back two days.';
+
+  @override
+  String get craftEmptyChip2 =>
+      'Thanks for looking into this so quickly — I really appreciate it.';
+
+  @override
+  String get craftEmptyChip3 =>
+      'Could we grab a coffee and sync up for five minutes?';
+
+  @override
+  String get craftStreamingTranscribing => 'Transcribing speech...';
+
+  @override
+  String get craftStreamingRewriting => 'Crafting native expressions...';
+
+  @override
+  String get craftStreamingSynthesizing => 'Synthesizing audio...';
+
+  @override
+  String get craftEntryDeletedUndo => 'Entry deleted';
+
+  @override
+  String get craftUndoAction => 'Undo';
+
+  @override
+  String get craftEditSourceTitle => 'Edit & re-craft';
+
+  @override
+  String get craftVoicePickerTitle => 'Select voice';
+
+  @override
+  String get craftVoiceProLocked => 'Available with Enjoy Pro';
+
+  @override
+  String get craftMiniEchoTooltip => 'Mini-Echo practice';
+
+  @override
+  String get craftTodayLabel => 'Today';
+
+  @override
+  String get craftYesterdayLabel => 'Yesterday';
+
+  @override
+  String get craftSendAction => 'Send';
+
+  @override
+  String get craftDeleteAction => 'Delete';
 }

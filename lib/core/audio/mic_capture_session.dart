@@ -44,6 +44,15 @@ RecordConfig buildMicRecordConfig(InputDevice? device) => RecordConfig(
   device: device,
 );
 
+/// Capture config for Craft 2.0 voice input (16 kHz mono AAC-LC at 32 kbps).
+RecordConfig buildCraftMicRecordConfig(InputDevice? device) => RecordConfig(
+  encoder: AudioEncoder.aacLc,
+  sampleRate: 16000,
+  bitRate: 32000,
+  numChannels: 1,
+  device: device,
+);
+
 /// Hands every surface its own [MicCaptureSession] so concurrently mounted
 /// surfaces never share recorder state.
 final micCaptureSessionFactoryProvider = Provider<MicCaptureSession Function()>(
@@ -73,6 +82,7 @@ class MicCaptureSession {
     required Directory directory,
     required String filename,
     InputDevice? device,
+    RecordConfig? config,
   }) async {
     directory.createSync(recursive: true);
     final granted = await _recorder.hasPermission();
@@ -81,7 +91,7 @@ class MicCaptureSession {
     }
     try {
       await _recorder.start(
-        buildMicRecordConfig(device),
+        config ?? buildMicRecordConfig(device),
         path: p.join(directory.path, filename),
       );
     } catch (e, st) {

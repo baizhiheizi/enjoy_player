@@ -9,6 +9,7 @@ enum SyncEntityType {
   youtubeSubscription,
   vocabularyItem,
   vocabularyContext,
+  craftEntry,
 }
 
 extension SyncEntityTypeWire on SyncEntityType {
@@ -19,6 +20,7 @@ extension SyncEntityTypeWire on SyncEntityType {
     SyncEntityType.youtubeSubscription => 'youtube_subscription',
     SyncEntityType.vocabularyItem => 'vocabulary_item',
     SyncEntityType.vocabularyContext => 'vocabulary_context',
+    SyncEntityType.craftEntry => 'craft_entry',
   };
 
   static SyncEntityType? tryParse(String raw) => switch (raw) {
@@ -28,6 +30,7 @@ extension SyncEntityTypeWire on SyncEntityType {
     'youtube_subscription' => SyncEntityType.youtubeSubscription,
     'vocabulary_item' => SyncEntityType.vocabularyItem,
     'vocabulary_context' => SyncEntityType.vocabularyContext,
+    'craft_entry' => SyncEntityType.craftEntry,
     _ => null,
   };
 }

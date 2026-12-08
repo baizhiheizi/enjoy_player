@@ -515,7 +515,7 @@ void main() {
       final n = notifierOf(c);
       n.setSourceLanguage('zh');
       n.setTargetLanguage('en');
-      n.setSourceText('short');
+      n.setSourceText('hi');
       await n.translate();
       expect(translator.callCount, 0);
       expect(stateOf(c).isTranslating, isFalse);
@@ -703,7 +703,7 @@ void main() {
       addTearDown(c.dispose);
       await c.read(authCtrlProvider.future);
       final n = notifierOf(c);
-      n.setSynthText('short');
+      n.setSynthText('hi');
       await n.synthesize();
       expect(synthesizer.callCount, 0);
       expect(stateOf(c).isSynthesizing, isFalse);
@@ -1254,7 +1254,7 @@ void main() {
     );
 
     test('empty transcript → CraftEmptyTranscriptFailure', () async {
-      transcriber = _FakeTranscriber(result: 'short');
+      transcriber = _FakeTranscriber(result: 'hi');
       final c = container();
       addTearDown(c.dispose);
       await c.read(authCtrlProvider.future);
@@ -1526,7 +1526,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(translator.callCount, 1);
 
-      n.setRawTranscript('short');
+      n.setRawTranscript('hi');
       await n.regenerate();
       await Future<void>.delayed(Duration.zero);
 

@@ -78,7 +78,7 @@ mixin CraftCaptureMixin on CraftControllerCore {
     );
     if (transcript == null) return;
 
-    if (transcript.trim().length < craftMinTextLength) {
+    if (!meetsCraftMinTextLength(transcript)) {
       state = state.copyWith(
         isTranscribing: false,
         rawTranscript: transcript.isEmpty ? null : transcript,
@@ -133,7 +133,7 @@ mixin CraftCaptureMixin on CraftControllerCore {
     final transcript = state.rawTranscript;
     if (transcript == null) return;
     final normalized = normalizeCraftText(transcript);
-    if (normalized.length < craftMinTextLength) return;
+    if (!meetsCraftMinTextLength(normalized)) return;
     state = state.copyWith(generation: state.generation + 1);
     await _rewriteTranscript(normalized);
   }

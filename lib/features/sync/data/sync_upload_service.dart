@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
@@ -63,6 +64,7 @@ class SyncUploadService {
     required this._recordingApi,
     required this._vocabularyApi,
     this._craftAudioCloudUploader,
+    this._craftEntriesApi,
   });
 
   final AppDatabase _db;
@@ -71,6 +73,7 @@ class SyncUploadService {
   final RecordingApi _recordingApi;
   final VocabularyApi _vocabularyApi;
   final CraftAudioCloudUploader? _craftAudioCloudUploader;
+  final CraftEntriesApi? _craftEntriesApi;
 
   Future<void> uploadAudio(AudioRow row) async {
     String? signedId;
@@ -321,6 +324,30 @@ class SyncUploadService {
 
   Future<void> deleteVocabularyContext(String id) =>
       _deleteWith404Guard(() => _vocabularyApi.deleteVocabularyContext(id));
+
+  Future<void> uploadCraftEntry(CraftEntryRow row) async {
+    final api = _craftEntriesApi;
+    if (api == null) return;
+    final inner = await api.update(row.id, prepareForSyncCraftEntryMap(row));
+    final serverUpdated = _requireServerUpdated(
+      inner,
+      entity: 'craft_entry',
+      id: row.id,
+    );
+    await _db.craftEntryDao.updateRow(
+      row.copyWith(
+        syncStatus: const Value('synced'),
+        serverUpdatedAt: Value(serverUpdated),
+        updatedAt: serverUpdated,
+      ),
+    );
+  }
+
+  Future<void> deleteCraftEntry(String id) async {
+    final api = _craftEntriesApi;
+    if (api == null) return;
+    await _deleteWith404Guard(() => api.delete(id));
+  }
 
   /// Runs a server delete, treating a `404` response as success (the entity
   /// was already gone on the server). Any other [ApiException] is rethrown so

@@ -10,6 +10,7 @@ import 'package:enjoy_player/data/api/services/ai/asr_media_upload_api.dart';
 import 'package:enjoy_player/data/api/services/ai/azure_token_api.dart';
 import 'package:enjoy_player/data/api/services/ai/azure_token_cache.dart';
 import 'package:enjoy_player/data/api/services/ai/chat_api.dart';
+import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
 import 'package:enjoy_player/data/api/services/ai/dictionary_api.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
@@ -28,6 +29,9 @@ AsrMediaUploadApi asrMediaUploadApi(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 ChatApi chatApi(Ref ref) => ChatApi(ref.watch(aiApiClientProvider));
+
+@Riverpod(keepAlive: true)
+CraftAiApi craftAiApi(Ref ref) => CraftAiApi(ref.watch(aiApiClientProvider));
 
 @Riverpod(keepAlive: true)
 TranslationApi translationApi(Ref ref) =>

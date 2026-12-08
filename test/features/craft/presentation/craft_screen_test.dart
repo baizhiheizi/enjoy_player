@@ -1,41 +1,47 @@
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'dart:typed_data';
+import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
+import 'package:enjoy_player/data/api/services/api_providers.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
-import 'package:enjoy_player/features/craft/application/craft_controller.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
-import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
-import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
-import 'package:enjoy_player/features/craft/domain/craft_transcriber.dart';
-import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
-import 'package:enjoy_player/features/craft/domain/translation_style.dart';
-import 'package:enjoy_player/features/craft/presentation/advanced_tools.dart';
+import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
-import 'package:enjoy_player/features/craft/presentation/express_flow.dart';
-import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
-import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
+import 'package:enjoy_player/features/sync/application/sync_providers.dart';
+import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
+import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _AuthSignedInCtrl extends AuthCtrl {
+class _SignedInAuth extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'test-user', email: 't@example.com', name: 'Test'),
+    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
   );
 }
 
-class _FakePrefsCtrl extends AppPreferencesCtrl {
+class _FakeAppPrefs extends AppPreferencesCtrl {
   @override
   Future<AppPreferencesState> build() async => const AppPreferencesState(
     locale: Locale('en'),
@@ -44,203 +50,196 @@ class _FakePrefsCtrl extends AppPreferencesCtrl {
   );
 }
 
-/// Fixed, DB-free craft preferences ([CraftPreferences] to inject, if any).
-class _StubCraftPrefsCtrl extends CraftPreferencesCtrl {
-  _StubCraftPrefsCtrl([this.initial]);
-
-  final CraftPreferences? initial;
-
+class _StubCraftPrefs extends CraftPreferencesCtrl {
   @override
-  CraftPreferences build() => initial ?? CraftPreferences.defaults;
+  CraftPreferences build() => CraftPreferences.defaults;
 
   @override
   Future<CraftPreferences> load() async => state;
 
   @override
-  Future<void> setScreenMode(CraftScreenMode mode) async {}
-
-  @override
-  Future<void> setStyleFor(
-    CraftScreenMode mode,
-    TranslationStyle style,
-  ) async {}
-
-  @override
-  Future<void> setCustomPrompt(String? prompt) async {}
-
-  @override
   Future<void> setVoice(String baseLang, String? voiceId) async {}
 }
 
-class _FakeTranslator implements CraftTranslator {
+class _FakeCraftAiApi extends CraftAiApi {
+  _FakeCraftAiApi()
+    : super(
+        ApiClient(
+          httpClient: http.Client(),
+          getBaseUrl: () async => 'https://enjoy.test',
+          getAccessToken: () async => 'tok',
+        ),
+      );
+
   @override
-  Future<String> translate({
+  Future<CraftVoicesCatalog> fetchVoices({String? targetLanguage}) async =>
+      const CraftVoicesCatalog(
+        voices: [
+          ...kFallbackCraftVoices,
+          CraftVoiceSpec(
+            id: 'English_expressive_narrator',
+            label: 'MiniMax Pro Narrator',
+            locale: 'en-US',
+            provider: 'minimax',
+            tier: 'pro',
+            gender: 'male',
+            proRequired: true,
+          ),
+        ],
+        proUnlocked: false,
+        defaultVoice: 'en-US-AvaMultilingualNeural',
+        canonicalLocale: 'en-US',
+      );
+
+  @override
+  Stream<CraftStreamEvent> streamCraftText({
     required String text,
-    required String sourceLanguage,
     required String targetLanguage,
-    TranslationStyle style = TranslationStyle.auto,
-    String? customPrompt,
-  }) async => 'translated result';
-}
-
-class _FakeSynthesizer implements CraftSynthesizer {
-  @override
-  Future<CraftSynthesisResult> synthesize({
-    required String text,
-    required String language,
+    String? nativeLanguage,
     String? voice,
-  }) async => CraftSynthesisResult(
-    audioBytes: Uint8List.fromList(const [1, 2, 3, 4]),
-    format: 'wav',
-    wordBoundaries: const [],
-  );
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) async* {
+    final now = DateTime.now().toUtc();
+    yield CraftEntryCreatedEvent(id: 'stream-1', createdAt: now);
+    yield CraftSourceEvent(
+      sourceText: text,
+      detectedLanguage: 'zh',
+      inputMode: CraftInputMode.l2Polish,
+    );
+    yield const CraftRewriteDoneEvent(
+      inputMode: CraftInputMode.l2Polish,
+      naturalText: 'Let us push the schedule back two days.',
+      conciseText: 'Push back two days.',
+      formalText: 'Could we postpone the schedule by two days?',
+      highlights: [CraftHighlight(phrase: 'push back', note: '推迟')],
+      tip: 'Use push back for deadlines.',
+    );
+    yield const CraftAudioReadyEvent(
+      variant: CraftVariant.natural,
+      voice: 'en-US-AvaMultilingualNeural',
+      speed: 1.0,
+      audioUrl: 'https://enjoy.test/files/s.mp3',
+      durationMs: 1000,
+    );
+    yield CraftDoneEvent(
+      entry: CraftEntryModel(
+        id: 'stream-1',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.l2Polish,
+        sourceText: text,
+        targetLanguage: targetLanguage,
+        naturalText: 'Let us push the schedule back two days.',
+        conciseText: 'Push back two days.',
+        formalText: 'Could we postpone the schedule by two days?',
+        highlights: const [CraftHighlight(phrase: 'push back', note: '推迟')],
+        tip: 'Use push back for deadlines.',
+        voice: 'en-US-AvaMultilingualNeural',
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/files/s.mp3',
+            durationMs: 1000,
+          ),
+        },
+        createdAt: now,
+        updatedAt: now,
+      ),
+      creditsCharged: 160,
+    );
+  }
 }
 
-class _FakeTranscriber implements CraftTranscriber {
-  @override
-  Future<String> transcribe({
-    required Uint8List audioBytes,
-    String? language,
-  }) async => 'I had a great day today.';
+class _FakeCraftEntriesApi extends CraftEntriesApi {
+  _FakeCraftEntriesApi()
+    : super(
+        ApiClient(
+          httpClient: http.Client(),
+          getBaseUrl: () async => 'https://enjoy.test',
+          getAccessToken: () async => 'tok',
+        ),
+      );
 }
-
-class _FakeLibraryRepository implements CraftLibraryRepository {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
-Widget _harness({required List<Override> overrides}) {
-  return ProviderScope(
-    overrides: overrides,
-    child: MaterialApp(
-      theme: buildAppTheme(),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const CraftScreen(),
-    ),
-  );
-}
-
-List<Override> _baseOverrides({CraftPreferences? craftPrefs}) => [
-  authCtrlProvider.overrideWith(_AuthSignedInCtrl.new),
-  appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
-  craftPreferencesCtrlProvider.overrideWith(
-    () => _StubCraftPrefsCtrl(craftPrefs),
-  ),
-  craftTranslatorProvider.overrideWithValue(_FakeTranslator()),
-  craftSynthesizerProvider.overrideWithValue(_FakeSynthesizer()),
-  craftTranscriberProvider.overrideWithValue(_FakeTranscriber()),
-  craftLibraryRepositoryProvider.overrideWithValue(_FakeLibraryRepository()),
-];
 
 void main() {
-  testWidgets('CraftScreen shows ExpressFlow by default (Express mode)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'CraftScreen renders Duet single-screen workbench, inspiration chips, streaming card, and Pro gate',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      final engine = FakeCraftCardAudioEngine();
 
-    expect(find.byType(ExpressFlow), findsOneWidget);
-    expect(find.byType(AdvancedTools), findsNothing);
-    expect(find.text('Express'), findsWidgets);
-  });
-
-  testWidgets('CraftScreen reopens in the last used mode', (tester) async {
-    await tester.pumpWidget(
-      _harness(
-        overrides: _baseOverrides(
-          craftPrefs: const CraftPreferences(
-            screenMode: CraftScreenMode.advanced,
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuth.new),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+            craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+            craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+            craftAudioCacheProvider.overrideWithValue(
+              CraftAudioCache(
+                httpClient: MockClient(
+                  (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+                ),
+                resolveCacheDir: () async => tempDir,
+              ),
+            ),
+            craftEntryAlignmentRunnerProvider.overrideWithValue(
+              ({required audioFile, required text, required language}) async =>
+                  null,
+            ),
+            craftCardAudioEngineFactoryProvider.overrideWithValue(() => engine),
+            syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+            vocabularyRepositoryProvider.overrideWithValue(
+              VocabularyRepository(db),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const CraftScreen(),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AdvancedTools), findsOneWidget);
-    expect(find.byType(ExpressFlow), findsNothing);
-  });
-
-  testWidgets('CraftScreen switches to Advanced mode on tap', (tester) async {
-    await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ExpressFlow), findsOneWidget);
-
-    await tester.tap(find.text('Advanced'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AdvancedTools), findsOneWidget);
-    expect(find.byType(ExpressFlow), findsNothing);
-  });
-
-  testWidgets('CraftScreen shows both Express and Advanced segmented options', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Express'), findsWidgets);
-    expect(find.text('Advanced'), findsWidgets);
-    expect(find.byType(CraftStageStepper), findsOneWidget);
-    expect(find.text('Capture'), findsOneWidget);
-    expect(find.text('Rewrite'), findsOneWidget);
-  });
-
-  testWidgets('CraftScreen mode switcher is the Aurora segmented control', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(EnjoySegmentedControl<CraftScreenMode>), findsOneWidget);
-    expect(find.byType(SegmentedButton<CraftScreenMode>), findsNothing);
-  });
-
-  testWidgets('CraftScreen history action is a labeled header button', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(EnjoyIcons.history), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(
-      find.text('Practice audio from your own words'.toUpperCase()),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets(
-    'CraftScreen asks before switching mode with an unsaved audio preview',
-    (tester) async {
-      await tester.pumpWidget(_harness(overrides: _baseOverrides()));
-      await tester.pumpAndSettle();
-
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(CraftScreen)),
       );
-      await container.read(authCtrlProvider.future);
-      await container.read(appPreferencesCtrlProvider.future);
-      await container
-          .read(craftControllerProvider.notifier)
-          .useTextInput('I had a wonderful day today.');
-      await tester.pumpAndSettle();
-      await container.read(craftControllerProvider.notifier).generateAudio();
       await tester.pumpAndSettle();
 
-      expect(container.read(craftControllerProvider).hasUnsavedPreview, isTrue);
+      expect(find.byType(CraftInputDock), findsOneWidget);
+      expect(find.byType(EnjoySegmentedControl), findsNothing);
+      expect(
+        find.text(
+          "This schedule feels too tight, let's push it back two days.",
+        ),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Advanced'));
+      await tester.tap(
+        find.text(
+          "This schedule feels too tight, let's push it back two days.",
+        ),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Discard this audio?'), findsOneWidget);
+      expect(find.byType(CraftEntryCard), findsOneWidget);
+      expect(
+        find.text('Let us push the schedule back two days.'),
+        findsOneWidget,
+      );
+      expect(find.text('Upgraded from your phrasing'), findsOneWidget);
 
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ExpressFlow), findsOneWidget);
-      expect(container.read(craftControllerProvider).hasUnsavedPreview, isTrue);
+      await tester.tap(find.text('Ava (US · Natural)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('MiniMax Pro Narrator'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Available with Enjoy Pro'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 5));
     },
   );
 }

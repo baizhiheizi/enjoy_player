@@ -35,6 +35,11 @@ class AiProvidersScreen extends ConsumerWidget {
           ),
           SizedBox(height: t.space16),
           _PrivacyCallout(text: l10n.settingsAiProvidersPrivacyNotice),
+          SizedBox(height: t.space8),
+          _PrivacyCallout(
+            text: l10n.settingsAiProvidersCraftCloudNotice,
+            icon: EnjoyIcons.cloud,
+          ),
           SizedBox(height: t.space20),
           ModalityProviderCard(
             modality: ModalityKind.llm,
@@ -70,9 +75,10 @@ class AiProvidersScreen extends ConsumerWidget {
 }
 
 class _PrivacyCallout extends StatelessWidget {
-  const _PrivacyCallout({required this.text});
+  const _PrivacyCallout({required this.text, this.icon = EnjoyIcons.shield});
 
   final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +97,7 @@ class _PrivacyCallout extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(EnjoyIcons.shield, color: t.originalInk, size: 17),
+            Icon(icon, color: t.originalInk, size: 17),
             SizedBox(width: t.space12),
             const SizedBox(width: 10),
             Expanded(

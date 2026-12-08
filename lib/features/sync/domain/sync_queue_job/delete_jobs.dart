@@ -68,3 +68,10 @@ final class SyncVocabularyContextDelete extends SyncDeleteJob {
   @override
   SyncEntityType get entityType => SyncEntityType.vocabularyContext;
 }
+
+final class SyncCraftEntryDelete extends SyncDeleteJob {
+  const SyncCraftEntryDelete({required super.id});
+
+  @override
+  SyncEntityType get entityType => SyncEntityType.craftEntry;
+}

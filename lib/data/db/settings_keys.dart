@@ -189,6 +189,14 @@ abstract final class SettingsKeys {
     defaultValue: null,
   );
 
+  /// ISO-8601 cursor for incremental Craft 2.0 `updatedAfter` downloads.
+  static const syncCursorCraftEntry = SettingKey<String?>(
+    name: 'sync.cursor.craft_entry',
+    scope: SettingsScope.user,
+    codec: StringSettingCodec(),
+    defaultValue: null,
+  );
+
   /// One-time repair flag: vocabulary pulls shipped advancing the
   /// `updatedAfter` cursor even when every page row failed to apply, so
   /// affected installs must re-pull the whole server word book once.
@@ -348,6 +356,7 @@ abstract final class SettingsKeys {
     syncCursorRecording,
     syncCursorVocabularyItem,
     syncCursorVocabularyContext,
+    syncCursorCraftEntry,
     syncVocabularyCursorRepairV1,
     syncVocabularyCursorRepairV2,
     syncLastFullSyncAt,

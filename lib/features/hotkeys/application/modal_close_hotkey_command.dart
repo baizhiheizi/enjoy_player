@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_controller.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
@@ -41,6 +42,11 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
           ctx.read(windowFullscreenProvider.notifier).setFullscreen(false),
         );
       case EscapeDismissalAction.cancelRecording:
+        if (craftCaptureActive.value) {
+          unawaited(
+            ctx.read(craftEntriesControllerProvider.notifier).cancelCapture(),
+          );
+        }
         if (ctx.read(craftControllerProvider).isCapturing) {
           ctx.read(craftControllerProvider.notifier).cancelCapture();
         }
@@ -75,6 +81,7 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         windowFullscreen: ctx.read(windowFullscreenProvider),
         isRecordingActive:
             ctx.read(shadowReadingHotkeyBusProvider).isRecordingActive ||
+            craftCaptureActive.value ||
             ctx.read(craftControllerProvider).isCapturing,
         shellHasPopupRoute: navigatorHasTopPopupRoute(ctx.shellNavigatorState),
         rootHasPopupRoute: navigatorHasTopPopupRoute(ctx.rootNavigatorState),

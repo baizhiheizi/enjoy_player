@@ -176,3 +176,23 @@ final class SyncYoutubeSubscriptionUpsert extends SyncUpsertJob {
   @override
   SyncEntityType get entityType => SyncEntityType.youtubeSubscription;
 }
+
+final class SyncCraftEntryUpsert extends SyncUpsertJob {
+  const SyncCraftEntryUpsert({
+    required super.id,
+    required super.action,
+    super.payloadJson,
+  });
+
+  factory SyncCraftEntryUpsert.snapshot(
+    CraftEntryRow row, {
+    required SyncAction action,
+  }) => SyncCraftEntryUpsert(
+    id: row.id,
+    action: action,
+    payloadJson: jsonEncode(prepareForSyncCraftEntryMap(row)),
+  );
+
+  @override
+  SyncEntityType get entityType => SyncEntityType.craftEntry;
+}

@@ -1,118 +1,61 @@
-/// Craft request value object and normalization helper.
+/// Craft request normalization, script-aware min gate, and long-text threshold.
 library;
 
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 
-/// Normalizes text for hashing and synthesis: collapse whitespace runs to
-/// single spaces, trim leading/trailing.
-String normalizeCraftText(String input) {
-  final collapsed = collapseWhitespace(input);
-  return collapsed;
-}
+String normalizeCraftText(String input) => collapseWhitespace(input);
 
-/// The minimum text length (post-normalize) for the Craft action to be enabled.
-const int craftMinTextLength = 10;
+const int craftMinCjkChars = 2;
 
-/// The maximum text length (post-normalize) before truncation notice applies.
+const int craftMinNonCjkChars = 4;
+
+const int craftShortMaxChars = 250;
+
+const int craftShortMaxSentences = 3;
+
 const int craftMaxTextLength = 5000;
 
-/// Whether [normalizeCraftText] would leave at least [craftMinTextLength]
-/// characters.
-bool meetsCraftMinTextLength(String input) =>
-    _reachesCollapsedLength(input, craftMinTextLength);
-
-/// The exact length of [normalizeCraftText], without building the string.
-int collapsedLength(String input) {
-  final start = _firstKeptIndex(input);
-  if (start < 0) return 0;
-  final last = _lastKeptIndex(input, start);
-  var count = 0;
-  var inRun = false;
-  for (var i = start; i <= last; i++) {
-    final unit = input.codeUnitAt(i);
-    if (_isRegExpWhitespace(unit)) {
-      if (!inRun) {
-        count++;
-        inRun = true;
-      }
-    } else {
-      count++;
-      inRun = false;
+bool meetsCraftMinTextLength(String input) {
+  final normalized = normalizeCraftText(input);
+  if (normalized.isEmpty) return false;
+  var cjkCount = 0;
+  var nonSpaceCount = 0;
+  for (final rune in normalized.runes) {
+    if (_isWhitespaceRune(rune)) continue;
+    nonSpaceCount++;
+    if (_isCjkOrKanaOrHangul(rune)) {
+      cjkCount++;
+      if (cjkCount >= craftMinCjkChars) return true;
     }
   }
-  return count;
+  return nonSpaceCount >= craftMinNonCjkChars;
 }
 
-bool _reachesCollapsedLength(String input, int limit) {
-  final start = _firstKeptIndex(input);
-  if (start < 0 || input.length - start < limit) return false;
-  var count = 0;
-  var inRun = false;
-  for (var i = start; i < input.length; i++) {
-    final unit = input.codeUnitAt(i);
-    if (_isRegExpWhitespace(unit)) {
-      if (!inRun) {
-        count++;
-        inRun = true;
-      }
-    } else {
-      count++;
-      inRun = false;
-      if (unit != 0x85 && count >= limit) return true;
-    }
-  }
-  return false;
+bool isCraftLongText(String input) {
+  final normalized = normalizeCraftText(input);
+  if (normalized.isEmpty) return false;
+  if (normalized.length > craftShortMaxChars) return true;
+  final sentences = normalized
+      .split(RegExp(r'[.!?。！？]+'))
+      .where((s) => s.trim().isNotEmpty)
+      .length;
+  return sentences > craftShortMaxSentences;
 }
 
-int _firstKeptIndex(String input) {
-  for (var i = 0; i < input.length; i++) {
-    if (!_isTrimWhitespace(input.codeUnitAt(i))) return i;
-  }
-  return -1;
-}
+int collapsedLength(String input) => normalizeCraftText(input).length;
 
-int _lastKeptIndex(String input, int start) {
-  for (var i = input.length - 1; i >= start; i--) {
-    if (!_isTrimWhitespace(input.codeUnitAt(i))) return i;
-  }
-  return start - 1;
-}
+bool _isCjkOrKanaOrHangul(int rune) =>
+    (rune >= 0x4E00 && rune <= 0x9FFF) ||
+    (rune >= 0x3400 && rune <= 0x4DBF) ||
+    (rune >= 0xF900 && rune <= 0xFAFF) ||
+    (rune >= 0x3040 && rune <= 0x309F) ||
+    (rune >= 0x30A0 && rune <= 0x30FF) ||
+    (rune >= 0xAC00 && rune <= 0xD7AF);
 
-bool _isRegExpWhitespace(int unit) => switch (unit) {
-  0x09 ||
-  0x0A ||
-  0x0B ||
-  0x0C ||
-  0x0D ||
-  0x20 ||
-  0xA0 ||
-  0x1680 ||
-  >= 0x2000 && <= 0x200A ||
-  0x2028 ||
-  0x2029 ||
-  0x202F ||
-  0x205F ||
-  0x3000 ||
-  0xFEFF => true,
-  _ => false,
-};
-
-bool _isTrimWhitespace(int unit) => switch (unit) {
-  0x09 ||
-  0x0A ||
-  0x0B ||
-  0x0C ||
-  0x0D ||
-  0x20 ||
-  0x85 ||
-  0xA0 ||
-  0x1680 ||
-  >= 0x2000 && <= 0x200A ||
-  0x2028 ||
-  0x2029 ||
-  0x202F ||
-  0x205F ||
-  0x3000 ||
-  0xFEFF => true,
-  _ => false,
-};
+bool _isWhitespaceRune(int rune) =>
+    rune == 0x20 ||
+    rune == 0x09 ||
+    rune == 0x0A ||
+    rune == 0x0D ||
+    rune == 0x3000 ||
+    rune == 0x00A0;
