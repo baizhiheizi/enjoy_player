@@ -13,6 +13,10 @@ import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+final RegExp _annotatedTokenPattern = RegExp(r"([A-Za-z']+|\S+|\s+)");
+
+final RegExp _wordCharacterStripPattern = RegExp(r'[^\w]');
+
 class CraftEntryCard extends StatelessWidget {
   const CraftEntryCard({
     super.key,
@@ -361,13 +365,14 @@ class _AnnotatedExpressionText extends StatelessWidget {
       return SelectableText(text, style: baseStyle);
     }
 
-    final tokens = RegExp(r"([A-Za-z']+|\S+|\s+)").allMatches(text);
+    final tokens = _annotatedTokenPattern.allMatches(text);
     final spans = <InlineSpan>[];
     for (final m in tokens) {
       final token = m.group(0)!;
       final raw = token.toLowerCase();
       final match =
-          wordsMap[raw] ?? wordsMap[raw.replaceAll(RegExp(r'[^\w]'), '')];
+          wordsMap[raw] ??
+          wordsMap[raw.replaceAll(_wordCharacterStripPattern, '')];
       final flagged =
           match != null &&
           (match.accuracy < 75 ||

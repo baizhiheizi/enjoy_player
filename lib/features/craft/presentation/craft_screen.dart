@@ -90,8 +90,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     final state = ref.watch(craftEntriesControllerProvider);
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
+    final now = DateTime.now();
     final todayCount = persisted
-        .where((e) => _isSameLocalDay(e.createdAt, DateTime.now()))
+        .where((e) => _isSameLocalDay(e.createdAt, now))
         .length;
 
     final feed = <CraftEntryModel>[
