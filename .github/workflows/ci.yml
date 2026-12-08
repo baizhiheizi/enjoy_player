@@ -18,10 +18,8 @@ on:
       - ".github/scripts/check_dart_format.sh"
       - ".github/scripts/check_coverage_gate.sh"
       - ".github/scripts/check_codegen_drift.sh"
-      - ".github/scripts/merge_shard_lcov.sh"
       - ".github/scripts/run_ci_fanout.sh"
       - ".github/scripts/run_codegen_leg.sh"
-      - ".github/scripts/split_test_shards.sh"
       - ".github/scripts/test_git_hooks.sh"
       - ".github/scripts/validate_ci_gates.sh"
       - ".githooks/**"
@@ -43,11 +41,15 @@ env:
   PUB_HOSTED_URL: https://pub.flutter-io.cn
   FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
   # The host lane budget (ADR-0105) is a property of the host, not of the job
-  # count: CI_TEST_SHARDS x CI_TEST_CONCURRENCY is the whole tester-process
-  # budget this workflow spends. 4 x 2 = 8 leaves room for a second concurrent
-  # PR on the same 24-core host without reaching the 24-lane collapse.
-  CI_TEST_SHARDS: '4'
-  CI_TEST_CONCURRENCY: '2'
+  # count: CI_TEST_LANES tester processes is the whole budget one run spends,
+  # and it is the true peak because the fan-out never runs two root-package
+  # `flutter test` processes at once. 8 leaves room for a second concurrent PR
+  # on the same 24-core host (16 lanes) without reaching the 24-lane collapse.
+  CI_TEST_LANES: '8'
+  # Bounds a leg, not a test: `--timeout=5m` covers a test, and a leg stuck in
+  # pub get, in the frontend server or in a blocked isolate would otherwise run
+  # to the job timeout and take every other leg's result with it.
+  CI_LEG_TIMEOUT: '75m'
   # The pool is shared with other projects; every leg runs a notch below the
   # default priority so a CI run cannot starve their jobs. Empty disables it.
   CI_NICE_LEVEL: '10'
@@ -56,44 +58,23 @@ permissions:
   contents: read
 
 jobs:
-  # The one job that occupies a slot on the shared pool. Every leg runs inside
-  # it, in parallel, so a PR run costs one slot instead of seven and pays the
-  # checkout / pub-cache / Flutter setup once instead of once per leg. The two
-  # zero-step jobs below keep the required check names reporting.
-  ci:
-    name: CI
-    runs-on: [self-hosted, Linux, ci]
-    # The backstop for the whole run, not for one leg. Each shard measured
-    # 16.5 min at `--concurrency=6` (~99 lane-minutes), so four shards are
-    # ~396 lane-minutes; at CI_TEST_CONCURRENCY=2 — 8 lanes — that is ~50
-    # minutes of fan-out, plus the ~8 minutes of checkout, pub-cache restore,
-    # mise, two `pub get` runs, sqlite prefetch and fast gates that now
-    # precede it in this same job. 60 would sit right on that estimate, so a
-    # pool IO stall (ADR-0111 records a single `onUpgrade` case at 13.9
-    # minutes) would time the job out and take all four shards, the codegen
-    # leg and the path packages down together with no partial signal.
-    timeout-minutes: 120
-    # The environment (and with it the ci-approval reviewer gate for PRs from
-    # outside the org) lives on the only job that executes repository code, so
-    # untrusted PRs still wait on a single reviewer approval.
-    environment:
-      name: ${{ github.event_name == 'pull_request' && !contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) && 'ci-approval' || 'ci-direct' }}
+  # Required status checks must always report, so this workflow triggers on
+  # every PR and this job decides whether the pool job has work to do. It runs
+  # on `ubuntu-slim`, never on the shared pool, and it has to stay in front of
+  # the `ci` job: `ci` carries the `ci-approval` environment, so a docs-only PR
+  # from an outside contributor would otherwise sit in Waiting for a reviewer
+  # who has nothing to approve. An API error counts as relevant (fail-safe:
+  # never skip silently). Push events keep their trigger-level path filter.
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions:
-      contents: read
       pull-requests: read
     outputs:
-      relevant: ${{ steps.relevance.outputs.relevant }}
-      gates: ${{ steps.gates.outputs.gates }}
-      tests: ${{ steps.fanout.outputs.tests }}
-      codegen: ${{ steps.fanout.outputs.codegen }}
-      coverage: ${{ steps.verdict.outputs.coverage }}
+      relevant: ${{ steps.diff.outputs.relevant }}
     steps:
-      # Required status checks must always report, so this workflow triggers on
-      # every PR and this step decides whether the job has work to do. An API
-      # error counts as relevant (fail-safe: never skip silently). Push events
-      # keep their trigger-level path filter.
-      - name: Detect relevant changes
-        id: relevance
+      - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -103,7 +84,7 @@ jobs:
           # branches carry $. Wrapping the whole group in ^(...)$ would make
           # every prefix branch match just its literal directory name.
           # .github/scripts/test_git_hooks.sh pins this behavior.
-          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|merge_shard_lcov|run_ci_fanout|run_codegen_leg|split_test_shards|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
+          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|run_ci_fanout|run_codegen_leg|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
@@ -121,8 +102,35 @@ jobs:
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           fi
 
+  # The one job that occupies a slot on the shared pool. Every leg runs inside
+  # it, so a PR run costs one slot instead of seven and pays the checkout /
+  # pub-cache / Flutter setup once instead of once per leg. The two zero-step
+  # jobs below keep the required check names reporting.
+  ci:
+    name: CI
+    needs: [changes]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
+    runs-on: [self-hosted, Linux, ci]
+    # The backstop for the whole run, not for one leg. The fan-out measured 35
+    # minutes at 12 effective lanes on run 48014315094; at CI_TEST_LANES=8 it
+    # is longer, and a pool IO stall (ADR-0111 records a single `onUpgrade`
+    # case at 13.9 minutes) lands on top of that. 120 keeps a stall from
+    # taking all four legs down with no partial signal; CI_LEG_TIMEOUT bounds
+    # each leg well inside it.
+    timeout-minutes: 120
+    # The environment (and with it the ci-approval reviewer gate for PRs from
+    # outside the org) lives on the only job that executes repository code, so
+    # untrusted PRs still wait on a single reviewer approval — and the
+    # `changes` job in front means a docs-only PR never asks for one.
+    environment:
+      name: ${{ github.event_name == 'pull_request' && !contains(fromJSON('["OWNER", "MEMBER"]'), github.event.pull_request.author_association) && 'ci-approval' || 'ci-direct' }}
+    outputs:
+      gates: ${{ steps.gates.outputs.gates }}
+      tests: ${{ steps.fanout.outputs.tests }}
+      codegen: ${{ steps.fanout.outputs.codegen }}
+      coverage: ${{ steps.verdict.outputs.coverage }}
+    steps:
       - uses: actions/checkout@v6
-        if: steps.relevance.outputs.relevant == 'true'
 
       # gh-sr resets the job's inner environment to a pristine state before
       # every run (only the image cache survives), so ~/.pub-cache cannot be
@@ -131,7 +139,6 @@ jobs:
       # LAN `gh-sr-cache` server, so a hit costs zero proxy bytes.
       - name: Restore pub cache
         id: pub-cache
-        if: steps.relevance.outputs.relevant == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.pub-cache
@@ -142,7 +149,7 @@ jobs:
       # Re-uploading ~1.3 GB on every exact hit would defeat the point, so only
       # a miss (or a prefix-restore that filled in new packages) writes back.
       - name: Save pub cache
-        if: ${{ steps.relevance.outputs.relevant == 'true' && steps.pub-cache.outputs.cache-hit != 'true' }}
+        if: steps.pub-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -150,7 +157,6 @@ jobs:
           key: ${{ steps.pub-cache.outputs.cache-primary-key }}
 
       - name: Ensure Linux tooling
-        if: steps.relevance.outputs.relevant == 'true'
         run: bash .github/scripts/ensure_linux_tooling.sh --skip-wpe
 
       # mise pilot: install the Flutter pinned in the repo-root mise.toml
@@ -163,7 +169,6 @@ jobs:
       # github_token keeps that self-update path working on the rare runs
       # where the pool's mise has drifted.
       - name: Setup Flutter (mise)
-        if: steps.relevance.outputs.relevant == 'true'
         uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
         with:
           version: 2026.9.1
@@ -179,14 +184,12 @@ jobs:
       # before any read-only-mount window (see the note in
       # .github/actions/setup-flutter/action.yml and #501).
       - name: Flutter version probe
-        if: steps.relevance.outputs.relevant == 'true'
         run: flutter --version
 
       # The forced_alignment package needs its own package config: pub does not
       # load a path dependency's dev dependencies from the app root, and its
       # suite resolves the legacy MFCC reference implementation through it.
       - name: Flutter pub get
-        if: steps.relevance.outputs.relevant == 'true'
         run: |
           for package in . packages/forced_alignment; do
             if ! (cd "$package" && flutter pub get); then
@@ -203,7 +206,6 @@ jobs:
       # cache with curl (which retries) so the hook reuses it. The Apple and
       # Android paths prefetch the same way.
       - name: Prefetch sqlite3 Linux native libs
-        if: steps.relevance.outputs.relevant == 'true'
         env:
           # The prefetch falls back to the GitHub API asset endpoint when the
           # release download URL fails; a token lifts its rate limit.
@@ -217,7 +219,6 @@ jobs:
       # below repeat none of these.
       - name: Fast gates
         id: gates
-        if: steps.relevance.outputs.relevant == 'true'
         run: |
           set -euo pipefail
           bash .github/scripts/check_no_new_path_deps.sh
@@ -226,44 +227,41 @@ jobs:
           flutter analyze --no-pub
           echo "gates=pass" >> "$GITHUB_OUTPUT"
 
-      # Phase 2: every remaining leg in parallel inside this one slot. The
-      # script owns the fan-out, the per-leg logs, the coverage-path split and
-      # the group verdicts; it never fails the step itself so its outputs
-      # survive for the aggregate checks below. Instrumentation is a push-only
-      # cost: on a PR the shards run without --coverage (measured at +74% of
-      # the test wall clock for a 32% floor that a 30-point regression still
-      # clears), and the baseline is evaluated on main instead.
-      - name: Run CI legs in parallel
+      # Phase 2: the legs. The script owns the fan-out, the per-leg logs, the
+      # process-group cleanup and the group verdicts; it never fails the step
+      # itself so its outputs survive for the aggregate checks below.
+      # Instrumentation is a push-only cost: on a PR the suite runs without
+      # --coverage (measured at +74% of the test wall clock for a 32% floor
+      # that a 30-point regression still clears), and the baseline is evaluated
+      # on main instead.
+      - name: Run CI legs
         id: fanout
-        if: steps.relevance.outputs.relevant == 'true'
         continue-on-error: true
         env:
           CI_TEST_COVERAGE: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: bash .github/scripts/run_ci_fanout.sh
 
-      # Each shard writes its own tracefile via --coverage-path, so the union
-      # merge reads them straight off disk — no artifact upload, no
-      # download-multiple round trip, and nothing to lose when a leg fails.
-      # The merge must be a union (merge_shard_lcov.sh): a concatenation would
-      # multiply LF by the shard count while LH grows by something else.
+      # One process writes one tracefile, so there is nothing to union-merge:
+      # the shard artifacts and merge_shard_lcov.sh existed only because four
+      # processes each produced a partial lcov.
       - name: Coverage gate
         id: coverage
         if: ${{ always() && github.event_name != 'pull_request' && steps.fanout.outcome != 'skipped' }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          shards=(coverage/lcov-shard-*.info)
-          if [ "${#shards[@]}" -eq 0 ]; then
-            echo "::error::no shard coverage tracefiles landed; cannot evaluate the baseline"
+          if [ ! -f coverage/lcov.info ]; then
+            echo "::error::no coverage tracefile landed; cannot evaluate the baseline"
             exit 1
           fi
-          bash .github/scripts/merge_shard_lcov.sh coverage/lcov.info "${shards[@]}"
           bash .github/scripts/check_coverage_gate.sh coverage/lcov.info
 
       # Codecov carries the ratchet: codecov.yml's project status uses
       # `target: auto` with a 1% threshold, so the base commit's coverage is
       # the floor a main push has to stay within — a fixed 32% target could
-      # not tell a 30-point regression from a clean run.
+      # not tell a 30-point regression from a clean run. A push that matches no
+      # path in `paths:` uploads nothing, so `auto` can fall back to an older
+      # baseline; the 32% floor above is the backstop for that case, and
+      # workflow_dispatch refreshes the baseline on demand.
       - name: Upload coverage to Codecov
         if: ${{ always() && github.event_name != 'pull_request' && steps.coverage.outcome == 'success' }}
         continue-on-error: true
@@ -282,7 +280,7 @@ jobs:
       # read step outputs, not this step's exit code.
       - name: Verdict
         id: verdict
-        if: ${{ always() && steps.relevance.outputs.relevant == 'true' }}
+        if: always()
         env:
           COVERAGE_REQUIRED: ${{ github.event_name != 'pull_request' && '1' || '' }}
           COVERAGE_OUTCOME: ${{ steps.coverage.outcome }}
@@ -301,14 +299,27 @@ jobs:
             exit 1
           fi
 
+      # Only failing legs' logs are printed above, and a ~50-minute fan-out
+      # leaves nothing to read when a failure surfaces later — a shard that
+      # passed but flaked, a warning, a per-file timing. The logs are already
+      # on disk, so keeping them for a day costs almost nothing.
+      - name: Upload leg logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-leg-logs
+          path: .ci-logs/
+          if-no-files-found: ignore
+          retention-days: 1
+
   # The check the main ruleset requires, reported as one name. It carries no
   # work of its own: it reads the ci job's leg verdicts, so a codegen-only
-  # failure leaves it green while `Codegen drift` goes red. An irrelevant PR
-  # reports green from a job that held the slot for seconds, and a job that
-  # died before the legs left every output empty, which fails here.
+  # failure leaves it green while `Codegen drift` goes red. A PR with nothing
+  # relevant changed skips `ci` entirely, and that counts as passing.
   analyze-test:
     name: Analyze & test
-    needs: [ci]
+    needs: [changes, ci]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -316,17 +327,18 @@ jobs:
       - name: Aggregate job results
         env:
           JOB: ${{ needs.ci.result }}
-          RELEVANT: ${{ needs.ci.outputs.relevant }}
+          CHANGES: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
           GATES: ${{ needs.ci.outputs.gates }}
           TESTS: ${{ needs.ci.outputs.tests }}
           COVERAGE: ${{ needs.ci.outputs.coverage }}
         run: |
-          if [ "$RELEVANT" != "true" ]; then
-            if [ "$JOB" = "success" ]; then
+          if [ "$JOB" = "skipped" ]; then
+            if [ "$CHANGES" = "success" ] && [ "$RELEVANT" != "true" ]; then
               echo "No relevant paths changed; nothing to check."
               exit 0
             fi
-            echo "::error::Analyze & test aggregate: ci job result is $JOB"
+            echo "::error::Analyze & test aggregate: ci was skipped but changes=$CHANGES relevant=$RELEVANT"
             exit 1
           fi
           if [ "$GATES" != "pass" ] || [ "$TESTS" != "pass" ] || [ "$COVERAGE" != "pass" ]; then
@@ -339,7 +351,7 @@ jobs:
   # now, and this job keeps the name the ruleset asks for.
   codegen-drift:
     name: Codegen drift
-    needs: [ci]
+    needs: [changes, ci]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -347,15 +359,16 @@ jobs:
       - name: Aggregate job results
         env:
           JOB: ${{ needs.ci.result }}
-          RELEVANT: ${{ needs.ci.outputs.relevant }}
+          CHANGES: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
           CODEGEN: ${{ needs.ci.outputs.codegen }}
         run: |
-          if [ "$RELEVANT" != "true" ]; then
-            if [ "$JOB" = "success" ]; then
+          if [ "$JOB" = "skipped" ]; then
+            if [ "$CHANGES" = "success" ] && [ "$RELEVANT" != "true" ]; then
               echo "No relevant paths changed; nothing to check."
               exit 0
             fi
-            echo "::error::Codegen drift aggregate: ci job result is $JOB"
+            echo "::error::Codegen drift aggregate: ci was skipped but changes=$CHANGES relevant=$RELEVANT"
             exit 1
           fi
           if [ "$CODEGEN" != "pass" ]; then

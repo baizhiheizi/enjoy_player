@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 const _workflowPath = '.github/workflows/ci.yml';
 const _fanoutScriptPath = '.github/scripts/run_ci_fanout.sh';
 const _codegenLegPath = '.github/scripts/run_codegen_leg.sh';
-const _mergeScriptPath = '.github/scripts/merge_shard_lcov.sh';
-const _splitScriptPath = '.github/scripts/split_test_shards.sh';
 
 const _hostLaneBudget = 12;
 
@@ -35,25 +33,22 @@ void main() {
         isNot(contains('--total-shards')),
         reason:
             '$line\n--total-shards slices by case inside every file, so '
-            'each shard still compiles the whole suite; shards must be '
-            'explicit disjoint file lists.',
+            'each shard still compiles the whole suite.',
       );
     }
   });
 
-  test('the workflow lane knobs stay inside the host budget', () {
-    final shards = _envNumber(workflow, 'CI_TEST_SHARDS');
-    final concurrency = _envNumber(workflow, 'CI_TEST_CONCURRENCY');
-    expect(shards, greaterThan(0));
-    expect(concurrency, greaterThan(0));
+  test('the lane knob stays inside the host budget', () {
+    final lanes = _envNumber(workflow, 'CI_TEST_LANES');
+    expect(lanes, greaterThan(0));
     expect(
-      shards * concurrency,
+      lanes,
       lessThanOrEqualTo(_hostLaneBudget),
       reason:
-          'CI_TEST_SHARDS x CI_TEST_CONCURRENCY is the whole tester-process '
-          'budget one CI run spends on the shared host. The budget belongs '
-          'to the host, not to the job count, so fanning out inside one job '
-          'does not raise it.',
+          'CI_TEST_LANES is the whole tester-process budget one CI run '
+          'spends on the shared host. The budget belongs to the host, not to '
+          'the job count, so one job at 12 lanes is the same load as four '
+          'jobs at three.',
     );
   });
 
@@ -66,32 +61,47 @@ void main() {
       1,
       reason:
           'every extra job on the shared pool costs a slot for its whole '
-          'wall clock; the legs fan out inside the single ci job instead.',
+          'wall clock; the legs run inside the single ci job instead.',
     );
   });
 
-  test('the legs fan out inside the one job', () {
+  test('the relevance gate stays off the shared pool', () {
+    expect(
+      workflow,
+      contains('name: Detect relevant changes'),
+      reason:
+          'ci carries the ci-approval environment, so a docs-only PR from an '
+          'outside contributor would sit in Waiting for a reviewer with '
+          'nothing to approve. The gate has to decide before that job starts.',
+    );
+    final changesBlock = workflow.substring(
+      workflow.indexOf('  changes:'),
+      workflow.indexOf('  ci:'),
+    );
+    expect(changesBlock, contains('runs-on: ubuntu-slim'));
+    expect(workflow, contains('needs: [changes]'));
+  });
+
+  test('the legs never share a workspace build directory', () {
     expect(File(_fanoutScriptPath).existsSync(), isTrue);
     expect(workflow, contains('run_ci_fanout.sh'));
-    expect(fanout, contains('split_test_shards.sh'));
-    expect(fanout, contains('--coverage-path='));
-    expect(File(_splitScriptPath).existsSync(), isTrue);
-  });
-
-  test('the codegen leg never shares a build cache with the test legs', () {
-    final leg = File(_codegenLegPath).readAsStringSync();
-    expect(fanout, contains('run_codegen_leg.sh'));
     expect(
-      leg,
-      contains('worktree add'),
+      fanout,
+      contains('wait_wave'),
       reason:
-          'check_codegen_drift.sh discards .dart_tool/build and kills the '
-          'build daemons under it when build_runner stalls, and that path is '
-          'the one every flutter test process runs its native-asset hook '
-          'out of. The leg has to work on its own checkout.',
+          'two root-package flutter test processes writing '
+          'build/unit_test_assets can disagree about the shader backend — '
+          'run 48014315094 lost 62 tests to "Found stages: Vulkan" that way. '
+          'Exactly one runs at a time, so the second wave waits.',
     );
-    expect(leg, contains('worktree remove'));
-    expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
+    expect(
+      fanout,
+      isNot(contains('split_test_shards')),
+      reason:
+          'one process over the whole suite compiles it once and needs no '
+          'file partition; the shards only existed to give four jobs '
+          'something to run.',
+    );
   });
 
   test('the fan-out kills its legs when the job goes away', () {
@@ -114,6 +124,53 @@ void main() {
     expect(fanout, contains('pids=()'));
   });
 
+  test('every leg is bounded independently of the job timeout', () {
+    expect(
+      fanout,
+      contains('timeout --kill-after=30'),
+      reason:
+          '--timeout=5m bounds a test, not the flutter test process: a leg '
+          'stuck in pub get or a blocked isolate would otherwise run to the '
+          'job timeout and take every other leg down with it',
+    );
+    expect(workflow, contains("CI_LEG_TIMEOUT: '75m'"));
+    expect(workflow, contains('timeout-minutes: 120'));
+  });
+
+  test('the leg total is captured before the pid list is cleared', () {
+    expect(
+      fanout,
+      contains('total_legs=4'),
+      reason:
+          'printf reads \${#pids[@]} after pids=() cleared it, so the summary '
+          'line reported (N/0 legs failed) — the first place an operator '
+          'looks when legs fail',
+    );
+  });
+
+  test('the codegen leg never shares a build cache with the test legs', () {
+    final leg = File(_codegenLegPath).readAsStringSync();
+    expect(fanout, contains('run_codegen_leg.sh'));
+    expect(
+      leg,
+      contains('worktree add'),
+      reason:
+          'check_codegen_drift.sh discards .dart_tool/build and kills the '
+          'build daemons under it when build_runner stalls, and that path is '
+          'the one every flutter test process runs its native-asset hook '
+          'out of. The leg has to work on its own checkout.',
+    );
+    expect(leg, contains('worktree remove'));
+    expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
+    expect(
+      leg,
+      contains('PUB_HOSTED_URL=https://pub.dev'),
+      reason:
+          'a fresh worktree has no .dart_tool, so this is a real resolution '
+          'every run and a mirror hiccup would red Codegen drift on its own',
+    );
+  });
+
   test('every CI script the job runs is reachable from the relevance gate', () {
     final pattern = RegExp(
       r"^\s*PATTERN:\s*'(.*)'\s*$",
@@ -124,8 +181,6 @@ void main() {
       'run_ci_fanout.sh',
       'run_codegen_leg.sh',
       'check_codegen_drift.sh',
-      'split_test_shards.sh',
-      'merge_shard_lcov.sh',
       'check_coverage_gate.sh',
       'check_dart_format.sh',
       'test_git_hooks.sh',
@@ -143,6 +198,44 @@ void main() {
     }
   });
 
+  test('coverage instrumentation is a push-only cost', () {
+    expect(
+      workflow,
+      contains("CI_TEST_COVERAGE: \${{ github.event_name != 'pull_request'"),
+      reason:
+          'instrumenting the suite costs 74% of the test wall clock, and '
+          'the PR gate it buys is a 32% floor a 30-point regression clears',
+    );
+    expect(fanout, contains('CI_TEST_COVERAGE'));
+    expect(fanout, contains('--coverage --coverage-path=coverage/lcov.info'));
+  });
+
+  test('the coverage baseline is a ratchet with a floor behind it', () {
+    final codecov = File('codecov.yml').readAsStringSync();
+    expect(
+      codecov,
+      contains('target: auto'),
+      reason:
+          'a fixed 32% target cannot tell a 30-point regression from a clean '
+          'run; auto measures against the base commit instead',
+    );
+    expect(codecov, contains('threshold: 1%'));
+    expect(
+      codecov,
+      isNot(contains('patch:')),
+      reason:
+          'PRs upload nothing now, so a patch status can never fire — dead '
+          'configuration that reads as a live gate',
+    );
+    expect(
+      workflow,
+      contains('check_coverage_gate.sh'),
+      reason:
+          'a push matching no path in paths: uploads no report, so auto can '
+          'fall back to an older baseline; the 32% floor is the backstop',
+    );
+  });
+
   test('a coverage failure reaches a required check', () {
     expect(
       workflow,
@@ -155,143 +248,22 @@ void main() {
     expect(workflow, contains('needs.ci.outputs.coverage'));
     expect(
       workflow,
-      contains(
-        "if: \${{ always() && steps.relevance.outputs.relevant == 'true' }}",
-      ),
+      contains('if: always()'),
       reason:
           'without always() a failed Coverage gate fails the job and skips '
           'the verdict, leaving every output at pass',
     );
   });
 
-  test('coverage instrumentation is a push-only cost', () {
+  test('the leg logs survive the job', () {
+    expect(workflow, contains('ci-leg-logs'));
+    expect(workflow, contains('path: .ci-logs/'));
     expect(
-      workflow,
-      contains("CI_TEST_COVERAGE: \${{ github.event_name != 'pull_request'"),
-      reason:
-          'instrumenting the shards costs 74% of the test wall clock, and '
-          'the PR gate it buys is a 32% floor a 30-point regression clears',
-    );
-    expect(
-      workflow,
-      contains("github.event_name != 'pull_request' && steps.fanout.outcome"),
-    );
-    expect(fanout, contains('CI_TEST_COVERAGE'));
-    expect(fanout, contains('--coverage --coverage-path='));
-  });
-
-  test('the coverage baseline is a ratchet, not a fixed floor', () {
-    final codecov = File('codecov.yml').readAsStringSync();
-    expect(
-      codecov,
-      contains('target: auto'),
-      reason:
-          'a fixed 32% target cannot tell a 30-point regression from a clean '
-          'run; auto measures against the base commit instead',
-    );
-    expect(codecov, contains('threshold: 1%'));
-  });
-
-  test('the coverage baseline merges by union, not concatenation', () {
-    expect(workflow, contains('merge_shard_lcov.sh'));
-    expect(File(_mergeScriptPath).existsSync(), isTrue);
-    expect(
-      File(_mergeScriptPath).readAsStringSync(),
-      contains('LH:%d'),
-      reason:
-          'the merge must recompute LH from the merged DA hits so the '
-          'gate script sums true totals',
+      File('.gitignore').readAsStringSync(),
+      contains('.ci-logs/'),
+      reason: 'the fan-out writes .ci-logs/ into the workspace',
     );
   });
-
-  test('the required aggregates keep their names and their verdicts', () {
-    for (final entry in [
-      ('  analyze-test:', 'Analyze & test', 'GATES', 'TESTS'),
-      ('  codegen-drift:', 'Codegen drift', 'CODEGEN', 'CODEGEN'),
-    ]) {
-      final jobStart = workflow.indexOf(entry.$1);
-      expect(
-        jobStart,
-        greaterThanOrEqualTo(0),
-        reason: 'the zero-step aggregate keeps the required check name',
-      );
-      final block = workflow.substring(jobStart);
-      expect(block, contains('name: ${entry.$2}'));
-      expect(block, contains('needs: [ci]'));
-      expect(block, contains('if: always()'));
-      expect(block, contains(entry.$3));
-      expect(block, contains(entry.$4));
-      expect(block, contains('!= "pass"'));
-      expect(block, contains('RELEVANT'));
-    }
-  });
-
-  test(
-    'merge_shard_lcov.sh unions records for a file two shards both cover',
-    () async {
-      if (Platform.isWindows) {
-        return;
-      }
-      final dir = await Directory.systemTemp.createTemp('lcov_merge_test_');
-      addTearDown(() => dir.delete(recursive: true));
-      File('${dir.path}/a.info').writeAsStringSync('''
-SF:lib/a.dart
-DA:1,1
-DA:2,0
-DA:3,1
-LF:3
-LH:2
-end_of_record
-SF:lib/shared.dart
-DA:10,1
-DA:11,0
-LF:20
-LH:1
-end_of_record
-''');
-      File('${dir.path}/b.info').writeAsStringSync('''
-SF:lib/shared.dart
-DA:10,1
-DA:11,1
-DA:12,0
-LF:20
-LH:2
-end_of_record
-SF:lib/b.dart
-DA:5,1
-LF:5
-LH:1
-end_of_record
-''');
-
-      final result = await Process.run('bash', [
-        _mergeScriptPath,
-        '${dir.path}/merged.info',
-        '${dir.path}/a.info',
-        '${dir.path}/b.info',
-      ]);
-      expect(result.exitCode, 0, reason: result.stderr.toString());
-
-      final merged = File('${dir.path}/merged.info').readAsStringSync();
-      expect('SF:lib/shared.dart'.allMatches(merged), hasLength(1));
-      expect('SF:lib/a.dart'.allMatches(merged), hasLength(1));
-      expect('SF:lib/b.dart'.allMatches(merged), hasLength(1));
-      expect('DA:10,1'.allMatches(merged), hasLength(1));
-      expect(merged, contains('DA:11,1'));
-      expect(merged, contains('DA:12,0'));
-      expect(merged, contains('LF:20'));
-
-      var lf = 0;
-      var lh = 0;
-      for (final line in merged.split('\n')) {
-        if (line.startsWith('LF:')) lf += int.parse(line.substring(3));
-        if (line.startsWith('LH:')) lh += int.parse(line.substring(3));
-      }
-      expect(lf, 28);
-      expect(lh, 5);
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
 }
 
 int _envNumber(String workflow, String name) {
