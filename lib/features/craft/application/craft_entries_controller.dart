@@ -264,19 +264,7 @@ final craftEntriesControllerProvider =
       CraftEntriesController.new,
     );
 
-class CraftCaptureActivity extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool active) {
-    if (state == active) return;
-    state = active;
-  }
-}
-
-final craftCaptureActiveProvider = NotifierProvider<CraftCaptureActivity, bool>(
-  CraftCaptureActivity.new,
-);
+final ValueNotifier<bool> craftCaptureActive = ValueNotifier<bool>(false);
 
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   static const _uuid = Uuid();
@@ -289,7 +277,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   StreamSubscription<CraftStreamEvent>? _streamSub;
   final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
   bool _voicesLoaded = false;
-  CraftCaptureActivity? _captureActivity;
 
   @override
   CraftEntriesState build() {
@@ -297,7 +284,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final initialLearn = _canonicalTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
-    _captureActivity = ref.read(craftCaptureActiveProvider.notifier);
     ref.onDispose(_disposeResources);
     ref.listen(authCtrlProvider, (previous, next) {
       if (next.valueOrNull is AuthSignedIn && !_voicesLoaded) {
@@ -308,10 +294,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     return CraftEntriesState(targetLanguage: initialLearn);
   }
 
-  void _publishCapturing(bool capturing) => _captureActivity?.set(capturing);
+  void _publishCapturing(bool capturing) {
+    if (craftCaptureActive.value == capturing) return;
+    craftCaptureActive.value = capturing;
+  }
 
   Future<void> _disposeResources() async {
-    _captureActivity?.set(false);
+    _publishCapturing(false);
     await _ampSub?.cancel();
     _ampSub = null;
     await _streamSub?.cancel();

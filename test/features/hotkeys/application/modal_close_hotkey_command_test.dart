@@ -398,7 +398,8 @@ void main() {
   ) async {
     final spy = _SpyCraftEntriesController();
     final h = await _mountHarness(tester, craftEntries: spy);
-    h.container.read(craftCaptureActiveProvider.notifier).set(true);
+    craftCaptureActive.value = true;
+    addTearDown(() => craftCaptureActive.value = false);
     final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
 
     expect(const ModalCloseHotkeyCommand().canExecute(ctx), isTrue);

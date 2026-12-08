@@ -245,4 +245,47 @@ void main() {
       expect((await db.craftEntryDao.listActiveEntries()).length, 1);
     },
   );
+
+  test(
+    'disposing the controller clears the capture flag without throwing',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = await Directory.systemTemp.createTemp(
+        'craft_dispose_test_',
+      );
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+          craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+          craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftAudioCacheProvider.overrideWithValue(
+            CraftAudioCache(
+              httpClient: MockClient(
+                (_) async => http.Response.bytes([73, 68, 51], 200),
+              ),
+              resolveCacheDir: () async => tempDir,
+            ),
+          ),
+          craftCardAudioEngineFactoryProvider.overrideWithValue(
+            FakeCraftCardAudioEngine.new,
+          ),
+          syncEnqueueProvider.overrideWithValue((type, id, action) async {}),
+        ],
+      );
+
+      container.read(craftEntriesControllerProvider.notifier);
+      craftCaptureActive.value = true;
+      addTearDown(() => craftCaptureActive.value = false);
+
+      container.dispose();
+
+      expect(craftCaptureActive.value, isFalse);
+    },
+  );
 }

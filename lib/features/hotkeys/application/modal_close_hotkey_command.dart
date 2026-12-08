@@ -42,7 +42,7 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
           ctx.read(windowFullscreenProvider.notifier).setFullscreen(false),
         );
       case EscapeDismissalAction.cancelRecording:
-        if (ctx.read(craftCaptureActiveProvider)) {
+        if (craftCaptureActive.value) {
           unawaited(
             ctx.read(craftEntriesControllerProvider.notifier).cancelCapture(),
           );
@@ -81,7 +81,7 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         windowFullscreen: ctx.read(windowFullscreenProvider),
         isRecordingActive:
             ctx.read(shadowReadingHotkeyBusProvider).isRecordingActive ||
-            ctx.read(craftCaptureActiveProvider) ||
+            craftCaptureActive.value ||
             ctx.read(craftControllerProvider).isCapturing,
         shellHasPopupRoute: navigatorHasTopPopupRoute(ctx.shellNavigatorState),
         rootHasPopupRoute: navigatorHasTopPopupRoute(ctx.rootNavigatorState),
