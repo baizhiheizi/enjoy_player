@@ -10,7 +10,7 @@
 #
 # Legs:
 #   shard-0..N  app suite, disjoint explicit file lists (split_test_shards.sh)
-#   codegen     build_runner drift check
+#   codegen     build_runner drift check, in its own worktree (run_codegen_leg.sh)
 #   packages    path-package suites
 #   dst         calendar-label case under a DST timezone
 #
@@ -75,7 +75,7 @@ for index in $(seq 0 $((shards - 1))); do
   ' _ "$files" "coverage/lcov-shard-$index.info" "$concurrency"
 done
 
-spawn codegen codegen bash .github/scripts/check_codegen_drift.sh
+spawn codegen codegen bash .github/scripts/run_codegen_leg.sh
 
 spawn packages tests bash -c '
   status=0

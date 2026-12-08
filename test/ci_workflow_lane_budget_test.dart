@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _workflowPath = '.github/workflows/ci.yml';
 const _fanoutScriptPath = '.github/scripts/run_ci_fanout.sh';
+const _codegenLegPath = '.github/scripts/run_codegen_leg.sh';
 const _mergeScriptPath = '.github/scripts/merge_shard_lcov.sh';
 const _splitScriptPath = '.github/scripts/split_test_shards.sh';
 
@@ -75,6 +76,22 @@ void main() {
     expect(fanout, contains('split_test_shards.sh'));
     expect(fanout, contains('--coverage-path='));
     expect(File(_splitScriptPath).existsSync(), isTrue);
+  });
+
+  test('the codegen leg never shares a build cache with the test legs', () {
+    final leg = File(_codegenLegPath).readAsStringSync();
+    expect(fanout, contains('run_codegen_leg.sh'));
+    expect(
+      leg,
+      contains('worktree add'),
+      reason:
+          'check_codegen_drift.sh discards .dart_tool/build and kills the '
+          'build daemons under it when build_runner stalls, and that path is '
+          'the one every flutter test process runs its native-asset hook '
+          'out of. The leg has to work on its own checkout.',
+    );
+    expect(leg, contains('worktree remove'));
+    expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
   });
 
   test('the coverage baseline merges by union, not concatenation', () {
