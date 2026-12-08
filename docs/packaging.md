@@ -513,7 +513,7 @@ Version comes from `pubspec.yaml` (`version: 0.8.1+10` → `0.8.1` in filenames)
 | Android (sideload) | `build/app/outputs/flutter-apk/EnjoyPlayer-v0.8.1-arm64-v8a.apk` (+ `armeabi-v7a`, `x86_64`) |
 | iOS | `build/ios/ipa/EnjoyPlayer-v0.8.1.ipa` |
 | macOS | `EnjoyPlayer-macOS-v0.8.1.zip` (repo root) |
-| Linux AppImage | `enjoy-player-v0.8.1-x86_64.AppImage` (repo root) |
+| Linux AppImage | `enjoy-player-0.8.1-x86_64.AppImage` (repo root) |
 
 After a successful run, scripts print artifact paths. For manual rename only:
 
