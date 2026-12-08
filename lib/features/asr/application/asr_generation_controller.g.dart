@@ -66,7 +66,7 @@ final class AsrGenerationControllerProvider
 }
 
 String _$asrGenerationControllerHash() =>
-    r'8d8fd44a27aadbb0b266a54f79f3feaee2a00120';
+    r'86a65887b1a3d48469bee08ebd02ef84cabbcfeb';
 
 final class AsrGenerationControllerFamily extends $Family
     with
@@ -122,55 +122,3 @@ abstract class _$AsrGenerationController
     return element.handleCreate(ref, () => build(_$args));
   }
 }
-
-/// Singleton extractor (cheap; no state).
-
-@ProviderFor(asrAudioExtractor)
-final asrAudioExtractorProvider = AsrAudioExtractorProvider._();
-
-/// Singleton extractor (cheap; no state).
-
-final class AsrAudioExtractorProvider
-    extends
-        $FunctionalProvider<
-          AsrAudioExtractor,
-          AsrAudioExtractor,
-          AsrAudioExtractor
-        >
-    with $Provider<AsrAudioExtractor> {
-  /// Singleton extractor (cheap; no state).
-  AsrAudioExtractorProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'asrAudioExtractorProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$asrAudioExtractorHash();
-
-  @$internal
-  @override
-  $ProviderElement<AsrAudioExtractor> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  AsrAudioExtractor create(Ref ref) {
-    return asrAudioExtractor(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsrAudioExtractor value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<AsrAudioExtractor>(value),
-    );
-  }
-}
-
-String _$asrAudioExtractorHash() => r'6d9a5570cb6919372e9bd8329500ce0533ca02d8';

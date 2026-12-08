@@ -22,7 +22,10 @@ import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
+
+part 'asr_audio_extractor.g.dart';
 
 enum MediaKind { audio, video }
 
@@ -228,3 +231,7 @@ List<String> _extractArgs({required String input, required String outputWav}) =>
       'pcm_s16le',
       outputWav,
     ];
+
+/// Singleton extractor (cheap; no state).
+@Riverpod(keepAlive: true)
+AsrAudioExtractor asrAudioExtractor(Ref ref) => const AsrAudioExtractor();
