@@ -147,18 +147,12 @@ setup_computed_hash() {
 }
 
 setup_path_key_digest() {
-  printf '{".specify/scripts/bash/check.sh": "%s"}\n' "$HEX64" > notes.json
+  printf '{"tool/generated/cache-manifest.json": "%s"}\n' "$HEX64" > notes.json
   git add -A
 }
 
 setup_skills_lock() {
   printf '{"skills":{"demo":{"computedHash": "%s"}}}\n' "$HEX64" > skills-lock.json
-  git add -A
-}
-
-setup_digest_manifest() {
-  mkdir -p .specify/integrations
-  printf '{"files":{"common.sh": "%s"}}\n' "$HEX64" > .specify/integrations/demo.manifest.json
   git add -A
 }
 
@@ -206,7 +200,6 @@ run_case "blocks a fixture-named variable holding a bare secret" block setup_fix
 run_case "allows a computedHash JSON value" pass setup_computed_hash
 run_case "allows a path-keyed JSON digest mapping" pass setup_path_key_digest
 run_case "allows regenerated skills-lock.json hashes" pass setup_skills_lock
-run_case "allows a regenerated integration manifest" pass setup_digest_manifest
 
 run_pre_push_case() {
   local label="$1" changed_path="$2" expected_calls="$3"

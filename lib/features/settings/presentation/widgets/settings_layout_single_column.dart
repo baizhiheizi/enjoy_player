@@ -6,7 +6,7 @@
 /// every section via [SettingsSectionCard] (always expanded) or
 /// [SettingsCollapsibleSection] (default-collapsed sections), and
 /// auto-expanding a collapsed section that contains a match — see
-/// specs/004-settings-redesign/contracts/settings-search.md.
+/// docs/features/settings.md.
 ///
 /// Each carded section is introduced by a small overline heading (Aurora
 /// grouped-list rhythm); the two-pane layout names sections in its rail.

@@ -81,6 +81,37 @@ flutter build ipa --release --export-options-plist=ios/ExportOptions.export.plis
 
 See [packaging.md](packaging.md) for signing, FFmpeg, Inno Setup installer, and Apple release steps.
 
+## YouTube per-platform smoke gate
+
+Manual regression gate for every shared browser-engine (WebView/WPE) dependency bump — e.g. the `flutter_inappwebview` 6.2.0-beta.3 pin ([ADR-0091](decisions/0091-youtube-linux-playback.md)). Native browser-engine behavior (rendering, codecs, page player) is not observable in the Dart test suite, so this is the documented manual verification; it is fixed so the gate is repeatable. Execute from the feature-branch build on each platform **before merge**.
+
+Checklist (identical steps on every platform):
+
+| # | Step | Pass criterion |
+|---|------|----------------|
+| C1 | Open a known public YouTube video by pasting its URL | Video renders and plays (audio + video) |
+| C2 | Play/pause toggle ×3 | State flips correctly, no stuck transport |
+| C3 | Seek to 3 arbitrary positions | Frame + audio land on target; position readout follows |
+| C4 | Change playback speed to 0.5× / 1× / 2× | Rate changes take effect; position stream continues |
+| C5 | Open a video with captions; open the transcript panel | Captions fetched; language-aware selection behaves as before |
+| C6 | Let a transcript track for ~60 s | Highlight follows audio as before |
+| C7 | Tap a Discover feed YouTube tile | Opens and plays, no intermediate error state |
+| C8 | Attempt Google sign-in navigation inside the player | Navigation cancelled; playback continues anonymously |
+| C9 | Close player; reopen same video | Position resumes as before |
+| C10 | Rapid open: local file ↔ YouTube ×4 | No ghost audio, no leaked surface, second open succeeds |
+| C11 | Cold-start the app, hover/warm a YouTube item | Warm-up behaves as before (no new errors in diagnostic log) |
+| C12 | Note any console/diagnostic errors during C1–C11 | Zero new error signatures vs. the previous release's baseline |
+
+Recording format — one row per platform (`android | ios | macos | windows`) in the PR description:
+
+```text
+Platform: <name>   Build: <branch>@<sha>   Date: <yyyy-mm-dd>   Executor: <who>
+C1..C12: pass|fail (notes on any fail)
+behaviorDiff: none | <description>     # "none" required to merge
+```
+
+Merge rule: all four platforms `behaviorDiff: none` → merge proceeds. Any diff → fix, or an explicit decision records which platform accepts which risk and why (no silent trades) — the decision lands in the ADR, not in the PR thread alone.
+
 ## Guidelines
 
 - Every behavior change needs automated coverage or a documented manual verification reason.

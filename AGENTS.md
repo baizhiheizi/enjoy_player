@@ -5,11 +5,10 @@ Guidance for humans and AI coding agents working in this repository.
 ## Read first
 
 1. [README.md](README.md) — setup & commands
-2. [.specify/memory/constitution.md](.specify/memory/constitution.md) — quality, testing, UX, performance, and governance gates
-3. [docs/architecture.md](docs/architecture.md) — modules & data flow
-4. [docs/conventions.md](docs/conventions.md) — Dart / Flutter rules
-5. [docs/decisions/README.md](docs/decisions/README.md) — ADR index
-6. [docs/design/duet/](docs/design/duet/README.md) — the Duet design ([ADR-0093](docs/decisions/0093-duet-design-language.md)); all UI work follows it. The redesign has merged to `main` (PR #853); remaining tasks and open decisions live in [PLAN.md](docs/design/duet/PLAN.md) / [STATUS.md](docs/design/duet/STATUS.md) — update STATUS.md in the same PR when a tracked task moves
+2. [docs/architecture.md](docs/architecture.md) — modules & data flow
+3. [docs/conventions.md](docs/conventions.md) — Dart / Flutter rules
+4. [docs/decisions/README.md](docs/decisions/README.md) — ADR index
+5. [docs/design/duet/](docs/design/duet/README.md) — the Duet design ([ADR-0093](docs/decisions/0093-duet-design-language.md)); all UI work follows it. The redesign has merged to `main` (PR #853); remaining tasks and open decisions live in [PLAN.md](docs/design/duet/PLAN.md) / [STATUS.md](docs/design/duet/STATUS.md) — update STATUS.md in the same PR when a tracked task moves
 
 ## Hard rules
 
@@ -85,7 +84,7 @@ Install once per clone so credentials cannot be committed and unformatted Dart c
 git config core.hooksPath .githooks
 ```
 
-- [`.githooks/pre-commit`](.githooks/pre-commit) — secret scanner over **added lines only**; high-confidence credentials block in any file (including `test/`), while the shape-only 64-hex rule masks just the hex a digest context describes (`sha256:`, `*hash` JSON keys, path-keyed JSON digests, `checksum=`/`digest=`) — another bare hex on the same line still blocks. `test/` and tool-generated digest manifests (`skills-lock.json`, `.specify/integrations/*.manifest.json`) are shape-exempt ([ADR-0104](docs/decisions/0104-git-hook-gate-layering.md))
+- [`.githooks/pre-commit`](.githooks/pre-commit) — secret scanner over **added lines only**; high-confidence credentials block in any file (including `test/`), while the shape-only 64-hex rule masks just the hex a digest context describes (`sha256:`, `*hash` JSON keys, path-keyed JSON digests, `checksum=`/`digest=`) — another bare hex on the same line still blocks. `test/` and tool-generated digest manifests (`skills-lock.json`) are shape-exempt ([ADR-0104](docs/decisions/0104-git-hook-gate-layering.md))
 - [`.githooks/pre-push`](.githooks/pre-push) — `check_dart_format` only (~3s), skipped for docs/workflow-only pushes. Codegen drift and `flutter analyze` run in CI on every PR, not as local push gates.
 
 Run the hook regression suite before changing either hook:

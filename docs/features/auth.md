@@ -32,7 +32,7 @@ The `/profile` route (`ProfileScreen`) is a top-level shell tab (4th nav destina
 
 Dedicated identity editor (`lib/features/auth/presentation/profile_edit_screen.dart`):
 
-- **Avatar** — pick JPEG/PNG/WebP (max 2 MiB) via `file_picker`; preview locally; persist with Active Storage direct upload (`POST /api/v1/direct_uploads` → PUT bytes → `PATCH /api/v1/profile` with `user.avatar` signed_id).
+- **Avatar** — pick JPEG/PNG/WebP (max 2 MiB) via `file_picker`; preview locally; persist with Active Storage direct upload (`POST /api/v1/direct_uploads` → PUT bytes → `PATCH /api/v1/profile` with `user.avatar` signed_id). Server contract: a blank `avatar` (`""`) on `PATCH /api/v1/profile` clears the attachment and resets the default `avatarUrl` — the seam for a future "remove avatar" action.
 - **Username** — required text field; saved as profile `name` via `PATCH /api/v1/profile`.
 - **Read-only** — Enjoy ID (`id`), email, Mixin ID (or “not linked” when `mixinId` is absent). Optional copy affordance.
 

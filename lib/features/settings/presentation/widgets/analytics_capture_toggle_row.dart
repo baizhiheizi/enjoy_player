@@ -1,4 +1,4 @@
-/// "Usage analytics" opt-out row (specs/046 US4).
+/// "Usage analytics" opt-out row (ADR-0086).
 ///
 /// Persists the device-global capture preference; the analytics provider
 /// observes the preference and applies enable/disable on the vendor — the

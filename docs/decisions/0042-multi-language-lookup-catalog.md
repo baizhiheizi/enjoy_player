@@ -41,9 +41,4 @@ The Enjoy worker (`POST /translations`, `POST /dictionary/query`, `POST /chat/co
 
 ## Artifacts
 
-- [spec.md](../../specs/005-multilang-lookup/spec.md) — feature spec
-- [plan.md](../../specs/005-multilang-lookup/plan.md) — implementation plan
-- [data-model.md](../../specs/005-multilang-lookup/data-model.md) — domain entities
-- [contracts/lookup-language-catalog.md](../../specs/005-multilang-lookup/contracts/lookup-language-catalog.md), [contracts/lookup-picker-ui.md](../../specs/005-multilang-lookup/contracts/lookup-picker-ui.md) — contracts
-- [research.md](../../specs/005-multilang-lookup/research.md) — resolved unknowns
-- [tasks.md](../../specs/005-multilang-lookup/tasks.md) — task breakdown
+- Historical spec artifacts: removed from the tree when spec-kit was retired (2026-12); recoverable from git history.

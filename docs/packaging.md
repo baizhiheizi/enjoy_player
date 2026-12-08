@@ -158,7 +158,7 @@ flutter test
 
 #### Bundled runtimes (YouTube playback, ADR-0091)
 
-YouTube on Linux renders in the WPE WebKit backend ([ADR-0091](decisions/0091-youtube-linux-playback.md), [ADR-0092](decisions/0092-linux-youtube-host-runtime.md)), so [`linux/packaging/make_appimage.sh`](../linux/packaging/make_appimage.sh) bundles more than the Flutter build output (spec 047 T027 / T035 / T046; contract: [specs/047 release artifact](../specs/047-youtube-linux-playback/contracts/release-artifact.md)):
+YouTube on Linux renders in the WPE WebKit backend ([ADR-0091](decisions/0091-youtube-linux-playback.md), [ADR-0092](decisions/0092-linux-youtube-host-runtime.md)), so [`linux/packaging/make_appimage.sh`](../linux/packaging/make_appimage.sh) bundles more than the Flutter build output (see [ADR-0091](decisions/0091-youtube-linux-playback.md)):
 
 - **GStreamer runtime + plugin set**: the host's GStreamer plugins directory is copied into `usr/lib/gstreamer-1.0`, and the transitive non-glibc dependency closure of the bundled libraries and plugins is resolved into `usr/lib`. Link-time dependency walkers never see these — WPE `dlopen`s GStreamer plugins at runtime for MSE playback — so the set is an explicit, reviewed list rather than an incidental `linuxdeploy` side effect.
 - **AppRun environment wiring**: the generated AppRun exports `GST_PLUGIN_PATH`, `GST_PLUGIN_SYSTEM_PATH`, `GST_PLUGIN_SCANNER` (when the scanner ships), and `LD_LIBRARY_PATH` pointing into the bundle before exec.
@@ -288,8 +288,8 @@ the pre-commit hook ([`.githooks/pre-commit`](../.githooks/pre-commit)) blocks
 credential assignments (`AKIA…`, `AWS_SECRET_ACCESS_KEY=`, R2 endpoint tokens),
 bare 64-hex values outside digest contexts, and the local credential files
 themselves. It scans only added lines. Digest contexts are masked **value by
-value, not line by line**, so regenerating `skills-lock.json` or
-`.specify/integrations/*.manifest.json` needs no `--no-verify`, while a bare
+value, not line by line**, so regenerating `skills-lock.json`
+needs no `--no-verify`, while a bare
 secret sharing a line with a digest is still blocked. `test/` fixtures and
 tool-generated digest manifests are exempt from the shape rule. See
 [ADR-0104](decisions/0104-git-hook-gate-layering.md). If you have ever pasted
@@ -409,7 +409,7 @@ Bypass with `git commit --no-verify` / `git push --no-verify` only for a
 known-good false positive, and note it in the commit message. For a public
 digest, prefer a `sha256:` prefix, a `*hash` JSON key, a path-keyed JSON
 mapping, or a `checksum=` / `digest=` assignment; tool-generated manifests
-(`skills-lock.json`, `.specify/integrations/*.manifest.json`) and `test/`
+(`skills-lock.json`) and `test/`
 fixtures are exempt as whole files. The scanner masks only the digest's own
 hex — a second bare 64-hex on the same line is still blocked.
 

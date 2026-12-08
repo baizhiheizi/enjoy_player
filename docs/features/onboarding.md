@@ -5,6 +5,8 @@ Post-sign-in spotlight tips that teach Craft/Import, empty-transcript obtain flo
 ## Behavior
 
 - Tips use short coach-mark overlays on real controls (learn-by-doing: tap the highlight to act).
+- After a practice tip completes or is skipped, the next eligible tip may auto-show in the same player visit — one overlay at a time, never a queue of stacked coach marks.
+- If echo mode is already active when the player opens, the `player.echo` tip is marked completed without showing (soft-complete; no tip for a feature already in use).
 - Progress is stored with the **signed-in user** on device (global tip JSON + per-`mediaId` empty-transcript keys).
 - Empty-transcript tips resolve **per media item**; Home and practice tips are global.
 - Settings → About → **Reset product tips** clears all tip progress after confirmation.
@@ -21,5 +23,4 @@ Post-sign-in spotlight tips that teach Craft/Import, empty-transcript obtain flo
 
 ## Related
 
-- Spec: `specs/034-feature-onboarding/`
 - ADR: [0069-feature-onboarding-showcaseview.md](../decisions/0069-feature-onboarding-showcaseview.md)

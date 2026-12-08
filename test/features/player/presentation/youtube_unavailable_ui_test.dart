@@ -16,7 +16,7 @@ void main() {
     );
   }
 
-  group('ExpandedPlayerYoutubeUnavailableBody (specs/047 US2)', () {
+  group('ExpandedPlayerYoutubeUnavailableBody (ADR-0091)', () {
     testWidgets(
       'shows the localized notice and the browser fallback when the URL is known',
       (tester) async {
@@ -82,7 +82,7 @@ void main() {
     });
   });
 
-  group('YoutubeLoginScreen availability gate (specs/047 FR-007)', () {
+  group('YoutubeLoginScreen availability gate (ADR-0091)', () {
     testWidgets('shows the unavailable notice instead of the sign-in WebView', (
       tester,
     ) async {

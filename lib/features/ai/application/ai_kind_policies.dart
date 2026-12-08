@@ -1,7 +1,7 @@
 /// Per-`AiKind` cache policy: TTL, L2 row cap, L2 row age cutoff.
 ///
 /// Defaults are conservative (30 min TTL, 4096 row cap, 30 d age cutoff).
-/// See `specs/015-ai-cache-hierarchy/data-model.md` for the per-kind
+/// See ADR-0045 for the per-kind
 /// defaults.
 library;
 

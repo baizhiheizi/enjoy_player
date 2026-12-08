@@ -10,7 +10,7 @@ Accepted. Partially superseded: the R1 / R6 YouTube opt-out was replaced by the 
 
 Since the project's inception, the supported platform list has been Android, iOS, macOS, and Windows. The AGENTS.md described Linux as "(Linux may follow)" and the README called it "Linux experimental." The codebase already had Linux fallbacks in several platform-conditional sites (`recovery_actions.dart` uses `xdg-open`, `desktop_window.dart` includes `TargetPlatform.linux` in `isDesktop`, `recording_client_platform_io.dart` returns `'linux'`, the `distribution_channel` and `distribution_channel_test` tests cover Linux), but there was no `linux/` Flutter desktop folder, no CI build workflow, no landing-page card, and no release packaging path.
 
-On 2026-07-12, a feature spec (`specs/014-linux-platform-support/spec.md`) was accepted to promote Linux to a first-class supported desktop platform equal in status to Windows and macOS.
+On 2026-07-12, a feature spec (removed from the tree when spec-kit was retired; recoverable from git history) was accepted to promote Linux to a first-class supported desktop platform equal in status to Windows and macOS.
 
 ## Decision
 
@@ -32,7 +32,7 @@ Linux is promoted from "experimental / may follow" to a **first-class supported 
 | **Landing page** | New `#card-linux` in `landing/index.html` with localized strings in `landing/i18n.js` (en + zh) and a `detectOS()` Linux case in `landing/main.js`. |
 | **Documentation** | New `docs/features/linux-platform.md` page. `docs/packaging.md` updated with Linux rows. `docs/ci-self-hosted-runners.md` updated with the new workflow. |
 | **Platform-conditional audit** | Every shared `Platform.isX` / `TargetPlatform.x` site in `lib/` is reviewed; Linux cases are made explicit and graceful. A new `lib/core/platform/linux_platform_availability.dart` module centralizes Linux-specific predicates. |
-| **Constitutional amendment** | `.specify/memory/constitution.md` version bump 1.1.0 → 1.2.0 (MINOR: "materially expands governance or quality gates" by adding a new supported platform). The supported-targets sentence in the Flutter Quality Gates section is updated. |
+| **Constitutional amendment** | Project constitution (then `.specify/memory/constitution.md`, since removed with spec-kit) version bump 1.1.0 → 1.2.0 (MINOR: "materially expands governance or quality gates" by adding a new supported platform). The supported-targets sentence in the Flutter Quality Gates section is updated. |
 | **YouTube engine** | **Opted out** on Linux for v1. The engine requires `flutter_inappwebview`'s Linux backend, which depends on `webview2gtk-4.0` — not present on a default Ubuntu 22.04 LTS install. The app shows a localized "YouTube is not yet available on Linux — coming soon" message. A follow-up ADR can re-evaluate. |
 | **In-app auto-update** | **Opted out** on Linux for v1. `auto_updater: 0.2.1` (exact pin) is Windows/macOS-only. The Linux user downloads a new AppImage from the landing page. AppImageUpdate / Flatpak / snap auto-update is deferred. |
 | **Minimum supported Linux** | Ubuntu 22.04 LTS (glibc 2.35, GTK 3, PulseAudio/PipeWire, x86_64). Other architectures (aarch64) and older distributions are out of scope for v1. |
@@ -51,7 +51,7 @@ Linux is promoted from "experimental / may follow" to a **first-class supported 
 
 ### Constitution amendment
 
-The constitution (`.specify/memory/constitution.md`) is amended in the same change:
+The project constitution (then `.specify/memory/constitution.md`, since removed with spec-kit) is amended in the same change:
 
 - Version: **1.1.0 → 1.2.0** (MINOR per the constitution's own versioning policy: the change "materially expands governance or quality gates" by adding a new supported platform to the enforcement scope).
 - Flutter Quality Gates section, "Supported targets" sentence: updated from "Android, iOS, macOS, and Windows" to "Android, iOS, macOS, Windows, and Linux."
@@ -87,10 +87,4 @@ The amendment is part of the same PR as the rest of the change so reviewers see 
 
 ## Artifacts
 
-- [spec.md](../../specs/014-linux-platform-support/spec.md) — feature spec
-- [plan.md](../../specs/014-linux-platform-support/plan.md) — implementation plan + platform-conditional audit
-- [research.md](../../specs/014-linux-platform-support/research.md) — 15 resolved unknowns (R1..R15)
-- [data-model.md](../../specs/014-linux-platform-support/data-model.md) — entities (no Drift schema changes)
-- [contracts/release-manifest-linux.md](../../specs/014-linux-platform-support/contracts/release-manifest-linux.md) — manifest schema
-- [quickstart.md](../../specs/014-linux-platform-support/quickstart.md) — 9 validation scenarios
-- [tasks.md](../../specs/014-linux-platform-support/tasks.md) — task breakdown
+- Historical spec artifacts: removed from the tree when spec-kit was retired (2026-12); recoverable from git history.

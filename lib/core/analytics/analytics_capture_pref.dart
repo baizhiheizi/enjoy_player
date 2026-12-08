@@ -1,4 +1,4 @@
-/// Persisted product analytics capture preference (specs/046, research D4).
+/// Persisted product analytics capture preference (ADR-0086).
 ///
 /// Device-global on purpose: it must cover anonymous pre-sign-in events and
 /// survive sign-out so a shared device's next user neither inherits nor

@@ -40,12 +40,9 @@ without claiming a primary tab.
 `RootShell` path flag (`path.startsWith('/vocabulary/review')`) that hides the
 sidebar / bottom nav and the mini `GlobalTransportBar` for the duration of the
 session — the same path-flag family as `/player/` nav hiding. Leaving the route
-restores chrome automatically (path-derived; no sticky flag). See
-`specs/033-immersive-flashcard-review/`.
+restores chrome automatically (path-derived; no sticky flag).
 
 ## References
 
 - Feature: [docs/features/vocabulary.md](../features/vocabulary.md)
-- Spec: `specs/022-vocabulary-screen-review/`
-- Immersive chrome: `specs/033-immersive-flashcard-review/`
 - Related: [ADR-0009](0009-platform-adaptive-shell.md), [ADR-0052](0052-vocabulary-local-first-schema.md)

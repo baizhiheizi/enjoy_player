@@ -3,12 +3,10 @@
 **Status**: Accepted (2026-10-02). Amended by [ADR-0098](0098-linux-youtube-software-gl-recovery.md) — the T047 frame-watchdog fallback this ADR left planned is shipped there (persisted marker + process-tree relaunch on software GL; refined by #972 to gate the probe to Linux and back off when healthy).
 **Amends**: [ADR-0091](0091-youtube-linux-playback.md) — narrows FR-008's
 self-containment for the YouTube playback runtime only (v1).
-**Feature spec**: [specs/047-youtube-linux-playback](../../specs/047-youtube-linux-playback/spec.md)
 
 ## Context
 
-S1 implementation evidence (specs/047 quickstart, "Spike evidence" + "T046
-verdict") established three facts on real hardware:
+S1 implementation evidence (spike evidence + T046 verdict, from the 047 spec artifacts now recoverable via git history) established three facts on real hardware:
 
 1. WebKit spawns WebProcess/NetworkProcess from a **compile-time absolute
    path** (`/usr/lib/wpe-webkit-2.0/…`) with **no environment override**. A
@@ -38,7 +36,7 @@ host**, while everything else in the image stays self-contained:
   broken host runtime into the graceful localized unavailable state; the
   feature docs carry the exact host package list
   (`wpewebkit` + `gst-plugins-good/bad/libav`).
-- The frame-watchdog software-GL fallback (specs/047 T047) was left planned for
+- The frame-watchdog software-GL fallback (since replaced by [ADR-0098](0098-linux-youtube-software-gl-recovery.md)) was left planned for
   hosts where hardware export stalls; it has since shipped as
   [ADR-0098](0098-linux-youtube-software-gl-recovery.md) (see the status note above).
 
@@ -60,7 +58,7 @@ Linux](https://github.com/pichillilorenzo/flutter_inappwebview/issues/2903)
 (why the probe and the player navigate via `loadUrl`) and [teardown race
 crashing the process with a glibc robust-mutex
 assertion](https://github.com/pichillilorenzo/flutter_inappwebview/issues/2904)
-(watched under the 24h soak, specs/047 T042).
+(watched under the 24h soak).
 
 ## Consequences
 

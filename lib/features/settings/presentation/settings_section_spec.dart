@@ -8,7 +8,7 @@
 /// [kSettingsSectionSpecs] via [visibleSettingsSections] (domain-registry
 /// order, platform/build gates, and search filtering applied once) — there is
 /// no per-section `switch`/if-chain over [SettingsSectionIds] anywhere else.
-/// See specs/004-settings-redesign/contracts/settings-section-registry.md.
+/// See docs/features/settings.md.
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';

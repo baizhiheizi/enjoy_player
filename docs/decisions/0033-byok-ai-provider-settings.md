@@ -60,5 +60,4 @@ Requirements (spec `003-byok-ai`):
 ## References
 
 - Feature spec: [features/ai.md](../features/ai.md)
-- Spec: `specs/003-byok-ai/`
 - Supersedes the BYOK stub portion of [ADR-0014](0014-ai-capabilities-layer.md) (Enjoy path unchanged)

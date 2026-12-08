@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('YoutubePlayerEngine with an unavailable runtime (specs/047)', () {
+  group('YoutubePlayerEngine with an unavailable runtime (ADR-0091)', () {
     const unavailable = YouTubeUnavailable(
       YouTubeUnavailableReason.runtimeMissing,
     );

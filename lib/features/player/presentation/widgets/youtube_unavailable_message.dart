@@ -1,5 +1,5 @@
 /// Maps a YouTube unavailability reason onto its localized message variant
-/// (specs/047 data-model Entity 1/Entity 3).
+/// (ADR-0091).
 library;
 
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';

@@ -1,4 +1,4 @@
-/// PostHog-backed implementation of the [Analytics] facade (specs/046).
+/// PostHog-backed implementation of the [Analytics] facade (ADR-0086).
 ///
 /// Every vendor call is fire-and-forget and guarded: analytics must never
 /// throw into app code, block a user-facing path, or outlive an opt-out

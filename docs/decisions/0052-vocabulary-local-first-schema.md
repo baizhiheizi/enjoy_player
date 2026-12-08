@@ -25,5 +25,4 @@ Enjoy web already ships a local-first spaced-repetition vocabulary book with det
 ## References
 
 - Feature: [docs/features/vocabulary.md](../features/vocabulary.md)
-- Spec: `specs/021-vocabulary-foundation/`
 - Related: [ADR-0010](0010-cloud-sync-mvp.md), [ADR-0019](0019-transcript-dictionary-lookup.md), [ADR-0042](0042-multi-language-lookup-catalog.md)

@@ -8,7 +8,7 @@
 #
 # Requires: appimagetool-x86_64.AppImage (downloaded on first run, cached under ~/.cache/appimagetool/).
 #
-# YouTube playback (ADR-0091 / specs/047 T027): the GStreamer runtime + plugin
+# YouTube playback (ADR-0091): the GStreamer runtime + plugin
 # set and the transitive dependency closure of the bundled WPE WebKit are copied
 # into the image, and AppRun wires GST_PLUGIN_PATH / LD_LIBRARY_PATH to them.
 # Build on the release baseline (Ubuntu 22.04) so bundled library versions match
@@ -43,7 +43,7 @@ trap 'rm -rf "$APPDIR"' EXIT
 echo "==> Preparing AppDir from $BUNDLE_DIR"
 cp -a "$BUNDLE_DIR"/* "$APPDIR"/
 
-# --- GStreamer runtime + plugins (YouTube playback, specs/047 T027) ---
+# --- GStreamer runtime + plugins (YouTube playback, ADR-0091) ---
 #
 # WPE loads media code via dlopen at runtime, so link-time dependency walkers
 # never see these; copy the whole plugin directory (whitelisting individual

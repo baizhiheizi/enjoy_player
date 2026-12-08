@@ -27,5 +27,4 @@ ADR-0005 imported local media by always copying into app documents. That doubles
 
 ## References
 
-- Spec: `specs/019-path-only-local-media/`
 - Related: [ADR-0005](0005-mvp-scope-local-only.md), [ADR-0003](0003-player-core-media-kit.md)

@@ -972,7 +972,7 @@ void main() {
   });
 
   group(
-    'PlayerController.warmYoutubeSurface Linux runtime gate (specs/047)',
+    'PlayerController.warmYoutubeSurface Linux runtime gate (ADR-0091)',
     () {
       late AppDatabase db;
       late ProviderContainer container;

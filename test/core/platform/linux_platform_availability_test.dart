@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('resolveYouTubeAvailability (specs/047)', () {
+  group('resolveYouTubeAvailability (ADR-0091)', () {
     setUp(linux_avail.debugResetYouTubeAvailability);
     tearDown(() {
       linux_avail.debugYouTubeAvailabilityProbe = null;

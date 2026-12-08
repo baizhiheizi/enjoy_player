@@ -1,8 +1,8 @@
-/// Product analytics facade (specs/046-posthog-analytics-integration).
+/// Product analytics facade (ADR-0086).
 ///
 /// This is the only surface through which app code may use product
 /// analytics; feature code MUST NOT import `package:posthog_flutter`.
-/// Contract: specs/046-posthog-analytics-integration/contracts/analytics-facade.md.
+/// Contract: docs/features/analytics.md.
 library;
 
 import 'package:flutter/widgets.dart' show NavigatorObserver, Route;

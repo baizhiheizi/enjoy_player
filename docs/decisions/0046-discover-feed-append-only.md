@@ -39,8 +39,6 @@ Negative / trade-offs:
 
 ## References
 
-- Spec: `specs/016-append-only-discover-feed/spec.md`
-- Plan: `specs/016-append-only-discover-feed/plan.md`
 - ADR-0021: YouTube discovery via RSS and local channel subscriptions — the original RSS-as-data-source decision; this ADR refines the cache semantics without changing the data source.
 - Feature documentation: `docs/features/discover.md`
 - Implementation:

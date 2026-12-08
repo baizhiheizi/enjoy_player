@@ -80,8 +80,6 @@ The original text of Decision 4 said subscriptions are "synced across devices vi
 
 ## References
 
-- Spec: `specs/018-youtube-worker-discovery/spec.md`
-- Plan: `specs/018-youtube-worker-discovery/plan.md`
 - RSSHub YouTube routes: https://docs.rsshub.app/routes/youtube
 - JSON Feed v1.1: https://www.jsonfeed.org/version/1.1/
 - ADR-0010 Cloud sync MVP: `docs/decisions/0010-cloud-sync-mvp.md`

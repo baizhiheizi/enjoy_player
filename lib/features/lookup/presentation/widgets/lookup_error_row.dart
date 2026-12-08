@@ -15,7 +15,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 /// The [CreditsFailure] arm routes through the shared credits message builder
 /// (spec 045) so a rejected lookup spells out the credit numbers instead of
 /// leaking the raw `HTTP 402` internal string. Cross-feature import is the
-/// documented presentation seam (specs/045 contracts/client-presentation-api.md).
+/// documented presentation seam (docs/features/ai.md, credits-exhausted presentation).
 String lookupErrorUserMessage(Object error, AppLocalizations l10n) {
   return switch (error) {
     AuthFailure() => l10n.lookupCloudRequiresSignIn,

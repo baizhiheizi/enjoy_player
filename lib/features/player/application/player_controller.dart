@@ -416,7 +416,7 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
   }
 
   /// Records the Linux webview hardware frame-export stall verdict
-  /// (specs/047 T047): arms software GL for the next launch ([ADR-0098]).
+  /// Arms software GL for the next launch ([ADR-0098]).
   /// Once per controller; repeats are logged and dropped. Returns true when
   /// this call armed the recovery, so the caller can tell the user to relaunch.
   Future<bool> markSoftwareGlStallVerdict() async {

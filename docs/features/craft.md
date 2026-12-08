@@ -89,7 +89,7 @@ Tapping a history item calls `CraftController.loadForEdit(mediaId)`:
 
 ## Express mode
 
-A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `audio`) orchestrated by `ExpressFlow`. The core product insight: **learners can't speak fluently because they don't have enough to say** — so the default flow starts from the user's own voice, not prepared text.
+A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `audio`) orchestrated by `ExpressFlow`. The core product insight: **learners can't speak fluently because they don't have enough to say** — so the default flow starts from the user's own voice, not prepared text. Performance budget: the full Express flow (capture → rewrite → audio) for a ~30-second recording completes within **45 seconds** on a normal connection (Enjoy AI default), from tapping stop to the preview player appearing.
 
 ### Capture stage (`CaptureStage`)
 
@@ -232,7 +232,7 @@ The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](..
 
 ### Deduplication
 
-`SHA-256(sourceFlag | learningLanguage | normalizedText)`. Re-pasting identical text returns the existing media id without making any AI calls. `normalizedText` strips whitespace differences so copy-paste variation does not defeat dedup. Express items use `sourceFlag = 'craft-express'`, so they dedupe independently from Advanced-mode items with the same text.
+`SHA-256(sourceFlag | learningLanguage | normalizedText | voice)` (voice omitted when null). Re-pasting identical text returns the existing media id without making any AI calls, and the same text with a different voice produces a different item. `normalizedText` strips whitespace differences so copy-paste variation does not defeat dedup. Express items use `sourceFlag = 'craft-express'`, so they dedupe independently from Advanced-mode items with the same text.
 
 ## Library surface
 
@@ -255,7 +255,7 @@ Crafted audios are uploaded to cloud storage so the same audio is playable from 
 - **Delete**: `DELETE /api/v1/mine/audios/:id` is the single delete call. The server cascades to the underlying blob via `dependent: :destroy` (verified against the web app, which uses the same pattern).
 - **Scope guard**: `provider = 'user'` and `provider = 'youtube'` rows DO NOT trigger the uploader — verified by `test/features/sync/sync_upload_service_crafted_branch_test.dart`. Imported 50 MB+ files are not silently uploaded.
 
-See `specs/043-craft-cloud-sync/` for the full spec, plan, contracts, and quickstart validation scenarios.
+See [ADR-0081](../decisions/0081-crafted-audio-cloud-sync.md) for the sync decision record.
 
 ## Failure handling
 
@@ -336,6 +336,3 @@ No `isWide` width calculations or ad-hoc max widths live in Craft widgets — al
 - [Library](library.md)
 - [Transcript](transcript.md)
 - [Settings](settings.md)
-- [Spec 010: Craft from Text](../../specs/010-craft-from-text/)
-- [Spec 011: Craft Studio Redesign](../../specs/011-craft-studio-redesign/)
-- [Spec 028: Craft Voice-Express](../../specs/028-craft-voice-express/)

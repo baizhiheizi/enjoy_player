@@ -24,5 +24,4 @@ Signed-in users can open **Profile → Credits usage** (route `/credits`) to vie
 
 - Worker routes: `GET /credits/usages`, `GET /credits/summary`
 - Rails: `/api/v1/credits/packages`, `/api/v1/credits/packages/purchases`
-- Spec: `specs/027-auto-renew-credit-packages/`
 - Web reference: `apps/web/src/routes/credits.tsx`

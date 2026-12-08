@@ -66,7 +66,7 @@ All video discovery requests go through a **server-side RSSHub proxy**, never di
 | `GET /youtube/user/{handle}` | `/youtube/user/@TED` | Handle feed (resolves to channel) |
 | `GET /youtube/playlist/{id}` | `/youtube/playlist/PL...` | Playlist feed (playlist order) |
 
-The client requests JSON Feed v1.1 format (via `?format=json`). See the [worker feed API contract](../../specs/018-youtube-worker-discovery/contracts/worker-feed-api.md) for the full response schema.
+The client requests JSON Feed v1.1 format (via `?format=json`). The wire schema is JSON Feed v1.1; the parsing contract below defines what the client writes to the local cache when fields are missing.
 
 **Feed-level fields** from JSON Feed v1.1:
 - `title` — source display name (the client strips " - YouTube" suffix)
@@ -80,6 +80,12 @@ The client requests JSON Feed v1.1 format (via `?format=json`). See the [worker 
 - `image` — thumbnail URL
 - `date_published` — published timestamp (ISO 8601)
 - `attachments[].duration_in_seconds` — video duration
+
+Parsing fallbacks for partial feeds (what a malformed/missing field writes to the cache):
+- `icon` missing → default avatar
+- `date_published` missing → `DateTime.now()` at parse time
+- `attachments[].duration_in_seconds` persisted only when > 0
+- video ID extracted from the item URL with the `v=([a-zA-Z0-9_-]{11})` regex
 
 The refresh client ([`YoutubeFeedClient`](../../lib/data/api/services/ai/youtube_feed_api.dart), provided by `youtubeFeedClientProvider` with bearer auth from `SecureTokenStore.readAccessToken`) handles:
 - HTTP status codes → typed exceptions (404 → notFound, 410 → sourceUnavailable, 429 → rateLimited, 502 → upstreamFailure)
@@ -203,5 +209,4 @@ No caption availability in the worker feed. After import, transcript loading fol
 - [ADR-0021](../decisions/0021-youtube-discover-rss.md) — original RSS-only discovery (superseded by 0051)
 - [ADR-0046](../decisions/0046-discover-feed-append-only.md) — append-only feed cache
 - [ADR-0047](../decisions/0047-youtube-discover-innertube.md) — InnerTube primary source (superseded by 0051)
-- [Worker feed API contract](../../specs/018-youtube-worker-discovery/contracts/worker-feed-api.md)
 - [youtube.md](youtube.md)

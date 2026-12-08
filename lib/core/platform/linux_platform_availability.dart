@@ -1,5 +1,5 @@
 /// Centralized Linux-platform predicates and the runtime YouTube
-/// availability decision (specs/047).
+/// availability decision (ADR-0091).
 ///
 /// Every call site that branches on [resolveYouTubeAvailability],
 /// [resolvedYouTubeAvailability], or [googleSignInAvailableOnLinux] should
@@ -24,7 +24,7 @@ final _log = logNamed('YouTubeAvailability');
 ///
 /// ANDed into every [resolveYouTubeAvailability] result so the documented
 /// rollback posture is a one-line change shipping as a normal release
-/// (specs/047 SC-008). Flip to `true` only when the runtime decision itself
+/// (ADR-0091). Flip to `true` only when the runtime decision itself
 /// must be overridden on all devices.
 const youtubeEngineKillSwitchOn = false;
 

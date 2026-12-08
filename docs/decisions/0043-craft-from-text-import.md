@@ -72,8 +72,7 @@ TTS path was a stub (`UnimplementedError`).
 
 ## References
 
-- [Spec: Craft from Text](../../specs/010-craft-from-text/spec.md)
-- [Plan: Craft from Text](../../specs/010-craft-from-text/plan.md)
+- Historical spec artifacts: removed from the tree when spec-kit was retired (2026-12); recoverable from git history.
 - [ADR-0014: AI Capabilities Layer](0014-ai-capabilities-layer.md)
 - [ADR-0017: Azure Pronunciation Assessment](0017-azure-pronunciation-assessment.md)
 - Spec 003: BYOK AI Provider Settings

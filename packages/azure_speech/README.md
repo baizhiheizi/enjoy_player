@@ -45,6 +45,15 @@ and exports them as bundled libraries, so the app bundle loads them from
 `lib/` via `$ORIGIN`. Runtime requirement: the host's OpenSSL (3.x or 1.1).
 See [ADR-0096](../../docs/decisions/0096-native-azure-speech-sdk-on-linux.md).
 
+## Synthesis & word boundaries
+
+`AzureSpeech.instance.synthesize` crosses the `azure_speech` method channel and returns a **String** in one of two shapes:
+
+- **Shape A** — JSON object when word boundaries are available: `{"audio": "<base64 WAV>", "wordBoundaries": [{"text": "Hello", "audioOffset": 50000, "duration": 320000}, …]}`. Punctuation boundaries carry the punctuation character(s) as `text`; punctuation classification is done Dart-side by text content (the native `boundaryType` is deliberately not emitted — the ObjC enum has a `Word`/`Punctuation` collision).
+- **Shape B** — plain base64 string (legacy / no boundaries; BYOK OpenAI HTTP and Linux). The Dart side detects it via `!raw.startsWith('{')`; boundaries come back empty, which downstream consumers treat as the blank-transcript fallback.
+
+`audioOffset` and `duration` are **100-nanosecond ticks** on the wire. The native SDK units differ per platform, and each handler must normalize before emitting — `audioOffset` is ticks everywhere, but **`duration` is milliseconds on Windows (`× 10000`) and seconds on iOS/macOS (`× 10_000_000`)**; Android emits ticks verbatim. Unit mistakes here silently corrupt cue timing. The Dart decoder divides both by 10000 to milliseconds.
+
 ## Errors
 
 Failures surface as [`AzureSpeechException`](lib/src/azure_speech_exception.dart) or `PlatformException` with codes such as `no_speech` and `azure_speech_error`.

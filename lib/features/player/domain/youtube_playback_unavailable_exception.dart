@@ -1,5 +1,5 @@
 /// Thrown when [YoutubePlayerEngine] cannot run on this device (ADR-0048,
-/// specs/047).
+/// ADR-0091).
 library;
 
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
@@ -9,7 +9,7 @@ import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 /// instead of the generic open-failure body.
 class YouTubePlaybackUnavailableException implements Exception {
   /// Build-time kill-switch failure (`youtubeEngineKillSwitchOn`): the
-  /// rollback posture shipped as a normal release (specs/047 SC-008).
+  /// rollback posture shipped as a normal release (ADR-0091).
   const YouTubePlaybackUnavailableException.linuxOptedOut()
     : message = 'YouTube playback is disabled on this build.',
       youtubeUrl = null,
@@ -35,7 +35,7 @@ class YouTubePlaybackUnavailableException implements Exception {
   }
 
   /// Canonical watch URL for the video that failed to open, when known —
-  /// the "open in browser" fallback action target (specs/047 FR-005, U2).
+  /// the "open in browser" fallback action target (ADR-0091).
   final String? youtubeUrl;
 
   /// Why playback is unavailable; drives the localized message variant

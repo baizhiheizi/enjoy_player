@@ -104,7 +104,4 @@ two widget-callback additions on `TranscriptEmptyState` and
 
 ## References
 
-- Spec: `specs/012-asr-transcript-generation/spec.md`
-- Plan: `specs/012-asr-transcript-generation/plan.md`
-- Research: `specs/012-asr-transcript-generation/research.md`
-- Tasks: `specs/012-asr-transcript-generation/tasks.md`
+- Historical spec artifacts: removed from the tree when spec-kit was retired (2026-12); recoverable from git history.

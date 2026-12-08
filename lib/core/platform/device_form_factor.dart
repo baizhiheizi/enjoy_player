@@ -1,6 +1,6 @@
 /// Phone / tablet / desktop form-factor classification and orientation policy.
 ///
-/// See ADR-0059 and `specs/026-orientation-layout-polish/contracts/orientation-policy.md`.
+/// See ADR-0059.
 library;
 
 import 'dart:ui' show Display, FlutterView, Size;

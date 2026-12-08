@@ -8,8 +8,7 @@ entry with two modes:
   profile learning language, then synthesize audio.
 - **Speak directly** — synthesize audio directly from learning-language text.
 
-See [spec.md](../../../specs/010-craft-from-text/spec.md) and
-[plan.md](../../../specs/010-craft-from-text/plan.md) for the full design.
+See [docs/features/craft.md](../../docs/features/craft.md) for the full design.
 
 ## Key files
 

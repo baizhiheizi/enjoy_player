@@ -41,5 +41,4 @@ Separately, ADR-0013 stopped Enjoy Player from auto-mirroring the remote audio/v
 - Clarifies vs: [ADR-0013](0013-local-first-sync.md)
 - Supersedes the "sync deferred" bullet of: [ADR-0052](0052-vocabulary-local-first-schema.md)
 - Feature: [docs/features/vocabulary.md](../features/vocabulary.md), [docs/features/sync.md](../features/sync.md)
-- Spec: `specs/024-vocabulary-sync-anki/`
 - Web reference: `apps/web/src/db/services/sync-utils.ts` (`resolveVocabularyItemConflict`), `apps/web/src/services/vocabulary.ts`

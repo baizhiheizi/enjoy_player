@@ -1,5 +1,5 @@
 /// Worker cache & profile API for YouTube transcripts
-/// (see `specs/013-client-yt-transcripts/contracts/worker-cache-api.md`).
+/// (see docs/features/transcript.md, "YouTube (Worker)").
 library;
 
 import 'package:logging/logging.dart';

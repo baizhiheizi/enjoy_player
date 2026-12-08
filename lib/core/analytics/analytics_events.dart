@@ -1,6 +1,6 @@
-/// Event catalog constants for product analytics (specs/046).
+/// Event catalog constants for product analytics (ADR-0086).
 ///
-/// 1:1 with specs/046-posthog-analytics-integration/contracts/event-catalog.md
+/// 1:1 with docs/features/analytics.md § Event catalog
 /// — a unit test asserts the pairing. Event names follow the vendor
 /// recommendation (`object_verb`, snake_case); property keys and values are a
 /// closed vocabulary so payloads are structurally incapable of carrying
