@@ -169,8 +169,6 @@ class OtpResumePane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
 
     return Center(
       child: SingleChildScrollView(
@@ -183,41 +181,22 @@ class OtpResumePane extends ConsumerWidget {
               horizontal: t.space32,
               vertical: t.space40,
             ),
-            child: EnjoyCard(
-              padding: EdgeInsets.all(t.space24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _SignInBrandHeader(compact: true),
-                  SizedBox(height: t.space24),
-                  Text(
-                    l10n.authOtpResumeTitle,
-                    textAlign: TextAlign.center,
-                    style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: t.space8),
-                  Text(
-                    l10n.authOtpResumeSubtitle(otp.email),
-                    textAlign: TextAlign.center,
-                    style: tt.bodyMedium?.copyWith(
-                      color: cs.onSurfaceVariant,
-                      height: 1.45,
-                    ),
-                  ),
-                  SizedBox(height: t.space24),
-                  EnjoyButton.brand(
-                    onPressed: () => context.push('/sign-in/email'),
-                    child: Text(l10n.authOtpResumeAction),
-                  ),
-                  SizedBox(height: t.space8),
-                  EnjoyButton.ghost(
-                    onPressed: () =>
-                        ref.read(authCtrlProvider.notifier).cancelSignIn(),
-                    child: Text(l10n.authCancel),
-                  ),
-                ],
-              ),
+            child: _SignInStepCard(
+              compactHeader: true,
+              title: l10n.authOtpResumeTitle,
+              prompt: l10n.authOtpResumeSubtitle(otp.email),
+              children: [
+                EnjoyButton.brand(
+                  onPressed: () => context.push('/sign-in/email'),
+                  child: Text(l10n.authOtpResumeAction),
+                ),
+                SizedBox(height: t.space8),
+                EnjoyButton.ghost(
+                  onPressed: () =>
+                      ref.read(authCtrlProvider.notifier).cancelSignIn(),
+                  child: Text(l10n.authCancel),
+                ),
+              ],
             ),
           ),
         ),
@@ -255,6 +234,58 @@ class _SignInBrandHeader extends StatelessWidget {
   }
 }
 
+class _SignInStepCard extends StatelessWidget {
+  const _SignInStepCard({
+    required this.title,
+    required this.children,
+    this.compactHeader = false,
+    this.prompt,
+  });
+
+  final bool compactHeader;
+  final String title;
+  final String? prompt;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return EnjoyCard(
+      padding: EdgeInsets.all(t.space24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SignInBrandHeader(compact: compactHeader),
+          SizedBox(height: t.space24),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          if (prompt case final prompt?) ...[
+            SizedBox(height: t.space8),
+            Text(
+              prompt,
+              textAlign: TextAlign.center,
+              style: tt.bodyMedium?.copyWith(
+                color: cs.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            SizedBox(height: t.space24),
+          ] else
+            SizedBox(height: t.space16),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
 class _EmailStep extends StatelessWidget {
   const _EmailStep({
     super.key,
@@ -272,62 +303,41 @@ class _EmailStep extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
 
-    return EnjoyCard(
-      padding: EdgeInsets.all(t.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SignInBrandHeader(),
-          SizedBox(height: t.space24),
-          Text(
-            l10n.authContinueWithEmail,
-            textAlign: TextAlign.center,
-            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: t.space8),
-          Text(
-            l10n.authEmailPrompt,
-            textAlign: TextAlign.center,
-            style: tt.bodyMedium?.copyWith(
-              color: cs.onSurfaceVariant,
-              height: 1.45,
+    return _SignInStepCard(
+      title: l10n.authContinueWithEmail,
+      prompt: l10n.authEmailPrompt,
+      children: [
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.send,
+          decoration: InputDecoration(
+            labelText: l10n.authEmailLabel,
+            filled: true,
+            fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(t.radiusMd),
             ),
           ),
-          SizedBox(height: t.space24),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.send,
-            decoration: InputDecoration(
-              labelText: l10n.authEmailLabel,
-              filled: true,
-              fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.45),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(t.radiusMd),
-              ),
-            ),
-            onSubmitted: (_) => busy ? null : onSubmit(),
-          ),
-          SizedBox(height: t.space24),
-          EnjoyButton.brand(
-            onPressed: busy ? null : onSubmit,
-            child: busy
-                ? SizedBox(
-                    height: 22,
-                    width: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.onPrimary,
-                    ),
-                  )
-                : Text(l10n.authSendOtp),
-          ),
-        ],
-      ),
+          onSubmitted: (_) => busy ? null : onSubmit(),
+        ),
+        SizedBox(height: t.space24),
+        EnjoyButton.brand(
+          onPressed: busy ? null : onSubmit,
+          child: busy
+              ? SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: cs.onPrimary,
+                  ),
+                )
+              : Text(l10n.authSendOtp),
+        ),
+      ],
     );
   }
 }
@@ -400,99 +410,88 @@ class _OtpStepState extends State<_OtpStep> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
-    return EnjoyCard(
-      padding: EdgeInsets.all(t.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SignInBrandHeader(compact: true),
-          SizedBox(height: t.space24),
+    return _SignInStepCard(
+      compactHeader: true,
+      title: l10n.authOtpTitle,
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: t.space12,
+            vertical: t.space8,
+          ),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(t.radiusMd),
+            border: Border.all(
+              color: cs.outlineVariant.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(EnjoyIcons.mail, size: 18, color: cs.onSurfaceVariant),
+              SizedBox(width: t.space8),
+              Expanded(
+                child: Text(
+                  widget.otp.email,
+                  style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              TextButton(
+                onPressed: widget.busy ? null : widget.onChangeEmail,
+                child: Text(l10n.authChangeEmail),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: t.space24),
+        OtpPinField(
+          key: widget.otpFieldKey,
+          autofocus: true,
+          enabled: !widget.busy,
+          hasError: widget.hasError,
+          onChanged: (value) => _code = value,
+          onCompleted: widget.busy ? null : widget.onVerify,
+        ),
+        if (widget.hasError) ...[
+          SizedBox(height: t.space8),
           Text(
-            l10n.authOtpTitle,
+            l10n.error,
             textAlign: TextAlign.center,
-            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: t.space16),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: t.space12,
-              vertical: t.space8,
-            ),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              border: Border.all(
-                color: cs.outlineVariant.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(EnjoyIcons.mail, size: 18, color: cs.onSurfaceVariant),
-                SizedBox(width: t.space8),
-                Expanded(
-                  child: Text(
-                    widget.otp.email,
-                    style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.busy ? null : widget.onChangeEmail,
-                  child: Text(l10n.authChangeEmail),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: t.space24),
-          OtpPinField(
-            key: widget.otpFieldKey,
-            autofocus: true,
-            enabled: !widget.busy,
-            hasError: widget.hasError,
-            onChanged: (value) => _code = value,
-            onCompleted: widget.busy ? null : widget.onVerify,
-          ),
-          if (widget.hasError) ...[
-            SizedBox(height: t.space8),
-            Text(
-              l10n.error,
-              textAlign: TextAlign.center,
-              style: tt.bodySmall?.copyWith(color: cs.error),
-            ),
-          ],
-          SizedBox(height: t.space24),
-          EnjoyButton.brand(
-            onPressed: (widget.busy || _code.length != 6)
-                ? null
-                : () => widget.onVerify(_code),
-            child: widget.busy
-                ? SizedBox(
-                    height: 22,
-                    width: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.onPrimary,
-                    ),
-                  )
-                : Text(l10n.authVerifyOtp),
-          ),
-          SizedBox(height: t.space12),
-          Center(
-            child: TextButton(
-              onPressed: (widget.busy || _resendRemaining > 0)
-                  ? null
-                  : () => widget.onResend(),
-              child: Text(
-                _resendRemaining > 0
-                    ? l10n.authOtpResendIn(_resendRemaining)
-                    : l10n.authOtpResend,
-              ),
-            ),
+            style: tt.bodySmall?.copyWith(color: cs.error),
           ),
         ],
-      ),
+        SizedBox(height: t.space24),
+        EnjoyButton.brand(
+          onPressed: (widget.busy || _code.length != 6)
+              ? null
+              : () => widget.onVerify(_code),
+          child: widget.busy
+              ? SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: cs.onPrimary,
+                  ),
+                )
+              : Text(l10n.authVerifyOtp),
+        ),
+        SizedBox(height: t.space12),
+        Center(
+          child: TextButton(
+            onPressed: (widget.busy || _resendRemaining > 0)
+                ? null
+                : () => widget.onResend(),
+            child: Text(
+              _resendRemaining > 0
+                  ? l10n.authOtpResendIn(_resendRemaining)
+                  : l10n.authOtpResend,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
