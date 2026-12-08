@@ -277,13 +277,15 @@ jobs:
 
       # --timeout 5m stays the stall-detection budget for the whole suite (a
       # hung test should red its shard, not eat the 60-minute job timeout).
-      # The two Drift-backed setup_logging cases carry explicit 180-second
-      # budgets: bounded stall detection, 3x the longest stall observed on
-      # this pool (a 60s budget timed out once under two-shard daytime load,
-      # run 43381445516 attempt 2) and 10x tighter than the old 5-minute
-      # masks-everything value (#1269). A TimeoutException still names the
-      # budget, so a future failure reads as "host stalled 3 minutes", not
-      # "feature broken".
+      # setup_logging_test's cases keep explicit 180-second budgets as bounded
+      # stall detection. They used to need them because the banner case read
+      # the verbose flag from the device-global database, whose Drift
+      # background-isolate `ensureOpen` stalled for minutes on this pool (a 60s
+      # budget timed out once under two-shard daytime load, run 43381445516
+      # attempt 2, and 180s was 3x the longest stall observed). That case now
+      # drives the flag read through a gated future instead, so no case in the
+      # file opens a database; the budgets are kept only so a future stall
+      # still reads as "host stalled 3 minutes" rather than "feature broken".
       #
       # The shard is an explicit, disjoint file list (not flutter test's
       # --total-shards, which slices by case inside every file and still makes

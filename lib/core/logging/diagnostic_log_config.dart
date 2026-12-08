@@ -65,6 +65,19 @@ class DiagnosticLogConfig {
     _sessionLoad = Future<void>.value();
   }
 
+  /// Installs [load] as the pending session load without pre-resolving it, so
+  /// a test can observe the banner waiting on the verbose-flag read and then
+  /// decide when it lands.
+  ///
+  /// Prefer this over a real device-global read when the assertion is about
+  /// banner *ordering*: the real read opens a Drift background isolate, whose
+  /// `ensureOpen` handshake can stall for minutes on a loaded CI host and turn
+  /// a behaviour assertion into a host-latency one.
+  @visibleForTesting
+  static void debugPrimeSessionLoadWith(Future<void> load) {
+    _sessionLoad = load;
+  }
+
   static void setVerboseEnabled(bool enabled) {
     verboseEnabled = enabled;
   }

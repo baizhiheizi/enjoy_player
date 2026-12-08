@@ -86,6 +86,32 @@ class LogFileSink {
     return _enqueueWrite(redactLogLine(buffer.toString()));
   }
 
+  /// Appends every record in one queued write.
+  ///
+  /// The pre-banner flush hands over a full buffer at once; appending it line
+  /// by line costs one open + flush + close per record, which is the whole
+  /// burst's I/O multiplied by its record count.
+  Future<void> writeRecords(Iterable<LogRecord> records) {
+    final buffer = StringBuffer();
+    for (final record in records) {
+      buffer
+        ..write('[${record.time.toUtc().toIso8601String()}] ')
+        ..write(
+          '[${record.level.name}] ${record.loggerName}: ${record.message}',
+        );
+      if (record.error != null) {
+        buffer.write('\n  error: ${record.error}');
+      }
+      if (record.stackTrace != null) {
+        buffer.write('\n  stack:\n${record.stackTrace}');
+      }
+      buffer.write('\n');
+    }
+    final joined = buffer.toString();
+    if (joined.isEmpty) return Future<void>.value();
+    return _enqueueWrite(redactLogLine(joined));
+  }
+
   Future<void> writeRawLine(String line) {
     return _enqueueWrite(redactLogLine('$line\n'));
   }

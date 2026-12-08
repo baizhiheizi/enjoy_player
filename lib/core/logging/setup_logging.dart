@@ -163,11 +163,10 @@ Future<void> _flushRecordsBeforeSessionBanner() async {
     _recordsBeforeSessionBanner.clear();
     return;
   }
-  final writes = <Future<void>>[
-    for (final record in _recordsBeforeSessionBanner) sink.writeRecord(record),
-  ];
+  final batch = List<LogRecord>.of(_recordsBeforeSessionBanner);
   _recordsBeforeSessionBanner.clear();
-  await Future.wait(writes);
+  if (batch.isEmpty) return;
+  await sink.writeRecords(batch);
 }
 
 void _drainRecordsBufferedDuringFlush() {

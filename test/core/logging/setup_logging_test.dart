@@ -5,7 +5,6 @@ import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
 import 'package:enjoy_player/core/logging/log_file_sink.dart';
 import 'package:enjoy_player/core/logging/setup_logging.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -74,6 +73,23 @@ void main() {
     fail('log never contained "$needle" within 10s');
   }
 
+  /// Bounds an await that can stall on a loaded host so a failure names the
+  /// stage instead of surfacing as a bare test-level TimeoutException.
+  Future<T> withinStage<T>(String stage, Future<T> future) => future.timeout(
+    const Duration(seconds: 60),
+    onTimeout: () => fail('stalled at stage: $stage'),
+  );
+
+  /// Same bound, but reports whether the banner line had already landed, which
+  /// splits "the header write stalled" from "flushing the buffer stalled".
+  Future<void> withinBannerStage(Future<void> banner) => banner.timeout(
+    const Duration(seconds: 60),
+    onTimeout: () async => fail(
+      'stalled at stage: session banner '
+      '(banner line written: ${(await readLog()).contains('[INFO] session:')})',
+    ),
+  );
+
   test(
     'session banner is the first log line; early records flush after it',
     () async {
@@ -133,14 +149,23 @@ void main() {
   test(
     'banner awaits the persisted verbose flag before it is written',
     () async {
-      await withDeviceGlobalAppDatabaseForBootstrap((db) async {
-        await db.settingsDao.writeSetting(
-          SettingsKeys.diagnosticsVerboseEnabled,
-          true,
-        );
-      });
+      final loadGate = Completer<void>();
+      DiagnosticLogConfig.debugPrimeSessionLoadWith(loadGate.future);
 
       await setupAppLogging();
+      expect(
+        debugSessionBannerFuture,
+        isNotNull,
+        reason: 'banner write must still be pending while the flag read is',
+      );
+      expect(
+        await readLog(),
+        isNot(contains('[INFO] session:')),
+        reason: 'no banner may land before the verbose flag resolves',
+      );
+
+      DiagnosticLogConfig.setVerboseEnabled(true);
+      loadGate.complete();
       await debugSessionBannerFuture!;
 
       final lines = (await readLog())
@@ -258,13 +283,13 @@ void main() {
     );
     DiagnosticLogConfig.debugPrimeSessionLoad(verbose: false);
 
-    await setupAppLogging();
+    await withinStage('setupAppLogging', setupAppLogging());
     for (var i = 0; i < 300; i++) {
       Logger('burst').info('burst record $i');
     }
 
     documentsGate.complete();
-    await debugSessionBannerFuture!;
+    await withinBannerStage(debugSessionBannerFuture!);
     await untilLogContains('burst record 299');
 
     final content = await readLog();

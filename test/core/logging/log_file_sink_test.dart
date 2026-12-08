@@ -137,6 +137,34 @@ void main() {
       },
     );
 
+    test('writeRecords appends every record in order', () async {
+      final sink = (await LogFileSink.ensureInitialized())!;
+      await sink.writeRecords([
+        for (var i = 0; i < 5; i++)
+          LogRecord(Level.INFO, 'batch line $i', 'unit.test'),
+      ]);
+      final content = await File(
+        p.join(supportDir.path, 'logs', kLogFileBaseName),
+      ).readAsString();
+      for (var i = 0; i < 5; i++) {
+        expect(content, contains('[INFO] unit.test: batch line $i'));
+      }
+      expect(
+        content.indexOf('batch line 0'),
+        lessThan(content.indexOf('batch line 4')),
+      );
+      expect(content.endsWith('\n'), isTrue);
+    });
+
+    test('writeRecords on an empty batch writes nothing', () async {
+      final sink = (await LogFileSink.ensureInitialized())!;
+      await sink.writeRawLine('empty-batch marker');
+      final file = File(p.join(supportDir.path, 'logs', kLogFileBaseName));
+      final before = await file.readAsString();
+      await sink.writeRecords(const []);
+      expect(await file.readAsString(), before);
+    });
+
     test('rotates the active log when size exceeds limit', () async {
       final sink = (await LogFileSink.ensureInitialized())!;
       final logsDir = Directory(p.join(supportDir.path, 'logs'));
