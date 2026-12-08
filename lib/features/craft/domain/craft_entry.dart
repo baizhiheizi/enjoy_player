@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 
@@ -364,8 +365,27 @@ final class CraftEntryModel {
   );
 }
 
+final _highlightsDecodeMemo = L1Store<String, List<CraftHighlight>>(
+  capacity: 128,
+);
+
+final _audioVariantsDecodeMemo =
+    L1Store<String, Map<String, CraftAudioVariantMeta>>(capacity: 128);
+
+final _contextRefDecodeMemo = L1Store<String, Map<String, dynamic>>(
+  capacity: 128,
+);
+
 List<CraftHighlight> decodeCraftHighlightsJson(String raw) {
   if (raw.isEmpty) return const [];
+  final cached = _highlightsDecodeMemo.peek(raw);
+  if (cached != null) return cached;
+  final decoded = _decodeCraftHighlightsJsonUncached(raw);
+  _highlightsDecodeMemo.put(raw, decoded);
+  return decoded;
+}
+
+List<CraftHighlight> _decodeCraftHighlightsJsonUncached(String raw) {
   try {
     return decodeCraftHighlightsDynamic(jsonDecode(raw));
   } on FormatException {
@@ -388,6 +408,16 @@ List<CraftHighlight> decodeCraftHighlightsDynamic(dynamic value) {
 
 Map<String, CraftAudioVariantMeta> decodeCraftAudioVariantsJson(String raw) {
   if (raw.isEmpty) return const {};
+  final cached = _audioVariantsDecodeMemo.peek(raw);
+  if (cached != null) return cached;
+  final decoded = _decodeCraftAudioVariantsJsonUncached(raw);
+  _audioVariantsDecodeMemo.put(raw, decoded);
+  return decoded;
+}
+
+Map<String, CraftAudioVariantMeta> _decodeCraftAudioVariantsJsonUncached(
+  String raw,
+) {
   try {
     return decodeCraftAudioVariantsDynamic(jsonDecode(raw));
   } on FormatException {
@@ -412,6 +442,14 @@ Map<String, CraftAudioVariantMeta> decodeCraftAudioVariantsDynamic(
 
 Map<String, dynamic> decodeCraftContextRefJson(String raw) {
   if (raw.isEmpty) return const {};
+  final cached = _contextRefDecodeMemo.peek(raw);
+  if (cached != null) return cached;
+  final decoded = _decodeCraftContextRefJsonUncached(raw);
+  _contextRefDecodeMemo.put(raw, decoded);
+  return decoded;
+}
+
+Map<String, dynamic> _decodeCraftContextRefJsonUncached(String raw) {
   try {
     return decodeCraftContextRefDynamic(jsonDecode(raw));
   } on FormatException {
