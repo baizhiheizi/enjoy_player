@@ -257,6 +257,7 @@ void main() {
       'path fails trust check (size/mtime mismatch — silent rebind)',
       () async {
         final untouchedFile = await touchFile('present.mp4', 100);
+        final reboundFile = await touchFile('rebound.mp4', 7);
         await db.videoDao.insertRow(
           _video(
             id: 'rebound-untrusted',
@@ -272,22 +273,29 @@ void main() {
         addTearDown(() {
           SecurityScopedBookmarkChannel.overrideChannel = null;
         });
+        final released = <int>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(mockChannel, (call) async {
               if (call.method == 'resolveBookmark') {
                 return <String, Object?>{
-                  'path': untouchedFile.path,
+                  'path': reboundFile.path,
                   'token': 42,
                   'stale': true,
                 };
               }
-              if (call.method == 'releaseBookmark') return null;
+              if (call.method == 'releaseBookmark') {
+                released.add((call.arguments as Map)['token'] as int);
+                return null;
+              }
               throw MissingPluginException();
             });
 
         final src = await resolvePlayableSource(db, 'rebound-untrusted');
         expect(src, isA<LocalFilePlayableSource>());
-        expect((src as LocalFilePlayableSource).uri, untouchedFile.path);
+        final local = src as LocalFilePlayableSource;
+        expect(local.uri, untouchedFile.path);
+        expect(local.scopeToken, isNull);
+        expect(released, [42]);
       },
     );
 
@@ -378,7 +386,7 @@ void main() {
     });
 
     test('prefers bookmark-resolved path over stale localUri when bookmark '
-        'is present', () async {
+        'is present, releasing the scope grant immediately', () async {
       final realFile = await touchFile('reb.mp4', 100);
       await db.videoDao.insertRow(
         _video(
@@ -395,6 +403,7 @@ void main() {
       addTearDown(() {
         SecurityScopedBookmarkChannel.overrideChannel = null;
       });
+      final released = <int>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(mockChannel, (call) async {
             if (call.method == 'resolveBookmark') {
@@ -404,11 +413,113 @@ void main() {
                 'stale': false,
               };
             }
-            if (call.method == 'releaseBookmark') return null;
+            if (call.method == 'releaseBookmark') {
+              released.add((call.arguments as Map)['token'] as int);
+              return null;
+            }
             throw MissingPluginException();
           });
 
       expect(await resolvePlayableSourceUri(db, 'u'), realFile.path);
+      expect(released, [5]);
     });
+
+    test('falls back like playback when the bookmark-resolved path fails '
+        'trust check instead of returning the rebound file', () async {
+      final reboundFile = await touchFile('wrong.mp4', 7);
+      await db.videoDao.insertRow(
+        _video(
+          id: 'u-rebound',
+          localUri: '/tmp/missing.mp4',
+          bookmarkData: Uint8List.fromList([2]),
+          size: 100,
+          mediaUrl: 'https://x.example/a.mp4',
+        ),
+      );
+      final mockChannel = const MethodChannel(
+        'enjoy.player/security_scoped_bookmark.test_uri_rebound',
+      );
+      SecurityScopedBookmarkChannel.overrideChannel = mockChannel;
+      addTearDown(() {
+        SecurityScopedBookmarkChannel.overrideChannel = null;
+      });
+      final released = <int>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(mockChannel, (call) async {
+            if (call.method == 'resolveBookmark') {
+              return <String, Object?>{
+                'path': reboundFile.path,
+                'token': 9,
+                'stale': true,
+              };
+            }
+            if (call.method == 'releaseBookmark') {
+              released.add((call.arguments as Map)['token'] as int);
+              return null;
+            }
+            throw MissingPluginException();
+          });
+
+      expect(
+        await resolvePlayableSourceUri(db, 'u-rebound'),
+        'https://x.example/a.mp4',
+      );
+      expect(released, [9]);
+    });
+  });
+
+  group('resolvePlayableSourceUri mirrors resolvePlayableSource', () {
+    const expectedByid = <String, String?>{
+      'missing': null,
+      'yt': null,
+      'remote': 'https://x.example/remote.mp4',
+      'untrusted-local': 'https://x.example/fallback.mp4',
+      'bare': null,
+      'audio': 'https://x.example/a.mp3',
+    };
+    late String localPath;
+
+    setUp(() async {
+      final f = await touchFile('parity.mp4', 100);
+      localPath = f.path;
+      await db.videoDao.insertRow(
+        _video(id: 'yt', provider: 'youtube', vid: 'dQw4w9WgXcQ'),
+      );
+      await db.videoDao.insertRow(
+        _video(id: 'local', localUri: localPath, size: 100),
+      );
+      await db.videoDao.insertRow(
+        _video(id: 'remote', mediaUrl: 'https://x.example/remote.mp4'),
+      );
+      await db.videoDao.insertRow(
+        _video(
+          id: 'untrusted-local',
+          localUri: '/tmp/nonexistent.mp4',
+          mediaUrl: 'https://x.example/fallback.mp4',
+        ),
+      );
+      await db.videoDao.insertRow(_video(id: 'bare'));
+      await db.audioDao.insertRow(
+        _audio(id: 'audio', mediaUrl: 'https://x.example/a.mp3'),
+      );
+    });
+
+    Future<void> expectAgreement(String id, String? expected) async {
+      final source = await resolvePlayableSource(db, id);
+      final fromSource = switch (source) {
+        LocalFilePlayableSource(:final uri) => uri,
+        RemoteUrlPlayableSource(:final uri) => uri,
+        _ => null,
+      };
+      final uri = await resolvePlayableSourceUri(db, id);
+      expect(uri, fromSource);
+      expect(uri, expected);
+    }
+
+    for (final MapEntry(key: id, value: expected) in expectedByid.entries) {
+      test(id, () => expectAgreement(id, expected));
+    }
+
+    test('trusted local file', () => expectAgreement('local', localPath));
   });
 }
