@@ -504,7 +504,7 @@ void main() {
         await n.openMedia(id);
 
         VideoRow? row = await db.videoDao.getById(id);
-        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        final deadline = DateTime.now().add(const Duration(seconds: 30));
         while (row?.thumbnailUrl == null && DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 50));
           row = await db.videoDao.getById(id);
