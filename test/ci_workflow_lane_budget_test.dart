@@ -133,7 +133,7 @@ void main() {
           'stuck in pub get or a blocked isolate would otherwise run to the '
           'job timeout and take every other leg down with it',
     );
-    expect(workflow, contains("CI_LEG_TIMEOUT: '75m'"));
+    expect(workflow, contains("CI_LEG_TIMEOUT: '100m'"));
     expect(workflow, contains('timeout-minutes: 120'));
   });
 

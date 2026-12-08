@@ -48,8 +48,11 @@ env:
   CI_TEST_LANES: '8'
   # Bounds a leg, not a test: `--timeout=5m` covers a test, and a leg stuck in
   # pub get, in the frontend server or in a blocked isolate would otherwise run
-  # to the job timeout and take every other leg's result with it.
-  CI_LEG_TIMEOUT: '75m'
+  # to the job timeout and take every other leg's result with it. The suite leg
+  # measured 73.6 minutes at CI_TEST_LANES=8 on run 48048627116, so 75 would
+  # have killed it on a slightly worse day; 100 leaves headroom inside the
+  # 120-minute job bound.
+  CI_LEG_TIMEOUT: '100m'
   # The pool is shared with other projects; every leg runs a notch below the
   # default priority so a CI run cannot starve their jobs. Empty disables it.
   CI_NICE_LEVEL: '10'
