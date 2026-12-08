@@ -64,51 +64,25 @@ Future<PlayableSource?> resolvePlayableSource(
   return null;
 }
 
-/// Same resolution as [PlayerController.openMedia] — for subtitle extraction, etc.
+/// Resolves through [resolvePlayableSource] so subtitle extraction, ASR and
+/// loop export see the same trust decisions as playback. YouTube rows have
+/// no readable uri. A bookmark-backed local file has its scope grant
+/// released here: these callers do not own the engine.
 Future<String?> resolvePlayableSourceUri(AppDatabase db, String mediaId) async {
-  final hit = await MediaRegistry(db).probeBoth(mediaId);
-  final video = hit.video;
-  final audio = hit.audio;
-  if (video == null && audio == null) return null;
-
-  if (video != null) {
-    final ytId = youtubePlaybackVideoId(
-      provider: video.provider,
-      vid: video.vid,
-      mediaUrl: video.mediaUrl,
-      source: video.source,
-    );
-    if (ytId != null) {
+  final source = await resolvePlayableSource(db, mediaId);
+  switch (source) {
+    case LocalFilePlayableSource(:final uri, :final scopeToken):
+      if (scopeToken != null) {
+        await SecurityScopedBookmarkChannel.releaseBookmark(scopeToken);
+      }
+      return uri;
+    case RemoteUrlPlayableSource(:final uri):
+      return uri;
+    case YoutubePlayableSource():
       return null;
-    }
+    case null:
+      return null;
   }
-
-  final local = video?.localUri ?? audio?.localUri;
-  final bookmark = video?.bookmarkData ?? audio?.bookmarkData;
-
-  if (bookmark != null && bookmark.isNotEmpty) {
-    final resolved = await SecurityScopedBookmarkChannel.resolveBookmark(
-      bookmark,
-    );
-    if (resolved != null) {
-      await SecurityScopedBookmarkChannel.releaseBookmark(resolved.token);
-      return resolved.path;
-    }
-  }
-
-  final trusted = await localUriTrusted(
-    localUri: local,
-    storedSize: video?.size ?? audio?.size,
-    storedMtimeMs: video?.localMtimeMs ?? audio?.localMtimeMs,
-  );
-  if (trusted) {
-    return local;
-  }
-  final netUri = video?.mediaUrl ?? audio?.mediaUrl;
-  if (netUri != null && netUri.isNotEmpty) {
-    return netUri;
-  }
-  return null;
 }
 
 /// Resolves [bookmark] and starts the security-scoped access grant. When

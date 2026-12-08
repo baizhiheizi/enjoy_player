@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/email_otp_sign_in_flow.dart';
@@ -8,6 +9,7 @@ import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _EmailOtpAuthCtrl extends AuthCtrl {
@@ -60,6 +62,7 @@ class _EmailOtpAuthCtrl extends AuthCtrl {
 Widget _flowHarness({
   required _EmailOtpAuthCtrl auth,
   List<Override> overrides = const [],
+  Widget child = const EmailOtpSignInFlow(),
 }) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   return ProviderScope(
@@ -71,8 +74,48 @@ Widget _flowHarness({
       ),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: EmailOtpSignInFlow()),
+      home: Scaffold(body: child),
     ),
+  );
+}
+
+Column _cardColumnOf(WidgetTester tester, String title) {
+  final titleWidget = tester.widget<Text>(find.text(title));
+  return tester
+      .widgetList<Column>(
+        find.ancestor(
+          of: find.byWidget(titleWidget),
+          matching: find.byType(Column),
+        ),
+      )
+      .firstWhere((c) => c.children.contains(titleWidget));
+}
+
+typedef _StepRhythm = ({
+  EdgeInsetsGeometry cardPadding,
+  MainAxisSize mainAxisSize,
+  CrossAxisAlignment crossAxisAlignment,
+  double logoHeight,
+  double logoToTitleGap,
+  TextStyle? titleStyle,
+  TextAlign? titleAlign,
+});
+
+_StepRhythm _rhythmOf(WidgetTester tester, String title) {
+  final column = _cardColumnOf(tester, title);
+  final card = tester.widget<EnjoyCard>(
+    find.ancestor(of: find.byWidget(column), matching: find.byType(EnjoyCard)),
+  );
+  final header = column.children[0];
+  final titleWidget = column.children[2] as Text;
+  return (
+    cardPadding: card.padding ?? EdgeInsets.zero,
+    mainAxisSize: column.mainAxisSize,
+    crossAxisAlignment: column.crossAxisAlignment,
+    logoHeight: tester.getSize(find.byWidget(header)).height,
+    logoToTitleGap: (column.children[1] as SizedBox).height!,
+    titleStyle: titleWidget.style,
+    titleAlign: titleWidget.textAlign,
   );
 }
 
@@ -164,5 +207,96 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller?.text,
       'user@example.com',
     );
+  });
+
+  group('sign-in step card rhythm', () {
+    AppLocalizations l10nOf(WidgetTester tester) =>
+        AppLocalizations.of(tester.element(find.byType(EmailOtpSignInFlow)))!;
+
+    testWidgets('email and OTP steps render through one card scaffold', (
+      tester,
+    ) async {
+      final auth = _EmailOtpAuthCtrl(const AuthSignedOut());
+      await tester.pumpWidget(_flowHarness(auth: auth));
+      await tester.pumpAndSettle();
+      final l10n = l10nOf(tester);
+      final context = tester.element(find.byType(EmailOtpSignInFlow));
+      final t = EnjoyThemeTokens.of(context);
+
+      final emailColumn = _cardColumnOf(tester, l10n.authContinueWithEmail);
+      expect(
+        find.descendant(
+          of: find.byWidget(emailColumn.children[0]),
+          matching: find.byType(SvgPicture),
+        ),
+        findsOneWidget,
+      );
+      final email = _rhythmOf(tester, l10n.authContinueWithEmail);
+
+      await auth.sendOtp(email: 'user@example.com');
+      await tester.pumpAndSettle();
+      final otpColumn = _cardColumnOf(tester, l10n.authOtpTitle);
+      expect(
+        find.descendant(
+          of: find.byWidget(otpColumn.children[0]),
+          matching: find.byType(SvgPicture),
+        ),
+        findsOneWidget,
+      );
+      final otp = _rhythmOf(tester, l10n.authOtpTitle);
+
+      expect(email.cardPadding, EdgeInsets.all(t.space24));
+      expect(email.mainAxisSize, MainAxisSize.min);
+      expect(email.crossAxisAlignment, CrossAxisAlignment.stretch);
+      expect(email.logoToTitleGap, t.space24);
+      expect(
+        email.titleStyle?.fontSize,
+        Theme.of(context).textTheme.titleLarge?.fontSize,
+      );
+      expect(email.titleStyle?.fontWeight, FontWeight.w700);
+      expect(email.titleAlign, TextAlign.center);
+
+      expect(otp.cardPadding, email.cardPadding);
+      expect(otp.mainAxisSize, email.mainAxisSize);
+      expect(otp.crossAxisAlignment, email.crossAxisAlignment);
+      expect(otp.logoToTitleGap, email.logoToTitleGap);
+      expect(otp.titleStyle, email.titleStyle);
+      expect(otp.titleAlign, email.titleAlign);
+      expect(otp.logoHeight, lessThan(email.logoHeight));
+    });
+
+    testWidgets('OTP resume pane reuses the compact OTP step scaffold', (
+      tester,
+    ) async {
+      final auth = _EmailOtpAuthCtrl(const AuthSignedOut());
+      final otpState = AuthAwaitingOtp(
+        requestId: 'req-1',
+        email: 'user@example.com',
+        resendAfterSeconds: 30,
+        startedAt: DateTime.now(),
+      );
+      await tester.pumpWidget(_flowHarness(auth: auth));
+      await tester.pumpAndSettle();
+      await auth.sendOtp(email: 'user@example.com');
+      await tester.pumpAndSettle();
+      final l10n = l10nOf(tester);
+      final otp = _rhythmOf(tester, l10n.authOtpTitle);
+
+      await tester.pumpWidget(
+        _flowHarness(
+          auth: auth,
+          child: OtpResumePane(otp: otpState),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final resume = _rhythmOf(tester, l10n.authOtpResumeTitle);
+
+      expect(resume.cardPadding, otp.cardPadding);
+      expect(resume.crossAxisAlignment, otp.crossAxisAlignment);
+      expect(resume.logoToTitleGap, otp.logoToTitleGap);
+      expect(resume.titleStyle, otp.titleStyle);
+      expect(resume.titleAlign, otp.titleAlign);
+      expect(resume.logoHeight, otp.logoHeight);
+    });
   });
 }
