@@ -74,6 +74,13 @@ void main() {
     return rows.map((row) => row.read<String>('name')).toSet();
   }
 
+  /// Bounds an await that can stall on a loaded host so a failure names the
+  /// stage instead of surfacing as a bare test-level TimeoutException.
+  Future<T> withinStage<T>(String stage, Future<T> future) => future.timeout(
+    const Duration(seconds: 120),
+    onTimeout: () => fail('stalled at stage: $stage'),
+  );
+
   test(
     'a failed backup aborts the upgrade instead of dropping legacy data',
     () async {
@@ -117,10 +124,16 @@ void main() {
       final db = AppDatabase(executor: NativeDatabase(dbFile));
       addTearDown(db.close);
 
-      final names = await openAndReadTableNames(db);
+      final names = await withinStage(
+        'open + upgrade',
+        openAndReadTableNames(db),
+      );
 
       expect(names, containsAll(<String>['ai_cache', 'vocabulary_items']));
-      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      final version = await withinStage(
+        'read user_version',
+        db.customSelect('PRAGMA user_version').getSingle(),
+      );
       expect(version.data.values.single, db.schemaVersion);
 
       final backups = Directory(

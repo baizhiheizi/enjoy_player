@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 
@@ -13,7 +13,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: ConstrainedAppViewport(child: SizedBox.expand(key: childKey)),
       ),
     );
@@ -29,7 +29,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: ConstrainedAppViewport(child: SizedBox.expand(key: childKey)),
         ),
       );
@@ -60,7 +60,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SingleChildScrollView(
