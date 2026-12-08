@@ -22,12 +22,13 @@ Two repo-local hooks were installed per clone with
   A bypass habit makes the gate worthless.
 - `pre-push` ran `check_dart_format.sh`, `check_codegen_drift.sh` (build_runner)
   and `flutter analyze` — ~15 s warm, ~40 s cold, up to 240 s on a poisoned
-  incremental cache. All three already run in CI on every PR (`ci.yml`
-  `Analyze & test`, `codegen_drift.yml`) and the repo intends them as required
-  checks, though the `main: required checks` ruleset is currently disabled.
-  `build_runner` also rewrites the working tree on every push and can delete
-  checked-in generated files in an agent worktree, which the Codegen drift
-  workflow explicitly warns about.
+  incremental cache. All three already run in CI on every PR (as legs of
+  `ci.yml`, reported as the `Analyze & test` and `Codegen drift` aggregates)
+  and the repo intends them as required checks, though the
+  `main: required checks` ruleset is currently disabled. `build_runner` also
+  rewrites the working tree on every push and can delete checked-in generated
+  files in an agent worktree, which `check_codegen_drift.sh` explicitly warns
+  about.
 
 Neither hook is a server-side control: installation is manual and optional, and
 `--no-verify` bypasses both. The repository has no self-hosted secret-scanning

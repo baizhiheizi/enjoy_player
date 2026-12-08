@@ -399,7 +399,7 @@ git config core.hooksPath .githooks
 | [`.githooks/pre-push`](../.githooks/pre-push) | Unformatted Dart (skipped for docs/workflow-only pushes) |
 
 Codegen drift and `flutter analyze` are **not** local push gates: both run
-in CI on every PR (`ci.yml` / `codegen_drift.yml`), and running `build_runner`
+in CI on every PR (as legs of `ci.yml`), and running `build_runner`
 on every push rewrote the working tree and could stall for 240s. See
 [ADR-0104](decisions/0104-git-hook-gate-layering.md). Run
 `bash .github/scripts/validate_ci_gates.sh --fix` for the full local mirror,

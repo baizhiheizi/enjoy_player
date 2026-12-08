@@ -2,11 +2,8 @@ coverage:
   status:
     project:
       default:
-        target: 32%
-        threshold: 0%
-    patch:
-      default:
-        informational: true
+        target: auto
+        threshold: 1%
 
 comment:
   layout: "reach,diff,flags,files"

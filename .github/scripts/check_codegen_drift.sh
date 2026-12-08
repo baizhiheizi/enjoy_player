@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerates build_runner outputs and fails if generated files drift.
-# Mirrors .github/workflows/codegen_drift.yml.
+# Mirrors the codegen leg of .github/workflows/ci.yml.
 #
 # Only generated outputs are considered (*.g.dart, *.freezed.dart, and
 # untracked files matching those patterns). Unrelated dirty docs/scripts do
