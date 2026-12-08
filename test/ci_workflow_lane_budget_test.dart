@@ -3,23 +3,27 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _workflowPath = '.github/workflows/ci.yml';
+const _fanoutScriptPath = '.github/scripts/run_ci_fanout.sh';
 const _mergeScriptPath = '.github/scripts/merge_shard_lcov.sh';
 const _splitScriptPath = '.github/scripts/split_test_shards.sh';
 
+const _hostLaneBudget = 12;
+
 void main() {
   final workflow = File(_workflowPath).readAsStringSync();
-  final runLines = workflow
+  final fanout = File(_fanoutScriptPath).readAsStringSync();
+  final runLines = fanout
       .split('\n')
       .where((line) => !line.trimLeft().startsWith('#'))
       .where((line) => line.contains('flutter test'))
       .toList();
 
-  test('every flutter test leg carries the host lane cap', () {
+  test('every flutter test leg carries an explicit lane cap', () {
     expect(runLines, isNotEmpty);
     for (final line in runLines) {
       expect(
         line,
-        contains('--concurrency=6'),
+        contains('--concurrency='),
         reason:
             '$line\nA leg without the cap falls back to cores/2 and '
             'oversubscribes the shared 24-core host beyond the 12-lane '
@@ -36,30 +40,46 @@ void main() {
     }
   });
 
-  test('the shard matrix and the file split agree on four shards', () {
-    final matrixMatch = RegExp(
-      r'shard-index: \[0, 1, 2, 3\]',
-    ).firstMatch(workflow);
+  test('the workflow lane knobs stay inside the host budget', () {
+    final shards = _envNumber(workflow, 'CI_TEST_SHARDS');
+    final concurrency = _envNumber(workflow, 'CI_TEST_CONCURRENCY');
+    expect(shards, greaterThan(0));
+    expect(concurrency, greaterThan(0));
     expect(
-      matrixMatch,
-      isNotNull,
+      shards * concurrency,
+      lessThanOrEqualTo(_hostLaneBudget),
       reason:
-          'the test matrix must keep exactly four legs matching the '
-          'split_test_shards.sh total',
-    );
-    expect(
-      RegExp(
-        r'split_test_shards\.sh "\$\{\{ matrix\.shard-index \}\}" 4',
-      ).hasMatch(workflow),
-      isTrue,
-      reason: 'the split total must stay in sync with the four matrix legs',
+          'CI_TEST_SHARDS x CI_TEST_CONCURRENCY is the whole tester-process '
+          'budget one CI run spends on the shared host. The budget belongs '
+          'to the host, not to the job count, so fanning out inside one job '
+          'does not raise it.',
     );
   });
 
-  test('the gates job merges coverage by union, not concatenation', () {
+  test('one job occupies the shared pool', () {
+    final poolJobs = RegExp(
+      r'runs-on: \[self-hosted, Linux, ci\]',
+    ).allMatches(workflow).length;
+    expect(
+      poolJobs,
+      1,
+      reason:
+          'every extra job on the shared pool costs a slot for its whole '
+          'wall clock; the legs fan out inside the single ci job instead.',
+    );
+  });
+
+  test('the legs fan out inside the one job', () {
+    expect(File(_fanoutScriptPath).existsSync(), isTrue);
+    expect(workflow, contains('run_ci_fanout.sh'));
+    expect(fanout, contains('split_test_shards.sh'));
+    expect(fanout, contains('--coverage-path='));
+    expect(File(_splitScriptPath).existsSync(), isTrue);
+  });
+
+  test('the coverage baseline merges by union, not concatenation', () {
     expect(workflow, contains('merge_shard_lcov.sh'));
     expect(File(_mergeScriptPath).existsSync(), isTrue);
-    expect(File(_splitScriptPath).existsSync(), isTrue);
     expect(
       File(_mergeScriptPath).readAsStringSync(),
       contains('LH:%d'),
@@ -69,18 +89,26 @@ void main() {
     );
   });
 
-  test('the required aggregate only accepts success or skipped', () {
-    final jobStart = workflow.indexOf('  analyze-test:');
-    expect(
-      jobStart,
-      greaterThanOrEqualTo(0),
-      reason: 'the zero-step aggregate keeps the required check name',
-    );
-    final block = workflow.substring(jobStart);
-    expect(block, contains('needs: [analyze, test, path-packages, gates]'));
-    expect(block, contains('join(needs.*.result'));
-    expect(block, contains('[ "\$result" != success ]'));
-    expect(block, contains('[ "\$result" != skipped ]'));
+  test('the required aggregates keep their names and their verdicts', () {
+    for (final entry in [
+      ('  analyze-test:', 'Analyze & test', 'GATES', 'TESTS'),
+      ('  codegen-drift:', 'Codegen drift', 'CODEGEN', 'CODEGEN'),
+    ]) {
+      final jobStart = workflow.indexOf(entry.$1);
+      expect(
+        jobStart,
+        greaterThanOrEqualTo(0),
+        reason: 'the zero-step aggregate keeps the required check name',
+      );
+      final block = workflow.substring(jobStart);
+      expect(block, contains('name: ${entry.$2}'));
+      expect(block, contains('needs: [ci]'));
+      expect(block, contains('if: always()'));
+      expect(block, contains(entry.$3));
+      expect(block, contains(entry.$4));
+      expect(block, contains('!= "pass"'));
+      expect(block, contains('RELEVANT'));
+    }
   });
 
   test(
@@ -149,4 +177,14 @@ end_of_record
     },
     timeout: const Timeout(Duration(seconds: 60)),
   );
+}
+
+int _envNumber(String workflow, String name) {
+  final match = RegExp("$name: '(\\d+)'").firstMatch(workflow);
+  expect(
+    match,
+    isNotNull,
+    reason: '$name must be declared in the workflow env',
+  );
+  return int.parse(match!.group(1)!);
 }
