@@ -63,4 +63,3 @@ Saved items from Express mode use `sourceFlag = 'craft-express'` (distinct from 
 - [ADR-0003: media_kit as the single player engine](0003-player-core-media-kit.md)
 - [ADR-0042: Multi-language lookup catalog](0042-multi-language-lookup-catalog.md)
 - [ADR-0055: Adaptive page layout system](0055-adaptive-page-layout-system.md)
-- [Feature spec: Craft Voice-Express](../../specs/028-craft-voice-express/spec.md)

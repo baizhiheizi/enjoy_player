@@ -5,7 +5,7 @@
 /// breaking at the most natural speech boundary available — sentence end,
 /// clause punctuation, or the largest inter-word silence — rather than an
 /// arbitrary word count. CJK text (zh/ja/ko) breaks by punctuation + duration
-/// only, never by word count. See `specs/032-craft-shadow-cues/research.md`.
+/// only, never by word count. See docs/features/craft.md (word-segmented transcript).
 library;
 
 import 'dart:convert';

@@ -2,7 +2,7 @@
 ///
 /// CJK scripts have no inter-word spaces, so transcript segmentation must break
 /// by punctuation and spoken duration rather than by a Latin word-count rule.
-/// See `specs/032-craft-shadow-cues/research.md` §R4.
+/// See docs/features/craft.md (word-segmented transcript).
 library;
 
 import 'app_language_catalog.dart';

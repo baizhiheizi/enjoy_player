@@ -6,8 +6,7 @@
 /// spaced-repetition progress made on another. Instead, whichever side has
 /// the freshest SRS activity keeps its SRS fields; the other side's word /
 /// explanation metadata is adopted only if it is textually newer than that
-/// SRS activity. See ADR-0054 and
-/// `specs/024-vocabulary-sync-anki/research.md` §6.
+/// SRS activity. See ADR-0054.
 library;
 
 /// Minimal item shape needed to resolve a conflict — decoupled from Drift

@@ -62,7 +62,7 @@ dependencies:
   sign_in_with_apple: ^8.1.0
   app_links: ^7.2.1
   uuid: ^4.5.1
-  # Product analytics (specs/046-posthog-analytics-integration). Manual init:
+  # Product analytics (ADR-0086, docs/features/analytics.md). Manual init:
   # AUTO_INIT=false in each platform manifest; token arrives via --dart-define
   # (lib/core/analytics/analytics_config.dart). No token ⇒ fully inert.
   posthog_flutter: ^5.39.0
@@ -71,7 +71,7 @@ dependencies:
   flutter_svg: ^2.2.3
   qr_flutter: ^4.1.0
   share_plus: ^13.3.0
-  # FFI setenv for the Linux webview software-GL fallback (specs/047 T047).
+  # FFI setenv for the Linux webview software-GL fallback (ADR-0098).
   ffi: ^2.1.0
   showcaseview: ^5.1.0
   window_manager: ^0.5.1

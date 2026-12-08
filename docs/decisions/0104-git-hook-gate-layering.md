@@ -58,8 +58,8 @@ control.
    path-keyed JSON digest mappings, and `checksum=` / `digest=` assignments each
    mask only the hex they qualify. Generic keywords such as `fixture` are **not**
    exemptions, so `fixtureSecret = "<hex>"` stays blocked, and a bare 64-hex
-   sharing a line with a real digest is still caught. `test/`, `skills-lock.json`
-   and `.specify/integrations/*.manifest.json` are exempt from the shape rule as
+   sharing a line with a real digest is still caught. `test/` and
+   `skills-lock.json` are exempt from the shape rule as
    whole files (the high-confidence rules still run on them). A public digest
    therefore has a fix that does **not** require `--no-verify`.
 4. **Reduce `pre-push` to `check_dart_format.sh` only** (~3 s), still skipped for

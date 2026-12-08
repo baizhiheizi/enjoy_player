@@ -5,8 +5,7 @@
 /// collisions in the cache hierarchy even if two callers happen to build
 /// the same payload by accident.
 ///
-/// See `specs/015-ai-cache-hierarchy/contracts/ai-cache-fingerprint.md`
-/// for the full contract.
+/// See ADR-0045 for the full contract.
 library;
 
 import 'dart:convert';

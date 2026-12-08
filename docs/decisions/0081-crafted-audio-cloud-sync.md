@@ -12,7 +12,7 @@ The web app at `~/projects/enjoy/apps/web` solved the same problem by uploading 
 
 ### T001 delete-audit finding
 
-A pre-implementation audit of the web app's delete path confirmed that the Rails server handles `DELETE /api/v1/mine/audios/:id` with `dependent: :destroy` on the `has_one_attached :file` association — case (a) in `specs/043-craft-cloud-sync/contracts/audio-cloud-sync.md#contract-3`. The web app never sends a `signedId` on delete, never hits a separate `/api/v1/direct_uploads/:signedId` DELETE endpoint, and the Flutter player therefore matches the same behavior: the existing `SyncUploadService.deleteAudio` already calls `audioApi.deleteAudio(id)` and relies on the server cascade. No new client-side blob-deletion code is needed.
+A pre-implementation audit of the web app's delete path confirmed that the Rails server handles `DELETE /api/v1/mine/audios/:id` with `dependent: :destroy` on the `has_one_attached :file` association. The web app never sends a `signedId` on delete, never hits a separate `/api/v1/direct_uploads/:signedId` DELETE endpoint, and the Flutter player therefore matches the same behavior: the existing `SyncUploadService.deleteAudio` already calls `audioApi.deleteAudio(id)` and relies on the server cascade. No new client-side blob-deletion code is needed.
 
 ## Decision
 
@@ -81,13 +81,6 @@ The change is reversible: removing the `craftAudioCloudUploader` parameter from 
 
 ## References
 
-- Spec: `specs/043-craft-cloud-sync/spec.md`
-- Plan: `specs/043-craft-cloud-sync/plan.md`
-- Research: `specs/043-craft-cloud-sync/research.md`
-- Data model: `specs/043-craft-cloud-sync/data-model.md`
-- Contracts: `specs/043-craft-cloud-sync/contracts/audio-cloud-sync.md`
-- Quickstart: `specs/043-craft-cloud-sync/quickstart.md`
-- Tasks: `specs/043-craft-cloud-sync/tasks.md`
 - Web app reference: `~/projects/enjoy/apps/web/src/db/services/sync-upload-helpers.ts:72` (`attachMediaBlobToPayload`)
 - Existing client: `lib/data/api/services/direct_uploads_api.dart`, `lib/features/sync/data/sync_upload_service.dart`, `lib/data/files/file_storage.dart`
 - New code: `lib/features/craft/application/craft_audio_cloud_uploader.dart`, `lib/core/theme/widgets/media_card/media_card_sync_badge.dart`

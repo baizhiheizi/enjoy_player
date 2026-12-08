@@ -68,8 +68,8 @@ final class AuthFailure extends AppFailure {
 
 /// Worker returned HTTP 402 (AI credits exhausted or billing block).
 ///
-/// Carries the worker's structured rejection envelope (see
-/// `specs/045-ai-credits-error-ux/contracts/worker-402-envelope.md`) so the
+/// Carries the worker's structured rejection envelope (see the "Worker 402
+/// envelope" section of docs/features/ai.md) so the
 /// presentation layer can show *how much* is missing instead of a bare
 /// message. All envelope fields are null when the body was empty, garbled,
 /// or absent (e.g. non-worker 402s) — callers must fall back to the generic

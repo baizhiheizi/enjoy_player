@@ -2,8 +2,7 @@
 ///
 /// Pure/UI-free: this file backs the search index, the two-pane rail, and
 /// the single-column default-collapse state (see
-/// specs/004-settings-redesign/contracts/settings-section-registry.md and
-/// contracts/settings-search.md). Localized titles/keywords, icons, bodies,
+/// docs/features/settings.md). Localized titles/keywords, icons, bodies,
 /// and visibility predicates are resolved separately through the
 /// presentation-layer section specs
 /// (`presentation/settings_section_spec.dart`) so this file has no Flutter
@@ -88,8 +87,7 @@ List<SettingsSearchEntry> filterSettingsEntries(
 
 /// The single source of truth for what's discoverable in Settings. The
 /// two-pane rail, single-column ordering, default-collapse state, and
-/// search index all derive from this list — see
-/// specs/004-settings-redesign/contracts/settings-section-registry.md.
+/// search index all derive from this list — see docs/features/settings.md.
 ///
 /// Keyboard shortcuts and Developer rows are included unconditionally here;
 /// [SettingsSectionIds.keyboardShortcuts] is hidden on non-desktop platforms

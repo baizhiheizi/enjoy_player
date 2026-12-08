@@ -3,7 +3,7 @@
 **Date**: 2026-07-23
 **Status**: Approved (mockups reviewed)
 **Related issue**: [#439](https://github.com/baizhiheizi/enjoy_player/issues/439)
-**Supersedes**: [011-craft-studio-redesign](../../../specs/011-craft-studio-redesign/spec.md)
+**Supersedes**: the Craft Studio redesign spec (011; removed from the tree when spec-kit was retired, recoverable from git history)
 
 ---
 

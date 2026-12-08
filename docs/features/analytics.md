@@ -2,7 +2,7 @@
 
 ## Summary
 
-Enjoy Player ships opt-out-able product analytics via [PostHog](https://posthog.com) (spec [`specs/046-posthog-analytics-integration/`](../../specs/046-posthog-analytics-integration/spec.md), [ADR-0086](../decisions/0086-posthog-product-analytics.md)). Capture is **on by default** with a visible switch in Settings → About → *Usage analytics*. All vendor access is confined to `lib/core/analytics/`; feature code uses the `Analytics` facade only and never imports `package:posthog_flutter`.
+Enjoy Player ships opt-out-able product analytics via [PostHog](https://posthog.com) ([ADR-0086](../decisions/0086-posthog-product-analytics.md)). Capture is **on by default** with a visible switch in Settings → About → *Usage analytics*. All vendor access is confined to `lib/core/analytics/`; feature code uses the `Analytics` facade only and never imports `package:posthog_flutter`.
 
 ## Platform & build behavior
 
@@ -37,13 +37,70 @@ Settings → About → **Usage analytics** (`Switch.adaptive`). Persisted as the
 
 ## Event catalog
 
-Source of truth: [`specs/046-posthog-analytics-integration/contracts/event-catalog.md`](../../specs/046-posthog-analytics-integration/contracts/event-catalog.md); code constants in `lib/core/analytics/analytics_events.dart` (a unit test keeps the two in sync). Journeys covered: practice (shadow reading / word practice / flashcard), transcript generation (ASR / YouTube refresh / subtitle import), dictionary lookup, translation (standard + contextual), craft creation, vocabulary review completion, subscription and credits purchases.
+This section is the source of truth for analytics event names and properties; code constants live in `lib/core/analytics/analytics_events.dart` and a unit test keeps the two in sync. Naming follows the vendor recommendation: `[object]_[verb]`, snake_case. Every journey event fires **at most once** per occurrence.
 
-House rules:
+### Common context (registered once as super properties)
 
-1. New events/properties extend the contract doc **and** `analytics_events.dart` in the same change.
-2. Property values are coarse tags/ints only — never user-generated content. The facade's `beforeSend` guard drops any event outside the catalog or with a non-allowlisted property.
-3. `$screen` events come from named routes in `lib/core/routing/app_router.dart` via `AnalyticsScreenObserver` (root + shell navigators).
+| Property | Type | Notes |
+|---|---|---|
+| `display_locale` | String (`en`, `zh`) | Current app display language |
+| `learning_language` | String (BCP-47) | Current learning language |
+| `distribution_channel` | String (`store`, `direct`) | From `distribution_channel.dart` |
+
+Vendor-added system properties (app version, OS, device, session id) are not duplicated app-side.
+
+### Journey events
+
+#### Practice (shadow reading / word-level practice)
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `practice_session_started` | `surface` (`shadow_reading` \| `word_practice` \| `flashcard`), `item_count` | A practice session begins |
+| `practice_session_completed` | `surface`, `duration_seconds`, `items_completed` | The session reaches its natural end (not app kill) |
+
+#### Transcripts
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `transcript_generation_requested` | `source` (`asr` \| `youtube` \| `local_file`), `media_kind` | A transcript job is submitted |
+| `transcript_generation_completed` | `source`, `duration_seconds` | Job succeeds |
+| `transcript_generation_failed` | `source`, `reason` (closed enum) | Job fails; `reason` ∈ `network`, `credits`, `auth`, `server`, `local`, `cancelled`, `unknown` — never a payload or server message |
+
+#### Lookup & translation
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `dictionary_lookup_performed` | `source` (`selection` \| `manual`), `cache_hit` (bool) | A lookup completes (result shown) |
+| `translation_requested` | `kind` (`standard` \| `contextual`), `cache_hit` (bool) | A translation request is submitted |
+
+#### Craft
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `craft_project_created` | `mode` (`from_text` \| `capture` \| `import`) | A craft project is created (`craft-translate`/`craft-direct` → `from_text`, `craft-express` → `capture`; `import` reserved) |
+| `craft_practice_completed` | `duration_seconds` | A practice take on a crafted media item is graded (mode is not retained on the crafted media row, so it is not claimed here) |
+
+#### Vocabulary
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `vocabulary_review_completed` | `reviewed_count`, `correct_count` | A review session ends (due-review flow) |
+
+#### Subscription & credits
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `subscription_purchase_started` | `tier` | Checkout entered |
+| `subscription_purchase_completed` | `tier` | Confirmed entitlement lands |
+| `credits_package_purchased` | `package_id` | Confirmed package purchase |
+
+House rules (enforced by facade + `beforeSend` guard):
+
+1. **Closed vocabulary** — property keys and enum values above are exhaustive; new events/keys extend this section **and** `analytics_events.dart` in the same change (a test enforces the pairing).
+2. **No user-generated content** — no media names, transcript/subtitle text, notes, prompts, lookups, emails, or raw server payloads as property values, ever. Durations and counts are integers; all other values are short tags/enums. The `beforeSend` guard drops any event outside the catalog or with a non-allowlisted property.
+3. **Coarse failures only** — the `reason` enum above is the only sanctioned failure vocabulary; mapping from `AppFailure` types to it lives in one place next to the capture call.
+4. **Vendor autocapture names are reserved** — `Application Opened`, `Application Backgrounded`, `Application Installed`, `Application Updated`, `$screen`, `$exception` come from the SDK/observer and are never captured manually.
+5. **`$screen` values are route names** — added to `GoRoute(name: …)` entries in `lib/core/routing/app_router.dart` via `AnalyticsScreenObserver` (root + shell navigators); they are route identifiers, not titles containing content.
 
 ## Feature flags
 
@@ -51,4 +108,4 @@ House rules:
 
 ## Verification
 
-See [`specs/046-posthog-analytics-integration/quickstart.md`](../../specs/046-posthog-analytics-integration/quickstart.md) for end-to-end scenarios. Unit coverage lives in `test/core/analytics/` (gating, guard, identity, opt-out, flags, failure mapping) and `test/features/settings/presentation/widgets/analytics_capture_toggle_row_test.dart` (the toggle).
+Unit coverage lives in `test/core/analytics/` (gating, guard, identity, opt-out, flags, failure mapping) and `test/features/settings/presentation/widgets/analytics_capture_toggle_row_test.dart` (the toggle). End-to-end: launch a debug build with a test-project token, exercise each journey above, and confirm the events (with allowlisted properties only) arrive in the test project.

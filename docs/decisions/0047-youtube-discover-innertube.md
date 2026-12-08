@@ -68,10 +68,6 @@ Negative / trade-offs:
 
 ## References
 
-- Spec: `specs/017-innertube-channel-discover/spec.md`
-- Plan: `specs/017-innertube-channel-discover/plan.md`
-- Research: `specs/017-innertube-channel-discover/research.md`
-- Contracts: `specs/017-innertube-channel-discover/contracts/discover-repository-contract.md`, `specs/017-innertube-channel-discover/contracts/youtube-browse-client-contract.md`
 - ADR-0021: YouTube discovery via RSS — the original RSS-as-data-source decision; this ADR refines the data source without changing the cache semantics.
 - ADR-0046: Discover feed cache is append-only — the cache contract preserved by the new InnerTube primary path.
 - ADR-0036: Bilingual transcripts — establishes the InnerTube posture for the caption fetcher; this ADR extends it to channel refresh.
@@ -86,5 +82,4 @@ Negative / trade-offs:
 ## Implementation notes
 
 - Profile rotation order lives in `kBrowsePreferredProfileOrder` (`youtube_browse_client.dart`). To add another profile (e.g., `TVHTML5_SIMPLY_EMBEDDED_PLAYER` once a working version is identified), append its `ClientProfile.name` to that list.
-- Page cap (`kBrowseMaxPages = 5`) and per-page entry count estimate (`_kBrowsePageSizeEstimate`) are documented in `specs/017-innertube-channel-discover/data-model.md`. Adjust there when raising the per-channel InnerTube budget.
 - `_persistBrowseOutcome` (`discover_repository.dart`) is the single place that converts `BrowseVideoEntry` projections to `YoutubeFeedEntryRow` upserts. Changes to InnerTube renderer names should be absorbed here, not at the call site.

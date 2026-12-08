@@ -2,7 +2,6 @@
 
 - Status: Accepted
 - Date: 2026-09-03
-- Spec: `specs/046-posthog-analytics-integration/`
 - Related: ADR-0031 (login-only access), ADR-0048 (Linux first-class), spec 045 (credits errors)
 
 ## Context
@@ -15,7 +14,7 @@ The team has no product telemetry: we cannot answer "how many people use the app
 2. **Architecture**: all vendor access is confined to `lib/core/analytics/` behind an `Analytics` facade. A Riverpod provider resolves either the PostHog implementation or a no-op null object; feature code never imports `package:posthog_flutter`. On Windows/Linux (no vendor implementation) the provider never constructs the vendor path — inertness is by construction, not try/catch.
 3. **Identity**: events attribute to `UserProfile.id` after sign-in (`identify`), with `reset()` on sign-out. The email is never the distinct ID. Auth sync listens to `authCtrlProvider` from `lib/core/analytics` — the auth feature carries no analytics code.
 4. **Opt-out**: capture defaults **ON** with a visible opt-out switch in Settings → About (`analytics.capture_enabled`, device-global Drift key). Disabling stops capture immediately, persists across restarts, and resumes in-session on re-enable. Device-global scope means the choice covers anonymous pre-sign-in events and survives sign-out. Capture-on-by-default (rather than opt-in) follows the industry-standard posture for product analytics in a login-only app and is the one deliberately debatable choice in this ADR.
-5. **Payloads**: a closed event catalog (see `specs/046-posthog-analytics-integration/contracts/event-catalog.md`) enforced in code — typed constants, allowlisted property keys, coarse failure enums — plus a vendor `beforeSend` guard that drops any event outside the catalog or carrying a non-allowlisted property. User-generated content (media, transcripts, notes, prompts, lookups) can never leave the device through this pipeline.
+5. **Payloads**: a closed event catalog (see docs/features/analytics.md, Event catalog) enforced in code — typed constants, allowlisted property keys, coarse failure enums — plus a vendor `beforeSend` guard that drops any event outside the catalog or carrying a non-allowlisted property. User-generated content (media, transcripts, notes, prompts, lookups) can never leave the device through this pipeline.
 6. **Platform split**: Android, iOS, and macOS capture; Windows and Linux stay byte-for-byte inert (no capture, no errors, no build impact). The macOS `pod install` build must be verified on Apple hardware before release (posthog-ios deployment target vs our `platform :osx, '10.15'`).
 
 ## Consequences

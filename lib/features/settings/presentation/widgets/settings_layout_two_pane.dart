@@ -7,7 +7,7 @@
 /// resize. The rail is exactly [visibleSettingsSections] — registry order
 /// with the platform/build gates and search filter applied once, shared with
 /// the single-column layout — see
-/// specs/004-settings-redesign/contracts/settings-search.md §3.
+/// docs/features/settings.md.
 library;
 
 import 'package:material_ui/material_ui.dart';

@@ -1,7 +1,7 @@
 /// Empty state shown when a Settings search query matches nothing.
 ///
 /// Shared by [SettingsLayoutSingleColumn] and [SettingsLayoutTwoPane] — see
-/// specs/004-settings-redesign/contracts/settings-search.md §2.
+/// docs/features/settings.md.
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';

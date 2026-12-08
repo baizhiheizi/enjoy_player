@@ -181,7 +181,7 @@ class ExpandedPlayerGenericErrorBody extends StatelessWidget {
   }
 }
 
-/// YouTube open on a device without a usable playback runtime (specs/047):
+/// YouTube open on a device without a usable playback runtime (ADR-0091):
 /// localized notice + "open in browser" fallback when the video URL is known.
 class ExpandedPlayerYoutubeUnavailableBody extends StatelessWidget {
   const ExpandedPlayerYoutubeUnavailableBody({

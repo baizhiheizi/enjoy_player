@@ -101,4 +101,3 @@ Two additional signals motivated first-class treatment:
 
 - [ADR-0043: Craft from Text Import](0043-craft-from-text-import.md)
 - [ADR-0060: Craft Voice-Express dual-mode redesign](0060-craft-voice-express-dual-mode.md)
-- [Feature spec: Craft history + Home entry](../../specs/029-craft-history-home/spec.md)

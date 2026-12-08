@@ -25,7 +25,7 @@ class YoutubePlayerEngine
     implements PlayerEngine, PlayerEngineMetadata, YoutubePlaybackEngine {
   /// [session] is injectable so tests can drive the mount signal without a
   /// WebView backend. [availability] is the resolved runtime decision
-  /// (specs/047); it defaults to the process snapshot when known, else to
+  /// (ADR-0091); it defaults to the process snapshot when known, else to
   /// available — production constructors always pass it explicitly.
   YoutubePlayerEngine({
     YoutubeSession? session,

@@ -1,6 +1,6 @@
 /// Settings hub — searchable, single-column on mobile, two-pane on desktop.
 ///
-/// See specs/004-settings-redesign/ for the redesign spec/plan. Section
+/// See docs/features/settings.md. Section
 /// content lives in `widgets/sections/*.dart`; layout composition lives in
 /// `widgets/settings_layout_single_column.dart` and
 /// `widgets/settings_layout_two_pane.dart`.

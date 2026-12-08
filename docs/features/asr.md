@@ -43,6 +43,26 @@ The controller converts the `AsrResult` through `buildAsrTranscriptLines`,
 persists through `TranscriptRepository.upsertAsrGeneratedTrack`, and makes it
 primary.
 
+#### Timeline construction
+
+`buildAsrTranscriptLines` is a deterministic pure function (`minLineDurationMs`
+800 / `maxLineDurationMs` 6000 / `maxLineChars` 140) with three input paths:
+
+1. **Word-level** — when the provider returns word timings, consecutive words
+   group into a line until a sentence terminator (`.` `?` `!` `。` `？` `！`),
+   a long pause (> 350 ms between words), or the duration/char caps is hit.
+2. **Segment-level** — when only segment start/end timings exist, adjacent
+   short segments coalesce until `minLineDurationMs`, a sentence terminator,
+   or `maxLineDurationMs`.
+3. **Plain-text fallback** — when the provider returns text with no timings
+   (e.g. BYOK OpenAI Whisper text-only responses), the full text is distributed
+   evenly across the media duration, one line per sentence terminator or
+   `maxLineChars`.
+
+Empty input returns no lines: the controller surfaces a localized "no speech
+detected" message and does not persist a track. Determinism lets unit tests pin
+the output and re-generation of the same input produce an identical row.
+
 ### BYOK
 
 BYOK Azure Speech / OpenAI Whisper is unchanged and never uses Enjoy Deepgram

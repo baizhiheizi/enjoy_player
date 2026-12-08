@@ -2,8 +2,8 @@
 
 **Status**: Accepted (2026-10-16)
 **Amends**: [ADR-0092](0092-linux-youtube-host-runtime.md) — replaces the
-in-session engine-rebuild form of the frame-watchdog fallback (specs/047
-T047) with a persistent, pre-engine recovery.
+in-session engine-rebuild form of the frame-watchdog fallback with a
+persistent, pre-engine recovery.
 
 ## Context
 

@@ -1,4 +1,4 @@
-/// Platform gate for product analytics (specs/046, research D3).
+/// Platform gate for product analytics (ADR-0086).
 library;
 
 import 'dart:io' show Platform;

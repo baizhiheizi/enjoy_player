@@ -44,6 +44,5 @@ Platform gate lives in `lib/core/platform/subscription_purchase_capability.dart`
 
 ## Related
 
-- Feature specs: `specs/002-pro-upgrade/spec.md`, `specs/027-auto-renew-credit-packages/spec.md`
 - `docs/features/subscription.md`
 - [ADR-0048](0048-linux-platform-support.md)

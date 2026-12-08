@@ -1,7 +1,7 @@
 /// Sync status badge for [MediaCardRow] and [MediaCardTile].
 ///
 /// Derived from `(mediaUrl, syncStatus)` per the table in
-/// `specs/043-craft-cloud-sync/contracts/audio-cloud-sync.md#contract-4`:
+/// ADR-0081 (docs/features/craft.md, cross-platform sync):
 /// - `synced`     — `mediaUrl != null` (audio is on cloud, playable anywhere)
 /// - `pending`    — `mediaUrl == null && syncStatus == 'pending'`
 ///                  (queued for upload, e.g. crafted offline)

@@ -1,5 +1,5 @@
 /// Frame-stall detector for the Linux embedded-browser texture pipeline
-/// (specs/047 T047).
+/// (ADR-0098).
 ///
 /// A playing video produces a continuously changing texture. Pairs of
 /// luminance samples that are both near-black and identical while playback is

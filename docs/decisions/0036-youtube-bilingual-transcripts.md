@@ -84,7 +84,7 @@ and both primary/secondary DAO setters already exist.
 
 ## References
 
-- Feature spec: `specs/008-youtube-bilingual-captions/spec.md`
-- Worker contract: `specs/013-client-yt-transcripts/contracts/worker-cache-api.md` (the poll-based contract described here is retired — the worker now exposes a cache-only `POST /youtube/transcripts` accepting `format`, `video_id`, `language`, `caption_fetch`, `source`, `timeline`, `metadata`, `generated_at`; see issue #320)
+- Worker contract: the poll-based contract described here is retired — the worker now exposes a cache-only `POST /youtube/transcripts` accepting `format`, `video_id`, `language`, `caption_fetch`, `source`, `timeline`, `metadata`, `generated_at` (issue #320); see docs/features/transcript.md, YouTube (Worker).
+- Feature spec: removed from the tree when spec-kit was retired (2026-12); recoverable from git history.
 - YouTube playback: [ADR-0015](0015-youtube-playback.md), [docs/features/youtube.md](../features/youtube.md)
 - Transcripts: [docs/features/transcript.md](../features/transcript.md)

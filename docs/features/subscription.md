@@ -113,7 +113,6 @@ Rails API base URL (`apiClientProvider`); Worker via `aiApiClientProvider`; bear
 
 ## Related
 
-- Spec: `specs/027-auto-renew-credit-packages/`
 - [ADR-0032](../decisions/0032-platform-scoped-subscription-purchase.md) — platform-scoped purchase (incl. Linux).
 - [ADR-0041](../decisions/0041-unified-tier-reconciliation.md) — unified tier reconciliation.
 - [credits-usage.md](credits-usage.md) — usage audit; packages/summary also surface on `/subscription`.

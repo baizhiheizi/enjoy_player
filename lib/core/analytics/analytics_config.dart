@@ -1,4 +1,4 @@
-/// Compile-time product analytics configuration (specs/046-posthog-analytics-integration).
+/// Compile-time product analytics configuration (ADR-0086).
 ///
 /// The PostHog project key and host arrive as `--dart-define` values so the
 /// same binary is fully inert unless a token is explicitly provided:

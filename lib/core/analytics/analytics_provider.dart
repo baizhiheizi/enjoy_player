@@ -1,4 +1,4 @@
-/// Chooses the [Analytics] implementation for this environment (specs/046).
+/// Chooses the [Analytics] implementation for this environment (ADR-0086).
 ///
 /// Gate order is contract, not detail:
 /// 1. unsupported platform (Windows/Linux — no vendor implementation)

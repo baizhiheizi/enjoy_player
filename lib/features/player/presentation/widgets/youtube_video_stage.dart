@@ -97,7 +97,7 @@ class YoutubeVideoStage extends ConsumerWidget {
 }
 
 /// Samples the webview texture through a [RepaintBoundary] and hands the
-/// luminance pairs to the [YoutubeFrameWatchdog] (specs/047 T047): a playing
+/// luminance pairs to the [YoutubeFrameWatchdog] (ADR-0098): a playing
 /// video whose texture stays near-black and static is the hardware
 /// frame-export stall, and the verdict arms software GL for the next launch
 /// ([ADR-0098]).

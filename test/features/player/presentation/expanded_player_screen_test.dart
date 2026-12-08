@@ -125,7 +125,7 @@ void main() {
     );
 
     testWidgets('shows the unavailable body when open fails with the '
-        'YouTube unavailable exception (specs/047)', (tester) async {
+        'YouTube unavailable exception (ADR-0091)', (tester) async {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),

@@ -264,7 +264,7 @@ Future<void> runPlayerOpen(
     final language = resolved.language;
     final durationSec = resolved.durationSeconds;
 
-    await steps.run('gate YouTube availability (specs/047)', () async {
+    await steps.run('gate YouTube availability (ADR-0091)', () async {
       if (playable is! YoutubePlayableSource) return;
       final availability = await resolveYouTubeAvailability();
       if (availability.canPlay) return;

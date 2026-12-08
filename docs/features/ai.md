@@ -57,8 +57,8 @@ Keys are **masked** in storage and the field shows a saved-key preview chip (e.g
 ### Persistence and security
 
 - Non-secret config: Drift settings key `ai.modality_configs_v1` (`AiModalityConfigRepository`).
-- Secrets: [`ByokSecretStore`](../../lib/data/api/byok_secret_store.dart) (secure storage per modality). It shares the app-wide [`secureStorageBackend`](../../lib/data/api/secure_storage_options.dart) with the auth token store, so a BYOK key is stored in the same keychain domain as the session tokens on every platform — on macOS that is the legacy keychain, which is the only one a Developer ID direct-download build can reach (see [ADR-0100](../decisions/0100-macos-direct-download-keychain.md)). A key saved by an older macOS build in the data-protection keychain has to be re-entered once.
-- Validation: [`ByokConfigValidator`](../../lib/features/ai/domain/byok_config_validator.dart) — HTTPS base URLs only, required fields per vendor. Validation failures surface inline via `AppNotice.error` with localized keys from [`byok_validation_messages.dart`](../../lib/features/ai/presentation/settings/byok_validation_messages.dart).
+- Secrets: [`ByokSecretStore`](../../lib/data/api/byok_secret_store.dart) (secure storage per modality). It shares the app-wide [`secureStorageBackend`](../../lib/data/api/secure_storage_options.dart) with the auth token store, so a BYOK key is stored in the same keychain domain as the session tokens on every platform — on macOS that is the legacy keychain, which is the only one a Developer ID direct-download build can reach (see [ADR-0100](../decisions/0100-macos-direct-download-keychain.md)). A key saved by an older macOS build in the data-protection keychain has to be re-entered once. BYOK secrets are device-local, not account-scoped: signing out keeps them (unlike auth tokens), which the settings privacy notice states.
+- Validation: [`ByokConfigValidator`](../../lib/features/ai/domain/byok_config_validator.dart) — HTTPS base URLs only, required fields per vendor. The URL guard ([`byok_url_guard.dart`](../../lib/core/validation/byok_url_guard.dart)) additionally rejects `localhost` / `127.0.0.1` and private IPv4 ranges (`10.*`, `172.16–31.*`, `192.168.*`) at validation time, so a provider base URL can never point back at the device or an internal network. Validation failures surface inline via `AppNotice.error` with localized keys from [`byok_validation_messages.dart`](../../lib/features/ai/presentation/settings/byok_validation_messages.dart).
 - Missing secret at runtime: [`ByokNotConfiguredFailure`](../../lib/features/ai/domain/byok_not_configured_failure.dart) with localized message and link back to `/settings/ai-providers` (no silent Enjoy fallback).
 
 ### Capability routing
@@ -88,7 +88,26 @@ Centralising the catch means any future cross-cutting change (new `ApiException`
 
 #### Credits-exhausted presentation (spec 045)
 
-Every Enjoy AI surface renders `CreditsFailure` through the shared seam in [`credits_failure_actions.dart`](../../lib/features/subscription/presentation/credits_failure_actions.dart): `creditsFailureMessage` (numbered "needs X credits, Y left today" + reset time when the envelope was parsed; generic copy otherwise), `creditsCtaLabel`, and `showCreditsFailureNotice`. Inline idioms (lookup rows, Craft cards, controller states) reuse the same builder and CTA, all pointing at `/subscription`. The worker envelope contract is documented in `specs/045-ai-credits-error-ux/contracts/worker-402-envelope.md`. The AI playground is a documented exception — it keeps raw error output for diagnostics.
+Every Enjoy AI surface renders `CreditsFailure` through the shared seam in [`credits_failure_actions.dart`](../../lib/features/subscription/presentation/credits_failure_actions.dart): `creditsFailureMessage` (numbered "needs X credits, Y left today" + reset time when the envelope was parsed; generic copy otherwise), `creditsCtaLabel`, and `showCreditsFailureNotice`. Inline idioms (lookup rows, Craft cards, controller states) reuse the same builder and CTA, all pointing at `/subscription`. The AI playground is a documented exception — it keeps raw error output for diagnostics.
+
+**Worker 402 envelope** (as seen by the client after `decodeJsonToCamel`; emitted by every worker 402 — AI routes, `POST /azure/tokens`, worker purchase routes):
+
+```json
+{
+  "error": "credits_exhausted",
+  "message": "<English server text — MUST NOT be rendered>",
+  "required": 750,
+  "limit": { "used": 800, "limit": 1000, "resetAt": "2026-08-31T00:00:00.000Z", "window": "daily", "label": "daily_credits", "scope": "user" }
+}
+```
+
+Client rules:
+
+- `required` / `limit.used` / `limit.limit` / `limit.resetAt` (ISO-8601, parsed as UTC, displayed localized) feed `CreditsFailure`; `window` / `label` / `scope` and the redundant `code` are unused today (single daily window).
+- The server `message` is English-only copy and **must never be rendered** (locale mismatch).
+- Parsing is best-effort and never throws: a missing key, non-map body, empty body, or JSON-decode fallback nulls every envelope field → generic fallback message. Classification is driven by the status code + non-BYOK origin, never by body sniffing.
+- Keys arrive camelCased only. The Rails-side 402 body (subscription routes) is unverified and must not be assumed to carry this envelope.
+- BYOK provider 402s never carry this envelope — they are identified by the `byokProvider` marker on `ApiException`.
 
 Missing BYOK credentials are surfaced **before** the capability runs, by the `ByokNotConfigured*Capability` wrappers and [`ByokNotConfiguredFailure`](../../lib/features/ai/domain/byok_not_configured_failure.dart) — see [BYOK provider § Persistence and security](#persistence-and-security) above. The translation table above only applies to errors thrown by the resolved capability itself.
 
@@ -132,4 +151,4 @@ Feature screens should depend on `*ServiceProvider` types in `application/`, not
 
 ## Verification
 
-Automated: `flutter test test/features/ai/` and `packages/azure_speech/test/`. `test/features/ai/chat_service_test.dart` pins the `guardAiCall` translation by overriding `llmCapabilityProvider` with a stub that throws `ApiException 503` and asserting the future completes-with-error as an `AppFailure`. `test/features/ai/presentation/ai_playground_screen_test.dart` pins the playground's Aurora structure (hub page kind, `EnjoyCard` / `EnjoySectionHeader` / `EnjoyIconTile` / `EnjoyButton` counts, no Material `Card`), the console empty → filled → cleared flow, newest-first entry order, the 200-entry cap with lazy building, full-page reachability by scrolling at a phone-size surface, and the single-modality-at-a-time busy guard (one action in flight disables the other run buttons and spins only the running one). The full-structure censuses pump on a 1200×4000 test surface because the hub page's `ListView` builds only on-screen sections; the phone-size tests cover what real users experience. Manual BYOK scenarios: [`specs/003-byok-ai/quickstart.md`](../../specs/003-byok-ai/quickstart.md).
+Automated: `flutter test test/features/ai/` and `packages/azure_speech/test/`. `test/features/ai/chat_service_test.dart` pins the `guardAiCall` translation by overriding `llmCapabilityProvider` with a stub that throws `ApiException 503` and asserting the future completes-with-error as an `AppFailure`. `test/features/ai/presentation/ai_playground_screen_test.dart` pins the playground's Aurora structure (hub page kind, `EnjoyCard` / `EnjoySectionHeader` / `EnjoyIconTile` / `EnjoyButton` counts, no Material `Card`), the console empty → filled → cleared flow, newest-first entry order, the 200-entry cap with lazy building, full-page reachability by scrolling at a phone-size surface, and the single-modality-at-a-time busy guard (one action in flight disables the other run buttons and spins only the running one). The full-structure censuses pump on a 1200×4000 test surface because the hub page's `ListView` builds only on-screen sections; the phone-size tests cover what real users experience.

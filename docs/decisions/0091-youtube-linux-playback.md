@@ -2,7 +2,6 @@
 
 **Status**: Accepted (2026-10-02)
 **Supersedes**: [ADR-0048](0048-linux-platform-support.md) R1 / R6 (the v1 Linux YouTube opt-out) and the "flip a single constant" follow-up clause.
-**Feature spec**: [specs/047-youtube-linux-playback](../../specs/047-youtube-linux-playback/spec.md)
 
 ## Context
 
@@ -17,9 +16,9 @@ Two things changed by late 2026:
 
 Enable YouTube playback on Linux through the same embedded-browser engine the other desktop platforms use:
 
-1. **Dependency**: `flutter_inappwebview` pinned exactly to `6.2.0-beta.3` (first line with a Linux backend; exact pin per the ADR-0029 supply-chain precedent). The upgrade is shared with the four healthy platforms and is gated by the per-platform smoke checklist (specs/047 US5).
+1. **Dependency**: `flutter_inappwebview` pinned exactly to `6.2.0-beta.3` (first line with a Linux backend; exact pin per the ADR-0029 supply-chain precedent). The upgrade is shared with the four healthy platforms and is gated by the per-platform smoke checklist (docs/testing.md, YouTube per-platform smoke gate).
 2. **Runtime availability, not compile-time opt-out**: the single decision point stays in `lib/core/platform/linux_platform_availability.dart`, but the build-time constant becomes a lazy, once-per-process runtime capability probe (create a headless WebView, bounded at 5 s). Systems that can play, play; systems that cannot get the localized unavailable message plus an "open in browser" fallback. A build-time kill-switch constant (`youtubeEngineKillSwitchOn`) is ANDed into every result — the rollback posture remains a one-line change.
-3. **Self-contained packaging** (Phase 2 of the rollout, specs/047 US4): the WPE libraries ride the plugin's bundling; the GStreamer runtime and plugin set WPE needs for MSE playback are bundled at the AppImage level explicitly, because link-time dependency walkers never see runtime-`dlopen`ed GStreamer plugins. Budget: ≤ +150 MB download, ≤ +2 s cold start. The rollout gate is the clean-VM verification in the feature quickstart; failing the bundling gate within budget reopens the route decision rather than relaxing the self-containment contract.
+3. **Self-contained packaging** (Phase 2 of the rollout): the WPE libraries ride the plugin's bundling; the GStreamer runtime and plugin set WPE needs for MSE playback are bundled at the AppImage level explicitly, because link-time dependency walkers never see runtime-`dlopen`ed GStreamer plugins. Budget: ≤ +150 MB download, ≤ +2 s cold start. The rollout gate is the clean-VM verification in docs/packaging.md; failing the bundling gate within budget reopens the route decision rather than relaxing the self-containment contract.
 4. **YouTube sign-in screen stays disabled on Linux** until the playback runtime is proven in release; in-player anonymous playback remains the supported posture everywhere (ADR-0025 unchanged).
 
 ## Alternatives considered
@@ -41,4 +40,4 @@ Enable YouTube playback on Linux through the same embedded-browser engine the ot
 
 - The Linux backend is beta (`0.1.0-beta.1`); the app pins exactly and re-evaluates on every stable 6.2.x release.
 - WPE's desktop-Linux diversity (compositors, GL drivers, GPU vendors) is unproven at scale; software rendering is the fallback path and the graceful-unavailable state is the failure path.
-- GStreamer plugin completeness inside the AppImage is the highest-risk packaging item (see specs/047 research D3 and quickstart S2).
+- GStreamer plugin completeness inside the AppImage is the highest-risk packaging item.

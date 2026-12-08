@@ -1,4 +1,4 @@
-/// One-shot product analytics initialization (specs/046, research D8).
+/// One-shot product analytics initialization (ADR-0086).
 ///
 /// Fire-and-forget from `EnjoyApp`'s first init: vendor setup, super
 /// properties, and the auth-sync listener. Nothing here is ever awaited on
