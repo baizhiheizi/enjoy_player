@@ -218,11 +218,16 @@ jobs:
       # Phase 2: every remaining leg in parallel inside this one slot. The
       # script owns the fan-out, the per-leg logs, the coverage-path split and
       # the group verdicts; it never fails the step itself so its outputs
-      # survive for the aggregate checks below.
+      # survive for the aggregate checks below. Instrumentation is a push-only
+      # cost: on a PR the shards run without --coverage (measured at +74% of
+      # the test wall clock for a 32% floor that a 30-point regression still
+      # clears), and the baseline is evaluated on main instead.
       - name: Run CI legs in parallel
         id: fanout
         if: steps.relevance.outputs.relevant == 'true'
         continue-on-error: true
+        env:
+          CI_TEST_COVERAGE: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: bash .github/scripts/run_ci_fanout.sh
 
       # Each shard writes its own tracefile via --coverage-path, so the union
@@ -232,7 +237,7 @@ jobs:
       # multiply LF by the shard count while LH grows by something else.
       - name: Coverage gate
         id: coverage
-        if: ${{ always() && steps.relevance.outputs.relevant == 'true' && steps.fanout.outcome != 'skipped' }}
+        if: ${{ always() && github.event_name != 'pull_request' && steps.fanout.outcome != 'skipped' }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -244,8 +249,12 @@ jobs:
           bash .github/scripts/merge_shard_lcov.sh coverage/lcov.info "${shards[@]}"
           bash .github/scripts/check_coverage_gate.sh coverage/lcov.info
 
+      # Codecov carries the ratchet: codecov.yml's project status uses
+      # `target: auto` with a 1% threshold, so the base commit's coverage is
+      # the floor a main push has to stay within — a fixed 32% target could
+      # not tell a 30-point regression from a clean run.
       - name: Upload coverage to Codecov
-        if: ${{ always() && steps.coverage.outcome == 'success' }}
+        if: ${{ always() && github.event_name != 'pull_request' && steps.coverage.outcome == 'success' }}
         continue-on-error: true
         uses: codecov/codecov-action@v5
         with:

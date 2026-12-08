@@ -94,6 +94,34 @@ void main() {
     expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
   });
 
+  test('coverage instrumentation is a push-only cost', () {
+    expect(
+      workflow,
+      contains("CI_TEST_COVERAGE: \${{ github.event_name != 'pull_request'"),
+      reason:
+          'instrumenting the shards costs 74% of the test wall clock, and '
+          'the PR gate it buys is a 32% floor a 30-point regression clears',
+    );
+    expect(
+      workflow,
+      contains("github.event_name != 'pull_request' && steps.fanout.outcome"),
+    );
+    expect(fanout, contains('CI_TEST_COVERAGE'));
+    expect(fanout, contains('--coverage --coverage-path='));
+  });
+
+  test('the coverage baseline is a ratchet, not a fixed floor', () {
+    final codecov = File('codecov.yml').readAsStringSync();
+    expect(
+      codecov,
+      contains('target: auto'),
+      reason:
+          'a fixed 32% target cannot tell a 30-point regression from a clean '
+          'run; auto measures against the base commit instead',
+    );
+    expect(codecov, contains('threshold: 1%'));
+  });
+
   test('the coverage baseline merges by union, not concatenation', () {
     expect(workflow, contains('merge_shard_lcov.sh'));
     expect(File(_mergeScriptPath).existsSync(), isTrue);

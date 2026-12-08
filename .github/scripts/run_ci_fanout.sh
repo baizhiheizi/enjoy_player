@@ -20,6 +20,8 @@
 # usage: run_ci_fanout.sh
 #   CI_TEST_SHARDS      shard count for the app suite        (default 4)
 #   CI_TEST_CONCURRENCY tester processes per shard           (default 2)
+#   CI_TEST_COVERAGE    non-empty instruments the shards and writes
+#                       coverage/lcov-shard-N.info           (default off)
 #   CI_NICE_LEVEL       nice level for every leg, empty=off  (default 10)
 #   CI_LOG_DIR          per-leg log directory                (default .ci-logs)
 #   CI_FANOUT_OUTPUT    file receiving the group results     (default $GITHUB_OUTPUT)
@@ -27,6 +29,7 @@ set -uo pipefail
 
 shards="${CI_TEST_SHARDS:-4}"
 concurrency="${CI_TEST_CONCURRENCY:-2}"
+coverage="${CI_TEST_COVERAGE:-}"
 nice_level="${CI_NICE_LEVEL-10}"
 log_dir="${CI_LOG_DIR:-.ci-logs}"
 output="${CI_FANOUT_OUTPUT:-${GITHUB_OUTPUT:-/dev/null}}"
@@ -70,9 +73,13 @@ for index in $(seq 0 $((shards - 1))); do
     echo "::error::empty shard list for index $index; the split and CI_TEST_SHARDS disagree"
     exit 1
   fi
-  spawn "shard-$index" tests bash -c '
-    flutter test $(cat "$1") --no-pub --coverage --coverage-path="$2" --timeout=5m --concurrency="$3"
-  ' _ "$files" "coverage/lcov-shard-$index.info" "$concurrency"
+  if [ -n "$coverage" ]; then
+    # shellcheck disable=SC2046
+    spawn "shard-$index" tests flutter test $(cat "$files") --no-pub --coverage --coverage-path="coverage/lcov-shard-$index.info" --timeout=5m --concurrency="$concurrency"
+  else
+    # shellcheck disable=SC2046
+    spawn "shard-$index" tests flutter test $(cat "$files") --no-pub --timeout=5m --concurrency="$concurrency"
+  fi
 done
 
 spawn codegen codegen bash .github/scripts/run_codegen_leg.sh

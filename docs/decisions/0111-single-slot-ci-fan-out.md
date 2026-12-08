@@ -69,10 +69,17 @@ Two facts made the split unnecessary for the lane budget ADR-0105 protects:
    `10`), because the pool is shared: a CI run must not starve another
    project's job on the same host.
 
-5. **Coverage no longer round-trips through artifacts.** Each shard writes
-   `coverage/lcov-shard-N.info` via `--coverage-path`, and the job
-   union-merges them with `merge_shard_lcov.sh` straight off disk. The union
-   merge ADR-0105 mandated is unchanged; only the transport is gone.
+5. **Coverage no longer round-trips through artifacts, and it is no longer a
+   PR cost.** On a push to `main` each shard writes
+   `coverage/lcov-shard-N.info` via `--coverage-path` and the job union-merges
+   them with `merge_shard_lcov.sh` straight off disk. On a pull request the
+   shards run uninstrumented: measured on the full suite, `--coverage` costs
+   **74% of the test wall clock** (246 s → 428 s), and what it buys on a PR is
+   a 32% floor that a 30-point regression still clears — the suite measures
+   73.70%. The baseline moved to a ratchet instead: `codecov.yml`'s project
+   status uses `target: auto` with a 1% threshold, so the base commit's
+   coverage is the floor a `main` push has to stay within. The 32% floor
+   survives as a hard collapse guard on the same job.
 
 6. **`codegen_drift.yml` is deleted.** Codegen drift is a leg of `ci`. The
    `Codegen drift` required-check name survives as a zero-step aggregate, next
@@ -135,10 +142,9 @@ Two facts made the split unnecessary for the lane budget ADR-0105 protects:
   which this ADR already cuts from four jobs at six lanes to four shards at
   two. Whether pointing the legs' `TMPDIR` at a tmpfs would help is a
   hypothesis that needs a measurement on the runner, not a change to make
-  blind. `--coverage` still runs on PRs; dropping it there and gating the
-  baseline on `main` pushes remains ADR-0105's first follow-up lever. The
-  `main: required checks` ruleset is still **disabled**, so the gate this ADR
-  preserves has no enforcement until it is re-enabled.
+  blind. The `main: required checks` ruleset is still **disabled**, so the
+  gate this ADR preserves has no enforcement until it is re-enabled — and the
+  Codecov ratchet only gates once `codecov/project` joins that ruleset.
 
 ## Alternatives considered
 
