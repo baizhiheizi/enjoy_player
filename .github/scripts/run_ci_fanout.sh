@@ -155,10 +155,11 @@ wait_wave
 # them behind the suite costs almost no wall clock and keeps CI_TEST_LANES the
 # true peak.
 spawn packages tests bash -c '
+  root="$(pwd -P)"
   status=0
   for pkg in packages/*/; do
     if [ -d "${pkg}test" ]; then
-      (cd "$pkg" && flutter pub get \
+      (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . \
         && flutter test --no-pub --timeout=5m --concurrency="$1") || status=1
     fi
   done

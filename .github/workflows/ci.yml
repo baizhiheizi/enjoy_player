@@ -18,6 +18,7 @@ on:
       - ".github/scripts/check_dart_format.sh"
       - ".github/scripts/check_coverage_gate.sh"
       - ".github/scripts/check_codegen_drift.sh"
+      - ".github/scripts/pub_get.sh"
       - ".github/scripts/run_ci_fanout.sh"
       - ".github/scripts/run_codegen_leg.sh"
       - ".github/scripts/test_git_hooks.sh"
@@ -90,7 +91,7 @@ jobs:
           # branches carry $. Wrapping the whole group in ^(...)$ would make
           # every prefix branch match just its literal directory name.
           # .github/scripts/test_git_hooks.sh pins this behavior.
-          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|run_ci_fanout|run_codegen_leg|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
+          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|pub_get|run_ci_fanout|run_codegen_leg|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
@@ -148,7 +149,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'packages/*/pubspec.lock') }}
           restore-keys: |
             pub-${{ runner.os }}-
 
@@ -195,14 +196,13 @@ jobs:
       # The forced_alignment package needs its own package config: pub does not
       # load a path dependency's dev dependencies from the app root, and its
       # suite resolves the legacy MFCC reference implementation through it.
+      # pub_get.sh resolves offline first so the committed pubspec.lock is
+      # honoured — a mirror re-resolution moved 237 packages on run
+      # 48188323092 and broke a widget test nobody had touched.
       - name: Flutter pub get
         run: |
           for package in . packages/forced_alignment; do
-            if ! (cd "$package" && flutter pub get); then
-              echo "::warning::Mirror dependency resolution failed for $package; retrying with pub.dev."
-              export PUB_HOSTED_URL=https://pub.dev
-              (cd "$package" && flutter pub get)
-            fi
+            bash .github/scripts/pub_get.sh "$package"
           done
 
       # package:sqlite3 3.x downloads its prebuilt library from
