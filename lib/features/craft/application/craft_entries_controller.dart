@@ -34,6 +34,7 @@ import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dar
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
+import 'package:enjoy_player/features/craft/application/craft_stream_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
@@ -111,7 +112,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   StreamSubscription<dynamic>? _ampSub;
   CraftCardAudioEngine? _audioEngine;
   StreamSubscription<void>? _audioCompleteSub;
-  StreamSubscription<CraftStreamEvent>? _streamSub;
+  CraftStreamSession? _streamSession;
   final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
   bool _voicesLoaded = false;
 
@@ -140,8 +141,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     _publishCapturing(false);
     await _ampSub?.cancel();
     _ampSub = null;
-    await _streamSub?.cancel();
-    _streamSub = null;
+    await _streamSession?.cancel();
+    _streamSession = null;
     await _audioCompleteSub?.cancel();
     _audioCompleteSub = null;
     await _voiceMic?.dispose();
@@ -415,160 +416,51 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     required String initialSourceText,
     required Stream<CraftStreamEvent> Function() streamFactory,
   }) async {
-    await _streamSub?.cancel();
-    _streamSub = null;
-
-    var current = CraftEntryModel(
-      id: 'pending-${_uuid.v4()}',
+    await _streamSession?.cancel();
+    final initialEntry = pendingCraftStreamEntry(
       inputKind: inputKind,
-      inputMode: CraftInputMode.nativeOrMixed,
       sourceText: initialSourceText,
       targetLanguage: state.targetLanguage,
-      naturalText: '',
-      conciseText: '',
-      formalText: '',
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
-      isStreaming: true,
     );
     state = state.copyWith(
-      streamingEntry: current,
+      streamingEntry: initialEntry,
       streamingStatus: inputKind == CraftInputKind.voice
-          ? 'transcribing'
-          : 'rewriting',
+          ? kCraftStreamStatusTranscribing
+          : kCraftStreamStatusRewriting,
       clearFailure: true,
     );
 
-    final completer = Completer<void>();
-    CraftEntryModel? persistedEntry;
-
+    final session = CraftStreamSession(
+      inputKind: inputKind,
+      initialEntry: initialEntry,
+      streamFactory: streamFactory,
+      onStep: _onStreamStep,
+      onFailure: _onStreamFailure,
+    );
+    _streamSession = session;
     try {
-      _streamSub = streamFactory().listen(
-        (event) {
+      final outcome = await session.run();
+      if (!ref.mounted) return;
+
+      switch (outcome) {
+        case CraftStreamDone(:final entry):
+          await ref
+              .read(appDatabaseProvider)
+              .craftEntryDao
+              .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
           if (!ref.mounted) return;
-          switch (event) {
-            case CraftEntryCreatedEvent(:final id, :final createdAt):
-              current = CraftEntryModel(
-                id: id,
-                inputKind: inputKind,
-                inputMode: current.inputMode,
-                sourceText: current.sourceText,
-                targetLanguage: state.targetLanguage,
-                naturalText: '',
-                conciseText: '',
-                formalText: '',
-                createdAt: createdAt,
-                updatedAt: createdAt,
-                isStreaming: true,
-              );
-              state = state.copyWith(streamingEntry: current);
-            case CraftSourceEvent(
-              :final sourceText,
-              :final detectedLanguage,
-              :final inputMode,
-            ):
-              current = current.copyWith(
-                sourceText: sourceText,
-                sourceLanguage: detectedLanguage,
-                inputMode: inputMode,
-              );
-              state = state.copyWith(
-                streamingEntry: current,
-                streamingStatus: 'rewriting',
-              );
-            case CraftRewriteDoneEvent(
-              :final inputMode,
-              :final naturalText,
-              :final conciseText,
-              :final formalText,
-              :final highlights,
-              :final tip,
-            ):
-              current = current.copyWith(
-                inputMode: inputMode,
-                naturalText: naturalText,
-                conciseText: conciseText,
-                formalText: formalText,
-                highlights: highlights,
-                tip: tip,
-              );
-              state = state.copyWith(
-                streamingEntry: current,
-                streamingStatus: 'synthesizing',
-              );
-            case CraftAudioReadyEvent(
-              :final variant,
-              :final voice,
-              :final speed,
-              :final audioUrl,
-              :final durationMs,
-            ):
-              final key = CraftEntryModel.audioVariantKey(
-                variant: variant,
-                voice: voice,
-                speed: speed,
-              );
-              current = current.copyWith(
-                voice: voice,
-                audioVariants: {
-                  ...current.audioVariants,
-                  key: CraftAudioVariantMeta(
-                    audioUrl: audioUrl,
-                    durationMs: durationMs,
-                  ),
-                },
-              );
-              state = state.copyWith(streamingEntry: current);
-            case CraftDoneEvent(:final entry):
-              persistedEntry = entry.copyWith(isStreaming: false);
-            case CraftErrorEvent(:final message, :final statusCode):
-              state = state.copyWith(
-                failure: craftFailureFromSseError(message, statusCode),
-                clearStreamingEntry: true,
-                clearStreamingStatus: true,
-              );
-          }
-        },
-        onError: (Object error, StackTrace st) {
-          _log.warning('Craft SSE stream failed: $error', error, st);
-          if (ref.mounted) {
+          state = state.copyWith(
+            clearStreamingEntry: true,
+            clearStreamingStatus: true,
+          );
+          unawaited(_playEntryAudioAndAlign(entry, speed: 1.0));
+        case CraftStreamIncomplete():
+          if (state.streamingEntry != null) {
             state = state.copyWith(
               clearStreamingEntry: true,
               clearStreamingStatus: true,
-              failure: mapCraftFailure(
-                error,
-                isVoice: inputKind == CraftInputKind.voice,
-              ),
             );
           }
-          if (!completer.isCompleted) completer.complete();
-        },
-        onDone: () {
-          if (!completer.isCompleted) completer.complete();
-        },
-        cancelOnError: true,
-      );
-
-      await completer.future;
-      if (!ref.mounted) return;
-
-      final done = persistedEntry;
-      if (done != null) {
-        await ref
-            .read(appDatabaseProvider)
-            .craftEntryDao
-            .insertRow(done.toRow(serverUpdatedAt: done.updatedAt));
-        if (!ref.mounted) return;
-        state = state.copyWith(
-          clearStreamingEntry: true,
-          clearStreamingStatus: true,
-        );
-        unawaited(_playEntryAudioAndAlign(done, speed: 1.0));
-      } else if (state.streamingEntry != null) {
-        state = state.copyWith(
-          clearStreamingEntry: true,
-          clearStreamingStatus: true,
-        );
       }
     } on Object catch (e, st) {
       _log.warning('Craft stream setup failed: $e', e, st);
@@ -583,6 +475,23 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         );
       }
     }
+  }
+
+  void _onStreamStep(CraftStreamStep step) {
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      streamingEntry: step.entry,
+      streamingStatus: step.status,
+    );
+  }
+
+  void _onStreamFailure(CraftFailure failure) {
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      clearStreamingEntry: true,
+      clearStreamingStatus: true,
+      failure: failure,
+    );
   }
 
   Future<void> togglePlay(

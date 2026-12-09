@@ -8,6 +8,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_stream_session.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -323,8 +324,8 @@ class _StreamingPlaceholder extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final label = switch (status) {
-      'transcribing' => l10n.craftStreamingTranscribing,
-      'synthesizing' => l10n.craftStreamingSynthesizing,
+      kCraftStreamStatusTranscribing => l10n.craftStreamingTranscribing,
+      kCraftStreamStatusSynthesizing => l10n.craftStreamingSynthesizing,
       _ => l10n.craftStreamingRewriting,
     };
     return Row(
