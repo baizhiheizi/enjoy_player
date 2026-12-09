@@ -48,6 +48,14 @@ Material's stock overscroll glow/stretch (`StretchingOverscrollIndicator` / `Glo
 - **`EnjoyRefreshIndicator`** (`lib/core/theme/widgets/enjoy_refresh_indicator.dart`) — surface-styled pull-to-refresh indicator (`t.raised`, `t.brandInk`) wrapping feature lists.
 - **`LoadingIcon`** (`lib/core/presentation/loading_icon.dart`) — custom-painted 260° arc spinner (determinate and indeterminate, reduced-motion safe) replacing `CircularProgressIndicator` across inline loading slots.
 
+## Amendment — 2026-12-09: shared fade+slide transition and selectable-option chrome
+
+Two more hand-rolled copies had accumulated in the shapes the amendments above already consolidated (issue #1634).
+
+**`enjoyFadeSlideTransition`** (`lib/core/theme/widgets/enjoy_fade_slide_transition.dart`) owns the fade-outside-slide composition that the shell page transition, the email / OTP `AnimatedSwitcher`, the transport meta row, and `AnchoredPopoverRoute.buildTransitions` each assembled by hand. It parameterizes what varies — the slide's `begin` offset (null keeps the slide out), the slide and fade curves, and whether the fade runs — and leaves durations with the caller. The popover's own `slideOffset` / `fade` toggles now delegate to it, so no second composition survives.
+
+**`EnjoySelectableOptionCard`** (`lib/core/theme/widgets/enjoy_selectable_option_card.dart`) owns the selected-option plate: `DecoratedBox` → `ShapeDecoration` → `ClipRSuperellipse` → `EnjoyPressable`. The purchase modal carried three copies (payment path, payment processor, duration chip) whose fills and borders had already drifted apart. The plate renders the Duet board's treatment ([`boards/Subscription.dc.html`](../design/duet/boards/Subscription.dc.html)): a `primaryContainer` fill behind a 2 px `primary` outline while selected, transparent behind a 1 px `outlineVariant` outline otherwise. Radius stays per surface (`radiusMd` for the processor option and the duration chips, `radiusLg` for the payment-path cards, which keep their nested `EnjoyCard`), and `EnjoyPressable` carries the selected semantics for all three.
+
 ## Selection and Discover interactions
 
 - `EnjoyCheckbox` and `EnjoySwitch` share `SelectionControlInteraction` for hover, focus, press, keyboard activation, and selection haptics. The checkbox exposes checked semantics and the switch exposes toggled semantics.
