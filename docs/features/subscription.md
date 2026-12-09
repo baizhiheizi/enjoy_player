@@ -54,6 +54,8 @@ The unified modal is split by responsibility under `presentation/widgets/`, and 
 
 The auto-renew card labels its price from the plan's own interval: a yearly plan renders `subscriptionAutoRenewPriceYear` (`… USD/year`), a monthly one `subscriptionAutoRenewPriceMonth`. `launchPayUrl` throws `StateError` with the stable messages `'missing_pay_url'`, `'invalid_pay_url'`, and `'launch_failed'`, and all purchase/cancel dispatches (`UnifiedPurchaseSheetBody`, `CreditsPackagesCard`, `SubscriptionStatusCard`) route errors through `showPurchaseErrorNotice` / `purchaseErrorMessage` in [`credits_failure_actions.dart`](../../lib/features/subscription/presentation/credits_failure_actions.dart) using typed `StateError(:final message)` matching rather than substring-matching `toString()` (issue #1224).
 
+Every selectable option in the modal — both `PaymentOptionCard` paths, `PaymentProcessorOption`, and the `SubscriptionDurationSelector` chips — renders through the shared [`EnjoySelectableOptionCard`](../../lib/core/theme/widgets/enjoy_selectable_option_card.dart) (ADR-0018, issue #1634), so the selected treatment cannot drift between them: a `primaryContainer` fill behind a 2 px `primary` outline while selected, transparent behind a 1 px `outlineVariant` outline otherwise. Radius stays per surface (`radiusLg` for the payment paths, `radiusMd` for the processor option and the duration chips).
+
 Only one non-terminal auto-renew subscription is allowed per account, so a second attempt surfaces the server's `SubscriptionConflictFailure` as an error notice instead of being swallowed; the modal shows `ActiveAutoRenewWarning` and disables the auto-renew CTA whenever `hasActiveAutoRenewPlan` is set.
 
 ### Credits error seam

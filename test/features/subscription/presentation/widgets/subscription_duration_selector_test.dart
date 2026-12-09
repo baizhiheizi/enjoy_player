@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_duration_selector.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -56,6 +57,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Duration'), findsOneWidget);
       expect(find.text('1 season'), findsOneWidget);
+    });
+
+    testWidgets('every preset chip renders through the shared option chrome', (
+      tester,
+    ) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      await tester.pumpWidget(
+        _harness(months: 1, onMonthsChanged: (_) {}, enabled: true),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EnjoySelectableOptionCard), findsNWidgets(4));
+
+      ShapeDecoration plateAt(int index) =>
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(EnjoySelectableOptionCard).at(index),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as ShapeDecoration;
+
+      final selected = plateAt(0);
+      final selectedShape = selected.shape as RoundedSuperellipseBorder;
+      expect(selected.color, scheme.primaryContainer);
+      expect(selectedShape.side.color, scheme.primary);
+      expect(selectedShape.side.width, 2);
+
+      for (var i = 1; i < 4; i++) {
+        final plate = plateAt(i);
+        final shape = plate.shape as RoundedSuperellipseBorder;
+        expect(plate.color, Colors.transparent, reason: 'chip $i');
+        expect(shape.side.color, scheme.outlineVariant, reason: 'chip $i');
+        expect(shape.side.width, 1, reason: 'chip $i');
+      }
     });
   });
 

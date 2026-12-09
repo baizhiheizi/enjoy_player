@@ -4,10 +4,10 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -99,7 +99,7 @@ class PaymentPathSelector extends StatelessWidget {
 }
 
 /// Selectable card for one [PaymentPath]; [emphasis] marks the recommended
-/// auto-renew path with primary-colored price and border.
+/// auto-renew path with a primary-colored price.
 class PaymentOptionCard extends StatelessWidget {
   const PaymentOptionCard({
     required this.selected,
@@ -129,11 +129,6 @@ class PaymentOptionCard extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-
-    final color = selected ? cs.primary : cs.outlineVariant;
-    final bg = selected
-        ? cs.primaryContainer.withValues(alpha: 0.45)
-        : cs.surfaceContainerHighest.withValues(alpha: 0.45);
 
     final card = EnjoyCard(
       padding: EdgeInsets.all(t.space16),
@@ -191,27 +186,12 @@ class PaymentOptionCard extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      button: true,
+    return EnjoySelectableOptionCard(
       selected: selected,
-      label: title,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: bg,
-          shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(t.radiusLg),
-            side: BorderSide(color: color, width: selected ? 1.6 : 1),
-          ),
-        ),
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(t.radiusLg),
-          child: EnjoyPressable(
-            borderRadius: BorderRadius.circular(t.radiusLg),
-            onTap: onTap,
-            child: Padding(padding: const EdgeInsets.all(2), child: card),
-          ),
-        ),
-      ),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(t.radiusLg),
+      semanticsLabel: title,
+      child: Padding(padding: const EdgeInsets.all(2), child: card),
     );
   }
 }
