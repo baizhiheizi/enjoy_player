@@ -15,9 +15,10 @@ docs/superpowers/
     └── YYYY-MM-DD-<slug>.md
 ```
 
-Existing entry: the subtitle-track-picker split
-([spec](specs/2026-07-07-subtitle-track-picker-split-design.md),
-[plan](plans/2026-07-07-subtitle-track-picker-split.md), resolved issue #206).
+Entries in tree:
+
+- Subtitle track picker split ([spec](specs/2026-07-07-subtitle-track-picker-split-design.md), [plan](plans/2026-07-07-subtitle-track-picker-split.md), resolved issue #206).
+- Craft voice-express redesign ([spec](specs/2026-07-23-craft-voice-express-design.md)); the shipped behavior is in [features/craft.md](../features/craft.md).
 
 ## When to create an entry
 
@@ -53,8 +54,9 @@ Required sections, in order:
 
 ## Plan format (`plans/YYYY-MM-DD-<slug>.md`)
 
-1. **Agentic execution header** — names the sub-skill / execution mode an
-   agent must use, and states that steps use checkbox (`- [ ]`) syntax.
+1. **Execution header** — a one-line note on how to execute the plan and a
+   statement that steps use checkbox (`- [ ]`) syntax. Name a skill only when
+   the executing environment provides it.
 2. **Goal / Architecture / Tech Stack** — one line each, linking back to the
    spec.
 3. **File Structure** — responsibility table for every touched file, plus the
@@ -74,4 +76,4 @@ Required sections, in order:
 | [`docs/decisions/`](../decisions/README.md) | ADRs record **irreversible choices**; a superpowers spec assumes them (e.g. "no `part of` outside generated code" was a constraint in the picker split — note `app_database.dart` DAOs are the exception to that rule). |
 | [`docs/features/`](../features/) | Feature behavior docs; a mechanical refactor must not require feature-doc edits. |
 | [`docs/conventions.md`](../conventions.md) | Style / import rules the plan must obey. |
-| [`AGENTS.md`](../../AGENTS.md) | Hard gates (green tree, codegen, no `print()`) apply to every plan task. |
+| [`AGENTS.md`](../../AGENTS.md) | Repository rules and the verification gates (green tree, codegen, no `print()`) apply to every plan task. |

@@ -1,63 +1,29 @@
-# Documentation index
+# Enjoy Player documentation
 
-Maintainers and agents should keep these files **accurate** when behavior or architecture changes.
+## Find the right guide
 
-| Path | Audience | Update when |
-|------|----------|-------------|
-| [AGENTS.md](../AGENTS.md) | AI agents | Global rules change |
-| [architecture.md](architecture.md) | Everyone | Layers, providers, or DB schema change |
-| [tech-stack.md](tech-stack.md) | Everyone | Dependencies or versions change |
-| [conventions.md](conventions.md) | Contributors | Style / lint / folder rules change (incl. the sliver stable-key convention) |
-| [api/rest-services.md](api/rest-services.md) | Contributors | REST service layer pattern (`RestApi`, `JsonMap`, `*ApiClient` choice) changes |
-| [packaging.md](packaging.md) | Release | Local-first release runbook (Windows / Android / Apple) |
-| [apple-release-ci.md](apple-release-ci.md) | Release | GitHub Actions Apple release workflow & secrets |
-| [android-release-ci.md](android-release-ci.md) | Release | GitHub Actions Android release workflow & secrets |
-| [windows-release-ci.md](windows-release-ci.md) | Release | GitHub Actions Windows release workflow |
-| [ci-self-hosted-runners.md](ci-self-hosted-runners.md) | Release / CI | Self-hosted runner setup for all workflows |
-| [testing.md](testing.md) | Contributors | Test strategy or CI commands change |
-| [perf-measurement.md](perf-measurement.md) | Contributors | Perf test patterns (emission counting, barrier doubles, list stress) or hot-path verification guidance change |
-| [decisions/](decisions/) | Architects | Irreversible technical choices |
-| [superpowers/](superpowers/) | Contributors + agents | Large mechanical refactor specs & implementation plans |
-| [features/](features/) | Product + dev | Feature behavior changes |
-| [features/app-ui.md](features/app-ui.md) | Product + dev | Shell, navigation chrome, or design tokens change |
-| [design/duet/](design/duet/README.md) | Product + dev | The Duet redesign (renders, boards, tokens, board → screen map) changes on the canvas — re-render with `tool/render_design_boards.mjs`; [PLAN.md](design/duet/PLAN.md) / [STATUS.md](design/duet/STATUS.md) as tasks land |
-| [features/skeleton-loading.md](features/skeleton-loading.md) | Product + dev | Skeleton widget API, prebuilt placeholders, or sliver-safe placement rules change |
-| [features/hotkeys.md](features/hotkeys.md) | Product + dev | Keyboard shortcuts or customization behavior changes |
-| [features/auth.md](features/auth.md) | Product + dev | Sign-in, profile, API base URL, or settings sync behavior changes |
-| [features/credits-usage.md](features/credits-usage.md) | Product + dev | Credits usage audit (Worker `/credits/usages`) behavior changes |
-| [features/subscription.md](features/subscription.md) | Product + dev | Pro subscription status, desktop checkout, or mobile purchase deferral changes |
-| [features/ai.md](features/ai.md) | Product + dev | AI worker capabilities, playground, provider matrix, or `ApiException → AppFailure` translation (`guardAiCall`) behavior changes |
-| [features/sync.md](features/sync.md) | Product + dev | Cloud metadata sync (library + recordings + queue) behavior changes |
-| [features/library.md](features/library.md) | Product + dev | Home / Library media UI, thumbnails, cold-start perf notes |
-| [features/cloud.md](features/cloud.md) | Product + dev | Remote media index (add-to-library) behavior changes |
-| [features/youtube.md](features/youtube.md) | Product + dev | YouTube import, WebView playback, login, transcripts behavior changes |
-| [features/diagnostics.md](features/diagnostics.md) | Product + dev | Local diagnostic logging, export, and privacy behavior changes |
-| [features/analytics.md](features/analytics.md) | Product + dev | PostHog product analytics (opt-out, capture matrix, `Analytics` facade) behavior changes |
-| [features/discover.md](features/discover.md) | Product + dev | YouTube Discover feeds, subscriptions, add-to-library behavior changes |
-| [features/dictionary-lookup.md](features/dictionary-lookup.md) | Product + dev | Transcript selection lookup (translation / contextual / dictionary) behavior changes |
-| [features/vocabulary.md](features/vocabulary.md) | Product + dev | Vocabulary book, SRS review, add-from-lookup, Anki export, or vocab sync behavior changes |
-| [features/community.md](features/community.md) | Product + dev | Signed-in Home community activity card behavior changes |
-| [features/settings.md](features/settings.md) | Product + dev | Settings hub, hotkeys / sync sub-screens, account hero, language / mic pickers, or developer API editors change |
-| [features/shadow-reading.md](features/shadow-reading.md) | Product + dev | Shadow reading panel, recording bus, pitch contour, or Azure pronunciation assessment behavior changes |
-| [features/update.md](features/update.md) | Product + dev | App update strategy (NoOp / Direct), manifest schema, evaluator rules, or prompt UX change |
-| [features/landing.md](features/landing.md) | Product + dev | Download landing page (player.enjoy.bot) links, manifest proxy, i18n, or deploy workflow change |
-| [features/agentic-workflows.md](features/agentic-workflows.md) | Dev | Agentic workflow (gh-aw) sources, upstream update procedure, or the safe-update gate changes |
-| [features/share-poster.md](features/share-poster.md) | Product + dev | Shareable practice poster (echo-tailored cover + quote) behavior changes |
-| [features/player.md](features/player.md) | Product + dev | Player engine binding, expand/collapse, transport, echo enforcement, or wide-layout behavior changes |
-| [features/transcript.md](features/transcript.md) | Product + dev | Transcript loading, line navigation, auto-scroll, or cloud fetch behavior changes |
-| [features/asr.md](features/asr.md) | Product + dev | Local-file ASR generation pipeline, audio extraction (FFmpegKit / isolate), failure reasons, or `source: ai` upsert behavior changes |
-| [features/echo-mode.md](features/echo-mode.md) | Product + dev | Echo region, shadow-reading, pronunciation assessment, or share practice poster behavior changes |
-| [features/local-database-recovery.md](features/local-database-recovery.md) | Product + dev | Stale/malformed local-DB detection, the recovery surface, or the reset-local-library flow changes |
-| [features/linux-platform.md](features/linux-platform.md) | Product + dev | Linux support matrix, AppImage packaging/release, or per-platform feature availability changes |
-| [features/craft.md](features/craft.md) | Product + dev | Craft dual-mode (voice-first Express + Advanced translate/synthesize), from Text import, voice picker, history, or failure handling changes |
-| [features/onboarding.md](features/onboarding.md) | Product + dev | In-app product tips (Home, empty transcript, practice loop) or tip progress / reset behavior changes |
+| If you need to… | Start here |
+| --- | --- |
+| Build or contribute | [Build from source](../README.md#build-from-source), [repository rules](../AGENTS.md), [conventions](conventions.md) |
+| Find a screen, flow, or behavior | [Feature index](features/README.md) |
+| Trace a change across layers | [Architecture](architecture.md), [tech stack](tech-stack.md) |
+| Add an API call or work on sign-in | [REST service pattern](api/rest-services.md), [native auth API contract](api/native-auth-v2.openapi.yaml) |
+| Design or verify UI | [Duet widgets and layout](features/app-ui.md), [boards and tokens](design/duet/README.md), [gallery commands](testing.md#gallery-opt-in-screenshots) |
+| Debug or verify a change | [Testing and local gates](testing.md), [diagnostic logs](features/diagnostics.md), [performance measurement](perf-measurement.md) |
+| Find out why a constraint exists | [Architecture decision records (ADRs)](decisions/README.md) |
+| Build, sign, or publish a release | [Packaging runbook](packaging.md), [release notes](releases/), [changelog](../CHANGELOG.md) |
+| Diagnose GitHub Actions | [Runner setup and CI workflows](ci-self-hosted-runners.md), release CI for [Android](android-release-ci.md), [Apple](apple-release-ci.md), or [Windows](windows-release-ci.md) |
 
-## How to add an ADR
+Use source, tests, and workflow files to check what the checkout does. Feature guides explain the supported behavior and edge cases. ADRs record decisions and their rationale; check for later decisions or amendments before applying an older one. Duet boards are visual references. The [Duet plan and tracker](design/duet/README.md) and [refactor plans](superpowers/README.md) record work and verification, and may describe behavior from an earlier version.
 
-1. Copy the template in [decisions/README.md](decisions/README.md).  
-2. Use the next number: `000N-short-title.md`.  
-3. **Do not rewrite old ADRs** — supersede with a new one.
+## Maintaining the docs
 
-## How to update a feature spec
+| Change | Where to record it |
+| --- | --- |
+| User-visible behavior, data flow, or a feature-specific constraint | Update its guide under [`features/`](features/README.md) in the same PR. Add a new guide to the feature index when needed. |
+| Shared code boundary or contributor convention | Update [architecture.md](architecture.md) or [conventions.md](conventions.md). Put repo-wide agent instructions in [AGENTS.md](../AGENTS.md). |
+| New architectural decision or a change to an existing one | Use the [ADR template](decisions/README.md#template), take the next four-digit number (`NNNN-short-title.md`), and add it to the index. Link the decision it supersedes; preserve the earlier record. |
+| Shared UI pattern or design change | Update [app-ui.md](features/app-ui.md). For canvas changes, refresh the [boards, tokens, and renders](design/duet/README.md#re-rendering) together. Update [STATUS.md](design/duet/STATUS.md) when a tracked task moves. |
+| Test command, CI gate, or release step | Update [testing.md](testing.md), the relevant [CI runbook](ci-self-hosted-runners.md), or the [packaging runbook](packaging.md). Verify the command against the script or workflow. |
 
-Edit the matching file under [features/](features/) in the **same PR** as the code change.
+Keep instructions in one place and link to them from other guides. Link to the source of changing details such as dependency versions and schema steps. In feature guides, lead with current behavior; label legacy behavior and proposed work where they are useful. Check relative links and heading anchors when moving or renaming sections.

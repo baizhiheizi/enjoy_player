@@ -121,7 +121,7 @@ Where `guardAiCall` translates transport errors at the service layer, controller
 
 The screen follows the Duet design language ([ADR-0093](../decisions/0093-duet-design-language.md)) on an `EnjoyPageKind.hub` page:
 
-- **Active providers** — one grouped `EnjoyCard` with an `EnjoyIconTile` per modality (`robot` / `mic` / `speak` / `insights`, tinted by `enjoyTintForIcon`), hairline dividers, the provider label as the trailing value, and an `EnjoyPressable` row that pushes `/settings/ai-providers`.
+- **Active providers** — one grouped `EnjoyCard` with a `SettingsRow` per modality (`robot` / `mic` / `speak` / `insights` leading icons), `SettingsRowDivider`s between them, the provider label as the trailing value, and a final `tune` row that pushes `/settings/ai-providers`.
 - **Modality groups** — an `EnjoySectionHeader` per group (ASR, Chat, Translation, Dictionary, TTS / Assessment) with the resolved provider as the muted inline caption, above an `EnjoyCard` holding that group's fields and its run action.
 - **Actions by hierarchy** — `EnjoyButton.primary` for the run action of each group, `EnjoyButton.secondary` for the supporting "pick audio file" input step, `EnjoyButton.ghost` for "clear output". No raw Material buttons or `Card`; no ink ripples.
 - **Fields** — themed `TextField` / `InputDecoration`, matching the BYOK forms in `presentation/settings/`.

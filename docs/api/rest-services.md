@@ -77,8 +77,7 @@ typedef JsonMap = Map<String, dynamic>;
    `@Riverpod(keepAlive: true)` and the right `*ApiClientProvider` — see
    [`api_client_provider.dart`](../../lib/data/api/api_client_provider.dart) for
    the three clients in play (`authApiClient`, `apiClient`, `aiApiClient`).
-4. Add or update the feature doc under `docs/features/` in the same PR,
-   following [docs/README.md](../README.md#how-to-update-a-feature-spec).
+4. Update the [matching feature guide](../features/README.md) when the service changes feature behavior.
 
 ## Choosing an `ApiClient`
 
@@ -165,7 +164,7 @@ Reference services that already follow this pattern (each is a thin
 
 ## Related references
 
-- [architecture.md § *Optional Enjoy account (auth)*](../architecture.md#optional-enjoy-account-auth)
+- [Architecture: Auth, API, and sync](../architecture.md#auth-api-and-sync)
 - [decisions/0014-ai-capabilities-layer.md](../decisions/0014-ai-capabilities-layer.md)
 - [decisions/0027-native-auth-v2.md](../decisions/0027-native-auth-v2.md)
 - [features/auth.md](../features/auth.md)

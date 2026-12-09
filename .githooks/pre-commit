@@ -78,10 +78,10 @@ scan_staged() {
       fi
     done
 
-    # Fixture directories and tool-generated digest manifests contain nothing
-    # but bare 64-hex values. The high-confidence rules above already ran.
+    # Test fixtures contain nothing but bare 64-hex values. The
+    # high-confidence rules above already ran.
     case "$file" in
-      test/*|skills-lock.json) continue ;;
+      test/*) continue ;;
     esac
 
     # Mask only the hex a digest context actually describes — never drop the

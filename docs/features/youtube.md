@@ -159,6 +159,7 @@ adds `Referer: https://m.youtube.com/` plus `Accept-Language` so the
 | **Android** | System WebView | App data directory | `useShouldOverrideUrlLoading: true` | `onRenderProcessGone` → reload watch URL |
 | **iOS** | WKWebView | App sandbox | Same policy; `isForMainFrame: null` treated as subframe | `onWebContentProcessDidTerminate` → reload |
 | **macOS** | WKWebView | App sandbox | Same as iOS | `onWebContentProcessDidTerminate` → reload |
+| **Linux** | WPE WebKit via [`linux_webview_environment.dart`](../../lib/core/webview/linux_webview_environment.dart) — shared `WPEWebView` data folder under application support; the runtime comes from the host ([ADR-0092](../decisions/0092-linux-youtube-host-runtime.md)) | Shared environment for player + login | `useShouldOverrideUrlLoading: true` (same injected policy; Linux backend per [ADR-0091](../decisions/0091-youtube-linux-playback.md)) | Runtime availability probe before any engine swap; software-GL frame watchdog persists a relaunch marker ([ADR-0098](../decisions/0098-linux-youtube-software-gl-recovery.md)) |
 
 Login WebViews use the same Windows [`appWebViewEnvironment`](../../lib/core/webview/platform_webview_environment.dart) so YouTube cookies from **YouTube login** apply to the player WebView.
 

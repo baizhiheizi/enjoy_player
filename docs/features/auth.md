@@ -6,7 +6,7 @@ Native-first sign-in ([ADR-0027](../decisions/0027-native-auth-v2.md)) with **lo
 
 - **Login gate**: Signed-out users can only open `/sign-in` and `/sign-in/email`. Home, library, discover, player, settings, profile, credits, and YouTube login routes redirect to sign-in until authenticated. While the initial auth state is loading, no redirect fires: the app stays on the boot skeleton (issue #810 B2), so a returning signed-in user never flashes through `/sign-in`, and a cold-start deep link (e.g. `/player/:id`) is preserved instead of being rewritten to `/sign-in?from=…`.
 - **Cold start**: `loadInitialAuthState` reads the access token, token expiry, and cached profile from secure storage **in parallel**. With an access token plus cached profile the app enters the signed-in state immediately — an expired access token is refreshed by `refreshSession()` **in the background**, so first paint of home is never gated on a network round trip. The session flips to signed-out only when that background refresh is actually revoked (401/403, which clears the tokens). A transient failure — network error, timeout (each attempt is bounded at 15 s), or 5xx — keeps the signed-in state and schedules one delayed retry 30 s later; after that, recovery is left to the 401-refresh path on the next API call. Without a cached profile the refresh and profile fetch stay awaited (a profile is required to render signed-in).
-- **Welcome sign-in hub**: Single screen with welcome copy plus **Continue with Google** (Android always; iOS/macOS only once `kGoogleNativeSignInConfiguredOnApple` is flipped to `true` — see [Google OAuth client setup](#google-oauth-client-setup-manual-one-time); **hidden on Windows and Linux**), **Apple** (iOS/macOS), **Email OTP**, or **Other sign-in options** (OAuth PKCE). No guest mode, skip, or cancel-to-home. At ≥ 960 px (`kSignInBrandPanelMinWidth`) `SignInFlowScaffold` adds the Duet brand panel beside the form — dark `AppColors.brandArtGround`, the logo's three triangles at large scale in the logo gradient, and the "First the original voice. Then yours." headline (`authBrandHeadline` / `authBrandBody`); narrow windows and app-bar flows show the form alone.
+- **Welcome sign-in hub**: **Google** on Android and configured Apple clients, **Apple** on iOS and the macOS store channel, **Email OTP**, and **Other sign-in options** (system-browser OAuth PKCE). See [platform notes](#platform-notes) for provider gates. There is no guest mode. From 960 px `SignInFlowScaffold` adds the Duet brand panel beside the form; narrower windows and app-bar flows show the form alone.
 - **Post-sign-in navigation**: Redirects preserve the intended destination via `?from=` (e.g. `profile`, `credits`, or an encoded path).
 - **Email OTP**: Single screen at `/sign-in/email` — enter email, then verify with a 6-digit pin on the same page. Shows the target email, supports resend with server-driven cooldown, and **Change email** to edit and resend. If the user opens the hub mid-OTP, a resume card links back to the email flow.
 - **No WebView poll flow** for Enjoy account auth — legacy `start_auth` + InAppWebView verification is removed from the client.
@@ -16,7 +16,7 @@ Native-first sign-in ([ADR-0027](../decisions/0027-native-auth-v2.md)) with **lo
 - Last **profile snapshot** cached in secure storage for fast cold start ([ADR-0012](../decisions/0012-per-user-sqlite-isolation.md)).
 - **Profile** via `GET/PATCH /api/v1/profile` (camelCase JSON over the wire from the client’s perspective).
 - **Locale / learning / native language** applied from server profile on login and refresh (unchanged).
-- **Sign out** revokes the server-side refresh session best-effort via `POST /api/v1/auth/logout` before clearing local secrets, then returns to the welcome sign-in screen; the app is not usable without re-authenticating. The revocation policy has one owner: [`AuthRepository.revokeRefreshTokenBestEffort`](../../lib/features/auth/data/auth_repository.dart) skips an absent or empty token, bounds the request with a 3 s timeout, and logs `server logout revoke failed` — it never throws, so `AuthCtrl.signOut` fires it in the background without a second guard. Native PKCE sign-in sends `prompt=select_account` so re-authenticating users can switch accounts on `enjoy.bot` instead of silently re-binding the previous browser session.
+- **Sign out** clears local secrets and returns to the welcome screen. [`AuthRepository.revokeRefreshTokenBestEffort`](../../lib/features/auth/data/auth_repository.dart) attempts `POST /api/v1/auth/logout` in the background using the old token, with a 3 s timeout. Failure is logged as `server logout revoke failed`; it does not block local sign-out. PKCE sends `prompt=select_account` so the user can switch accounts on `enjoy.bot`.
 
 YouTube account login remains a separate WebView flow ([features/youtube.md](youtube.md), ADR-0015), reachable after Enjoy account sign-in.
 
@@ -67,6 +67,8 @@ Save submits `UpdateProfileRequest(goal: …)` (and locale/language prefs via lo
 
 OpenAPI contract: [native-auth-v2.openapi.yaml](../api/native-auth-v2.openapi.yaml).
 
+<a name="deep-links-pkce-callback"></a>
+
 ## Deep links (PKCE callback & checkout return)
 
 - **PKCE auth callback**: `enjoyplayer://auth/callback` (the only redirect URI whitelisted in enjoy_web's `config/native_auth_clients.yml`; a universal/app link was dropped to avoid hosting `apple-app-site-association` / `assetlinks.json`).
@@ -90,36 +92,22 @@ On Linux the app **self-registers** a user-level handler (desktop entry + `xdg-m
 ## Platform notes
 
 - **Windows**: native Google hidden; email OTP + PKCE fallback.
-- **Linux**: native Google hidden (`googleSignInAvailableOnLinux = false`, [ADR-0084](../decisions/0084-linux-google-signin-off-and-pkce-deeplink.md)); email OTP + PKCE fallback. The PKCE callback requires the `enjoyplayer://` handler registration described in [Deep links](#deep-links-pkce-callback) / [linux-platform troubleshooting](linux-platform.md#sign-in-redirect-cant-find-the-app).
+- **Linux**: native Google hidden (`googleSignInAvailableOnLinux = false`, [ADR-0084](../decisions/0084-linux-google-signin-off-and-pkce-deeplink.md)); email OTP + PKCE fallback. See [deep links](#deep-links-pkce-callback) and [Linux PKCE troubleshooting](linux-platform.md#sign-in-redirect-cant-find-the-app).
 - **Android**: no Apple button; Google OAuth client requires release SHA-1 in Google Cloud Console.
 - **iOS**: Sign in with Apple required when Google is offered. Enable the capability on App ID `ai.enjoy.player` in Apple Developer, and ship `ios/Runner/Runner.entitlements` with `com.apple.developer.applesignin` referenced from all Runner build configurations (`CODE_SIGN_ENTITLEMENTS`). Missing entitlements surface as `AuthorizationError error 1000` before any API call.
-- **macOS**: Sign in with Apple is **iOS-only** in this app. macOS local/Xcode builds use sandbox entitlements without `com.apple.developer.applesignin` (the capability is unsupported for Developer ID distribution and breaks provisioning on macOS). **Developer ID direct-download** releases use `macos/Runner/ReleaseDirect.entitlements` via `notarize_release.sh`. Direct macOS builds hide the Apple button via `nativeAppleSignInSupported`; use Google (when configured), email OTP, or PKCE.
+- **macOS**: [`nativeAppleSignInSupported`](../../lib/features/auth/domain/auth_platform_support.dart) offers Apple sign-in only on the store channel. macOS ships as a Developer ID direct download, which hides that button; use Google, email OTP, or PKCE there. No macOS entitlements file carries Sign in with Apple, so add that capability to a store build before offering the button on it.
 
 ## Google OAuth client setup (manual, one-time)
 
-OAuth client IDs are **public identifiers**, not secrets — they are safe to embed in client code the same way they already ship in `google-services.json` / `GoogleService-Info.plist`. The Web application client ID lives as a named constant, `kGoogleWebClientId` in [`google_auth_config.dart`](../../lib/features/auth/domain/google_auth_config.dart), rather than being inlined at each call site. Rotating any of these client IDs does not affect the `enjoyplayer://auth/callback` redirect URI (see [Deep links](#deep-links-pkce-callback)) — the scheme is stable and only needs to change if the app's URL scheme itself changes.
+OAuth client IDs are public identifiers. Rotating them leaves the app's [`enjoyplayer://auth/callback`](#deep-links-pkce-callback) redirect unchanged.
 
-`GoogleSignInService` and `ios/Runner/Info.plist` / `macos/Runner/Info.plist` currently ship with `REPLACE_WITH_*` placeholders. Someone with access to the Google Cloud project backing `google.client_id` in enjoy_web's Rails credentials must:
+| Platform | Client and server configuration |
+| --- | --- |
+| Android | [`google_auth_config.dart`](../../lib/features/auth/domain/google_auth_config.dart) supplies `kGoogleWebClientId` as `serverClientId`; Enjoy Web verifies it with `google.android_client_id` or `google.client_id`. Register the debug and release keystore SHA-1 fingerprints against package `ai.enjoy.player` in Google Cloud Console. |
+| iOS | [`Info.plist`](../../ios/Runner/Info.plist) has `GIDClientID` and its reversed URL scheme; Enjoy Web expects the same audience via `google.ios_client_id`. |
+| macOS | [`Info.plist`](../../macos/Runner/Info.plist) configures the same Apple client ID and reversed scheme as iOS. Enjoy Web uses `google.macos_client_id` when set, otherwise `google.ios_client_id`. |
 
-1. **Android** — no new OAuth client needed. `GoogleSignInService` already passes the existing **Web application** client ID (`kGoogleWebClientId` in [`google_auth_config.dart`](../../lib/features/auth/domain/google_auth_config.dart)) as `serverClientId`; enjoy_web's `NativeAuth::GoogleIdTokenVerifier` already accepts it for `platform=android` (falls back to `google.client_id` when `google.android_client_id` is unset). You only need to register the app's **SHA-1 fingerprints** (debug + release keystores, `keytool -list -v -keystore <path>`) against package `ai.enjoy.player` in Google Cloud Console → Credentials, or Google Sign-In will reject the app at runtime.
-2. **iOS** — create an **iOS** type OAuth client for bundle ID `ai.enjoy.player`. Replace:
-   - `ios/Runner/Info.plist`: `GIDClientID` value with the new client ID, and the second `CFBundleURLSchemes` entry with that client ID reversed (e.g. `com.googleusercontent.apps.123456-abc`).
-   - enjoy_web Rails credentials: `google.ios_client_id` with the same client ID (`bin/rails credentials:edit`).
-3. **macOS** — same as iOS: create a **macOS** (or reuse the iOS) type OAuth client, update `macos/Runner/Info.plist`'s `GIDClientID` + reversed `CFBundleURLSchemes`, and set `google.macos_client_id` in Rails credentials (optional — falls back to `ios_client_id`).
-4. **Flip `kGoogleNativeSignInConfiguredOnApple` to `true`** in [`google_auth_config.dart`](../../lib/features/auth/domain/google_auth_config.dart) in the same change as steps 2–3. Until both Info.plist files *and* this flag are updated together, `nativeGoogleSignInSupported` keeps the "Continue with Google" button hidden on iOS/macOS by design: `google_sign_in`'s iOS/macOS implementation reads `GIDClientID` straight from Info.plist and calling `GIDSignIn.signIn()` while it's still the placeholder throws an **uncaught, uncatchable native `NSInvalidArgumentException`** ("Your app is missing support for the following URL schemes: com.googleusercontent.apps...") that kills the whole app process — Dart `try`/`catch` cannot intercept it because the exception fires inside Google's native SDK before control returns to the Flutter engine. `GoogleSignInService.signInForIdToken()` also throws a `StateError` early as defense-in-depth for any call site that bypasses the UI gating.
-5. Rebuild the app on each platform and confirm `signInForIdToken()` returns a non-null token, then that `POST /api/v1/auth/google` succeeds.
-
-### Configuration status (as of last doc audit)
-
-The five steps above must land **together**. The current checkout is partially complete — keep this table honest as the missing piece lands:
-
-| Step | State | Notes |
-|------|-------|-------|
-| 2 — iOS `Info.plist` `GIDClientID` + reversed `CFBundleURLSchemes` | ✅ Configured (`93185289922-ostq1e99j92mq3l5dokeb904rgetkcvu`) | Expect matching `google.ios_client_id` in enjoy_web Rails credentials. |
-| 3 — macOS `Info.plist` `GIDClientID` + reversed `CFBundleURLSchemes` | ❌ Still `REPLACE_WITH_MACOS_OAUTH_CLIENT_ID` | First Google sign-in on macOS will crash (see flag caveat below). |
-| 4 — `kGoogleNativeSignInConfiguredOnApple = true` | ⚠️ Flipped, but **premature for macOS** | The button is shown on macOS today; macOS Info.plist must be filled in (step 3) in the same change that flipped this flag, or revert this flag until step 3 lands. |
-
-Until step 3 lands, do **not** ship a macOS build with `kGoogleNativeSignInConfiguredOnApple = true` to external testers — the gate's purpose is to keep the placeholder from triggering an uncatchable native crash. If macOS must ship before the OAuth client exists, revert the flag; the button hides itself again.
+Keep both Apple plists and `kGoogleNativeSignInConfiguredOnApple` in sync. The flag is enabled in this checkout. If an Apple client is unconfigured, leave the flag off: a missing reversed scheme can cause a native `NSInvalidArgumentException` before Dart receives control. After rotating IDs, rebuild and confirm native sign-in returns an ID token and `POST /api/v1/auth/google` accepts it.
 
 ## Apple Sign-In setup (manual, one-time)
 
@@ -136,10 +124,10 @@ Apple Sign-In fails **on the device** with `com.apple.AuthenticationServices.Aut
 |----------|------|----------------|
 | **iOS** | `ios/Runner/Runner.entitlements` | `com.apple.developer.applesignin` → `Default` |
 | **iOS** | `ios/Runner.xcodeproj` | `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` on Debug/Release/Profile |
-| **macOS (Xcode / local)** | `macos/Runner/DebugProfile.entitlements` + `Release.entitlements` | sandbox + network (no Apple Sign-In on macOS) |
+| **macOS (Xcode / local)** | `macos/Runner/DebugProfile.entitlements` + `Release.entitlements` | sandbox + network; no Sign in with Apple entitlement |
 | **macOS (Developer ID zip)** | `macos/Runner/ReleaseDirect.entitlements` via `notarize_release.sh` | sandbox + network, **no keychain access group** (no Apple Sign-In entitlement) |
 
-After editing entitlements, do a **clean rebuild** (`flutter clean && flutter run`) so Xcode regenerates the provisioning profile that includes the capability. If error 1000 persists on a physical device, open `ios/Runner.xcworkspace` (or `macos/Runner.xcworkspace`) → Runner target → **Signing & Capabilities** and confirm **Sign in with Apple** appears; toggle it off/on to refresh the profile.
+After editing iOS entitlements, do a clean rebuild (`flutter clean && flutter run`). If error 1000 persists on a physical iOS device, check **Sign in with Apple** and the provisioning profile in `ios/Runner.xcworkspace` → Runner → **Signing & Capabilities**.
 
 ### enjoy_web (backend)
 
@@ -161,11 +149,7 @@ If you need to add a new platform-specific option, add a constant in `secure_sto
 
 ### Healing a stale keychain item
 
-`writeSecureStorageKey` (same module) writes through the same guard: when the platform layer reports `errSecDuplicateItem` (-25299) — a leftover item stored under a different accessibility, which reads as absent while the write still collides — the key is deleted and the write is retried once. Both the auth token store and the BYOK store use it, so a key that cannot be re-saved is cleared instead of failing the save.
-
-### Self-healing keychain writes (iOS/macOS)
-
-All writes go through `SecureTokenStore._writeResilient()`, which retries once after deleting the key if the platform layer reports `errSecDuplicateItem` (-25299, "The specified item already exists in the keychain."). This is a real gap in `flutter_secure_storage_darwin`'s `write()`: its existence check queries with `kSecAttrAccessible` included, but that attribute isn't part of a keychain item's primary key — so a leftover item stored under a *different* accessibility (an older app build, or a process killed mid-write) makes the existence check report "not found" while the subsequent `SecItemAdd` still collides on account/service, surfacing as an uncaught `PlatformException` that otherwise permanently blocks sign-in. Deleting-then-retrying searches without the accessibility filter, so it clears the stale item regardless of its accessibility level. `AuthCtrl.handleAuthCallbackUri` also catches any non-`AuthFailure` error from the token exchange (not just this one) and resets state to `AuthSignedOut` instead of leaving the flow stuck on the "waiting for browser" pane.
+Both stores use `writeSecureStorageKey` from [`secure_storage_guard.dart`](../../lib/data/api/secure_storage_guard.dart). On `errSecDuplicateItem` (`-25299`), it deletes the key and retries the write once. A key left under a different accessibility can read as absent yet still collide on account/service at write time. If the retry fails, the error propagates; a failed PKCE token exchange returns the controller to `AuthSignedOut` rather than leaving the browser wait screen active.
 
 ### Linux keyring edge cases
 
@@ -179,9 +163,9 @@ The vendored Linux backend (`packages/flutter_secure_storage_linux`, see its `CH
 
 ## Deep link lifecycle
 
-The PKCE callback stream is owned by the auth controller and is now properly **cancelled in `dispose()`** — previously a late deep link arriving after a widget unmount could call into a torn-down controller. `getInitialLink()` also has an `onError` handler that swallows platform-channel errors and falls through to the "no pending link" path so a broken platform implementation does not block the sign-in hub.
+[`AuthDeepLinkListener`](../../lib/features/auth/application/auth_deep_link_listener.dart) (via `app_links`) is the **only** owner of `enjoyplayer://` callbacks. Flutter's own native deep-link auto-forwarding is explicitly disabled (`flutter_deeplinking_enabled=false` on Android, `FlutterDeepLinkingEnabled=false` on iOS/macOS) — otherwise the OS delivers the same callback intent/URL to *both* `app_links` and Flutter's navigation channel, and go_router sees it as an unmatched `/callback` route (no such path exists) and briefly renders the "Page not found" screen even though the token exchange completes successfully in the background. As a defense in depth, `isNativeAuthCallbackArtifact` in [`auth_redirect.dart`](../../lib/core/routing/auth_redirect.dart) also makes go_router treat a stray `/callback` location like `/` instead of falling through to the not-found screen, in case any platform still forwards it.
 
-`AuthDeepLinkListener` (via `app_links`) is the **only** owner of `enjoyplayer://` callbacks. Flutter's own native deep-link auto-forwarding is explicitly disabled (`flutter_deeplinking_enabled=false` on Android, `FlutterDeepLinkingEnabled=false` on iOS/macOS) — otherwise the OS delivers the same callback intent/URL to *both* `app_links` and Flutter's navigation channel, and go_router sees it as an unmatched `/callback` route (no such path exists) and briefly renders the "Page not found" screen even though the token exchange completes successfully in the background. As a defense in depth, `isNativeAuthCallbackArtifact` in [`auth_redirect.dart`](../../lib/core/routing/auth_redirect.dart) also makes go_router treat a stray `/callback` location like `/` instead of falling through to the not-found screen, in case any platform still forwards it.
+The listener cancels its `app_links` subscription in `dispose()` and forwards PKCE callbacks to `AuthCtrl`. An error reading the initial link is logged; the sign-in hub remains usable.
 
 ### Email OTP — BackButton always cancels
 

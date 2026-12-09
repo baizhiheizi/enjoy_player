@@ -1,28 +1,33 @@
 # Production diagnostics
 
-Local-only diagnostic logging and export for support handoff. Phase 1 does **not** upload logs to Enjoy servers.
+Diagnostic logs stay on the device. Use **Settings → About → Export diagnostic report** to share a copy for support.
 
 ## Default logging
 
-- All builds write redacted logs to `{applicationSupport}/logs/enjoy-player.log`.
-- Rotation: ~2 MB per file, keep 3 files (`enjoy-player.log`, `.1`, `.2`).
-- Default level: **INFO** and above for all loggers.
-- Each cold start writes a session header (version, platform, distribution channel, locale, verbose flag). The header write runs off the startup critical path: bootstrap kicks logging setup unawaited, and records emitted while the header is still composing are buffered and flushed after it, so the header remains the **first line of the session** in the file.
-- The `diagnosticVerbose=` value in the header waits for the device-global settings read (the flag may land a moment after startup); `webViewUserData=` on Windows waits for the shared WebView2 environment to resolve.
-- Because the verbose flag can arrive after the first records, allowlisted FINE lines logged before the flag lands are written at default tier (dropped) — same as a session where the flag was off; FINE persistence starts once the flag resolves.
+[`LogFileSink`](../../lib/core/logging/log_file_sink.dart) writes redacted logs to `{applicationSupport}/logs/enjoy-player.log`. It keeps the active file and two rotations (`enjoy-player.log.1` and `.2`), about 2 MiB each. The default tier persists **INFO** and above, plus records carrying an error or stack trace.
+
+| Platform | Usual log directory |
+| --- | --- |
+| Windows | `%APPDATA%\Enjoy\Enjoy Player\logs\` |
+| macOS | `~/Library/Containers/ai.enjoy.player/Data/Library/Application Support/ai.enjoy.player/logs/` in the sandbox; `~/Library/Application Support/ai.enjoy.player/logs/` outside it |
+| Linux | `$XDG_DATA_HOME/ai.enjoy.player.enjoy_player/logs/` (`$XDG_DATA_HOME` defaults to `~/.local/share`) |
+| Android, iOS | App sandbox; use [report export](#export-diagnostic-report). |
+
+### Identify the session
+
+Find the nearest preceding `[INFO] session:` banner and use it to correlate a report with a specific cold start:
+
+```text
+[INFO] session: app=<version>+<build> platform=<os> mode=<debug|profile|release> channel=<store|direct> locale=<locale> diagnosticVerbose=<bool> exe=<path>
+```
+
+Windows can also include `webViewUserData=`. The [banner](../../lib/core/logging/diagnostic_session_header.dart) waits for the device-global verbosity flag and the shared WebView2 environment on Windows. Records emitted while it is being prepared are flushed after it, so the banner is the first line of the **session**, even when the file contains older sessions. Until the flag has loaded, early FINE records are subject to the default tier.
 
 ## Diagnostic logging toggle
 
 Settings → About → **Diagnostic logging** (off by default).
 
-When enabled, allowlisted loggers also persist **FINE** records:
-
-- `YouTubePlayerEngine`, `YouTubeWebViewController`, `YouTubeWebViewEvents`, `YouTubeWebViewNavigation`, `YouTubeWebViewPollLoop` (all `YouTube*` prefixes)
-- `sync`, `api`, `auth`, `update`
-
-The `YouTube` capitalization is intentional: logger matching is case-sensitive, so `Youtube*` records are not part of the verbose tier.
-
-Root level stays INFO for everything else to limit disk use.
+When enabled, the [`DiagnosticLogConfig`](../../lib/core/logging/diagnostic_log_config.dart) allowlist also persists **FINE** and higher records: any `YouTube` prefix, plus the exact names `WebViewEnvironment`, `sync`, `api`, `auth`, and `update`. Matching is case-sensitive.
 
 ## Export diagnostic report
 
