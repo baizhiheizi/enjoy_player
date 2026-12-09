@@ -18,6 +18,7 @@ import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
@@ -537,7 +538,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
     final file = File(path);
     if (!await file.exists() || await file.length() < 128) {
-      unawaited(_deleteTempFile(path));
+      unawaited(deleteFileIfExists(path, log: _log));
       return;
     }
 
@@ -560,7 +561,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             ),
       );
     } finally {
-      unawaited(_deleteTempFile(path));
+      unawaited(deleteFileIfExists(path, log: _log));
     }
   }
 
@@ -1015,7 +1016,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
       return null;
     } finally {
-      unawaited(_deleteTempFile(wavPath));
+      unawaited(deleteFileIfExists(wavPath, log: _log));
     }
   }
 
@@ -1180,15 +1181,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final dir = Directory(p.join(tmp.path, 'craft_captures'));
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
-  }
-
-  Future<void> _deleteTempFile(String path) async {
-    try {
-      final f = File(path);
-      if (await f.exists()) await f.delete();
-    } on Object {
-      return;
-    }
   }
 
   static String _canonicalTargetLocale(String raw) {
