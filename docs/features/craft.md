@@ -12,10 +12,45 @@
 | Area | Entry point |
 | --- | --- |
 | Screen and card | [`CraftScreen`](../../lib/features/craft/presentation/craft_screen.dart), [`CraftEntryCard`](../../lib/features/craft/presentation/widgets/craft_entry_card.dart) |
-| Capture, stream, playback, practice, and undo | [`CraftEntriesController`](../../lib/features/craft/application/craft_entries_controller.dart), [`CraftAudioCache`](../../lib/features/craft/application/craft_audio_cache.dart) |
+| State and facade | [`CraftEntriesController`](../../lib/features/craft/application/craft_entries_controller.dart) (the provider facade), [`CraftEntriesState`](../../lib/features/craft/application/craft_entries_state.dart) |
+| Streaming | [`CraftStreamSession`](../../lib/features/craft/application/craft_stream_session.dart) (SSE runner + event reducers), [`CraftCaptureSession`](../../lib/features/craft/application/craft_capture_session.dart) (mic channels) |
+| Playback and undo | [`CraftEntryPlaybackCoordinator`](../../lib/features/craft/application/craft_entry_playback_coordinator.dart), [`CraftEntryTombstoneCoordinator`](../../lib/features/craft/application/craft_entry_tombstone_coordinator.dart) |
+| Failure and locale mapping | [`craft_failure_mapper.dart`](../../lib/features/craft/application/craft_failure_mapper.dart), [`craft_target_locale.dart`](../../lib/features/craft/application/craft_target_locale.dart), [`craft_entry_alignment.dart`](../../lib/features/craft/application/craft_entry_alignment.dart) |
+| Audio cache | [`CraftAudioCache`](../../lib/features/craft/application/craft_audio_cache.dart) |
 | Cloud requests | [`CraftAiApi`](../../lib/data/api/services/ai/craft_ai_api.dart), [`CraftEntriesApi`](../../lib/data/api/services/craft_entries_api.dart) |
 | Local rows and older Library audio | [`CraftEntryDao`](../../lib/data/db/daos/craft_entry_dao.dart), [`CraftLibraryRepository`](../../lib/features/craft/data/craft_library_repository.dart) |
-| Regression checks | [Controller tests](../../test/features/craft/application/craft_entries_controller_test.dart), [SSE parsing tests](../../test/data/api/services/ai/craft_ai_api_test.dart), [schema upgrade test](../../test/data/db/migration_23_craft_entries_test.dart) |
+| Regression checks | [Controller tests](../../test/features/craft/application/craft_entries_controller_test.dart), [stream session tests](../../test/features/craft/application/craft_stream_session_test.dart), [SSE parsing tests](../../test/data/api/services/ai/craft_ai_api_test.dart), [schema upgrade test](../../test/data/db/migration_23_craft_entries_test.dart) |
+
+`craftEntriesControllerProvider` stays the only facade: `CraftScreen` and the
+hotkey commands call the notifier, and nothing downstream changed when the
+controller's ~1,200 lines were decomposed into cohesive units
+([#1637](https://github.com/baizhiheizi/enjoy_player/issues/1637)):
+
+- **`CraftEntriesState`** (with `CraftMiniEchoFeedback` and the fallback voice
+  catalog) lives in `craft_entries_state.dart`; presentation imports the value
+  types from there, not from the controller.
+- **`CraftStreamSession`** owns the SSE subscription and reduces the six
+  stream events through `reduceCraftStreamStep` over a `CraftEntryModel`
+  accumulator, Riverpod-free. The controller keeps `ref.mounted` gating,
+  persistence, and auto-play; the streaming-status strings
+  (`transcribing` / `rewriting` / `synthesizing`) are named constants shared
+  with the card. A cancelled session's `run` completes as incomplete instead
+  of hanging, so a disposed controller can no longer leak a waiting
+  `submitText` future.
+- **`CraftCaptureSession`** owns each capture channel's mic lifecycle (a
+  fresh `MicCaptureSession` per start), the shared temp directory, and the
+  amplitude subscription; `craftCaptureActive` stays a controller-owned
+  global because `modal_close_hotkey_command.dart` reads it.
+- **`CraftEntryPlaybackCoordinator`** owns the card audio engine, its
+  completion subscription, on-demand synthesis, the cache fetch, variant
+  switches, and background alignment — the `PlayerOpenCoordinator` shape (a
+  PORO over a closure-based `CraftPlaybackScope`, never a raw `Ref`).
+- **`CraftEntryTombstoneCoordinator`** owns soft-delete tombstones and the
+  5-second undo debounce; the `Timer` is injectable for fake-clock tests.
+- Pure mappings (`craftFailureFromSseError` / `mapCraftFailure`,
+  `canonicalCraftTargetLocale` / `craftBaseLanguage`) live in their own
+  files with direct unit tests; the forced-alignment runner seam moved to
+  `craft_entry_alignment.dart`.
 
 ## Legacy Reference (Craft 1.0)
 
