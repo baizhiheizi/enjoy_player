@@ -33,6 +33,7 @@ import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dar
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
+import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
@@ -281,7 +282,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   @override
   CraftEntriesState build() {
     final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
-    final initialLearn = _canonicalTargetLocale(
+    final initialLearn = canonicalCraftTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
     ref.onDispose(_disposeResources);
@@ -336,7 +337,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (!ref.mounted) return;
     final prefs = await ref.read(craftPreferencesCtrlProvider.notifier).load();
     if (!ref.mounted) return;
-    final base = _baseLanguage(state.targetLanguage);
+    final base = craftBaseLanguage(state.targetLanguage);
     final savedVoice = prefs.voices[base];
     if (savedVoice != null && state.selectedVoiceId == null) {
       state = state.copyWith(selectedVoiceId: savedVoice);
@@ -372,7 +373,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   void setTargetLanguage(String locale) {
-    final canonical = _canonicalTargetLocale(locale);
+    final canonical = canonicalCraftTargetLocale(locale);
     if (canonical == state.targetLanguage) return;
     _voicesLoaded = false;
     state = state.copyWith(
@@ -388,7 +389,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     unawaited(
       ref
           .read(craftPreferencesCtrlProvider.notifier)
-          .setVoice(_baseLanguage(state.targetLanguage), voiceId),
+          .setVoice(craftBaseLanguage(state.targetLanguage), voiceId),
     );
   }
 
@@ -1154,30 +1155,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     state = state.copyWith(dailyEchoIds: const [], dailyEchoIndex: 0);
   }
 
-  static String _baseLanguage(String tag) => tag.split('-').first.toLowerCase();
-
   Future<Directory> _tempCaptureDir() async {
     final tmp = await getTemporaryDirectory();
     final dir = Directory(p.join(tmp.path, 'craft_captures'));
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
-  }
-
-  static String _canonicalTargetLocale(String raw) {
-    final tag = canonicalMediaLanguageTag(raw);
-    return switch (tag) {
-      'en' => 'en-US',
-      'ja' => 'ja-JP',
-      'zh' || 'zh-cn' => 'zh-CN',
-      'ko' => 'ko-KR',
-      'fr' => 'fr-FR',
-      'de' => 'de-DE',
-      'es' => 'es-ES',
-      'pt' => 'pt-BR',
-      'it' => 'it-IT',
-      'ru' => 'ru-RU',
-      'nb' || 'no' => 'nb-NO',
-      _ => tag.contains('-') ? tag : '$tag-${tag.toUpperCase()}',
-    };
   }
 }
