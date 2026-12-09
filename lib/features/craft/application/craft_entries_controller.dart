@@ -9,7 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
@@ -29,6 +28,7 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
@@ -107,14 +107,24 @@ final ValueNotifier<bool> craftCaptureActive = ValueNotifier<bool>(false);
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   static const _uuid = Uuid();
 
-  MicCaptureSession? _voiceMic;
-  MicCaptureSession? _echoMic;
-  StreamSubscription<dynamic>? _ampSub;
+  CraftCaptureSession? _voiceCapture;
+  CraftCaptureSession? _echoCapture;
   CraftCardAudioEngine? _audioEngine;
   StreamSubscription<void>? _audioCompleteSub;
   CraftStreamSession? _streamSession;
   final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
   bool _voicesLoaded = false;
+
+  CraftCaptureSession get _voiceChannel =>
+      _voiceCapture ??= _newCaptureChannel();
+
+  CraftCaptureSession get _echoChannel => _echoCapture ??= _newCaptureChannel();
+
+  CraftCaptureSession _newCaptureChannel() => CraftCaptureSession(
+    micFactory: ref.read(micCaptureSessionFactoryProvider),
+    resolveDevice: () =>
+        ref.read(recordingInputDeviceCtrlProvider).valueOrNull?.selectedDevice,
+  );
 
   @override
   CraftEntriesState build() {
@@ -139,16 +149,14 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> _disposeResources() async {
     _publishCapturing(false);
-    await _ampSub?.cancel();
-    _ampSub = null;
     await _streamSession?.cancel();
     _streamSession = null;
     await _audioCompleteSub?.cancel();
     _audioCompleteSub = null;
-    await _voiceMic?.dispose();
-    _voiceMic = null;
-    await _echoMic?.dispose();
-    _echoMic = null;
+    await _voiceCapture?.dispose();
+    _voiceCapture = null;
+    await _echoCapture?.dispose();
+    _echoCapture = null;
     await _audioEngine?.dispose();
     _audioEngine = null;
     for (final entry in _pendingDeleteTimers.entries.toList()) {
@@ -324,24 +332,14 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       return;
     }
     try {
-      await _voiceMic?.dispose();
-      final mic = ref.read(micCaptureSessionFactoryProvider)();
-      _voiceMic = mic;
-      final device = ref
-          .read(recordingInputDeviceCtrlProvider)
-          .valueOrNull
-          ?.selectedDevice;
-      final dir = await _tempCaptureDir();
-      await mic.start(
-        directory: dir,
+      await _voiceChannel.start(
         filename: 'craft_voice_${_uuid.v4()}.m4a',
-        device: device,
-        config: buildCraftMicRecordConfig(device),
+        buildConfig: buildCraftMicRecordConfig,
+        onAmplitude: (amp) {
+          if (!ref.mounted) return;
+          state = state.copyWith(captureAmplitudeDb: amp.current);
+        },
       );
-      _ampSub = mic.amplitudeEvents().listen((amp) {
-        if (!ref.mounted) return;
-        state = state.copyWith(captureAmplitudeDb: amp.current);
-      });
       state = state.copyWith(
         isCapturing: true,
         captureAmplitudeDb: -60,
@@ -366,9 +364,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> stopAndSubmitVoice() async {
     if (!state.isCapturing) return;
-    await _ampSub?.cancel();
-    _ampSub = null;
-    final path = await _voiceMic?.stop();
+    final path = await _voiceChannel.stop();
     state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
     _publishCapturing(false);
     if (path == null || path.isEmpty) return;
@@ -404,9 +400,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> cancelCapture() async {
     if (!state.isCapturing) return;
-    await _ampSub?.cancel();
-    _ampSub = null;
-    await _voiceMic?.cancel();
+    await _voiceChannel.cancel();
     state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
     _publishCapturing(false);
   }
@@ -676,19 +670,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (state.recordingEchoEntryId != null) return;
     await stopPlayback();
     try {
-      await _echoMic?.dispose();
-      final mic = ref.read(micCaptureSessionFactoryProvider)();
-      _echoMic = mic;
-      final device = ref
-          .read(recordingInputDeviceCtrlProvider)
-          .valueOrNull
-          ?.selectedDevice;
-      final dir = await _tempCaptureDir();
-      await mic.start(
-        directory: dir,
-        filename: 'craft_echo_${entry.id}.wav',
-        device: device,
-      );
+      await _echoChannel.start(filename: 'craft_echo_${entry.id}.wav');
       state = state.copyWith(
         recordingEchoEntryId: entry.id,
         clearFailure: true,
@@ -706,7 +688,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftEntryModel entry,
   ) async {
     if (state.recordingEchoEntryId != entry.id) return null;
-    final wavPath = await _echoMic?.stop();
+    final wavPath = await _echoChannel.stop();
     state = state.copyWith(
       clearRecordingEchoEntryId: true,
       assessingEchoEntryId: entry.id,
@@ -898,12 +880,5 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   void stopDailyEcho() {
     state = state.copyWith(dailyEchoIds: const [], dailyEchoIndex: 0);
-  }
-
-  Future<Directory> _tempCaptureDir() async {
-    final tmp = await getTemporaryDirectory();
-    final dir = Directory(p.join(tmp.path, 'craft_captures'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
   }
 }
