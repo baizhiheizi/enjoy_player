@@ -2,7 +2,7 @@
 
 ## Summary
 
-While playback is open, the user can **select 1–100 characters** on the **active** transcript cue or on any cue inside the **echo window**. A **bottom sheet** opens automatically (debounced) with:
+While playback is open, the user can **select 1–100 characters** on the **active** transcript cue or on any cue inside the **echo window**. Lookup opens automatically after a debounce, using the [adaptive presentation](#ux-rules). It offers:
 
 1. **Translation** — `POST /translations` via `translationServiceProvider`.
 2. **Definition (dictionary)** — `POST /dictionary/query` via `dictionaryServiceProvider` (word = selected text only). In the sheet UI this section is labeled **Definition** / **释义** (`lookupSectionDictionary`).
@@ -12,7 +12,8 @@ Sections appear in the sheet in that order: translation, then definition/diction
 
 ## Languages
 
-- **Lookup catalog** — `kSupportedLookupLanguageTags` ([`lib/core/application/app_language_catalog.dart`](../../lib/core/application/app_language_catalog.dart)) is the **separate** source of truth for the lookup sheet's source / target options. First-wave 15 tags: `en-US`, `en-GB`, `zh-CN`, `ja-JP`, `ko-KR`, `es-ES`, `es-MX`, `fr-FR`, `fr-CA`, `de-DE`, `it-IT`, `pt-BR`, `pt-PT`, `ru-RU`, `nb-NO`. Decoupled from `kSupportedNativeLanguageTags` (profile "native") and `kSupportedFocusLanguageTags` (profile "learning") so widening the lookup picker does not regress profile / settings UI.
+- **Catalogs** — [`language_descriptor.dart`](../../lib/core/application/language_descriptor.dart) is the shared source for [`app_language_catalog.dart`](../../lib/core/application/app_language_catalog.dart) ([ADR-0090](../decisions/0090-one-language-descriptor-row.md)). `kSupportedLookupLanguageTags` uses rows with a lookup label. `kSupportedNativeLanguageTags` (profile native language) and `kSupportedFocusLanguageTags` (learning language) use separate flags; changing lookup coverage alone must leave those choices intact ([ADR-0042](../decisions/0042-multi-language-lookup-catalog.md)).
+- **Focus catalog and alignment** — When adding a focus language, update [`language_map.dart`](../../packages/forced_alignment/lib/src/language_map.dart) and the matching vendored eSpeak voice and dictionary. The [parity test](../../test/features/alignment/forced_alignment_language_catalog_test.dart) checks that the alignment and focus lists agree, including order. See the [packaging notes](../packaging.md#espeak-ng-alignment-reference) and [eSpeak data manifest](../../packages/forced_alignment/native/README.md).
 - **Norwegian aliases** — `no` (macrolanguage), `nob`, and `nor` alias to `nb`, so `workerLanguageBase` sends `nb` and every shape (`no`, `no-NO`, `nb`, `nb-NO`, `nob`, `nor`) canonicalizes to `nb-NO`. Nynorsk `nn` is deliberately unsupported. See [ADR-0087](../decisions/0087-norwegian-bokmal-language-catalog.md).
 - **Default source** is resolved by `resolveLookupSourceLanguage({chromeLanguage, activeTrackLanguage})` with this precedence:
   1. `PlaybackChrome.language` — the video's stored language, set by the user at import time on `VideoRow.language` and propagated to `PlaybackChrome.language`. This is the **authoritative** source per the lookup spec (FR-005). Picking the first sibling track instead previously produced wrong-language lookups when the user had tracks in multiple languages.

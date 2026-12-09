@@ -1,34 +1,69 @@
 # Testing
 
+## Setup
+
+Use the Flutter SDK pinned in [`mise.toml`](../mise.toml). If you use mise, install it with `mise install` from the repo root and make sure `flutter` and `dart` resolve to that SDK (or prefix commands with `mise exec --`). See [Build from source](../README.md#build-from-source) for native build prerequisites.
+
+Resolve dependencies from the repo root:
+
+```bash
+bash .github/scripts/pub_get.sh .
+bash .github/scripts/pub_get.sh packages/forced_alignment
+```
+
+The second command resolves the alignment package's own dev dependencies, which root `pub get` does not load. [`pub_get.sh`](../.github/scripts/pub_get.sh) tries the local pub.dev cache first, then online pub.dev, and warns before falling back to the configured mirror. Check for unintended changes to `pubspec.lock` when diagnosing failures that differ from CI.
+
 ## Commands
 
-Cheap CI gates (format + codegen drift + path-deps governance) — run before every push that touches Dart:
+For a failing test, start with the smallest file or case. `--plain-name` matches the test or group description:
 
 ```bash
-bash .github/scripts/validate_ci_gates.sh
-bash .github/scripts/validate_ci_gates.sh --fix             # write format + regenerate codegen
-bash .github/scripts/validate_ci_gates.sh --test --coverage # + test, then enforce the coverage gate
-bash .github/scripts/validate_ci_gates.sh --all             # + analyze + test + coverage gate + path packages
-bash .github/scripts/validate_ci_gates.sh --test --changed-only # only the test files that exist for the lib/test sources this branch touched (vs the merge base; excludes --coverage)
+flutter test test/features/player/player_controller_test.dart
+flutter test test/path/to/specific_test.dart --plain-name 'test description'
 ```
 
-Individual commands:
+After a code change, run the full app checks:
 
 ```bash
-bash .github/scripts/check_dart_format.sh
-bash .github/scripts/check_codegen_drift.sh
-flutter test
-flutter test --coverage
 flutter analyze
+flutter test
 ```
 
-After generating coverage, enforce the CI baseline locally:
+If you changed a path package, also run its tests from its own directory. Avoid running two root `flutter test` processes at once: they write to the same `build/unit_test_assets` directory.
 
-```bash
-bash .github/scripts/check_coverage_gate.sh coverage/lcov.info
-```
+The [local CI helper](../.github/scripts/validate_ci_gates.sh) always checks Dart format, codegen drift, and path dependency rules. Run it before pushing Dart changes:
 
-CI uploads `coverage/lcov.info` to [Codecov](https://codecov.io) and fails when line coverage drops below the recorded baseline (see `MIN_COVERAGE` in `.github/scripts/check_coverage_gate.sh`, currently **32%**).
+| Command | What it does |
+| --- | --- |
+| `bash .github/scripts/validate_ci_gates.sh` | Runs the three checks above. |
+| `bash .github/scripts/validate_ci_gates.sh --fix` | Writes formatting fixes and regenerates code. It does not add analyze or tests. |
+| `bash .github/scripts/validate_ci_gates.sh --test --changed-only` | Runs existing tests named by the `lib/` and `test/` diff against the merge base with `origin/main`. It can skip tests entirely if no paths match; use it for iteration. |
+| `bash .github/scripts/validate_ci_gates.sh --test --coverage` | Runs the full app suite with coverage and checks the resulting tracefile. |
+| `bash .github/scripts/validate_ci_gates.sh --all` | Adds analyze, full app tests with coverage, and path-package tests. |
+
+To check format alone, run `bash .github/scripts/check_dart_format.sh` (add `--fix` to format). It covers `lib/`, `test/`, and each `packages/*/lib/` and `packages/*/test/` directory.
+
+## Codegen
+
+Run `bash .github/scripts/check_codegen_drift.sh --fix` in the main checkout after editing generated inputs (Drift, Riverpod, Freezed, or JSON models). It runs `build_runner` in the root and in path packages that declare it. For root-only regeneration, `dart run build_runner build` also works. Review the diff and commit generated `*.g.dart` and `*.freezed.dart` alongside the source; do not hand-edit them.
+
+The script **without `--fix`** still regenerates and fails if outputs differ from `HEAD` or if new generated files are untracked. It can therefore fail while correct regenerated files are still uncommitted. Use `--fix` while editing to regenerate without that drift verdict. If a run fails or stalls, the script clears that checkout's `.dart_tool/build` cache and retries once; `CODEGEN_TIMEOUT` sets the limit per attempt where the `timeout` command is available (default 240 seconds).
+
+Regenerate in the main checkout rather than an agent worktree: a failed `build_runner` can leave checked-in generated files missing. CI runs its drift check in a disposable worktree so its cache recovery cannot interfere with the app test leg.
+
+## Git hooks
+
+Install once per clone with `git config core.hooksPath .githooks`.
+
+- [`pre-commit`](../.githooks/pre-commit) scans added lines for credentials. It blocks high-confidence matches even in tests, and exempts recognized digests from the lower-confidence shape rule. See [ADR-0104](decisions/0104-git-hook-gate-layering.md) for the exact policy.
+- [`pre-push`](../.githooks/pre-push) runs the format check for relevant paths. Codegen drift and analysis are separate CI checks.
+- After editing either hook, run `bash .github/scripts/test_git_hooks.sh`.
+
+## CI behavior
+
+[`ci.yml`](../.github/workflows/ci.yml) reports **Analyze & test** and **Codegen drift** on every PR. The relevance check skips the pooled job for docs-only PRs. For relevant changes, the pooled job runs format, path dependency and hook checks, and analyze before starting the app suite, codegen drift, path-package suites, and the DST regression case. Use the `ci-leg-logs` artifact to inspect individual legs. See [the runner guide](ci-self-hosted-runners.md#workflows) for runner labels, triggers, and approval.
+
+PRs run the app suite without coverage instrumentation. On matching pushes to `main` and manual runs, CI checks `coverage/lcov.info` against the [coverage floor](../.github/scripts/check_coverage_gate.sh) and uploads a passing tracefile to Codecov. To check a local tracefile, run `bash .github/scripts/check_coverage_gate.sh coverage/lcov.info`.
 
 ## Layout
 
@@ -66,24 +101,13 @@ bash tool/duet_compare.sh Main DEcho                      # → build/duet_galle
 - One test per board; the capture file name must match the board name in `docs/design/duet/renders/` so `tool/duet_compare.sh` can pair them.
 - A maintainer-local prototype may exist at `test/_gallery/` (git-excluded); the committed harness does not depend on it.
 
-## Pre-release (platform compile)
+## Platform build smoke
 
-CI runs debug smoke builds plus **release compile** for Android (`apk` + `appbundle`), Windows (`--release`), iOS (`--release --no-codesign`), and macOS (`--release` with ad-hoc signing) — see `.github/workflows/`. Locally, before tagging:
-
-```bash
-flutter build appbundle --release   # with android/key.properties for real signing
-flutter build apk --release --split-per-abi
-flutter build windows --release
-flutter build ios --release --no-codesign   # compile-only smoke
-flutter build macos --release
-flutter build ipa --release --export-options-plist=ios/ExportOptions.export.plist
-```
-
-See [packaging.md](packaging.md) for signing, FFmpeg, Inno Setup installer, and Apple release steps.
+The [platform workflows](ci-self-hosted-runners.md#workflows) smoke-test Linux, Windows, Apple, and Android builds. Android has **store** and **direct** flavors; use the [Android smoke workflow](../.github/workflows/android_apk_smoke.yml) for its compile commands. Use the [packaging runbook](packaging.md#local-release-commands) for signed and distributable artifacts.
 
 ## YouTube per-platform smoke gate
 
-Manual regression gate for every shared browser-engine (WebView/WPE) dependency bump — e.g. the `flutter_inappwebview` 6.2.0-beta.3 pin ([ADR-0091](decisions/0091-youtube-linux-playback.md)). Native browser-engine behavior (rendering, codecs, page player) is not observable in the Dart test suite, so this is the documented manual verification; it is fixed so the gate is repeatable. Execute from the feature-branch build on each platform **before merge**.
+Run this manual regression gate on the feature-branch build before merging a shared browser-engine dependency bump. Dart tests cannot observe native rendering, codecs, or the page player. On Linux use a host with a working WPE runtime for playback ([ADR-0091](decisions/0091-youtube-linux-playback.md), [Linux runtime setup](features/linux-platform.md#developer-setup-build-from-source)). When changing the Linux runtime or AppImage, also check the unavailable-runtime notice and browser fallback.
 
 Checklist (identical steps on every platform):
 
@@ -102,7 +126,7 @@ Checklist (identical steps on every platform):
 | C11 | Cold-start the app, hover/warm a YouTube item | Warm-up behaves as before (no new errors in diagnostic log) |
 | C12 | Note any console/diagnostic errors during C1–C11 | Zero new error signatures vs. the previous release's baseline |
 
-Recording format — one row per platform (`android | ios | macos | windows`) in the PR description:
+Record one result per platform (`android`, `ios`, `macos`, `windows`, `linux`) in the PR description:
 
 ```text
 Platform: <name>   Build: <branch>@<sha>   Date: <yyyy-mm-dd>   Executor: <who>
@@ -110,14 +134,11 @@ C1..C12: pass|fail (notes on any fail)
 behaviorDiff: none | <description>     # "none" required to merge
 ```
 
-Merge rule: all four platforms `behaviorDiff: none` → merge proceeds. Any diff → fix, or an explicit decision records which platform accepts which risk and why (no silent trades) — the decision lands in the ADR, not in the PR thread alone.
+Merge after the platform checks show `behaviorDiff: none`. If a deliberate platform difference is accepted, record which platform differs and why in the ADR.
 
 ## Guidelines
 
-- Every behavior change needs automated coverage or a documented manual verification reason.
-- Prefer **fast, deterministic** unit tests (no real `Player` in CI unless using integration harness).
-- Add unit tests for pure logic, parsers, repositories, Drift DAOs, Riverpod notifiers, and bug fixes.
-- Add widget or integration tests when navigation, input, localization, platform chrome, or shared UI behavior cannot be proven with unit tests alone.
-- Include a performance verification note for playback, startup, scrolling, transcript rendering, sync, and media import changes.
-- For playback integration, use a dedicated integration harness rather than constructing `media_kit` `Player()` directly in tests.
-- After changing `@DriftDatabase` or `@Riverpod` annotations, run `dart run build_runner build` (or `bash .github/scripts/check_codegen_drift.sh --fix`) and **commit** the regenerated files before tests or push.
+- Every behavior change needs automated coverage or documented manual verification. Include the steps, environment, and observed result for a manual check.
+- Use fast, deterministic unit tests for logic, parsers, repositories, Drift DAOs, and Riverpod notifiers. For navigation, input, localization, and shared UI behavior, use widget tests or the relevant integration harness.
+- Use [`FakePlayerEngine`](../test/support/fake_player_engine.dart) for app tests and the existing playback harness for native integration. Keep direct `media_kit` player construction in its [runtime owners](architecture.md#playback).
+- For user-visible hot paths, state what you expect to preserve or improve and how you demonstrated it. See [Performance measurement](perf-measurement.md).

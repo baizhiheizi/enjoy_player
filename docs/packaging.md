@@ -26,7 +26,7 @@ See [ADR-0024](decisions/0024-download-landing-page.md) for hosting decisions an
 2. Sync and verify platform metadata: `bash .github/scripts/sync_release_version.sh`. The script updates the checked-in Windows installer version; every other target derives its version from `pubspec.yaml` during build or packaging.
 3. Run the release script for your platform (see [Host matrix](#host-matrix) below).
 4. Confirm artifacts in the [output paths](#artifacts).
-5. When ready, wire up CI — see [GitHub Actions](#github-actions-later).
+5. Or run the release from GitHub Actions — see [GitHub Actions](#github-actions).
 
 ### Version propagation
 
@@ -122,10 +122,10 @@ Apple-only flags: `--notarize` (macOS direct download; auto-enabled when `--publ
 flutter pub get
 ```
 
-Pre-release checks (also run automatically unless `--skip-checks`):
+Pre-release checks, run by the release scripts unless you pass `--skip-checks` (the Android path also runs the [AGP 9 pub-cache patches](#agp-9-pub-cache-patches) first):
 
 ```bash
-dart format --output=none --set-exit-if-changed .
+flutter pub get
 flutter analyze
 flutter test
 ```
@@ -399,11 +399,12 @@ git config core.hooksPath .githooks
 | [`.githooks/pre-push`](../.githooks/pre-push) | Unformatted Dart (skipped for docs/workflow-only pushes) |
 
 Codegen drift and `flutter analyze` are **not** local push gates: both run
-in CI on every PR (as legs of `ci.yml`), and running `build_runner`
+in CI on every relevant PR (as legs of `ci.yml`), and running `build_runner`
 on every push rewrote the working tree and could stall for 240s. See
 [ADR-0104](decisions/0104-git-hook-gate-layering.md). Run
-`bash .github/scripts/validate_ci_gates.sh --fix` for the full local mirror,
-and `bash .github/scripts/test_git_hooks.sh` for the hook regression suite.
+`bash .github/scripts/validate_ci_gates.sh --all` for the full local mirror
+(format, codegen, analyze, tests, coverage gate, path packages), and
+`bash .github/scripts/test_git_hooks.sh` for the hook regression suite.
 
 Bypass with `git commit --no-verify` / `git push --no-verify` only for a
 known-good false positive, and note it in the commit message. For a public
@@ -463,7 +464,7 @@ bash .github/scripts/release.sh --platform linux           # build + AppImage pa
 bash .github/scripts/release.sh --platform linux --publish # build + upload to dl.enjoy.bot
 ```
 
-Builds: `flutter build linux --release`, then wraps the bundle with `linux/packaging/make_appimage.sh`. The resulting AppImage (`enjoy-player-<version>-x86_64.AppImage`) is self-contained — includes the Flutter runtime, `media_kit`'s bundled `libmpv`, and `media_kit_libs_video`'s bundled `ffmpeg`. No `sudo` or package-manager install needed on the target machine.
+Builds: `flutter build linux --release`, then wraps the bundle with `linux/packaging/make_appimage.sh`. The resulting AppImage (`enjoy-player-<version>-x86_64.AppImage`) bundles the Flutter runtime, `media_kit`'s `libmpv`, and the GStreamer plugin set for YouTube playback — no `sudo` or package-manager install needed on the target machine. It does **not** bundle an `ffmpeg` CLI: pitch contours, assessment WAV normalization, ASR audio extraction, and duration probes run `ffmpeg` from the system `PATH` on Linux (see [linux-platform.md](features/linux-platform.md#download-and-install)).
 
 ### iOS + macOS (macOS host only)
 
@@ -602,13 +603,13 @@ bash .github/scripts/verify_sparkle_setup.sh
 
 ---
 
-## GitHub Actions (later)
+## GitHub Actions
 
-After local verification, enable CI. Each workflow calls the same platform script.
+After local verification, the release workflows call the same platform scripts.
 
 | Workflow | Runner | Local equivalent |
 |----------|--------|------------------|
-| [`release_windows.yml`](../.github/workflows/release_windows.yml) | `windows-latest` | `pwsh ./release.ps1` |
+| [`release_windows.yml`](../.github/workflows/release_windows.yml) | self-hosted Windows (`enjoy-player-win`) | `pwsh ./release.ps1` |
 | [`release_android.yml`](../.github/workflows/release_android.yml) | self-hosted Linux | `bash .github/scripts/release.sh --platform android --play` |
 | [`release_apple.yml`](../.github/workflows/release_apple.yml) | self-hosted macOS | `bash .github/scripts/release.sh --platform apple --notarize --testflight` |
 | [`release_linux.yml`](../.github/workflows/release_linux.yml) | self-hosted Linux | `bash .github/scripts/release.sh --platform linux` |
@@ -763,7 +764,7 @@ Identity: **`ai.enjoy.player`** everywhere ([ADR-0020](decisions/0020-android-wi
 | iOS | 15.0 | `use_frameworks!` for Azure Speech, FFmpeg |
 | macOS | 12.0 | App Sandbox on; GPL FFmpeg bundled; `macos/Podfile` and `MACOSX_DEPLOYMENT_TARGET` both pin 12.0 |
 | Windows | x64 | Authenticode signing outside repo |
-| Linux | x86_64 | AppImage; bundled `libmpv` + `ffmpeg`; Ubuntu 22.04+ / Fedora 39+ / Debian 12 |
+| Linux | x86_64 | AppImage; bundled `libmpv` and GStreamer plugins, no `ffmpeg` CLI; Ubuntu 22.04+ / Fedora 39+ / Debian 12 |
 
 ### AGP 9 pub-cache patches
 

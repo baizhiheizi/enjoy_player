@@ -31,11 +31,11 @@
 
 - **Two voices.** Blue (the logo's start, `original`) is the original speaker: playback, the spoken word, reference pitch, Listen. Violet (the logo's end, `you`) is the learner: the Echo loop, Record, takes, your pitch, notes on a take. The brand gradient between them is Enjoy itself (logo, Play, primary buttons, goal ring, Pro). Everything else is ink.
 - **Never by hue alone.** Blue and violet are close in hue, so the original is always the translucent layer and you the solid one (pitch band vs line, soft vs filled buttons) and they keep a ~1.9:1 lightness gap in both themes.
-- **Modes are lenses: Listen · Echo · Dictate.** Switched at the top of the player, truly centred. Listen (blue) reads like a book, the current line on a paper card; Echo (violet, `E`) holds the loop in four corner brackets with a dashed “+ line” row either side (`[` `]`) and a “−” to drop the first or last line (`{` `}`), and fades the rest through the logo's opacity steps (1 / 0.65 / 0.35 / 0.2); Dictate (violet, `H`) is today's Hide text — word shapes, hover or press-and-hold to peek; typing what you hear comes later. One transcript, no screen change.
+- **Modes are lenses: Listen · Echo · Dictate.** Switched at the top of the player, truly centred. Listen (blue) reads like a book, the current line on a paper card; Echo (violet, `E`) holds the loop in four corner brackets with a dashed “+ line” row either side (`[` `]`) and a “−” to drop the first or last line (`{` `}`), and fades the rest through the logo's opacity steps (1 / 0.65 / 0.35 / 0.2); Dictate (violet, `H`) is today's Hide text — word shapes, hover or press-and-hold to peek; the retell and type-what-you-hear practice built on it is described in [dictation.md](../../features/dictation.md). One transcript, no screen change.
 - **Controls below, context beside.** Every player control lives in the dock (Replay first; time and ruler on one row). The side margin (360 px) opens for a word lookup, the takes list or a take's assessment and pushes the content aside, video included; under 1100 px it is a 360 px drawer, on phones a bottom sheet. It replaces today's lookup dialog and assessment dialog.
 - **Takes on demand.** Under the loop one row shows the latest take and `3 takes ›`. A take lands unscored; Score (`V`) runs it and opens `Take 3 · Assessment`. Nothing plays on its own after a take — no automatic A/B.
 - **Words.** `Original`, never `Reference`; `Score` runs it, `Assessment` is the detail; `Take 3`, never `Recording 3`.
-- **Feedback on the words.** Mispronounced words get a wavy violet underline, a missing pause gets a violet pause mark, the recording countdown fills along the words. Scores on takes stay uncolored (a number plus a four-step meter); the assessment result itself uses the green / amber / red level scale (user decision 2026-10-13, see `docs/features/shadow-reading.md`).
+- **Feedback on the words.** Mispronounced words get a wavy violet underline, a missing pause gets a violet pause mark, the recording countdown fills along the words. Scores on takes stay uncolored (a number plus a four-step meter); the assessment result itself uses the green / amber / red level scale (user decision 2026-10-13, see [shadow-reading.md](../../features/shadow-reading.md)).
 - **Danger is for failures, not for business states.** Red (`danger` / the Material `error` scheme) is reserved for real faults — a request that failed and needs a retry. Recoverable product states — credits exhausted, network flaking, sync pending — read as neutral content (sunk surface, ink text) with exactly **one** primary CTA into the fix (usually plans & packages, `/subscription`); never a red box, and never the same CTA repeated per section. A pre-failure threshold (today's credits ≥ 90% used) may tint the number `danger` to draw the eye (profile meter, lookup credits chip), but the surrounding surface stays calm.
 - **Scores**: Excellent ≥ 91 · Good ≥ 81 · Fair ≥ 61 · Poor below (same thresholds as `score_level.dart`).
 
@@ -133,12 +133,12 @@ The static Literata files carry the default optical size. The canvas uses Litera
 Accepted in [ADR-0093](../../decisions/0093-duet-design-language.md):
 
 1. Violet replaces coral for "you"; scores lose their colors.
-2. Literata replaces Source Serif 4 (transcript) and Instrument Serif (display). The transcript stays serif; today's `useSerif: true` has no user-facing switch, and the design adds none.
+2. Literata replaces Source Serif 4 (transcript) and Instrument Serif (display). The transcript stays serif. (Amended with canvas v30: the Book / Clean transcript type is a display preference, decision R5.)
 3. Hide text (Dictate from v30) renders as word shapes instead of a Gaussian blur, with the same reveal rules; they are cheaper to paint.
 
 Decided with canvas v30 (2026-10-13): the Listen dock shows Repeat (R1) and every dock, phone included, starts with Replay (R3).
 
-Open, tracked in [STATUS.md → Decisions](STATUS.md#decisions): where take management lives (R2), Dictate as a segment instead of the dock's Hide toggle (R4), the Book / Clean transcript type (R5), and the ⋯ More entries with no feature behind them yet (R6).
+The four questions canvas v30 opened — take management (R2), Dictate as an exclusive lens (R4), the Book / Clean transcript type (R5), and the ⋯ More entries without a feature (R6) — were all decided on 2026-10-14; outcomes are in [STATUS.md → Decisions](STATUS.md#decisions).
 
 ## Re-rendering
 

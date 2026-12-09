@@ -3,15 +3,15 @@
 # expects. Budget: ~3s.
 #
 # Codegen drift and flutter analyze are deliberately NOT run here. Both already
-# run in CI on every PR (ci.yml "Analyze & test", codegen_drift.yml), and
-# running build_runner on every push rewrites the working tree, can stall for
-# up to 240s on a poisoned incremental cache, and in an agent worktree can
+# run in CI on every relevant PR (ci.yml "Analyze & test" and "Codegen drift"),
+# and running build_runner on every push rewrites the working tree, can stall
+# for up to 240s on a poisoned incremental cache, and in an agent worktree can
 # delete checked-in generated files. See ADR-0104.
 #
 # Install once per clone:
 #   git config core.hooksPath .githooks
-# Full local mirror (format + codegen + analyze + tests):
-#   bash .github/scripts/validate_ci_gates.sh --fix
+# Full local mirror (format + codegen + analyze + tests + coverage gate):
+#   bash .github/scripts/validate_ci_gates.sh --all
 # Bypass:
 #   git push --no-verify
 

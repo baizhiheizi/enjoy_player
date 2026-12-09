@@ -1,19 +1,27 @@
-# Craft from Text
+# Craft
 
 ## Craft 2.0 (Enjoy Cloud Native)
 
-Starting with schema **v23**, **Craft** moves to a single-screen Duet workbench (`CraftScreen` + `CraftEntriesController`) backed exclusively by **Enjoy Cloud** (`enjoy_web` — no BYOK configuration; Settings → AI Providers displays a notice that Craft runs natively on Enjoy Cloud).
+`/craft` is a single-screen Duet workbench. Short text and voice requests stream rewrites and audio from **Enjoy Cloud**; they do not use the BYOK modality settings. The workbench stores entries in the per-user `craft_entries` table (introduced in schema v23).
 
-Key capabilities:
-- **Hybrid bottom dock**: type/paste or tap the violet mic button (`MicCaptureSession` with `buildCraftMicRecordConfig`: `AudioEncoder.aacLc`, 16 kHz / 32 kbps mono `.m4a` across all 5 native platforms).
-- **Script-aware threshold**: `meetsCraftMinTextLength` requires CJK ≥ 2 characters or non-CJK ≥ 4 non-space characters.
-- **SSE streaming & cloud sync**: `POST /api/v1/ai/craft` streams `entry_created`, `source`, `rewrite_done`, `audio_ready`, and `done` into local Drift table `craft_entries` (`SyncEntityType.craftEntry`, forward `updated_after` cursor + `include_deleted=true` tombstones).
-- **Card workbench**: three instant variants (`natural`, `concise`, `formal`), `l2_polish` Upgrade Diff, tappable highlighted chunks (1-tap save to Vocabulary), `1.0×` / `0.85×` MP3 playback via `audioplayers` (`CraftAudioCache` in `{appSupport}/craft_cache/`, never a second `media_kit` `Player`), fire-and-forget background `forced_alignment`, inline Mini-Echo (16 kHz WAV + native Azure pronunciation assessment with wavy violet underlines and monotonic score sync), inline source edit (`re_rewrite`), soft delete with 5s undo notice, and **Daily Echo** ("Echo today (N)") sequential practice.
-- **Long-text auto-route**: inputs > 250 characters or > 3 sentences automatically synthesize into a standard Library `Audio` item (`CraftLibraryRepository`) and open `/player/:id` directly into Echo mode.
+- **Input:** Type, paste, or record from the bottom dock. [`craft_request.dart`](../../lib/features/craft/domain/craft_request.dart) defines the text gate: at least two CJK, kana, or Hangul code points, or at least four non-whitespace code points. The mic records mono AAC in `.m4a` through the shared `MicCaptureSession`.
+- **Cards:** Switch between natural, concise, and formal rewrites; edit the source; save highlighted chunks to Vocabulary; preview audio; or record a Mini-Echo take. **Daily Echo** steps through today's entries. Deleting an entry offers a five-second undo.
+- **Streaming and sync:** `POST /api/v1/ai/craft` sends `entry_created`, `source`, `rewrite_done`, `audio_ready`, and `done` events. The controller reconciles the streaming card with the local row. See [Craft entry sync](sync.md#craft-entries) for later edits, cursor pulls, and deletions.
+- **Long text:** More than 250 normalized characters or more than three sentences skips the workbench. [`_routeLongTextToLibrary`](../../lib/features/craft/application/craft_entries_controller.dart) synthesizes through the shared TTS provider (which may be BYOK), saves a Library audio item with a timed transcript via `CraftLibraryRepository`, and opens it in the player with autoplay and no session restore.
+
+| Area | Entry point |
+| --- | --- |
+| Screen and card | [`CraftScreen`](../../lib/features/craft/presentation/craft_screen.dart), [`CraftEntryCard`](../../lib/features/craft/presentation/widgets/craft_entry_card.dart) |
+| Capture, stream, playback, practice, and undo | [`CraftEntriesController`](../../lib/features/craft/application/craft_entries_controller.dart), [`CraftAudioCache`](../../lib/features/craft/application/craft_audio_cache.dart) |
+| Cloud requests | [`CraftAiApi`](../../lib/data/api/services/ai/craft_ai_api.dart), [`CraftEntriesApi`](../../lib/data/api/services/craft_entries_api.dart) |
+| Local rows and older Library audio | [`CraftEntryDao`](../../lib/data/db/daos/craft_entry_dao.dart), [`CraftLibraryRepository`](../../lib/features/craft/data/craft_library_repository.dart) |
+| Regression checks | [Controller tests](../../test/features/craft/application/craft_entries_controller_test.dart), [SSE parsing tests](../../test/data/api/services/ai/craft_ai_api_test.dart), [schema upgrade test](../../test/data/db/migration_23_craft_entries_test.dart) |
 
 ## Legacy Reference (Craft 1.0)
 
-## Summary
+The sections below describe the older Express/Advanced flow. Use them for existing crafted Library audio and for the `/craft/history` route, which is still registered but has no entry point in the workbench. For current `/craft` work, start with [Craft 2.0](#craft-20-enjoy-cloud-native).
+
+### Summary
 
 **Craft** helps language learners build a personal library of shadow-reading audio by turning spoken or typed thoughts into idiomatic target-language audio. Generated items are regular library media (`provider = 'craft'`) — they support echo mode, transcripts, library browsing, and cloud sync without special wiring.
 
@@ -26,7 +34,7 @@ Craft ships two modes (see [ADR-0060](../decisions/0060-craft-voice-express-dual
 
 Craft is a top-level page (the `Craft` / `PhCraft` boards): an `EditorialHeader` with the `craftOverline` eyebrow and Literata title, and the mode `EnjoySegmentedControl<CraftScreenMode>` (the Duet sliding-thumb primitive from [ADR-0093](../decisions/0093-duet-design-language.md), `craftModeExpress` / `craftModeAdvanced` labels) plus a **History** button on the header row — beside the title on wide panes, under it below the compact breakpoint (History becomes an icon button there). Express adds a **Capture → Rewrite → Audio** stepper (`CraftStageStepper`, driven by `CraftJobState.stage`) and renders its stages inside one paper card; the capture card caps at 460 px and hugs the top. The idle capture view reads mic → Literata prompt → subtitle → source/target **endonym** chips (`languageEndonymLabel`, e.g. `中文 → English`) → Type instead; the recording view uses the you-violet voice (timer, pulse, stop), never the danger red. Switching modes still routes through `_changeMode`, so unsaved in-memory TTS previews are confirmed before being discarded.
 
-## Visual language
+### Visual language
 
 Craft's presentation layer follows [ADR-0093](../decisions/0093-duet-design-language.md) — same primitives as the already-migrated player, home, and settings surfaces:
 
@@ -46,7 +54,7 @@ Craft's presentation layer follows [ADR-0093](../decisions/0093-duet-design-lang
 
 Dialog action rows keep the repo-wide `TextButton` idiom inside `showEnjoyAlertDialog`, matching already-migrated dialogs.
 
-## Navigation
+### Navigation
 
 Craft is a first-class entry point (see [ADR-0061](../decisions/0061-craft-first-class-history.md)), reachable from three places:
 
@@ -58,7 +66,7 @@ Flows as a full-screen route; back returns to wherever the user came from.
 
 **Branding**: "Craft" is kept as an untranslated brand term in the Chinese locale (`craftScreenTitle` / `homeCraftAction` both render `"Craft"` in `app_zh.arb`), matching the existing `importCraftFromText` → `"Craft…"` convention — it is not translated to a Chinese word.
 
-### Remembered preferences
+#### Remembered preferences
 
 Craft choices persist across sessions so learners don't re-pick them every time. `CraftPreferencesCtrl` (keepAlive, per-user) stores a JSON blob under the Drift settings key `craft.preferences_v1` (`SettingsKeys.craftPreferencesV1`):
 
@@ -73,13 +81,13 @@ Deliberately **not** persisted: the language pair. It always re-seeds from the l
 
 Sign-in semantics mirror `AppPreferencesCtrl`: the blob lives in the per-user DB, so reads/writes are skipped while signed out (translate still works; choices are session-only). `CraftController` setters write through to the prefs controller but never persist on programmatic restores — `loadForEdit` prefills an item's own values via `copyWith` and does not touch the blob. A late hydration never clobbers user input: every user-intent setter latches `prefsHydrationMutated` (the guard on `CraftControllerCore`), and hydration is skipped while an edit-from-history restore is in flight.
 
-### Craft history (`/craft/history`)
+#### Craft history (`/craft/history`)
 
 An `EnjoyIconButton` history action (tooltip `craftHistoryTooltip`) in the Craft app bar opens `CraftHistoryScreen`, which lists every media item where `Audios.provider == 'craft'`, newest-updated first (`craftHistoryProvider` — a thin `StreamProvider` over `mediaRegistryProvider.watchAll()`, no new query or schema). Rows render as a **grouped inset list**: one `EnjoyCard` with a `SettingsRow` per item (`EnjoyIconTile` sparkle leading icon, title, localized date subtitle, destructive `EnjoyIconButton` remove affordance) under a single `EnjoySectionHeader` titled `craftHistoryTitle` with the item count as its caption, matching the Settings / Profile rhythm. Empty state uses `craftHistoryEmptyTitle` / `craftHistoryEmptyHint` / `craftHistoryEmptyAction` in an `EmptyState`.
 
 Each row can **Remove Craft record** (`CraftLibraryRepository.removeCraftHistoryRecord`): clears Craft provenance by setting `Audios.provider` from `'craft'` to `'user'`. The same media id, audio file, and transcript stay in the library for practice (no Craft badge). This is not a library delete and not a soft-hide list. If the removed item is the active edit session (`editingMediaId`), the controller resets via `resetForNextCapture`.
 
-### Edit an existing Craft item
+#### Edit an existing Craft item
 
 Tapping a history item calls `CraftController.loadForEdit(mediaId)`:
 
@@ -87,11 +95,11 @@ Tapping a history item calls `CraftController.loadForEdit(mediaId)`:
 - Prefills **Express** mode (stage `rewrite`) when the item's `sourceFlag == 'craft-express'` and it has a native-language transcript; otherwise prefills **Advanced** mode with the reconstructed practice text loaded into the Synthesize tool.
 - Sets `CraftJobState.editingMediaId`, which routes the next `saveToLibrary` call to `CraftLibraryRepository.updateCraftedFromText` (update the same media id, replacing audio + primary transcript) instead of `CraftLibraryRepository.importCraftedFromText` — editing never creates a duplicate library entry. `editingMediaId` is cleared by `setScreenMode` and `resetForNextCapture`.
 
-## Express mode
+### Express mode
 
 A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `audio`) orchestrated by `ExpressFlow`. The core product insight: **learners can't speak fluently because they don't have enough to say** — so the default flow starts from the user's own voice, not prepared text. Performance budget: the full Express flow (capture → rewrite → audio) for a ~30-second recording completes within **45 seconds** on a normal connection (Enjoy AI default), from tapping stop to the preview player appearing.
 
-### Capture stage (`CaptureStage`)
+#### Capture stage (`CaptureStage`)
 
 - Large mic button (72px phone / 88px tablet+); tap to start, tap red stop button to finish. Both are `EnjoyPressable` over the `shadow_record_fab` lit-fill idiom (`enjoyLitFillDecoration` + `enjoyLitShadow`), with a soft radial halo — no ink ripple
 - The `source → target` language pair reads as a mono pill above the title (`enjoyMonoStyle`, `fill` + `hairline` surface)
@@ -101,7 +109,7 @@ A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `a
 - Capture is delegated to the shared [`MicCaptureSession`](../../lib/core/audio/mic_capture_session.dart) (not the controller): mic permission, the 16 kHz mono WAV config, the user's chosen microphone (**Settings → Recording → Microphone now takes effect in Craft**), and the recreate-after-stop-or-failed-start workaround all live there — the same owner as `ShadowReadingPanel`
 - On stop, `CraftController.stopCapture(bytes)` stores the bytes and `transcribeAndRewrite()` runs ASR (`CraftTranscriber`) → guarded empty-transcript check → LLM rewrite (`CraftTranslator`) → advances to the rewrite stage
 
-### Rewrite stage (`RewriteStage`)
+#### Rewrite stage (`RewriteStage`)
 
 - **Editable native transcript card** (labelled "Your words") — an `EnjoyCard` with a quote glyph header, a hairline Re-translate action, and a recessed `TextField` so learners can correct recognition errors; edits write to `rawTranscript` (+ synced `sourceText`). When the native text differs from the last successful rewrite input (`isRawTranscriptDirty`), a **Re-translate** action appears on the card (`craftReTranslateButton`)
 - **Editable target text card** (labelled "In [target]…") — a mono `accentInk`/`accentSoft` language badge plus `TextEditingController` that defers background state changes while focused; an explicit Re-translate or Regenerate unfocuses the field before replacing it with the new result. The field is height-capped (`maxLines: 10`) to avoid layout overflow
@@ -112,13 +120,13 @@ A linear three-stage pipeline (`CraftStage` enum: `capture` → `rewrite` → `a
   - **Re-record** → `controller.resetForNextCapture()` — back to the capture stage
   - **Generate audio** → `controller.generateAudio()` — synthesizes with `selectedVoice` and advances to the audio stage
 
-### "Auto" translation style
+#### "Auto" translation style
 
 A new `TranslationStyle.auto` is the **default** for Express mode. Instead of a literal translation, the system prompt (defined in `CraftTranslationServiceTranslator._autoStylePrompt()`) instructs the LLM to act as a **language partner** — reading the user's spontaneous thought, understanding their intent and personal style, and rewriting it idiomatically in the target language as a fluent speaker would naturally say it. The prompt is distinct from all other style prompts (literal, natural, casual, etc.).
 
 `auto.promptSuffix` returns an empty string (the full prompt is assembled by the translator) and `showsCustomPrompt` returns false (no custom-prompt field is shown when Auto is selected).
 
-### Audio stage (`AudioStage`)
+#### Audio stage (`AudioStage`)
 
 - **Script block** — a `fill` + `hairline` superellipse card with a mono `accentInk` language pair and an `accentInk` left rail, wrapping the full learning-language text (selectable) so the learner can follow along while previewing. Long scripts scroll inside a capped viewport (~240px) so the player and actions stay reachable; text is never ellipsis-truncated.
 - **Inline preview player** — an `EnjoyCard` with a lit-fill play/pause circle and a single-row progress control (mono time · slider · mono duration). Both Express and Advanced mount the same `CraftPreviewPlayer`, which owns the single `CraftPreviewController` (`audioplayers` `AudioPlayer`) and feeds it `state.previewAudioBytes` from memory via `BytesSource`; a guard test keeps Craft's `AudioPlayer` construction confined to that controller.
@@ -129,7 +137,7 @@ A new `TranslationStyle.auto` is the **default** for Express mode. Instead of a 
   - **Save & say another** (`saveAndCaptureNext`) — full-width `EnjoyButton.secondary`; saves to library, shows a snackbar confirmation ("Saved to library"), then resets to the capture stage while preserving the language pair, style, and voice (remembered across sessions — see [Remembered preferences](#remembered-preferences)). This is the **rapid-capture loop** for building a personal library in quick succession.
 - **Leave / mode-switch guard** — `CraftScreen` blocks system back and the mode segmented control while `hasUnsavedPreview` (or while capturing). Confirming discard (`confirmDiscardUnsavedCraftPreview`) drops the in-memory preview; cancel keeps the learner on the audio stage. Preview is never written to SQLite until `saveToLibrary` succeeds.
 
-### Failure handling in Express stages
+#### Failure handling in Express stages
 
 Every Express stage watches `state.failure` and renders a calm error card using the failure's localized `message(l10n)` with a concrete action button mapped from `failure.action`. New failure types for the voice flow:
 
@@ -142,11 +150,11 @@ Existing failures (`CraftTranslateFailure`, `CraftTtsFailure`, `CraftSaveFailure
 
 **Failure surface treatment**: `CraftFailureCard` is a *persistent, blocking* stage state — it owns the whole stage body and carries the action the learner must take — so it stays an in-flow card rather than becoming an `AppNotice` toast (toasts auto-dismiss in ~5s and would strand the learner with no retry affordance). It is reskinned as an Aurora error surface: a `ShapeDecoration` + `RoundedSuperellipseBorder` panel tinted with the `scoreBadContainer` / `scoreBad` role tokens, an `EnjoyIcons.errorFill` orb in a hairline circle, a destructive `EnjoyButton.destructive` for the primary action, and a ghost credits CTA for `CraftCreditsFailure`. It borrows the toast's semantic-glyph-plus-error-token grammar (ADR-0089 §9) without adopting its transient lifetime. Inline, non-blocking failures in the two Advanced tool panels (translate / synthesize) use the compact `CraftInlineFailure` from the same file: a `scoreBad` caption plus the action the failure names — a ghost credits CTA (`/subscription`), sign-in (`/sign-in`), or open-AI-settings (`/settings/ai-providers`) button. Retry and switch-to-speak failures stay caption-only because the panel's own submit button is the retry affordance.
 
-## Advanced mode
+### Advanced mode
 
 Retained for users who already have prepared text. Uses `EnjoyPageKind.hub` (same width family as AI settings) with **stacked** `EnjoyCard` panels — Translate above Synthesize — instead of a cramped dual column. Each panel is internally grouped: an `EnjoySectionHeader` for the tool name, a hairline-bordered `CraftLangTile` / `StylePicker` / `VoicePicker` control block, then an `EnjoyButton.primary` submit.
 
-### Translate tool (`TranslateTool`)
+#### Translate tool (`TranslateTool`)
 
 - **Source language** picker (from the lookup language catalog)
 - **Target language** pre-filled from the learner's focus language; a ghost `EnjoyIconButton` swaps the pair
@@ -157,7 +165,7 @@ Retained for users who already have prepared text. Uses `EnjoyPageKind.hub` (sam
 
 Advanced source, translated result, and synthesis fields share the Express rewrite fields' state-to-text binding: a focused field keeps the learner's draft and caret during unrelated controller changes; after it loses focus, the latest controller value replaces the draft. Explicit Re-translate, Regenerate, and Use translated text actions release focus before applying their new values, including on touch devices where tapping a button alone does not blur a text field. A subsequent translation can therefore update a previously edited result, and loading an Advanced edit restores source and synthesis text into the visible fields. Language picker results are ignored after the Translate tool unmounts.
 
-### Synthesize tool (`SynthesizeTool`)
+#### Synthesize tool (`SynthesizeTool`)
 
 - **Text** input (either the translated result or pasted learning-language text), with a ghost `EnjoyIconButton` paste affordance
 - **Target language** (pre-filled) shown as a mono code in a `CraftLangTile` with a chevron affordance
@@ -165,7 +173,7 @@ Advanced source, translated result, and synthesis fields share the Express rewri
 - **Preview** to hear a sample before saving — the shared `CraftPreviewPlayer` (play/pause + seek bar), identical to the Express audio stage
 - **Save** generates the audio file and inserts the media row
 
-### Voice picker (v1)
+#### Voice picker (v1)
 
 Azure Neural voices grouped by language. Supported languages map to the subset of the lookup catalog that Enjoy TTS supports:
 
@@ -184,13 +192,13 @@ Azure Neural voices grouped by language. Supported languages map to the subset o
 
 Per-call voice selection is v1 scope; the provider-default voice is used for initial creation. Voice names and gender labels come from `AzureVoice` (`lib/features/craft/domain/azure_voice.dart`).
 
-### Text length gates
+#### Text length gates
 
 `meetsCraftMinTextLength` (`lib/features/craft/domain/craft_request.dart`) gates the Craft actions: Translate and Synthesize in Advanced mode, Regenerate in the Express rewrite stage, and submit in the Craft 2.0 dock. Craft 1.0 required 10 post-normalization characters; Craft 2.0 is script-aware — at least 2 CJK/Kana/Hangul characters, or 4 non-space characters otherwise. The gate normalizes via `normalizeCraftText` (which delegates to `collapseWhitespace`: collapse whitespace runs to single spaces, then trim) and then scans runes.
 
 `collapsedLength` returns `normalizeCraftText(input).length`, and `CraftJobState.isRawTranscriptDirty` uses it as a cheap length check before falling back to a full string comparison. That shortcut is pinned against the full `normalizeCraftText` comparison by the differential test (`test/features/craft/domain/craft_text_gate_perf_test.dart`).
 
-## Provider / capability routing
+### Provider / capability routing
 
 | Action | Enjoy (default) | BYOK |
 |--------|----------------|------|
@@ -204,7 +212,7 @@ Per-call voice selection is v1 scope; the provider-default voice is used for ini
 
 BYOK TTS follows the same `AzureSpeech.instance.synthesize` path when BYOK is configured with an Azure subscription key, or calls `TtsService` via the OpenAI-compatible HTTP path.
 
-## Word-segmented transcript
+### Word-segmented transcript
 
 After synthesis, `wordBoundary` events from the Azure Speech SDK produce time-aligned `startMs` / `durationMs` segments. The word segmenter (`lib/features/craft/domain/word_boundary_segmenter.dart`) groups words into **shadow-friendly lines** sized for shadow-reading practice (target 1.5–6 s spoken duration, hard cap 7 s). Break points follow a priority order: sentence-ending punctuation → clause punctuation (commas, semicolons, colons, em-dashes, CJK `、，；：`) → largest inter-word silence gap → duration cap. CJK text (zh/ja/ko, detected via the synth language) breaks by punctuation + duration only, never by word count, and joins segment text spacelessly.
 
@@ -220,7 +228,7 @@ The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](..
 - No auto-STT runs on Craft save — the learner initiates ASR explicitly.
 - The `TranscriptTimestampEstimator` (duration-based proportional estimate) is no longer used on Craft save; the segmenter exclusively consumes live Azure word boundaries.
 
-## Output schema
+### Output schema
 
 | Field | Value |
 |-------|-------|
@@ -230,18 +238,18 @@ The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](..
 | Audio file | WAV in app audio directory |
 | Transcript | One track (`source = 'ai'`) with word-boundary-segmented lines when solid timings are available; omitted (`null`) otherwise (see ADR-0063). When alignment succeeds on save, those lines may also store nested word/phone spans (ADR-0073 / ADR-0076). Secondary source-text track in translate mode. Blank-transcript items show an ASR Generate affordance in the player. |
 
-### Deduplication
+#### Deduplication
 
 `SHA-256(sourceFlag | learningLanguage | normalizedText | voice)` (voice omitted when null). Re-pasting identical text returns the existing media id without making any AI calls, and the same text with a different voice produces a different item. `normalizedText` strips whitespace differences so copy-paste variation does not defeat dedup. Express items use `sourceFlag = 'craft-express'`, so they dedupe independently from Advanced-mode items with the same text.
 
-## Library surface
+### Library surface
 
 - **Craft badge**: Library tiles show a Craft indicator for items where `Audios.provider == 'craft'`.
 - **Sync routing**: `provider = 'craft'` participates in the existing sync queue (metadata + recording uploads).
 - **`deleteMedia` cleanup**: Deleting a Craft media item removes the audio file, transcript rows, and sync queue entry.
 - **Blank transcript**: Items where TTS synthesis did not produce reliable word boundaries open with an empty transcript panel and an ASR **Generate** affordance (ADR-0063). Learners can generate cues later via the player ASR flow.
 
-## Cross-platform sync (Crafted Audio Cloud Sync, ADR-0081)
+### Cross-platform sync (Crafted Audio Cloud Sync, ADR-0081)
 
 Crafted audios are uploaded to cloud storage so the same audio is playable from any device the user signs in on. Imported user files (`provider = 'user'`) and YouTube downloads (`provider = 'youtube'`) are explicitly out of scope — only the small crafted audios are uploaded automatically.
 
@@ -257,7 +265,7 @@ Crafted audios are uploaded to cloud storage so the same audio is playable from 
 
 See [ADR-0081](../decisions/0081-crafted-audio-cloud-sync.md) for the sync decision record.
 
-## Failure handling
+### Failure handling
 
 All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft/domain/craft_failure.dart`):
 
@@ -278,7 +286,7 @@ All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft
 
 **One AI-call runner**: the translate, rewrite, and ASR stages all run through `runCraftAiCall` ([`lib/features/craft/application/craft_controller_core.dart`](../../lib/features/craft/application/craft_controller_core.dart)), which wraps the cross-feature `runAiCall` ([`lib/features/ai/application/ai_call_runner.dart`](../../lib/features/ai/application/ai_call_runner.dart)) — the shared try / credits / generic arms every AI surface maps through. A credits rejection always becomes `CraftCreditsFailure`; a generic error becomes the stage's own failure (`CraftTranslateFailure` for translate and rewrite, `CraftAsrFailure` for ASR). Each caller keeps its own log wording through the `logLabel` / `surface` pair (`craft.translate` / "Translate", `craft.rewrite` / "Rewrite", `craft.asr` / "ASR") and its own success patch, so a new busy flag or failure kind lands in one place.
 
-## v1 limits and out-of-scope
+### v1 limits and out-of-scope
 
 | Constraint | Detail |
 |------------|--------|
@@ -289,7 +297,7 @@ All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft
 | Offline | Requires network (Enjoy worker or BYOK endpoint) |
 | Transcript (Linux / BYOK OpenAI) | Linux has no Azure Speech native plugin and OpenAI BYOK TTS does not produce Azure word boundaries — Craft items from those paths open without a timed transcript. Use the player ASR flow to generate cues. |
 
-## Responsive layout
+### Responsive layout
 
 The Craft screen adapts to phone, tablet, and desktop widths (see [ADR-0055](../decisions/0055-adaptive-page-layout-system.md)):
 
@@ -299,7 +307,7 @@ The Craft screen adapts to phone, tablet, and desktop widths (see [ADR-0055](../
 
 No `isWide` width calculations or ad-hoc max widths live in Craft widgets — all spacing flows from the layout-token system.
 
-## Architecture map
+### Architecture map
 
 | Layer | Key files |
 |-------|----------|
@@ -313,7 +321,7 @@ No `isWide` width calculations or ad-hoc max widths live in Craft widgets — al
 
 `CraftController` is assembled from one mixin per pipeline so no single file owns the whole Craft surface: `CraftControllerCore` (hydration latch, language/voice helpers, the shared `runCraftAiCall` runner), `CraftTranslateMixin` (text inputs + translation), `CraftSynthesizeMixin` (voice inputs + TTS + audio handoff), `CraftCaptureMixin` (capture, ASR, rewrite), and `CraftLibraryMixin` (save, dedup, edit restore). The three service providers live in `craft_service_providers.dart` and are re-exported by `craft_controller.dart`, so the public import surface (`CraftController`, `craftControllerProvider`, `craftSynthesizerProvider`, `craftTranslatorProvider`, `craftTranscriberProvider`) is unchanged.
 
-## Test pointers
+### Test pointers
 
 - Unit tests: `test/features/craft/` — covers `CraftFailure` messages, `WordBoundarySegmenter` grouping, dedup hashing, `TranscriptTimestampEstimator` (retained for legacy non-Craft uses), Auto-style prompt, Express capture/rewrite/save/reset flow, ASR + empty-transcript failure mapping, `loadForEdit` mode inference + editing save path (`craft_controller_test.dart`), `craftHistoryProvider` filter/sort (`craft_history_provider_test.dart`), and the differential equivalence of the text-length gate scans against `normalizeCraftText` (`craft_text_gate_perf_test.dart`).
 - Widget tests: `test/features/craft/` — covers CraftScreen mode toggle, CaptureStage idle state, RewriteStage editable target + actions, AudioStage preview + actions, AdvancedTools responsive layout, TranslateTool / SynthesizeTool.

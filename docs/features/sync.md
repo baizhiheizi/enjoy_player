@@ -1,12 +1,13 @@
-# Sync (cloud metadata)
+# Cloud sync
 
 ## Scope
 
-**Local-first** metadata sync for **audio**, **video**, and **recording** rows:
+Audio, video, and recording metadata sync is **local-first**:
 
-- **Upload**: `POST /api/v1/mine/audios|videos|recordings` with JSON metadata only (no file blobs).
+- **Upload**: Queued writes to `/api/v1/mine/audios|videos|recordings` carry metadata. [Crafted Library audio](craft.md#cross-platform-sync-crafted-audio-cloud-sync-adr-0081) has a separate binary upload path.
 - **Outbound queue**: Drift table `sync_queue` (`entityType`, `entityId`, `action`, optional `payloadJson`, retries). `peekBatch`'s `ORDER BY created_at` drain is served by `idx_sync_queue_created_at` (schema v20, issue #827 C3) — the pre-existing `(retry_count, created_at)` index cannot order a created_at-only scan. Payload rows with `kind: youtube_upload` (entity `video`, enqueued by failed YouTube worker transcript uploads) are consumed by the worker transcripts API, not the cloud `/api/v1/mine` uploads — see [ADR-0049](../decisions/0049-youtube-language-aware-captions.md).
 - **No automatic library mirror**: signing in does **not** download every remote audio/video/recording into the Library. Remote browsing is opt-in via the [Cloud](cloud.md) screen.
+- **Automatic pulls**: [`SyncEngine.fullSync`](../../lib/features/sync/application/sync_engine.dart) drains the queue and pulls vocabulary and Craft entries.
 
 ### Vocabulary (items + contexts) — auto-pull exception
 
@@ -24,11 +25,15 @@
 
 **Overlapping pulls:** Full sync and word-book refresh share an in-flight incremental vocabulary pull. An explicit re-pull waits for any earlier vocabulary pull to finish, then restarts both feeds without a cursor; later incremental pulls wait for that re-pull. The same ordering applies to the vocabulary portion of an all-entities re-pull. Item and context feeds still run concurrently within a pull, and vocabulary pulls do not wait on outbound uploads.
 
-**Recording metadata** on the wire (`duration`, `referenceStart`, `referenceDuration`) uses **milliseconds**, matching the enjoy web/extension `Recording` type. The local Drift `recordings` row uses the same Dart field names (`duration`, `referenceStart`, `referenceDuration`); SQLite columns are `duration`, `reference_start`, `reference_duration`. Audio and video rows still use **seconds** for `duration` in their payloads.
+### Craft entries
+
+The [Craft workbench](craft.md#craft-20-enjoy-cloud-native) streams new entries from Enjoy Cloud and caches them in `craft_entries`. Full sync pulls changes from [`/api/v1/mine/craft_entries`](../../lib/data/api/services/craft_entries_api.dart) by `updated_after`, with `include_deleted=true` so a deletion on another device removes the local row. Local changes use the typed `SyncEntityType.craftEntry` queue jobs. Conflicts use the newer row and preserve the higher practice count and pronunciation score when merging live rows; see [`mergeCraftEntryLastWriteWins`](../../lib/features/sync/data/sync_serializers.dart) and [Craft sync tests](../../test/features/sync/sync_craft_entries_test.dart).
 
 ### Lazy recording pull
 
-When the user opens a media item in the player **while signed in**, the app pulls **recording metadata only** for that `(targetType, targetId)` from `GET /api/v1/mine/recordings` (paged with `updatedAfter`). Cursors live under `settings_kv` as `sync.cursor.recording.{TargetType}.{targetId}`. This replaces the old global “download all recordings” pass on sign-in. Both the full download service and the lazy recording pull run through the shared paged cursor download engine (`downloadPagedEntities` + `mergeAndUpsertPage` in [`sync_page_upsert.dart`](../../lib/features/sync/data/sync_page_upsert.dart), issues #827 B3, #1222), following the same **cursor invariant** as the download path above: the per-target cursor advances only when every row in the page applied cleanly, and a failed page stops the pull so the next media-open re-fetches the same window.
+When the user opens a media item in the player **while signed in**, the app pulls **recording metadata only** for that `(targetType, targetId)` from `GET /api/v1/mine/recordings` (paged with `updatedAfter`). Cursors live in the `settings` key/value table as `sync.cursor.recording.{TargetType}.{targetId}`. This replaces the old global “download all recordings” pass on sign-in. Both the full download service and the lazy recording pull run through the shared paged cursor download engine (`downloadPagedEntities` + `mergeAndUpsertPage` in [`sync_page_upsert.dart`](../../lib/features/sync/data/sync_page_upsert.dart), issues #827 B3, #1222), following the same **cursor invariant** as the download path above: the per-target cursor advances only when every row in the page applied cleanly, and a failed page stops the pull so the next media-open re-fetches the same window.
+
+**Units:** Recording `duration`, `referenceStart`, and `referenceDuration` use milliseconds in Drift and on the wire. Audio and video `duration` values use seconds.
 
 ### Import IDs (web parity)
 
@@ -43,14 +48,14 @@ Local file fingerprints use the same **partial SHA-256** strategy as the Enjoy w
 
 - Streams live counts from the local `sync_queue` table (**waiting to upload** vs **failed permanently** after hitting the [`SyncRetryPolicy`](../../lib/features/sync/domain/sync_retry_policy.dart) threshold).
 - Shows **last successful full sync** time (stored in settings KV as `sync.last_full_sync_at` after a successful `fullSync`).
-- Offers **Sync now** (`triggerSync` → `fullSync`: queue drain + vocabulary pull), **Retry failed items** (resets exhausted rows then runs `fullSync`), and **Re-pull vocabulary** (`pullVocabularyFresh` → `SyncDownloadService.downloadVocabularyFresh`: resets both vocabulary cursors and pulls the full server word book without touching media opt-in policy).
+- Offers **Sync now** (`triggerSync` → `fullSync`), **Retry failed items** (resets exhausted rows then runs `fullSync`), and **Re-pull vocabulary** (`pullVocabularyFresh` → `SyncDownloadService.downloadVocabularyFresh`: resets both vocabulary cursors and pulls the full server word book without touching media opt-in policy).
 
 When signed out, the sync screen explains that sign-in is required and links to the sign-in flow.
 
 ## Triggers
 
 - Signing in schedules [`SyncEngine.fullSync`](../../lib/features/sync/application/sync_engine.dart) via [`SyncCtrl`](../../lib/features/sync/application/sync_controller.dart) on the **first frame after** auth transitions to signed-in (`addPostFrameCallback`). If `SyncCtrl` first instantiates **after** auth has already settled on signed-in (the listener then never fires — Riverpod listeners don't replay the current state), the controller's `build` bootstraps the same `fullSync` from the settled state directly.
-- While signed in, a **5-minute** timer repeats a `fullSync` (queue drain **+ vocabulary pull**, issue #1328 — the periodic tick is no longer upload-only) and persists `sync.last_full_sync_at` on success — gated on the app being in the foreground (issue #810 G, same `WidgetsBinding.lifecycleState` check as the Discover refresh scheduler: ticks while paused/inactive are skipped instead of burning battery in the background) — and every enqueue through the [typed seam](#typed-enqueue-seam-issues-718--749) also schedules an **immediate** drain (the signed-in `scheduleSyncQueueDrain` tail), so freshly enqueued work starts without waiting for the timer (issue #749).
+- While signed in and in the foreground, a **5-minute** timer repeats `fullSync` and persists `sync.last_full_sync_at` on success. An enqueue through the [typed seam](#typed-enqueue-seam) schedules an immediate queue drain, so new work does not wait for the timer.
 - The **vocabulary board** adds two user-facing pull entries (issue #1328): the word book page is pull-to-refresh (and carries a header refresh button on desktop) running `SyncCtrl.pullVocabulary` — a signed-in-gated, queue-free `SyncEngine.pullVocabulary` so a refresh never blocks on unrelated media uploads; a failed pull surfaces the sync-issues notice, and signed-out pulls are silent no-ops. The empty states hand drags to the page scroll view via `EmptyState.physics` so the pull works on the empty word book too.
 - Library import/delete and shadow-reading recording save/delete call [`syncEnqueueProvider`](../../lib/features/sync/application/sync_providers.dart); the transcript repository's durable YouTube worker-upload retry calls [`syncEnqueueJobProvider`](../../lib/features/sync/application/sync_providers.dart) (see below).
 
@@ -62,7 +67,7 @@ Every "permanently failed" decision derives from one module — [`SyncRetryPolic
 - **Backoff**: `baseDelayMs × 2^retryCount` (behavior-preserving default base: **1000 ms**) measured against an injectable wall clock (`DateTime Function()`), so tests pin time deterministically instead of sleeping past real windows (same seam as `YouTubePlayRetryPolicy`).
 - **Consumers**: the drain's backoff filter in `SyncEngine._drainOnce` (via `backoffElapsed`), `SyncQueueRepository.pendingItems` / `watchSnapshot` / `resetFailed` (both the Dart predicate and the SQL clauses derive from the policy via `isPermanentlyFailed` / `permanentlyFailed` / `eligible`), and the DAO `retryLimit` all read the same policy. `shouldRetry` composes the threshold and backoff halves and is pinned by unit test but has no in-tree caller — the drain path applies the threshold exactly once (in `pendingItems` SQL) plus the in-memory backoff filter, so there is no second threshold check.
 
-## Typed enqueue seam (issues #718, #749)
+## Typed enqueue seam
 
 `sync_queue` is a cross-module protocol with one typed enqueue surface: [`SyncQueueJob`](../../lib/features/sync/domain/sync_queue_job.dart) in the sync domain layer. Producers construct typed variants (`SyncAudioUpsert`, `SyncVocabularyItemDelete`, `SyncYoutubeUploadRetry`, …) — never hand-rolled `entityType` / `entityId` / `action` / `payloadJson` strings — and persist them through the widened seam (issue #749), which has two entries sharing one tail:
 
