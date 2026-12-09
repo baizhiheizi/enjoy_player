@@ -33,13 +33,10 @@ git -C "$root" worktree add --detach "$worktree" HEAD >/dev/null
 cd "$worktree"
 
 # A fresh worktree has no .dart_tool, so this is a real resolution on every run
-# rather than the no-op the main job's second `pub get` is — and a mirror that
-# serves metadata ahead of its archives would red `Codegen drift` on its own.
-# The main job's step carries the same fallback for exactly that reason
-# (ADR-0097).
-if ! flutter pub get; then
-  echo "::warning::Mirror dependency resolution failed in the codegen worktree; retrying with pub.dev."
-  PUB_HOSTED_URL=https://pub.dev flutter pub get
-fi
+# rather than the no-op the main job's second `pub get` is. It goes through
+# pub_get.sh for the same reason the main job does: the generator versions
+# decide what build_runner writes, so a mirror re-resolution here could report
+# drift that the committed lockfile never produces.
+bash .github/scripts/pub_get.sh .
 
 bash .github/scripts/check_codegen_drift.sh

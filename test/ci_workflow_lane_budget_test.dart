@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _workflowPath = '.github/workflows/ci.yml';
 const _fanoutScriptPath = '.github/scripts/run_ci_fanout.sh';
 const _codegenLegPath = '.github/scripts/run_codegen_leg.sh';
+const _pubGetPath = '.github/scripts/pub_get.sh';
 
 const _hostLaneBudget = 12;
 
@@ -162,12 +163,21 @@ void main() {
     );
     expect(leg, contains('worktree remove'));
     expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
+    expect(leg, contains('pub_get.sh'));
     expect(
-      leg,
+      File(_pubGetPath).readAsStringSync(),
       contains('PUB_HOSTED_URL=https://pub.dev'),
       reason:
           'a fresh worktree has no .dart_tool, so this is a real resolution '
           'every run and a mirror hiccup would red Codegen drift on its own',
+    );
+    expect(
+      File(_pubGetPath).readAsStringSync(),
+      contains('--offline'),
+      reason:
+          'a mirror re-resolution moved 237 packages on run 48188323092 and '
+          'broke a widget test nobody had touched; resolving offline keeps '
+          'the committed pubspec.lock',
     );
   });
 
@@ -181,6 +191,7 @@ void main() {
       'run_ci_fanout.sh',
       'run_codegen_leg.sh',
       'check_codegen_drift.sh',
+      'pub_get.sh',
       'check_coverage_gate.sh',
       'check_dart_format.sh',
       'test_git_hooks.sh',
