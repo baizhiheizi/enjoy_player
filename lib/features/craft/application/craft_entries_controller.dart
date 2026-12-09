@@ -35,6 +35,7 @@ import 'package:enjoy_player/features/craft/application/craft_preferences_provid
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
 import 'package:enjoy_player/features/craft/application/craft_stream_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
+import 'package:enjoy_player/features/craft/application/craft_entry_tombstone_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
@@ -68,8 +69,24 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftCaptureSession? _echoCapture;
   CraftEntryPlaybackCoordinator? _playback;
   CraftStreamSession? _streamSession;
-  final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
+  CraftEntryTombstoneCoordinator? _tombstones;
   bool _voicesLoaded = false;
+
+  CraftEntryTombstoneCoordinator get _tombstoneCoordinator =>
+      _tombstones ??= CraftEntryTombstoneCoordinator(
+        markTombstone: (id) =>
+            ref.read(appDatabaseProvider).craftEntryDao.markTombstone(id),
+        restoreTombstone: (id) =>
+            ref.read(appDatabaseProvider).craftEntryDao.restoreTombstone(id),
+        enqueueDelete: (id) async {
+          if (!ref.mounted) return;
+          await ref.read(syncEnqueueProvider)(
+            SyncEntityType.craftEntry,
+            id,
+            SyncAction.delete,
+          );
+        },
+      );
 
   CraftCaptureSession get _voiceChannel =>
       _voiceCapture ??= _newCaptureChannel();
@@ -134,23 +151,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await _echoCapture?.dispose();
     _echoCapture = null;
     await _playback?.dispose();
-    for (final entry in _pendingDeleteTimers.entries.toList()) {
-      entry.value.cancel();
-      unawaited(_flushPendingDelete(entry.key));
-    }
-    _pendingDeleteTimers.clear();
-  }
-
-  Future<void> _flushPendingDelete(String id) async {
-    try {
-      await ref.read(syncEnqueueProvider)(
-        SyncEntityType.craftEntry,
-        id,
-        SyncAction.delete,
-      );
-    } on Object catch (e, st) {
-      _log.fine('flushPendingDelete failed: $e', e, st);
-    }
+    _tombstones?.dispose();
+    _tombstones = null;
   }
 
   Future<void> _hydrateAndLoadVoices() async {
@@ -639,25 +641,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (state.playingEntryId == entry.id) {
       await stopPlayback();
     }
-    await ref.read(appDatabaseProvider).craftEntryDao.markTombstone(entry.id);
-    _pendingDeleteTimers[entry.id]?.cancel();
-    _pendingDeleteTimers[entry.id] = Timer(const Duration(seconds: 5), () {
-      _pendingDeleteTimers.remove(entry.id);
-      if (!ref.mounted) return;
-      unawaited(
-        ref.read(syncEnqueueProvider)(
-          SyncEntityType.craftEntry,
-          entry.id,
-          SyncAction.delete,
-        ),
-      );
-    });
+    await _tombstoneCoordinator.softDelete(entry.id);
   }
 
-  Future<void> undoDelete(String entryId) async {
-    _pendingDeleteTimers.remove(entryId)?.cancel();
-    await ref.read(appDatabaseProvider).craftEntryDao.restoreTombstone(entryId);
-  }
+  Future<void> undoDelete(String entryId) =>
+      _tombstoneCoordinator.undo(entryId);
 
   Future<void> startDailyEcho() async {
     final todayRows = await ref
