@@ -164,20 +164,34 @@ void main() {
     expect(leg, contains('worktree remove'));
     expect(leg, isNot(contains('check_codegen_drift.sh --fix')));
     expect(leg, contains('pub_get.sh'));
+
+    final pubGet = File(_pubGetPath).readAsStringSync();
     expect(
-      File(_pubGetPath).readAsStringSync(),
-      contains('PUB_HOSTED_URL=https://pub.dev'),
-      reason:
-          'a fresh worktree has no .dart_tool, so this is a real resolution '
-          'every run and a mirror hiccup would red Codegen drift on its own',
-    );
-    expect(
-      File(_pubGetPath).readAsStringSync(),
-      contains('--offline'),
+      pubGet,
+      contains('flutter pub get --offline'),
       reason:
           'a mirror re-resolution moved 237 packages on run 48188323092 and '
           'broke a widget test nobody had touched; resolving offline keeps '
-          'the committed pubspec.lock',
+          'the committed pubspec.lock at no proxy cost',
+    );
+    final offlineAt = pubGet.indexOf('flutter pub get --offline');
+    final pubDevAt = pubGet.indexOf('env -u PUB_HOSTED_URL flutter pub get;');
+    final mirrorAt = pubGet.lastIndexOf('\nflutter pub get');
+    expect(
+      pubDevAt,
+      greaterThan(offlineAt),
+      reason:
+          "pub's hosted cache is per source and the committed lock names "
+          'pub.dev, so only the pub.dev side can satisfy it. Falling through '
+          'to the mirror on a miss re-resolves and brings the bug back — the '
+          'pool cache was written by mirror-era runs.',
+    );
+    expect(
+      mirrorAt,
+      greaterThan(pubDevAt),
+      reason:
+          'the mirror re-resolves, so it has to stay the last resort behind a '
+          'pub.dev attempt that honours the lock',
     );
   });
 
