@@ -2,12 +2,10 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forced_alignment/forced_alignment.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -20,7 +18,6 @@ import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
-import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
@@ -30,6 +27,8 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
+import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
@@ -55,48 +54,6 @@ final craftEntriesStreamProvider = StreamProvider<List<CraftEntryModel>>((ref) {
   );
 });
 
-typedef CraftEntryAlignFn =
-    Future<List<Map<String, Object>>?> Function({
-      required File audioFile,
-      required String text,
-      required String language,
-    });
-
-Future<List<Map<String, Object>>?> _defaultCraftEntryAligner({
-  required File audioFile,
-  required String text,
-  required String language,
-}) async {
-  final alignLang = alignmentLanguageForCraft(language);
-  if (alignLang == null) return null;
-  final bytes = await audioFile.readAsBytes();
-  final pcm = await decodeToPcm16kMono(bytes);
-  if (pcm.isEmpty) return null;
-  final durationSec = pcm.length / 16000.0;
-  final outcome = await alignSegments(
-    sourcePcm16k: pcm,
-    language: alignLang,
-    segments: [
-      AlignmentSegment(text: text, startTime: 0, endTime: durationSec),
-    ],
-  );
-  if (outcome case AlignmentSuccess(:final result)) {
-    return [
-      for (final w in result.wordTimeline)
-        {
-          'word': w.text,
-          'startMs': (w.startTime * 1000).round(),
-          'endMs': (w.endTime * 1000).round(),
-        },
-    ];
-  }
-  return null;
-}
-
-final craftEntryAlignmentRunnerProvider = Provider<CraftEntryAlignFn>(
-  (ref) => _defaultCraftEntryAligner,
-);
-
 final craftEntriesControllerProvider =
     NotifierProvider<CraftEntriesController, CraftEntriesState>(
       CraftEntriesController.new,
@@ -109,8 +66,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   CraftCaptureSession? _voiceCapture;
   CraftCaptureSession? _echoCapture;
-  CraftCardAudioEngine? _audioEngine;
-  StreamSubscription<void>? _audioCompleteSub;
+  CraftEntryPlaybackCoordinator? _playback;
   CraftStreamSession? _streamSession;
   final Map<String, Timer> _pendingDeleteTimers = <String, Timer>{};
   bool _voicesLoaded = false;
@@ -124,6 +80,28 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     micFactory: ref.read(micCaptureSessionFactoryProvider),
     resolveDevice: () =>
         ref.read(recordingInputDeviceCtrlProvider).valueOrNull?.selectedDevice,
+  );
+
+  CraftEntryPlaybackCoordinator get _playbackCoordinator =>
+      _playback ??= CraftEntryPlaybackCoordinator(scope: _playbackScope());
+
+  CraftPlaybackScope _playbackScope() => CraftPlaybackScope(
+    isMounted: () => ref.mounted,
+    readSelectedVoiceId: () => state.selectedVoiceId,
+    readActiveVoice: () => state.activeVoice,
+    readPlayingEntryId: () => state.playingEntryId,
+    readPlayingSpeed: () => state.playingSpeed,
+    updateState: (patch) {
+      if (!ref.mounted) return;
+      state = patch(state);
+    },
+    readEntriesApi: () => ref.read(craftEntriesApiProvider),
+    readAudioCache: () => ref.read(craftAudioCacheProvider),
+    readEngineFactory: () => ref.read(craftCardAudioEngineFactoryProvider),
+    readDatabase: () => ref.read(appDatabaseProvider),
+    enqueueSync: (type, id, action) =>
+        ref.read(syncEnqueueProvider)(type, id, action),
+    readAlignEntry: () => ref.read(craftEntryAlignmentRunnerProvider),
   );
 
   @override
@@ -151,14 +129,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     _publishCapturing(false);
     await _streamSession?.cancel();
     _streamSession = null;
-    await _audioCompleteSub?.cancel();
-    _audioCompleteSub = null;
     await _voiceCapture?.dispose();
     _voiceCapture = null;
     await _echoCapture?.dispose();
     _echoCapture = null;
-    await _audioEngine?.dispose();
-    _audioEngine = null;
+    await _playback?.dispose();
     for (final entry in _pendingDeleteTimers.entries.toList()) {
       entry.value.cancel();
       unawaited(_flushPendingDelete(entry.key));
@@ -447,7 +422,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             clearStreamingEntry: true,
             clearStreamingStatus: true,
           );
-          unawaited(_playEntryAudioAndAlign(entry, speed: 1.0));
+          unawaited(
+            _playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0),
+          );
         case CraftStreamIncomplete():
           if (state.streamingEntry != null) {
             state = state.copyWith(
@@ -492,179 +469,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftEntryModel entry, {
     CraftVariant? variant,
     double speed = 1.0,
-  }) async {
-    final targetSpeed = (speed - 0.85).abs() < 0.01 ? 0.85 : 1.0;
-    if (state.playingEntryId == entry.id &&
-        (state.playingSpeed - targetSpeed).abs() < 0.01 &&
-        variant == null) {
-      await stopPlayback();
-      return;
-    }
-    await _playEntryAudioAndAlign(entry, variant: variant, speed: targetSpeed);
-  }
+  }) => _playbackCoordinator.togglePlay(entry, variant: variant, speed: speed);
 
-  Future<void> stopPlayback() async {
-    await _audioEngine?.stop();
-    if (!ref.mounted) return;
-    state = state.copyWith(
-      clearPlayingEntryId: true,
-      clearLoadingAudioEntryId: true,
-    );
-  }
+  Future<void> stopPlayback() => _playbackCoordinator.stopPlayback();
 
-  Future<void> _playEntryAudioAndAlign(
-    CraftEntryModel entry, {
-    CraftVariant? variant,
-    double speed = 1.0,
-  }) async {
-    final activeVariant = variant ?? entry.activeVariant;
-    final desiredVoice =
-        entry.voice ?? state.selectedVoiceId ?? state.activeVoice?.id;
-    var meta = entry.resolveAudioVariant(
-      variant: activeVariant,
-      voiceOverride: desiredVoice,
-      speed: speed,
-    );
-
-    var currentEntry = entry;
-    if (meta == null) {
-      state = state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true);
-      try {
-        final res = await ref
-            .read(craftEntriesApiProvider)
-            .synthesize(
-              entry.id,
-              variant: activeVariant.wireName,
-              voice: desiredVoice,
-              speed: speed,
-            );
-        if (!ref.mounted) return;
-        final updatedMap = res['entry'];
-        if (updatedMap is Map<String, dynamic>) {
-          currentEntry = CraftEntryModel.fromWireJson(
-            updatedMap,
-          ).copyWith(alignmentJson: entry.alignmentJson);
-          await ref
-              .read(appDatabaseProvider)
-              .craftEntryDao
-              .updateRow(
-                currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
-              );
-        }
-        meta = CraftAudioVariantMeta(
-          audioUrl: (res['audioUrl'] ?? res['audio_url'] ?? '').toString(),
-          durationMs: (res['durationMs'] ?? res['duration_ms']) is num
-              ? ((res['durationMs'] ?? res['duration_ms']) as num).toInt()
-              : null,
-        );
-      } on Object catch (e, st) {
-        _log.warning('on-demand synthesize failed: $e', e, st);
-        if (ref.mounted) {
-          state = state.copyWith(
-            clearLoadingAudioEntryId: true,
-            failure: mapCraftFailure(e, isVoice: false),
-          );
-        }
-        return;
-      }
-    }
-
-    if (meta.audioUrl.isEmpty) {
-      if (ref.mounted) {
-        state = state.copyWith(clearLoadingAudioEntryId: true);
-      }
-      return;
-    }
-
-    state = state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true);
-    try {
-      final file = await ref
-          .read(craftAudioCacheProvider)
-          .getOrDownload(meta.audioUrl);
-      if (!ref.mounted) return;
-      final engine = _ensureAudioEngine();
-      await engine.playFile(file.path);
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        playingEntryId: currentEntry.id,
-        playingSpeed: speed,
-        clearLoadingAudioEntryId: true,
-      );
-      if (currentEntry.alignmentJson == null) {
-        unawaited(_alignEntryAudioInBackground(currentEntry, file));
-      }
-    } on Object catch (e, st) {
-      _log.warning('playEntryAudio failed: $e', e, st);
-      if (ref.mounted) {
-        state = state.copyWith(
-          clearPlayingEntryId: true,
-          clearLoadingAudioEntryId: true,
-          failure: const CraftTtsFailure(),
-        );
-      }
-    }
-  }
-
-  CraftCardAudioEngine _ensureAudioEngine() {
-    final existing = _audioEngine;
-    if (existing != null) return existing;
-    final engine = ref.read(craftCardAudioEngineFactoryProvider)();
-    _audioEngine = engine;
-    _audioCompleteSub = engine.onComplete.listen((_) {
-      if (!ref.mounted) return;
-      state = state.copyWith(clearPlayingEntryId: true);
-    });
-    return engine;
-  }
-
-  Future<void> _alignEntryAudioInBackground(
-    CraftEntryModel entry,
-    File mp3File,
-  ) async {
-    final text = entry.textForVariant(CraftVariant.natural);
-    if (text.isEmpty) return;
-    try {
-      final words = await ref.read(craftEntryAlignmentRunnerProvider)(
-        audioFile: mp3File,
-        text: text,
-        language: entry.targetLanguage,
-      );
-      if (!ref.mounted || words == null) return;
-      final payload = jsonEncode(words);
-      await ref
-          .read(appDatabaseProvider)
-          .craftEntryDao
-          .updateAlignmentJson(entry.id, payload);
-    } on Object catch (e, st) {
-      _log.fine('background alignment skipped: $e', e, st);
-    }
-  }
-
-  Future<void> switchVariant(
-    CraftEntryModel entry,
-    CraftVariant variant,
-  ) async {
-    if (entry.activeVariant == variant) {
-      await togglePlay(entry, variant: variant, speed: state.playingSpeed);
-      return;
-    }
-    final updated = entry.copyWith(
-      activeVariant: variant,
-      updatedAt: DateTime.now().toUtc(),
-    );
-    await ref
-        .read(appDatabaseProvider)
-        .craftEntryDao
-        .updateRow(updated.toRow(syncStatus: 'pending'));
-    unawaited(
-      ref.read(syncEnqueueProvider)(
-        SyncEntityType.craftEntry,
-        entry.id,
-        SyncAction.update,
-      ),
-    );
-    await _playEntryAudioAndAlign(updated, variant: variant, speed: 1.0);
-  }
+  Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) =>
+      _playbackCoordinator.switchVariant(entry, variant);
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
     if (state.recordingEchoEntryId != null) return;
@@ -812,7 +622,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           .read(appDatabaseProvider)
           .craftEntryDao
           .updateRow(refreshed.toRow(serverUpdatedAt: refreshed.updatedAt));
-      unawaited(_playEntryAudioAndAlign(refreshed, speed: 1.0));
+      unawaited(
+        _playbackCoordinator.playEntryAudioAndAlign(refreshed, speed: 1.0),
+      );
       return true;
     } on Object catch (e, st) {
       _log.warning('updateSourceAndReRewrite failed: $e', e, st);
@@ -858,7 +670,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       dailyEchoIds: entries.map((e) => e.id).toList(growable: false),
       dailyEchoIndex: 0,
     );
-    await _playEntryAudioAndAlign(entries.first, speed: 1.0);
+    await _playbackCoordinator.playEntryAudioAndAlign(
+      entries.first,
+      speed: 1.0,
+    );
   }
 
   Future<void> nextDailyEcho(List<CraftEntryModel> visibleEntries) async {
@@ -872,7 +687,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final nextId = state.dailyEchoIds[next];
     for (final entry in visibleEntries) {
       if (entry.id == nextId) {
-        await _playEntryAudioAndAlign(entry, speed: 1.0);
+        await _playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0);
         return;
       }
     }
