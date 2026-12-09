@@ -57,10 +57,12 @@ Runners are registered via `gh-sr` (`gh sr setup && gh sr up`), except where not
 
 | Workflow | Labels | gh-sr runner block |
 |----------|--------|---------------------|
-| CI (including Codegen drift), Build Linux, Release Linux | `self-hosted`, `Linux`, `ci` | `baizhiheizi` (org-scoped) |
+| CI (`ci` job, which runs the codegen drift leg inside it), Build Linux, Release Linux | `self-hosted`, `Linux`, `ci` | `baizhiheizi` (org-scoped) |
 | Android APK smoke, Release Android | `self-hosted`, `Linux` | `baizhiheizi` (org-scoped) |
 | Build Apple, Release Apple | `self-hosted`, `macos` | `baizhiheizi-mac` (org-scoped, shared) |
 | Build Windows, Release Windows | `self-hosted`, `windows`, `flutter` | `enjoy-player-win` (repo-scoped, dedicated) |
+
+The required-check jobs **Analyze & test** and **Codegen drift** are GitHub-hosted zero-step aggregates over the `ci` job's outputs (see [Workflows](#workflows)); they take no runner from this table.
 
 The **`macos`** label (GitHub's default for macOS self-hosted runners) is what Apple workflows target. An optional **`flutter`** custom label can be added to runner blocks for stricter routing, but it is **not** required by [`build_apple.yml`](../.github/workflows/build_apple.yml) or [`release_apple.yml`](../.github/workflows/release_apple.yml).
 

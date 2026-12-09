@@ -57,8 +57,7 @@ Deliberately kept:
   agentic workflows does not weaken the scanner.
 - Historical records: past CHANGELOG entries and ADR-0097/0099/0104 keep their
   mentions of the agentic system as written; ADR-0028 is superseded, not
-  rewritten (its links to deleted files became plain text so the docs-link
-  test stays green).
+  rewritten (its links to deleted files became plain text).
 
 ## Consequences
 

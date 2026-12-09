@@ -117,7 +117,7 @@ All weights the design uses are bundled in [`assets/fonts/google_fonts/`](../../
 | Geist Mono (time, scores, keys, IDs) | 500, 600 | `GeistMono-Medium.ttf`, `GeistMono-SemiBold.ttf` (new) |
 | Noto Sans (IPA) | 400 | `NotoSans-Regular.ttf` |
 
-When the theme starts requesting a new variant, add it to `_bundledVariants` in `test/core/theme/bundled_google_fonts_test.dart`. Instrument Serif and Source Serif 4 stay bundled until the code stops requesting them; then delete the files and their test entries. Playfair Display stays only if the share poster keeps it (the Duet poster uses Literata).
+When the theme starts requesting a new variant, add it to `_bundledVariants` in `test/core/theme/bundled_google_fonts_test.dart`. Instrument Serif, Source Serif 4, and Playfair Display are no longer requested or bundled: D5.1 deleted the first two and D3.12 the poster face, which is set in Literata.
 
 The static Literata files carry the default optical size. The canvas uses Literata's `opsz` axis for display sizes; if that matters on device, bundle the variable font and pass `FontVariation('opsz', size)` instead.
 
