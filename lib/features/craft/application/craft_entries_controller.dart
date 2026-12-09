@@ -15,11 +15,9 @@ import 'package:uuid/uuid.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
-import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
-import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
@@ -31,6 +29,7 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
@@ -473,7 +472,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _log.warning('long-text library route failed: $e', e, st);
       state = state.copyWith(
         isRoutingLongText: false,
-        failure: _mapFailure(e, isVoice: false),
+        failure: mapCraftFailure(e, isVoice: false),
       );
       return null;
     }
@@ -687,7 +686,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
               persistedEntry = entry.copyWith(isStreaming: false);
             case CraftErrorEvent(:final message, :final statusCode):
               state = state.copyWith(
-                failure: _failureFromSseError(message, statusCode),
+                failure: craftFailureFromSseError(message, statusCode),
                 clearStreamingEntry: true,
                 clearStreamingStatus: true,
               );
@@ -699,7 +698,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             state = state.copyWith(
               clearStreamingEntry: true,
               clearStreamingStatus: true,
-              failure: _mapFailure(
+              failure: mapCraftFailure(
                 error,
                 isVoice: inputKind == CraftInputKind.voice,
               ),
@@ -740,7 +739,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         state = state.copyWith(
           clearStreamingEntry: true,
           clearStreamingStatus: true,
-          failure: _mapFailure(e, isVoice: inputKind == CraftInputKind.voice),
+          failure: mapCraftFailure(
+            e,
+            isVoice: inputKind == CraftInputKind.voice,
+          ),
         );
       }
     }
@@ -820,7 +822,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         if (ref.mounted) {
           state = state.copyWith(
             clearLoadingAudioEntryId: true,
-            failure: _mapFailure(e, isVoice: false),
+            failure: mapCraftFailure(e, isVoice: false),
           );
         }
         return;
@@ -1011,7 +1013,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       if (ref.mounted) {
         state = state.copyWith(
           clearAssessingEchoEntryId: true,
-          failure: _mapFailure(e, isVoice: true),
+          failure: mapCraftFailure(e, isVoice: true),
         );
       }
       return null;
@@ -1087,7 +1089,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     } on Object catch (e, st) {
       _log.warning('updateSourceAndReRewrite failed: $e', e, st);
       if (ref.mounted) {
-        state = state.copyWith(failure: _mapFailure(e, isVoice: false));
+        state = state.copyWith(failure: mapCraftFailure(e, isVoice: false));
       }
       return false;
     }
@@ -1150,28 +1152,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   void stopDailyEcho() {
     state = state.copyWith(dailyEchoIds: const [], dailyEchoIndex: 0);
-  }
-
-  CraftFailure _failureFromSseError(String message, int? statusCode) {
-    if (statusCode == 402 || message.toLowerCase().contains('credit')) {
-      return CraftCreditsFailure(CreditsFailure(message));
-    }
-    if (statusCode == 422 || statusCode == 400) {
-      return const CraftEmptyTranscriptFailure();
-    }
-    return const CraftTranslateFailure();
-  }
-
-  CraftFailure _mapFailure(Object error, {required bool isVoice}) {
-    if (error is CreditsFailure) return CraftCreditsFailure(error);
-    if (error is ApiException && error.statusCode == 402) {
-      return CraftCreditsFailure(CreditsFailure.fromApiException(error));
-    }
-    if (error is SocketException) return const CraftOfflineFailure();
-    if (error is ApiException && error.statusCode == 401) {
-      return const CraftSignInRequiredFailure();
-    }
-    return isVoice ? const CraftAsrFailure() : const CraftTranslateFailure();
   }
 
   static String _baseLanguage(String tag) => tag.split('-').first.toLowerCase();
