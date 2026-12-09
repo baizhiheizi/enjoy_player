@@ -17,6 +17,7 @@ import 'package:record/record.dart';
 
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/utils/file_cleanup.dart';
 
 final _log = logNamed('MicCaptureSession');
 
@@ -117,7 +118,7 @@ class MicCaptureSession {
     if (!_active) return;
     _active = false;
     final path = await _stopAndRecreate();
-    await _deleteFileIfExists(path);
+    await deleteFileIfExists(path, log: _log);
   }
 
   /// Ends any in-flight capture (discarding its WAV) and releases the
@@ -131,7 +132,7 @@ class MicCaptureSession {
       } catch (e, st) {
         _log.fine('mic recorder stop on dispose', e, st);
       }
-      await _deleteFileIfExists(path);
+      await deleteFileIfExists(path, log: _log);
     }
     try {
       await _recorder.dispose();
@@ -168,16 +169,6 @@ class MicCaptureSession {
       await old.dispose();
     } catch (e, st) {
       _log.fine('mic recorder dispose after recreate failed', e, st);
-    }
-  }
-
-  Future<void> _deleteFileIfExists(String? path) async {
-    if (path == null || path.isEmpty) return;
-    try {
-      final f = File(path);
-      if (await f.exists()) await f.delete();
-    } catch (e, st) {
-      _log.fine('delete recording wav failed', e, st);
     }
   }
 }
