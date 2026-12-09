@@ -84,7 +84,8 @@ were not the problem — sharing the directory was.
    exceeds 12 or if any `flutter test` leg loses its explicit `--concurrency=`
    cap.
 
-4. **Every leg is bounded and cleaned up.** `CI_LEG_TIMEOUT` (default 75m)
+4. **Every leg is bounded and cleaned up.** `CI_LEG_TIMEOUT` (script default
+   75m, workflow sets 100m)
    wraps each leg, because `--timeout=5m` bounds a *test*, not the process: a
    leg stuck in `pub get`, in the frontend server or in a blocked isolate
    would otherwise run to the 120-minute job timeout and take every other
