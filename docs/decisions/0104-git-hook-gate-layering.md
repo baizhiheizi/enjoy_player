@@ -115,3 +115,15 @@ control.
 - **Downgrade bare 64-hex to a warning.** Rejected: a leaked key in git history
   costs more than a false positive, and the centralized exemptions already
   remove the historical triggers without weakening the block.
+
+## Amendment (2026-12-09) — skills-lock.json exemption dropped
+
+The repo-level vendored skills under `.agents/skills/` and their
+`skills-lock.json` manifest were removed from the repository (reinstallable
+locally via skills.sh; each agent folder now carries an ignore-all
+`.gitignore`). The whole-file shape-rule exemption for `skills-lock.json`
+in decision point 3 above is therefore dropped: `test/` is the only
+whole-tree exemption left. No digest regresses — `computedHash` values were
+already masked by the `*hash` JSON-key rule, so a regenerated local
+`skills-lock.json` (now gitignored at the repo root) still needs no
+`--no-verify`.

@@ -288,10 +288,10 @@ the pre-commit hook ([`.githooks/pre-commit`](../.githooks/pre-commit)) blocks
 credential assignments (`AKIA…`, `AWS_SECRET_ACCESS_KEY=`, R2 endpoint tokens),
 bare 64-hex values outside digest contexts, and the local credential files
 themselves. It scans only added lines. Digest contexts are masked **value by
-value, not line by line**, so regenerating `skills-lock.json`
+value, not line by line**, so a `*hash` JSON value such as `computedHash`
 needs no `--no-verify`, while a bare
-secret sharing a line with a digest is still blocked. `test/` fixtures and
-tool-generated digest manifests are exempt from the shape rule. See
+secret sharing a line with a digest is still blocked. `test/` fixtures
+are exempt from the shape rule. See
 [ADR-0104](decisions/0104-git-hook-gate-layering.md). If you have ever pasted
 real keys into a working-tree file, **rotate them in Cloudflare R2** and start
 from a clean local copy.
@@ -408,8 +408,7 @@ and `bash .github/scripts/test_git_hooks.sh` for the hook regression suite.
 Bypass with `git commit --no-verify` / `git push --no-verify` only for a
 known-good false positive, and note it in the commit message. For a public
 digest, prefer a `sha256:` prefix, a `*hash` JSON key, a path-keyed JSON
-mapping, or a `checksum=` / `digest=` assignment; tool-generated manifests
-(`skills-lock.json`) and `test/`
+mapping, or a `checksum=` / `digest=` assignment; `test/`
 fixtures are exempt as whole files. The scanner masks only the digest's own
 hex — a second bare 64-hex on the same line is still blocked.
 

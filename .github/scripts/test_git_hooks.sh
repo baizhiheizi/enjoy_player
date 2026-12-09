@@ -151,11 +151,6 @@ setup_path_key_digest() {
   git add -A
 }
 
-setup_skills_lock() {
-  printf '{"skills":{"demo":{"computedHash": "%s"}}}\n' "$HEX64" > skills-lock.json
-  git add -A
-}
-
 run_case() {
   local label="$1" expect="$2" setup_fn="$3"
   local dir out actual
@@ -199,7 +194,6 @@ run_case "blocks a bare secret sharing a line with a gh-aw hash" block setup_has
 run_case "blocks a fixture-named variable holding a bare secret" block setup_fixture_secret
 run_case "allows a computedHash JSON value" pass setup_computed_hash
 run_case "allows a path-keyed JSON digest mapping" pass setup_path_key_digest
-run_case "allows regenerated skills-lock.json hashes" pass setup_skills_lock
 
 run_pre_push_case() {
   local label="$1" changed_path="$2" expected_calls="$3"

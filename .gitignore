@@ -67,6 +67,9 @@ mise.local.toml
 # Local agentic planning scratch (Claude/Cursor/opencode session notes)
 /.zcode/
 
+# skills.sh lockfile written next to a local .agents install (never committed)
+/skills-lock.json
+
 # Apple signing
 .apple/
 *.p8

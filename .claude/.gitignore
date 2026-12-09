@@ -1,2 +1,2 @@
-pr-reviews/
-worktrees/
+*
+!.gitignore
