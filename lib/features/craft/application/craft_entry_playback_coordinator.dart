@@ -3,9 +3,9 @@
 /// switches, and background word alignment.
 ///
 /// Mirrors the player's `PlayerOpenCoordinator` shape: a PORO over a narrow
-/// scope seam — live state reads/writes plus lazy provider reads — never a
-/// raw `Ref`. The owning controller implements the scope with its own
-/// `ref.mounted` policy.
+/// scope seam — closures over live state reads/writes and lazy provider
+/// reads, never a raw `Ref`. Mounted-gating stays controller policy inside
+/// those closures.
 library;
 
 import 'dart:async';
