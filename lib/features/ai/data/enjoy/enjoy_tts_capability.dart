@@ -2,7 +2,7 @@ import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/azure_token_cache.dart';
-import 'package:enjoy_player/features/ai/data/azure_language_mapper.dart';
+import 'package:enjoy_player/features/ai/data/azure_tts_request_guard.dart';
 import 'package:enjoy_player/features/ai/data/azure_tts_result_mapper.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/tts_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
@@ -23,26 +23,18 @@ final class EnjoyTtsCapability implements TtsCapability {
   @override
   Future<TtsResult> synthesize(TtsRequest request) async {
     final log = logNamed('ai.enjoy.tts');
-    final text = request.text.trim();
-    if (text.isEmpty) {
-      throw const ApiException(
-        message: 'TTS input text is empty',
-        statusCode: 400,
-      );
-    }
-
-    final azureLanguage = mapTranscriptLanguageToAzure(request.language);
-    if (azureLanguage == null) {
-      log.warning(
-        'Language "${request.language}" is not supported by Azure Speech mapper',
-      );
-      throw ApiException(
-        message:
-            'Speech synthesis is not supported for language '
-            '"${request.language}"',
-        statusCode: 400,
-      );
-    }
+    final (:text, :azureLanguage) = resolveAzureTtsInput(
+      request,
+      onUnsupportedLanguage: (language) {
+        log.warning(
+          'Language "$language" is not supported by Azure Speech mapper',
+        );
+        return ApiException(
+          message: 'Speech synthesis is not supported for language "$language"',
+          statusCode: 400,
+        );
+      },
+    );
 
     final textLength = text.length;
 

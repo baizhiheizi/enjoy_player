@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';
+import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_tts_azure_capability.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
@@ -85,6 +86,46 @@ void main() {
     await expectLater(
       cap.synthesize(const TtsRequest(text: 'Hello', language: 'en')),
       throwsA(isA<Exception>()),
+    );
+  });
+
+  test('rejects blank text with the shared 400 ApiException', () async {
+    final cap = ByokTtsAzureCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.azureSpeech,
+        region: 'eastus',
+      ),
+      secrets: _FakeSecretStore('azure-sub-key'),
+    );
+
+    await expectLater(
+      cap.synthesize(const TtsRequest(text: '   ', language: 'en')),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 400)
+            .having((e) => e.message, 'message', 'TTS input text is empty'),
+      ),
+    );
+  });
+
+  test('raises StateError for a language Azure cannot synthesize', () async {
+    final cap = ByokTtsAzureCapability(
+      config: const SpeechByokConfig(
+        kind: SpeechByokKind.azureSpeech,
+        region: 'eastus',
+      ),
+      secrets: _FakeSecretStore('azure-sub-key'),
+    );
+
+    await expectLater(
+      cap.synthesize(const TtsRequest(text: 'Hello', language: 'xx')),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          'Speech synthesis is not supported for language "xx"',
+        ),
+      ),
     );
   });
 }
