@@ -8,9 +8,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a bug. The agentic workflows in this repo (issue-triage,
-        duplicate-code, perf-improver, test-improver) rely on the structured fields
-        below — please fill them in to help us route and reproduce quickly.
+        Thanks for filing a bug. Please fill in the structured fields below
+        to help us route and reproduce quickly.
 
   - type: input
     id: version

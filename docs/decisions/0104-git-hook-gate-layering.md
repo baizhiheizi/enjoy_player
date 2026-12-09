@@ -2,7 +2,6 @@
 
 **Status**: Accepted (2026-11-12)
 **Related**: [docs/packaging.md § Git hooks](../packaging.md),
-[docs/features/agentic-workflows.md](../features/agentic-workflows.md),
 [.github/scripts/test_git_hooks.sh](../../.github/scripts/test_git_hooks.sh),
 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
 

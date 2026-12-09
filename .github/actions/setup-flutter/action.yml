@@ -116,9 +116,9 @@ runs:
         echo "FLUTTER_ROOT=$flutter_root" >> "$GITHUB_ENV"
 
         # Keep this executable probe: it warms Flutter's lazy bootstrap cache
-        # while RUNNER_TOOL_CACHE is writable. gh-aw later mounts that cache
-        # read-only; a cold SDK would hit EROFS before `dart analyze` or
-        # `flutter test` starts. Do not replace this with a metadata-only check.
+        # while RUNNER_TOOL_CACHE is writable; a cold SDK would hit EROFS
+        # before `dart analyze` or `flutter test` starts once the cache is
+        # mounted read-only. Do not replace this with a metadata-only check.
         # See #501 for the runner/tool-cache failure chain.
         "$flutter_bin" --version
 
@@ -174,8 +174,8 @@ runs:
         "FLUTTER_ROOT=$flutterRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
         # Keep this executable probe: it warms Flutter's lazy bootstrap cache
-        # while RUNNER_TOOL_CACHE is writable. gh-aw later mounts that cache
-        # read-only; a cold SDK would hit EROFS before `dart analyze` or
-        # `flutter test` starts. Do not replace this with a metadata-only check.
+        # while RUNNER_TOOL_CACHE is writable; a cold SDK would hit EROFS
+        # before `dart analyze` or `flutter test` starts once the cache is
+        # mounted read-only. Do not replace this with a metadata-only check.
         # See #501 for the runner/tool-cache failure chain.
         & $flutterBat --version
