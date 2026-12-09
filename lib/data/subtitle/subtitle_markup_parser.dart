@@ -5,6 +5,7 @@
 library;
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/core/utils/html_entities.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 
 /// One contiguous substring with resolved inline style (stacked tags flattened).
@@ -124,7 +125,7 @@ List<SubtitleTextSegment> parseSubtitleMarkup(String input) {
     if (input[i] == '&') {
       final semi = input.indexOf(';', i);
       if (semi > i) {
-        buf.write(_decodeEntityAt(input, i, semi));
+        buf.write(decodeHtmlEntity(input.substring(i, semi + 1)));
         i = semi + 1;
         continue;
       }
@@ -207,34 +208,6 @@ List<SubtitleTextSegment> parseSubtitleMarkup(String input) {
   final result = _mergeAdjacentSameStyle(out);
   _parseCache.put(input, result);
   return result;
-}
-
-/// Decodes `&...;` between [start] and [semi] (inclusive of semicolon at [semi]).
-String _decodeEntityAt(String input, int start, int semi) {
-  final entity = input.substring(start, semi + 1);
-  switch (entity) {
-    case '&amp;':
-      return '&';
-    case '&lt;':
-      return '<';
-    case '&gt;':
-      return '>';
-    case '&quot;':
-      return '"';
-    case '&apos;':
-      return "'";
-    default:
-      if (entity.startsWith('&#x')) {
-        final hex = entity.substring(3, entity.length - 1);
-        final code = int.tryParse(hex, radix: 16);
-        if (code != null) return String.fromCharCode(code);
-      } else if (entity.startsWith('&#')) {
-        final dec = entity.substring(2, entity.length - 1);
-        final code = int.tryParse(dec);
-        if (code != null) return String.fromCharCode(code);
-      }
-      return entity;
-  }
 }
 
 final _colorAttrRegExp = RegExp(

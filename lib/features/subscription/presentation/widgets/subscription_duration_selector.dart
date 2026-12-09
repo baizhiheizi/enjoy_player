@@ -1,11 +1,11 @@
 /// Preset and custom month selection for subscription checkout.
 library;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 enum SubscriptionDurationPreset { oneMonth, oneSeason, oneYear, custom }
@@ -183,37 +183,20 @@ class _DurationChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: selected
-            ? cs.primaryContainer.withValues(alpha: 0.55)
-            : cs.surfaceContainerHighest.withValues(alpha: 0.55),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          side: BorderSide(
-            color: selected
-                ? cs.primary.withValues(alpha: 0.7)
-                : cs.outlineVariant.withValues(alpha: 0.35),
-          ),
+    return EnjoySelectableOptionCard(
+      selected: selected,
+      enabled: enabled,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space16,
+          vertical: t.space12,
         ),
-      ),
-      child: ClipRSuperellipse(
-        borderRadius: BorderRadius.circular(t.radiusMd),
-        child: EnjoyPressable(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: t.space16,
-              vertical: t.space12,
-            ),
-            child: Text(
-              label,
-              style: tt.labelLarge?.copyWith(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? cs.primary : cs.onSurface,
-              ),
-            ),
+        child: Text(
+          label,
+          style: tt.labelLarge?.copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? cs.primary : cs.onSurface,
           ),
         ),
       ),

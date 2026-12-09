@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +152,69 @@ void main() {
       await tester.tap(find.byType(EnjoyPressable).first);
       await tester.pumpAndSettle();
       expect(tapped, 0);
+    });
+
+    testWidgets('selected renders through the shared option chrome', (
+      tester,
+    ) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      await tester.pumpWidget(
+        _harness(
+          processor: PaymentProcessor.stripe,
+          selected: true,
+          enabled: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EnjoySelectableOptionCard), findsOneWidget);
+      final plate =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(EnjoySelectableOptionCard),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as ShapeDecoration;
+      final shape = plate.shape as RoundedSuperellipseBorder;
+      expect(plate.color, scheme.primaryContainer);
+      expect(shape.side.color, scheme.primary);
+      expect(shape.side.width, 2);
+    });
+
+    testWidgets('unselected renders through the shared option chrome', (
+      tester,
+    ) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      await tester.pumpWidget(
+        _harness(
+          processor: PaymentProcessor.stripe,
+          selected: false,
+          enabled: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final plate =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(EnjoySelectableOptionCard),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as ShapeDecoration;
+      final shape = plate.shape as RoundedSuperellipseBorder;
+      expect(plate.color, Colors.transparent);
+      expect(shape.side.color, scheme.outlineVariant);
+      expect(shape.side.width, 1);
     });
   });
 }

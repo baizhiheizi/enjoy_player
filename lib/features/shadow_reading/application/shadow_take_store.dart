@@ -25,6 +25,7 @@ import 'package:enjoy_player/core/audio/wav_duration_ms.dart';
 import 'package:enjoy_player/core/audio/wav_signal_peak.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
@@ -168,10 +169,7 @@ class ShadowTakeStore {
   /// Callers stop any preview playback of [row] first (a presentation concern).
   Future<void> deleteTake(RecordingRow row) async {
     await _enqueueSync(SyncEntityType.recording, row.id, SyncAction.delete);
-    final lp = row.localPath;
-    if (lp != null && lp.isNotEmpty) {
-      await _deleteFileIfExists(lp);
-    }
+    await deleteFileIfExists(row.localPath, log: _log);
     await _db.recordingDao.deleteId(row.id);
   }
 
@@ -179,16 +177,6 @@ class ShadowTakeStore {
   /// recorder. Safe to call from a widget `dispose`.
   Future<void> dispose() async {
     await _capture.dispose();
-  }
-
-  Future<void> _deleteFileIfExists(String? path) async {
-    if (path == null || path.isEmpty) return;
-    try {
-      final f = File(path);
-      if (await f.exists()) await f.delete();
-    } catch (e, st) {
-      _log.fine('delete recording wav failed', e, st);
-    }
   }
 
   Future<TakePersistResult> _persistRecording(

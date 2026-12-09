@@ -3,6 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
+
 /// Resolves the insets between the anchored edge and the popover's child.
 typedef AnchoredPopoverInsets =
     EdgeInsetsGeometry Function(BuildContext context);
@@ -82,23 +84,13 @@ class AnchoredPopoverRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    Widget result = child;
-    final slideOffset = this.slideOffset;
-    if (slideOffset != null) {
-      result = SlideTransition(
-        position: Tween<Offset>(
-          begin: slideOffset,
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: slideCurve)),
-        child: result,
-      );
-    }
-    if (fade) {
-      result = FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-        child: result,
-      );
-    }
-    return result;
+    return enjoyFadeSlideTransition(
+      animation,
+      child,
+      begin: slideOffset,
+      slideCurve: slideCurve,
+      fadeCurve: Curves.easeOut,
+      fade: fade,
+    );
   }
 }

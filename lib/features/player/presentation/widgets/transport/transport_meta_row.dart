@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -30,16 +31,12 @@ class TransportMetaRow extends ConsumerWidget {
       duration: t.motionStandard,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, anim) {
-        final slide = Tween<Offset>(
-          begin: const Offset(0, 0.08),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
-        return FadeTransition(
-          opacity: anim,
-          child: SlideTransition(position: slide, child: child),
-        );
-      },
+      transitionBuilder: (child, anim) => enjoyFadeSlideTransition(
+        anim,
+        child,
+        begin: const Offset(0, 0.08),
+        fadeCurve: Curves.linear,
+      ),
       child: Column(
         key: ValueKey<String>(chrome.mediaId),
         crossAxisAlignment: CrossAxisAlignment.start,
