@@ -375,15 +375,14 @@ final class CraftEntryModel {
     bestPronunciationScore:
         bestPronunciationScore ?? this.bestPronunciationScore,
     practiceCount: practiceCount ?? this.practiceCount,
-    lastAssessmentJson: clearLastAssessment
-        ? null
-        : (lastAssessmentJson ?? this.lastAssessmentJson),
-    lastAssessmentVariant: clearLastAssessment
-        ? null
-        : (lastAssessmentVariant ?? this.lastAssessmentVariant),
-    lastTakePath: clearLastAssessment
-        ? null
-        : (lastTakePath ?? this.lastTakePath),
+    lastAssessmentJson:
+        lastAssessmentJson ??
+        (clearLastAssessment ? null : this.lastAssessmentJson),
+    lastAssessmentVariant:
+        lastAssessmentVariant ??
+        (clearLastAssessment ? null : this.lastAssessmentVariant),
+    lastTakePath:
+        lastTakePath ?? (clearLastAssessment ? null : this.lastTakePath),
     contextRef: contextRef ?? this.contextRef,
     deletedAt: deletedAt ?? this.deletedAt,
     createdAt: createdAt ?? this.createdAt,

@@ -144,47 +144,62 @@ void main() {
     expect(await db.craftEntryDao.getById('to-delete'), isNull);
   });
 
-  test('mergeCraftEntryLastWriteWins keeps max score and local alignment', () {
-    final local = CraftEntryRow(
-      id: 'c1',
-      inputKind: 'text',
-      inputMode: 'native_or_mixed',
-      sourceText: '你好',
-      targetLanguage: 'en-US',
-      naturalText: 'Hello.',
-      conciseText: '',
-      formalText: '',
-      activeVariant: 'natural',
-      highlightsJson: '[]',
-      audioVariantsJson: '{}',
-      alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
-      bestPronunciationScore: 95.0,
-      practiceCount: 4,
-      contextRefJson: '{}',
-      createdAt: DateTime.utc(2026, 12, 1),
-      updatedAt: DateTime.utc(2026, 12, 2),
-    );
+  test(
+    'mergeCraftEntryLastWriteWins keeps max score and local-only columns',
+    () {
+      final local = CraftEntryRow(
+        id: 'c1',
+        inputKind: 'text',
+        inputMode: 'native_or_mixed',
+        sourceText: '你好',
+        targetLanguage: 'en-US',
+        naturalText: 'Hello.',
+        conciseText: '',
+        formalText: '',
+        activeVariant: 'natural',
+        highlightsJson: '[]',
+        audioVariantsJson: '{}',
+        alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
+        bestPronunciationScore: 95.0,
+        practiceCount: 4,
+        lastAssessmentJson: '{"NBest":[]}',
+        lastAssessmentVariant: 'natural',
+        lastTakePath: '/support/craft_takes/craft_echo_c1.wav',
+        contextRefJson: '{}',
+        createdAt: DateTime.utc(2026, 12, 1),
+        updatedAt: DateTime.utc(2026, 12, 2),
+      );
 
-    final merged = mergeCraftEntryLastWriteWins(
-      local: local,
-      server: {
-        'id': 'c1',
-        'sourceText': '你好',
-        'targetLanguage': 'en-US',
-        'naturalText': 'Hello there.',
-        'activeVariant': 'concise',
-        'bestPronunciationScore': 80.0,
-        'practiceCount': 2,
-        'createdAt': '2026-12-01T00:00:00Z',
-        'updatedAt': '2026-12-05T00:00:00Z',
-      },
-    );
+      final merged = mergeCraftEntryLastWriteWins(
+        local: local,
+        server: {
+          'id': 'c1',
+          'sourceText': '你好',
+          'targetLanguage': 'en-US',
+          'naturalText': 'Hello there.',
+          'activeVariant': 'concise',
+          'bestPronunciationScore': 80.0,
+          'practiceCount': 2,
+          'createdAt': '2026-12-01T00:00:00Z',
+          'updatedAt': '2026-12-05T00:00:00Z',
+        },
+      );
 
-    expect(merged.activeVariant, 'concise');
-    expect(merged.bestPronunciationScore, 95.0);
-    expect(merged.practiceCount, 4);
-    expect(merged.alignmentJson, local.alignmentJson);
-  });
+      expect(merged.activeVariant, 'concise');
+      expect(merged.bestPronunciationScore, 95.0);
+      expect(merged.practiceCount, 4);
+      expect(merged.alignmentJson, local.alignmentJson);
+      expect(merged.lastAssessmentJson, local.lastAssessmentJson);
+      expect(merged.lastAssessmentVariant, local.lastAssessmentVariant);
+      expect(merged.lastTakePath, local.lastTakePath);
+
+      final payload = prepareForSyncCraftEntryMap(local);
+      expect(payload.keys, contains('bestPronunciationScore'));
+      expect(payload.keys, isNot(contains('lastAssessmentJson')));
+      expect(payload.keys, isNot(contains('lastAssessmentVariant')));
+      expect(payload.keys, isNot(contains('lastTakePath')));
+    },
+  );
 
   test('uploadCraftEntry and deleteCraftEntry call API', () async {
     final row = CraftEntryRow(
@@ -201,6 +216,9 @@ void main() {
       audioVariantsJson: '{}',
       bestPronunciationScore: 88.0,
       practiceCount: 1,
+      lastAssessmentJson: '{"NBest":[]}',
+      lastAssessmentVariant: 'concise',
+      lastTakePath: '/support/craft_takes/craft_echo_c2.wav',
       contextRefJson: '{}',
       createdAt: DateTime.utc(2026, 12, 1),
       updatedAt: DateTime.utc(2026, 12, 1),
@@ -209,6 +227,9 @@ void main() {
     await uploadService.uploadCraftEntry(row);
     expect(api.patchedId, 'c2');
     expect(api.patchedBody?['activeVariant'], 'concise');
+    expect(api.patchedBody, isNot(contains('lastAssessmentJson')));
+    expect(api.patchedBody, isNot(contains('lastAssessmentVariant')));
+    expect(api.patchedBody, isNot(contains('lastTakePath')));
 
     await uploadService.deleteCraftEntry('c2');
     expect(api.deletedId, 'c2');
