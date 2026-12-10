@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
 
@@ -21,16 +22,11 @@ String transcriptPlainForSelection(String raw) {
 }
 
 /// Formats [startMs] as `M:SS` or `H:MM:SS` when over one hour.
-String formatTranscriptTimestampMs(int startMs) {
-  final totalSec = (startMs / 1000).floor().clamp(0, 1 << 30);
-  final h = totalSec ~/ 3600;
-  final m = (totalSec % 3600) ~/ 60;
-  final s = totalSec % 60;
-  if (h > 0) {
-    return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-  return '$m:${s.toString().padLeft(2, '0')}';
-}
+///
+/// Values outside `[0, 1 << 30)` milliseconds clamp to that range; the
+/// formatting itself is [formatDurationHmsMs].
+String formatTranscriptTimestampMs(int startMs) =>
+    formatDurationHmsMs(startMs.clamp(0, 1 << 30));
 
 /// Builds a [TextSpan] tree from SSA/HTML-like subtitle markup.
 ///

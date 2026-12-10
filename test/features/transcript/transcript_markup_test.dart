@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 
@@ -71,6 +72,38 @@ void main() {
     );
     expect(_plain(span), isNot(contains('æ̃ˈxyz')));
     expect(_plain(span), isNot(contains('həˈloʊ')));
+  });
+
+  group('formatTranscriptTimestampMs', () {
+    test('matches formatDurationHmsMs across the h:mm:ss degradation', () {
+      expect(formatTranscriptTimestampMs(0), '0:00');
+      expect(formatTranscriptTimestampMs(999), '0:00');
+      expect(formatTranscriptTimestampMs(59 * 1000), '0:59');
+      expect(formatTranscriptTimestampMs(59 * 1000 + 999), '0:59');
+      expect(formatTranscriptTimestampMs(60 * 1000), '1:00');
+      expect(formatTranscriptTimestampMs(62 * 1000), '1:02');
+      expect(formatTranscriptTimestampMs(3600 * 1000), '1:00:00');
+      expect(
+        formatTranscriptTimestampMs((2 * 3600 + 3 * 60 + 4) * 1000),
+        '2:03:04',
+      );
+      for (final ms in [0, 1, 999, 1000, 59999, 60000, 3599999, 3600000]) {
+        expect(formatTranscriptTimestampMs(ms), formatDurationHmsMs(ms));
+      }
+    });
+
+    test('clamps negative and oversized inputs', () {
+      expect(formatTranscriptTimestampMs(-1), '0:00');
+      expect(formatTranscriptTimestampMs(-3600 * 1000), '0:00');
+      expect(
+        formatTranscriptTimestampMs(1 << 30),
+        formatDurationHmsMs(1 << 30),
+      );
+      expect(
+        formatTranscriptTimestampMs((1 << 30) + 60 * 1000),
+        formatDurationHmsMs(1 << 30),
+      );
+    });
   });
 
   test('missing range or fill leaves text unhighlighted', () {

@@ -47,12 +47,5 @@ TranscriptLine _attachOne(TranscriptLine line, PhonemizeLineResult result) {
     );
   }
   if (words.isEmpty) return line;
-  return TranscriptLine(
-    text: line.text,
-    startMs: line.startMs,
-    durationMs: line.durationMs,
-    sourceKey: line.sourceKey,
-    confidence: line.confidence,
-    timeline: words,
-  );
+  return line.withTimeline(words);
 }

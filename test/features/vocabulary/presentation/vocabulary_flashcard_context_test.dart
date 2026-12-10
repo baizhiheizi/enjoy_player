@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_flashcard.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_flashcard_state.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_text_style.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_practice_echo_body.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,6 +220,17 @@ void main() {
       }),
       findsWidgets,
     );
+  });
+
+  testWidgets('Context tab reuses VocabularyEchoReadingText', (tester) async {
+    await tester.pumpWidget(_wrap(_card()));
+    await tester.pumpAndSettle();
+    final readingText = tester.widget<VocabularyEchoReadingText>(
+      find.byType(VocabularyEchoReadingText),
+    );
+    expect(readingText.text, 'Hello world.');
+    expect(readingText.word, 'hello');
+    expect(find.text('Hello world.'), findsOneWidget);
   });
 
   testWidgets('Context tab shows media title instead of source id', (
