@@ -334,13 +334,7 @@ class SyncUploadService {
       entity: 'craft_entry',
       id: row.id,
     );
-    await _db.craftEntryDao.updateRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        updatedAt: serverUpdated,
-      ),
-    );
+    await _db.craftEntryDao.markSynced(row.id, serverUpdated);
   }
 
   Future<void> deleteCraftEntry(String id) async {

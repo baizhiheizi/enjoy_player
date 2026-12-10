@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:record/record.dart';
@@ -80,5 +81,18 @@ class FakeMicRecorder implements MicRecorder {
   @override
   Future<void> dispose() async {
     disposeCalls++;
+  }
+}
+
+/// Recorder whose [start] blocks until [startGate] completes, for tests
+/// that need a capture still starting up.
+class GatedFakeMicRecorder extends FakeMicRecorder {
+  final startGate = Completer<void>();
+
+  @override
+  Future<void> start(RecordConfig config, {required String path}) async {
+    lastConfig = config;
+    startedPaths.add(path);
+    await startGate.future;
   }
 }

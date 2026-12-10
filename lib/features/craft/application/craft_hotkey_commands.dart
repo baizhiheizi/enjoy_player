@@ -48,6 +48,7 @@ class CraftTogglePlayCommand extends HotkeyCommand {
     final s = c.state;
     return !s.isCapturing &&
         s.recordingEchoEntryId == null &&
+        s.startingEchoEntryId == null &&
         s.streamingEntry == null;
   }
 
@@ -71,6 +72,10 @@ class CraftToggleRecordingCommand extends HotkeyCommand {
     if (c == null) return false;
     final s = c.state;
     if (s.isCapturing || s.assessingEchoEntryId != null) return false;
+    final startingId = s.startingEchoEntryId;
+    if (startingId != null) {
+      return startingId == s.effectiveFocusedEntryId;
+    }
     final recordingId = s.recordingEchoEntryId;
     return recordingId == null || recordingId == s.effectiveFocusedEntryId;
   }
@@ -93,7 +98,10 @@ class CraftPlayRecordingCommand extends HotkeyCommand {
   bool canExecute(HotkeyCtx ctx) {
     final c = _craftCtx(ctx);
     if (c == null) return false;
-    if (c.state.recordingEchoEntryId != null) return false;
+    if (c.state.recordingEchoEntryId != null ||
+        c.state.startingEchoEntryId != null) {
+      return false;
+    }
     return c.controller.hasTakeFor(c.state.effectiveFocusedEntryId!);
   }
 
@@ -118,7 +126,9 @@ class CraftToggleAssessmentCommand extends HotkeyCommand {
     final c = _craftCtx(ctx);
     if (c == null) return false;
     final s = c.state;
-    if (s.recordingEchoEntryId != null || s.assessingEchoEntryId != null) {
+    if (s.recordingEchoEntryId != null ||
+        s.startingEchoEntryId != null ||
+        s.assessingEchoEntryId != null) {
       return false;
     }
     return c.controller.hasViewableAssessmentFor(s.effectiveFocusedEntryId!);

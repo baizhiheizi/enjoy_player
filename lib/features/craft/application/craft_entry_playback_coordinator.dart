@@ -43,6 +43,7 @@ final class CraftPlaybackScope {
     required this.readDatabase,
     required this.enqueueSync,
     required this.readAlignEntry,
+    this.beforePlay,
   });
 
   /// Whether the controller is still mounted; the coordinator skips
@@ -75,6 +76,9 @@ final class CraftPlaybackScope {
   enqueueSync;
 
   final CraftEntryAlignFn Function() readAlignEntry;
+
+  /// Runs before any card TTS playback starts (stops take-preview audio).
+  final Future<void> Function()? beforePlay;
 }
 
 final class CraftEntryPlaybackCoordinator {
@@ -115,6 +119,7 @@ final class CraftEntryPlaybackCoordinator {
     CraftVariant? variant,
     double speed = 1.0,
   }) async {
+    await scope.beforePlay?.call();
     final activeVariant = variant ?? entry.activeVariant;
     final desiredVoice =
         entry.voice ??
@@ -142,15 +147,27 @@ final class CraftEntryPlaybackCoordinator {
         if (!scope.isMounted()) return;
         final updatedMap = res['entry'];
         if (updatedMap is Map<String, dynamic>) {
-          currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
-            alignmentJson: entry.alignmentJson,
-            lastAssessmentJson: entry.lastAssessmentJson,
-            lastAssessmentVariant: entry.lastAssessmentVariant,
-            lastTakePath: entry.lastTakePath,
-          );
-          await scope.readDatabase().craftEntryDao.updateRow(
-            currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
-          );
+          final dao = scope.readDatabase().craftEntryDao;
+          final freshRow = await dao.getById(entry.id);
+          if (freshRow != null && freshRow.deletedAt == null) {
+            final fresh = CraftEntryModel.fromRow(freshRow);
+            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
+              alignmentJson: fresh.alignmentJson ?? entry.alignmentJson,
+              lastAssessmentJson: fresh.lastAssessmentJson,
+              lastAssessmentVariant: fresh.lastAssessmentVariant,
+              lastTakePath: fresh.lastTakePath,
+            );
+            await dao.updateRow(
+              currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
+            );
+          } else {
+            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
+              alignmentJson: entry.alignmentJson,
+              lastAssessmentJson: entry.lastAssessmentJson,
+              lastAssessmentVariant: entry.lastAssessmentVariant,
+              lastTakePath: entry.lastTakePath,
+            );
+          }
         }
         meta = CraftAudioVariantMeta(
           audioUrl: (res['audioUrl'] ?? res['audio_url'] ?? '').toString(),

@@ -9,17 +9,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 final class _SpyCraftController extends CraftEntriesController {
-  _SpyCraftController({this.focusedId = 'entry-1', this.takeAvailable = true});
+  _SpyCraftController({
+    this.focusedId = 'entry-1',
+    this.takeAvailable = true,
+    this.startingId,
+  });
 
   final String? focusedId;
   final bool takeAvailable;
+  final String? startingId;
 
   var togglePlayCalls = 0;
   var toggleRecordingCalls = 0;
   var playRecordingCalls = 0;
 
   @override
-  CraftEntriesState build() => CraftEntriesState(focusedEntryId: focusedId);
+  CraftEntriesState build() => CraftEntriesState(
+    focusedEntryId: focusedId,
+    startingEchoEntryId: startingId,
+  );
 
   @override
   Future<void> toggleFocusedPlay() async {
@@ -66,10 +74,12 @@ void main() {
     required String initialLocation,
     String? focusedId = 'entry-1',
     bool takeAvailable = true,
+    String? startingId,
   }) async {
     final spy = _SpyCraftController(
       focusedId: focusedId,
       takeAvailable: takeAvailable,
+      startingId: startingId,
     );
     final router = GoRouter(
       initialLocation: initialLocation,
@@ -138,6 +148,25 @@ void main() {
     for (final command in craftHotkeyCommands) {
       expect(command.canExecute(ctx), isFalse, reason: command.actionId);
     }
+  });
+
+  testWidgets('while a take is starting only R (cancel) applies', (
+    tester,
+  ) async {
+    final h = await harness(
+      tester,
+      initialLocation: '/craft',
+      startingId: 'entry-1',
+    );
+    final ctx = HotkeyCtx(read: h.container.read);
+    expect(commandFor('craft.togglePlay').canExecute(ctx), isFalse);
+    expect(commandFor('craft.toggleRecording').canExecute(ctx), isTrue);
+    expect(commandFor('craft.playRecording').canExecute(ctx), isFalse);
+    expect(commandFor('craft.toggleAssessment').canExecute(ctx), isFalse);
+
+    commandFor('craft.toggleRecording').execute(ctx);
+    await tester.pump();
+    expect(h.spy.toggleRecordingCalls, 1);
   });
 
   testWidgets('without a retained take G and V fall through', (tester) async {

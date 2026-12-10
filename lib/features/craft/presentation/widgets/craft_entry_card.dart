@@ -281,6 +281,16 @@ class CraftEntryCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (hasTake && miniEchoFeedback?.detail == null)
+                    Tooltip(
+                      message: assessmentTooltip ?? l10n.assessmentRun,
+                      child: EnjoyButton.secondary(
+                        size: EnjoyButtonSize.small,
+                        icon: EnjoyIcons.sparkleFill,
+                        onPressed: isAssessingEcho ? null : onViewAssessment,
+                        child: Text(l10n.assessmentRun),
+                      ),
+                    ),
                   if (hasTake)
                     Tooltip(
                       message: replayTooltip ?? '',

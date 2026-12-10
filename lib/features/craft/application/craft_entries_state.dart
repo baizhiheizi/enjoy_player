@@ -50,6 +50,7 @@ final class CraftMiniEchoFeedback {
     required this.variant,
     this.detail,
     this.takePath,
+    this.referenceText,
   });
 
   final String entryId;
@@ -58,6 +59,7 @@ final class CraftMiniEchoFeedback {
   final CraftVariant variant;
   final AzurePronunciationAssessmentResult? detail;
   final String? takePath;
+  final String? referenceText;
 }
 
 CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
@@ -65,6 +67,7 @@ CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
   required CraftVariant variant,
   required AzurePronunciationAssessmentResult detail,
   String? takePath,
+  String? referenceText,
 }) {
   final nb = detail.primaryNBest;
   final score = (nb?.pronunciationAssessment.pronScore ?? 0).toDouble();
@@ -82,6 +85,7 @@ CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
     variant: variant,
     detail: detail,
     takePath: takePath,
+    referenceText: referenceText,
   );
 }
 
@@ -98,11 +102,13 @@ CraftMiniEchoFeedback? craftStoredMiniEchoFeedback(CraftEntryModel entry) {
   if (cached != null) return cached;
   final detail = tryParseStoredAssessment(raw);
   if (detail == null) return null;
+  final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
   final feedback = craftMiniEchoFeedbackFromDetail(
     entryId: entry.id,
-    variant: entry.lastAssessmentVariant ?? entry.activeVariant,
+    variant: variant,
     detail: detail,
     takePath: entry.lastTakePath,
+    referenceText: entry.textForVariant(variant),
   );
   _storedFeedbackMemo.put(key, feedback);
   return feedback;
@@ -114,7 +120,12 @@ CraftMiniEchoFeedback? miniEchoFeedbackFor(
 ) {
   final live = state.echoFeedbackByEntry[entry.id];
   if (live != null) {
-    return live.variant == entry.activeVariant ? live : null;
+    if (live.variant != entry.activeVariant) return null;
+    final reference = live.referenceText;
+    if (reference != null && reference != entry.textForVariant(live.variant)) {
+      return null;
+    }
+    return live;
   }
   final stored = craftStoredMiniEchoFeedback(entry);
   if (stored == null) return null;
@@ -136,6 +147,7 @@ final class CraftEntriesState {
     this.playingSpeed = 1.0,
     this.loadingAudioEntryId,
     this.recordingEchoEntryId,
+    this.startingEchoEntryId,
     this.assessingEchoEntryId,
     this.playingTakeEntryId,
     this.focusedEntryId,
@@ -158,6 +170,7 @@ final class CraftEntriesState {
   final double playingSpeed;
   final String? loadingAudioEntryId;
   final String? recordingEchoEntryId;
+  final String? startingEchoEntryId;
   final String? assessingEchoEntryId;
   final String? playingTakeEntryId;
   final String? focusedEntryId;
@@ -174,7 +187,10 @@ final class CraftEntriesState {
       : null;
 
   String? get effectiveFocusedEntryId =>
-      recordingEchoEntryId ?? playingEntryId ?? focusedEntryId;
+      recordingEchoEntryId ??
+      startingEchoEntryId ??
+      playingEntryId ??
+      focusedEntryId;
 
   CraftVoiceSpec? get activeVoice {
     if (voices.isEmpty) return null;
@@ -205,6 +221,8 @@ final class CraftEntriesState {
     bool clearLoadingAudioEntryId = false,
     String? recordingEchoEntryId,
     bool clearRecordingEchoEntryId = false,
+    String? startingEchoEntryId,
+    bool clearStartingEchoEntryId = false,
     String? assessingEchoEntryId,
     bool clearAssessingEchoEntryId = false,
     String? playingTakeEntryId,
@@ -242,6 +260,9 @@ final class CraftEntriesState {
     recordingEchoEntryId: clearRecordingEchoEntryId
         ? null
         : (recordingEchoEntryId ?? this.recordingEchoEntryId),
+    startingEchoEntryId: clearStartingEchoEntryId
+        ? null
+        : (startingEchoEntryId ?? this.startingEchoEntryId),
     assessingEchoEntryId: clearAssessingEchoEntryId
         ? null
         : (assessingEchoEntryId ?? this.assessingEchoEntryId),

@@ -79,6 +79,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftEntryTombstoneCoordinator? _tombstones;
   RecordingPreviewPlayback? _takePreview;
   StreamSubscription<bool>? _takePlayingSub;
+  int _echoStartGeneration = 0;
+  String? _echoReferenceEntryId;
+  CraftVariant? _echoReferenceVariant;
+  String? _echoReferenceText;
   Map<String, CraftEntryModel> _knownEntries = const {};
   bool _voicesLoaded = false;
 
@@ -132,6 +136,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     enqueueSync: (type, id, action) =>
         ref.read(syncEnqueueProvider)(type, id, action),
     readAlignEntry: () => ref.read(craftEntryAlignmentRunnerProvider),
+    beforePlay: _stopTakePreview,
   );
 
   @override
@@ -155,8 +160,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
     });
     ref.listen(authCtrlProvider, (previous, next) {
-      if (next.valueOrNull is AuthSignedIn && !_voicesLoaded) {
-        unawaited(loadVoices());
+      if (next.valueOrNull is AuthSignedIn) {
+        unawaited(_sweepOrphanedTakes());
+        if (!_voicesLoaded) {
+          unawaited(loadVoices());
+        }
       }
     });
     unawaited(Future<void>.microtask(_hydrateAndLoadVoices));
@@ -169,7 +177,42 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   void _syncCaptureActive() {
-    _publishCapturing(state.isCapturing || state.recordingEchoEntryId != null);
+    _publishCapturing(
+      state.isCapturing ||
+          state.recordingEchoEntryId != null ||
+          state.startingEchoEntryId != null,
+    );
+  }
+
+  String? _currentUserId() {
+    final auth = ref.read(authCtrlProvider).valueOrNull;
+    return auth is AuthSignedIn ? auth.profile.id : null;
+  }
+
+  Future<void> _sweepOrphanedTakes() async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      final dir = Directory(p.join(support.path, 'craft_takes'));
+      if (!await dir.exists()) return;
+      final referenced = <String>{
+        for (final path
+            in await ref
+                .read(appDatabaseProvider)
+                .craftEntryDao
+                .listTakePaths())
+          p.basename(path),
+      };
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        final isTake = name.endsWith('.wav') || name.endsWith('.wav.part');
+        if (isTake && !referenced.contains(name)) {
+          await deleteFileIfExists(entity.path, log: _log);
+        }
+      }
+    } on Object catch (e, st) {
+      _log.fine('sweep orphaned Mini-Echo takes failed: $e', e, st);
+    }
   }
 
   void focusEntry(String entryId) {
@@ -233,6 +276,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (savedVoice != null && state.selectedVoiceId == null) {
       state = state.copyWith(selectedVoiceId: savedVoice);
     }
+    unawaited(_sweepOrphanedTakes());
     await loadVoices();
   }
 
@@ -572,30 +616,54 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
-    if (state.recordingEchoEntryId != null) return;
+    if (state.recordingEchoEntryId != null ||
+        state.startingEchoEntryId != null) {
+      return;
+    }
     focusEntry(entry.id);
+    final generation = ++_echoStartGeneration;
+    _echoReferenceEntryId = entry.id;
+    _echoReferenceVariant = entry.activeVariant;
+    _echoReferenceText = entry.activeText;
+    state = state.copyWith(startingEchoEntryId: entry.id, clearFailure: true);
+    _syncCaptureActive();
     await stopPlayback();
     await _stopTakePreview();
+    if (!ref.mounted || generation != _echoStartGeneration) return;
     try {
       await _echoChannel.start(
         filename: 'craft_echo_${_safeTakeComponent(entry.id)}.wav',
       );
-      state = state.copyWith(
-        recordingEchoEntryId: entry.id,
-        clearFailure: true,
-      );
-      _syncCaptureActive();
     } on Object catch (e, st) {
+      if (!ref.mounted || generation != _echoStartGeneration) return;
       _log.warning('startMiniEcho failed: $e', e, st);
       state = state.copyWith(
-        clearRecordingEchoEntryId: true,
+        clearStartingEchoEntryId: true,
         failure: const CraftAsrFailure(),
       );
       _syncCaptureActive();
+      return;
     }
+    if (!ref.mounted) return;
+    if (generation != _echoStartGeneration ||
+        state.startingEchoEntryId != entry.id) {
+      await _echoChannel.cancel();
+      return;
+    }
+    state = state.copyWith(
+      recordingEchoEntryId: entry.id,
+      clearStartingEchoEntryId: true,
+    );
+    _syncCaptureActive();
   }
 
   Future<void> cancelMiniEcho(String entryId) async {
+    if (state.startingEchoEntryId == entryId) {
+      _echoStartGeneration++;
+      state = state.copyWith(clearStartingEchoEntryId: true);
+      _syncCaptureActive();
+      return;
+    }
     if (state.recordingEchoEntryId != entryId) return;
     await _echoChannel.cancel();
     if (!ref.mounted) return;
@@ -620,8 +688,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       return null;
     }
 
+    final referenceVariant = _echoReferenceEntryId == entry.id
+        ? (_echoReferenceVariant ?? entry.activeVariant)
+        : entry.activeVariant;
+    final referenceText = _echoReferenceEntryId == entry.id
+        ? (_echoReferenceText ?? entry.textForVariant(referenceVariant))
+        : entry.textForVariant(referenceVariant);
     final retainedPath = await _retainEchoTake(entry.id, wavPath);
-    final persistedTakePath = retainedPath ?? entry.lastTakePath;
     try {
       await ref
           .read(appDatabaseProvider)
@@ -629,20 +702,23 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           .updateLastAssessment(
             entry.id,
             assessmentJson: null,
-            assessmentVariant: null,
-            takePath: persistedTakePath,
+            assessmentVariant: referenceVariant.wireName,
+            takePath: retainedPath,
           );
       final feedback = await _assessTake(
         entry,
         retainedPath ?? wavPath,
-        takePath: persistedTakePath,
+        takePath: retainedPath,
+        referenceVariant: referenceVariant,
+        referenceText: referenceText,
       );
-      if (feedback == null && persistedTakePath != null) {
+      if (feedback == null) {
         _knownEntries = {
           ..._knownEntries,
           entry.id: entry.copyWith(
             clearLastAssessment: true,
-            lastTakePath: persistedTakePath,
+            lastAssessmentVariant: referenceVariant,
+            lastTakePath: retainedPath,
           ),
         };
       }
@@ -672,7 +748,14 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     focusEntry(entry.id);
     state = state.copyWith(assessingEchoEntryId: entry.id, clearFailure: true);
     try {
-      return await _assessTake(entry, takePath, takePath: takePath);
+      final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
+      return await _assessTake(
+        entry,
+        takePath,
+        takePath: takePath,
+        referenceVariant: variant,
+        referenceText: entry.textForVariant(variant),
+      );
     } finally {
       if (ref.mounted) {
         state = state.copyWith(clearAssessingEchoEntryId: true);
@@ -684,7 +767,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftEntryModel entry,
     String audioPath, {
     required String? takePath,
+    required CraftVariant referenceVariant,
+    required String referenceText,
   }) async {
+    final userId = _currentUserId();
     try {
       final AssessmentResult result;
       try {
@@ -693,7 +779,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             .assess(
               AssessmentRequest(
                 audioPath: audioPath,
-                referenceText: entry.activeText,
+                referenceText: referenceText,
                 language: entry.targetLanguage,
               ),
             );
@@ -704,29 +790,56 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         }
         return null;
       }
+      if (!ref.mounted) return null;
+      if (_currentUserId() != userId) {
+        _log.info('discarding Mini-Echo result after account switch');
+        return null;
+      }
+      final dao = ref.read(appDatabaseProvider).craftEntryDao;
+      final row = await dao.getById(entry.id);
+      if (row == null || row.deletedAt != null) {
+        _log.info('discarding Mini-Echo result for deleted entry');
+        return null;
+      }
+      final current = CraftEntryModel.fromRow(row);
+      if (current.textForVariant(referenceVariant) != referenceText) {
+        _log.info('discarding Mini-Echo result after reference change');
+        return null;
+      }
       final feedback = craftMiniEchoFeedbackFromDetail(
         entryId: entry.id,
-        variant: entry.activeVariant,
+        variant: referenceVariant,
         detail: result.detail,
         takePath: takePath,
+        referenceText: referenceText,
       );
-      final prevBest = entry.bestPronunciationScore;
+      final assessmentJson = jsonEncode(result.rawJson);
+      final now = DateTime.now().toUtc();
+      final affected = await dao.updateMiniEchoResult(
+        entry.id,
+        score: feedback.score,
+        assessmentJson: assessmentJson,
+        assessmentVariant: referenceVariant.wireName,
+        takePath: takePath,
+        updatedAt: now,
+      );
+      if (affected == 0) {
+        _log.info('discarding Mini-Echo result: entry no longer live');
+        return null;
+      }
+      final prevBest = current.bestPronunciationScore;
       final nextBest = prevBest == null || feedback.score > prevBest
           ? feedback.score
           : prevBest;
-      final assessmentJson = jsonEncode(result.rawJson);
-      final updated = entry.copyWith(
+      final updated = current.copyWith(
         bestPronunciationScore: nextBest,
-        practiceCount: entry.practiceCount + 1,
+        practiceCount: current.practiceCount + 1,
+        clearLastAssessment: true,
         lastAssessmentJson: assessmentJson,
-        lastAssessmentVariant: entry.activeVariant,
+        lastAssessmentVariant: referenceVariant,
         lastTakePath: takePath,
-        updatedAt: DateTime.now().toUtc(),
+        updatedAt: now,
       );
-      await ref
-          .read(appDatabaseProvider)
-          .craftEntryDao
-          .updateRow(updated.toRow(syncStatus: 'pending'));
       _knownEntries = {..._knownEntries, entry.id: updated};
       unawaited(
         ref.read(syncEnqueueProvider)(
@@ -764,13 +877,20 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   Future<String?> _retainEchoTake(String entryId, String tempPath) async {
+    String? stagedPath;
     try {
       final destPath = await _retainedTakePath(entryId);
-      await Directory(p.dirname(destPath)).create(recursive: true);
-      await File(tempPath).copy(destPath);
+      stagedPath = '$destPath.part';
+      final staged = File(stagedPath);
+      await staged.parent.create(recursive: true);
+      await File(tempPath).copy(staged.path);
+      final dest = File(destPath);
+      if (await dest.exists()) await dest.delete();
+      await staged.rename(destPath);
       return destPath;
     } on Object catch (e, st) {
       _log.warning('retain Mini-Echo take failed: $e', e, st);
+      await deleteFileIfExists(stagedPath, log: _log);
       return null;
     }
   }
@@ -860,6 +980,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !ref.mounted) return;
+    if (state.startingEchoEntryId == entry.id) {
+      await cancelMiniEcho(entry.id);
+      return;
+    }
     if (state.recordingEchoEntryId == entry.id) {
       await stopMiniEchoAndAssess(entry);
       return;
