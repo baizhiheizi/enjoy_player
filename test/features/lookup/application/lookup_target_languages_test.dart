@@ -226,13 +226,19 @@ void main() {
   });
 
   group('allowedNativeTags', () {
-    test('returns both natives when learning is unsupported', () {
-      expect(allowedNativeTags('klingon'), ['en-US', 'zh-CN']);
+    test('returns every native when learning is unsupported', () {
+      expect(allowedNativeTags('klingon'), [
+        'en-US',
+        'zh-CN',
+        'ar-EG',
+        'ar-SA',
+      ]);
     });
 
     test('excludes learning when learning is in native list', () {
-      expect(allowedNativeTags('en-US'), ['zh-CN']);
-      expect(allowedNativeTags('zh-CN'), ['en-US']);
+      expect(allowedNativeTags('en-US'), ['zh-CN', 'ar-EG', 'ar-SA']);
+      expect(allowedNativeTags('zh-CN'), ['en-US', 'ar-EG', 'ar-SA']);
+      expect(allowedNativeTags('ar-EG'), ['en-US', 'zh-CN', 'ar-SA']);
     });
   });
 

@@ -102,6 +102,13 @@ void main() {
       },
     );
 
+    test('resolves Arabic native tags including bare primaries (#1639)', () {
+      expect(resolveLookupTarget('ar-EG', learningTag: learn), 'ar-EG');
+      expect(resolveLookupTarget('ar-SA', learningTag: learn), 'ar-SA');
+      expect(resolveLookupTarget('ar', learningTag: learn), 'ar-EG');
+      expect(resolveLookupTarget('ar-DZ', learningTag: learn), 'ar-EG');
+    });
+
     test('avoids picking source when a source tag is provided', () {
       expect(
         resolveLookupTarget(

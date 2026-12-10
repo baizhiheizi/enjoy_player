@@ -34,6 +34,8 @@ String Function(AppLocalizations) _localizedLabelGetter(String tag) =>
       'en-US' => (l10n) => l10n.settingsLanguageOptionEnUs,
       'en-GB' => (l10n) => l10n.settingsLanguageOptionEnGb,
       'zh-CN' => (l10n) => l10n.settingsLanguageOptionZhCn,
+      'ar-EG' => (l10n) => l10n.settingsLanguageOptionArEg,
+      'ar-SA' => (l10n) => l10n.settingsLanguageOptionArSa,
       'ja-JP' => (l10n) => l10n.settingsLanguageOptionJaJp,
       'ko-KR' => (l10n) => l10n.settingsLanguageOptionKoKr,
       'es-ES' => (l10n) => l10n.settingsLanguageOptionEsEs,

@@ -140,3 +140,4 @@ Trade-offs, follow-up work, risks.
 | [0111](0111-single-slot-ci-fan-out.md) | One CI job on the shared pool, legs run inside it |
 | [0112](0112-ci-resolves-the-committed-lockfile.md) | CI resolves offline first so it tests the committed `pubspec.lock` |
 | [0113](0113-retire-agentic-workflows.md) | Retire the gh-aw agentic workflows (supersedes 0028) |
+| [0114](0114-arabic-native-language.md) | Arabic as a native language without pronounce (amends 0090: pronounce ⊆ lookup with a documented pending set) |

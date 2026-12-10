@@ -48,6 +48,16 @@ void main() {
       expect(focusLanguageLabel(l10n, 'nb-NO'), 'Norwegian (Bokmål)');
     });
 
+    test('labels the Arabic native rows (#1639)', () {
+      expect(localizedLanguageLabelGetters['ar-EG']!(l10n), 'Arabic (Egypt)');
+      expect(
+        localizedLanguageLabelGetters['ar-SA']!(l10n),
+        'Arabic (Saudi Arabia)',
+      );
+      expect(languageEndonymLabel('ar'), 'العربية (مصر)');
+      expect(languageEndonymLabel('ar-SA'), 'العربية (السعودية)');
+    });
+
     test('labels the unknown media tag', () {
       expect(focusLanguageLabel(l10n, 'und'), l10n.mediaLanguageUnknown);
     });

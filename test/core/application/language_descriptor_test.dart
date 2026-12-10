@@ -21,6 +21,7 @@ void main() {
     test('maps an ISO 639-2 / legacy alias to its primary subtag', () {
       expect(normalizeLanguageAlias('kor'), 'ko');
       expect(normalizeLanguageAlias('KOR'), 'ko');
+      expect(normalizeLanguageAlias('ara'), 'ar');
     });
 
     test('rewrites a regional alias while preserving an uppercased region', () {
@@ -69,8 +70,13 @@ void main() {
     });
 
     test('is false when lookupLabel is null (assessment-only rows)', () {
-      const row = LanguageDescriptorRow(tag: 'ar-EG');
+      const row = LanguageDescriptorRow(tag: 'th-TH');
       expect(row.isLookupRow, isFalse);
     });
+  });
+
+  test('keeps exactly one row per canonical tag (no duplicates ever)', () {
+    final tags = kLanguageDescriptorRows.map((row) => row.tag);
+    expect(tags.toSet().length, tags.length);
   });
 }

@@ -138,7 +138,12 @@ bool isValidLanguageTag(String? tag) {
   return !kInvalidLanguageTags.contains(primary);
 }
 
-/// Maps a tag to a supported native tag (`en-US` / `zh-CN`), or `null` if unknown/invalid.
+/// Maps a tag to a supported native tag, or `null` if unknown/invalid.
+///
+/// Beyond the `en` / `zh` short-circuits, a native-primary fallback resolves
+/// bare or foreign-region shapes of native languages (`ar` / `ar-DZ` →
+/// `ar-EG`) — a profile synced with a primary-only tag must survive instead
+/// of coercing to the default native (issue #1639).
 String? canonicalLookupTag(String? tag) {
   if (!isValidLanguageTag(tag)) return null;
   final trimmed = normalizeLanguageAlias(tag!.trim());
@@ -148,6 +153,9 @@ String? canonicalLookupTag(String? tag) {
   final n = normalizeBcp47Tag(trimmed);
   for (final supported in kSupportedNativeLanguageTags) {
     if (tagsEqual(n, supported)) return supported;
+  }
+  for (final supported in kSupportedNativeLanguageTags) {
+    if (primaryLanguageSubtag(supported) == primary) return supported;
   }
   return null;
 }
@@ -296,6 +304,13 @@ List<String> allowedNativeTags(String learningTag) {
 }
 
 /// If [native] is null, empty, or equals [learning], pick a valid default.
+///
+/// A stored tag outside the native catalog gets one second chance: a
+/// primary-subtag match against the native rows (`ar` / `ar-DZ` → `ar-EG`,
+/// issue #1639) — server-synced profiles often store bare primaries. The
+/// fallback **never returns [learning] itself** (a synced `en-GB` with
+/// learning `en-US` falls through to the default, not to `en-US`): the
+/// result must stay a native tag different from the learning language.
 String coerceNativeIfEqualsLearning(String? native, String learning) {
   final learn = normalizeBcp47Tag(learning);
   if (native == null || native.trim().isEmpty) {
@@ -306,6 +321,12 @@ String coerceNativeIfEqualsLearning(String? native, String learning) {
     return _firstAllowedOrDefault(learn);
   }
   if (!kSupportedNativeLanguageTags.any((t) => tagsEqual(t, n))) {
+    final primary = primaryLanguageSubtag(n);
+    for (final t in kSupportedNativeLanguageTags) {
+      if (primaryLanguageSubtag(t) == primary && !tagsEqual(t, learn)) {
+        return t;
+      }
+    }
     return _firstAllowedOrDefault(learn);
   }
   return kSupportedNativeLanguageTags.firstWhere((t) => tagsEqual(t, n));

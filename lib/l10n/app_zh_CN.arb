@@ -882,6 +882,8 @@
   "settingsLanguageOptionFrFr": "法语（法国）",
   "settingsLanguageOptionFrCa": "法语（加拿大）",
   "settingsLanguageOptionZhCn": "中文（简体）",
+  "settingsLanguageOptionArEg": "阿拉伯语（埃及）",
+  "settingsLanguageOptionArSa": "阿拉伯语（沙特阿拉伯）",
   "settingsLanguageOptionNbNo": "挪威语（书面语）",
   "settingsLearningLanguageSubtitle": "用于发现页推荐及导入时的默认语言。",
   "settingsLanguagePickerTitleLearning": "学习语言",

@@ -97,6 +97,16 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     pronounce: true,
   ),
   LanguageDescriptorRow(
+    tag: 'ar-EG',
+    lookupLabel: 'العربية (مصر)',
+    native: true,
+  ),
+  LanguageDescriptorRow(
+    tag: 'ar-SA',
+    lookupLabel: 'العربية (السعودية)',
+    native: true,
+  ),
+  LanguageDescriptorRow(
     tag: 'ja-JP',
     lookupLabel: '日本語',
     focus: true,
@@ -151,8 +161,6 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     focus: true,
     pronounce: true,
   ),
-  LanguageDescriptorRow(tag: 'ar-EG'),
-  LanguageDescriptorRow(tag: 'ar-SA'),
   LanguageDescriptorRow(tag: 'ca-ES'),
   LanguageDescriptorRow(tag: 'zh-HK'),
   LanguageDescriptorRow(tag: 'zh-TW'),
@@ -193,6 +201,7 @@ const Map<String, String> kLanguageTagAliases = <String, String>{
   'spa': 'es',
   'fre': 'fr',
   'fra': 'fr',
+  'ara': 'ar',
   'zho': 'zh',
   'chi': 'zh',
   'no': 'nb',
