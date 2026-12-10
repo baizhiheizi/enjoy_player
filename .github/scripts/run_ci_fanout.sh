@@ -138,12 +138,14 @@ tests_status=pass
 codegen_status=pass
 failed_labels=()
 
+# Flutter upgrades the first request to its test harness socket. Use ::1
+# so probes of the shared host's IPv4 loopback cannot reach that socket.
 if [ -n "$coverage" ]; then
   # shellcheck disable=SC2046
-  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --no-pub --coverage --coverage-path=coverage/lcov.info --timeout=5m --concurrency="$lanes"
+  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --ipv6 --no-pub --coverage --coverage-path=coverage/lcov.info --timeout=5m --concurrency="$lanes"
 else
   # shellcheck disable=SC2046
-  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --no-pub --timeout=5m --concurrency="$lanes"
+  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --ipv6 --no-pub --timeout=5m --concurrency="$lanes"
 fi
 spawn codegen codegen bash .github/scripts/run_codegen_leg.sh
 
@@ -160,14 +162,14 @@ spawn packages tests bash -c '
   for pkg in packages/*/; do
     if [ -d "${pkg}test" ]; then
       (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . \
-        && flutter test --no-pub --timeout=5m --concurrency="$1") || status=1
+        && flutter test --ipv6 --no-pub --timeout=5m --concurrency="$1") || status=1
     fi
   done
   exit "$status"
 ' _ "$lanes"
 
 spawn dst tests env TZ=America/New_York REQUIRE_DST_TIMEZONE=1 \
-  flutter test test/core/presentation/relative_day_label_test.dart --no-pub --concurrency="$lanes"
+  flutter test test/core/presentation/relative_day_label_test.dart --ipv6 --no-pub --concurrency="$lanes"
 
 wait_wave
 

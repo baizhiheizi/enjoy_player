@@ -300,6 +300,7 @@ jobs:
         with:
           name: ci-leg-logs
           path: .ci-logs/
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 1
 
