@@ -113,8 +113,11 @@ class VocabularyEchoReadingText extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(width: 3, color: cs.primary.withValues(alpha: 0.45)),
+        border: BorderDirectional(
+          start: BorderSide(
+            width: 3,
+            color: cs.primary.withValues(alpha: 0.45),
+          ),
         ),
       ),
       child: Padding(

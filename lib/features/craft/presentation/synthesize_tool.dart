@@ -192,7 +192,7 @@ class _SynthLangTile extends StatelessWidget {
             ),
           ),
           SizedBox(width: t.space4),
-          Icon(EnjoyIcons.chevronRight, size: 18, color: t.ink3),
+          Icon(EnjoyIcons.chevronRightDirectional, size: 18, color: t.ink3),
         ],
       ),
     );

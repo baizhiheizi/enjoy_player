@@ -191,17 +191,17 @@ class MediaCardTile extends StatelessWidget {
               ],
               underBadgeOverlays: [
                 if (inLibrary)
-                  Positioned(
+                  PositionedDirectional(
                     top: t.space8,
-                    right: t.space8,
+                    end: t.space8,
                     child: const MediaCardInLibraryChip(),
                   ),
               ],
               overlays: [
                 if (language != null &&
                     languagePlacement == MediaCardLanguagePlacement.cover)
-                  Positioned(
-                    left: t.space8,
+                  PositionedDirectional(
+                    start: t.space8,
                     bottom: t.space8,
                     child: MediaCardCoverLanguageChip(
                       label: language!,
@@ -209,15 +209,15 @@ class MediaCardTile extends StatelessWidget {
                     ),
                   ),
                 if (durationLabel != null && durationLabel!.isNotEmpty)
-                  Positioned(
-                    right: t.space8,
+                  PositionedDirectional(
+                    end: t.space8,
                     bottom: t.space8,
                     child: MediaCardDurationBadge(label: durationLabel!),
                   ),
                 if (pointerDelete)
-                  Positioned(
+                  PositionedDirectional(
                     top: 6,
-                    right: 6,
+                    end: 6,
                     child: MediaCardHoverReveal(
                       hover: hover,
                       child: MediaCardGlassIconButton(

@@ -172,7 +172,7 @@ class _PackagesLinkCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(EnjoyIcons.chevronRight, size: 16, color: t.ink3),
+              Icon(EnjoyIcons.chevronRightDirectional, size: 16, color: t.ink3),
             ],
           ),
         ),

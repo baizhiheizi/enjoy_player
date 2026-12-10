@@ -89,9 +89,9 @@ class ShadowReadingToolbarRow extends StatelessWidget {
           children: [
             Expanded(
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Padding(
-                  padding: EdgeInsets.only(right: tok.space12),
+                  padding: EdgeInsetsDirectional.only(end: tok.space12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -106,12 +106,12 @@ class ShadowReadingToolbarRow extends StatelessWidget {
             const SizedBox(width: ShadowRecordFab.ringOuterHitSize),
             Expanded(
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Padding(
-                  padding: EdgeInsets.only(left: tok.space12),
+                  padding: EdgeInsetsDirectional.only(start: tok.space12),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: takesActions ?? const SizedBox.shrink(),
                   ),
                 ),

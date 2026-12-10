@@ -95,7 +95,7 @@ class CraftInputDock extends StatelessWidget {
                     SizedBox(width: t.space8),
                     if (textValue.trim().isNotEmpty)
                       EnjoyIconButton(
-                        icon: EnjoyIcons.arrowRight,
+                        icon: EnjoyIcons.arrowRightDirectional,
                         tooltip: l10n.craftSendAction,
                         variant: canSubmitText
                             ? EnjoyButtonVariant.brand

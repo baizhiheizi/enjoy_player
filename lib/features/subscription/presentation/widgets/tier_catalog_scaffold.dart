@@ -62,7 +62,7 @@ class TierCardScaffold extends StatelessWidget {
         SizedBox(
           height: kTierBadgeSlotHeight,
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: badges ?? const SizedBox.shrink(),
           ),
         ),

@@ -96,7 +96,7 @@ class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
       appBar: AppBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(EnjoyIcons.back),
+          icon: const Icon(EnjoyIcons.backDirectional),
           onPressed: _working ? null : () => context.pop(),
         ),
         title: Text(l10n.mediaLocateTitle),

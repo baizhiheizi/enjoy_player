@@ -110,8 +110,8 @@ class _RecommendedAvatarTile extends ConsumerWidget {
                     seed: channel.channelId,
                     size: DiscoverRecommendedAvatarStrip.avatarSize - 4,
                   ),
-                  Positioned(
-                    right: 0,
+                  PositionedDirectional(
+                    end: 0,
                     bottom: 0,
                     child: DecoratedBox(
                       decoration: BoxDecoration(

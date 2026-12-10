@@ -187,7 +187,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
               SizedBox(height: t.space8),
             constrain(
               Padding(
-                padding: const EdgeInsets.only(left: _hPad, right: 4),
+                padding: const EdgeInsetsDirectional.only(start: _hPad, end: 4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [

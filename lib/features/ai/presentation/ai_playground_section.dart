@@ -77,7 +77,7 @@ class PlaygroundFormSection extends StatelessWidget {
         ...children,
         SizedBox(height: t.space12),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: EnjoyButton.brand(
             onPressed: isEnabled ? onRun : null,
             child: PlaygroundRunLabel(busy: isRunning, label: runLabel),

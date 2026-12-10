@@ -69,7 +69,11 @@ class _DictationListState extends State<DictationList> {
           ),
           if (_expanded)
             Padding(
-              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
+              padding: const EdgeInsetsDirectional.only(
+                start: 12,
+                end: 12,
+                bottom: 12,
+              ),
               child: Column(
                 children: [
                   for (final attempt in widget.attempts)

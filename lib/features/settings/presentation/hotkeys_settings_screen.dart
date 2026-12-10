@@ -48,9 +48,9 @@ class HotkeysSettingsScreen extends ConsumerWidget {
       body: (context, metrics) => HotkeysSettingsSection(
         padding: metrics.padding(top: t.space16, bottom: t.space32),
         header: Padding(
-          padding: EdgeInsets.only(
-            left: t.space4,
-            right: t.space4,
+          padding: EdgeInsetsDirectional.only(
+            start: t.space4,
+            end: t.space4,
             bottom: t.space16,
           ),
           child: Text(

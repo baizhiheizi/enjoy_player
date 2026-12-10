@@ -49,7 +49,7 @@ Future<void> openPlayerMargin(
   await Navigator.of(context, rootNavigator: true).push(
     AnchoredPopoverRoute<void>(
       barrierLabel: entry.label,
-      alignment: Alignment.centerRight,
+      alignment: AlignmentDirectional.centerEnd,
       transitionDuration: const Duration(milliseconds: 220),
       reverseTransitionDuration: const Duration(milliseconds: 180),
       slideOffset: const Offset(1, 0),
@@ -65,7 +65,7 @@ Future<void> openPlayerMargin(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: t.paper,
-                border: Border(left: BorderSide(color: t.line)),
+                border: BorderDirectional(start: BorderSide(color: t.line)),
                 boxShadow: t.shadowFloat,
               ),
               child: Material(
@@ -149,7 +149,7 @@ class _PlayerMarginLayoutState extends ConsumerState<PlayerMarginLayout> {
                           ? null
                           : ClipRect(
                               child: OverflowBox(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 minWidth: t.marginWidth,
                                 maxWidth: t.marginWidth,
                                 child: _DockedMargin(entry: entry),
@@ -181,7 +181,7 @@ class _DockedMargin extends ConsumerWidget {
         key: const ValueKey('player-margin-docked'),
         decoration: BoxDecoration(
           color: t.paper,
-          border: Border(left: BorderSide(color: t.line)),
+          border: BorderDirectional(start: BorderSide(color: t.line)),
         ),
         child: Material(
           type: MaterialType.transparency,

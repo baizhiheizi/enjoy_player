@@ -13,10 +13,11 @@ import 'subtitle_track_picker_sheet.dart';
 AnchoredPopoverRoute<void> subtitlesPopoverRoute({required String mediaId}) {
   return AnchoredPopoverRoute<void>(
     barrierLabel: 'Subtitles and display',
+    alignment: AlignmentDirectional.topEnd,
     transitionDuration: const Duration(milliseconds: 160),
     reverseTransitionDuration: const Duration(milliseconds: 120),
     insets: (context) =>
-        EdgeInsets.only(top: _subtitlesTopInset(context), right: 14),
+        EdgeInsetsDirectional.only(top: _subtitlesTopInset(context), end: 14),
     builder: (context) {
       final t = EnjoyThemeTokens.of(context);
       final top = _subtitlesTopInset(context);

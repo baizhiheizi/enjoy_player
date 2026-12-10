@@ -74,10 +74,18 @@ class CollapsibleTrackSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 AnimatedRotation(
-                  turns: isExpanded ? 0.25 : 0,
+                  turns: isExpanded
+                      ? (Directionality.of(context) == TextDirection.rtl
+                            ? -0.25
+                            : 0.25)
+                      : 0,
                   duration: t.motionFast,
                   curve: Curves.easeOut,
-                  child: Icon(EnjoyIcons.chevronRight, size: 16, color: t.ink3),
+                  child: Icon(
+                    EnjoyIcons.chevronRightDirectional,
+                    size: 16,
+                    color: t.ink3,
+                  ),
                 ),
               ],
             ),

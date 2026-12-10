@@ -38,8 +38,9 @@ class AnchoredPopoverRoute<T> extends PopupRoute<T> {
   @override
   final String barrierLabel;
 
-  /// Which edge the child is anchored to.
-  final Alignment alignment;
+  /// Which edge the child is anchored to. Directional values anchor to the
+  /// reading-direction edge (end = right in LTR, left in RTL).
+  final AlignmentGeometry alignment;
 
   /// The insets between the anchored edge and the child.
   final AnchoredPopoverInsets insets;
@@ -50,7 +51,9 @@ class AnchoredPopoverRoute<T> extends PopupRoute<T> {
   @override
   final Duration reverseTransitionDuration;
 
-  /// Where the child slides in from; no slide when null.
+  /// Where the child slides in from, expressed in LTR terms (a positive
+  /// `dx` enters from the trailing edge); the route mirrors `dx` under RTL
+  /// directionality. No slide when null.
   final Offset? slideOffset;
 
   /// The curve of the slide; the fade always uses [Curves.easeOut].
@@ -84,10 +87,16 @@ class AnchoredPopoverRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    final begin = switch (slideOffset) {
+      null => null,
+      final offset when Directionality.of(context) == TextDirection.rtl =>
+        Offset(-offset.dx, offset.dy),
+      final offset => offset,
+    };
     return enjoyFadeSlideTransition(
       animation,
       child,
-      begin: slideOffset,
+      begin: begin,
       slideCurve: slideCurve,
       fadeCurve: Curves.easeOut,
       fade: fade,

@@ -155,7 +155,7 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
         child: _PillChrome(
           height: widget.height,
           open: _open,
-          padding: const EdgeInsets.only(left: 12, right: 9),
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -191,7 +191,7 @@ class _PillChrome extends StatelessWidget {
   });
 
   final double height;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
   final Widget child;
   final bool open;
 

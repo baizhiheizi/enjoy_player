@@ -131,7 +131,11 @@ class CaptureIdleView extends StatelessWidget {
                 langChip(sourceLabel, target: false),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(EnjoyIcons.arrowRight, size: 14, color: t.ink3),
+                  child: Icon(
+                    EnjoyIcons.arrowRightDirectional,
+                    size: 14,
+                    color: t.ink3,
+                  ),
                 ),
                 langChip(targetLabel, target: true),
               ],

@@ -164,7 +164,7 @@ class DiscoverManageChannelsView extends ConsumerWidget {
                     ),
                     SizedBox(height: t.space8),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: TextButton(
                         onPressed: () {
                           final cur = ref.read(

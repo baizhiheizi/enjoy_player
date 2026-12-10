@@ -39,7 +39,7 @@ class VocabularyContextPager extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           EnjoyTappableIcon(
-            icon: EnjoyIcons.chevronLeft,
+            icon: EnjoyIcons.chevronLeftDirectional,
             tooltip: l10n.vocabularyPreviousContext,
             onPressed: index > 0 ? onPrevious : null,
           ),
@@ -54,7 +54,7 @@ class VocabularyContextPager extends StatelessWidget {
             ),
           ),
           EnjoyTappableIcon(
-            icon: EnjoyIcons.chevronRight,
+            icon: EnjoyIcons.chevronRightDirectional,
             tooltip: l10n.vocabularyNextContext,
             onPressed: index < total - 1 ? onNext : null,
           ),

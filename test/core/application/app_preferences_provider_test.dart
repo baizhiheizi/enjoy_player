@@ -290,22 +290,27 @@ void main() {
     Future<ProviderContainer> signedInContainer({
       UserProfile profile = _kProfile,
       AppDatabase? database,
+      List<Locale> deviceLocales = const [Locale('fr', 'FR')],
     }) async {
       final container = ProviderContainer(
         overrides: [
           authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(profile)),
           appDatabaseProvider.overrideWithValue(database ?? db),
+          deviceLocalesProvider.overrideWithValue(deviceLocales),
         ],
       );
       await container.read(authCtrlProvider.future);
       return container;
     }
 
-    Future<ProviderContainer> signedOutContainer() async {
+    Future<ProviderContainer> signedOutContainer({
+      List<Locale> deviceLocales = const [Locale('fr', 'FR')],
+    }) async {
       final container = ProviderContainer(
         overrides: [
           authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
           appDatabaseProvider.overrideWithValue(db),
+          deviceLocalesProvider.overrideWithValue(deviceLocales),
         ],
       );
       await container.read(authCtrlProvider.future);
@@ -452,6 +457,43 @@ void main() {
 
         final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
         expect(state.locale, kAppDefaultDisplayLocale);
+      });
+
+      test('resolves the device locale when signed out (#1642)', () async {
+        final container = await signedOutContainer(
+          deviceLocales: const [Locale('ja', 'JP')],
+        );
+        addTearDown(container.dispose);
+
+        final state = await container.read(appPreferencesCtrlProvider.future);
+        expect(state.locale, const Locale('ja', 'JP'));
+      });
+
+      test(
+        'resolves an Arabic device locale to ar-EG when DB is empty',
+        () async {
+          final container = await signedInContainer(
+            profile: _kEmptyProfile,
+            deviceLocales: const [Locale('ar', 'SA')],
+          );
+          addTearDown(container.dispose);
+
+          final state = await container.read(appPreferencesCtrlProvider.future);
+          expect(state.locale, const Locale('ar', 'EG'));
+        },
+      );
+
+      test('a stored locale wins over the device locale', () async {
+        await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'ko-KR');
+
+        final container = await signedInContainer(
+          profile: _kEmptyProfile,
+          deviceLocales: const [Locale('ja', 'JP')],
+        );
+        addTearDown(container.dispose);
+
+        final state = await container.read(appPreferencesCtrlProvider.future);
+        expect(state.locale, const Locale('ko', 'KR'));
       });
 
       test('normalizes locale raw value in DB', () async {

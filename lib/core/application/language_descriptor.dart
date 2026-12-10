@@ -11,6 +11,9 @@
 /// Authoring rules:
 ///
 /// - One row per language, keyed by canonical BCP-47 tag (`xx-YY`).
+/// - `display: true` **is** app-UI display-locale membership: it derives
+///   `kAppDisplayLocales` (ADR-0115), so adding a UI locale is one flag
+///   flip here plus its `.arb` file — never a second literal list.
 /// - A non-null [LanguageDescriptorRow.lookupLabel] **is** lookup-sheet
 ///   membership: it derives both `kSupportedLookupLanguageTags` and
 ///   `kLookupLanguageLabels`, so the "every lookup tag has a label" invariant
@@ -33,6 +36,7 @@ class LanguageDescriptorRow {
     this.lookupLabel,
     this.focus = false,
     this.native = false,
+    this.display = false,
     this.pronounce = false,
     this.azureAssessment = true,
   });
@@ -51,6 +55,11 @@ class LanguageDescriptorRow {
 
   /// In `kSupportedNativeLanguageTags` (profile "native" picker).
   final bool native;
+
+  /// In `kAppDisplayLocales` (app-UI display picker). Independent of
+  /// [native]/[focus]: a language can be a UI locale without being a
+  /// learner catalog choice, and vice versa (ADR-0115).
+  final bool display;
 
   /// In the worker `/pronounce` allowlist (`kPronounceSupportedLocales`).
   /// The worker must ship a locale before this flips to `true` — a player
@@ -82,6 +91,7 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     lookupLabel: 'English',
     focus: true,
     native: true,
+    display: true,
     pronounce: true,
   ),
   LanguageDescriptorRow(
@@ -94,12 +104,14 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     tag: 'zh-CN',
     lookupLabel: '中文',
     native: true,
+    display: true,
     pronounce: true,
   ),
   LanguageDescriptorRow(
     tag: 'ar-EG',
     lookupLabel: 'العربية (مصر)',
     native: true,
+    display: true,
   ),
   LanguageDescriptorRow(
     tag: 'ar-SA',
@@ -110,12 +122,14 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     tag: 'ja-JP',
     lookupLabel: '日本語',
     focus: true,
+    display: true,
     pronounce: true,
   ),
   LanguageDescriptorRow(
     tag: 'ko-KR',
     lookupLabel: '한국어',
     focus: true,
+    display: true,
     pronounce: true,
   ),
   LanguageDescriptorRow(

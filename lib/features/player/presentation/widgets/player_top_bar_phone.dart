@@ -82,7 +82,7 @@ class PlayerTopBarPhone extends ConsumerWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.only(left: 10, right: 4),
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
           child: Row(
             children: [
               Expanded(

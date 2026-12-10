@@ -18,7 +18,7 @@ class ShadowPitchContourTile extends ConsumerStatefulWidget {
     required this.selectedRecordingPath,
     required this.selectedRecordingDurationMs,
     required this.onToggleExpanded,
-    this.leftInset,
+    this.startInset,
     super.key,
   });
 
@@ -35,7 +35,7 @@ class ShadowPitchContourTile extends ConsumerStatefulWidget {
   final VoidCallback? onToggleExpanded;
 
   /// Player-transcript gutter inset; null renders the section unpadded.
-  final double? leftInset;
+  final double? startInset;
 
   @override
   ConsumerState<ShadowPitchContourTile> createState() =>
@@ -107,10 +107,10 @@ class _ShadowPitchContourTileState
       onToggleExpanded: widget.onToggleExpanded,
       showHeader: false,
     );
-    final inset = widget.leftInset;
+    final inset = widget.startInset;
     if (inset == null) return section;
     return Padding(
-      padding: EdgeInsets.only(left: inset),
+      padding: EdgeInsetsDirectional.only(start: inset),
       child: section,
     );
   }

@@ -63,8 +63,8 @@ MarkdownStyleSheet buildLookupMarkdownStyleSheet(
     blockquoteDecoration: BoxDecoration(
       color: calloutFill,
       borderRadius: BorderRadius.circular(tokens.radiusSm),
-      border: Border(
-        left: BorderSide(
+      border: BorderDirectional(
+        start: BorderSide(
           color: scheme.primary.withValues(alpha: 0.65),
           width: 3,
         ),

@@ -348,7 +348,7 @@ class _SignedInBodyState extends ConsumerState<_SignedInBody> {
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 l10n.syncQueueEmpty,
                 style: tt.bodyMedium?.copyWith(color: t.ink3),

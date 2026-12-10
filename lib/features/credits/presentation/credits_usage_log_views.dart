@@ -150,17 +150,28 @@ class UsageTable extends StatelessWidget {
     final cellMuted = enjoyMonoStyle(context, size: 12.5, color: t.ink3);
 
     Widget headerCell(String label, {bool right = false}) => Padding(
-      padding: EdgeInsets.only(left: right ? _kCellGutter : 0, bottom: 12),
+      padding: EdgeInsetsDirectional.only(
+        start: right ? _kCellGutter : 0,
+        bottom: 12,
+      ),
       child: Align(
-        alignment: right ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: right
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: EnjoyOverline(label),
       ),
     );
 
     Widget cellOf(Widget child, {bool right = false}) => Padding(
-      padding: EdgeInsets.fromLTRB(right ? _kCellGutter : 0, 10, 0, 10),
+      padding: EdgeInsetsDirectional.only(
+        start: right ? _kCellGutter : 0,
+        top: 10,
+        bottom: 10,
+      ),
       child: Align(
-        alignment: right ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: right
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: child,
       ),
     );
@@ -222,7 +233,7 @@ class UsageTable extends StatelessWidget {
                 Text(
                   number.format(log.creditsRequired),
                   style: cell,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.end,
                 ),
                 right: true,
               ),

@@ -203,7 +203,7 @@ class VocabularyWordRow extends ConsumerWidget {
                   SizedBox(
                     width: 120,
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: _StatusChip(status: item.status),
                     ),
                   ),

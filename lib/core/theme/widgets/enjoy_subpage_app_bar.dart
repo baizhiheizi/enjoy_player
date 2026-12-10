@@ -105,7 +105,7 @@ class EnjoyBackButton extends StatelessWidget {
             height: 36,
             child: Center(
               child: Icon(
-                icon ?? EnjoyIcons.back,
+                icon ?? EnjoyIcons.backDirectional,
                 size: 20,
                 color: cs.onSurface,
               ),

@@ -164,6 +164,25 @@ flutter:
       fonts:
         - asset: assets/fonts/google_fonts/NotoSans-Regular.ttf
           weight: 400
+    # Arabic faces (ADR-0115): Geist/Literata carry no Arabic glyphs, so the
+    # ar UI and serif display/transcript slots fall back to these bundled
+    # families on every platform. OFL-*.txt carry each family's license.
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/google_fonts/NotoSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/google_fonts/NotoSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/google_fonts/NotoSansArabic-SemiBold.ttf
+          weight: 600
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/google_fonts/NotoNaskhArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/google_fonts/NotoNaskhArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/google_fonts/NotoNaskhArabic-SemiBold.ttf
+          weight: 600
     - family: PhosphorRegular
       fonts:
         - asset: assets/fonts/phosphor/Phosphor-Regular.ttf

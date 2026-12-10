@@ -70,8 +70,8 @@ class FlashcardContextTab extends ConsumerWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(
+            border: BorderDirectional(
+              start: BorderSide(
                 width: 3,
                 color: cs.primary.withValues(alpha: 0.45),
               ),

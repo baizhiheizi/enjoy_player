@@ -181,10 +181,10 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         return Stack(
           children: [
             list,
-            const Positioned(
+            const PositionedDirectional(
               top: 14,
-              left: 16,
-              right: 16,
+              start: 16,
+              end: 16,
               child: IgnorePointer(child: Center(child: DictateHintPill())),
             ),
           ],

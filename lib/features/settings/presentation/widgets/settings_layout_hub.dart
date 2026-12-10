@@ -117,7 +117,11 @@ class _AccountCard extends ConsumerWidget {
         child: SettingsProfileIdentityRow(
           name: profile.name,
           secondaryText: '$tier · ${profile.email}',
-          trailing: Icon(EnjoyIcons.chevronRight, size: 16, color: t.ink3),
+          trailing: Icon(
+            EnjoyIcons.chevronRightDirectional,
+            size: 16,
+            color: t.ink3,
+          ),
         ),
       ),
     );

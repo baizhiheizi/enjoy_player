@@ -78,7 +78,7 @@ class EchoLoopEdgeRow extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 40),
             child: Padding(
-              padding: const EdgeInsets.only(left: 8, right: 12),
+              padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
               child: Row(
                 children: [
                   Container(

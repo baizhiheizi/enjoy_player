@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Regenerates build_runner outputs and fails if generated files drift.
-# Mirrors the codegen leg of .github/workflows/ci.yml.
+# Regenerates build_runner and gen-l10n outputs and fails if generated
+# files drift. Mirrors the codegen leg of .github/workflows/ci.yml.
 #
-# Only generated outputs are considered (*.g.dart, *.freezed.dart, and
+# Only generated outputs are considered (*.g.dart, *.freezed.dart,
+# lib/l10n/app_localizations*.dart, tool/untranslated_messages.json, and
 # untracked files matching those patterns). Unrelated dirty docs/scripts do
 # not fail the gate — that keeps the check usable locally while editing.
 #
@@ -22,6 +23,9 @@ generated_pathspecs=(
   '*.freezed.dart'
   '**/*.g.dart'
   '**/*.freezed.dart'
+  'lib/l10n/app_localizations.dart'
+  'lib/l10n/app_localizations_*.dart'
+  'tool/untranslated_messages.json'
 )
 
 # A poisoned incremental cache in .dart_tool/build can make build_runner stall
@@ -72,6 +76,9 @@ for pkg in packages/*/; do
   fi
 done
 
+echo "check_codegen_drift: flutter gen-l10n (root)..."
+flutter gen-l10n
+
 if [[ "$fix" -eq 1 ]]; then
   if ! git diff --quiet HEAD -- "${generated_pathspecs[@]}" \
     || [ -n "$(git ls-files --others --exclude-standard -- "${generated_pathspecs[@]}")" ]; then
@@ -94,7 +101,7 @@ if ! git diff --exit-code HEAD -- "${generated_pathspecs[@]}"; then
   echo "::error::Working tree differs from HEAD after build_runner (regenerate and commit)." >&2
   echo "check_codegen_drift: generated files differ from HEAD after build_runner." >&2
   echo "  Fix with: bash .github/scripts/check_codegen_drift.sh --fix" >&2
-  echo "  Then stage and commit the regenerated *.g.dart / *.freezed.dart files." >&2
+  echo "  Then stage and commit the regenerated generated files." >&2
   git --no-pager diff --stat HEAD -- "${generated_pathspecs[@]}" >&2 || true
   git --no-pager diff HEAD -- "${generated_pathspecs[@]}" >&2 || true
   status=1

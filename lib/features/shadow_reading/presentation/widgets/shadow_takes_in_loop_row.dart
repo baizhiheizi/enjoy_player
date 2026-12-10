@@ -40,7 +40,7 @@ class ShadowTakesInLoopRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: takesInset),
+          padding: EdgeInsetsDirectional.only(start: takesInset),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: ShadowTakeSummaryRow(
@@ -60,7 +60,7 @@ class ShadowTakesInLoopRow extends StatelessWidget {
           selectedRecordingPath: selected?.localPath,
           selectedRecordingDurationMs: selected?.duration,
           onToggleExpanded: onTogglePitch,
-          leftInset: takesInset,
+          startInset: takesInset,
         ),
       ],
     );

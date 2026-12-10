@@ -255,7 +255,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
           ),
           SizedBox(height: metrics.loopLabelBottomGap),
           Padding(
-            padding: EdgeInsets.only(left: textIndent),
+            padding: EdgeInsetsDirectional.only(start: textIndent),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -286,11 +286,11 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: EdgeInsets.only(
+          padding: EdgeInsetsDirectional.only(
             top: metrics.loopTopRowGap,
             bottom: 4,
-            left: metrics.loopSideMargin,
-            right: metrics.loopSideMargin,
+            start: metrics.loopSideMargin,
+            end: metrics.loopSideMargin,
           ),
           child: Stack(
             children: [

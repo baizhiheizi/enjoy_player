@@ -172,7 +172,9 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                           ),
                           if (score != null)
                             Padding(
-                              padding: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 8,
+                              ),
                               child: DecoratedBox(
                                 decoration: ShapeDecoration(
                                   color: t.sunk,

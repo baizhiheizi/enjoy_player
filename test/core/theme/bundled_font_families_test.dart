@@ -27,6 +27,8 @@ void main() {
     expect(weights[kLiterataFamily], {400, 500, 600});
     expect(weights[kGeistMonoFamily], {500, 600});
     expect(weights[kNotoSansFamily], {400});
+    expect(weights[kNotoSansArabicFamily], {400, 500, 600});
+    expect(weights[kNotoNaskhArabicFamily], {400, 500, 600});
   });
 
   test('theme and transcript styles address the declared families', () {

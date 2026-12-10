@@ -126,8 +126,8 @@ class OverlappingAvatarStack extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           for (var i = 0; i < shown.length; i++)
-            Positioned(
-              left: i * step,
+            PositionedDirectional(
+              start: i * step,
               child: AvatarBorder(
                 cs: cs,
                 child: UserAvatar(
@@ -138,8 +138,8 @@ class OverlappingAvatarStack extends StatelessWidget {
               ),
             ),
           if (extra > 0)
-            Positioned(
-              left: shown.length * step,
+            PositionedDirectional(
+              start: shown.length * step,
               child: AvatarBorder(
                 cs: cs,
                 child: Container(
