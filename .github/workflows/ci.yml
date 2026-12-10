@@ -169,11 +169,13 @@ jobs:
           # once per version bump.
           cache: false
 
-      # Keep this executable probe: it warms Flutter's lazy bootstrap cache
-      # before any read-only-mount window (see the note in
-      # .github/actions/setup-flutter/action.yml and #501).
-      - name: Flutter version probe
-        run: flutter --version
+      # mise can export the SDK root rather than its bin directory. Resolve
+      # the pinned executable before probing or running later Flutter steps.
+      - name: Activate the pinned Flutter SDK
+        run: |
+          flutter_bin="$(mise which flutter)"
+          echo "$(dirname "$flutter_bin")" >> "$GITHUB_PATH"
+          "$flutter_bin" --version
 
       # The forced_alignment package needs its own package config: pub does not
       # load a path dependency's dev dependencies from the app root, and its
