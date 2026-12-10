@@ -824,6 +824,7 @@
   "hotkeysScopeGlobal": "Global",
   "hotkeysScopePlayer": "Player",
   "hotkeysScopeLibrary": "Library",
+  "hotkeysScopeCraft": "Craft",
   "hotkeysScopeModal": "Modal",
   "hotkeysDescHelp": "Show keyboard shortcuts",
   "hotkeysDescSearch": "Open search",

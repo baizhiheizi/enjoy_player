@@ -28,12 +28,21 @@ class CraftEntryCard extends StatelessWidget {
     required this.isRecordingEcho,
     required this.isAssessingEcho,
     required this.isDailyEchoFocused,
+    required this.isFocused,
+    required this.isPlayingTake,
     this.streamingStatus,
     this.miniEchoFeedback,
+    this.playTooltip,
+    this.recordTooltip,
+    this.replayTooltip,
+    this.assessmentTooltip,
     required this.onPlay,
     required this.onPlaySlow,
     required this.onSelectVariant,
     required this.onToggleMiniEcho,
+    required this.onToggleTakePlayback,
+    required this.onViewAssessment,
+    required this.onFocus,
     required this.onSaveChunk,
     required this.onEditSource,
     required this.onDelete,
@@ -46,12 +55,21 @@ class CraftEntryCard extends StatelessWidget {
   final bool isRecordingEcho;
   final bool isAssessingEcho;
   final bool isDailyEchoFocused;
+  final bool isFocused;
+  final bool isPlayingTake;
   final String? streamingStatus;
   final CraftMiniEchoFeedback? miniEchoFeedback;
+  final String? playTooltip;
+  final String? recordTooltip;
+  final String? replayTooltip;
+  final String? assessmentTooltip;
   final VoidCallback onPlay;
   final VoidCallback onPlaySlow;
   final ValueChanged<CraftVariant> onSelectVariant;
   final VoidCallback onToggleMiniEcho;
+  final VoidCallback onToggleTakePlayback;
+  final VoidCallback onViewAssessment;
+  final VoidCallback onFocus;
   final Future<bool> Function(CraftHighlight highlight) onSaveChunk;
   final Future<bool> Function(String newSourceText) onEditSource;
   final VoidCallback onDelete;
@@ -64,210 +82,245 @@ class CraftEntryCard extends StatelessWidget {
     final activeText = entry.activeText;
     final showSlow = isPlaying && (playingSpeed - 0.85).abs() < 0.01;
     final showNormal = isPlaying && !showSlow;
+    final highlighted = isFocused || isDailyEchoFocused;
+    final hasTake =
+        (entry.lastTakePath != null && entry.lastTakePath!.isNotEmpty) ||
+        (miniEchoFeedback?.takePath != null &&
+            miniEchoFeedback!.takePath!.isNotEmpty);
 
-    return EnjoyCard(
-      elevated: isDailyEchoFocused,
-      radius: t.radiusCard,
-      color: isDailyEchoFocused ? t.brandSoft.withValues(alpha: 0.25) : null,
-      padding: EdgeInsets.all(t.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                entry.inputKind == CraftInputKind.voice
-                    ? EnjoyIcons.mic
-                    : EnjoyIcons.edit,
-                size: 14,
-                color: t.ink3,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  entry.sourceText,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.bodySmall?.copyWith(color: t.ink3),
-                ),
-              ),
-              if (!entry.isStreaming) ...[
-                EnjoyIconButton(
-                  icon: EnjoyIcons.pencil,
-                  tooltip: l10n.craftEditSourceTitle,
-                  size: 28,
-                  onPressed: () => unawaited(_showEditSourceDialog(context)),
-                ),
-                EnjoyIconButton(
-                  icon: EnjoyIcons.delete,
-                  tooltip: l10n.craftDeleteAction,
-                  size: 28,
-                  variant: EnjoyButtonVariant.ghost,
-                  onPressed: onDelete,
-                ),
-              ],
-            ],
-          ),
-          if (entry.inputMode == CraftInputMode.l2Polish &&
-              activeText.isNotEmpty) ...[
-            SizedBox(height: t.space8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: t.brandSoft.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(t.radiusSm),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.craftUpgradeDiffLabel,
-                    style: tt.labelSmall?.copyWith(
-                      color: t.brandInk,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    entry.sourceText,
-                    style: tt.bodySmall?.copyWith(
-                      color: t.ink3,
-                      decoration: TextDecoration.lineThrough,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          if (activeText.isEmpty && entry.isStreaming)
-            _StreamingPlaceholder(status: streamingStatus)
-          else
-            _AnnotatedExpressionText(
-              text: activeText,
-              feedback: miniEchoFeedback,
-            ),
-          if (!entry.isStreaming && activeText.isNotEmpty) ...[
-            SizedBox(height: t.space12),
-            Wrap(
-              spacing: t.space8,
-              runSpacing: t.space8,
-              children: [
-                _VariantPill(
-                  label: l10n.craftVariantNatural,
-                  selected: entry.activeVariant == CraftVariant.natural,
-                  onTap: () => onSelectVariant(CraftVariant.natural),
-                ),
-                if (entry.conciseText.isNotEmpty)
-                  _VariantPill(
-                    label: l10n.craftVariantConcise,
-                    selected: entry.activeVariant == CraftVariant.concise,
-                    onTap: () => onSelectVariant(CraftVariant.concise),
-                  ),
-                if (entry.formalText.isNotEmpty)
-                  _VariantPill(
-                    label: l10n.craftVariantFormal,
-                    selected: entry.activeVariant == CraftVariant.formal,
-                    onTap: () => onSelectVariant(CraftVariant.formal),
-                  ),
-              ],
-            ),
-          ],
-          if (entry.highlights.isNotEmpty) ...[
-            SizedBox(height: t.space12),
-            Wrap(
-              spacing: t.space8,
-              runSpacing: t.space8,
-              children: [
-                for (final h in entry.highlights)
-                  _HighlightChip(
-                    highlight: h,
-                    onTap: () async {
-                      final saved = await onSaveChunk(h);
-                      if (saved && context.mounted) {
-                        AppNotice.success(
-                          context,
-                          l10n.craftChunkSaved(h.phrase),
-                        );
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ],
-          if (entry.tip != null && entry.tip!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onFocus,
+      child: EnjoyCard(
+        elevated: highlighted,
+        radius: t.radiusCard,
+        color: highlighted ? t.brandSoft.withValues(alpha: 0.25) : null,
+        padding: EdgeInsets.all(t.space16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(EnjoyIcons.lightbulb, size: 15, color: t.ink3),
+                Icon(
+                  entry.inputKind == CraftInputKind.voice
+                      ? EnjoyIcons.mic
+                      : EnjoyIcons.edit,
+                  size: 14,
+                  color: t.ink3,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    entry.tip!,
-                    style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.4),
+                    entry.sourceText,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodySmall?.copyWith(color: t.ink3),
                   ),
                 ),
+                if (!entry.isStreaming) ...[
+                  EnjoyIconButton(
+                    icon: EnjoyIcons.pencil,
+                    tooltip: l10n.craftEditSourceTitle,
+                    size: 28,
+                    onPressed: () => unawaited(_showEditSourceDialog(context)),
+                  ),
+                  EnjoyIconButton(
+                    icon: EnjoyIcons.delete,
+                    tooltip: l10n.craftDeleteAction,
+                    size: 28,
+                    variant: EnjoyButtonVariant.ghost,
+                    onPressed: onDelete,
+                  ),
+                ],
               ],
             ),
-          ],
-          if (!entry.isStreaming && activeText.isNotEmpty) ...[
-            SizedBox(height: t.space12),
-            Wrap(
-              spacing: t.space8,
-              runSpacing: t.space8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                EnjoyButton.secondary(
-                  size: EnjoyButtonSize.small,
-                  icon: isLoadingAudio
-                      ? EnjoyIcons.hourglass
-                      : (showNormal ? EnjoyIcons.stop : EnjoyIcons.play),
-                  onPressed: isLoadingAudio ? null : onPlay,
-                  child: const Text('1.0×'),
+            if (entry.inputMode == CraftInputMode.l2Polish &&
+                activeText.isNotEmpty) ...[
+              SizedBox(height: t.space8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
                 ),
-                EnjoyButton.secondary(
-                  size: EnjoyButtonSize.small,
-                  icon: showSlow ? EnjoyIcons.stop : EnjoyIcons.speed,
-                  onPressed: isLoadingAudio ? null : onPlaySlow,
-                  child: const Text('0.85×'),
+                decoration: BoxDecoration(
+                  color: t.brandSoft.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(t.radiusSm),
                 ),
-                EnjoyButton.tonal(
-                  size: EnjoyButtonSize.small,
-                  icon: isRecordingEcho
-                      ? EnjoyIcons.stop
-                      : (isAssessingEcho
-                            ? EnjoyIcons.hourglass
-                            : EnjoyIcons.mic),
-                  onPressed: isAssessingEcho ? null : onToggleMiniEcho,
-                  child: Text(
-                    isRecordingEcho
-                        ? l10n.craftCaptureStop
-                        : l10n.craftMiniEchoTooltip,
-                  ),
-                ),
-                if (entry.bestPronunciationScore != null)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: t.space8,
-                      vertical: t.space4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: t.brandSoft,
-                      borderRadius: BorderRadius.circular(t.radiusFull),
-                    ),
-                    child: Text(
-                      '${entry.bestPronunciationScore!.round()}% · ×${entry.practiceCount}',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.craftUpgradeDiffLabel,
                       style: tt.labelSmall?.copyWith(
                         color: t.brandInk,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.sourceText,
+                      style: tt.bodySmall?.copyWith(
+                        color: t.ink3,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            if (activeText.isEmpty && entry.isStreaming)
+              _StreamingPlaceholder(status: streamingStatus)
+            else
+              _AnnotatedExpressionText(
+                text: activeText,
+                feedback: miniEchoFeedback,
+              ),
+            if (!entry.isStreaming && activeText.isNotEmpty) ...[
+              SizedBox(height: t.space12),
+              Wrap(
+                spacing: t.space8,
+                runSpacing: t.space8,
+                children: [
+                  _VariantPill(
+                    label: l10n.craftVariantNatural,
+                    selected: entry.activeVariant == CraftVariant.natural,
+                    onTap: () => onSelectVariant(CraftVariant.natural),
                   ),
-              ],
-            ),
+                  if (entry.conciseText.isNotEmpty)
+                    _VariantPill(
+                      label: l10n.craftVariantConcise,
+                      selected: entry.activeVariant == CraftVariant.concise,
+                      onTap: () => onSelectVariant(CraftVariant.concise),
+                    ),
+                  if (entry.formalText.isNotEmpty)
+                    _VariantPill(
+                      label: l10n.craftVariantFormal,
+                      selected: entry.activeVariant == CraftVariant.formal,
+                      onTap: () => onSelectVariant(CraftVariant.formal),
+                    ),
+                ],
+              ),
+            ],
+            if (entry.highlights.isNotEmpty) ...[
+              SizedBox(height: t.space12),
+              Wrap(
+                spacing: t.space8,
+                runSpacing: t.space8,
+                children: [
+                  for (final h in entry.highlights)
+                    _HighlightChip(
+                      highlight: h,
+                      onTap: () async {
+                        final saved = await onSaveChunk(h);
+                        if (saved && context.mounted) {
+                          AppNotice.success(
+                            context,
+                            l10n.craftChunkSaved(h.phrase),
+                          );
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ],
+            if (entry.tip != null && entry.tip!.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(EnjoyIcons.lightbulb, size: 15, color: t.ink3),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      entry.tip!,
+                      style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (!entry.isStreaming && activeText.isNotEmpty) ...[
+              SizedBox(height: t.space12),
+              Wrap(
+                spacing: t.space8,
+                runSpacing: t.space8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Tooltip(
+                    message: playTooltip ?? '',
+                    child: EnjoyButton.secondary(
+                      size: EnjoyButtonSize.small,
+                      icon: isLoadingAudio
+                          ? EnjoyIcons.hourglass
+                          : (showNormal ? EnjoyIcons.stop : EnjoyIcons.play),
+                      onPressed: isLoadingAudio ? null : onPlay,
+                      child: const Text('1.0×'),
+                    ),
+                  ),
+                  EnjoyButton.secondary(
+                    size: EnjoyButtonSize.small,
+                    icon: showSlow ? EnjoyIcons.stop : EnjoyIcons.speed,
+                    onPressed: isLoadingAudio ? null : onPlaySlow,
+                    child: const Text('0.85×'),
+                  ),
+                  Tooltip(
+                    message: recordTooltip ?? '',
+                    child: EnjoyButton.tonal(
+                      size: EnjoyButtonSize.small,
+                      icon: isRecordingEcho
+                          ? EnjoyIcons.stop
+                          : (isAssessingEcho
+                                ? EnjoyIcons.hourglass
+                                : EnjoyIcons.mic),
+                      onPressed: isAssessingEcho ? null : onToggleMiniEcho,
+                      child: Text(
+                        isRecordingEcho
+                            ? l10n.craftCaptureStop
+                            : l10n.craftMiniEchoTooltip,
+                      ),
+                    ),
+                  ),
+                  if (hasTake)
+                    Tooltip(
+                      message: replayTooltip ?? '',
+                      child: EnjoyButton.secondary(
+                        size: EnjoyButtonSize.small,
+                        icon: isPlayingTake ? EnjoyIcons.stop : EnjoyIcons.play,
+                        onPressed: onToggleTakePlayback,
+                        child: Text(l10n.assessmentPlayMyRecording),
+                      ),
+                    ),
+                  if (entry.bestPronunciationScore != null)
+                    Tooltip(
+                      message: assessmentTooltip ?? l10n.assessmentView,
+                      child: EnjoyPressable(
+                        onTap: onViewAssessment,
+                        borderRadius: BorderRadius.circular(t.radiusFull),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: t.space8,
+                            vertical: t.space4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: t.brandSoft,
+                            borderRadius: BorderRadius.circular(t.radiusFull),
+                          ),
+                          child: Text(
+                            '${entry.bestPronunciationScore!.round()}% · ×${entry.practiceCount}',
+                            style: tt.labelSmall?.copyWith(
+                              color: t.brandInk,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

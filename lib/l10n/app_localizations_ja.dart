@@ -1260,6 +1260,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hotkeysScopeLibrary => '図書館';
 
   @override
+  String get hotkeysScopeCraft => 'Craft';
+
+  @override
   String get hotkeysScopeModal => 'モーダル';
 
   @override
@@ -6074,6 +6077,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get hotkeysScopeLibrary => '図書館';
+
+  @override
+  String get hotkeysScopeCraft => 'Craft';
 
   @override
   String get hotkeysScopeModal => 'モーダル';

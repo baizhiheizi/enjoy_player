@@ -34,6 +34,9 @@ class CraftEntries extends Table with SyncMetadataColumns {
   TextColumn get alignmentJson => text().nullable()();
   RealColumn get bestPronunciationScore => real().nullable()();
   IntColumn get practiceCount => integer().withDefault(const Constant(0))();
+  TextColumn get lastAssessmentJson => text().nullable()();
+  TextColumn get lastAssessmentVariant => text().nullable()();
+  TextColumn get lastTakePath => text().nullable()();
   TextColumn get contextRefJson => text().withDefault(const Constant('{}'))();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 

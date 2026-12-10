@@ -43,9 +43,16 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         );
       case EscapeDismissalAction.cancelRecording:
         if (craftCaptureActive.value) {
-          unawaited(
-            ctx.read(craftEntriesControllerProvider.notifier).cancelCapture(),
+          final craftNotifier = ctx.read(
+            craftEntriesControllerProvider.notifier,
           );
+          unawaited(craftNotifier.cancelCapture());
+          final recordingEchoId = ctx
+              .read(craftEntriesControllerProvider)
+              .recordingEchoEntryId;
+          if (recordingEchoId != null) {
+            unawaited(craftNotifier.cancelMiniEcho(recordingEchoId));
+          }
         }
         if (ctx.read(craftControllerProvider).isCapturing) {
           ctx.read(craftControllerProvider.notifier).cancelCapture();

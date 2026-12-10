@@ -1291,6 +1291,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hotkeysScopeLibrary => 'المكتبة';
 
   @override
+  String get hotkeysScopeCraft => 'Craft';
+
+  @override
   String get hotkeysScopeModal => 'نافذة';
 
   @override
@@ -6238,6 +6241,9 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get hotkeysScopeLibrary => 'المكتبة';
+
+  @override
+  String get hotkeysScopeCraft => 'Craft';
 
   @override
   String get hotkeysScopeModal => 'نافذة';

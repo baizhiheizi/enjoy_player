@@ -115,18 +115,30 @@ class _FakePlayerController extends PlayerController {
 }
 
 class _SpyCraftEntriesController extends CraftEntriesController {
+  _SpyCraftEntriesController({this.recordingEchoEntryId});
+
+  final String? recordingEchoEntryId;
+
   var buildCalls = 0;
   var cancelCaptureCalls = 0;
+  var cancelMiniEchoCalls = 0;
+  String? lastCancelledMiniEchoId;
 
   @override
   CraftEntriesState build() {
     buildCalls++;
-    return const CraftEntriesState();
+    return CraftEntriesState(recordingEchoEntryId: recordingEchoEntryId);
   }
 
   @override
   Future<void> cancelCapture() async {
     cancelCaptureCalls++;
+  }
+
+  @override
+  Future<void> cancelMiniEcho(String entryId) async {
+    cancelMiniEchoCalls++;
+    lastCancelledMiniEchoId = entryId;
   }
 }
 
@@ -408,5 +420,22 @@ void main() {
     await tester.pump();
 
     expect(spy.cancelCaptureCalls, 1);
+  });
+
+  testWidgets('craft 2.0 Mini-Echo recording → cancelRecording cancels take', (
+    tester,
+  ) async {
+    final spy = _SpyCraftEntriesController(recordingEchoEntryId: 'entry-1');
+    final h = await _mountHarness(tester, craftEntries: spy);
+    craftCaptureActive.value = true;
+    addTearDown(() => craftCaptureActive.value = false);
+    final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
+
+    expect(const ModalCloseHotkeyCommand().canExecute(ctx), isTrue);
+    const ModalCloseHotkeyCommand().execute(ctx);
+    await tester.pump();
+
+    expect(spy.cancelMiniEchoCalls, 1);
+    expect(spy.lastCancelledMiniEchoId, 'entry-1');
   });
 }

@@ -2,16 +2,20 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
@@ -70,6 +74,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftEntryPlaybackCoordinator? _playback;
   CraftStreamSession? _streamSession;
   CraftEntryTombstoneCoordinator? _tombstones;
+  RecordingPreviewPlayback? _takePreview;
+  StreamSubscription<bool>? _takePlayingSub;
+  Map<String, CraftEntryModel> _knownEntries = const {};
   bool _voicesLoaded = false;
 
   CraftEntryTombstoneCoordinator get _tombstoneCoordinator =>
@@ -128,6 +135,19 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       prefs?.effectiveLearningLanguage ?? 'en',
     );
     ref.onDispose(_disposeResources);
+    ref.listen(craftEntriesStreamProvider, (_, next) {
+      final entries = next.valueOrNull;
+      if (entries == null || !ref.mounted) return;
+      _knownEntries = {for (final e in entries) e.id: e};
+      final focusedId = state.focusedEntryId;
+      if (entries.isEmpty) {
+        if (focusedId != null) {
+          state = state.copyWith(clearFocusedEntryId: true);
+        }
+      } else if (focusedId == null || !_knownEntries.containsKey(focusedId)) {
+        state = state.copyWith(focusedEntryId: entries.first.id);
+      }
+    });
     ref.listen(authCtrlProvider, (previous, next) {
       if (next.valueOrNull is AuthSignedIn && !_voicesLoaded) {
         unawaited(loadVoices());
@@ -142,8 +162,53 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     craftCaptureActive.value = capturing;
   }
 
+  void _syncCaptureActive() {
+    _publishCapturing(state.isCapturing || state.recordingEchoEntryId != null);
+  }
+
+  void focusEntry(String entryId) {
+    if (state.focusedEntryId == entryId) return;
+    state = state.copyWith(focusedEntryId: entryId);
+  }
+
+  CraftEntryModel? cachedEntry(String entryId) => _knownEntries[entryId];
+
+  Future<CraftEntryModel?> resolveEntry(String entryId) async {
+    final cached = _knownEntries[entryId];
+    if (cached != null) return cached;
+    final row = await ref
+        .read(appDatabaseProvider)
+        .craftEntryDao
+        .getById(entryId);
+    if (row == null || row.deletedAt != null) return null;
+    final model = CraftEntryModel.fromRow(row);
+    _knownEntries = {..._knownEntries, entryId: model};
+    return model;
+  }
+
+  bool hasTakeFor(String entryId) {
+    final live = state.echoFeedbackByEntry[entryId]?.takePath;
+    if (live != null && live.isNotEmpty) return true;
+    final stored = _knownEntries[entryId]?.lastTakePath;
+    return stored != null && stored.isNotEmpty;
+  }
+
+  bool hasViewableAssessmentFor(String entryId) {
+    if (state.echoFeedbackByEntry[entryId]?.detail != null) return true;
+    final entry = _knownEntries[entryId];
+    if (entry == null) return false;
+    if (entry.lastAssessmentJson != null &&
+        entry.lastAssessmentJson!.trim().isNotEmpty) {
+      return true;
+    }
+    return hasTakeFor(entryId);
+  }
+
   Future<void> _disposeResources() async {
     _publishCapturing(false);
+    await _takePlayingSub?.cancel();
+    _takePlayingSub = null;
+    _takePreview = null;
     await _streamSession?.cancel();
     _streamSession = null;
     await _voiceCapture?.dispose();
@@ -420,9 +485,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
               .craftEntryDao
               .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
           if (!ref.mounted) return;
+          _knownEntries = {..._knownEntries, entry.id: entry};
           state = state.copyWith(
             clearStreamingEntry: true,
             clearStreamingStatus: true,
+            focusedEntryId: entry.id,
           );
           unawaited(
             _playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0),
@@ -471,70 +538,175 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftEntryModel entry, {
     CraftVariant? variant,
     double speed = 1.0,
-  }) => _playbackCoordinator.togglePlay(entry, variant: variant, speed: speed);
+  }) async {
+    focusEntry(entry.id);
+    await _stopTakePreview();
+    await _playbackCoordinator.togglePlay(
+      entry,
+      variant: variant,
+      speed: speed,
+    );
+  }
 
   Future<void> stopPlayback() => _playbackCoordinator.stopPlayback();
 
-  Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) =>
-      _playbackCoordinator.switchVariant(entry, variant);
+  Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) {
+    focusEntry(entry.id);
+    return _playbackCoordinator.switchVariant(entry, variant);
+  }
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
     if (state.recordingEchoEntryId != null) return;
+    focusEntry(entry.id);
     await stopPlayback();
+    await _stopTakePreview();
     try {
       await _echoChannel.start(filename: 'craft_echo_${entry.id}.wav');
       state = state.copyWith(
         recordingEchoEntryId: entry.id,
         clearFailure: true,
       );
+      _syncCaptureActive();
     } on Object catch (e, st) {
       _log.warning('startMiniEcho failed: $e', e, st);
       state = state.copyWith(
         clearRecordingEchoEntryId: true,
         failure: const CraftAsrFailure(),
       );
+      _syncCaptureActive();
     }
+  }
+
+  Future<void> cancelMiniEcho(String entryId) async {
+    if (state.recordingEchoEntryId != entryId) return;
+    await _echoChannel.cancel();
+    if (!ref.mounted) return;
+    state = state.copyWith(clearRecordingEchoEntryId: true);
+    _syncCaptureActive();
   }
 
   Future<CraftMiniEchoFeedback?> stopMiniEchoAndAssess(
     CraftEntryModel entry,
   ) async {
     if (state.recordingEchoEntryId != entry.id) return null;
+    focusEntry(entry.id);
     final wavPath = await _echoChannel.stop();
     state = state.copyWith(
       clearRecordingEchoEntryId: true,
       assessingEchoEntryId: entry.id,
+      echoFeedbackByEntry: {...state.echoFeedbackByEntry}..remove(entry.id),
     );
+    _syncCaptureActive();
     if (wavPath == null || wavPath.isEmpty) {
       state = state.copyWith(clearAssessingEchoEntryId: true);
       return null;
     }
 
+    final retainedPath = await _retainEchoTake(entry.id, wavPath);
+    final persistedTakePath = retainedPath ?? entry.lastTakePath;
     try {
-      final result = await ref
-          .read(assessmentServiceProvider)
-          .assess(
-            AssessmentRequest(
-              audioPath: wavPath,
-              referenceText: entry.activeText,
-              language: entry.targetLanguage,
-            ),
+      await ref
+          .read(appDatabaseProvider)
+          .craftEntryDao
+          .updateLastAssessment(
+            entry.id,
+            assessmentJson: null,
+            assessmentVariant: null,
+            takePath: persistedTakePath,
           );
-      if (!ref.mounted) return null;
-      final feedback = _buildFeedback(entry.id, result);
+      final feedback = await _assessTake(
+        entry,
+        retainedPath ?? wavPath,
+        takePath: persistedTakePath,
+      );
+      if (persistedTakePath != null) {
+        _knownEntries = {
+          ..._knownEntries,
+          entry.id: entry.copyWith(lastTakePath: persistedTakePath),
+        };
+      }
+      return feedback;
+    } finally {
+      unawaited(deleteFileIfExists(wavPath, log: _log));
+      if (ref.mounted) {
+        state = state.copyWith(clearAssessingEchoEntryId: true);
+      }
+    }
+  }
+
+  Future<CraftMiniEchoFeedback?> assessRetainedTake(
+    CraftEntryModel entry,
+  ) async {
+    if (entry.lastAssessmentVariant != null &&
+        entry.lastAssessmentVariant != entry.activeVariant) {
+      return null;
+    }
+    final takePath =
+        state.echoFeedbackByEntry[entry.id]?.takePath ??
+        entry.lastTakePath ??
+        _knownEntries[entry.id]?.lastTakePath;
+    if (takePath == null || takePath.isEmpty) return null;
+    if (!await File(takePath).exists()) return null;
+    if (state.assessingEchoEntryId != null) return null;
+    focusEntry(entry.id);
+    state = state.copyWith(assessingEchoEntryId: entry.id, clearFailure: true);
+    try {
+      return await _assessTake(entry, takePath, takePath: takePath);
+    } finally {
+      if (ref.mounted) {
+        state = state.copyWith(clearAssessingEchoEntryId: true);
+      }
+    }
+  }
+
+  Future<CraftMiniEchoFeedback?> _assessTake(
+    CraftEntryModel entry,
+    String audioPath, {
+    required String? takePath,
+  }) async {
+    try {
+      final AssessmentResult result;
+      try {
+        result = await ref
+            .read(assessmentServiceProvider)
+            .assess(
+              AssessmentRequest(
+                audioPath: audioPath,
+                referenceText: entry.activeText,
+                language: entry.targetLanguage,
+              ),
+            );
+      } on Object catch (e, st) {
+        _log.warning('Mini-Echo assessment failed: $e', e, st);
+        if (ref.mounted) {
+          state = state.copyWith(failure: mapCraftFailure(e, isVoice: true));
+        }
+        return null;
+      }
+      final feedback = craftMiniEchoFeedbackFromDetail(
+        entryId: entry.id,
+        variant: entry.activeVariant,
+        detail: result.detail,
+        takePath: takePath,
+      );
       final prevBest = entry.bestPronunciationScore;
       final nextBest = prevBest == null || feedback.score > prevBest
           ? feedback.score
           : prevBest;
+      final assessmentJson = jsonEncode(result.rawJson);
       final updated = entry.copyWith(
         bestPronunciationScore: nextBest,
         practiceCount: entry.practiceCount + 1,
+        lastAssessmentJson: assessmentJson,
+        lastAssessmentVariant: entry.activeVariant,
+        lastTakePath: takePath,
         updatedAt: DateTime.now().toUtc(),
       );
       await ref
           .read(appDatabaseProvider)
           .craftEntryDao
           .updateRow(updated.toRow(syncStatus: 'pending'));
+      _knownEntries = {..._knownEntries, entry.id: updated};
       unawaited(
         ref.read(syncEnqueueProvider)(
           SyncEntityType.craftEntry,
@@ -544,48 +716,129 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       );
       if (!ref.mounted) return feedback;
       state = state.copyWith(
-        clearAssessingEchoEntryId: true,
         echoFeedbackByEntry: {...state.echoFeedbackByEntry, entry.id: feedback},
       );
       return feedback;
     } on Object catch (e, st) {
-      _log.warning('Mini-Echo assessment failed: $e', e, st);
+      _log.warning('Mini-Echo result persist failed: $e', e, st);
       if (ref.mounted) {
-        state = state.copyWith(
-          clearAssessingEchoEntryId: true,
-          failure: mapCraftFailure(e, isVoice: true),
-        );
+        state = state.copyWith(failure: mapCraftFailure(e, isVoice: true));
       }
       return null;
-    } finally {
-      unawaited(deleteFileIfExists(wavPath, log: _log));
     }
   }
 
-  CraftMiniEchoFeedback _buildFeedback(
-    String entryId,
-    AssessmentResult result,
-  ) {
-    final nb = result.detail.primaryNBest;
-    final score = (nb?.pronunciationAssessment.pronScore ?? 0).toDouble();
-    final map = <String, ({double accuracy, String errorType})>{};
-    for (final w in nb?.words ?? const []) {
-      map[w.word.toLowerCase()] = (
-        accuracy: w.pronunciationAssessment.accuracyScore,
-        errorType: w.pronunciationAssessment.errorType,
-      );
+  Future<String?> _retainEchoTake(String entryId, String tempPath) async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      final dir = Directory(p.join(support.path, 'craft_takes'));
+      await dir.create(recursive: true);
+      final dest = File(p.join(dir.path, 'craft_echo_$entryId.wav'));
+      await File(tempPath).copy(dest.path);
+      return dest.path;
+    } on Object catch (e, st) {
+      _log.warning('retain Mini-Echo take failed: $e', e, st);
+      return null;
     }
-    return CraftMiniEchoFeedback(
-      entryId: entryId,
-      score: score,
-      wordScores: map,
-    );
+  }
+
+  Future<void> _deleteRetainedTake(CraftEntryModel entry) async {
+    final path =
+        entry.lastTakePath ?? state.echoFeedbackByEntry[entry.id]?.takePath;
+    if (path == null || path.isEmpty) return;
+    await deleteFileIfExists(path, log: _log);
+  }
+
+  RecordingPreviewPlayback _ensureTakePreview() {
+    final existing = _takePreview;
+    if (existing != null) return existing;
+    final preview = ref.read(recordingPreviewPlayerProvider);
+    _takePreview = preview;
+    _takePlayingSub = preview.playing.listen((playing) {
+      if (!ref.mounted || playing) return;
+      if (state.playingTakeEntryId != null) {
+        state = state.copyWith(clearPlayingTakeEntryId: true);
+      }
+    });
+    return preview;
+  }
+
+  Future<void> _stopTakePreview() async {
+    final preview = _takePreview;
+    if (preview == null) return;
+    await preview.stop();
+    if (ref.mounted && state.playingTakeEntryId != null) {
+      state = state.copyWith(clearPlayingTakeEntryId: true);
+    }
+  }
+
+  Future<void> stopTakePlayback() => _stopTakePreview();
+
+  Future<void> toggleTakePlayback(CraftEntryModel entry) async {
+    focusEntry(entry.id);
+    await stopPlayback();
+    final takePath =
+        state.echoFeedbackByEntry[entry.id]?.takePath ??
+        entry.lastTakePath ??
+        _knownEntries[entry.id]?.lastTakePath;
+    if (takePath == null || takePath.isEmpty) return;
+    if (!await File(takePath).exists()) return;
+    final preview = _ensureTakePreview();
+    try {
+      if (state.playingTakeEntryId == entry.id &&
+          preview.loadedPath != null &&
+          p.equals(p.absolute(preview.loadedPath!), p.absolute(takePath))) {
+        await preview.playOrPauseTake(takePath);
+        return;
+      }
+      await preview.play(takePath);
+      if (!ref.mounted) return;
+      state = state.copyWith(playingTakeEntryId: entry.id);
+    } on Object catch (e, st) {
+      _log.warning('Mini-Echo take playback failed: $e', e, st);
+      if (ref.mounted) {
+        state = state.copyWith(clearPlayingTakeEntryId: true);
+      }
+    }
+  }
+
+  Future<void> toggleFocusedPlay() async {
+    final entryId = state.effectiveFocusedEntryId;
+    if (entryId == null) return;
+    final entry = await resolveEntry(entryId);
+    if (entry == null || !ref.mounted) return;
+    if (state.playingEntryId == entry.id) {
+      await stopPlayback();
+      return;
+    }
+    await togglePlay(entry, speed: 1.0);
+  }
+
+  Future<void> toggleFocusedMiniEcho() async {
+    final entryId = state.effectiveFocusedEntryId;
+    if (entryId == null) return;
+    final entry = await resolveEntry(entryId);
+    if (entry == null || !ref.mounted) return;
+    if (state.recordingEchoEntryId == entry.id) {
+      await stopMiniEchoAndAssess(entry);
+      return;
+    }
+    await startMiniEcho(entry);
+  }
+
+  Future<void> toggleFocusedTakePlayback() async {
+    final entryId = state.effectiveFocusedEntryId;
+    if (entryId == null) return;
+    final entry = await resolveEntry(entryId);
+    if (entry == null || !ref.mounted) return;
+    await toggleTakePlayback(entry);
   }
 
   Future<bool> saveHighlightChunk(
     CraftEntryModel entry,
     CraftHighlight highlight,
   ) async {
+    focusEntry(entry.id);
     final nativeLang =
         ref
             .read(appPreferencesCtrlProvider)
@@ -624,6 +877,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           .read(appDatabaseProvider)
           .craftEntryDao
           .updateRow(refreshed.toRow(serverUpdatedAt: refreshed.updatedAt));
+      _knownEntries = {..._knownEntries, refreshed.id: refreshed};
+      focusEntry(refreshed.id);
+      if (state.playingTakeEntryId == refreshed.id) {
+        await _stopTakePreview();
+      }
+      unawaited(_deleteRetainedTake(entry));
+      if (ref.mounted) {
+        state = state.copyWith(
+          echoFeedbackByEntry: {...state.echoFeedbackByEntry}
+            ..remove(refreshed.id),
+        );
+      }
       unawaited(
         _playbackCoordinator.playEntryAudioAndAlign(refreshed, speed: 1.0),
       );
@@ -641,6 +906,19 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (state.playingEntryId == entry.id) {
       await stopPlayback();
     }
+    if (state.playingTakeEntryId == entry.id) {
+      await _stopTakePreview();
+    }
+    if (state.recordingEchoEntryId == entry.id) {
+      await cancelMiniEcho(entry.id);
+    }
+    _knownEntries = {..._knownEntries}..remove(entry.id);
+    if (ref.mounted) {
+      state = state.copyWith(
+        echoFeedbackByEntry: {...state.echoFeedbackByEntry}..remove(entry.id),
+        clearFocusedEntryId: state.focusedEntryId == entry.id,
+      );
+    }
     await _tombstoneCoordinator.softDelete(entry.id);
   }
 
@@ -657,7 +935,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     state = state.copyWith(
       dailyEchoIds: entries.map((e) => e.id).toList(growable: false),
       dailyEchoIndex: 0,
+      focusedEntryId: entries.first.id,
     );
+    await _stopTakePreview();
     await _playbackCoordinator.playEntryAudioAndAlign(
       entries.first,
       speed: 1.0,
@@ -673,8 +953,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     }
     state = state.copyWith(dailyEchoIndex: next);
     final nextId = state.dailyEchoIds[next];
+    focusEntry(nextId);
     for (final entry in visibleEntries) {
       if (entry.id == nextId) {
+        await _stopTakePreview();
         await _playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0);
         return;
       }

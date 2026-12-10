@@ -1245,6 +1245,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeysScopeLibrary => '资料库';
 
   @override
+  String get hotkeysScopeCraft => 'Craft';
+
+  @override
   String get hotkeysScopeModal => '弹窗';
 
   @override
@@ -5772,6 +5775,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get hotkeysScopeLibrary => '资料库';
+
+  @override
+  String get hotkeysScopeCraft => 'Craft';
 
   @override
   String get hotkeysScopeModal => '弹窗';

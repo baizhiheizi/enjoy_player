@@ -76,4 +76,17 @@ class CraftEntryDao extends DatabaseAccessor<AppDatabase>
       (update(craftEntries)..where((t) => t.id.equals(id))).write(
         CraftEntriesCompanion(alignmentJson: Value(alignmentJson)),
       );
+
+  Future<void> updateLastAssessment(
+    String id, {
+    required String? assessmentJson,
+    required String? assessmentVariant,
+    required String? takePath,
+  }) => (update(craftEntries)..where((t) => t.id.equals(id))).write(
+    CraftEntriesCompanion(
+      lastAssessmentJson: Value(assessmentJson),
+      lastAssessmentVariant: Value(assessmentVariant),
+      lastTakePath: Value(takePath),
+    ),
+  );
 }
