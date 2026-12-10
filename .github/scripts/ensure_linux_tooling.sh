@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Install Linux build packages only when missing (self-hosted runners).
 #
-# On the shared gh-sr container pool, most of these are now baked into
-# the container image at build time via `container_runner_image.extra_apt_packages`
-# in runners.yml, so this should normally be a fast no-op there. Kept as a
-# safety net for any Linux runner (container image rebuild pending, or a plain
-# native host) where a package isn't baked in yet.
+# On the native gh-sr runners the host carries these packages already
+# (installed once on the machine), so this is normally a fast no-op. Kept
+# as a safety net for any Linux runner where a package is missing.
+# Supports Debian/Ubuntu (apt) and Arch/Omarchy (pacman) hosts.
 #
 # Usage: bash .github/scripts/ensure_linux_tooling.sh [--skip-wpe]
 #   --skip-wpe  skip the WPE WebKit prefix + gold linker posture. Only the
@@ -106,15 +105,26 @@ ensure_wpe() {
   export LDFLAGS="${LDFLAGS:-} -fuse-ld=gold -Wl,--allow-shlib-undefined"
   # CMake caches linker flags at first configure; the runner's build dir
   # persists between runs, so a stale cache would silently ignore the env.
-  rm -f /runner-state/_work/enjoy_player/enjoy_player/build/linux/x64/*/CMakeCache.txt 2>/dev/null || true
-  rm -rf /runner-state/_work/enjoy_player/enjoy_player/build/linux/x64/*/CMakeFiles 2>/dev/null || true
+  rm -f "${GITHUB_WORKSPACE:-$PWD}"/build/linux/x64/*/CMakeCache.txt 2>/dev/null || true
+  rm -rf "${GITHUB_WORKSPACE:-$PWD}"/build/linux/x64/*/CMakeFiles 2>/dev/null || true
 
   # Bare -lwpe-1.0 / -lWPEBackend-fdo-1.0 leak through the pkg-config Requires
   # chain without an -L, so the runtime libraries must sit in the default
   # linker path. Same effect as apt-installing them; the runner is self-hosted.
-  if ! ldconfig -p 2>/dev/null | grep -q "libwpe-1.0.so"; then
-    sudo cp -a "${WPE_ROOT:-/nonexistent}/usr/lib/x86_64-linux-gnu/." /usr/lib/x86_64-linux-gnu/
-    sudo ldconfig
+  # ({ ldconfig || true; } | grep) keeps pipefail from turning a nonzero
+  # ldconfig exit (e.g. cache warnings as a non-root user) into a false miss.
+  if ! { ldconfig -p 2>/dev/null || true; } | grep -q "libwpe-1.0.so"; then
+    if sudo -n true 2>/dev/null; then
+      sudo cp -a "${WPE_ROOT:-/nonexistent}/usr/lib/x86_64-linux-gnu/." /usr/lib/x86_64-linux-gnu/
+      sudo ldconfig
+    elif [ -e "${WPE_ROOT:-/nonexistent}/usr/lib/x86_64-linux-gnu/libwpe-1.0.so" ]; then
+      # No passwordless sudo (single-user native host): link against the
+      # extracted prefix via LD_LIBRARY_PATH instead of the system path.
+      export LD_LIBRARY_PATH="${WPE_ROOT}/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      if [ -n "${GITHUB_ENV:-}" ]; then
+        echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+      fi
+    fi
   fi
 }
 
@@ -123,6 +133,44 @@ if [[ "$skip_wpe" -eq 0 ]]; then
 fi
 
 missing=()
+if command -v pacman >/dev/null 2>&1 && ! command -v apt-get >/dev/null 2>&1; then
+  # Arch/Omarchy host: check Arch package names (Debian -> Arch mapping).
+  arch_pkg() {
+    case "$1" in
+      ninja-build) echo ninja ;;
+      pkg-config) echo pkgconf ;;
+      xz-utils|liblzma-dev) echo xz ;;
+      python3) echo python ;;
+      libgtk-3-dev) echo gtk3 ;;
+      libsqlite3-dev) echo sqlite ;;
+      libgstreamer1.0-dev) echo gstreamer ;;
+      libgstreamer-plugins-base1.0-dev) echo gst-plugins-base-libs ;;
+      libsecret-1-dev) echo libsecret ;;
+      libmpv-dev) echo mpv ;;
+      binutils-gold) echo binutils ;;
+      libepoxy-dev) echo libepoxy ;;
+      libwayland-dev) echo wayland ;;
+      libsoup-3.0-dev) echo libsoup3 ;;
+      libjavascriptcoregtk-4.1-dev) echo webkit2gtk-4.1 ;;
+      libglvnd-dev) echo libglvnd ;;
+      *) echo "$1" ;;
+    esac
+  }
+  for pkg in "${packages[@]}"; do
+    apkg="$(arch_pkg "$pkg")"
+    if ! pacman -Q "$apkg" >/dev/null 2>&1; then
+      missing+=("$apkg")
+    fi
+  done
+  if [ "${#missing[@]}" -eq 0 ]; then
+    echo "Linux build packages already installed."
+    exit 0
+  fi
+  echo "Installing missing packages: ${missing[*]}"
+  sudo pacman -S --needed --noconfirm "${missing[@]}"
+  exit 0
+fi
+
 for pkg in "${packages[@]}"; do
   if ! dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q 'install ok installed'; then
     missing+=("${pkg}")
