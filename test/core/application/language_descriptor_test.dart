@@ -74,4 +74,9 @@ void main() {
       expect(row.isLookupRow, isFalse);
     });
   });
+
+  test('keeps exactly one row per canonical tag (no duplicates ever)', () {
+    final tags = kLanguageDescriptorRows.map((row) => row.tag);
+    expect(tags.toSet().length, tags.length);
+  });
 }

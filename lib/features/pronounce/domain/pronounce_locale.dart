@@ -1,18 +1,19 @@
-/// Map app language tags → Worker `/pronounce` locales.
+/// Map app language tags → API `/pronounce` locales.
 library;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/language_descriptor.dart';
 
-/// Worker allowlist — descriptor rows with `pronounce: true`.
+/// Allowlist — descriptor rows with `pronounce: true`.
 ///
-/// Mirrors Enjoy worker's `/pronounce` `DEFAULT_VOICES` / `ALLOWED_VOICES`
-/// (baizhiheizi/enjoy#1313 added `nb-NO`). The **worker must ship first** —
-/// a player release ahead of it would send `nb-NO` and get a 400. Today the
-/// set is set-identical to [kSupportedLookupLanguageTags] (worker parity
-/// policy, pinned by the derivation tests); a deliberate divergence while
-/// the worker catches up means flipping a row's `pronounce` flag and that
-/// pin together.
+/// Mirrors the API's `/pronounce` `DEFAULT_VOICES` / `ALLOWED_VOICES`
+/// (baizhiheizi/enjoy#1313 added `nb-NO`; the allowlist now lives on the
+/// Rails side). The **server must ship first** — a player release ahead of
+/// it would send a new locale and get a 400. Today the set is a
+/// lookup-catalog subset: lookup rows without pronounce membership are
+/// exactly the pin test's documented pending set (issue #1639 / ADR-0114 —
+/// Arabic awaits `ar-EG` / `ar-SA` on the server); a row joins the set by
+/// flipping its `pronounce` flag and shrinking that pending set together.
 final Set<String> kPronounceSupportedLocales = <String>{
   for (final row in kLanguageDescriptorRows)
     if (row.pronounce) row.tag,

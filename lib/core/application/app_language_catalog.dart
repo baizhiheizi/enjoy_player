@@ -307,7 +307,10 @@ List<String> allowedNativeTags(String learningTag) {
 ///
 /// A stored tag outside the native catalog gets one second chance: a
 /// primary-subtag match against the native rows (`ar` / `ar-DZ` → `ar-EG`,
-/// issue #1639) — server-synced profiles often store bare primaries.
+/// issue #1639) — server-synced profiles often store bare primaries. The
+/// fallback **never returns [learning] itself** (a synced `en-GB` with
+/// learning `en-US` falls through to the default, not to `en-US`): the
+/// result must stay a native tag different from the learning language.
 String coerceNativeIfEqualsLearning(String? native, String learning) {
   final learn = normalizeBcp47Tag(learning);
   if (native == null || native.trim().isEmpty) {
@@ -320,7 +323,9 @@ String coerceNativeIfEqualsLearning(String? native, String learning) {
   if (!kSupportedNativeLanguageTags.any((t) => tagsEqual(t, n))) {
     final primary = primaryLanguageSubtag(n);
     for (final t in kSupportedNativeLanguageTags) {
-      if (primaryLanguageSubtag(t) == primary) return t;
+      if (primaryLanguageSubtag(t) == primary && !tagsEqual(t, learn)) {
+        return t;
+      }
     }
     return _firstAllowedOrDefault(learn);
   }

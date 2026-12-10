@@ -467,6 +467,15 @@ void main() {
       expect(coerceNativeIfEqualsLearning('ara', 'en-US'), 'ar-EG');
     });
 
+    test('fallback never returns the learning tag itself', () {
+      expect(coerceNativeIfEqualsLearning('en-GB', 'en-US'), 'zh-CN');
+      expect(coerceNativeIfEqualsLearning('en', 'en-US'), 'zh-CN');
+      expect(coerceNativeIfEqualsLearning('eng', 'en-US'), 'zh-CN');
+      expect(coerceNativeIfEqualsLearning('en-AU', 'en-GB'), 'en-US');
+      expect(coerceNativeIfEqualsLearning('zh', 'zh-CN'), 'en-US');
+      expect(coerceNativeIfEqualsLearning('zh-HK', 'zh-CN'), 'en-US');
+    });
+
     test('still coerces primaries outside the native catalog', () {
       expect(coerceNativeIfEqualsLearning('ja', 'en-US'), 'zh-CN');
       expect(coerceNativeIfEqualsLearning('fr', 'en-US'), 'zh-CN');

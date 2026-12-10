@@ -161,8 +161,6 @@ kLanguageDescriptorRows = <LanguageDescriptorRow>[
     focus: true,
     pronounce: true,
   ),
-  LanguageDescriptorRow(tag: 'ar-EG'),
-  LanguageDescriptorRow(tag: 'ar-SA'),
   LanguageDescriptorRow(tag: 'ca-ES'),
   LanguageDescriptorRow(tag: 'zh-HK'),
   LanguageDescriptorRow(tag: 'zh-TW'),
