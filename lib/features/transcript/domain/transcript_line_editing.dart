@@ -29,12 +29,10 @@ TranscriptLine editedTranscriptLine(
   required int startMs,
   required int durationMs,
 }) {
-  return TranscriptLine(
+  return line.copyWith(
     text: text,
     startMs: startMs,
     durationMs: durationMs,
-    sourceKey: line.sourceKey,
-    confidence: line.confidence,
     timeline: text == line.text ? line.timeline : null,
   );
 }

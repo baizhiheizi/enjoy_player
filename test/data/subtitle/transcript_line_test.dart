@@ -327,6 +327,81 @@ void main() {
     });
   });
 
+  group('copyWith and withTimeline', () {
+    const word = TranscriptWord(text: 'Hello', startMs: 0, durationMs: 500);
+    const line = TranscriptLine(
+      text: 'Hello',
+      startMs: 1000,
+      durationMs: 500,
+      sourceKey: 'k',
+      confidence: 0.9,
+      timeline: [word],
+    );
+
+    test('withTimeline preserves every other field', () {
+      const words = [TranscriptWord(text: 'Hello', startMs: 10)];
+      final copied = line.withTimeline(words);
+      expect(copied.text, 'Hello');
+      expect(copied.startMs, 1000);
+      expect(copied.durationMs, 500);
+      expect(copied.sourceKey, 'k');
+      expect(copied.confidence, 0.9);
+      expect(copied.timeline, words);
+    });
+
+    test('withTimeline adds a timeline to a line-only cue', () {
+      const flat = TranscriptLine(
+        text: 'Hello',
+        startMs: 1000,
+        durationMs: 500,
+        sourceKey: 'k',
+      );
+      final copied = flat.withTimeline(const [word]);
+      expect(copied.sourceKey, 'k');
+      expect(copied.timeline, [word]);
+    });
+
+    test('copyWith with no arguments preserves every field', () {
+      expect(line.copyWith(), line);
+    });
+
+    test('copyWith replaces set fields and preserves omitted ones', () {
+      final copied = line.copyWith(text: 'Hi', startMs: 1500, durationMs: 400);
+      expect(copied.text, 'Hi');
+      expect(copied.startMs, 1500);
+      expect(copied.durationMs, 400);
+      expect(copied.sourceKey, 'k');
+      expect(copied.confidence, 0.9);
+      expect(copied.timeline, [word]);
+    });
+
+    test('copyWith clears nullable fields only when passed explicitly', () {
+      final copied = line.copyWith(
+        sourceKey: null,
+        confidence: null,
+        timeline: null,
+      );
+      expect(copied.sourceKey, isNull);
+      expect(copied.confidence, isNull);
+      expect(copied.timeline, isNull);
+      expect(copied.text, 'Hello');
+      expect(copied.startMs, 1000);
+      expect(copied.durationMs, 500);
+    });
+
+    test('copyWith sets nullable fields on a line without them', () {
+      const flat = TranscriptLine(text: 'Hello', startMs: 0, durationMs: 100);
+      final copied = flat.copyWith(
+        sourceKey: 'k2',
+        confidence: 0.5,
+        timeline: const [word],
+      );
+      expect(copied.sourceKey, 'k2');
+      expect(copied.confidence, 0.5);
+      expect(copied.timeline, [word]);
+    });
+  });
+
   group('identity vs equality', () {
     test('cueIdFor is unchanged when timeline words are added', () {
       const flat = TranscriptLine(

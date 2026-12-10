@@ -17,6 +17,7 @@ import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_text_st
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/flashcard_ai_error_retry.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/flashcard_soft_error.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_context_pager.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_practice_echo_body.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class FlashcardContextTab extends ConsumerWidget {
@@ -68,28 +69,11 @@ class FlashcardContextTab extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: BorderDirectional(
-              start: BorderSide(
-                width: 3,
-                color: cs.primary.withValues(alpha: 0.45),
-              ),
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(start: t.space16),
-            child: Text.rich(
-              TextSpan(
-                children: highlightVocabularyWord(
-                  text: ctx.text,
-                  word: word,
-                  base: contextBase ?? const TextStyle(),
-                  highlight: contextHighlight ?? const TextStyle(),
-                ),
-              ),
-            ),
-          ),
+        VocabularyEchoReadingText(
+          text: ctx.text,
+          word: word,
+          baseStyle: contextBase ?? const TextStyle(),
+          highlightStyle: contextHighlight ?? const TextStyle(),
         ),
         if (contextState.hasMultiple) ...[
           SizedBox(height: t.space16),

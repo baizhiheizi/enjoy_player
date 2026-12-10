@@ -177,6 +177,40 @@ class TranscriptLine {
 
   double get endSeconds => (startMs + durationMs) / 1000.0;
 
+  static const Object _unset = Object();
+
+  /// Returns a copy with the given fields replaced.
+  ///
+  /// Omitting the nullable fields keeps them; passing them explicitly
+  /// (including `null`) replaces or clears them.
+  TranscriptLine copyWith({
+    String? text,
+    int? startMs,
+    int? durationMs,
+    Object? sourceKey = _unset,
+    Object? confidence = _unset,
+    Object? timeline = _unset,
+  }) {
+    return TranscriptLine(
+      text: text ?? this.text,
+      startMs: startMs ?? this.startMs,
+      durationMs: durationMs ?? this.durationMs,
+      sourceKey: identical(sourceKey, _unset)
+          ? this.sourceKey
+          : sourceKey as String?,
+      confidence: identical(confidence, _unset)
+          ? this.confidence
+          : confidence as double?,
+      timeline: identical(timeline, _unset)
+          ? this.timeline
+          : timeline as List<TranscriptWord>?,
+    );
+  }
+
+  /// Returns a copy with [timeline] replaced, preserving line identity.
+  TranscriptLine withTimeline(List<TranscriptWord> timeline) =>
+      copyWith(timeline: timeline);
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
