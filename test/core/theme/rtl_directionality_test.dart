@@ -3,7 +3,13 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
+import 'package:enjoy_player/features/credits/domain/credits_usage_log.dart';
+import 'package:enjoy_player/features/credits/presentation/credits_usage_log_views.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_popover_route.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sections.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -19,6 +25,21 @@ Widget _rtlHost(Widget child) {
     locale: _arEG,
     supportedLocales: const [_arEG, Locale('en', 'US')],
     localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    theme: buildAppTheme(Brightness.light),
+    home: Scaffold(body: Center(child: child)),
+  );
+}
+
+Widget _localizedHost(Locale locale, Widget child) {
+  return MaterialApp(
+    locale: locale,
+    supportedLocales: const [_arEG, Locale('en', 'US')],
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
@@ -145,4 +166,116 @@ void main() {
       reason: 'centerEnd is the left edge under RTL directionality',
     );
   });
+
+  testWidgets('player popovers anchor to the trailing edge', (tester) async {
+    expect(
+      playerMoreMenuRoute('media-1').alignment,
+      AlignmentDirectional.topEnd,
+      reason: 'the More menu must follow the mirrored trailing cluster',
+    );
+    expect(
+      subtitlesPopoverRoute(mediaId: 'media-1').alignment,
+      AlignmentDirectional.topEnd,
+      reason: 'the Subtitles popover must follow the mirrored top bar',
+    );
+
+    final resolvedRtl = playerMoreMenuRoute(
+      'media-1',
+    ).alignment.resolve(TextDirection.rtl);
+    expect(resolvedRtl, Alignment.topLeft);
+    final resolvedLtr = playerMoreMenuRoute(
+      'media-1',
+    ).alignment.resolve(TextDirection.ltr);
+    expect(resolvedLtr, Alignment.topRight);
+  });
+
+  testWidgets('an expanded track section chevron rotates down in RTL', (
+    tester,
+  ) async {
+    Widget section() => const CollapsibleTrackSection(
+      title: 'Subtitles',
+      isExpanded: true,
+      onToggle: _noop,
+      selectionLabel: 'None',
+      child: SizedBox.shrink(),
+    );
+
+    await tester.pumpWidget(_localizedHost(_arEG, section()));
+    final rtlRotation = tester.widget<AnimatedRotation>(
+      find.descendant(
+        of: find.byType(CollapsibleTrackSection),
+        matching: find.byType(AnimatedRotation),
+      ),
+    );
+    expect(
+      rtlRotation.turns,
+      -0.25,
+      reason:
+          'the mirrored glyph already points left; negating the quarter '
+          'turn keeps the expanded chevron pointing down',
+    );
+
+    await tester.pumpWidget(
+      _localizedHost(const Locale('en', 'US'), section()),
+    );
+    final ltrRotation = tester.widget<AnimatedRotation>(
+      find.descendant(
+        of: find.byType(CollapsibleTrackSection),
+        matching: find.byType(AnimatedRotation),
+      ),
+    );
+    expect(ltrRotation.turns, 0.25);
+  });
+
+  testWidgets('credits table numeric gutters are directional', (tester) async {
+    final log = CreditsUsageLog(
+      id: 'l1',
+      userId: 'u1',
+      date: '2024-01-15',
+      timestampMs: DateTime.utc(2024, 1, 15).millisecondsSinceEpoch,
+      serviceType: 'llm',
+      tier: 'pro',
+      creditsRequired: 10,
+      usedBefore: 100,
+      usedAfter: 110,
+      allowed: true,
+    );
+    await tester.pumpWidget(
+      _localizedHost(_arEG, UsageTable(logs: [log], localeName: 'ar_EG')),
+    );
+    await tester.pumpAndSettle();
+
+    final physicalGutters = <EdgeInsets>[];
+    var directionalGutters = 0;
+    for (final element
+        in find
+            .descendant(
+              of: find.byType(UsageTable),
+              matching: find.byType(Padding),
+            )
+            .evaluate()) {
+      final padding = (element.widget as Padding).padding;
+      if (padding is EdgeInsets && padding.left == 16 && padding.right == 0) {
+        physicalGutters.add(padding);
+      }
+      if (padding is EdgeInsetsDirectional &&
+          padding.resolve(TextDirection.rtl).right == 16) {
+        directionalGutters++;
+      }
+    }
+    expect(
+      physicalGutters,
+      isEmpty,
+      reason:
+          'cellOf must not keep the physical left gutter headerCell '
+          'migrated away from; headers and cells would offset in RTL',
+    );
+    expect(
+      directionalGutters,
+      greaterThanOrEqualTo(3),
+      reason: 'the three numeric columns carry a directional start gutter',
+    );
+  });
 }
+
+void _noop() {}

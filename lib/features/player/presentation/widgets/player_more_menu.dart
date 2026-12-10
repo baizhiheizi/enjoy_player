@@ -29,20 +29,28 @@ const double _menuRight = 14;
 /// Opens the More menu as a [PopupRoute] so a video surface parks under it.
 /// The chosen action runs against [context] once the menu has closed.
 Future<void> showPlayerMoreMenu(BuildContext context, String mediaId) async {
-  final choice = await Navigator.of(context, rootNavigator: true).push(
-    AnchoredPopoverRoute<PlayerMenuChoice>(
-      barrierLabel: 'More',
-      insets: (context) =>
-          const EdgeInsetsDirectional.only(top: _menuTop, end: _menuRight),
-      slideOffset: const Offset(0, -0.02),
-      builder: (context) => PlayerMoreMenuPanel(
-        mediaId: mediaId,
-        onChoose: (choice) => Navigator.of(context).pop(choice),
-      ),
-    ),
-  );
+  final choice = await Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push<PlayerMenuChoice>(playerMoreMenuRoute(mediaId));
   if (choice == null || !context.mounted) return;
   await choice(context);
+}
+
+/// Route for [PlayerMoreMenuPanel], anchored to the trailing edge under the
+/// top bar's More button so it mirrors with the trailing cluster in RTL.
+AnchoredPopoverRoute<PlayerMenuChoice> playerMoreMenuRoute(String mediaId) {
+  return AnchoredPopoverRoute<PlayerMenuChoice>(
+    barrierLabel: 'More',
+    alignment: AlignmentDirectional.topEnd,
+    insets: (context) =>
+        const EdgeInsetsDirectional.only(top: _menuTop, end: _menuRight),
+    slideOffset: const Offset(0, -0.02),
+    builder: (context) => PlayerMoreMenuPanel(
+      mediaId: mediaId,
+      onChoose: (choice) => Navigator.of(context).pop(choice),
+    ),
+  );
 }
 
 /// What a More-menu row does once the menu has closed.

@@ -163,7 +163,11 @@ class UsageTable extends StatelessWidget {
     );
 
     Widget cellOf(Widget child, {bool right = false}) => Padding(
-      padding: EdgeInsets.fromLTRB(right ? _kCellGutter : 0, 10, 0, 10),
+      padding: EdgeInsetsDirectional.only(
+        start: right ? _kCellGutter : 0,
+        top: 10,
+        bottom: 10,
+      ),
       child: Align(
         alignment: right
             ? AlignmentDirectional.centerEnd
