@@ -43,7 +43,7 @@ Successful saves update `authCtrlProvider` and the secure-storage profile cache 
 Learning/display preferences only (username/avatar live on Edit profile):
 
 - **Daily goal** — numeric text field; empty input sends `null`.
-- **Display language** — `kAppDisplayLocales` → `appPreferencesCtrlProvider.setLocale(...)`.
+- **Display language** — `kAppDisplayLocales` (descriptor-derived: en-US, zh-CN, ar-EG, ja-JP, ko-KR, ADR-0115) → `appPreferencesCtrlProvider.setLocale(...)`. With no stored/profile locale, first run resolves the device locale (`resolveDisplayLocaleForDeviceLocales`) so a ja/ko/ar device opens in its own language; the `zh-CN` default applies only when no device locale matches.
 - **Learning language** — `kSupportedFocusLanguageTags` (read-only helper copy).
 - **Native language** — `allowedNativeTags(learnTag)`.
 
