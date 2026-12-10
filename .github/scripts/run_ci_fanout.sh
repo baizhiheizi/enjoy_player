@@ -138,14 +138,16 @@ tests_status=pass
 codegen_status=pass
 failed_labels=()
 
-# Flutter upgrades the first request to its test harness socket. Use ::1
-# so probes of the shared host's IPv4 loopback cannot reach that socket.
+# Flutter upgrades the first request to its test harness socket. Give each
+# test process tree private loopback so requests from the host cannot race it.
+# Dependency resolution and native asset prefetch run in the host network.
+test_network=(bwrap --unshare-net --bind / / --dev-bind /dev /dev --)
 if [ -n "$coverage" ]; then
   # shellcheck disable=SC2046
-  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --ipv6 --no-pub --coverage --coverage-path=coverage/lcov.info --timeout=5m --concurrency="$lanes"
+  spawn suite tests "${test_network[@]}" flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --no-pub --coverage --coverage-path=coverage/lcov.info --timeout=5m --concurrency="$lanes"
 else
   # shellcheck disable=SC2046
-  spawn suite tests flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --ipv6 --no-pub --timeout=5m --concurrency="$lanes"
+  spawn suite tests "${test_network[@]}" flutter test $(find test -name '*_test.dart' | LC_ALL=C sort) --no-pub --timeout=5m --concurrency="$lanes"
 fi
 spawn codegen codegen bash .github/scripts/run_codegen_leg.sh
 
@@ -158,18 +160,20 @@ wait_wave
 # true peak.
 spawn packages tests bash -c '
   root="$(pwd -P)"
+  lanes="$1"
+  shift
   status=0
   for pkg in packages/*/; do
     if [ -d "${pkg}test" ]; then
       (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . \
-        && flutter test --ipv6 --no-pub --timeout=5m --concurrency="$1") || status=1
+        && "$@" flutter test --no-pub --timeout=5m --concurrency="$lanes") || status=1
     fi
   done
   exit "$status"
-' _ "$lanes"
+' _ "$lanes" "${test_network[@]}"
 
 spawn dst tests env TZ=America/New_York REQUIRE_DST_TIMEZONE=1 \
-  flutter test test/core/presentation/relative_day_label_test.dart --ipv6 --no-pub --concurrency="$lanes"
+  "${test_network[@]}" flutter test test/core/presentation/relative_day_label_test.dart --no-pub --concurrency="$lanes"
 
 wait_wave
 
