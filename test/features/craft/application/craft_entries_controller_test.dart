@@ -853,6 +853,15 @@ void main() {
           ),
           isNull,
         );
+
+        await h.ctrl.switchVariant(reloaded, CraftVariant.concise);
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (h.ctrl.hasViewableAssessmentFor('entry-echo') &&
+            DateTime.now().isBefore(deadline)) {
+          await pumpEventQueue();
+        }
+        expect(h.ctrl.hasViewableAssessmentFor('entry-echo'), isFalse);
+        expect(h.ctrl.hasTakeFor('entry-echo'), isTrue);
       },
     );
 

@@ -194,14 +194,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   bool hasViewableAssessmentFor(String entryId) {
-    if (state.echoFeedbackByEntry[entryId]?.detail != null) return true;
     final entry = _knownEntries[entryId];
     if (entry == null) return false;
-    if (entry.lastAssessmentJson != null &&
-        entry.lastAssessmentJson!.trim().isNotEmpty) {
-      return true;
-    }
-    return hasTakeFor(entryId);
+    if (miniEchoFeedbackFor(state, entry)?.detail != null) return true;
+    if (!hasTakeFor(entryId)) return false;
+    final storedVariant = entry.lastAssessmentVariant;
+    return storedVariant == null || storedVariant == entry.activeVariant;
   }
 
   Future<void> _disposeResources() async {
@@ -550,9 +548,17 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> stopPlayback() => _playbackCoordinator.stopPlayback();
 
-  Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) {
+  Future<void> switchVariant(
+    CraftEntryModel entry,
+    CraftVariant variant,
+  ) async {
     focusEntry(entry.id);
-    return _playbackCoordinator.switchVariant(entry, variant);
+    await _playbackCoordinator.switchVariant(entry, variant);
+    final current = _knownEntries[entry.id] ?? entry;
+    _knownEntries = {
+      ..._knownEntries,
+      entry.id: current.copyWith(activeVariant: variant),
+    };
   }
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
@@ -619,10 +625,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         retainedPath ?? wavPath,
         takePath: persistedTakePath,
       );
-      if (persistedTakePath != null) {
+      if (feedback == null && persistedTakePath != null) {
         _knownEntries = {
           ..._knownEntries,
-          entry.id: entry.copyWith(lastTakePath: persistedTakePath),
+          entry.id: entry.copyWith(
+            clearLastAssessment: true,
+            lastTakePath: persistedTakePath,
+          ),
         };
       }
       return feedback;

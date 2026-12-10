@@ -9,11 +9,13 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 
 Future<void> showCraftMiniEchoAssessment({
   required BuildContext context,
@@ -29,7 +31,16 @@ Future<void> showCraftMiniEchoAssessment({
     feedback = assessed ?? feedback;
   }
   final detail = feedback?.detail;
-  if (detail == null) return;
+  if (detail == null) {
+    final failure = read(craftEntriesControllerProvider).failure;
+    if (context.mounted && failure == null) {
+      AppNotice.info(
+        context,
+        AppLocalizations.of(context)!.assessmentNoResultSummary,
+      );
+    }
+    return;
+  }
   await showAssessmentResultDialog(
     context: context,
     assessment: detail,
