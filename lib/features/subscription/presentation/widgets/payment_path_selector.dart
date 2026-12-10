@@ -155,7 +155,7 @@ class PaymentOptionCard extends StatelessWidget {
           ),
           SizedBox(height: t.space8),
           Padding(
-            padding: EdgeInsets.only(left: t.space32),
+            padding: EdgeInsetsDirectional.only(start: t.space32),
             child: Text(
               subtitle,
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
@@ -163,7 +163,7 @@ class PaymentOptionCard extends StatelessWidget {
           ),
           SizedBox(height: t.space12),
           Padding(
-            padding: EdgeInsets.only(left: t.space32),
+            padding: EdgeInsetsDirectional.only(start: t.space32),
             child: Text(
               emphasis
                   ? '$price${intervalLabel != null ? ' · $intervalLabel' : ''}'
@@ -176,7 +176,7 @@ class PaymentOptionCard extends StatelessWidget {
           ),
           SizedBox(height: t.space8),
           Padding(
-            padding: EdgeInsets.only(left: t.space32),
+            padding: EdgeInsetsDirectional.only(start: t.space32),
             child: Text(
               footnote,
               style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),

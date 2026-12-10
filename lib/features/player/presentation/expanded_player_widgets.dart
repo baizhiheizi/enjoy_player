@@ -108,10 +108,10 @@ class _LoadingTopBar extends ConsumerWidget {
         border: Border(bottom: BorderSide(color: t.line)),
       ),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(EnjoyIcons.back, size: 20),
+          icon: const Icon(EnjoyIcons.backDirectional, size: 20),
           color: t.ink2,
           onPressed: () => unawaited(collapseExpandedPlayer(ref, context)),
         ),

@@ -45,7 +45,7 @@ class DockPill extends StatelessWidget {
         child: Container(
           width: width,
           height: height,
-          padding: const EdgeInsets.only(left: 8, right: 12),
+          padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
           decoration: ShapeDecoration(
             color: t.paper,
             shape: const StadiumBorder(),

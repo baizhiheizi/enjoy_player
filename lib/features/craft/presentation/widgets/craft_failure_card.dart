@@ -86,7 +86,7 @@ class CraftInlineFailure extends StatelessWidget {
           ),
           if (action != null)
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: EnjoyButton.ghost(
                 size: EnjoyButtonSize.small,
                 onPressed: action.onPressed,

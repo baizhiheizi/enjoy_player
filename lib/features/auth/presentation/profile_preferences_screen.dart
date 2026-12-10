@@ -86,7 +86,7 @@ class _ProfilePreferencesScreenState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: SizedBox(
                       width: 200,
                       child: EnjoyLabeledField(

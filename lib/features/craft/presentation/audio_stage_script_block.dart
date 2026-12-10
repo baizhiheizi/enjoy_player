@@ -59,8 +59,8 @@ class _AudioStageScriptBlockState extends State<AudioStageScriptBlock> {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            Positioned(
-              left: 0,
+            PositionedDirectional(
+              start: 0,
               top: 0,
               bottom: 0,
               child: ColoredBox(

@@ -362,6 +362,163 @@ void main() {
     test('accepts underscore-separated input', () {
       expect(displayLocaleFromRawOrDefault('en_US'), const Locale('en', 'US'));
     });
+
+    test('resolves the ja/ko/ar display locales (#1642)', () {
+      expect(displayLocaleFromRawOrDefault('ja'), const Locale('ja', 'JP'));
+      expect(displayLocaleFromRawOrDefault('ja-JP'), const Locale('ja', 'JP'));
+      expect(displayLocaleFromRawOrDefault('ko'), const Locale('ko', 'KR'));
+      expect(displayLocaleFromRawOrDefault('ko-KR'), const Locale('ko', 'KR'));
+      expect(displayLocaleFromRawOrDefault('ar'), const Locale('ar', 'EG'));
+      expect(displayLocaleFromRawOrDefault('ar-EG'), const Locale('ar', 'EG'));
+      expect(displayLocaleFromRawOrDefault('ar-SA'), const Locale('ar', 'EG'));
+      expect(displayLocaleFromRawOrDefault('ar-DZ'), const Locale('ar', 'EG'));
+    });
+
+    test('normalizes 639-2 aliases and script subtags', () {
+      expect(displayLocaleFromRawOrDefault('jpn'), const Locale('ja', 'JP'));
+      expect(displayLocaleFromRawOrDefault('jpn-JP'), const Locale('ja', 'JP'));
+      expect(displayLocaleFromRawOrDefault('kor-KR'), const Locale('ko', 'KR'));
+      expect(displayLocaleFromRawOrDefault('ara'), const Locale('ar', 'EG'));
+      expect(
+        displayLocaleFromRawOrDefault('zh-Hans-CN'),
+        const Locale('zh', 'CN'),
+      );
+      expect(
+        displayLocaleFromRawOrDefault('zh-Hans'),
+        const Locale('zh', 'CN'),
+      );
+    });
+  });
+
+  group('kAppDisplayLocales', () {
+    test('derives from the display descriptor rows in table order', () {
+      final derived = <String>[
+        for (final row in kLanguageDescriptorRows)
+          if (row.display) row.tag,
+      ];
+      expect(kAppDisplayLocales.map(localeToBcp47).toList(), derived);
+      expect(kAppDisplayLocales.map(localeToBcp47).toList(), <String>[
+        'en-US',
+        'zh-CN',
+        'ar-EG',
+        'ja-JP',
+        'ko-KR',
+      ]);
+    });
+  });
+
+  group('resolveDisplayLocaleForDeviceLocales', () {
+    test('falls back to the default when nothing matches', () {
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const []),
+        kAppDefaultDisplayLocale,
+      );
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [Locale('fr', 'FR')]),
+        kAppDefaultDisplayLocale,
+      );
+    });
+
+    test('prefers an exact device match in device order', () {
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [
+          Locale('ko', 'KR'),
+          Locale('en', 'US'),
+        ]),
+        const Locale('ko', 'KR'),
+      );
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [
+          Locale('fr', 'FR'),
+          Locale('ja', 'JP'),
+        ]),
+        const Locale('ja', 'JP'),
+      );
+    });
+
+    test('falls back by language (ar-SA device → ar-EG UI)', () {
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [Locale('ar', 'SA')]),
+        const Locale('ar', 'EG'),
+      );
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [Locale('en', 'GB')]),
+        const Locale('en', 'US'),
+      );
+      expect(
+        resolveDisplayLocaleForDeviceLocales(const [Locale('ja')]),
+        const Locale('ja', 'JP'),
+      );
+    });
+  });
+
+  group('resolveSupportedDisplayLocale', () {
+    const supported = <Locale>[
+      Locale('en', 'US'),
+      Locale('zh', 'CN'),
+      Locale('ar', 'EG'),
+      Locale('ja', 'JP'),
+      Locale('ko', 'KR'),
+    ];
+
+    test('canonicalizes an exact request', () {
+      expect(
+        resolveSupportedDisplayLocale(const Locale('ja', 'JP'), supported),
+        const Locale('ja', 'JP'),
+      );
+      expect(
+        resolveSupportedDisplayLocale(const Locale('en', 'US'), supported),
+        const Locale('en', 'US'),
+      );
+    });
+
+    test('falls back by language, then to the default', () {
+      expect(
+        resolveSupportedDisplayLocale(const Locale('ar', 'SA'), supported),
+        const Locale('ar', 'EG'),
+      );
+      expect(
+        resolveSupportedDisplayLocale(const Locale('fr', 'FR'), supported),
+        kAppDefaultDisplayLocale,
+      );
+      expect(
+        resolveSupportedDisplayLocale(null, supported),
+        kAppDefaultDisplayLocale,
+      );
+    });
+
+    test('returns the bare supported form when only it is listed', () {
+      const generated = <Locale>[
+        Locale('zh', 'CN'),
+        Locale('en'),
+        Locale('ja', 'JP'),
+        Locale('ar', 'EG'),
+      ];
+      expect(
+        resolveSupportedDisplayLocale(const Locale('en', 'US'), generated),
+        const Locale('en'),
+      );
+      expect(
+        resolveSupportedDisplayLocale(const Locale('en', 'GB'), generated),
+        const Locale('en'),
+      );
+      expect(
+        resolveSupportedDisplayLocale(const Locale('zh', 'CN'), generated),
+        const Locale('zh', 'CN'),
+      );
+    });
+
+    test('always returns a supported locale', () {
+      const partial = <Locale>[Locale('en', 'US'), Locale('ja', 'JP')];
+      expect(
+        resolveSupportedDisplayLocale(const Locale('fr', 'FR'), partial),
+        const Locale('en', 'US'),
+      );
+      expect(
+        resolveSupportedDisplayLocale(const Locale('ja', 'JP'), partial),
+        const Locale('ja', 'JP'),
+      );
+    });
   });
 
   group('Norwegian Bokmål (nb-NO)', () {

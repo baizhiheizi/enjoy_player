@@ -147,8 +147,8 @@ class _LoadingInner extends StatelessWidget {
               child: Stack(
                 children: List.generate(
                   3,
-                  (i) => Positioned(
-                    left: i * (kSummaryAvatarSize - kSummaryAvatarOverlap),
+                  (i) => PositionedDirectional(
+                    start: i * (kSummaryAvatarSize - kSummaryAvatarOverlap),
                     child: Container(
                       width: kSummaryAvatarSize,
                       height: kSummaryAvatarSize,

@@ -20,10 +20,24 @@ abstract final class EnjoyIcons {
   static const IconData archive = IconData(0xe00c, fontFamily: _reg);
   static const IconData arrowDown = IconData(0xe03e, fontFamily: _reg);
   static const IconData arrowRight = IconData(0xe06c, fontFamily: _reg);
+
+  /// [arrowRight] mirrored under RTL directionality (ADR-0115).
+  static const IconData arrowRightDirectional = IconData(
+    0xe06c,
+    fontFamily: _reg,
+    matchTextDirection: true,
+  );
   static const IconData arrowUpRight = IconData(0xe092, fontFamily: _reg);
   static const IconData article = IconData(0xe0a8, fontFamily: _reg);
   static const IconData audio = IconData(0xe342, fontFamily: _reg);
   static const IconData back = IconData(0xe138, fontFamily: _reg);
+
+  /// [back] mirrored under RTL directionality (ADR-0115).
+  static const IconData backDirectional = IconData(
+    0xe138,
+    fontFamily: _reg,
+    matchTextDirection: true,
+  );
   static const IconData bellOff = IconData(0xe0d4, fontFamily: _reg);
   static const IconData bolt = IconData(0xe2de, fontFamily: _reg);
   static const IconData boltFill = IconData(0xe2de, fontFamily: _fill);
@@ -44,7 +58,21 @@ abstract final class EnjoyIcons {
   static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
   static const IconData chevronDown = IconData(0xe136, fontFamily: _reg);
   static const IconData chevronLeft = IconData(0xe138, fontFamily: _reg);
+
+  /// [chevronLeft] mirrored under RTL directionality (ADR-0115).
+  static const IconData chevronLeftDirectional = IconData(
+    0xe138,
+    fontFamily: _reg,
+    matchTextDirection: true,
+  );
   static const IconData chevronRight = IconData(0xe13a, fontFamily: _reg);
+
+  /// [chevronRight] mirrored under RTL directionality (ADR-0115).
+  static const IconData chevronRightDirectional = IconData(
+    0xe13a,
+    fontFamily: _reg,
+    matchTextDirection: true,
+  );
   static const IconData chevronUp = IconData(0xe13c, fontFamily: _reg);
   static const IconData clearAll = IconData(0xec54, fontFamily: _reg);
   static const IconData clock = IconData(0xe19a, fontFamily: _reg);

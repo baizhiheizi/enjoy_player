@@ -301,7 +301,7 @@ Future<void> importYoutubeFromDialog(
             minLines: 1,
           ),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: () async {
                 final clip = await Clipboard.getData('text/plain');

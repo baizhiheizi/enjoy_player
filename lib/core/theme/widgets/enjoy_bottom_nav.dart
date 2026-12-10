@@ -139,8 +139,8 @@ class _EnjoyBottomNavItem extends StatelessWidget {
                       : (destination.iconWidget ?? Icon(destination.icon)),
                 ),
                 if (destination.showBadge)
-                  Positioned(
-                    right: -3,
+                  PositionedDirectional(
+                    end: -3,
                     top: -2,
                     child: Container(
                       width: 8,

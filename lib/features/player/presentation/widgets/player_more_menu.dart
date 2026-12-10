@@ -33,7 +33,7 @@ Future<void> showPlayerMoreMenu(BuildContext context, String mediaId) async {
     AnchoredPopoverRoute<PlayerMenuChoice>(
       barrierLabel: 'More',
       insets: (context) =>
-          const EdgeInsets.only(top: _menuTop, right: _menuRight),
+          const EdgeInsetsDirectional.only(top: _menuTop, end: _menuRight),
       slideOffset: const Offset(0, -0.02),
       builder: (context) => PlayerMoreMenuPanel(
         mediaId: mediaId,

@@ -38,7 +38,7 @@ class AccountSection extends ConsumerWidget {
 
     if (auth is! AuthSignedIn) {
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: EnjoyButton.secondary(
           onPressed: () => context.go('/sign-in'),
           child: Text(l10n.settingsAccountSignIn),

@@ -325,7 +325,7 @@ class _PaidMembershipCard extends StatelessWidget {
         if (onExtend != null) ...[
           const SizedBox(height: 16),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: EnjoyButton.brand(
               onPressed: onExtend,
               child: Text(l10n.subscriptionExtend),
@@ -335,7 +335,7 @@ class _PaidMembershipCard extends StatelessWidget {
         if (onCancel != null) ...[
           const SizedBox(height: 8),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: EnjoyButton.ghost(
               onPressed: cancelBusy ? null : onCancel,
               child: Text(

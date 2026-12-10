@@ -8,7 +8,10 @@
 /// - **Geist Mono** for timestamps, durations, and scores.
 ///
 /// CJK falls back to installed platform faces (PingFang / YaHei / Noto CJK)
-/// so Chinese UI renders natively without extra font downloads.
+/// so Chinese UI renders natively without extra font downloads; Japanese
+/// and Korean platform faces follow the same pattern (ADR-0115). Arabic
+/// glyphs are absent from Geist/Literata, so the bundled Noto Sans Arabic /
+/// Noto Naskh Arabic families are the Arabic fallbacks on every platform.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,9 +21,13 @@ const String kGeistFamily = 'Geist';
 const String kGeistMonoFamily = 'GeistMono';
 const String kLiterataFamily = 'Literata';
 const String kNotoSansFamily = 'NotoSans';
+const String kNotoSansArabicFamily = 'NotoSansArabic';
+const String kNotoNaskhArabicFamily = 'NotoNaskhArabic';
 
 /// Installed-platform CJK sans faces, in preference order. Names that are not
-/// present on a platform are skipped by the engine at no cost.
+/// present on a platform are skipped by the engine at no cost. The SC faces
+/// lead (the long-standing zh behavior); JP/KR faces follow so kana and
+/// hangul resolve on Japanese/Korean systems instead of borrowing SC glyphs.
 const List<String> kCjkSansFallbacks = [
   'PingFang SC',
   'Hiragino Sans GB',
@@ -28,6 +35,18 @@ const List<String> kCjkSansFallbacks = [
   'Microsoft YaHei',
   'Noto Sans CJK SC',
   'Source Han Sans SC',
+  'Hiragino Sans',
+  'Yu Gothic UI',
+  'Yu Gothic',
+  'Meiryo',
+  'Noto Sans CJK JP',
+  'Noto Sans JP',
+  'Source Han Sans JP',
+  'Apple SD Gothic Neo',
+  'Malgun Gothic',
+  'Noto Sans CJK KR',
+  'Noto Sans KR',
+  'Source Han Sans KR',
 ];
 
 /// Installed-platform CJK serif faces for display titles.
@@ -36,6 +55,39 @@ const List<String> kCjkSerifFallbacks = [
   'Noto Serif CJK SC',
   'Source Han Serif SC',
   'STSong',
+  'Hiragino Mincho ProN',
+  'Hiragino Mincho',
+  'YuMincho',
+  'Yu Mincho',
+  'MS Mincho',
+  'MS PMincho',
+  'Noto Serif CJK JP',
+  'Noto Serif JP',
+  'Source Han Serif JP',
+  'Noto Serif CJK KR',
+  'Noto Serif KR',
+  'Source Han Serif KR',
+  'AppleMyungjo',
+];
+
+/// Arabic sans fallback: the bundled family first (present everywhere),
+/// then the platform family name for systems with a local install.
+const List<String> kArabicSansFallbacks = [
+  kNotoSansArabicFamily,
+  'Noto Sans Arabic',
+];
+
+/// Arabic serif fallback for display titles and serif reading: Naskh is
+/// the Arabic naskh book face, standing in where Literata has no glyphs.
+const List<String> kArabicSerifFallbacks = [
+  kNotoNaskhArabicFamily,
+  'Noto Naskh Arabic',
+];
+
+/// Serif fallback chain for display titles: CJK serif faces, then Arabic.
+const List<String> kDisplaySerifFallbacks = [
+  ...kCjkSerifFallbacks,
+  ...kArabicSerifFallbacks,
 ];
 
 /// CJK Noto faces addressed by name, for `fontFamilyFallback` only.
@@ -45,7 +97,7 @@ const List<String> kCjkSerifFallbacks = [
 /// because a `fontFamilyFallback` entry is resolved by the platform font
 /// matcher, not by loading an asset: instantiating the `TextStyle` only to
 /// read `.fontFamily` used to trigger a multi-megabyte runtime fetch plus a
-/// font registration — per transcript line, since [_withCjkFallbacks] runs in
+/// font registration — per transcript line, since [_withScriptFallbacks] runs in
 /// the text build path. A name the device does not have is skipped at no cost,
 /// after which the installed-platform lists take over (issue #818).
 const List<String> kCjkNotoSerifFallbacks = [
@@ -60,32 +112,38 @@ const List<String> kCjkNotoSansFallbacks = [
   'NotoSansJP',
 ];
 
-/// CJK fallbacks so Windows does not substitute low-quality system fonts.
+/// Script fallbacks so Windows does not substitute low-quality system fonts.
 ///
 /// Every entry is a literal family name for the same reason as
 /// [kCjkNotoSansFallbacks]; [kGeistFamily] is bundled, so naming it costs
 /// nothing.
-const List<String> _kTranscriptCjkSerifFallbacks = [
+const List<String> _kTranscriptSerifFallbacks = [
   ...kCjkNotoSerifFallbacks,
   ...kCjkSerifFallbacks,
+  ...kArabicSerifFallbacks,
 ];
 
-const List<String> _kTranscriptCjkSansFallbacks = [
+const List<String> _kTranscriptSansFallbacks = [
   ...kCjkNotoSansFallbacks,
   kGeistFamily,
   ...kCjkSansFallbacks,
+  ...kArabicSansFallbacks,
 ];
 
-TextStyle _withCjkFallbacks(TextStyle style, {required bool serif}) {
+TextStyle _withScriptFallbacks(TextStyle style, {required bool serif}) {
   return style.copyWith(
     fontFamilyFallback: serif
-        ? _kTranscriptCjkSerifFallbacks
-        : _kTranscriptCjkSansFallbacks,
+        ? _kTranscriptSerifFallbacks
+        : _kTranscriptSansFallbacks,
   );
 }
 
 TextStyle? _ui(TextStyle? s) => s?.copyWith(
-  fontFamilyFallback: [...?s.fontFamilyFallback, ...kCjkSansFallbacks],
+  fontFamilyFallback: [
+    ...?s.fontFamilyFallback,
+    ...kCjkSansFallbacks,
+    ...kArabicSansFallbacks,
+  ],
 );
 
 TextStyle _display(
@@ -96,7 +154,7 @@ TextStyle _display(
 }) {
   return TextStyle(
     fontFamily: kLiterataFamily,
-    fontFamilyFallback: kCjkSerifFallbacks,
+    fontFamilyFallback: kDisplaySerifFallbacks,
     fontSize: size,
     fontWeight: FontWeight.w500,
     height: height,
@@ -326,7 +384,7 @@ class TranscriptTypographyTokens
     if (useSerif) {
       return TranscriptTypographyTokens(
         useSerif: true,
-        bodyStyle: _withCjkFallbacks(
+        bodyStyle: _withScriptFallbacks(
           (base.bodyLarge ?? const TextStyle()).copyWith(
             fontFamily: kLiterataFamily,
             fontSize: 17,
@@ -337,7 +395,7 @@ class TranscriptTypographyTokens
           ),
           serif: true,
         ),
-        secondaryStyle: _withCjkFallbacks(
+        secondaryStyle: _withScriptFallbacks(
           TextStyle(
             fontFamily: kNotoSansFamily,
             fontSize: 14,
@@ -356,7 +414,7 @@ class TranscriptTypographyTokens
           fontFeatures: const [FontFeature.tabularFigures()],
           color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
         ),
-        monoStyle: _withCjkFallbacks(
+        monoStyle: _withScriptFallbacks(
           TextStyle(
             fontFamily: kGeistMonoFamily,
             fontSize: 13,
@@ -383,7 +441,7 @@ class TranscriptTypographyTokens
   ) {
     return TranscriptTypographyTokens(
       useSerif: false,
-      bodyStyle: _withCjkFallbacks(
+      bodyStyle: _withScriptFallbacks(
         (base.bodyLarge ?? const TextStyle()).copyWith(
           fontSize: 16,
           height: 1.6,
@@ -391,7 +449,7 @@ class TranscriptTypographyTokens
         ),
         serif: false,
       ),
-      secondaryStyle: _withCjkFallbacks(
+      secondaryStyle: _withScriptFallbacks(
         TextStyle(
           fontFamily: kNotoSansFamily,
           fontSize: 13.5,
@@ -409,7 +467,7 @@ class TranscriptTypographyTokens
         fontFeatures: const [FontFeature.tabularFigures()],
         color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
       ),
-      monoStyle: _withCjkFallbacks(
+      monoStyle: _withScriptFallbacks(
         TextStyle(
           fontFamily: kGeistMonoFamily,
           fontSize: 13,
@@ -433,7 +491,7 @@ class TranscriptTypographyTokens
   /// Literata.
   TranscriptTypographyTokens clean() => copyWith(
     useSerif: false,
-    bodyStyle: _withCjkFallbacks(
+    bodyStyle: _withScriptFallbacks(
       bodyStyle.copyWith(fontFamily: kGeistFamily),
       serif: false,
     ),

@@ -76,9 +76,9 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
             duration: t.motionFast,
             curve: Curves.easeOutCubic,
             height: compact ? 36 : 34,
-            padding: EdgeInsets.only(
-              left: compact ? 13 : 12,
-              right: compact ? 13 : (keycap != null && keycaps ? 10 : 16),
+            padding: EdgeInsetsDirectional.only(
+              start: compact ? 13 : 12,
+              end: compact ? 13 : (keycap != null && keycaps ? 10 : 16),
             ),
             decoration: ShapeDecoration(
               color: selected ? t.raised : Colors.transparent,

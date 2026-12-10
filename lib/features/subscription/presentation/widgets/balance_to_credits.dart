@@ -96,7 +96,7 @@ class BalanceToCredits extends ConsumerWidget {
               children: [
                 body,
                 SizedBox(height: EnjoyThemeTokens.of(context).space16),
-                Align(alignment: Alignment.centerRight, child: cta),
+                Align(alignment: AlignmentDirectional.centerEnd, child: cta),
               ],
             );
           },
@@ -197,7 +197,7 @@ class _BalanceToCreditsCta extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return EnjoyButton.secondary(
       onPressed: enabled ? onPressed : null,
-      icon: EnjoyIcons.arrowRight,
+      icon: EnjoyIcons.arrowRightDirectional,
       child: Text(l10n.subscriptionBalanceToCreditsCta),
     );
   }

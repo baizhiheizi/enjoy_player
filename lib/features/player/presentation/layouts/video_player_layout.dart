@@ -102,7 +102,9 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
       totalWidth,
       _transcriptWidthNotifier.value,
     );
-    _transcriptWidthNotifier.value = (current - deltaDx).clamp(minW, maxW);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    _transcriptWidthNotifier.value = (current + (rtl ? deltaDx : -deltaDx))
+        .clamp(minW, maxW);
   }
 
   @override
@@ -165,8 +167,8 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: EnjoyThemeTokens.of(context).ground,
-                        border: Border(
-                          left: BorderSide(
+                        border: BorderDirectional(
+                          start: BorderSide(
                             color: EnjoyThemeTokens.of(context).line,
                             width: 1,
                           ),
@@ -265,7 +267,7 @@ class _VideoPausedTitleOverlay extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(54, 0, 12, 0),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     title,
                     maxLines: 1,
@@ -326,10 +328,14 @@ class _VideoStageWithChromeState extends ConsumerState<_VideoStageWithChrome> {
             ),
           const _VideoPausedTitleOverlay(),
           if (isYoutube) ...[
-            const Positioned(left: 12, bottom: 12, child: VideoLineInfoChip()),
-            const Positioned(
+            const PositionedDirectional(
+              start: 12,
               bottom: 12,
-              right: 8,
+              child: VideoLineInfoChip(),
+            ),
+            const PositionedDirectional(
+              bottom: 12,
+              end: 8,
               child: VideoPausedGate(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

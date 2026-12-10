@@ -67,7 +67,9 @@ class EnjoySwitch extends StatelessWidget {
       child: AnimatedAlign(
         duration: duration,
         curve: EnjoyThemeTokens.emphasized,
-        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: value
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: AnimatedContainer(
           duration: duration,
           curve: Curves.easeOut,

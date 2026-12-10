@@ -82,7 +82,7 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
           suffixIcon: query.isEmpty
               ? (isDesktop
                     ? const Padding(
-                        padding: EdgeInsets.only(right: 10),
+                        padding: EdgeInsetsDirectional.only(end: 10),
                         child: Center(
                           widthFactor: 1,
                           child: EnjoyKeycap(label: '/'),

@@ -188,7 +188,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           ),
           const SizedBox(height: 20),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: EnjoyButton.secondary(
               onPressed: _signingOut ? null : _confirmAndSignOut,
               child: Text(l10n.authSignOut),

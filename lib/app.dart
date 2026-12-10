@@ -15,6 +15,8 @@ import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_bootstrap.dart';
+import 'package:enjoy_player/core/application/app_language_catalog.dart'
+    show resolveSupportedDisplayLocale;
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/interaction/enjoy_scroll_behavior.dart';
 import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
@@ -132,6 +134,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         darkTheme: darkTheme ?? theme,
         themeMode: themeMode,
         locale: prefs?.locale,
+        localeResolutionCallback: resolveSupportedDisplayLocale,
         localizationsDelegates: _fallbackLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
@@ -145,6 +148,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
       theme: theme,
       darkTheme: darkTheme ?? theme,
       themeMode: themeMode,
+      localeResolutionCallback: resolveSupportedDisplayLocale,
       localizationsDelegates: _fallbackLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: home,

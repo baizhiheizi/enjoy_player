@@ -188,7 +188,7 @@ class _CloudVideoTileState extends ConsumerState<_CloudVideoTile>
               : null,
           onTap: () => openInPlayer(context),
         ),
-        Positioned(top: 8, right: 8, child: overlay),
+        PositionedDirectional(top: 8, end: 8, child: overlay),
       ],
     );
   }

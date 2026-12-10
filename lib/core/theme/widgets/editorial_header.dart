@@ -106,7 +106,7 @@ class EditorialHeader extends StatelessWidget {
               padding ??
               EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: titleMaxWidth ?? double.infinity,

@@ -102,7 +102,7 @@ class MediaCardRow extends StatelessWidget {
                 width: 64,
                 child: Text(
                   duration,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.end,
                   style: enjoyMonoStyle(context, size: 13, color: t.ink2),
                 ),
               ),

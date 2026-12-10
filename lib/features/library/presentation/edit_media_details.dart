@@ -163,7 +163,11 @@ Future<MediaDetails?> _showEditDetailsDialog(
                         ],
                       ),
                     ),
-                    Icon(EnjoyIcons.chevronRight, size: 18, color: t.ink3),
+                    Icon(
+                      EnjoyIcons.chevronRightDirectional,
+                      size: 18,
+                      color: t.ink3,
+                    ),
                   ],
                 ),
               ),

@@ -298,6 +298,10 @@
 			knownRegions = (
 				en,
 				Base,
+				zh-Hans,
+				ja,
+				ko,
+				ar,
 			);
 			mainGroup = 33CC10E42044A3C60003C045;
 			productRefGroup = 33CC10EE2044A3C60003C045 /* Products */;

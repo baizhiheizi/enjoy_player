@@ -97,7 +97,7 @@ class SettingsRow extends StatelessWidget {
     }
 
     Widget disclosure() {
-      return Icon(EnjoyIcons.chevronRight, size: 15, color: t.ink3);
+      return Icon(EnjoyIcons.chevronRightDirectional, size: 15, color: t.ink3);
     }
 
     List<Widget> trailingWidgets() {

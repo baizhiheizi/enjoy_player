@@ -130,8 +130,8 @@ class DictionarySenseTile extends StatelessWidget {
               padding: EdgeInsets.only(bottom: t.space8),
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border(
-                    left: BorderSide(
+                  border: BorderDirectional(
+                    start: BorderSide(
                       width: 2,
                       color: scheme.primary.withValues(alpha: 0.4),
                     ),

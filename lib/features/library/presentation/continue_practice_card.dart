@@ -213,15 +213,15 @@ class _ContinueCover extends ConsumerWidget {
             ),
           ),
           const Center(child: MediaCardPlayGlyph(size: 58)),
-          Positioned(
-            left: 0,
-            right: 0,
+          PositionedDirectional(
+            start: 0,
+            end: 0,
             bottom: 0,
             height: 4,
             child: ColoredBox(
               color: Colors.white.withValues(alpha: 0.22),
               child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 widthFactor: progress,
                 child: const ColoredBox(color: Colors.white),
               ),

@@ -19,11 +19,24 @@ export 'package:enjoy_player/core/application/language_descriptor.dart'
 /// Default UI locale when none is stored and not overridden by profile.
 const Locale kAppDefaultDisplayLocale = Locale('zh', 'CN');
 
-/// Selectable app UI locales (Material [Locale] → BCP-47 via [localeToBcp47]).
-const List<Locale> kAppDisplayLocales = <Locale>[
-  Locale('en', 'US'),
-  Locale('zh', 'CN'),
+/// Selectable app UI locales (Material [Locale] → BCP-47 via [localeToBcp47])
+/// — descriptor rows carrying `display: true`, in table order (ADR-0090,
+/// ADR-0115). Deriving (not restating) keeps the picker, the `.arb` files'
+/// `@@locale`s, and the descriptor table from drifting apart.
+final List<Locale> kAppDisplayLocales = <Locale>[
+  for (final row in kLanguageDescriptorRows)
+    if (row.display) _localeForBcp47Tag(row.tag),
 ];
+
+/// Parses a canonical `xx` / `xx-YY` descriptor tag into a [Locale].
+/// Script/variant subtags never appear on display rows today; the primary
+/// and region subtags are the whole contract.
+Locale _localeForBcp47Tag(String tag) {
+  final parts = splitLanguageTag(tag);
+  return parts.length >= 2
+      ? Locale(parts[0].toLowerCase(), parts[1].toUpperCase())
+      : Locale(parts[0].toLowerCase());
+}
 
 const String kDefaultLearningLanguageTag = 'en-US';
 
@@ -340,21 +353,130 @@ String _firstAllowedOrDefault(String normalizedLearning) {
 
 String localeToBcp47(Locale locale) => locale.toLanguageTag();
 
-/// Maps [locale] to a supported display locale, or [kAppDefaultDisplayLocale].
+/// The (language, region) a raw stored tag asks for: alias-normalized
+/// (`jpn-JP` → `ja`, `ara` → `ar`), script subtags dropped (`zh-Hans-CN`
+/// asks for `zh-CN`).
+({String language, String? region}) _displayCandidateParts(String raw) {
+  final parts = splitLanguageTag(normalizeLanguageAlias(raw.trim()));
+  final language = parts.first.toLowerCase();
+  String? region;
+  if (parts.length >= 2) {
+    final second = parts[1];
+    final rest = parts.skip(2);
+    region = _isScriptSubtag(second)
+        ? (rest.isEmpty ? null : rest.first.toUpperCase())
+        : second.toUpperCase();
+    if (region != null && !_isRegionSubtag(region)) region = null;
+  }
+  return (language: language, region: region);
+}
+
+bool _isScriptSubtag(String part) =>
+    part.length == 4 && part.codeUnits.every((unit) => _isAsciiAlpha(unit));
+
+bool _isRegionSubtag(String part) =>
+    part.length == 2 && part.codeUnits.every((unit) => _isAsciiAlpha(unit));
+
+bool _isAsciiAlpha(int unit) =>
+    (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A);
+
+/// Maps [raw] to a supported display locale, or [kAppDefaultDisplayLocale].
+///
+/// Exact language+region wins, then the first display locale sharing the
+/// language (`ar-SA` / `ar` → `ar-EG`, `zh-TW` → `zh-CN`).
 Locale displayLocaleFromRawOrDefault(String? raw) {
   if (raw == null || raw.trim().isEmpty) return kAppDefaultDisplayLocale;
-  final parts = splitLanguageTag(raw.trim());
-  final Locale candidate = parts.length >= 2
-      ? Locale(parts[0].toLowerCase(), parts[1].toUpperCase())
-      : Locale(parts[0].toLowerCase());
+  final candidate = _displayCandidateParts(raw);
   for (final loc in kAppDisplayLocales) {
-    if (loc.languageCode == candidate.languageCode &&
-        (loc.countryCode ?? '') == (candidate.countryCode ?? '')) {
+    if (loc.languageCode == candidate.language &&
+        (loc.countryCode ?? '') == (candidate.region ?? '')) {
       return loc;
     }
   }
   for (final loc in kAppDisplayLocales) {
-    if (loc.languageCode == candidate.languageCode) return loc;
+    if (loc.languageCode == candidate.language) return loc;
   }
   return kAppDefaultDisplayLocale;
+}
+
+/// The display locale a fresh install should start in, given the device's
+/// ordered locales ([PlatformDispatcher.locales]): the first device locale
+/// with an exact display match, else the first sharing a language with a
+/// display locale (`ar-SA` device → `ar-EG` UI), else
+/// [kAppDefaultDisplayLocale]. A caller with no stored/profile locale
+/// resolves through here so a ja/ko/ar device gets its own language on
+/// first run instead of falling through to the default (ADR-0115).
+Locale resolveDisplayLocaleForDeviceLocales(Iterable<Locale> deviceLocales) {
+  final devices = deviceLocales
+      .map(
+        (locale) => _displayCandidateParts(
+          locale.countryCode == null
+              ? locale.languageCode
+              : '${locale.languageCode}-${locale.countryCode}',
+        ),
+      )
+      .toList(growable: false);
+  for (final device in devices) {
+    for (final loc in kAppDisplayLocales) {
+      if (loc.languageCode == device.language &&
+          (loc.countryCode ?? '') == (device.region ?? '')) {
+        return loc;
+      }
+    }
+  }
+  for (final device in devices) {
+    for (final loc in kAppDisplayLocales) {
+      if (loc.languageCode == device.language) return loc;
+    }
+  }
+  return kAppDefaultDisplayLocale;
+}
+
+/// `MaterialApp.localeResolutionCallback`: canonicalizes the requested
+/// locale (explicit app locale when set, else the device's top locale)
+/// onto [kAppDisplayLocales] — exact language+region, then language
+/// (`ar-SA` → `ar-EG`), then [kAppDefaultDisplayLocale], then the first
+/// supported locale. The result is always a member of
+/// [supportedLocales], as the framework contract requires: when the
+/// generated list carries a bare language (`en`) instead of the canonical
+/// regioned display locale (`en-US`), the bare form is returned.
+Locale resolveSupportedDisplayLocale(
+  Locale? deviceLocale,
+  Iterable<Locale> supportedLocales,
+) {
+  final supported = supportedLocales.toList(growable: false);
+  if (supported.isEmpty) return kAppDefaultDisplayLocale;
+  Locale? supportedFormOf(Locale display) {
+    if (supported.contains(display)) return display;
+    final bare = Locale(display.languageCode);
+    return supported.contains(bare) ? bare : null;
+  }
+
+  final candidates = <Locale>[
+    for (final loc in kAppDisplayLocales)
+      if (supportedFormOf(loc) case final form?) form,
+  ];
+  final displayByForm = <Locale, Locale>{
+    for (final loc in kAppDisplayLocales)
+      if (supportedFormOf(loc) case final form?) form: loc,
+  };
+  if (deviceLocale != null) {
+    final wanted = _displayCandidateParts(
+      deviceLocale.countryCode == null
+          ? deviceLocale.languageCode
+          : '${deviceLocale.languageCode}-${deviceLocale.countryCode}',
+    );
+    for (final form in candidates) {
+      final loc = displayByForm[form]!;
+      if (loc.languageCode == wanted.language &&
+          (loc.countryCode ?? '') == (wanted.region ?? '')) {
+        return form;
+      }
+    }
+    for (final form in candidates) {
+      if (displayByForm[form]!.languageCode == wanted.language) return form;
+    }
+  }
+  final defaultForm = supportedFormOf(kAppDefaultDisplayLocale);
+  return defaultForm ?? supported.first;
 }

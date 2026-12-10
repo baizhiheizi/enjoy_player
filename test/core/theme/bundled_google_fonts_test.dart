@@ -113,5 +113,20 @@ void main() {
       containsAll(kCjkSansFallbacks),
       reason: 'installed-platform CJK faces remain the last resort',
     );
+    expect(
+      tokens.secondaryStyle.fontFamilyFallback,
+      containsAll(kArabicSansFallbacks),
+      reason: 'bundled Arabic faces cover ar transcript text',
+    );
+    expect(
+      tokens.bodyStyle.fontFamilyFallback,
+      containsAll(kArabicSerifFallbacks),
+      reason: 'bundled Arabic serif faces cover ar serif reading',
+    );
+    expect(
+      theme.textTheme.displaySmall?.fontFamilyFallback,
+      containsAll(kDisplaySerifFallbacks),
+      reason: 'display titles fall back through CJK then Arabic serif faces',
+    );
   });
 }

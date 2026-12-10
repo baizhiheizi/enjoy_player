@@ -132,7 +132,7 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
       child: Container(
         width: t.sidebarWidth,
         decoration: BoxDecoration(
-          border: Border(right: BorderSide(color: t.line)),
+          border: BorderDirectional(end: BorderSide(color: t.line)),
         ),
         child: FocusTraversalGroup(
           policy: WidgetOrderTraversalPolicy(),
@@ -231,9 +231,10 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                                 ),
                                 suffixIcon: showKeycap
                                     ? Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 8,
-                                        ),
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              end: 8,
+                                            ),
                                         child: Center(
                                           widthFactor: 1,
                                           child: EnjoyKeycap(label: searchKeys),

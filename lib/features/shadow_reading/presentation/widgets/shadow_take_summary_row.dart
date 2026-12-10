@@ -201,7 +201,11 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(EnjoyIcons.chevronRight, size: 14, color: t.ink2),
+                      Icon(
+                        EnjoyIcons.chevronRightDirectional,
+                        size: 14,
+                        color: t.ink2,
+                      ),
                     ],
                   ),
                 ),

@@ -113,18 +113,18 @@ class MediaCardArtworkStack extends StatelessWidget {
             ),
             ...underBadgeOverlays,
             if (providerBadge != null && providerBadge!.isNotEmpty)
-              Positioned(
+              PositionedDirectional(
                 top: badgeInset,
-                left: badgeInset,
+                start: badgeInset,
                 child: MediaCardProviderBadgePill(
                   label: providerBadge!,
                   compact: compact,
                 ),
               ),
             if (cloudSyncBadge != null)
-              Positioned(
+              PositionedDirectional(
                 top: badgeInset,
-                right: syncBadgeRightInset ?? badgeInset,
+                end: syncBadgeRightInset ?? badgeInset,
                 child: MediaCardSyncBadgePill(state: cloudSyncBadge!),
               ),
             ...overlays,

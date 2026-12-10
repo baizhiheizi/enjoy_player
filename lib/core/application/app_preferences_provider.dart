@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,16 @@ export 'package:enjoy_player/core/application/app_language_catalog.dart'
 part 'app_preferences_provider.g.dart';
 
 final Logger _prefsLog = logNamed('prefs');
+
+/// The device's ordered locales, behind a provider so first-run resolution
+/// ([resolveDisplayLocaleForDeviceLocales]) is testable without a real
+/// device locale.
+final deviceLocalesProvider = Provider<List<Locale>>(
+  (ref) => PlatformDispatcher.instance.locales,
+);
+
+Locale _firstRunDisplayLocale(Ref ref) =>
+    resolveDisplayLocaleForDeviceLocales(ref.read(deviceLocalesProvider));
 
 class AppPreferencesState {
   const AppPreferencesState({
@@ -125,7 +136,9 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       _prefsLog.info(
         'prefs: unsigned — defaults only (${sw.elapsedMilliseconds}ms)',
       );
-      return AppPreferencesState.initial;
+      return AppPreferencesState.initial.copyWith(
+        locale: _firstRunDisplayLocale(ref),
+      );
     }
 
     final db = ref.watch(appDatabaseProvider);
@@ -146,7 +159,9 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       nativeRaw,
       learnCanonical,
     );
-    final decodedLocale = displayLocaleFromRawOrDefault(localeRaw);
+    final decodedLocale = localeRaw == null || localeRaw.trim().isEmpty
+        ? _firstRunDisplayLocale(ref)
+        : displayLocaleFromRawOrDefault(localeRaw);
     final canonicalLocaleTag = localeToBcp47(decodedLocale);
 
     final normalization = <SettingKey<dynamic>, Object?>{};

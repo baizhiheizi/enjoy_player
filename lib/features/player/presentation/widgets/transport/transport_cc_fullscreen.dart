@@ -48,9 +48,9 @@ class TransportCcButton extends ConsumerWidget {
           onPressed: () => showSubtitleTrackPicker(context, ref, mediaId),
         ),
         if (hasTrack)
-          Positioned(
+          PositionedDirectional(
             top: 8,
-            right: 8,
+            end: 8,
             child: Container(
               width: 8,
               height: 8,

@@ -76,8 +76,8 @@ class SidebarAccountChip extends ConsumerWidget {
                 children: [
                   EnjoyAvatar(name: p.name, imageUrl: avatarUrl, size: 34),
                   if (updateBadge)
-                    const Positioned(
-                      right: -2,
+                    const PositionedDirectional(
+                      end: -2,
                       top: -2,
                       child: UpdateNotificationDot(size: 9),
                     ),
@@ -90,7 +90,11 @@ class SidebarAccountChip extends ConsumerWidget {
                       label: l10n.subscriptionUpgradeShort,
                       onPressed: () => context.push(kSubscriptionRoutePath),
                     )
-                  : Icon(EnjoyIcons.chevronRight, size: 14, color: t.ink3),
+                  : Icon(
+                      EnjoyIcons.chevronRightDirectional,
+                      size: 14,
+                      color: t.ink3,
+                    ),
               onTap: () => context.go('/profile'),
             );
           }

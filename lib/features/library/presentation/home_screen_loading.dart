@@ -84,7 +84,7 @@ class _HomeRecentGridSkeletonTile extends StatelessWidget {
                     Skeleton.line(width: double.infinity, height: 14),
                     SizedBox(height: t.space4),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Skeleton.line(width: 88, height: 12),
                     ),
                   ],

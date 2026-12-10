@@ -178,7 +178,7 @@ class _AlignedWordColumn extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onIpaTap == null ? null : () => onIpaTap!(wordIndex),
               child: Padding(
-                padding: const EdgeInsets.only(top: 2, left: 1),
+                padding: const EdgeInsetsDirectional.only(top: 2, start: 1),
                 child: ExcludeSemantics(
                   child: Text(ipa!, style: ipaStyle, maxLines: 1),
                 ),

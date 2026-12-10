@@ -132,7 +132,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(PlayerSurfaceTarget), findsNothing);
-      expect(find.byIcon(EnjoyIcons.back), findsOneWidget);
+      expect(find.byIcon(EnjoyIcons.backDirectional), findsOneWidget);
     },
   );
 

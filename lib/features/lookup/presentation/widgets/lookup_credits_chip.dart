@@ -53,7 +53,7 @@ class LookupCreditsChip extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(_hPad, 0, _hPad, 6),
       child: Align(
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         child: EnjoyPressable(
           shape: const StadiumBorder(),
           semanticsLabel: label,

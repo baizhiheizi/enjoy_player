@@ -32,7 +32,7 @@ class PlansUnavailableView extends StatelessWidget {
           ),
           SizedBox(height: t.space12),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: EnjoyButton.secondary(
               onPressed: onRetry,
               child: Text(l10n.retry),

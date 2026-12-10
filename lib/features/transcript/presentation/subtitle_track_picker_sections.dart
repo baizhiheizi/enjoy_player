@@ -77,7 +77,11 @@ class CollapsibleTrackSection extends StatelessWidget {
                   turns: isExpanded ? 0.25 : 0,
                   duration: t.motionFast,
                   curve: Curves.easeOut,
-                  child: Icon(EnjoyIcons.chevronRight, size: 16, color: t.ink3),
+                  child: Icon(
+                    EnjoyIcons.chevronRightDirectional,
+                    size: 16,
+                    color: t.ink3,
+                  ),
                 ),
               ],
             ),

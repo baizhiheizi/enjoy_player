@@ -118,7 +118,7 @@ class _MarginFrame extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsetsDirectional.only(end: 10),
               child: EnjoyIconButton(
                 icon: EnjoyIcons.close,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
