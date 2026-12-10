@@ -2439,6 +2439,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguageOptionZhCn => '中文（简体）';
 
   @override
+  String get settingsLanguageOptionArEg => '阿拉伯语（埃及）';
+
+  @override
+  String get settingsLanguageOptionArSa => '阿拉伯语（沙特阿拉伯）';
+
+  @override
   String get settingsLanguageOptionNbNo => '挪威语（书面语）';
 
   @override
@@ -6706,6 +6712,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get settingsLanguageOptionZhCn => '中文（简体）';
+
+  @override
+  String get settingsLanguageOptionArEg => '阿拉伯语（埃及）';
+
+  @override
+  String get settingsLanguageOptionArSa => '阿拉伯语（沙特阿拉伯）';
 
   @override
   String get settingsLanguageOptionNbNo => '挪威语（书面语）';

@@ -19,11 +19,11 @@ void main() {
     });
 
     test(
-      'keeps the shipped policy counts (2 native / 9 focus / 15 lookup)',
+      'keeps the shipped policy counts (4 native / 9 focus / 17 lookup)',
       () {
-        expect(kSupportedNativeLanguageTags, hasLength(2));
+        expect(kSupportedNativeLanguageTags, hasLength(4));
         expect(kSupportedFocusLanguageTags, hasLength(9));
-        expect(kSupportedLookupLanguageTags, hasLength(15));
+        expect(kSupportedLookupLanguageTags, hasLength(17));
         expect(kAzurePronunciationAssessmentLocales, hasLength(33));
       },
     );
@@ -56,6 +56,16 @@ void main() {
         kLanguageDescriptorRows.map((row) => row.tag),
         isNot(contains('nn-NO')),
       );
+    });
+
+    test('ar-EG / ar-SA are native + lookup, never focus (ADR-0114)', () {
+      for (final tag in const <String>['ar-EG', 'ar-SA']) {
+        expect(kSupportedNativeLanguageTags, contains(tag));
+        expect(kSupportedLookupLanguageTags, contains(tag));
+        expect(kSupportedFocusLanguageTags, isNot(contains(tag)));
+        expect(kLookupLanguageLabels[tag], isNotEmpty);
+        expect(kAzurePronunciationAssessmentLocales, contains(tag));
+      }
     });
 
     test('no tag is in kInvalidLanguageTags', () {
@@ -93,9 +103,9 @@ void main() {
     test('falls back to alphabetical when learning is unknown', () {
       final sorted = sortLookupLanguages(
         kSupportedLookupLanguageTags,
-        learningTag: 'ar-SA',
+        learningTag: 'th-TH',
       );
-      expect(sorted.first, 'de-DE');
+      expect(sorted.first, 'ar-EG');
     });
 
     test('is stable for ties (preserves input order)', () {

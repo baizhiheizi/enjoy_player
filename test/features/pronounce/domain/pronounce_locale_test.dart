@@ -14,11 +14,24 @@ void main() {
     });
 
     test(
-      'allowlist is set-identical to the lookup catalog (worker parity)',
+      'allowlist is a lookup-catalog subset; lookup-only rows are documented',
       () {
         expect(
-          kPronounceSupportedLocales,
-          kSupportedLookupLanguageTags.toSet(),
+          kSupportedLookupLanguageTags.toSet().containsAll(
+            kPronounceSupportedLocales,
+          ),
+          isTrue,
+        );
+        final pending = kSupportedLookupLanguageTags
+            .where((t) => !kPronounceSupportedLocales.contains(t))
+            .toSet();
+        expect(
+          pending,
+          <String>{'ar-EG', 'ar-SA'},
+          reason:
+              'Arabic native/lookup rows await the Rails /pronounce allowlist '
+              '(issue #1639, ADR-0114). Flip pronounce:true only after the '
+              'server ships ar-EG/ar-SA voices (ADR-0087 sequencing).',
         );
       },
     );
@@ -95,6 +108,13 @@ void main() {
     test('keeps Nynorsk (nn) unsupported', () {
       expect(resolvePronounceLocale('nn'), isNull);
       expect(resolvePronounceLocale('nn-NO'), isNull);
+    });
+
+    test('keeps Arabic lookup rows unsupported until the server allowlist', () {
+      expect(resolvePronounceLocale('ar-EG'), isNull);
+      expect(resolvePronounceLocale('ar-SA'), isNull);
+      expect(resolvePronounceLocale('ar'), isNull);
+      expect(resolvePronounceLocale('ar-DZ'), isNull);
     });
 
     test('maps unknown regions of known primaries to defaults', () {

@@ -1343,6 +1343,8 @@
   "settingsLanguageOptionFrFr": "French (France)",
   "settingsLanguageOptionFrCa": "French (Canada)",
   "settingsLanguageOptionZhCn": "Chinese (Simplified)",
+  "settingsLanguageOptionArEg": "Arabic (Egypt)",
+  "settingsLanguageOptionArSa": "Arabic (Saudi Arabia)",
   "settingsLanguageOptionNbNo": "Norwegian (Bokmål)",
   "settingsLearningLanguageSubtitle": "Default for Discover and import suggestions.",
   "settingsLanguagePickerTitleLearning": "Learning language",

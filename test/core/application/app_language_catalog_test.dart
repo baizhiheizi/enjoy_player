@@ -241,6 +241,14 @@ void main() {
       expect(canonicalLookupTag('ja'), null);
       expect(canonicalLookupTag('fr-FR'), null);
     });
+
+    test('resolves native-primary fallback shapes (ar → ar-EG, #1639)', () {
+      expect(canonicalLookupTag('ar'), 'ar-EG');
+      expect(canonicalLookupTag('ARA'), 'ar-EG');
+      expect(canonicalLookupTag('ar-EG'), 'ar-EG');
+      expect(canonicalLookupTag('ar-SA'), 'ar-SA');
+      expect(canonicalLookupTag('ar-DZ'), 'ar-EG');
+    });
   });
 
   group('workerLanguageBase', () {
@@ -261,6 +269,12 @@ void main() {
       expect(allowedNativeTags('en-US'), contains('zh-CN'));
       expect(allowedNativeTags('zh-CN'), contains('en-US'));
       expect(allowedNativeTags('ja-JP'), isNot(contains('ja-JP')));
+    });
+
+    test('offers the Arabic native rows to en-US learners (#1639)', () {
+      expect(allowedNativeTags('en-US'), contains('ar-EG'));
+      expect(allowedNativeTags('en-US'), contains('ar-SA'));
+      expect(allowedNativeTags('en-US').first, 'zh-CN');
     });
   });
 
@@ -445,5 +459,17 @@ void main() {
         expect(coerceNativeIfEqualsLearning('zh-CN', 'en-US'), 'zh-CN');
       },
     );
+
+    test('survives bare / foreign-region Arabic via primary fallback', () {
+      expect(coerceNativeIfEqualsLearning('ar', 'en-US'), 'ar-EG');
+      expect(coerceNativeIfEqualsLearning('ar-DZ', 'en-US'), 'ar-EG');
+      expect(coerceNativeIfEqualsLearning('ar-SA', 'en-US'), 'ar-SA');
+      expect(coerceNativeIfEqualsLearning('ara', 'en-US'), 'ar-EG');
+    });
+
+    test('still coerces primaries outside the native catalog', () {
+      expect(coerceNativeIfEqualsLearning('ja', 'en-US'), 'zh-CN');
+      expect(coerceNativeIfEqualsLearning('fr', 'en-US'), 'zh-CN');
+    });
   });
 }

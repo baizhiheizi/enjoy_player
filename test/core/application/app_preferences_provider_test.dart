@@ -198,6 +198,19 @@ void main() {
           contains(state.effectiveNativeLanguage),
         );
       });
+
+      test('survives a stored bare Arabic primary (#1639)', () {
+        const state = AppPreferencesState(
+          locale: Locale('en', 'US'),
+          learningLanguage: 'en-US',
+          nativeLanguage: 'ar',
+        );
+        expect(state.effectiveNativeLanguage, 'ar-EG');
+        expect(
+          kSupportedNativeLanguageTags,
+          contains(state.effectiveNativeLanguage),
+        );
+      });
     });
 
     group('effectiveDisplayLocale', () {

@@ -2546,6 +2546,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageOptionZhCn => 'Chinese (Simplified)';
 
   @override
+  String get settingsLanguageOptionArEg => 'Arabic (Egypt)';
+
+  @override
+  String get settingsLanguageOptionArSa => 'Arabic (Saudi Arabia)';
+
+  @override
   String get settingsLanguageOptionNbNo => 'Norwegian (Bokmål)';
 
   @override

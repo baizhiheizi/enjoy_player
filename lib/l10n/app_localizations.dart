@@ -4701,6 +4701,18 @@ abstract class AppLocalizations {
   /// **'Chinese (Simplified)'**
   String get settingsLanguageOptionZhCn;
 
+  /// No description provided for @settingsLanguageOptionArEg.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Egypt)'**
+  String get settingsLanguageOptionArEg;
+
+  /// No description provided for @settingsLanguageOptionArSa.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Saudi Arabia)'**
+  String get settingsLanguageOptionArSa;
+
   /// No description provided for @settingsLanguageOptionNbNo.
   ///
   /// In en, this message translates to:

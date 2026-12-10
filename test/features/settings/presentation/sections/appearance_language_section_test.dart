@@ -124,8 +124,8 @@ void main() {
   );
 
   testWidgets(
-    'the native-language row is disabled with its explanatory subtitle when '
-    'the learning language leaves only one native choice',
+    'the native-language row opens the picker listing every allowed native '
+    'choice including the Arabic rows (#1639)',
     (tester) async {
       await tester.pumpWidget(_harness(db: db, learningLanguage: 'en-US'));
       await tester.pumpAndSettle();
@@ -141,13 +141,18 @@ void main() {
       expect(nativeRow, findsOneWidget);
 
       final rowWidget = tester.widget<SettingsRow>(nativeRow);
-      expect(rowWidget.onTap, isNull);
-      expect(rowWidget.showChevron, isFalse);
-      expect(rowWidget.subtitle, l10n.settingsNativeLanguageGateSubtitle);
+      expect(rowWidget.onTap, isNotNull);
+      expect(rowWidget.showChevron, isTrue);
+      expect(rowWidget.subtitle, isNull);
 
       await tester.tap(find.text(l10n.settingsAppearanceNativeLanguage));
       await tester.pumpAndSettle();
-      expect(find.byType(PaddedSheetDragHandle), findsNothing);
+      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.text(l10n.settingsLanguageOptionArEg), findsOneWidget);
+      expect(find.text(l10n.settingsLanguageOptionArSa), findsOneWidget);
+      // The current native's label renders both as the row badge and as the
+      // selected sheet option.
+      expect(find.text(l10n.settingsLanguageOptionZhCn), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
