@@ -18,7 +18,13 @@ val useMirrors = !isCi || System.getenv("ENABLE_MAVEN_MIRROR") == "1"
 // work. tool/prefetch_flutter_engine_android_libs.sh stages them in a local
 // Maven repository; listing it first means Gradle resolves io.flutter:* from
 // disk and never touches the mirror.
-val flutterEngineMavenRepo = file("../build/flutter-engine-maven")
+// CI may relocate the repo outside the workspace (FLUTTER_ENGINE_MAVEN_REPO
+// pointing into the runner's persistent tool cache) so checkout's clean
+// cannot wipe the prefetched artifacts between jobs; local builds keep the
+// in-workspace default the prefetch script writes to.
+val flutterEngineMavenRepo =
+    System.getenv("FLUTTER_ENGINE_MAVEN_REPO")?.let { file(it) }
+        ?: file("../build/flutter-engine-maven")
 
 allprojects {
     repositories {
