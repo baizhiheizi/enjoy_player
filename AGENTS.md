@@ -24,7 +24,7 @@ Use the [docs index](docs/README.md) to find the guide for the task. Read [Dart/
 
 ## Codegen
 
-After Drift schema or annotated Riverpod, Freezed, or JSON model changes, regenerate in the main checkout with `bash .github/scripts/check_codegen_drift.sh --fix` and include the generated files in the same commit as the source. Never hand-edit `*.g.dart` or `*.freezed.dart` or merge with a failing **Codegen drift** check. See [codegen commands and recovery](docs/testing.md#codegen).
+After Drift schema or annotated Riverpod, Freezed, JSON model, or `lib/l10n/*.arb` changes, regenerate in the main checkout with `bash .github/scripts/check_codegen_drift.sh --fix` (the script also runs `flutter gen-l10n`) and include the generated files in the same commit as the source. Never hand-edit `*.g.dart`, `*.freezed.dart`, or generated localizations, or merge with a failing **Codegen drift** check. See [codegen commands and recovery](docs/testing.md#codegen).
 
 ## Verification
 

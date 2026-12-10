@@ -45,7 +45,7 @@ To check format alone, run `bash .github/scripts/check_dart_format.sh` (add `--f
 
 ## Codegen
 
-Run `bash .github/scripts/check_codegen_drift.sh --fix` in the main checkout after editing generated inputs (Drift, Riverpod, Freezed, or JSON models). It runs `build_runner` in the root and in path packages that declare it. For root-only regeneration, `dart run build_runner build` also works. Review the diff and commit generated `*.g.dart` and `*.freezed.dart` alongside the source; do not hand-edit them.
+Run `bash .github/scripts/check_codegen_drift.sh --fix` in the main checkout after editing generated inputs (Drift, Riverpod, Freezed, JSON models, or `lib/l10n/*.arb`). It runs `build_runner` in the root and in path packages that declare it, plus `flutter gen-l10n`. For root-only regeneration, `dart run build_runner build` also works. Review the diff and commit generated `*.g.dart`, `*.freezed.dart`, `lib/l10n/app_localizations*.dart`, and `tool/untranslated_messages.json` alongside the source; do not hand-edit them.
 
 The script **without `--fix`** still regenerates and fails if outputs differ from `HEAD` or if new generated files are untracked. It can therefore fail while correct regenerated files are still uncommitted. Use `--fix` while editing to regenerate without that drift verdict. If a run fails or stalls, the script clears that checkout's `.dart_tool/build` cache and retries once; `CODEGEN_TIMEOUT` sets the limit per attempt where the `timeout` command is available (default 240 seconds).
 
