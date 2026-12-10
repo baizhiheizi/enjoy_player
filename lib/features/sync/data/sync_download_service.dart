@@ -7,6 +7,7 @@ library;
 
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -94,9 +95,23 @@ class SyncDownloadService {
       upsertRows: _db.craftEntryDao.upsertRows,
       insertRow: _db.craftEntryDao.insertRow,
       merge: mergeCraftEntryLastWriteWins,
-      onTombstone: _db.craftEntryDao.deleteId,
-      onTombstones: _db.craftEntryDao.deleteManyByIds,
+      onTombstone: _deleteCraftEntryAndTake,
+      onTombstones: _deleteCraftEntriesAndTakes,
     );
+  }
+
+  Future<void> _deleteCraftEntryAndTake(String id) async {
+    final row = await _db.craftEntryDao.getById(id);
+    await _db.craftEntryDao.deleteId(id);
+    await deleteFileIfExists(row?.lastTakePath, log: _log);
+  }
+
+  Future<void> _deleteCraftEntriesAndTakes(List<String> ids) async {
+    final rows = await _db.craftEntryDao.getManyByIds(ids);
+    await _db.craftEntryDao.deleteManyByIds(ids);
+    for (final row in rows.values) {
+      await deleteFileIfExists(row.lastTakePath, log: _log);
+    }
   }
 
   Future<SyncResult> _queueVocabularyPull({required bool fresh}) {

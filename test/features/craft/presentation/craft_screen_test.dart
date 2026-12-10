@@ -352,4 +352,114 @@ void main() {
     expect(ctrl.state.recordingEchoEntryId, isNull);
     expect(craftCaptureActive.value, isFalse);
   });
+
+  testWidgets('leaving mid-startup discards the late-starting recording', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    final originalPathProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = TestPathProvider(tempDir.path);
+    addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+    addTearDown(() => craftCaptureActive.value = false);
+
+    final entry = CraftEntryModel(
+      id: 'entry-echo',
+      inputKind: CraftInputKind.text,
+      inputMode: CraftInputMode.nativeOrMixed,
+      sourceText: '时间太紧了',
+      targetLanguage: 'en-US',
+      naturalText: 'The timeline is too tight.',
+      conciseText: 'Too tight.',
+      formalText: '',
+      createdAt: DateTime.utc(2026, 12, 7, 9),
+      updatedAt: DateTime.utc(2026, 12, 7, 9),
+    );
+    await db.craftEntryDao.insertRow(entry.toRow());
+    final recorder = GatedFakeMicRecorder();
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        authCtrlProvider.overrideWith(_SignedInAuth.new),
+        appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+        craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+        craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+        craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+        craftAudioCacheProvider.overrideWithValue(
+          CraftAudioCache(
+            httpClient: MockClient(
+              (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+            ),
+            resolveCacheDir: () async => tempDir,
+          ),
+        ),
+        craftEntryAlignmentRunnerProvider.overrideWithValue(
+          ({required audioFile, required text, required language}) async =>
+              null,
+        ),
+        craftCardAudioEngineFactoryProvider.overrideWithValue(
+          () => FakeCraftCardAudioEngine(),
+        ),
+        syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+        vocabularyRepositoryProvider.overrideWithValue(
+          VocabularyRepository(db),
+        ),
+        micCaptureSessionFactoryProvider.overrideWithValue(
+          () => MicCaptureSession(recorderFactory: () => recorder),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final keepAlive = container.listen(
+      craftEntriesControllerProvider,
+      (_, _) {},
+    );
+    addTearDown(keepAlive.close);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          theme: buildAppTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CraftScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ctrl = container.read(craftEntriesControllerProvider.notifier);
+    late final Future<void> startFuture;
+    await tester.runAsync(() async {
+      startFuture = ctrl.startMiniEcho(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    expect(ctrl.state.startingEchoEntryId, entry.id);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SizedBox.shrink(),
+      ),
+    );
+    await tester.pump();
+
+    await tester.runAsync(() async {
+      recorder.startGate.complete();
+      await startFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+
+    expect(ctrl.state.recordingEchoEntryId, isNull);
+    expect(ctrl.state.startingEchoEntryId, isNull);
+    expect(craftCaptureActive.value, isFalse);
+    expect(recorder.stopCalls, greaterThanOrEqualTo(1));
+  });
 }

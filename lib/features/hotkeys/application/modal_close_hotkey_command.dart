@@ -47,11 +47,14 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
             craftEntriesControllerProvider.notifier,
           );
           unawaited(craftNotifier.cancelCapture());
-          final recordingEchoId = ctx
-              .read(craftEntriesControllerProvider)
-              .recordingEchoEntryId;
+          final craftState = ctx.read(craftEntriesControllerProvider);
+          final recordingEchoId = craftState.recordingEchoEntryId;
           if (recordingEchoId != null) {
             unawaited(craftNotifier.cancelMiniEcho(recordingEchoId));
+          }
+          final startingEchoId = craftState.startingEchoEntryId;
+          if (startingEchoId != null) {
+            unawaited(craftNotifier.cancelMiniEcho(startingEchoId));
           }
         }
         if (ctx.read(craftControllerProvider).isCapturing) {

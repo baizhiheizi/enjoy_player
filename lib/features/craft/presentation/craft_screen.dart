@@ -49,6 +49,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   CraftEntriesController? _craftEntries;
   bool _isCapturing = false;
   String? _recordingEchoEntryId;
+  String? _startingEchoEntryId;
 
   @override
   void initState() {
@@ -70,12 +71,19 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   void dispose() {
     _inputController.dispose();
     final craft = _craftEntries;
-    if (craft != null && (_isCapturing || _recordingEchoEntryId != null)) {
+    if (craft != null &&
+        (_isCapturing ||
+            _recordingEchoEntryId != null ||
+            _startingEchoEntryId != null)) {
       final recordingEchoId = _recordingEchoEntryId;
+      final startingEchoId = _startingEchoEntryId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(craft.cancelCapture());
         if (recordingEchoId != null) {
           unawaited(craft.cancelMiniEcho(recordingEchoId));
+        }
+        if (startingEchoId != null) {
+          unawaited(craft.cancelMiniEcho(startingEchoId));
         }
       });
     }
@@ -112,6 +120,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     final state = ref.watch(craftEntriesControllerProvider);
     _isCapturing = state.isCapturing;
     _recordingEchoEntryId = state.recordingEchoEntryId;
+    _startingEchoEntryId = state.startingEchoEntryId;
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
     final now = DateTime.now();
@@ -125,7 +134,10 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     ];
 
     return PopScope(
-      canPop: !state.isCapturing && state.recordingEchoEntryId == null,
+      canPop:
+          !state.isCapturing &&
+          state.recordingEchoEntryId == null &&
+          state.startingEchoEntryId == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final ctrl = ref.read(craftEntriesControllerProvider.notifier);
@@ -135,6 +147,10 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         final recordingId = state.recordingEchoEntryId;
         if (recordingId != null) {
           unawaited(ctrl.cancelMiniEcho(recordingId));
+        }
+        final startingId = state.startingEchoEntryId;
+        if (startingId != null) {
+          unawaited(ctrl.cancelMiniEcho(startingId));
         }
       },
       child: EnjoyPage(
@@ -333,7 +349,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             playingSpeed: state.playingSpeed,
             isLoadingAudio: state.loadingAudioEntryId == entry.id,
             isRecordingEcho: state.recordingEchoEntryId == entry.id,
-            isAssessingEcho: state.assessingEchoEntryId == entry.id,
+            isAssessingEcho:
+                state.assessingEchoEntryId == entry.id ||
+                state.startingEchoEntryId == entry.id,
             isDailyEchoFocused: state.currentDailyEchoId == entry.id,
             isFocused: state.effectiveFocusedEntryId == entry.id,
             isPlayingTake: state.playingTakeEntryId == entry.id,

@@ -103,6 +103,28 @@ void main() {
     expect(replayTaps, 1);
   });
 
+  testWidgets('unscored retained take offers a touch retry action', (
+    tester,
+  ) async {
+    var assessmentTaps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(takePath: '/tmp/craft_echo_entry-1.wav'),
+          onToggleTakePlayback: () {},
+          onViewAssessment: () => assessmentTaps++,
+          onFocus: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Run pronunciation assessment'), findsOneWidget);
+    await tester.tap(find.text('Run pronunciation assessment'));
+    await tester.pumpAndSettle();
+    expect(assessmentTaps, 1);
+  });
+
   testWidgets('score badge opens the assessment and card tap focuses', (
     tester,
   ) async {

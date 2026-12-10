@@ -54,6 +54,21 @@ class _SignedInAuth extends AuthCtrl {
   );
 }
 
+class _MutableAuthCtrl extends AuthCtrl {
+  @override
+  Future<AuthState> build() async => const AuthSignedIn(
+    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
+  );
+
+  void switchTo(String userId) {
+    state = AsyncData<AuthState>(
+      AuthSignedIn(
+        profile: UserProfile(id: userId, email: 'u2@example.com', name: 'U2'),
+      ),
+    );
+  }
+}
+
 class _FakeAppPrefs extends AppPreferencesCtrl {
   @override
   Future<AppPreferencesState> build() async => const AppPreferencesState(
@@ -262,6 +277,13 @@ final class _SucceedingAssessmentCapability implements AssessmentCapability {
   }
 }
 
+final class _GatedAssessmentCapability implements AssessmentCapability {
+  final gate = Completer<AssessmentResult>();
+
+  @override
+  Future<AssessmentResult> assess(AssessmentRequest request) => gate.future;
+}
+
 final class _FlakyAssessmentCapability implements AssessmentCapability {
   bool failFirst = true;
   int calls = 0;
@@ -373,10 +395,11 @@ ProviderContainer _craftContainer(
   MicCaptureSession Function()? micFactory,
   AssessmentCapability? assessment,
   RecordingPreviewPlayback? takePreview,
+  AuthCtrl? auth,
 }) => ProviderContainer(
   overrides: [
     appDatabaseProvider.overrideWithValue(db),
-    authCtrlProvider.overrideWith(_SignedInAuth.new),
+    authCtrlProvider.overrideWith(() => auth ?? _SignedInAuth()),
     appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
     craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
     craftAiApiProvider.overrideWithValue(craftAiApi ?? _FakeCraftAiApi()),
@@ -770,6 +793,8 @@ void main() {
       RecordingPreviewPlayback? takePreview,
       FakeCraftCardAudioEngine? engine,
       String entryId = 'entry-echo',
+      FakeMicRecorder? recorder,
+      AuthCtrl? auth,
     }) async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -791,10 +816,11 @@ void main() {
         engine: engine,
         micFactory: () => MicCaptureSession(
           recorderFactory: () =>
-              FakeMicRecorder()..stopResult = () => tempTake.path,
+              recorder ?? (FakeMicRecorder()..stopResult = () => tempTake.path),
         ),
         assessment: assessment,
         takePreview: takePreview,
+        auth: auth,
       );
       addTearDown(container.dispose);
 
@@ -997,6 +1023,136 @@ void main() {
       final takesDir = p.join(h.root.path, 'craft_takes');
       expect(p.isWithin(takesDir, feedback!.takePath!), isTrue);
       expect(await File(feedback.takePath!).exists(), isTrue);
+    });
+
+    test(
+      'cancelling a pending Mini-Echo start discards the late start',
+      () async {
+        final recorder = GatedFakeMicRecorder();
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          recorder: recorder,
+        );
+
+        final startFuture = h.ctrl.startMiniEcho(h.model);
+        await pumpEventQueue();
+        var state = h.container.read(craftEntriesControllerProvider);
+        expect(state.startingEchoEntryId, h.model.id);
+        expect(craftCaptureActive.value, isTrue);
+        expect(recorder.startedPaths, hasLength(1));
+
+        await h.ctrl.startMiniEcho(h.model);
+        expect(recorder.startedPaths, hasLength(1));
+
+        await h.ctrl.cancelMiniEcho(h.model.id);
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.startingEchoEntryId, isNull);
+        expect(craftCaptureActive.value, isFalse);
+
+        recorder.startGate.complete();
+        await startFuture;
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.recordingEchoEntryId, isNull);
+        expect(state.startingEchoEntryId, isNull);
+        expect(recorder.stopCalls, greaterThanOrEqualTo(1));
+      },
+    );
+
+    test('an assessment landing after delete does not resurrect', () async {
+      final gated = _GatedAssessmentCapability();
+      final h = await echoHarness(assessment: gated);
+
+      await h.ctrl.startMiniEcho(h.model);
+      final stopFuture = h.ctrl.stopMiniEchoAndAssess(h.model);
+      await pumpEventQueue();
+      expect(
+        h.container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+        h.model.id,
+      );
+
+      await h.ctrl.softDeleteEntry(h.model);
+      gated.gate.complete(_succeedingAssessmentResult());
+      final feedback = await stopFuture;
+
+      expect(feedback, isNull);
+      final row = await h.db.craftEntryDao.getById('entry-echo');
+      expect(row!.deletedAt, isNotNull);
+      expect(row.lastAssessmentJson, isNull);
+      expect(row.bestPronunciationScore, isNull);
+    });
+
+    test('an assessment landing after account switch is discarded', () async {
+      final gated = _GatedAssessmentCapability();
+      final auth = _MutableAuthCtrl();
+      final h = await echoHarness(assessment: gated, auth: auth);
+
+      await h.ctrl.startMiniEcho(h.model);
+      final stopFuture = h.ctrl.stopMiniEchoAndAssess(h.model);
+      await pumpEventQueue();
+      expect(
+        h.container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+        h.model.id,
+      );
+
+      auth.switchTo('u2');
+      gated.gate.complete(_succeedingAssessmentResult());
+      final feedback = await stopFuture;
+
+      expect(feedback, isNull);
+      final row = await h.db.craftEntryDao.getById('entry-echo');
+      expect(row!.lastAssessmentJson, isNull);
+      expect(row.bestPronunciationScore, isNull);
+      expect(row.practiceCount, 0);
+    });
+
+    test('a failed take keeps its recorded variant for later retry', () async {
+      final capability = _FlakyAssessmentCapability();
+      final h = await echoHarness(assessment: capability);
+
+      await h.ctrl.startMiniEcho(h.model);
+      final failed = await h.ctrl.stopMiniEchoAndAssess(h.model);
+      expect(failed, isNull);
+
+      var row = await h.db.craftEntryDao.getById('entry-echo');
+      expect(row!.lastAssessmentVariant, 'natural');
+      expect(row.lastTakePath, isNotNull);
+
+      await h.ctrl.switchVariant(
+        CraftEntryModel.fromRow(row),
+        CraftVariant.concise,
+      );
+      row = await h.db.craftEntryDao.getById('entry-echo');
+      final switched = CraftEntryModel.fromRow(row!);
+      final retry = await h.ctrl.assessRetainedTake(switched);
+      expect(retry, isNull);
+      expect(capability.calls, 1);
+    });
+
+    test('orphaned takes are swept on sign-in while referenced '
+        'takes survive', () async {
+      final auth = _MutableAuthCtrl();
+      final h = await echoHarness(
+        assessment: _SucceedingAssessmentCapability(),
+        auth: auth,
+      );
+
+      await h.ctrl.startMiniEcho(h.model);
+      await h.ctrl.stopMiniEchoAndAssess(h.model);
+      final row = await h.db.craftEntryDao.getById('entry-echo');
+      final referenced = File(row!.lastTakePath!);
+      final orphan = File(
+        p.join(h.root.path, 'craft_takes', 'craft_echo_orphan.wav'),
+      );
+      await orphan.writeAsBytes(const [9]);
+
+      auth.switchTo('u1');
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (await orphan.exists() && DateTime.now().isBefore(deadline)) {
+        await pumpEventQueue();
+      }
+
+      expect(await orphan.exists(), isFalse);
+      expect(await referenced.exists(), isTrue);
     });
   });
 }

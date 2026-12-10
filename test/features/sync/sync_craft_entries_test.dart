@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -87,6 +89,11 @@ void main() {
   tearDown(() => db.close());
 
   test('downloadCraftEntries applies upserts and removes tombstones', () async {
+    final takeDir = await Directory.systemTemp.createTemp('craft_sync_take_');
+    addTearDown(() => takeDir.deleteSync(recursive: true));
+    final takeFile = File('${takeDir.path}/craft_echo_to-delete.wav');
+    await takeFile.writeAsBytes(const [1, 2, 3]);
+
     await db.craftEntryDao.insertRow(
       CraftEntryRow(
         id: 'to-delete',
@@ -101,6 +108,7 @@ void main() {
         highlightsJson: '[]',
         audioVariantsJson: '{}',
         practiceCount: 0,
+        lastTakePath: takeFile.path,
         contextRefJson: '{}',
         createdAt: DateTime.utc(2026, 12, 1),
         updatedAt: DateTime.utc(2026, 12, 1),
@@ -142,64 +150,109 @@ void main() {
     expect(kept!.naturalText, 'Hello.');
     expect(kept.bestPronunciationScore, 91.5);
     expect(await db.craftEntryDao.getById('to-delete'), isNull);
+    expect(await takeFile.exists(), isFalse);
   });
 
-  test(
-    'mergeCraftEntryLastWriteWins keeps max score and local-only columns',
-    () {
-      final local = CraftEntryRow(
-        id: 'c1',
-        inputKind: 'text',
-        inputMode: 'native_or_mixed',
-        sourceText: '你好',
-        targetLanguage: 'en-US',
-        naturalText: 'Hello.',
-        conciseText: '',
-        formalText: '',
-        activeVariant: 'natural',
-        highlightsJson: '[]',
-        audioVariantsJson: '{}',
-        alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
-        bestPronunciationScore: 95.0,
-        practiceCount: 4,
-        lastAssessmentJson: '{"NBest":[]}',
-        lastAssessmentVariant: 'natural',
-        lastTakePath: '/support/craft_takes/craft_echo_c1.wav',
-        contextRefJson: '{}',
-        createdAt: DateTime.utc(2026, 12, 1),
-        updatedAt: DateTime.utc(2026, 12, 2),
-      );
+  test('mergeCraftEntryLastWriteWins clears Mini-Echo data when the '
+      'scored text changed remotely', () {
+    final local = CraftEntryRow(
+      id: 'c1',
+      inputKind: 'text',
+      inputMode: 'native_or_mixed',
+      sourceText: '你好',
+      targetLanguage: 'en-US',
+      naturalText: 'Hello.',
+      conciseText: '',
+      formalText: '',
+      activeVariant: 'natural',
+      highlightsJson: '[]',
+      audioVariantsJson: '{}',
+      alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
+      bestPronunciationScore: 95.0,
+      practiceCount: 4,
+      lastAssessmentJson: '{"NBest":[]}',
+      lastAssessmentVariant: 'natural',
+      lastTakePath: '/support/craft_takes/craft_echo_c1.wav',
+      contextRefJson: '{}',
+      createdAt: DateTime.utc(2026, 12, 1),
+      updatedAt: DateTime.utc(2026, 12, 2),
+    );
 
-      final merged = mergeCraftEntryLastWriteWins(
-        local: local,
-        server: {
-          'id': 'c1',
-          'sourceText': '你好',
-          'targetLanguage': 'en-US',
-          'naturalText': 'Hello there.',
-          'activeVariant': 'concise',
-          'bestPronunciationScore': 80.0,
-          'practiceCount': 2,
-          'createdAt': '2026-12-01T00:00:00Z',
-          'updatedAt': '2026-12-05T00:00:00Z',
-        },
-      );
+    final merged = mergeCraftEntryLastWriteWins(
+      local: local,
+      server: {
+        'id': 'c1',
+        'sourceText': '你好',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Hello there.',
+        'activeVariant': 'concise',
+        'bestPronunciationScore': 80.0,
+        'practiceCount': 2,
+        'createdAt': '2026-12-01T00:00:00Z',
+        'updatedAt': '2026-12-05T00:00:00Z',
+      },
+    );
 
-      expect(merged.activeVariant, 'concise');
-      expect(merged.bestPronunciationScore, 95.0);
-      expect(merged.practiceCount, 4);
-      expect(merged.alignmentJson, local.alignmentJson);
-      expect(merged.lastAssessmentJson, local.lastAssessmentJson);
-      expect(merged.lastAssessmentVariant, local.lastAssessmentVariant);
-      expect(merged.lastTakePath, local.lastTakePath);
+    expect(merged.activeVariant, 'concise');
+    expect(merged.bestPronunciationScore, 95.0);
+    expect(merged.practiceCount, 4);
+    expect(merged.alignmentJson, local.alignmentJson);
+    expect(merged.lastAssessmentJson, isNull);
+    expect(merged.lastAssessmentVariant, isNull);
+    expect(merged.lastTakePath, isNull);
 
-      final payload = prepareForSyncCraftEntryMap(local);
-      expect(payload.keys, contains('bestPronunciationScore'));
-      expect(payload.keys, isNot(contains('lastAssessmentJson')));
-      expect(payload.keys, isNot(contains('lastAssessmentVariant')));
-      expect(payload.keys, isNot(contains('lastTakePath')));
-    },
-  );
+    final payload = prepareForSyncCraftEntryMap(local);
+    expect(payload.keys, contains('bestPronunciationScore'));
+    expect(payload.keys, isNot(contains('lastAssessmentJson')));
+    expect(payload.keys, isNot(contains('lastAssessmentVariant')));
+    expect(payload.keys, isNot(contains('lastTakePath')));
+  });
+
+  test('mergeCraftEntryLastWriteWins keeps Mini-Echo data when only an '
+      'unscored variant changed remotely', () {
+    final local = CraftEntryRow(
+      id: 'c1',
+      inputKind: 'text',
+      inputMode: 'native_or_mixed',
+      sourceText: '你好',
+      targetLanguage: 'en-US',
+      naturalText: 'Hello.',
+      conciseText: 'Hi.',
+      formalText: 'Good day.',
+      activeVariant: 'concise',
+      highlightsJson: '[]',
+      audioVariantsJson: '{}',
+      alignmentJson: '[]',
+      bestPronunciationScore: 95.0,
+      practiceCount: 4,
+      lastAssessmentJson: '{"NBest":[]}',
+      lastAssessmentVariant: 'concise',
+      lastTakePath: '/support/craft_takes/craft_echo_c1.wav',
+      contextRefJson: '{}',
+      createdAt: DateTime.utc(2026, 12, 1),
+      updatedAt: DateTime.utc(2026, 12, 2),
+    );
+
+    final merged = mergeCraftEntryLastWriteWins(
+      local: local,
+      server: {
+        'id': 'c1',
+        'sourceText': '你好',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Hello there.',
+        'conciseText': 'Hi.',
+        'activeVariant': 'concise',
+        'bestPronunciationScore': 80.0,
+        'practiceCount': 2,
+        'createdAt': '2026-12-01T00:00:00Z',
+        'updatedAt': '2026-12-05T00:00:00Z',
+      },
+    );
+
+    expect(merged.lastAssessmentJson, local.lastAssessmentJson);
+    expect(merged.lastAssessmentVariant, 'concise');
+    expect(merged.lastTakePath, local.lastTakePath);
+  });
 
   test('uploadCraftEntry and deleteCraftEntry call API', () async {
     final row = CraftEntryRow(

@@ -531,11 +531,23 @@ CraftEntryRow mergeCraftEntryLastWriteWins({
       practiceCount: mergedPracticeCount,
     );
   }
+  final localModel = CraftEntryModel.fromRow(local);
+  final serverModel = CraftEntryModel.fromRow(serverRow);
+  final scoredVariant =
+      localModel.lastAssessmentVariant ?? localModel.activeVariant;
+  final scoredReferenceUnchanged =
+      local.lastAssessmentJson != null &&
+      localModel.textForVariant(scoredVariant) ==
+          serverModel.textForVariant(scoredVariant);
   return serverRow.copyWith(
     alignmentJson: Value(local.alignmentJson),
-    lastAssessmentJson: Value(local.lastAssessmentJson),
-    lastAssessmentVariant: Value(local.lastAssessmentVariant),
-    lastTakePath: Value(local.lastTakePath),
+    lastAssessmentJson: Value(
+      scoredReferenceUnchanged ? local.lastAssessmentJson : null,
+    ),
+    lastAssessmentVariant: Value(
+      scoredReferenceUnchanged ? local.lastAssessmentVariant : null,
+    ),
+    lastTakePath: Value(scoredReferenceUnchanged ? local.lastTakePath : null),
     bestPronunciationScore: Value(mergedScore),
     practiceCount: mergedPracticeCount,
   );
