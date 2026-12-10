@@ -56,7 +56,7 @@ Regenerate in the main checkout rather than an agent worktree: a failed `build_r
 Install once per clone with `git config core.hooksPath .githooks`.
 
 - [`pre-commit`](../.githooks/pre-commit) scans added lines for credentials. It blocks high-confidence matches even in tests, and exempts recognized digests from the lower-confidence shape rule. See [ADR-0104](decisions/0104-git-hook-gate-layering.md) for the exact policy.
-- [`pre-push`](../.githooks/pre-push) runs the format check for relevant paths. Codegen drift and analysis are separate CI checks.
+- [`pre-push`](../.githooks/pre-push) runs the format check for relevant paths. Codegen drift and analysis are separate CI checks. The format script resolves `dart` through mise when available, so the Flutter pinned in `mise.toml` wins over a globally activated older SDK on `$PATH` (formatter releases disagree on style); `validate_ci_gates.sh` does the same for `flutter`.
 - After editing either hook, run `bash .github/scripts/test_git_hooks.sh`.
 
 ## CI behavior

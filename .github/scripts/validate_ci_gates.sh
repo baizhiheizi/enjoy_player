@@ -81,6 +81,20 @@ fi
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
+# Resolve flutter through mise when available so the repo pin in mise.toml
+# wins over whatever `flutter` happens to lead $PATH (see
+# check_dart_format.sh for the formatter side of the same trap). Falls back
+# to $PATH when mise is absent or the pinned tool is not installed via mise.
+if command -v mise >/dev/null 2>&1; then
+  mise_flutter="$(mise which flutter 2>/dev/null || true)"
+  if [[ -n "$mise_flutter" && -x "$mise_flutter" ]]; then
+    mise_flutter_bin_dir="$(dirname "$mise_flutter")"
+    if [[ -d "$mise_flutter_bin_dir" ]]; then
+      export PATH="$mise_flutter_bin_dir:$PATH"
+    fi
+  fi
+fi
+
 if [[ "$fix" -eq 1 ]]; then
   bash .github/scripts/check_dart_format.sh --fix
   bash .github/scripts/check_codegen_drift.sh --fix
