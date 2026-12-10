@@ -2,11 +2,14 @@
 /// the Mini-Echo assessment result, and the controller state object.
 library;
 
+import 'package:azure_speech/azure_speech.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
+import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_json.dart';
 
 const List<CraftVoiceSpec> kFallbackCraftVoices = [
   CraftVoiceSpec(
@@ -44,11 +47,78 @@ final class CraftMiniEchoFeedback {
     required this.entryId,
     required this.score,
     required this.wordScores,
+    required this.variant,
+    this.detail,
+    this.takePath,
   });
 
   final String entryId;
   final double score;
   final Map<String, ({double accuracy, String errorType})> wordScores;
+  final CraftVariant variant;
+  final AzurePronunciationAssessmentResult? detail;
+  final String? takePath;
+}
+
+CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
+  required String entryId,
+  required CraftVariant variant,
+  required AzurePronunciationAssessmentResult detail,
+  String? takePath,
+}) {
+  final nb = detail.primaryNBest;
+  final score = (nb?.pronunciationAssessment.pronScore ?? 0).toDouble();
+  final map = <String, ({double accuracy, String errorType})>{};
+  for (final w in nb?.words ?? const []) {
+    map[w.word.toLowerCase()] = (
+      accuracy: w.pronunciationAssessment.accuracyScore,
+      errorType: w.pronunciationAssessment.errorType,
+    );
+  }
+  return CraftMiniEchoFeedback(
+    entryId: entryId,
+    score: score,
+    wordScores: map,
+    variant: variant,
+    detail: detail,
+    takePath: takePath,
+  );
+}
+
+final _storedFeedbackMemo = L1Store<String, CraftMiniEchoFeedback?>(
+  capacity: 128,
+);
+
+CraftMiniEchoFeedback? craftStoredMiniEchoFeedback(CraftEntryModel entry) {
+  final raw = entry.lastAssessmentJson;
+  if (raw == null || raw.trim().isEmpty) return null;
+  final key =
+      '${entry.id}|${entry.lastAssessmentVariant?.wireName}|$raw|${entry.lastTakePath}';
+  final cached = _storedFeedbackMemo.peek(key);
+  if (cached != null) return cached;
+  final detail = tryParseStoredAssessment(raw);
+  if (detail == null) return null;
+  final feedback = craftMiniEchoFeedbackFromDetail(
+    entryId: entry.id,
+    variant: entry.lastAssessmentVariant ?? entry.activeVariant,
+    detail: detail,
+    takePath: entry.lastTakePath,
+  );
+  _storedFeedbackMemo.put(key, feedback);
+  return feedback;
+}
+
+CraftMiniEchoFeedback? miniEchoFeedbackFor(
+  CraftEntriesState state,
+  CraftEntryModel entry,
+) {
+  final live = state.echoFeedbackByEntry[entry.id];
+  if (live != null) {
+    return live.variant == entry.activeVariant ? live : null;
+  }
+  final stored = craftStoredMiniEchoFeedback(entry);
+  if (stored == null) return null;
+  return stored.variant == entry.activeVariant ? stored : null;
 }
 
 @immutable
@@ -67,6 +137,8 @@ final class CraftEntriesState {
     this.loadingAudioEntryId,
     this.recordingEchoEntryId,
     this.assessingEchoEntryId,
+    this.playingTakeEntryId,
+    this.focusedEntryId,
     this.echoFeedbackByEntry = const {},
     this.dailyEchoIds = const [],
     this.dailyEchoIndex = 0,
@@ -87,6 +159,8 @@ final class CraftEntriesState {
   final String? loadingAudioEntryId;
   final String? recordingEchoEntryId;
   final String? assessingEchoEntryId;
+  final String? playingTakeEntryId;
+  final String? focusedEntryId;
   final Map<String, CraftMiniEchoFeedback> echoFeedbackByEntry;
   final List<String> dailyEchoIds;
   final int dailyEchoIndex;
@@ -98,6 +172,9 @@ final class CraftEntriesState {
       isDailyEchoActive && dailyEchoIndex < dailyEchoIds.length
       ? dailyEchoIds[dailyEchoIndex]
       : null;
+
+  String? get effectiveFocusedEntryId =>
+      recordingEchoEntryId ?? playingEntryId ?? focusedEntryId;
 
   CraftVoiceSpec? get activeVoice {
     if (voices.isEmpty) return null;
@@ -130,6 +207,10 @@ final class CraftEntriesState {
     bool clearRecordingEchoEntryId = false,
     String? assessingEchoEntryId,
     bool clearAssessingEchoEntryId = false,
+    String? playingTakeEntryId,
+    bool clearPlayingTakeEntryId = false,
+    String? focusedEntryId,
+    bool clearFocusedEntryId = false,
     Map<String, CraftMiniEchoFeedback>? echoFeedbackByEntry,
     List<String>? dailyEchoIds,
     int? dailyEchoIndex,
@@ -164,6 +245,12 @@ final class CraftEntriesState {
     assessingEchoEntryId: clearAssessingEchoEntryId
         ? null
         : (assessingEchoEntryId ?? this.assessingEchoEntryId),
+    playingTakeEntryId: clearPlayingTakeEntryId
+        ? null
+        : (playingTakeEntryId ?? this.playingTakeEntryId),
+    focusedEntryId: clearFocusedEntryId
+        ? null
+        : (focusedEntryId ?? this.focusedEntryId),
     echoFeedbackByEntry: echoFeedbackByEntry ?? this.echoFeedbackByEntry,
     dailyEchoIds: dailyEchoIds ?? this.dailyEchoIds,
     dailyEchoIndex: dailyEchoIndex ?? this.dailyEchoIndex,

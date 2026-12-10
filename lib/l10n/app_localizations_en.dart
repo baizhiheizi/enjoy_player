@@ -1306,6 +1306,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeysScopeLibrary => 'Library';
 
   @override
+  String get hotkeysScopeCraft => 'Craft';
+
+  @override
   String get hotkeysScopeModal => 'Modal';
 
   @override

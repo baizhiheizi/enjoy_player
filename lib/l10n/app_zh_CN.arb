@@ -497,6 +497,7 @@
   "hotkeysScopeGlobal": "全局",
   "hotkeysScopePlayer": "播放器",
   "hotkeysScopeLibrary": "资料库",
+  "hotkeysScopeCraft": "Craft",
   "hotkeysScopeModal": "弹窗",
   "hotkeysDescHelp": "显示键盘快捷键",
   "hotkeysDescSearch": "打开搜索",

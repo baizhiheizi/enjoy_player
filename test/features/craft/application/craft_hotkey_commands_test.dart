@@ -1,0 +1,155 @@
+import 'package:enjoy_player/core/routing/app_router.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_hotkey_commands.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+final class _SpyCraftController extends CraftEntriesController {
+  _SpyCraftController({this.focusedId = 'entry-1', this.takeAvailable = true});
+
+  final String? focusedId;
+  final bool takeAvailable;
+
+  var togglePlayCalls = 0;
+  var toggleRecordingCalls = 0;
+  var playRecordingCalls = 0;
+
+  @override
+  CraftEntriesState build() => CraftEntriesState(focusedEntryId: focusedId);
+
+  @override
+  Future<void> toggleFocusedPlay() async {
+    togglePlayCalls++;
+  }
+
+  @override
+  Future<void> toggleFocusedMiniEcho() async {
+    toggleRecordingCalls++;
+  }
+
+  @override
+  Future<void> toggleFocusedTakePlayback() async {
+    playRecordingCalls++;
+  }
+
+  @override
+  bool hasTakeFor(String entryId) => takeAvailable;
+
+  @override
+  bool hasViewableAssessmentFor(String entryId) => takeAvailable;
+}
+
+void main() {
+  test('craftHotkeyPathApplies only matches the workbench routes', () {
+    expect(craftHotkeyPathApplies('/craft'), isTrue);
+    expect(craftHotkeyPathApplies('/craft/history'), isTrue);
+    expect(craftHotkeyPathApplies('/library'), isFalse);
+    expect(craftHotkeyPathApplies('/player/abc'), isFalse);
+    expect(craftHotkeyPathApplies('/crafty'), isFalse);
+  });
+
+  test('registry exposes the four craft commands in order', () {
+    expect(craftHotkeyCommands.map((c) => c.actionId).toList(), [
+      'craft.togglePlay',
+      'craft.toggleRecording',
+      'craft.playRecording',
+      'craft.toggleAssessment',
+    ]);
+  });
+
+  Future<({ProviderContainer container, _SpyCraftController spy})> harness(
+    WidgetTester tester, {
+    required String initialLocation,
+    String? focusedId = 'entry-1',
+    bool takeAvailable = true,
+  }) async {
+    final spy = _SpyCraftController(
+      focusedId: focusedId,
+      takeAvailable: takeAvailable,
+    );
+    final router = GoRouter(
+      initialLocation: initialLocation,
+      routes: [
+        GoRoute(
+          path: '/craft',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          path: '/library',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        appRouterProvider.overrideWithValue(router),
+        craftEntriesControllerProvider.overrideWith(() => spy),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (container: container, spy: spy);
+  }
+
+  HotkeyCommand commandFor(String id) =>
+      craftHotkeyCommands.where((c) => c.actionId == id).first;
+
+  testWidgets('on /craft with a focused entry every command can execute', (
+    tester,
+  ) async {
+    final h = await harness(tester, initialLocation: '/craft');
+    final ctx = HotkeyCtx(read: h.container.read);
+    for (final command in craftHotkeyCommands) {
+      expect(command.canExecute(ctx), isTrue, reason: command.actionId);
+    }
+
+    commandFor('craft.togglePlay').execute(ctx);
+    commandFor('craft.toggleRecording').execute(ctx);
+    commandFor('craft.playRecording').execute(ctx);
+    await tester.pump();
+
+    expect(h.spy.togglePlayCalls, 1);
+    expect(h.spy.toggleRecordingCalls, 1);
+    expect(h.spy.playRecordingCalls, 1);
+  });
+
+  testWidgets('off the craft route no command applies', (tester) async {
+    final h = await harness(tester, initialLocation: '/library');
+    final ctx = HotkeyCtx(read: h.container.read);
+    for (final command in craftHotkeyCommands) {
+      expect(command.canExecute(ctx), isFalse, reason: command.actionId);
+    }
+  });
+
+  testWidgets('without a focused entry no command applies', (tester) async {
+    final h = await harness(tester, initialLocation: '/craft', focusedId: null);
+    final ctx = HotkeyCtx(read: h.container.read);
+    for (final command in craftHotkeyCommands) {
+      expect(command.canExecute(ctx), isFalse, reason: command.actionId);
+    }
+  });
+
+  testWidgets('without a retained take G and V fall through', (tester) async {
+    final h = await harness(
+      tester,
+      initialLocation: '/craft',
+      takeAvailable: false,
+    );
+    final ctx = HotkeyCtx(read: h.container.read);
+    expect(commandFor('craft.togglePlay').canExecute(ctx), isTrue);
+    expect(commandFor('craft.toggleRecording').canExecute(ctx), isTrue);
+    expect(commandFor('craft.playRecording').canExecute(ctx), isFalse);
+    expect(commandFor('craft.toggleAssessment').canExecute(ctx), isFalse);
+  });
+}

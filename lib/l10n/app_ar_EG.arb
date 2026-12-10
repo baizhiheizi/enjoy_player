@@ -401,6 +401,7 @@
   "hotkeysScopeGlobal": "عام",
   "hotkeysScopePlayer": "المشغّل",
   "hotkeysScopeLibrary": "المكتبة",
+  "hotkeysScopeCraft": "Craft",
   "hotkeysScopeModal": "نافذة",
   "hotkeysDescHelp": "إظهار اختصارات لوحة المفاتيح",
   "hotkeysDescSearch": "فتح البحث",

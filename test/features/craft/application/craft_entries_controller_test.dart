@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Locale;
 
+import 'package:azure_speech/azure_speech.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
@@ -196,6 +200,138 @@ class _FailingAssessmentCapability implements AssessmentCapability {
       );
 }
 
+const _kEchoAssessmentJson = '''
+{
+  "RecognitionStatus": "Success",
+  "Offset": 0,
+  "Duration": 10000000,
+  "DisplayText": "The timeline is too tight.",
+  "NBest": [
+    {
+      "Confidence": 0.9,
+      "Lexical": "the timeline is too tight",
+      "ITN": "the timeline is too tight",
+      "MaskedITN": "the timeline is too tight",
+      "Display": "The timeline is too tight.",
+      "PronunciationAssessment": {
+        "AccuracyScore": 90,
+        "FluencyScore": 88,
+        "CompletenessScore": 95,
+        "PronScore": 91,
+        "ProsodyScore": 80
+      },
+      "Words": [
+        {
+          "Word": "timeline",
+          "Offset": 0,
+          "Duration": 10000000,
+          "PronunciationAssessment": {
+            "AccuracyScore": 90,
+            "ErrorType": "None"
+          }
+        },
+        {
+          "Word": "tight",
+          "Offset": 10000000,
+          "Duration": 5000000,
+          "PronunciationAssessment": {
+            "AccuracyScore": 55,
+            "ErrorType": "Mispronunciation"
+          }
+        }
+      ]
+    }
+  ]
+}''';
+
+AssessmentResult _succeedingAssessmentResult() {
+  final map = jsonDecode(_kEchoAssessmentJson) as Map<String, dynamic>;
+  return AssessmentResult(
+    detail: AzurePronunciationAssessmentResult.fromJson(map),
+    rawJson: map,
+  );
+}
+
+final class _SucceedingAssessmentCapability implements AssessmentCapability {
+  int calls = 0;
+
+  @override
+  Future<AssessmentResult> assess(AssessmentRequest request) async {
+    calls++;
+    return _succeedingAssessmentResult();
+  }
+}
+
+final class _FlakyAssessmentCapability implements AssessmentCapability {
+  bool failFirst = true;
+  int calls = 0;
+
+  @override
+  Future<AssessmentResult> assess(AssessmentRequest request) async {
+    calls++;
+    if (failFirst) {
+      failFirst = false;
+      throw const ApiException(
+        message: 'assessment unavailable',
+        statusCode: 500,
+      );
+    }
+    return _succeedingAssessmentResult();
+  }
+}
+
+final class _FakeTakePreview implements RecordingPreviewPlayback {
+  final _playing = StreamController<bool>.broadcast();
+
+  String? _loadedPath;
+  int playCalls = 0;
+  int pauseCalls = 0;
+  int stopCalls = 0;
+
+  @override
+  String? get loadedPath => _loadedPath;
+
+  @override
+  Stream<Duration> get position => const Stream.empty();
+
+  @override
+  Stream<Duration> get duration => const Stream.empty();
+
+  @override
+  Stream<bool> get playing => _playing.stream;
+
+  @override
+  Future<void> play(String path) async {
+    playCalls++;
+    _loadedPath = path;
+    _playing.add(true);
+  }
+
+  @override
+  Future<void> playOrPauseTake(String path) async {
+    pauseCalls++;
+    _playing.add(false);
+  }
+
+  @override
+  Future<void> playClip(String path, Duration start, Duration end) async {}
+
+  @override
+  Future<void> seek(Duration position) async {}
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    _loadedPath = null;
+    _playing.add(false);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _playing.close();
+  }
+}
+
 class _FakeCraftEntriesApi extends CraftEntriesApi {
   _FakeCraftEntriesApi()
     : super(
@@ -236,6 +372,7 @@ ProviderContainer _craftContainer(
   CraftCardAudioEngine? engine,
   MicCaptureSession Function()? micFactory,
   AssessmentCapability? assessment,
+  RecordingPreviewPlayback? takePreview,
 }) => ProviderContainer(
   overrides: [
     appDatabaseProvider.overrideWithValue(db),
@@ -264,6 +401,8 @@ ProviderContainer _craftContainer(
       micCaptureSessionFactoryProvider.overrideWithValue(micFactory),
     if (assessment != null)
       assessmentCapabilityProvider.overrideWithValue(assessment),
+    if (takePreview != null)
+      recordingPreviewPlayerProvider.overrideWithValue(takePreview),
   ],
 );
 
@@ -614,4 +753,193 @@ void main() {
       expect(state.dailyEchoIndex, 0);
     },
   );
+
+  group('Mini-Echo take retention and focused hotkey actions', () {
+    Future<
+      ({
+        AppDatabase db,
+        Directory root,
+        ProviderContainer container,
+        CraftEntriesController ctrl,
+        CraftEntryModel model,
+        File tempTake,
+      })
+    >
+    echoHarness({
+      AssessmentCapability? assessment,
+      RecordingPreviewPlayback? takePreview,
+      FakeCraftCardAudioEngine? engine,
+    }) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_echo_test_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+      final entry = _echoEntry('entry-echo');
+      await db.craftEntryDao.insertRow(entry.toRow());
+
+      final tempTake = File(p.join(root.path, 'echo_take.wav'));
+      await tempTake.writeAsBytes(buildPcm16Wav([1000, -1000, 1000]));
+
+      final container = _craftContainer(
+        db,
+        cacheDir: root,
+        engine: engine,
+        micFactory: () => MicCaptureSession(
+          recorderFactory: () =>
+              FakeMicRecorder()..stopResult = () => tempTake.path,
+        ),
+        assessment: assessment,
+        takePreview: takePreview,
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      final model = CraftEntryModel.fromRow(
+        (await db.craftEntryDao.getById('entry-echo'))!,
+      );
+      return (
+        db: db,
+        root: root,
+        container: container,
+        ctrl: ctrl,
+        model: model,
+        tempTake: tempTake,
+      );
+    }
+
+    test(
+      'successful Mini-Echo retains the take and persists the full assessment',
+      () async {
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+        );
+
+        await h.ctrl.startMiniEcho(h.model);
+        final feedback = await h.ctrl.stopMiniEchoAndAssess(h.model);
+
+        expect(feedback, isNotNull);
+        expect(feedback!.score, 91);
+        expect(feedback.detail, isNotNull);
+        expect(feedback.wordScores['tight']?.accuracy, 55);
+        expect(feedback.takePath, isNotNull);
+        expect(await File(feedback.takePath!).exists(), isTrue);
+        expect(feedback.takePath, contains('craft_takes'));
+        expect(await h.tempTake.exists(), isFalse);
+
+        final row = await h.db.craftEntryDao.getById('entry-echo');
+        expect(row!.bestPronunciationScore, 91);
+        expect(row.practiceCount, 1);
+        expect(row.lastAssessmentJson, contains('PronScore'));
+        expect(row.lastAssessmentVariant, 'natural');
+        expect(row.lastTakePath, feedback.takePath);
+
+        final reloaded = CraftEntryModel.fromRow(row);
+        final stored = craftStoredMiniEchoFeedback(reloaded);
+        expect(stored, isNotNull);
+        expect(stored!.detail, isNotNull);
+        expect(stored.score, 91);
+
+        final state = h.container.read(craftEntriesControllerProvider);
+        expect(miniEchoFeedbackFor(state, reloaded)?.score, 91);
+        expect(
+          miniEchoFeedbackFor(
+            state,
+            reloaded.copyWith(activeVariant: CraftVariant.concise),
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'failed assessment still retains the take and can be re-scored later',
+      () async {
+        final h = await echoHarness(assessment: _FlakyAssessmentCapability());
+
+        await h.ctrl.startMiniEcho(h.model);
+        final failed = await h.ctrl.stopMiniEchoAndAssess(h.model);
+
+        expect(failed, isNull);
+        final row = await h.db.craftEntryDao.getById('entry-echo');
+        expect(row!.lastAssessmentJson, isNull);
+        expect(row.lastTakePath, isNotNull);
+        expect(await File(row.lastTakePath!).exists(), isTrue);
+        expect(row.practiceCount, 0);
+
+        final rescored = await h.ctrl.assessRetainedTake(h.model);
+        expect(rescored?.score, 91);
+        final rescoredRow = await h.db.craftEntryDao.getById('entry-echo');
+        expect(rescoredRow!.lastAssessmentJson, contains('PronScore'));
+        expect(rescoredRow.practiceCount, 1);
+      },
+    );
+
+    test(
+      'focused entry drives toggle play and recording equivalents',
+      () async {
+        final engine = FakeCraftCardAudioEngine();
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          engine: engine,
+        );
+
+        final play = engine.played.first;
+        h.ctrl.focusEntry(h.model.id);
+        await h.ctrl.toggleFocusedPlay();
+        await _awaitPlay(play);
+        var state = h.container.read(craftEntriesControllerProvider);
+        expect(state.focusedEntryId, h.model.id);
+        expect(state.playingEntryId, h.model.id);
+
+        await h.ctrl.toggleFocusedPlay();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingEntryId, isNull);
+
+        await h.ctrl.toggleFocusedMiniEcho();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.recordingEchoEntryId, h.model.id);
+        expect(craftCaptureActive.value, isTrue);
+
+        await h.ctrl.cancelMiniEcho(h.model.id);
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.recordingEchoEntryId, isNull);
+        expect(craftCaptureActive.value, isFalse);
+      },
+    );
+
+    test(
+      'toggleTakePlayback plays the retained take and toggles pause',
+      () async {
+        final preview = _FakeTakePreview();
+        addTearDown(preview.dispose);
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          takePreview: preview,
+        );
+
+        await h.ctrl.startMiniEcho(h.model);
+        await h.ctrl.stopMiniEchoAndAssess(h.model);
+        final model = CraftEntryModel.fromRow(
+          (await h.db.craftEntryDao.getById('entry-echo'))!,
+        );
+
+        await h.ctrl.toggleTakePlayback(model);
+        expect(preview.playCalls, 1);
+        expect(preview.loadedPath, model.lastTakePath);
+        var state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingTakeEntryId, model.id);
+
+        await h.ctrl.toggleTakePlayback(model);
+        expect(preview.pauseCalls, 1);
+        await pumpEventQueue();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingTakeEntryId, isNull);
+      },
+    );
+  });
 }

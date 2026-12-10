@@ -67,6 +67,8 @@ String hotkeysScopeLabel(AppLocalizations l10n, HotkeyScope scope) {
       return l10n.hotkeysScopePlayer;
     case HotkeyScope.library:
       return l10n.hotkeysScopeLibrary;
+    case HotkeyScope.craft:
+      return l10n.hotkeysScopeCraft;
     case HotkeyScope.modal:
       return l10n.hotkeysScopeModal;
   }

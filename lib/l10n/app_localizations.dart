@@ -2409,6 +2409,12 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get hotkeysScopeLibrary;
 
+  /// No description provided for @hotkeysScopeCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft'**
+  String get hotkeysScopeCraft;
+
   /// No description provided for @hotkeysScopeModal.
   ///
   /// In en, this message translates to:

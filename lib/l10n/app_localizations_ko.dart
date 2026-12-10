@@ -1253,6 +1253,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hotkeysScopeLibrary => '라이브러리';
 
   @override
+  String get hotkeysScopeCraft => 'Craft';
+
+  @override
   String get hotkeysScopeModal => '모달';
 
   @override
@@ -6061,6 +6064,9 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get hotkeysScopeLibrary => '라이브러리';
+
+  @override
+  String get hotkeysScopeCraft => 'Craft';
 
   @override
   String get hotkeysScopeModal => '모달';

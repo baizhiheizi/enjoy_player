@@ -109,6 +109,22 @@ final Map<String, _Press> _linuxPresses = {
     PhysicalKeyboardKey.bracketRight,
     [_shift],
   ),
+  'craft.togglePlay': _press(
+    LogicalKeyboardKey.space,
+    PhysicalKeyboardKey.space,
+  ),
+  'craft.toggleRecording': _press(
+    LogicalKeyboardKey.keyR,
+    PhysicalKeyboardKey.keyR,
+  ),
+  'craft.playRecording': _press(
+    LogicalKeyboardKey.keyG,
+    PhysicalKeyboardKey.keyG,
+  ),
+  'craft.toggleAssessment': _press(
+    LogicalKeyboardKey.keyV,
+    PhysicalKeyboardKey.keyV,
+  ),
   'library.search': _press(LogicalKeyboardKey.slash, PhysicalKeyboardKey.slash),
   'modal.close': _press(LogicalKeyboardKey.escape, PhysicalKeyboardKey.escape),
 };

@@ -401,6 +401,7 @@
   "hotkeysScopeGlobal": "グローバル",
   "hotkeysScopePlayer": "プレーヤー",
   "hotkeysScopeLibrary": "図書館",
+  "hotkeysScopeCraft": "Craft",
   "hotkeysScopeModal": "モーダル",
   "hotkeysDescHelp": "キーボード ショートカットを表示する",
   "hotkeysDescSearch": "検索を開く",

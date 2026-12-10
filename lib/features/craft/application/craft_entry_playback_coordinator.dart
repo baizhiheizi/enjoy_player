@@ -142,9 +142,12 @@ final class CraftEntryPlaybackCoordinator {
         if (!scope.isMounted()) return;
         final updatedMap = res['entry'];
         if (updatedMap is Map<String, dynamic>) {
-          currentEntry = CraftEntryModel.fromWireJson(
-            updatedMap,
-          ).copyWith(alignmentJson: entry.alignmentJson);
+          currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
+            alignmentJson: entry.alignmentJson,
+            lastAssessmentJson: entry.lastAssessmentJson,
+            lastAssessmentVariant: entry.lastAssessmentVariant,
+            lastTakePath: entry.lastTakePath,
+          );
           await scope.readDatabase().craftEntryDao.updateRow(
             currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
           );

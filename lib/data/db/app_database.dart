@@ -123,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
   bool get isDeviceGlobalDatabase => _dbName == deviceGlobalDatabaseName;
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -360,6 +360,18 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX IF NOT EXISTS idx_craft_entries_deleted_at '
           'ON craft_entries (deleted_at)',
         );
+      } else if (next == 24) {
+        await _addColumnIfMissing(
+          m,
+          craftEntries,
+          craftEntries.lastAssessmentJson,
+        );
+        await _addColumnIfMissing(
+          m,
+          craftEntries,
+          craftEntries.lastAssessmentVariant,
+        );
+        await _addColumnIfMissing(m, craftEntries, craftEntries.lastTakePath);
       }
       current = next;
     }

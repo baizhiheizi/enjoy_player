@@ -184,6 +184,38 @@ final List<HotkeyDefinition> hotkeyDefinitions = [
     useKey: true,
   ),
   const HotkeyDefinition(
+    id: 'craft.togglePlay',
+    defaultKeys: 'space',
+
+    descriptionKey: 'togglePlay',
+    scope: HotkeyScope.craft,
+    customizable: true,
+  ),
+  const HotkeyDefinition(
+    id: 'craft.toggleRecording',
+    defaultKeys: 'r',
+
+    descriptionKey: 'toggleRecording',
+    scope: HotkeyScope.craft,
+    customizable: true,
+  ),
+  const HotkeyDefinition(
+    id: 'craft.playRecording',
+    defaultKeys: 'g',
+
+    descriptionKey: 'playRecording',
+    scope: HotkeyScope.craft,
+    customizable: true,
+  ),
+  const HotkeyDefinition(
+    id: 'craft.toggleAssessment',
+    defaultKeys: 'v',
+
+    descriptionKey: 'toggleAssessment',
+    scope: HotkeyScope.craft,
+    customizable: true,
+  ),
+  const HotkeyDefinition(
     id: 'library.search',
     defaultKeys: '/',
 

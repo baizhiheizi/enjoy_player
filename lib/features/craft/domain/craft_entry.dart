@@ -108,6 +108,9 @@ final class CraftEntryModel {
     this.alignmentJson,
     this.bestPronunciationScore,
     this.practiceCount = 0,
+    this.lastAssessmentJson,
+    this.lastAssessmentVariant,
+    this.lastTakePath,
     this.contextRef = const {},
     this.deletedAt,
     required this.createdAt,
@@ -139,6 +142,11 @@ final class CraftEntryModel {
       alignmentJson: row.alignmentJson,
       bestPronunciationScore: row.bestPronunciationScore,
       practiceCount: row.practiceCount,
+      lastAssessmentJson: row.lastAssessmentJson,
+      lastAssessmentVariant: row.lastAssessmentVariant == null
+          ? null
+          : CraftVariantWire.parse(row.lastAssessmentVariant),
+      lastTakePath: row.lastTakePath,
       contextRef: decodeCraftContextRefJson(row.contextRefJson),
       deletedAt: row.deletedAt,
       createdAt: row.createdAt,
@@ -216,6 +224,9 @@ final class CraftEntryModel {
   final String? alignmentJson;
   final double? bestPronunciationScore;
   final int practiceCount;
+  final String? lastAssessmentJson;
+  final CraftVariant? lastAssessmentVariant;
+  final String? lastTakePath;
   final Map<String, dynamic> contextRef;
   final DateTime? deletedAt;
   final DateTime createdAt;
@@ -306,6 +317,9 @@ final class CraftEntryModel {
     alignmentJson: alignmentJson,
     bestPronunciationScore: bestPronunciationScore,
     practiceCount: practiceCount,
+    lastAssessmentJson: lastAssessmentJson,
+    lastAssessmentVariant: lastAssessmentVariant?.wireName,
+    lastTakePath: lastTakePath,
     contextRefJson: jsonEncode(contextRef),
     deletedAt: deletedAt,
     syncStatus: syncStatus,
@@ -332,6 +346,10 @@ final class CraftEntryModel {
     String? alignmentJson,
     double? bestPronunciationScore,
     int? practiceCount,
+    String? lastAssessmentJson,
+    CraftVariant? lastAssessmentVariant,
+    String? lastTakePath,
+    bool clearLastAssessment = false,
     Map<String, dynamic>? contextRef,
     DateTime? deletedAt,
     DateTime? createdAt,
@@ -357,6 +375,15 @@ final class CraftEntryModel {
     bestPronunciationScore:
         bestPronunciationScore ?? this.bestPronunciationScore,
     practiceCount: practiceCount ?? this.practiceCount,
+    lastAssessmentJson: clearLastAssessment
+        ? null
+        : (lastAssessmentJson ?? this.lastAssessmentJson),
+    lastAssessmentVariant: clearLastAssessment
+        ? null
+        : (lastAssessmentVariant ?? this.lastAssessmentVariant),
+    lastTakePath: clearLastAssessment
+        ? null
+        : (lastTakePath ?? this.lastTakePath),
     contextRef: contextRef ?? this.contextRef,
     deletedAt: deletedAt ?? this.deletedAt,
     createdAt: createdAt ?? this.createdAt,

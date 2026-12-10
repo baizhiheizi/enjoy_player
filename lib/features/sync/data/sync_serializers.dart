@@ -533,6 +533,9 @@ CraftEntryRow mergeCraftEntryLastWriteWins({
   }
   return serverRow.copyWith(
     alignmentJson: Value(local.alignmentJson),
+    lastAssessmentJson: Value(local.lastAssessmentJson),
+    lastAssessmentVariant: Value(local.lastAssessmentVariant),
+    lastTakePath: Value(local.lastTakePath),
     bestPronunciationScore: Value(mergedScore),
     practiceCount: mergedPracticeCount,
   );

@@ -11910,6 +11910,39 @@ class $CraftEntriesTable extends CraftEntries
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lastAssessmentJsonMeta =
+      const VerificationMeta('lastAssessmentJson');
+  @override
+  late final GeneratedColumn<String> lastAssessmentJson =
+      GeneratedColumn<String>(
+        'last_assessment_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastAssessmentVariantMeta =
+      const VerificationMeta('lastAssessmentVariant');
+  @override
+  late final GeneratedColumn<String> lastAssessmentVariant =
+      GeneratedColumn<String>(
+        'last_assessment_variant',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastTakePathMeta = const VerificationMeta(
+    'lastTakePath',
+  );
+  @override
+  late final GeneratedColumn<String> lastTakePath = GeneratedColumn<String>(
+    'last_take_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _contextRefJsonMeta = const VerificationMeta(
     'contextRefJson',
   );
@@ -11957,6 +11990,9 @@ class $CraftEntriesTable extends CraftEntries
     alignmentJson,
     bestPronunciationScore,
     practiceCount,
+    lastAssessmentJson,
+    lastAssessmentVariant,
+    lastTakePath,
     contextRefJson,
     deletedAt,
   ];
@@ -12147,6 +12183,33 @@ class $CraftEntriesTable extends CraftEntries
         ),
       );
     }
+    if (data.containsKey('last_assessment_json')) {
+      context.handle(
+        _lastAssessmentJsonMeta,
+        lastAssessmentJson.isAcceptableOrUnknown(
+          data['last_assessment_json']!,
+          _lastAssessmentJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_assessment_variant')) {
+      context.handle(
+        _lastAssessmentVariantMeta,
+        lastAssessmentVariant.isAcceptableOrUnknown(
+          data['last_assessment_variant']!,
+          _lastAssessmentVariantMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_take_path')) {
+      context.handle(
+        _lastTakePathMeta,
+        lastTakePath.isAcceptableOrUnknown(
+          data['last_take_path']!,
+          _lastTakePathMeta,
+        ),
+      );
+    }
     if (data.containsKey('context_ref_json')) {
       context.handle(
         _contextRefJsonMeta,
@@ -12259,6 +12322,18 @@ class $CraftEntriesTable extends CraftEntries
         DriftSqlType.int,
         data['${effectivePrefix}practice_count'],
       )!,
+      lastAssessmentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_assessment_json'],
+      ),
+      lastAssessmentVariant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_assessment_variant'],
+      ),
+      lastTakePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_take_path'],
+      ),
       contextRefJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}context_ref_json'],
@@ -12299,6 +12374,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
   final String? alignmentJson;
   final double? bestPronunciationScore;
   final int practiceCount;
+  final String? lastAssessmentJson;
+  final String? lastAssessmentVariant;
+  final String? lastTakePath;
   final String contextRefJson;
   final DateTime? deletedAt;
   const CraftEntryRow({
@@ -12324,6 +12402,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     this.alignmentJson,
     this.bestPronunciationScore,
     required this.practiceCount,
+    this.lastAssessmentJson,
+    this.lastAssessmentVariant,
+    this.lastTakePath,
     required this.contextRefJson,
     this.deletedAt,
   });
@@ -12370,6 +12451,15 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       );
     }
     map['practice_count'] = Variable<int>(practiceCount);
+    if (!nullToAbsent || lastAssessmentJson != null) {
+      map['last_assessment_json'] = Variable<String>(lastAssessmentJson);
+    }
+    if (!nullToAbsent || lastAssessmentVariant != null) {
+      map['last_assessment_variant'] = Variable<String>(lastAssessmentVariant);
+    }
+    if (!nullToAbsent || lastTakePath != null) {
+      map['last_take_path'] = Variable<String>(lastTakePath);
+    }
     map['context_ref_json'] = Variable<String>(contextRefJson);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
@@ -12415,6 +12505,15 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
           ? const Value.absent()
           : Value(bestPronunciationScore),
       practiceCount: Value(practiceCount),
+      lastAssessmentJson: lastAssessmentJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAssessmentJson),
+      lastAssessmentVariant: lastAssessmentVariant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAssessmentVariant),
+      lastTakePath: lastTakePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastTakePath),
       contextRefJson: Value(contextRefJson),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
@@ -12452,6 +12551,13 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
         json['bestPronunciationScore'],
       ),
       practiceCount: serializer.fromJson<int>(json['practiceCount']),
+      lastAssessmentJson: serializer.fromJson<String?>(
+        json['lastAssessmentJson'],
+      ),
+      lastAssessmentVariant: serializer.fromJson<String?>(
+        json['lastAssessmentVariant'],
+      ),
+      lastTakePath: serializer.fromJson<String?>(json['lastTakePath']),
       contextRefJson: serializer.fromJson<String>(json['contextRefJson']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
@@ -12484,6 +12590,11 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
         bestPronunciationScore,
       ),
       'practiceCount': serializer.toJson<int>(practiceCount),
+      'lastAssessmentJson': serializer.toJson<String?>(lastAssessmentJson),
+      'lastAssessmentVariant': serializer.toJson<String?>(
+        lastAssessmentVariant,
+      ),
+      'lastTakePath': serializer.toJson<String?>(lastTakePath),
       'contextRefJson': serializer.toJson<String>(contextRefJson),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
@@ -12512,6 +12623,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     Value<String?> alignmentJson = const Value.absent(),
     Value<double?> bestPronunciationScore = const Value.absent(),
     int? practiceCount,
+    Value<String?> lastAssessmentJson = const Value.absent(),
+    Value<String?> lastAssessmentVariant = const Value.absent(),
+    Value<String?> lastTakePath = const Value.absent(),
     String? contextRefJson,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => CraftEntryRow(
@@ -12547,6 +12661,13 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
         ? bestPronunciationScore.value
         : this.bestPronunciationScore,
     practiceCount: practiceCount ?? this.practiceCount,
+    lastAssessmentJson: lastAssessmentJson.present
+        ? lastAssessmentJson.value
+        : this.lastAssessmentJson,
+    lastAssessmentVariant: lastAssessmentVariant.present
+        ? lastAssessmentVariant.value
+        : this.lastAssessmentVariant,
+    lastTakePath: lastTakePath.present ? lastTakePath.value : this.lastTakePath,
     contextRefJson: contextRefJson ?? this.contextRefJson,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
@@ -12604,6 +12725,15 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       practiceCount: data.practiceCount.present
           ? data.practiceCount.value
           : this.practiceCount,
+      lastAssessmentJson: data.lastAssessmentJson.present
+          ? data.lastAssessmentJson.value
+          : this.lastAssessmentJson,
+      lastAssessmentVariant: data.lastAssessmentVariant.present
+          ? data.lastAssessmentVariant.value
+          : this.lastAssessmentVariant,
+      lastTakePath: data.lastTakePath.present
+          ? data.lastTakePath.value
+          : this.lastTakePath,
       contextRefJson: data.contextRefJson.present
           ? data.contextRefJson.value
           : this.contextRefJson,
@@ -12636,6 +12766,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
           ..write('alignmentJson: $alignmentJson, ')
           ..write('bestPronunciationScore: $bestPronunciationScore, ')
           ..write('practiceCount: $practiceCount, ')
+          ..write('lastAssessmentJson: $lastAssessmentJson, ')
+          ..write('lastAssessmentVariant: $lastAssessmentVariant, ')
+          ..write('lastTakePath: $lastTakePath, ')
           ..write('contextRefJson: $contextRefJson, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
@@ -12666,6 +12799,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     alignmentJson,
     bestPronunciationScore,
     practiceCount,
+    lastAssessmentJson,
+    lastAssessmentVariant,
+    lastTakePath,
     contextRefJson,
     deletedAt,
   ]);
@@ -12695,6 +12831,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
           other.alignmentJson == this.alignmentJson &&
           other.bestPronunciationScore == this.bestPronunciationScore &&
           other.practiceCount == this.practiceCount &&
+          other.lastAssessmentJson == this.lastAssessmentJson &&
+          other.lastAssessmentVariant == this.lastAssessmentVariant &&
+          other.lastTakePath == this.lastTakePath &&
           other.contextRefJson == this.contextRefJson &&
           other.deletedAt == this.deletedAt);
 }
@@ -12722,6 +12861,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
   final Value<String?> alignmentJson;
   final Value<double?> bestPronunciationScore;
   final Value<int> practiceCount;
+  final Value<String?> lastAssessmentJson;
+  final Value<String?> lastAssessmentVariant;
+  final Value<String?> lastTakePath;
   final Value<String> contextRefJson;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
@@ -12748,6 +12890,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     this.alignmentJson = const Value.absent(),
     this.bestPronunciationScore = const Value.absent(),
     this.practiceCount = const Value.absent(),
+    this.lastAssessmentJson = const Value.absent(),
+    this.lastAssessmentVariant = const Value.absent(),
+    this.lastTakePath = const Value.absent(),
     this.contextRefJson = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -12775,6 +12920,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     this.alignmentJson = const Value.absent(),
     this.bestPronunciationScore = const Value.absent(),
     this.practiceCount = const Value.absent(),
+    this.lastAssessmentJson = const Value.absent(),
+    this.lastAssessmentVariant = const Value.absent(),
+    this.lastTakePath = const Value.absent(),
     this.contextRefJson = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -12806,6 +12954,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     Expression<String>? alignmentJson,
     Expression<double>? bestPronunciationScore,
     Expression<int>? practiceCount,
+    Expression<String>? lastAssessmentJson,
+    Expression<String>? lastAssessmentVariant,
+    Expression<String>? lastTakePath,
     Expression<String>? contextRefJson,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
@@ -12834,6 +12985,11 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
       if (bestPronunciationScore != null)
         'best_pronunciation_score': bestPronunciationScore,
       if (practiceCount != null) 'practice_count': practiceCount,
+      if (lastAssessmentJson != null)
+        'last_assessment_json': lastAssessmentJson,
+      if (lastAssessmentVariant != null)
+        'last_assessment_variant': lastAssessmentVariant,
+      if (lastTakePath != null) 'last_take_path': lastTakePath,
       if (contextRefJson != null) 'context_ref_json': contextRefJson,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
@@ -12863,6 +13019,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     Value<String?>? alignmentJson,
     Value<double?>? bestPronunciationScore,
     Value<int>? practiceCount,
+    Value<String?>? lastAssessmentJson,
+    Value<String?>? lastAssessmentVariant,
+    Value<String?>? lastTakePath,
     Value<String>? contextRefJson,
     Value<DateTime?>? deletedAt,
     Value<int>? rowid,
@@ -12891,6 +13050,10 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
       bestPronunciationScore:
           bestPronunciationScore ?? this.bestPronunciationScore,
       practiceCount: practiceCount ?? this.practiceCount,
+      lastAssessmentJson: lastAssessmentJson ?? this.lastAssessmentJson,
+      lastAssessmentVariant:
+          lastAssessmentVariant ?? this.lastAssessmentVariant,
+      lastTakePath: lastTakePath ?? this.lastTakePath,
       contextRefJson: contextRefJson ?? this.contextRefJson,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
@@ -12968,6 +13131,17 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     if (practiceCount.present) {
       map['practice_count'] = Variable<int>(practiceCount.value);
     }
+    if (lastAssessmentJson.present) {
+      map['last_assessment_json'] = Variable<String>(lastAssessmentJson.value);
+    }
+    if (lastAssessmentVariant.present) {
+      map['last_assessment_variant'] = Variable<String>(
+        lastAssessmentVariant.value,
+      );
+    }
+    if (lastTakePath.present) {
+      map['last_take_path'] = Variable<String>(lastTakePath.value);
+    }
     if (contextRefJson.present) {
       map['context_ref_json'] = Variable<String>(contextRefJson.value);
     }
@@ -13005,6 +13179,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
           ..write('alignmentJson: $alignmentJson, ')
           ..write('bestPronunciationScore: $bestPronunciationScore, ')
           ..write('practiceCount: $practiceCount, ')
+          ..write('lastAssessmentJson: $lastAssessmentJson, ')
+          ..write('lastAssessmentVariant: $lastAssessmentVariant, ')
+          ..write('lastTakePath: $lastTakePath, ')
           ..write('contextRefJson: $contextRefJson, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
@@ -18872,6 +19049,9 @@ typedef $$CraftEntriesTableCreateCompanionBuilder =
       Value<String?> alignmentJson,
       Value<double?> bestPronunciationScore,
       Value<int> practiceCount,
+      Value<String?> lastAssessmentJson,
+      Value<String?> lastAssessmentVariant,
+      Value<String?> lastTakePath,
       Value<String> contextRefJson,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
@@ -18900,6 +19080,9 @@ typedef $$CraftEntriesTableUpdateCompanionBuilder =
       Value<String?> alignmentJson,
       Value<double?> bestPronunciationScore,
       Value<int> practiceCount,
+      Value<String?> lastAssessmentJson,
+      Value<String?> lastAssessmentVariant,
+      Value<String?> lastTakePath,
       Value<String> contextRefJson,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
@@ -19021,6 +19204,21 @@ class $$CraftEntriesTableFilterComposer
 
   ColumnFilters<int> get practiceCount => $composableBuilder(
     column: $table.practiceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastAssessmentJson => $composableBuilder(
+    column: $table.lastAssessmentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastAssessmentVariant => $composableBuilder(
+    column: $table.lastAssessmentVariant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastTakePath => $composableBuilder(
+    column: $table.lastTakePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19154,6 +19352,21 @@ class $$CraftEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lastAssessmentJson => $composableBuilder(
+    column: $table.lastAssessmentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastAssessmentVariant => $composableBuilder(
+    column: $table.lastAssessmentVariant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastTakePath => $composableBuilder(
+    column: $table.lastTakePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get contextRefJson => $composableBuilder(
     column: $table.contextRefJson,
     builder: (column) => ColumnOrderings(column),
@@ -19270,6 +19483,21 @@ class $$CraftEntriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get lastAssessmentJson => $composableBuilder(
+    column: $table.lastAssessmentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastAssessmentVariant => $composableBuilder(
+    column: $table.lastAssessmentVariant,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastTakePath => $composableBuilder(
+    column: $table.lastTakePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get contextRefJson => $composableBuilder(
     column: $table.contextRefJson,
     builder: (column) => column,
@@ -19332,6 +19560,9 @@ class $$CraftEntriesTableTableManager
                 Value<String?> alignmentJson = const Value.absent(),
                 Value<double?> bestPronunciationScore = const Value.absent(),
                 Value<int> practiceCount = const Value.absent(),
+                Value<String?> lastAssessmentJson = const Value.absent(),
+                Value<String?> lastAssessmentVariant = const Value.absent(),
+                Value<String?> lastTakePath = const Value.absent(),
                 Value<String> contextRefJson = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -19358,6 +19589,9 @@ class $$CraftEntriesTableTableManager
                 alignmentJson: alignmentJson,
                 bestPronunciationScore: bestPronunciationScore,
                 practiceCount: practiceCount,
+                lastAssessmentJson: lastAssessmentJson,
+                lastAssessmentVariant: lastAssessmentVariant,
+                lastTakePath: lastTakePath,
                 contextRefJson: contextRefJson,
                 deletedAt: deletedAt,
                 rowid: rowid,
@@ -19386,6 +19620,9 @@ class $$CraftEntriesTableTableManager
                 Value<String?> alignmentJson = const Value.absent(),
                 Value<double?> bestPronunciationScore = const Value.absent(),
                 Value<int> practiceCount = const Value.absent(),
+                Value<String?> lastAssessmentJson = const Value.absent(),
+                Value<String?> lastAssessmentVariant = const Value.absent(),
+                Value<String?> lastTakePath = const Value.absent(),
                 Value<String> contextRefJson = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -19412,6 +19649,9 @@ class $$CraftEntriesTableTableManager
                 alignmentJson: alignmentJson,
                 bestPronunciationScore: bestPronunciationScore,
                 practiceCount: practiceCount,
+                lastAssessmentJson: lastAssessmentJson,
+                lastAssessmentVariant: lastAssessmentVariant,
+                lastTakePath: lastTakePath,
                 contextRefJson: contextRefJson,
                 deletedAt: deletedAt,
                 rowid: rowid,

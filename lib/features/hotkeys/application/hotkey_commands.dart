@@ -10,6 +10,7 @@ library;
 
 import 'package:flutter/services.dart';
 
+import 'package:enjoy_player/features/craft/application/craft_hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
@@ -23,6 +24,7 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_
 final List<HotkeyCommand> hotkeyCommands = [
   const ModalCloseHotkeyCommand(),
   ...globalHotkeyCommands,
+  ...craftHotkeyCommands,
   const LibrarySearchHotkeyCommand(),
   ...shadowReadingHotkeyCommands,
   ...playerHotkeyCommands,
