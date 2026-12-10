@@ -769,6 +769,7 @@ void main() {
       AssessmentCapability? assessment,
       RecordingPreviewPlayback? takePreview,
       FakeCraftCardAudioEngine? engine,
+      String entryId = 'entry-echo',
     }) async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -778,7 +779,7 @@ void main() {
       PathProviderPlatform.instance = TestPathProvider(root.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-      final entry = _echoEntry('entry-echo');
+      final entry = _echoEntry(entryId);
       await db.craftEntryDao.insertRow(entry.toRow());
 
       final tempTake = File(p.join(root.path, 'echo_take.wav'));
@@ -800,7 +801,7 @@ void main() {
       await container.read(authCtrlProvider.future);
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
       final model = CraftEntryModel.fromRow(
-        (await db.craftEntryDao.getById('entry-echo'))!,
+        (await db.craftEntryDao.getById(entryId))!,
       );
       return (
         db: db,
@@ -950,5 +951,77 @@ void main() {
         expect(state.playingTakeEntryId, isNull);
       },
     );
+
+    test('finalized delete removes the retained take; undo keeps it', () async {
+      final timers = <_FakeTimer>[];
+      final h = await echoHarness(
+        assessment: _SucceedingAssessmentCapability(),
+      );
+      h.ctrl.tombstoneTimerFactory = (duration, callback) {
+        final timer = _FakeTimer(duration, callback);
+        timers.add(timer);
+        return timer;
+      };
+
+      await h.ctrl.startMiniEcho(h.model);
+      await h.ctrl.stopMiniEchoAndAssess(h.model);
+      final row = await h.db.craftEntryDao.getById('entry-echo');
+      final takeFile = File(row!.lastTakePath!);
+      expect(await takeFile.exists(), isTrue);
+
+      await h.ctrl.softDeleteEntry(h.model);
+      expect(await takeFile.exists(), isTrue);
+
+      await h.ctrl.undoDelete(h.model.id);
+      timers.single.fire();
+      await pumpEventQueue();
+      expect(await takeFile.exists(), isTrue);
+
+      await h.ctrl.softDeleteEntry(h.model);
+      timers.last.fire();
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(await takeFile.exists(), isFalse);
+    });
+
+    test('a hostile entry id cannot escape the takes directory', () async {
+      final h = await echoHarness(
+        assessment: _SucceedingAssessmentCapability(),
+        entryId: '../evil',
+      );
+
+      await h.ctrl.startMiniEcho(h.model);
+      final feedback = await h.ctrl.stopMiniEchoAndAssess(h.model);
+
+      expect(feedback?.takePath, isNotNull);
+      final takesDir = p.join(h.root.path, 'craft_takes');
+      expect(p.isWithin(takesDir, feedback!.takePath!), isTrue);
+      expect(await File(feedback.takePath!).exists(), isTrue);
+    });
   });
+}
+
+final class _FakeTimer implements Timer {
+  _FakeTimer(this.duration, this.callback);
+
+  final Duration duration;
+  final void Function() callback;
+  bool _active = true;
+
+  void fire() {
+    if (!_active) return;
+    _active = false;
+    callback();
+  }
+
+  @override
+  int get tick => 0;
+
+  @override
+  void cancel() {
+    _active = false;
+  }
+
+  @override
+  bool get isActive => _active;
 }

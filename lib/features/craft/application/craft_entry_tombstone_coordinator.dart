@@ -16,6 +16,7 @@ final class CraftEntryTombstoneCoordinator {
     required this._markTombstone,
     required this._restoreTombstone,
     required this._enqueueDelete,
+    this.onDeleteFinalized,
     this.debounce = const Duration(seconds: 5),
     this._timerFactory = Timer.new,
   });
@@ -26,6 +27,11 @@ final class CraftEntryTombstoneCoordinator {
   final Future<void> Function(String id) _markTombstone;
   final Future<void> Function(String id) _restoreTombstone;
   final Future<void> Function(String id) _enqueueDelete;
+
+  /// Runs once a tombstone is finalized (debounce elapsed without undo, or
+  /// flushed by [dispose]); never runs for an undone delete.
+  final Future<void> Function(String id)? onDeleteFinalized;
+
   final Timer Function(Duration, void Function()) _timerFactory;
 
   final Map<String, Timer> _pending = <String, Timer>{};
@@ -36,7 +42,7 @@ final class CraftEntryTombstoneCoordinator {
     _pending[entryId]?.cancel();
     _pending[entryId] = _timerFactory(debounce, () {
       _pending.remove(entryId);
-      unawaited(_enqueueDelete(entryId));
+      unawaited(_finalize(entryId));
     });
   }
 
@@ -58,11 +64,14 @@ final class CraftEntryTombstoneCoordinator {
     _pending.clear();
   }
 
-  Future<void> _flush(String id) async {
+  Future<void> _finalize(String id) async {
     try {
       await _enqueueDelete(id);
+      await onDeleteFinalized?.call(id);
     } on Object catch (e, st) {
-      _tombstoneLog.fine('flushPendingDelete failed: $e', e, st);
+      _tombstoneLog.fine('finalizeDelete failed: $e', e, st);
     }
   }
+
+  Future<void> _flush(String id) => _finalize(id);
 }

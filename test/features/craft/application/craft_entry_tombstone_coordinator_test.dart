@@ -115,6 +115,68 @@ void main() {
     expect(deletes, hasLength(2));
   });
 
+  test('onDeleteFinalized runs only after the debounce fires', () async {
+    final finalized = <String>[];
+    final coordinator = CraftEntryTombstoneCoordinator(
+      markTombstone: (id) async => markers.add(id),
+      restoreTombstone: (id) async => restores.add(id),
+      enqueueDelete: (id) async => deletes.add(id),
+      onDeleteFinalized: (id) async => finalized.add(id),
+      timerFactory: (duration, callback) {
+        final timer = _FakeTimer(duration, callback);
+        timers.add(timer);
+        return timer;
+      },
+    );
+
+    await coordinator.softDelete('entry-1');
+    expect(finalized, isEmpty);
+    timers.single.fire();
+    await Future<void>.delayed(Duration.zero);
+    expect(finalized, ['entry-1']);
+  });
+
+  test('onDeleteFinalized never runs for an undone delete', () async {
+    final finalized = <String>[];
+    final coordinator = CraftEntryTombstoneCoordinator(
+      markTombstone: (id) async => markers.add(id),
+      restoreTombstone: (id) async => restores.add(id),
+      enqueueDelete: (id) async => deletes.add(id),
+      onDeleteFinalized: (id) async => finalized.add(id),
+      timerFactory: (duration, callback) {
+        final timer = _FakeTimer(duration, callback);
+        timers.add(timer);
+        return timer;
+      },
+    );
+
+    await coordinator.softDelete('entry-1');
+    await coordinator.undo('entry-1');
+    timers.single.fire();
+    await Future<void>.delayed(Duration.zero);
+    expect(finalized, isEmpty);
+  });
+
+  test('onDeleteFinalized runs for deletes flushed by dispose', () async {
+    final finalized = <String>[];
+    final coordinator = CraftEntryTombstoneCoordinator(
+      markTombstone: (id) async => markers.add(id),
+      restoreTombstone: (id) async => restores.add(id),
+      enqueueDelete: (id) async => deletes.add(id),
+      onDeleteFinalized: (id) async => finalized.add(id),
+      timerFactory: (duration, callback) {
+        final timer = _FakeTimer(duration, callback);
+        timers.add(timer);
+        return timer;
+      },
+    );
+
+    await coordinator.softDelete('entry-1');
+    coordinator.dispose();
+    await Future<void>.delayed(Duration.zero);
+    expect(finalized, ['entry-1']);
+  });
+
   test('the debounce duration is injectable', () async {
     final coordinator = CraftEntryTombstoneCoordinator(
       markTombstone: (id) async => markers.add(id),

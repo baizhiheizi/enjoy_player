@@ -46,6 +46,9 @@ class CraftScreen extends ConsumerStatefulWidget {
 class _CraftScreenState extends ConsumerState<CraftScreen> {
   final TextEditingController _inputController = TextEditingController();
   String _textValue = '';
+  CraftEntriesController? _craftEntries;
+  bool _isCapturing = false;
+  String? _recordingEchoEntryId;
 
   @override
   void initState() {
@@ -58,8 +61,24 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _craftEntries ??= ref.read(craftEntriesControllerProvider.notifier);
+  }
+
+  @override
   void dispose() {
     _inputController.dispose();
+    final craft = _craftEntries;
+    if (craft != null && (_isCapturing || _recordingEchoEntryId != null)) {
+      final recordingEchoId = _recordingEchoEntryId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(craft.cancelCapture());
+        if (recordingEchoId != null) {
+          unawaited(craft.cancelMiniEcho(recordingEchoId));
+        }
+      });
+    }
     super.dispose();
   }
 
@@ -91,6 +110,8 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final state = ref.watch(craftEntriesControllerProvider);
+    _isCapturing = state.isCapturing;
+    _recordingEchoEntryId = state.recordingEchoEntryId;
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
     final now = DateTime.now();
