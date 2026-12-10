@@ -11,7 +11,7 @@ void main() {
         appImagePath: '/home/u/Downloads/enjoy-player-0.5.0-x86_64.AppImage',
         resolvedExecutablePath: '/tmp/.mount_enjoy/AppRun',
       );
-      expect(exec, '"/home/u/Downloads/enjoy-player-0.5.0-x86_64.AppImage" %u');
+      expect(exec, '/home/u/Downloads/enjoy-player-0.5.0-x86_64.AppImage %u');
     });
 
     test('falls back to the resolved executable outside AppImages', () {
@@ -21,7 +21,7 @@ void main() {
       );
       expect(
         exec,
-        '"/home/u/Projects/enjoy_player/build/linux/x64/debug/bundle/enjoy_player" %u',
+        '/home/u/Projects/enjoy_player/build/linux/x64/debug/bundle/enjoy_player %u',
       );
     });
 
@@ -31,6 +31,14 @@ void main() {
         resolvedExecutablePath: '/unused',
       );
       expect(exec, '"/home/u/My Downloads/enjoy%%player.AppImage" %u');
+    });
+
+    test('escapes reserved characters when quoting', () {
+      final exec = schemeHandlerExecValue(
+        appImagePath: r'/home/u/a$b"c\d/AppImage',
+        resolvedExecutablePath: '/unused',
+      );
+      expect(exec, r'"/home/u/a\$b\"c\\d/AppImage" %u');
     });
   });
 
@@ -67,9 +75,16 @@ void main() {
       final content = file.readAsStringSync();
       expect(content, contains('MimeType=x-scheme-handler/enjoyplayer;'));
       expect(content, contains('%u'));
+      final escapedExecutable = Platform.resolvedExecutable.replaceAll(
+        '%',
+        '%%',
+      );
       expect(
         content,
-        contains('"${Platform.resolvedExecutable.replaceAll('%', '%%')}"'),
+        anyOf(
+          contains('Exec=$escapedExecutable %u'),
+          contains('Exec="$escapedExecutable" %u'),
+        ),
       );
     }, skip: !Platform.isLinux);
 

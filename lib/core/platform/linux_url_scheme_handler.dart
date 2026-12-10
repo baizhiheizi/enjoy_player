@@ -25,7 +25,11 @@ const String _desktopFileName = 'enjoy-player-scheme.desktop';
 ///
 /// Inside an AppImage [Platform.resolvedExecutable] lives in a temporary
 /// mount that disappears with the process; prefer `$APPIMAGE`, which the
-/// AppImage runtime sets to the actual `.AppImage` file path.
+/// AppImage runtime sets to the actual `.AppImage` file path. The target is
+/// left unquoted unless it carries a Desktop Entry reserved character: the
+/// generic `xdg-open` handler resolves the `Exec` first word with
+/// `command -v`, which fails on a quoted path and falls back to `$BROWSER`,
+/// opening a browser tab instead of launching the app.
 @visibleForTesting
 String schemeHandlerExecValue({
   String? appImagePath,
@@ -35,8 +39,17 @@ String schemeHandlerExecValue({
       ? appImagePath
       : resolvedExecutablePath;
   final escaped = target.replaceAll('%', '%%');
-  return '"$escaped" %u';
+  if (!_execTargetNeedsQuotes.hasMatch(escaped)) return '$escaped %u';
+  final quoted = escaped.replaceAllMapped(
+    _execQuoteEscapes,
+    (match) => '\\${match[0]}',
+  );
+  return '"$quoted" %u';
 }
+
+final RegExp _execTargetNeedsQuotes = RegExp(r'''[\s"'\\$`;&|<>*?#()]''');
+
+final RegExp _execQuoteEscapes = RegExp(r'["$`\\]');
 
 @visibleForTesting
 String buildSchemeHandlerDesktopEntry({required String exec}) =>

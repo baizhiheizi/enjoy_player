@@ -182,6 +182,8 @@ gio mime x-scheme-handler/enjoyplayer
 xdg-mime default enjoy-player-scheme.desktop x-scheme-handler/enjoyplayer
 ```
 
+If clicking “Open Enjoy Player” on the sign-in completion page opens a **new browser tab** instead of the app, the desktop entry's `Exec=` is quoted: the generic `xdg-open` handler looks up the first `Exec` word (quotes included) with `command -v`, finds nothing, and falls back to `$BROWSER`. The app writes the target unquoted unless the path needs quoting — check `~/.local/share/applications/enjoy-player-scheme.desktop` and, if `Exec="…"` appears on a path without spaces or reserved characters, fix it by hand or restart the app so it rewrites the entry.
+
 The app must be running when you finish sign-in in the browser — the running instance receives the callback (a fresh launch forwards to it over D-Bus and exits). If the app was closed mid-sign-in, the flow cannot resume (the one-time code verifier lived in memory); start sign-in again from the app.
 
 The scheme literal has one home: `kEnjoyPlayerUrlScheme` in [`app_links.dart`](../../lib/core/application/app_links.dart), shared by the desktop-entry writer, the deep-link matcher, the PKCE callback parser and the PKCE redirect URI.
