@@ -4,6 +4,9 @@ output-localization-file: app_localizations.dart
 preferred-supported-locales:
   - zh_CN
   - en
+  - ja_JP
+  - ko_KR
+  - ar_EG
 # Per-run report of every message still missing in each non-template ARB
 # file. Reviewed by translators and turned into CI guardrails: any new
 # entry should be a deliberate translation debt, not a silent miss.
