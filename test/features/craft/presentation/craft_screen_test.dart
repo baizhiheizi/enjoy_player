@@ -24,10 +24,16 @@ import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
+import 'package:enjoy_player/core/audio/mic_capture_session.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import '../../../helpers/fake_mic_recorder.dart';
+import '../../../support/test_path_provider.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -243,4 +249,107 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     },
   );
+
+  testWidgets('leaving the screen mid-Mini-Echo cancels the recording', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    final originalPathProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = TestPathProvider(tempDir.path);
+    addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+    addTearDown(() => craftCaptureActive.value = false);
+
+    final entry = CraftEntryModel(
+      id: 'entry-echo',
+      inputKind: CraftInputKind.text,
+      inputMode: CraftInputMode.nativeOrMixed,
+      sourceText: '时间太紧了',
+      targetLanguage: 'en-US',
+      naturalText: 'The timeline is too tight.',
+      conciseText: 'Too tight.',
+      formalText: '',
+      createdAt: DateTime.utc(2026, 12, 7, 9),
+      updatedAt: DateTime.utc(2026, 12, 7, 9),
+    );
+    await db.craftEntryDao.insertRow(entry.toRow());
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        authCtrlProvider.overrideWith(_SignedInAuth.new),
+        appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+        craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+        craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+        craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+        craftAudioCacheProvider.overrideWithValue(
+          CraftAudioCache(
+            httpClient: MockClient(
+              (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+            ),
+            resolveCacheDir: () async => tempDir,
+          ),
+        ),
+        craftEntryAlignmentRunnerProvider.overrideWithValue(
+          ({required audioFile, required text, required language}) async =>
+              null,
+        ),
+        craftCardAudioEngineFactoryProvider.overrideWithValue(
+          () => FakeCraftCardAudioEngine(),
+        ),
+        syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+        vocabularyRepositoryProvider.overrideWithValue(
+          VocabularyRepository(db),
+        ),
+        micCaptureSessionFactoryProvider.overrideWithValue(
+          () => MicCaptureSession(recorderFactory: () => FakeMicRecorder()),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final keepAlive = container.listen(
+      craftEntriesControllerProvider,
+      (_, _) {},
+    );
+    addTearDown(keepAlive.close);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          theme: buildAppTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CraftScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ctrl = container.read(craftEntriesControllerProvider.notifier);
+    await tester.runAsync(() => ctrl.startMiniEcho(entry));
+    await tester.pump();
+    expect(ctrl.state.recordingEchoEntryId, entry.id);
+    expect(craftCaptureActive.value, isTrue);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SizedBox.shrink(),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 50 && ctrl.state.recordingEchoEntryId != null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    expect(ctrl.state.recordingEchoEntryId, isNull);
+    expect(craftCaptureActive.value, isFalse);
+  });
 }

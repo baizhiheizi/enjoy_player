@@ -69,6 +69,9 @@ final ValueNotifier<bool> craftCaptureActive = ValueNotifier<bool>(false);
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   static const _uuid = Uuid();
 
+  /// Timer seam for the tombstone debounce; tests substitute a fake clock.
+  Timer Function(Duration, void Function()) tombstoneTimerFactory = Timer.new;
+
   CraftCaptureSession? _voiceCapture;
   CraftCaptureSession? _echoCapture;
   CraftEntryPlaybackCoordinator? _playback;
@@ -93,6 +96,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             SyncAction.delete,
           );
         },
+        timerFactory: (duration, callback) =>
+            tombstoneTimerFactory(duration, callback),
+        onDeleteFinalized: _deleteRetainedTakeFile,
       );
 
   CraftCaptureSession get _voiceChannel =>
@@ -441,8 +447,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Future<void> cancelCapture() async {
     if (!state.isCapturing) return;
     await _voiceChannel.cancel();
+    if (!ref.mounted) {
+      _publishCapturing(false);
+      return;
+    }
     state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
-    _publishCapturing(false);
+    _syncCaptureActive();
   }
 
   Future<void> _runSseStream({
@@ -567,7 +577,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await stopPlayback();
     await _stopTakePreview();
     try {
-      await _echoChannel.start(filename: 'craft_echo_${entry.id}.wav');
+      await _echoChannel.start(
+        filename: 'craft_echo_${_safeTakeComponent(entry.id)}.wav',
+      );
       state = state.copyWith(
         recordingEchoEntryId: entry.id,
         clearFailure: true,
@@ -737,17 +749,37 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     }
   }
 
+  static String _safeTakeComponent(String entryId) {
+    final sanitized = entryId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    return sanitized.isEmpty ? 'entry' : sanitized;
+  }
+
+  Future<String> _retainedTakePath(String entryId) async {
+    final support = await getApplicationSupportDirectory();
+    return p.join(
+      support.path,
+      'craft_takes',
+      'craft_echo_${_safeTakeComponent(entryId)}.wav',
+    );
+  }
+
   Future<String?> _retainEchoTake(String entryId, String tempPath) async {
     try {
-      final support = await getApplicationSupportDirectory();
-      final dir = Directory(p.join(support.path, 'craft_takes'));
-      await dir.create(recursive: true);
-      final dest = File(p.join(dir.path, 'craft_echo_$entryId.wav'));
-      await File(tempPath).copy(dest.path);
-      return dest.path;
+      final destPath = await _retainedTakePath(entryId);
+      await Directory(p.dirname(destPath)).create(recursive: true);
+      await File(tempPath).copy(destPath);
+      return destPath;
     } on Object catch (e, st) {
       _log.warning('retain Mini-Echo take failed: $e', e, st);
       return null;
+    }
+  }
+
+  Future<void> _deleteRetainedTakeFile(String entryId) async {
+    try {
+      await deleteFileIfExists(await _retainedTakePath(entryId), log: _log);
+    } on Object catch (e, st) {
+      _log.warning('delete retained Mini-Echo take failed: $e', e, st);
     }
   }
 

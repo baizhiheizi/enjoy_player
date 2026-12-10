@@ -46,7 +46,7 @@ final class _SpyCraftController extends CraftEntriesController {
 void main() {
   test('craftHotkeyPathApplies only matches the workbench routes', () {
     expect(craftHotkeyPathApplies('/craft'), isTrue);
-    expect(craftHotkeyPathApplies('/craft/history'), isTrue);
+    expect(craftHotkeyPathApplies('/craft/history'), isFalse);
     expect(craftHotkeyPathApplies('/library'), isFalse);
     expect(craftHotkeyPathApplies('/player/abc'), isFalse);
     expect(craftHotkeyPathApplies('/crafty'), isFalse);
