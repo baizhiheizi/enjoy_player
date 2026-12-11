@@ -5037,6 +5037,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftShortProsody => 'الإيقاع';
+
+  @override
+  String get settingsLanguageSyncDialogTitle =>
+      'هل تريد تحديث إعداد اللغة المرتبط؟';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة العرض إلى $displayLanguage إلى تغيير لغتك الأم أيضًا إلى $nativeLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغتك الأم إلى $nativeLanguage إلى تغيير لغة العرض أيضًا إلى $displayLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة تعلّمك إلى $learningLanguage إلى تغيير لغة العرض أيضًا إلى $displayLanguage.';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => 'تأكيد';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -10072,4 +10103,35 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftShortProsody => 'الإيقاع';
+
+  @override
+  String get settingsLanguageSyncDialogTitle =>
+      'هل تريد تحديث إعداد اللغة المرتبط؟';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة العرض إلى $displayLanguage إلى تغيير لغتك الأم أيضًا إلى $nativeLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغتك الأم إلى $nativeLanguage إلى تغيير لغة العرض أيضًا إلى $displayLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return 'يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة تعلّمك إلى $learningLanguage إلى تغيير لغة العرض أيضًا إلى $displayLanguage.';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => 'تأكيد';
 }

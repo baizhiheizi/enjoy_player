@@ -9119,6 +9119,45 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pro'**
   String get craftShortProsody;
+
+  /// No description provided for @settingsLanguageSyncDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update related language?'**
+  String get settingsLanguageSyncDialogTitle;
+
+  /// No description provided for @settingsLanguageSyncDisplayToNativeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Display language must match your native or learning language. Switching display language to {displayLanguage} will also change your native language to {nativeLanguage}.'**
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  );
+
+  /// No description provided for @settingsLanguageSyncNativeToDisplayMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Display language must match your native or learning language. Changing your native language to {nativeLanguage} will also switch the display language to {displayLanguage}.'**
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  );
+
+  /// No description provided for @settingsLanguageSyncLearningToDisplayMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Display language must match your native or learning language. Changing your learning language to {learningLanguage} will also switch the display language to {displayLanguage}.'**
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  );
+
+  /// No description provided for @settingsLanguageSyncConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get settingsLanguageSyncConfirmAction;
 }
 
 class _AppLocalizationsDelegate

@@ -21,6 +21,7 @@ import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
+import 'package:enjoy_player/features/settings/presentation/language_preference_change_flow.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class ProfilePreferencesScreen extends ConsumerStatefulWidget {
@@ -135,13 +136,12 @@ class _ProfilePreferencesScreenState
                                       ),
                                     ),
                                 ],
-                                onChanged: (v) async {
-                                  await ref
-                                      .read(appPreferencesCtrlProvider.notifier)
-                                      .setLocale(
-                                        displayLocaleFromRawOrDefault(v),
-                                      );
-                                },
+                                onChanged: (v) => applyDisplayLanguageChange(
+                                  context,
+                                  ref,
+                                  current: pref,
+                                  pickedTag: v,
+                                ),
                               ),
                               SizedBox(height: t.space20),
                               EnjoyDropdownField<String>(
@@ -157,11 +157,12 @@ class _ProfilePreferencesScreenState
                                   for (final tag in kSupportedFocusLanguageTags)
                                     (tag, _languageOptionLabel(l10n, tag)),
                                 ],
-                                onChanged: (v) async {
-                                  await ref
-                                      .read(appPreferencesCtrlProvider.notifier)
-                                      .setLearningLanguage(v);
-                                },
+                                onChanged: (v) => applyLearningLanguageChange(
+                                  context,
+                                  ref,
+                                  current: pref,
+                                  pickedTag: v,
+                                ),
                               ),
                               SizedBox(height: t.space20),
                               EnjoyDropdownField<String>(
@@ -176,11 +177,12 @@ class _ProfilePreferencesScreenState
                                   for (final tag in nativeAllowed)
                                     (tag, _languageOptionLabel(l10n, tag)),
                                 ],
-                                onChanged: (v) async {
-                                  await ref
-                                      .read(appPreferencesCtrlProvider.notifier)
-                                      .setNativeLanguage(v);
-                                },
+                                onChanged: (v) => applyNativeLanguageChange(
+                                  context,
+                                  ref,
+                                  current: pref,
+                                  pickedTag: v,
+                                ),
                               ),
                             ],
                           );

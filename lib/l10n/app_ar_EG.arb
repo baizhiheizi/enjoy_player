@@ -1561,5 +1561,10 @@
   "craftShortAccuracy": "الدقة",
   "craftShortCompleteness": "الاكتمال",
   "craftShortFluency": "الطلاقة",
-  "craftShortProsody": "الإيقاع"
+  "craftShortProsody": "الإيقاع",
+  "settingsLanguageSyncDialogTitle": "هل تريد تحديث إعداد اللغة المرتبط؟",
+  "settingsLanguageSyncDisplayToNativeMessage": "يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة العرض إلى {displayLanguage} إلى تغيير لغتك الأم أيضًا إلى {nativeLanguage}.",
+  "settingsLanguageSyncNativeToDisplayMessage": "يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغتك الأم إلى {nativeLanguage} إلى تغيير لغة العرض أيضًا إلى {displayLanguage}.",
+  "settingsLanguageSyncLearningToDisplayMessage": "يجب أن تتطابق لغة العرض مع لغتك الأم أو لغة تعلّمك. سيؤدي تغيير لغة تعلّمك إلى {learningLanguage} إلى تغيير لغة العرض أيضًا إلى {displayLanguage}.",
+  "settingsLanguageSyncConfirmAction": "تأكيد"
 }

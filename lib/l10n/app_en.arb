@@ -3285,5 +3285,40 @@
   "craftShortAccuracy": "Acc",
   "craftShortCompleteness": "Comp",
   "craftShortFluency": "Flu",
-  "craftShortProsody": "Pro"
+  "craftShortProsody": "Pro",
+  "settingsLanguageSyncDialogTitle": "Update related language?",
+  "settingsLanguageSyncDisplayToNativeMessage": "Display language must match your native or learning language. Switching display language to {displayLanguage} will also change your native language to {nativeLanguage}.",
+  "@settingsLanguageSyncDisplayToNativeMessage": {
+    "placeholders": {
+      "displayLanguage": {
+        "type": "String"
+      },
+      "nativeLanguage": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLanguageSyncNativeToDisplayMessage": "Display language must match your native or learning language. Changing your native language to {nativeLanguage} will also switch the display language to {displayLanguage}.",
+  "@settingsLanguageSyncNativeToDisplayMessage": {
+    "placeholders": {
+      "nativeLanguage": {
+        "type": "String"
+      },
+      "displayLanguage": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLanguageSyncLearningToDisplayMessage": "Display language must match your native or learning language. Changing your learning language to {learningLanguage} will also switch the display language to {displayLanguage}.",
+  "@settingsLanguageSyncLearningToDisplayMessage": {
+    "placeholders": {
+      "learningLanguage": {
+        "type": "String"
+      },
+      "displayLanguage": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLanguageSyncConfirmAction": "Confirm"
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/application/language_preference_rules.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -1305,6 +1306,209 @@ void main() {
           await _pump();
 
           expect(counter.selectCount, selectsBefore);
+        },
+      );
+    });
+
+    group('first-run native default & language consistency', () {
+      test(
+        'signed-out effectiveNativeLanguage follows supported device display locale',
+        () async {
+          for (final entry in <Locale, String>{
+            const Locale('ja', 'JP'): 'ja-JP',
+            const Locale('ko', 'KR'): 'ko-KR',
+            const Locale('ar', 'SA'): 'ar-EG',
+            const Locale('en', 'US'): 'zh-CN',
+            const Locale('fr', 'FR'): 'zh-CN',
+          }.entries) {
+            final container = await signedOutContainer(
+              deviceLocales: [entry.key],
+            );
+            addTearDown(container.dispose);
+
+            final state = await container.read(
+              appPreferencesCtrlProvider.future,
+            );
+            expect(state.nativeLanguage, isNull);
+            expect(state.effectiveNativeLanguage, entry.value);
+          }
+        },
+      );
+
+      test(
+        'fresh signed-in DB persists native following device display locale',
+        () async {
+          for (final entry in <Locale, String>{
+            const Locale('ja', 'JP'): 'ja-JP',
+            const Locale('ko', 'KR'): 'ko-KR',
+            const Locale('ar', 'SA'): 'ar-EG',
+            const Locale('en', 'US'): 'zh-CN',
+            const Locale('fr', 'FR'): 'zh-CN',
+          }.entries) {
+            final freshDb = AppDatabase(executor: NativeDatabase.memory());
+            addTearDown(freshDb.close);
+
+            final container = await signedInContainer(
+              database: freshDb,
+              profile: _kEmptyProfile,
+              deviceLocales: [entry.key],
+            );
+            addTearDown(container.dispose);
+
+            await container.read(appPreferencesCtrlProvider.future);
+            await _pump();
+
+            final settled = container
+                .read(appPreferencesCtrlProvider)
+                .valueOrNull!;
+            expect(settled.nativeLanguage, entry.value);
+          }
+        },
+      );
+
+      test('preserves existing stored three-language prefs on build', () async {
+        await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'ja-JP');
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsLearningLanguage.name,
+          'fr-FR',
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsNativeLanguage.name,
+          'zh-CN',
+        );
+
+        final container = await signedInContainer(profile: _kEmptyProfile);
+        addTearDown(container.dispose);
+
+        await container.read(appPreferencesCtrlProvider.future);
+        await _pump();
+
+        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        expect(settled.locale, const Locale('ja', 'JP'));
+        expect(settled.learningLanguage, 'fr-FR');
+        expect(settled.nativeLanguage, 'zh-CN');
+      });
+
+      test(
+        'applyLanguagePreferenceChangePlan persists and syncs combined changes in one updateProfile call',
+        () async {
+          await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'zh-CN');
+          await db.settingsDao.setValue(
+            SettingsKeys.prefsLearningLanguage.name,
+            'en-US',
+          );
+          await db.settingsDao.setValue(
+            SettingsKeys.prefsNativeLanguage.name,
+            'zh-CN',
+          );
+
+          final container = await signedInContainer(
+            profile: const UserProfile(
+              id: 'user-1',
+              email: 'test@example.com',
+              name: 'Test',
+              locale: 'zh-CN',
+              learningLanguage: 'en-US',
+              nativeLanguage: 'zh-CN',
+            ),
+          );
+          addTearDown(container.dispose);
+
+          await container.read(appPreferencesCtrlProvider.future);
+          await _pump();
+
+          final authCtrl =
+              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+          final callsBefore = authCtrl.updateProfileCalls.length;
+
+          await container
+              .read(appPreferencesCtrlProvider.notifier)
+              .applyLanguagePreferenceChangePlan(
+                const LanguagePreferenceChangePlan(
+                  nextLocale: Locale('ja', 'JP'),
+                  nextLearningLanguage: 'en-US',
+                  nextNativeLanguage: 'ja-JP',
+                  syncKind: LanguageChangeSyncKind.displaySyncsNative,
+                ),
+              );
+
+          final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+          expect(state.locale, const Locale('ja', 'JP'));
+          expect(state.learningLanguage, 'en-US');
+          expect(state.nativeLanguage, 'ja-JP');
+
+          expect(
+            await db.settingsDao.getValue(SettingsKeys.prefsLocale.name),
+            'ja-JP',
+          );
+          expect(
+            SettingsKeys.prefsNativeLanguage.codec.decode(
+              (await db.settingsDao.getValue(
+                SettingsKeys.prefsNativeLanguage.name,
+              ))!,
+            ),
+            'ja-JP',
+          );
+
+          expect(authCtrl.updateProfileCalls.length, callsBefore + 1);
+          final req = authCtrl.updateProfileCalls.last;
+          expect(req.locale, 'ja-JP');
+          expect(req.learningLanguage, 'en-US');
+          expect(req.nativeLanguage, 'ja-JP');
+        },
+      );
+
+      test(
+        'AuthCtrl profile emission with unchanged profile.locale does not overwrite local display locale',
+        () async {
+          await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'ja-JP');
+          await db.settingsDao.setValue(
+            SettingsKeys.prefsLearningLanguage.name,
+            'en-US',
+          );
+          await db.settingsDao.setValue(
+            SettingsKeys.prefsNativeLanguage.name,
+            'ja-JP',
+          );
+
+          final container = await signedInContainer(
+            profile: const UserProfile(
+              id: 'user-1',
+              email: 'test@example.com',
+              name: 'Test',
+              locale: 'zh-CN',
+              learningLanguage: 'en-US',
+              nativeLanguage: 'zh-CN',
+            ),
+          );
+          addTearDown(container.dispose);
+
+          await container.read(appPreferencesCtrlProvider.future);
+          await _pump();
+
+          final authCtrl =
+              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+          await container
+              .read(appPreferencesCtrlProvider.notifier)
+              .setLocale(const Locale('ko', 'KR'));
+
+          authCtrl.state = const AsyncData(
+            AuthSignedIn(
+              profile: UserProfile(
+                id: 'user-1',
+                email: 'test@example.com',
+                name: 'Test',
+                locale: 'zh-CN',
+                learningLanguage: 'en-US',
+                nativeLanguage: 'ko-KR',
+              ),
+            ),
+          );
+          await _pump();
+
+          final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+          expect(state.locale, const Locale('ko', 'KR'));
+          expect(state.nativeLanguage, 'ko-KR');
         },
       );
     });

@@ -16,6 +16,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
+import 'package:enjoy_player/features/settings/presentation/language_preference_change_flow.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/language_choice_sheet.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -101,9 +102,12 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
                 if (picked == null || !context.mounted) {
                   return;
                 }
-                await ref
-                    .read(appPreferencesCtrlProvider.notifier)
-                    .setLocale(displayLocaleFromRawOrDefault(picked));
+                await applyDisplayLanguageChange(
+                  context,
+                  ref,
+                  current: state,
+                  pickedTag: picked,
+                );
               },
             ),
             const SettingsRowDivider(),
@@ -119,9 +123,12 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
                   selectedValue: learn,
                 );
                 if (picked == null || !context.mounted) return;
-                await ref
-                    .read(appPreferencesCtrlProvider.notifier)
-                    .setLearningLanguage(picked);
+                await applyLearningLanguageChange(
+                  context,
+                  ref,
+                  current: state,
+                  pickedTag: picked,
+                );
               },
             ),
             const SettingsRowDivider(),
@@ -152,9 +159,12 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
                       if (picked == null || !context.mounted) {
                         return;
                       }
-                      await ref
-                          .read(appPreferencesCtrlProvider.notifier)
-                          .setNativeLanguage(picked);
+                      await applyNativeLanguageChange(
+                        context,
+                        ref,
+                        current: state,
+                        pickedTag: picked,
+                      );
                     },
             ),
           ],

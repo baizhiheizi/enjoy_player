@@ -4842,6 +4842,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftShortProsody => '韵律';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '同步更新语言设置？';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将显示语言切换为$displayLanguage时，会同步将母语修改为$nativeLanguage。';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将母语修改为$nativeLanguage时，会同步将显示语言切换为$displayLanguage。';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将学习语言修改为$learningLanguage时，会同步将显示语言切换为$displayLanguage。';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '确认更新';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8916,4 +8946,34 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get craftShortProsody => '韵律';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '同步更新语言设置？';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将显示语言切换为$displayLanguage时，会同步将母语修改为$nativeLanguage。';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将母语修改为$nativeLanguage时，会同步将显示语言切换为$displayLanguage。';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '显示语言应与母语或学习语言保持一致。将学习语言修改为$learningLanguage时，会同步将显示语言切换为$displayLanguage。';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '确认更新';
 }

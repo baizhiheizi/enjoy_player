@@ -20,13 +20,16 @@ void main() {
       expect(canonicalLookupTag('klingon'), isNull);
     });
 
-    test(
-      'returns null for non-en/zh primary subtags (native catalog is 2)',
-      () {
-        expect(canonicalLookupTag('ja-JP'), isNull);
-        expect(canonicalLookupTag('ko'), isNull);
-      },
-    );
+    test('maps ja/ko primaries to their canonical native tags', () {
+      expect(canonicalLookupTag('ja-JP'), 'ja-JP');
+      expect(canonicalLookupTag('ja'), 'ja-JP');
+      expect(canonicalLookupTag('ko'), 'ko-KR');
+      expect(canonicalLookupTag('ko-KR'), 'ko-KR');
+    });
+
+    test('returns null for non-native primary subtags', () {
+      expect(canonicalLookupTag('fr-FR'), isNull);
+    });
   });
 
   group('canonicalFocusLanguageTag', () {
@@ -232,13 +235,47 @@ void main() {
         'zh-CN',
         'ar-EG',
         'ar-SA',
+        'ja-JP',
+        'ko-KR',
       ]);
     });
 
     test('excludes learning when learning is in native list', () {
-      expect(allowedNativeTags('en-US'), ['zh-CN', 'ar-EG', 'ar-SA']);
-      expect(allowedNativeTags('zh-CN'), ['en-US', 'ar-EG', 'ar-SA']);
-      expect(allowedNativeTags('ar-EG'), ['en-US', 'zh-CN', 'ar-SA']);
+      expect(allowedNativeTags('en-US'), [
+        'zh-CN',
+        'ar-EG',
+        'ar-SA',
+        'ja-JP',
+        'ko-KR',
+      ]);
+      expect(allowedNativeTags('zh-CN'), [
+        'en-US',
+        'ar-EG',
+        'ar-SA',
+        'ja-JP',
+        'ko-KR',
+      ]);
+      expect(allowedNativeTags('ar-EG'), [
+        'en-US',
+        'zh-CN',
+        'ar-SA',
+        'ja-JP',
+        'ko-KR',
+      ]);
+      expect(allowedNativeTags('ja-JP'), [
+        'en-US',
+        'zh-CN',
+        'ar-EG',
+        'ar-SA',
+        'ko-KR',
+      ]);
+      expect(allowedNativeTags('ko-KR'), [
+        'en-US',
+        'zh-CN',
+        'ar-EG',
+        'ar-SA',
+        'ja-JP',
+      ]);
     });
   });
 

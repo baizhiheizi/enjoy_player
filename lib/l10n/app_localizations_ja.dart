@@ -4903,6 +4903,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftShortProsody => '韻律';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '関連する言語設定も更新しますか？';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。表示言語を$displayLanguageに変更すると、母国語も$nativeLanguageに更新されます。';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。母国語を$nativeLanguageに変更すると、表示言語も$displayLanguageに更新されます。';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。学習言語を$learningLanguageに変更すると、表示言語も$displayLanguageに更新されます。';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '更新する';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9804,4 +9834,34 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get craftShortProsody => '韻律';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '関連する言語設定も更新しますか？';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。表示言語を$displayLanguageに変更すると、母国語も$nativeLanguageに更新されます。';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。母国語を$nativeLanguageに変更すると、表示言語も$displayLanguageに更新されます。';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '表示言語は母国語または学習言語と一致させる必要があります。学習言語を$learningLanguageに変更すると、表示言語も$displayLanguageに更新されます。';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '更新する';
 }
