@@ -386,32 +386,13 @@ bash .github/scripts/release.sh --platform apple --publish
 
 #### Git hooks (secrets + format)
 
-After cloning, point Git at the repo hooks so credentials cannot be committed
-and unformatted Dart cannot be pushed:
+After cloning, install the repo hooks once:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-| Hook | What it blocks |
-|------|----------------|
-| [`.githooks/pre-commit`](../.githooks/pre-commit) | Credential assignments, R2 endpoint tokens, bare 64-hex values outside digest contexts, and the forbidden local credential / key files |
-| [`.githooks/pre-push`](../.githooks/pre-push) | Unformatted Dart (skipped for docs/workflow-only pushes) |
-
-Codegen drift and `flutter analyze` are **not** local push gates: both run
-in CI on every relevant PR (as legs of `ci.yml`), and running `build_runner`
-on every push rewrote the working tree and could stall for 240s. See
-[ADR-0104](decisions/0104-git-hook-gate-layering.md). Run
-`bash .github/scripts/validate_ci_gates.sh --all` for the full local mirror
-(format, codegen, analyze, tests, coverage gate, path packages), and
-`bash .github/scripts/test_git_hooks.sh` for the hook regression suite.
-
-Bypass with `git commit --no-verify` / `git push --no-verify` only for a
-known-good false positive, and note it in the commit message. For a public
-digest, prefer a `sha256:` prefix, a `*hash` JSON key, a path-keyed JSON
-mapping, or a `checksum=` / `digest=` assignment; `test/`
-fixtures are exempt as whole files. The scanner masks only the digest's own
-hex — a second bare 64-hex on the same line is still blocked.
+[.githooks/pre-commit](../.githooks/pre-commit) blocks credential assignments, R2 endpoint tokens, bare 64-hex values outside digest contexts, and forbidden local credential/key files; [.githooks/pre-push](../.githooks/pre-push) blocks unformatted Dart (skipped for docs/workflow-only pushes). Codegen drift and `flutter analyze` are CI gates, not push gates. Policy, digest exemptions, and bypass guidance live in [testing.md § Git hooks](testing.md#git-hooks) and [ADR-0104](decisions/0104-git-hook-gate-layering.md); run `bash .github/scripts/test_git_hooks.sh` after editing a hook and `bash .github/scripts/validate_ci_gates.sh --all` for the full local mirror. Use `--no-verify` only for a known-good false positive, noted in the commit message.
 
 ---
 
