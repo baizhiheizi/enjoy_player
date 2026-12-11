@@ -59,12 +59,14 @@ class SubscriptionStatus {
 
   bool get isPaidTier => isPro || isLite;
 
+  /// Effective tier gated on [subscriptionActive], matching backend spend gates.
+  SubscriptionTier get effectiveTier =>
+      isPaidTier ? subscriptionTier : SubscriptionTier.free;
+
   /// True when the user has a living auto-renew Stripe subscription.
   bool get hasActiveAutoRenewPlan => autoRenew?.isActivelyRenewing ?? false;
 
-  int get dailyCreditsLimit => dailyCreditsLimitForTier(
-    isPaidTier ? subscriptionTier : SubscriptionTier.free,
-  );
+  int get dailyCreditsLimit => dailyCreditsLimitForTier(effectiveTier);
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{

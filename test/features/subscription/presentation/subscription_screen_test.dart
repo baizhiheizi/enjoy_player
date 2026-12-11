@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dar
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/subscription_screen.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_status_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -311,6 +312,72 @@ void main() {
         find.text(zhL10n.subscriptionDailyCredits('60,000')),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'expired lite status renders free plan with never-expires and selectable Lite/Pro',
+    (tester) async {
+      const expiredIso = '2026-11-11T00:00:00.000Z';
+      final formattedExpired = DateFormat.yMMMMd(
+        'en',
+      ).format(DateTime.parse(expiredIso).toLocal());
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.lite,
+                subscriptionExpireDate: expiredIso,
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(
+        find.descendant(
+          of: find.byType(SubscriptionStatusCard),
+          matching: find.text(l10n.profileSubscriptionFree),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.subscriptionNeverExpires), findsOneWidget);
+      expect(find.text(formattedExpired), findsNothing);
+      expect(find.text(l10n.subscriptionDailyCredits('1,000')), findsOneWidget);
+      expect(find.text(l10n.subscriptionTierCatalogChooseLite), findsOneWidget);
+      expect(find.text(l10n.subscriptionTierCatalogChoosePro), findsOneWidget);
+      expect(find.text(l10n.subscriptionTierCatalogExtendLite), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'expired pro status allows selecting Lite without downgrade block',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.pro,
+                subscriptionExpireDate: '2026-11-11T00:00:00.000Z',
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.subscriptionTierCatalogChooseLite), findsOneWidget);
+      expect(find.text(l10n.subscriptionTierCatalogNotSelected), findsNothing);
     },
   );
 }

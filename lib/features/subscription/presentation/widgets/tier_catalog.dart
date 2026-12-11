@@ -148,20 +148,18 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
         LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 640;
+            final effectiveTier = widget.status.effectiveTier;
             final freeCard = TierFreeCard(
               expand: wide,
-              isCurrent:
-                  widget.status.subscriptionTier == SubscriptionTier.free,
+              isCurrent: effectiveTier == SubscriptionTier.free,
             );
             final liteCard = TierPaidCard(
               expand: wide,
               tier: SubscriptionTier.lite,
               plans: plans,
               interval: _interval,
-              isCurrent:
-                  widget.status.subscriptionTier == SubscriptionTier.lite,
-              isLowerThanCurrent:
-                  widget.status.subscriptionTier == SubscriptionTier.pro,
+              isCurrent: effectiveTier == SubscriptionTier.lite,
+              isLowerThanCurrent: effectiveTier == SubscriptionTier.pro,
               onChoose: () => _onChoosePaid(SubscriptionTier.lite),
             );
             final proCard = TierPaidCard(
@@ -169,7 +167,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
               tier: SubscriptionTier.pro,
               plans: plans,
               interval: _interval,
-              isCurrent: widget.status.subscriptionTier == SubscriptionTier.pro,
+              isCurrent: effectiveTier == SubscriptionTier.pro,
               isLowerThanCurrent: false,
               onChoose: () => _onChoosePaid(SubscriptionTier.pro),
             );
