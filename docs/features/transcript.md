@@ -5,7 +5,7 @@
 - Primary transcript = `echo_sessions.transcript_id` for the latest session on `(targetType, targetId)` (same id as library media row).
 - **Track list stream** ([`TranscriptRepository.watchTracks`](../../lib/features/transcript/data/transcript_repository.dart)) exposes `List<TranscriptTrack>` per media id and is consumed through `allTranscriptsForMediaProvider`. Each `TranscriptTrack` defines **value equality** across its 7 fields (`id`, `targetType`, `targetId`, `language`, `source`, `label`, `trackIndex`), and the stream applies [`StreamDistinctExt.distinctBy`](../conventions.md#stream-dedupe-long-live-streams) with an element-wise list comparator so identical Drift re-emissions (e.g. an `echo_sessions` bump that doesn't change the resolved track list) never reach Riverpod listeners. Always-mounted consumers like `TransportCcButton` (the transport-bar CC indicator) only rebuild on real track changes — see `test/features/transcript/transcript_tracks_dedupe_test.dart` (9 pinning tests for skip-on-no-op and re-emit-on-real-change).
 - Import `.srt` / `.vtt` via `SubtitleParserFacade` storing JSON in `transcripts.timeline_json`. Imports use `source: user` and a user-chosen BCP-47 **language** (one row per `(target, source, language)` via deterministic id).
-- **Nested word/phone spans** ([ADR-0070](../decisions/0070-nested-transcript-timeline.md), [ADR-0073](../decisions/0073-craft-timeline-enrichment.md), [ADR-0074](../decisions/0074-karaoke-word-highlight.md), [ADR-0075](../decisions/0075-word-level-practice.md), [ADR-0076](../decisions/0076-stacked-ipa-player-controls.md), [ADR-0078](../decisions/0078-on-demand-transcript-enrichment.md)): a cue MAY include optional `timeline` (word spans) and each word MAY include `phones` (IPA + optional seconds), matching enjoy web `TranscriptLine` / `TranscriptWord`. Import, YouTube captions, and ASR still write line-only `{text, start, duration}` until the learner taps **Generate** in the CC sheet. **Craft save always attempts** on-device enrichment and persists nested JSON when alignment succeeds; failure keeps today’s synthesis line timings (or a blank transcript) without blocking save. **Highlight current word** (`transcript.karaokeHighlight`, default off) and **Show pronunciation (IPA)** (`transcript.ipaOverlay`, default off) are toggled from the **CC subtitle sheet** (display section), not Settings. Switches are **gated**: karaoke only when the primary track has timed words on **owned** media (a trusted local file **or** the learner’s cloud `mediaUrl`; not YouTube); IPA only when phone labels exist. Preference values are not wiped when a track cannot paint. When the primary track has lines but enrichment is incomplete (no nested words, or owned media missing timed words/phones), the same card shows an enrich tile (owned: timed words + IPA from this item’s audio, including cloud-library URLs via FFmpeg; YouTube: IPA labels only, no video download). When IPA is on and phones exist, each word is a stacked column (orthography + familiar-form IPA under Noto Sans in the echo orange accent); tap IPA to seek-and-play that word **only if** the word has a usable media window. Karaoke with IPA on uses a bottom border on the active word; overlay off keeps in-place highlight. Lookup text stays orthography. Line identity, echo membership, auto-translate, and blur stay line-level. IPA MUST NOT auto-reveal a blurred cue or leak through blur. There is no first-play / backfill alignment.
+- **Nested word/phone spans** ([ADR-0070](../decisions/0070-nested-transcript-timeline.md), [ADR-0073](../decisions/0073-craft-timeline-enrichment.md), [ADR-0074](../decisions/0074-karaoke-word-highlight.md), [ADR-0075](../decisions/0075-word-level-practice.md), [ADR-0076](../decisions/0076-stacked-ipa-player-controls.md), [ADR-0078](../decisions/0078-on-demand-transcript-enrichment.md)): a cue MAY include optional `timeline` (word spans), each word MAY include `phones` (IPA + optional seconds), matching enjoy web `TranscriptLine` / `TranscriptWord`. Import, YouTube captions, and ASR write line-only `{text, start, duration}` until the learner taps **Generate** in the CC sheet; **Craft save always attempts** on-device enrichment (failure keeps line timings or a blank transcript, without blocking save). **Highlight current word** (`transcript.karaokeHighlight`, default off) and **Show pronunciation (IPA)** (`transcript.ipaOverlay`, default off) toggle in the **CC subtitle sheet**, not Settings, and are gated: karaoke only with timed words on **owned** media (trusted local file or the learner's cloud `mediaUrl`; not YouTube), IPA only with phone labels, and preference values are not wiped when a track cannot paint. When the primary track has lines but enrichment is incomplete (no nested words, or owned media missing timed words/phones), the same card shows an enrich tile (owned: timed words + IPA from this item's audio, including cloud-library URLs via FFmpeg; YouTube: IPA labels only, no video download). With IPA on, each word is a stacked column (orthography + IPA under Noto Sans in the echo orange accent; tap IPA to seek-and-play only with a usable media window); karaoke with IPA on uses a bottom border on the active word, overlay off keeps in-place highlight. Lookup text stays orthography; line identity, echo, auto-translate and blur stay line-level; IPA MUST NOT auto-reveal a blurred cue or leak through blur; there is no first-play / backfill alignment. See [Alignment engine](#alignment-engine-craft-save--on-demand-enrich).
 - Tap line → seek + optional echo region update (via `PlayerInteractions`) **except** on the **active** cue and cues inside the **echo window**, where the row is **selectable** for dictionary lookup (no tap-to-seek on those rows). See [dictionary-lookup](dictionary-lookup.md).
 - **Track / import entry**: Use the player **CC** control (opens subtitle sheet). While cloud fetch runs and no tracks exist yet, the CC icon shows a **spinner**; when tracks exist, a **badge** appears. The transcript panel shows **Fetching subtitles…** during load, **friendly error + Retry** on failure, and the confirmed empty state only after resolution completes. Manual **Extract** / **Add subtitle** / **Refresh from cloud** actions show inline spinners (picker and empty state).
 - Subtitle track picker: **narrow** viewports use a draggable **Enjoy** bottom sheet; at **≥ `breakpointRail` (900px)** the same UI opens as a **centered dialog** (max width 560) for mouse-first layouts. The sheet body no longer nests an extra **SafeArea** (the modal already applies safe-area padding). **Loading** differs by presentation: the narrow sheet uses the shared scrollable `SkeletonTranscript`, while the wide dialog uses a bounded column of four `Skeleton.*` rows so it remains valid inside the dialog's `SingleChildScrollView`. **Error** / **empty** states: errors show **friendly** title + hint strings plus **Retry** (raw exception text is not surfaced in the primary message). Each track row is a **compact single-line tile**: leading radio, title, compact provider + language `MetaChip` pills on the same baseline, and a trailing delete `IconButton`; unselected rows are borderless with a 1px bottom divider, selected rows show a tinted card so many captions fit the picker viewport. Each track shows **provider** (`official` / `auto` / `ai` / `user`) and language. **Deleting** any transcript clears `echo_sessions` primary/secondary references when that track was selected, reassigns primary using **source priority** (`official` → `auto` → `ai` → `user`, then `createdAt`), and clears secondary if it would duplicate the new primary.
@@ -39,8 +39,8 @@
 - **Active-line rail**: the **active** playback line carries a **3px left rail** (rounded ends) colored **primary** for a plain active cue and **echo orange** for a cue inside the echo region — also when both apply. Cues outside the active/echo set have no rail.
 - **Secondary (translation) track hierarchy**: when a translation track is rendered alongside the primary line, it sits below the primary with a **2px left border** tinted `onSurfaceVariant @ 22%` to keep reads ordered without italic. Rendered through `Noto Sans SC` with the same CJK fallback chain as the primary track — see [app-ui § Typography](app-ui.md#typography).
 - **Auto translate** ([ADR-0038](../decisions/0038-viewport-per-line-auto-translate.md), persistence from [ADR-0037](../decisions/0037-transcript-auto-translate.md), identity from [ADR-0039](../decisions/0039-auto-translate-primary-text-keyed-overlay.md)): the translation picker offers **Auto translate** after **None** (AI `source: ai` tracks are hidden from the generic list to avoid duplicate rows). Selecting it ensures a durable AI secondary track keyed by native language; the transcript list then calls `requestTranslateLine` for each built row with empty AI text (viewport / cache-extent driven, ≤2 concurrent). Finished lines are **cached in Drift** — scrolling away and back shows cached text without re-requesting. Display uses the **primary line index** (not time matching); each cue stores a `sourceKey` fingerprint of normalized primary text + language pair so edited primary text soft-invalidates that line. Identical primary lines can reuse a cached translation. Each translated line has an inline **refresh** control to re-translate that line only. In-flight lines show a compact “Translating…” placeholder. Coexists with YouTube bilingual secondary tracks and imported captions (those still use time-based matching). A credits exhaustion mid-run blocks the run (spec 045): the picker shows the shared friendly credits message — required vs. remaining credits when the worker envelope was parsed — with a **View plans & packages** action → `/subscription`; already-translated lines are kept and the run resumes after purchase.
-  **Scheduling is one module** ([`auto_translate_line_request_policy.dart`](../../lib/features/transcript/application/auto_translate_line_request_policy.dart), issue #764): `shouldRequestAutoTranslateLine` decides whether a visible cue qualifies — auto-translate on, no secondary text, not failed, and within `kAutoTranslateViewportWindow` of the playback highlight *or* the estimated scroll focus — while `scheduleAutoTranslateLineRequest` fires it one frame later, **re-checking first** so a cue that scrolled out of the window during the frame is never requested. The scrollable list and the echo card both go through it, distinguished by an explicit `AutoTranslateRequestScope` (`viewport` vs `block`, where the rendered echo block is its own viewport). They used to carry separate copies: the list re-checked staleness and the echo card did not, so a request could outlive the viewport that justified it.
-  **The concurrency queue is one module** ([`auto_translate_line_queue.dart`](../../lib/features/transcript/application/auto_translate_line_queue.dart), issue #1290): `AutoTranslateLineQueue` owns the in-flight set, the waiting order and the force-refresh marks, and the controller drives it. The controller injects the three effects the queue cannot perform itself — starting a translation, reading the playback anchor, and publishing the in-flight set — so the ordering and concurrency rules are unit-testable without Riverpod. `enqueue` keeps a re-translated line ahead of the earlier requests (`preferFront`), `reprioritize` orders the waiting lines by distance to the anchor and **drops** the ones a seek moved the user away from, and `drain` starts as many waiting lines as `kAutoTranslateMaxConcurrency` allows, skipping the ones that already failed. The two standalone picker providers live beside it in [`auto_translate_selection_providers.dart`](../../lib/features/transcript/application/auto_translate_selection_providers.dart).
+  **Scheduling is one module** ([`auto_translate_line_request_policy.dart`](../../lib/features/transcript/application/auto_translate_line_request_policy.dart), issue #764): `shouldRequestAutoTranslateLine` decides eligibility — auto-translate on, no secondary text, not failed, and within `kAutoTranslateViewportWindow` of the playback highlight *or* the estimated scroll focus — while `scheduleAutoTranslateLineRequest` fires one frame later, **re-checking first** so a cue that scrolled out of the window during the frame is never requested. The list and echo card share it via `AutoTranslateRequestScope` (`viewport` vs `block`, where the rendered echo block is its own viewport).
+  **The concurrency queue is one module** ([`auto_translate_line_queue.dart`](../../lib/features/transcript/application/auto_translate_line_queue.dart), issue #1290): `AutoTranslateLineQueue` owns the in-flight set, waiting order and force-refresh marks; the controller injects starting a translation, reading the playback anchor, and publishing the in-flight set, so ordering and concurrency rules are unit-testable without Riverpod. `enqueue` keeps a re-translated line ahead (`preferFront`), `reprioritize` orders waiting lines by distance to the anchor and **drops** the ones a seek moved away from, and `drain` starts up to `kAutoTranslateMaxConcurrency` waiting lines, skipping failed ones. The picker providers live beside it in [`auto_translate_selection_providers.dart`](../../lib/features/transcript/application/auto_translate_selection_providers.dart).
 - **Recording counts** read from local Drift (`recordings` table); when signed in, cloud metadata sync runs on media open ([`schedulePlayerOpenSideEffects`](../../lib/features/player/application/player_open_side_effects.dart)) and counts update live when new takes are saved in echo mode.
 - **Auto-follow**: While the engine is **playing**, the list auto-scrolls when the target would be off-screen (`Scrollable.ensureVisible`). **Non-echo**: the **active cue** is brought into view with a mid-viewport bias (`alignment ~0.42`). **Echo mode**: the merged **echo block** (controls + cue card + shadow-reading stack) is the scroll target and is aligned to the **top** of the transcript viewport to leave more vertical room for the shadow panel. When paused, the list does not auto-scroll.
 - **Echo region** (echo mode on): **Expand / shrink** controls sit **between** the transcript list and the shadow panel as separate rows (not inside the cue card). **Cue lines** use one merged rounded **transcript card**; **shadow reading** is a **compact stack** below with an **idle toolbar** (optional **share** slot on the left, pitch **icon** toggle, **centered** 44pt record FAB inside a 56pt hit/ring target, play + **more** menu **grouped at center**; **delete** is in the menu as a **list-style row** (leading delete icon, same column as take checkmarks), with a **confirm dialog** before removal), **pitch chart** when expanded (headerless body only), and **recording focus** (centered FAB + elapsed vs segment target; over-target warning only). Long hint is in the record control **tooltip** (shortcut + `shadowReadingHint`) — see [`ShadowReadingPanel`](../../lib/features/shadow_reading/presentation/shadow_reading_panel.dart). Take duration is derived from the **WAV header** (see [`wav_duration_ms`](../../lib/core/audio/wav_duration_ms.dart)). Take playback uses a dedicated **`media_kit`** preview player ([`recording_preview_player`](../../lib/core/audio/recording_preview_player.dart)), separate from lesson playback so the loaded lesson is not replaced. The share slot hosts [`SharePracticePosterButton`](../../lib/features/share_poster/presentation/share_practice_poster_button.dart); it is visible only when echo mode is active **and** recordings exist for the active target — see [ADR-0068](../decisions/0068-shadow-toolbar-share-button.md). The wavy mispronunciation underlines for a scored take come from `takeAssessmentNotesProvider`: notes are memoized per `(mediaId, recordingId, assessmentJson)` and the payload decodes once (off the isolate above 32 KB), so an Echo-card rebuild reuses the memo instead of re-parsing the assessment.
@@ -96,16 +96,7 @@ be exported from [`subtitle_track_picker_sheet.dart`](../../lib/features/transcr
 | [`transcript_typeface_scope.dart`](../../lib/features/transcript/presentation/transcript_typeface_scope.dart) | `TranscriptTypefaceScope` — swaps `TranscriptTypographyTokens` for `.clean()` when the typeface preference is Clean. |
 | [`subtitle_track_picker_sheet.dart`](../../lib/features/transcript/presentation/subtitle_track_picker_sheet.dart) | Slimmed sheet: `SubtitleTrackPickerPresentation` enum, `showSubtitleTrackPicker` launcher, and `SubtitleTrackPickerSheet` + its state class. Owns the `PickerSection` expand/collapse state, secondary-selection routing, provider watches, and the sheet vs. dialog layout decision. |
 
-Smoke coverage lives in
-[`subtitle_track_picker_sheet_test.dart`](../../test/features/transcript/subtitle_track_picker_sheet_test.dart)
-(pumps the sheet in dialog presentation with faked providers and asserts the
-empty-tracks hint plus primary + translation section headers for a single
-track). The shared import flow is covered end to end by
-[`import_subtitle_file_test.dart`](../../test/features/transcript/presentation/import_subtitle_file_test.dart)
-(picker cancel, dialog cancel, blank and trimmed languages, success notice,
-the `transcriptGeneration*` funnel, and a repository-wiring case asserting the
-persisted track). The split is also recorded as
-[`2026-07-07-subtitle-track-picker-split-design.md`](../superpowers/specs/2026-07-07-subtitle-track-picker-split-design.md).
+Smoke coverage: [`subtitle_track_picker_sheet_test.dart`](../../test/features/transcript/subtitle_track_picker_sheet_test.dart) (dialog presentation with faked providers: empty-tracks hint plus primary + translation headers for a single track) and [`import_subtitle_file_test.dart`](../../test/features/transcript/presentation/import_subtitle_file_test.dart) (picker/dialog cancel, blank and trimmed languages, success notice, the `transcriptGeneration*` funnel, and a repository-wiring case asserting the persisted track). The split is recorded in [`2026-07-07-subtitle-track-picker-split-design.md`](../superpowers/specs/2026-07-07-subtitle-track-picker-split-design.md).
 
 The scrollable transcript list is split the same way (issue #1005). The public
 API is unchanged: `TranscriptScrollableList` stays in
@@ -267,15 +258,9 @@ the parts and no importer or test file changed.
 
 ## Dictate lens (listening-focus) mode
 
-The **Dictate** lens (`H`, or the third segment of the top bar's
-Listen · Echo · Dictate switch; canvas v30, ADR-0093 amendment R4) replaces every transcript cue body text with rounded **shape bars** sized from the hidden words' text boxes, instead of a Gaussian blur (ADR-0093 decision 6 — cheaper to paint, same reveal rules). The user can practice listening first and then peek at the text to check themselves. Like echo, the Dictate lens is a
-**per-media player practice mode** (not a Settings preference). The
-mode is deliberately hearing-focused:
+The **Dictate** lens (`H`, or the third segment of the top bar's Listen · Echo · Dictate switch; canvas v30, ADR-0093 amendment R4) replaces every transcript cue body text with rounded **shape bars** sized from the hidden words' text boxes (measured once per line layout and cached) — no `ImageFilter.blur` anywhere in the player (ADR-0093 decision 6: cheaper to paint, same reveal rules) — so the learner can listen first, then peek to check. It is a **per-media player practice mode** (not a Settings preference), rendered via `TranscriptBlurText` ([`transcript_blur_text.dart`](../../lib/features/transcript/presentation/transcript_blur_text.dart)) inside `TranscriptLineTile`: only body text is wrapped — timestamps, recording badges, hover tints, the active-line rail and echo-card chrome are never hidden, while the cue text inside the echo card is — and toggle-off renders exactly as before (zero overhead). The same rules apply inside the echo region, including the active echo cue; the echo chrome and shadow-reading panel are not hidden. The mode is deliberately hearing-focused:
 
-- The **active playback cue is never auto-revealed**. Even when
-  playback runs through the transcript, every cue — including the
-  currently playing one — stays blurred; the transcript blur practice
-  tests pin the rule.
+- The **active playback cue is never auto-revealed**. Every cue stays hidden during playback: `transcriptCueRevealProvider` ([`transcript_cue_reveal_provider.dart`](../../lib/features/transcript/application/transcript_cue_reveal_provider.dart)) explicitly does NOT read `transcriptPlaybackHighlightProvider`, and the widget OR (`!blurEnabled || _hover || providerRevealed`) treats the active cue exactly like every other cue; the transcript blur practice tests pin the rule.
 - The only ways to see a cue's text while the Dictate lens is on are
   pointer hover (macOS, Windows) or a tap / press-and-hold that starts
   a hold (every platform).
@@ -366,79 +351,15 @@ the panel holds only what you see and read:
   `watchTranscriptActions` (`transcript_actions.dart`).
 - Hide text is no longer a switch here; it is the Dictate lens.
 
-### Hidden-text rendering
-
-Duet renders hidden lines as **rounded shape bars** sized from the
-hidden words' text boxes (measured once per line layout and cached) —
-no `ImageFilter.blur` anywhere in the player. The reveal rules are
-unchanged (hover / press-and-hold, active cue), and tapping or
-press-and-holding the shapes on a selectable cue starts the same
-hold-to-peek.
-
-The hidden text is painted via `TranscriptBlurText`
-([`lib/features/transcript/presentation/transcript_blur_text.dart`](../../lib/features/transcript/presentation/transcript_blur_text.dart))
-inside `TranscriptLineTile`. Only the body text widgets are wrapped —
-timestamps, recording badges, hover tints, the active-line rail, and
-the merged echo card chrome (rails / dividers / controls) are never
-blurred; the cue text inside the echo card is. When the toggle is off
-the cue renders exactly as before (zero overhead).
-
-### Active-line and active-cue rule (the 2026-07-08 clarification)
-
-The original draft proposed an "always reveal the active line" rule
-as the bridge between desktop hover and mobile interactions. The user
-corrected this: the purpose of the mode is hearing-focused practice,
-so revealing the active line defeats the goal. The active cue has no
-privileged state — `transcriptCueRevealProvider`
-([`lib/features/transcript/application/transcript_cue_reveal_provider.dart`](../../lib/features/transcript/application/transcript_cue_reveal_provider.dart))
-explicitly does NOT read
-`transcriptPlaybackHighlightProvider`, and the widget-level OR
-(`!blurEnabled || _hover || providerRevealed`) treats the active cue
-exactly like every other cue.
-
-### Echo mode
-
-The Dictate lens continues to apply to cues rendered inside the
-echo region, including the active echo cue. Hover and tap-reveal work
-the same way as plain cues: the echo tiles carry a `MouseRegion`
-(hover reveal) and tapping or press-and-holding the cue text starts
-the reveal hold. Only
-the cue body text is hidden — the echo card chrome and the
-shadow-reading panel are not.
-
 ### Tests
 
-Coverage lives under
-[`test/features/transcript/`](../../test/features/transcript/) and
-[`test/features/player/`](../../test/features/player/):
+Coverage lives under [`test/features/transcript/`](../../test/features/transcript/) and [`test/features/player/`](../../test/features/player/):
 
-- `transcript_blur_mode_provider_test.dart` — activate / deactivate /
-  toggle / restoreFromSession.
-- `transcript_blur_session_persist_test.dart` — `blur_active` written
-  via `PlaybackSessionPersister.writeNow` and restored.
-- `player_top_bar_test.dart` — the desktop mode switch has
-  **Listen · Echo · Dictate** segments, and tapping **Dictate**
-  (`player-lens-dictate`) selects the Dictate lens.
-- `player_interactions_class_test.dart` — `toggleBlur()` activates and
-  deactivates `transcriptBlurModeProvider`, and does not activate when
-  there are no transcript lines.
-- `transcript_display_gating_test.dart` — the CC display card has
-  **no** Hide-text switch (the Dictate lens owns it).
-- `transcript_blur_hover_test.dart` — pointer-enter reveals;
-  pointer-out re-blurs; toggle-off bypass.
-- `transcript_blur_selectable_reveal_test.dart` — the active / echo
-  (selectable) cue reveals on hover and tap-reveal, matching plain cues.
-- `transcript_blur_hold_test.dart` — tap seeks + reveals; long-press
-  reveals without seeking; expiry re-blurs; second tap replaces the
-  hold; toggle-off bypass; long-press on a selectable cue's hidden
-  shapes reveals.
-- `transcript_blur_active_line_stays_blurred_test.dart` — drives the
-  active cue through several indices while blur is on and asserts the
-  active cue never auto-reveals (the spec's hard rule). Karaoke on does
-  not change that contract. IPA overlay on also must not auto-reveal or
-  leak stored phone labels through an unrevealed cue.
-- `transcript_blur_long_list_perf_test.dart` — 10 000-line smoke:
-  shape-bar tiles render unrevealed and scrolling throws no exception.
+- `transcript_blur_mode_provider_test.dart` — activate / deactivate / toggle / restoreFromSession; `transcript_blur_session_persist_test.dart` — `blur_active` written via `PlaybackSessionPersister.writeNow` and restored on open.
+- `player_top_bar_test.dart` — **Listen · Echo · Dictate** segments; tapping **Dictate** (`player-lens-dictate`) selects the lens. `player_interactions_class_test.dart` — `toggleBlur()` activates/deactivates, and not when there are no lines; `transcript_display_gating_test.dart` — CC display card has **no** Hide-text switch.
+- `transcript_blur_hover_test.dart` — enter reveals, exit re-blurs, toggle-off bypass; `transcript_blur_selectable_reveal_test.dart` — active/echo cues reveal on hover/tap like plain cues.
+- `transcript_blur_hold_test.dart` — tap seeks + reveals; long-press reveals without seeking (incl. selectable shapes); expiry re-blurs; second tap replaces the hold; toggle-off bypass.
+- `transcript_blur_active_line_stays_blurred_test.dart` — active cue never auto-reveals across indices (karaoke unchanged; IPA must not leak phone labels through an unrevealed cue); `transcript_blur_long_list_perf_test.dart` — 10 000-line smoke, unrevealed shape-bar tiles render and scrolling throws no exception.
 
 ## Presentation — the Listen lens (Duet, ADR-0093)
 
@@ -498,59 +419,15 @@ latter was an orphan with no call sites). Provider tests live in
 
 ## Familiar-form IPA derivation
 
-[`wordIpaSpelling`](../../lib/data/subtitle/transcript_word_ipa.dart) turns a
-word's stored phone labels into the familiar teaching form the IPA overlay
-paints. The result depends only on `TranscriptWord.phones`, so it is memoized
-per word instance in an `Expando` — weak keys, so an entry dies with the word
-and no eviction policy is needed. The transcript list asks for the same words
-again on every cue change, and `transcriptDisplayReadiness` asks per line, so
-the memo takes the repeated derivation out of both paths. The readiness scan
-also stops once `hasPhones` and `hasTimedWords` are both known: the flags are
-monotone, so the remaining lines cannot change them.
-
-The invariant the memo relies on: a `TranscriptWord`'s `phones` list is never
-mutated after construction (`TranscriptWord` is `@immutable`, and every
-producer builds a fresh list).
+[`wordIpaSpelling`](../../lib/data/subtitle/transcript_word_ipa.dart) turns a word's stored phone labels into the familiar teaching form the IPA overlay paints. The result depends only on `TranscriptWord.phones`, so it is memoized per word instance in an `Expando` (weak keys — an entry dies with the word, no eviction policy needed), taking the repeated derivation out of the per-cue-change list and the `transcriptDisplayReadiness` scan (which also stops once `hasPhones` and `hasTimedWords` are both known, as both flags are monotone). Invariant: `phones` is never mutated after construction (`TranscriptWord` is `@immutable`; every producer builds a fresh list).
 
 ## Auto-translate source key
 
-[`autoTranslateSourceKey`](../../lib/features/transcript/domain/auto_translate.dart)
-hashes the normalized primary cue text together with the language pair into
-the `sourceKey` fingerprint every AI cue stores, so an edited primary text
-soft-invalidates that line. The transcript list re-derives that key for every
-visible row on every rebuild — the row builder and the echo card both resolve
-the secondary text — while auto-translate is active, so the expected key is
-memoized per primary line instance in an `Expando`: weak keys, so an entry
-dies with the line and no eviction policy is needed.
-
-The invariant the memo relies on: a `TranscriptLine`'s `text` is never mutated
-after construction (`TranscriptLine` is `@immutable`), and the normalized text
-and the language base tags are pure functions of it. The memo records the
-language pair it was derived for and re-derives when the pair changes, so a
-target-language switch costs one derivation per line rather than one per
-rebuild.
+[`autoTranslateSourceKey`](../../lib/features/transcript/domain/auto_translate.dart) hashes the normalized primary cue text together with the language pair into the `sourceKey` fingerprint every AI cue stores, so an edited primary text soft-invalidates that line. Because the list re-derives it for every visible row on every rebuild while auto-translate is active, the expected key is memoized per primary line instance in an `Expando` (weak keys — an entry dies with the line, no eviction policy needed). Invariant: a `TranscriptLine`'s `text` is never mutated after construction (`@immutable`, and the normalized text and language base tags are pure functions of it). The memo records the language pair it was derived for and re-derives when the pair changes, so a target-language switch costs one derivation per line rather than one per rebuild.
 
 ## Cue identity
 
-[`cueIdFor`](../../lib/features/transcript/domain/transcript_blur.dart) is the
-single source of truth for which `TranscriptLine` maps to which blur-reveal
-provider entry: it strips the inline markup, trims the text, and hashes the
-result together with the line's start and end. Every transcript tile derives
-that id while it builds — once for the reveal provider key, again for the
-reveal check, and again on each tap-reveal hold — and the active tile rebuilds
-at word-boundary rate during karaoke playback, so the same line was stripped,
-hashed, and stringified over and over on the UI isolate. The markup parse
-itself was already cached by content, so the repeat path paid for the trim, the
-FNV-1a walk, and the id string.
-
-The id is now memoized per line instance in an `Expando`: weak keys, so an
-entry dies with the line and no eviction policy is needed.
-
-The invariant the memo relies on: a `TranscriptLine`'s `text`, `startMs`, and
-`durationMs` are never mutated after construction (`TranscriptLine` is
-`@immutable`), so a cached id stays valid for the instance's lifetime. The
-memo is keyed by instance identity, so two value-equal lines keep their own
-entries and still derive the same id.
+[`cueIdFor`](../../lib/features/transcript/domain/transcript_blur.dart) is the single source of truth for which `TranscriptLine` maps to which blur-reveal provider entry: it strips inline markup, trims the text, and hashes the result with the line's start and end. Every tile derives that id for the provider key, the reveal check and each tap-reveal hold — and the active tile rebuilds at word-boundary rate during karaoke — so the id is memoized per line instance in an `Expando` (weak keys — an entry dies with the line, no eviction policy needed), avoiding repeated trim / FNV-1a walk / stringify on the UI isolate (the markup parse itself was already cached by content). Invariant: `text`, `startMs` and `durationMs` are never mutated (`TranscriptLine` is `@immutable`), so a cached id stays valid; keyed by instance identity, two value-equal lines keep separate entries yet derive the same id.
 
 ## Recording overlap counts
 
@@ -570,24 +447,11 @@ recording that ended at or before the cue started also started before the cue
 ends), so their difference is the overlap count and the two sorted projections
 are enough to answer every cue.
 
-A window of non-positive length never overlaps anything, so it contributes
-nothing: a recording with a zero or negative duration contributes no window,
-and a cue with a zero or negative duration has no count.
+A non-positive-length window never overlaps: a recording with zero/negative duration contributes no window, and a cue with zero/negative duration has no count.
 
 ## Echo card tile reuse
 
-[`EchoRegionMergedCard`](../../lib/features/transcript/presentation/transcript_echo_region_merged_card.dart)
-is one item of the virtualized transcript list, so every list rebuild
-rebuilds it — and it used to rebuild every cue of the echo range on every
-rebuild. Nothing caps the loop length, so the cost scaled with it: a cue
-change over a 300-line loop rebuilt 300 `TranscriptLineTile`s in one frame
-(~120 ms — a dropped frame), while a typical few-line loop was free.
-
-The card now keeps one cached tile per line and reuses the **same widget
-instance** when that line's inputs are unchanged, so Flutter's
-identical-widget short-circuit skips the line's whole subtree. A cue change
-over a 300-line loop rebuilds 2 tiles — the outgoing and the incoming active
-cue — instead of 300: ~120 ms → ~15 ms per cue change.
+[`EchoRegionMergedCard`](../../lib/features/transcript/presentation/transcript_echo_region_merged_card.dart) is one item of the virtualized transcript list, so every list rebuild rebuilds it. The card keeps one cached tile per line and reuses the **same widget instance** when that line's inputs are unchanged, so Flutter's identical-widget short-circuit skips the line's whole subtree: a cue change over a 300-line loop rebuilds 2 tiles (the outgoing and incoming active cue) instead of 300 (~120 ms → ~15 ms per cue change; a typical few-line loop was already free).
 
 A cached tile is reused only while its inputs record is unchanged: the line,
 `isActive`, the resolved secondary text, `canRetranslate`,
@@ -753,5 +617,4 @@ The YouTube Tier 1 (worker cache) and Tier 2 (direct InnerTube) fetches run on `
 
 ## Future
 
-- Multiple languages, cue add / delete / reorder, export — parity with web
-  `TranscriptDisplay`.
+- Multiple languages and cue add / delete / reorder beyond the editor's existing-cues scope — parity with web `TranscriptDisplay`. Export has shipped (see [Download transcript](#download-transcript-srt--vtt-export)).
