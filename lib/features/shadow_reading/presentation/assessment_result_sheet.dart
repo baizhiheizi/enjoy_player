@@ -21,12 +21,16 @@ class AssessmentResultSheet extends ConsumerStatefulWidget {
     required this.assessment,
     required this.localeTag,
     this.recordingPath,
+    this.initialSelectedWord,
+    this.initialSelectedWordIndex,
     super.key,
   });
 
   final AzurePronunciationAssessmentResult assessment;
   final String localeTag;
   final String? recordingPath;
+  final String? initialSelectedWord;
+  final int? initialSelectedWordIndex;
 
   @override
   ConsumerState<AssessmentResultSheet> createState() =>
@@ -42,7 +46,11 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
     final bottomInset = MediaQuery.paddingOf(context).bottom + t.space24;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.58,
+      initialChildSize:
+          (widget.initialSelectedWordIndex != null ||
+              widget.initialSelectedWord != null)
+          ? 0.78
+          : 0.58,
       minChildSize: 0.35,
       maxChildSize: 0.92,
       expand: false,
@@ -71,6 +79,8 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
                     localeTag: widget.localeTag,
                     recordingPath: widget.recordingPath,
                     layoutCompact: true,
+                    initialSelectedWord: widget.initialSelectedWord,
+                    initialSelectedWordIndex: widget.initialSelectedWordIndex,
                   ),
                 ],
               ),

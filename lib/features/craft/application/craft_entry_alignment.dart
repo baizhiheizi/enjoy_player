@@ -35,16 +35,52 @@ Future<List<Map<String, Object>>?> _defaultCraftEntryAligner({
     ],
   );
   if (outcome case AlignmentSuccess(:final result)) {
+    final words = _collectWordEntries(result);
     return [
-      for (final w in result.wordTimeline)
+      for (final w in words)
         {
           'word': w.text,
           'startMs': (w.startTime * 1000).round(),
           'endMs': (w.endTime * 1000).round(),
+          if (_collectPhones(w) case final phones when phones.isNotEmpty)
+            'phones': phones,
         },
     ];
   }
   return null;
+}
+
+List<TimelineEntry> _collectWordEntries(AlignmentResult result) {
+  final fromTree = <TimelineEntry>[];
+  void walk(TimelineEntry entry) {
+    if (entry.type == TimelineEntryType.word) {
+      if (entry.text.trim().isNotEmpty) {
+        fromTree.add(entry);
+      }
+      return;
+    }
+    final children = entry.timeline;
+    if (children == null) return;
+    for (final child in children) {
+      walk(child);
+    }
+  }
+
+  for (final entry in result.timeline) {
+    walk(entry);
+  }
+  if (fromTree.isNotEmpty) return fromTree;
+  return result.wordTimeline;
+}
+
+List<String> _collectPhones(TimelineEntry word) {
+  final children = word.timeline;
+  if (children == null || children.isEmpty) return const [];
+  return [
+    for (final child in children)
+      if (child.type == TimelineEntryType.phone && child.text.trim().isNotEmpty)
+        child.text.trim(),
+  ];
 }
 
 final craftEntryAlignmentRunnerProvider = Provider<CraftEntryAlignFn>(

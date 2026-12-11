@@ -4821,6 +4821,88 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDeleteAction => '消去';
+
+  @override
+  String get craftIpaToggleTooltip => '発音記号を表示';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '学習言語と音声';
+
+  @override
+  String get craftHoldToTalk => '長押しで話す';
+
+  @override
+  String get craftReleaseToSend => '離して送信';
+
+  @override
+  String get craftSlideUpToCancel => '上にスライドしてキャンセル';
+
+  @override
+  String get craftReleaseToCancel => '指を離してキャンセル';
+
+  @override
+  String get craftVoiceHoldHint => '長押しして話し、離すと送信します';
+
+  @override
+  String get craftClickToSpeak => '話す';
+
+  @override
+  String get craftOpenTextComposer => '入力または貼り付け';
+
+  @override
+  String get craftComposerTitle => 'ひとこと入力';
+
+  @override
+  String get craftComposerShortHint => '短文モード · 自然・簡潔・フォーマルを生成';
+
+  @override
+  String get craftComposerExpand => '拡大';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '表現ポイント · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => '保存';
+
+  @override
+  String get craftChunkSavedAction => '保存済み';
+
+  @override
+  String get craftSaveAllChunksAction => 'すべての表現を単語帳に保存';
+
+  @override
+  String get craftCopyExpressionAction => '表現をコピー';
+
+  @override
+  String get craftMoreActionsTooltip => 'その他の操作';
+
+  @override
+  String get craftFullReportAction => '詳細レポート';
+
+  @override
+  String get craftTapRecordHint => 'タップして音読';
+
+  @override
+  String get craftRecordingLabel => '録音中…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => '正確';
+
+  @override
+  String get craftShortCompleteness => '網羅';
+
+  @override
+  String get craftShortFluency => '流暢';
+
+  @override
+  String get craftShortProsody => '韻律';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9640,4 +9722,86 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get craftDeleteAction => '消去';
+
+  @override
+  String get craftIpaToggleTooltip => '発音記号を表示';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '学習言語と音声';
+
+  @override
+  String get craftHoldToTalk => '長押しで話す';
+
+  @override
+  String get craftReleaseToSend => '離して送信';
+
+  @override
+  String get craftSlideUpToCancel => '上にスライドしてキャンセル';
+
+  @override
+  String get craftReleaseToCancel => '指を離してキャンセル';
+
+  @override
+  String get craftVoiceHoldHint => '長押しして話し、離すと送信します';
+
+  @override
+  String get craftClickToSpeak => '話す';
+
+  @override
+  String get craftOpenTextComposer => '入力または貼り付け';
+
+  @override
+  String get craftComposerTitle => 'ひとこと入力';
+
+  @override
+  String get craftComposerShortHint => '短文モード · 自然・簡潔・フォーマルを生成';
+
+  @override
+  String get craftComposerExpand => '拡大';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '表現ポイント · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => '保存';
+
+  @override
+  String get craftChunkSavedAction => '保存済み';
+
+  @override
+  String get craftSaveAllChunksAction => 'すべての表現を単語帳に保存';
+
+  @override
+  String get craftCopyExpressionAction => '表現をコピー';
+
+  @override
+  String get craftMoreActionsTooltip => 'その他の操作';
+
+  @override
+  String get craftFullReportAction => '詳細レポート';
+
+  @override
+  String get craftTapRecordHint => 'タップして音読';
+
+  @override
+  String get craftRecordingLabel => '録音中…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => '正確';
+
+  @override
+  String get craftShortCompleteness => '網羅';
+
+  @override
+  String get craftShortFluency => '流暢';
+
+  @override
+  String get craftShortProsody => '韻律';
 }

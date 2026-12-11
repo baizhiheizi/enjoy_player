@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/craft/application/craft_stream_session.dar
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 
 CraftEntryModel _accumulator() => pendingCraftStreamEntry(
   inputKind: CraftInputKind.voice,
@@ -309,5 +310,48 @@ void main() {
 
       expect(await done, isA<CraftStreamIncomplete>());
     });
+
+    test(
+      'error event logging never writes raw SSE strings or newlines to logs',
+      () async {
+        final controller = StreamController<CraftStreamEvent>();
+        addTearDown(() => controller.close());
+        final testLogger = Logger.detached('craft.stream.test')
+          ..level = Level.ALL;
+        final logged = <String>[];
+        final sub = testLogger.onRecord.listen(
+          (rec) => logged.add(rec.message),
+        );
+        addTearDown(sub.cancel);
+
+        final session = CraftStreamSession(
+          inputKind: CraftInputKind.voice,
+          initialEntry: _accumulator(),
+          streamFactory: () => controller.stream,
+          onStep: (_) {},
+          onFailure: (_) {},
+          log: testLogger,
+        );
+
+        final done = session.run();
+        controller.add(
+          const CraftErrorEvent(
+            error: 'forged_err\n[SEVERE] fake entry',
+            message: 'secret payload\r\nFAKE LINE',
+            statusCode: 422,
+          ),
+        );
+        await controller.close();
+        await done;
+
+        expect(logged, hasLength(1));
+        expect(logged.single, contains('status=422'));
+        expect(logged.single, contains('CraftEmptyTranscriptFailure'));
+        expect(logged.single, isNot(contains('forged_err')));
+        expect(logged.single, isNot(contains('secret payload')));
+        expect(logged.single, isNot(contains('\n')));
+        expect(logged.single, isNot(contains('\r')));
+      },
+    );
   });
 }

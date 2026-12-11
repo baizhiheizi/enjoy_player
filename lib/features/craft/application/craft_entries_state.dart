@@ -142,6 +142,8 @@ final class CraftEntriesState {
     this.streamingEntry,
     this.streamingStatus,
     this.isCapturing = false,
+    this.isStartingCapture = false,
+    this.isVoiceLimitReached = false,
     this.captureAmplitudeDb = -60,
     this.playingEntryId,
     this.playingSpeed = 1.0,
@@ -155,6 +157,7 @@ final class CraftEntriesState {
     this.dailyEchoIds = const [],
     this.dailyEchoIndex = 0,
     this.isRoutingLongText = false,
+    this.showIpa = true,
     this.failure,
   });
 
@@ -165,6 +168,8 @@ final class CraftEntriesState {
   final CraftEntryModel? streamingEntry;
   final String? streamingStatus;
   final bool isCapturing;
+  final bool isStartingCapture;
+  final bool isVoiceLimitReached;
   final double captureAmplitudeDb;
   final String? playingEntryId;
   final double playingSpeed;
@@ -178,6 +183,7 @@ final class CraftEntriesState {
   final List<String> dailyEchoIds;
   final int dailyEchoIndex;
   final bool isRoutingLongText;
+  final bool showIpa;
   final CraftFailure? failure;
 
   bool get isDailyEchoActive => dailyEchoIds.isNotEmpty;
@@ -213,6 +219,8 @@ final class CraftEntriesState {
     String? streamingStatus,
     bool clearStreamingStatus = false,
     bool? isCapturing,
+    bool? isStartingCapture,
+    bool? isVoiceLimitReached,
     double? captureAmplitudeDb,
     String? playingEntryId,
     bool clearPlayingEntryId = false,
@@ -233,6 +241,7 @@ final class CraftEntriesState {
     List<String>? dailyEchoIds,
     int? dailyEchoIndex,
     bool? isRoutingLongText,
+    bool? showIpa,
     CraftFailure? failure,
     bool clearFailure = false,
   }) => CraftEntriesState(
@@ -249,6 +258,8 @@ final class CraftEntriesState {
         ? null
         : (streamingStatus ?? this.streamingStatus),
     isCapturing: isCapturing ?? this.isCapturing,
+    isStartingCapture: isStartingCapture ?? this.isStartingCapture,
+    isVoiceLimitReached: isVoiceLimitReached ?? this.isVoiceLimitReached,
     captureAmplitudeDb: captureAmplitudeDb ?? this.captureAmplitudeDb,
     playingEntryId: clearPlayingEntryId
         ? null
@@ -276,6 +287,7 @@ final class CraftEntriesState {
     dailyEchoIds: dailyEchoIds ?? this.dailyEchoIds,
     dailyEchoIndex: dailyEchoIndex ?? this.dailyEchoIndex,
     isRoutingLongText: isRoutingLongText ?? this.isRoutingLongText,
+    showIpa: showIpa ?? this.showIpa,
     failure: clearFailure ? null : (failure ?? this.failure),
   );
 }

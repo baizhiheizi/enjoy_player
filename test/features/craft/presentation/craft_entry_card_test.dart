@@ -1,30 +1,69 @@
+import 'dart:convert';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 
-CraftEntryModel _entry({String? takePath, double? bestScore}) =>
-    CraftEntryModel(
-      id: 'entry-1',
-      inputKind: CraftInputKind.text,
-      inputMode: CraftInputMode.nativeOrMixed,
-      sourceText: '时间太紧了',
-      targetLanguage: 'en-US',
-      naturalText: 'The timeline is too tight.',
-      conciseText: 'Too tight.',
-      formalText: 'Our timeline is quite constrained.',
-      bestPronunciationScore: bestScore,
-      practiceCount: bestScore == null ? 0 : 3,
-      lastTakePath: takePath,
-      createdAt: DateTime.utc(2026, 12, 7, 9),
-      updatedAt: DateTime.utc(2026, 12, 7, 9),
-    );
+CraftEntryModel _entry({
+  String? takePath,
+  double? bestScore,
+  String? alignmentJson,
+  String? lastAssessmentJson,
+}) => CraftEntryModel(
+  id: 'entry-1',
+  inputKind: CraftInputKind.text,
+  inputMode: CraftInputMode.nativeOrMixed,
+  sourceText: '时间太紧了',
+  targetLanguage: 'en-US',
+  naturalText: 'The timeline is too tight.',
+  conciseText: 'Too tight.',
+  formalText: 'Our timeline is quite constrained.',
+  alignmentJson: alignmentJson,
+  bestPronunciationScore: bestScore,
+  practiceCount: bestScore == null ? 0 : 3,
+  lastTakePath: takePath,
+  lastAssessmentJson: lastAssessmentJson,
+  lastAssessmentVariant: lastAssessmentJson != null
+      ? CraftVariant.natural
+      : null,
+  createdAt: DateTime.utc(2026, 12, 7, 9),
+  updatedAt: DateTime.utc(2026, 12, 7, 9),
+);
+
+String _sampleAssessmentJson() => jsonEncode({
+  'NBest': [
+    {
+      'PronunciationAssessment': {
+        'PronScore': 90,
+        'AccuracyScore': 95,
+        'CompletenessScore': 100,
+        'FluencyScore': 92,
+        'ProsodyScore': 91,
+      },
+      'Words': [
+        {
+          'Word': 'The',
+          'PronunciationAssessment': {'AccuracyScore': 96, 'ErrorType': 'None'},
+        },
+        {
+          'Word': 'timeline',
+          'PronunciationAssessment': {
+            'AccuracyScore': 68,
+            'ErrorType': 'Mispronunciation',
+          },
+        },
+      ],
+    },
+  ],
+});
 
 Widget _wrap(Widget child) => MaterialApp(
   localizationsDelegates: const [
@@ -43,8 +82,12 @@ void main() {
 
   CraftEntryCard card({
     required CraftEntryModel entry,
+    bool isFocused = true,
+    bool showIpa = true,
+    bool isEchoBusy = false,
+    CraftMiniEchoFeedback? feedback,
     required VoidCallback onToggleTakePlayback,
-    required VoidCallback onViewAssessment,
+    required ValueChanged<int?> onViewAssessment,
     required VoidCallback onFocus,
   }) => CraftEntryCard(
     entry: entry,
@@ -53,9 +96,12 @@ void main() {
     isLoadingAudio: false,
     isRecordingEcho: false,
     isAssessingEcho: false,
+    isEchoBusy: isEchoBusy,
     isDailyEchoFocused: false,
-    isFocused: true,
+    isFocused: isFocused,
     isPlayingTake: false,
+    showIpa: showIpa,
+    miniEchoFeedback: feedback,
     onPlay: () {},
     onPlaySlow: () {},
     onSelectVariant: (_) {},
@@ -68,7 +114,7 @@ void main() {
     onDelete: () {},
   );
 
-  testWidgets('shows replay action only when a take is retained', (
+  testWidgets('shows violet take replay button only when a take is retained', (
     tester,
   ) async {
     var replayTaps = 0;
@@ -77,28 +123,28 @@ void main() {
         card(
           entry: _entry(),
           onToggleTakePlayback: () => replayTaps++,
-          onViewAssessment: () {},
+          onViewAssessment: (_) {},
           onFocus: () {},
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Play my recording'), findsNothing);
+    expect(find.byTooltip('Play my recording'), findsNothing);
 
     await tester.pumpWidget(
       _wrap(
         card(
           entry: _entry(takePath: '/tmp/craft_echo_entry-1.wav'),
           onToggleTakePlayback: () => replayTaps++,
-          onViewAssessment: () {},
+          onViewAssessment: (_) {},
           onFocus: () {},
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Play my recording'), findsOneWidget);
+    expect(find.byTooltip('Play my recording'), findsOneWidget);
 
-    await tester.tap(find.text('Play my recording'));
+    await tester.tap(find.byTooltip('Play my recording'));
     await tester.pumpAndSettle();
     expect(replayTaps, 1);
   });
@@ -112,7 +158,7 @@ void main() {
         card(
           entry: _entry(takePath: '/tmp/craft_echo_entry-1.wav'),
           onToggleTakePlayback: () {},
-          onViewAssessment: () => assessmentTaps++,
+          onViewAssessment: (_) => assessmentTaps++,
           onFocus: () {},
         ),
       ),
@@ -125,29 +171,472 @@ void main() {
     expect(assessmentTaps, 1);
   });
 
-  testWidgets('score badge opens the assessment and card tap focuses', (
+  testWidgets('score badge and inline Azure metrics open full report', (
     tester,
   ) async {
-    var assessmentTaps = 0;
+    int? openedWithWordIndex = -1;
+    var openCalls = 0;
     var focusTaps = 0;
+    final entry = _entry(
+      bestScore: 90,
+      lastAssessmentJson: _sampleAssessmentJson(),
+    );
+    final feedback = craftStoredMiniEchoFeedback(entry);
+
     await tester.pumpWidget(
       _wrap(
         card(
-          entry: _entry(bestScore: 90),
+          entry: entry,
+          feedback: feedback,
           onToggleTakePlayback: () {},
-          onViewAssessment: () => assessmentTaps++,
+          onViewAssessment: (idx) {
+            openCalls++;
+            openedWithWordIndex = idx;
+          },
           onFocus: () => focusTaps++,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('90%'));
+    expect(find.text('90'), findsOneWidget);
+    expect(find.text('×3'), findsOneWidget);
+    expect(find.text('Full report'), findsOneWidget);
+    expect(find.text('95'), findsOneWidget);
+
+    await tester.tap(find.text('Full report'));
     await tester.pumpAndSettle();
-    expect(assessmentTaps, 1);
+    expect(openCalls, 1);
+    expect(openedWithWordIndex, isNull);
 
     await tester.tap(find.text('时间太紧了'));
     await tester.pumpAndSettle();
     expect(focusTaps, greaterThan(0));
+  });
+
+  testWidgets(
+    'renders stacked IPA when alignment phones exist and showIpa is true',
+    (tester) async {
+      final alignmentJson = jsonEncode([
+        {
+          'word': 'The',
+          'startMs': 0,
+          'endMs': 200,
+          'phones': ['ð', 'ə'],
+        },
+        {
+          'word': 'timeline',
+          'startMs': 200,
+          'endMs': 700,
+          'phones': ['t', 'aɪ', 'm', 'l', 'aɪ', 'n'],
+        },
+        {
+          'word': 'is',
+          'startMs': 700,
+          'endMs': 850,
+          'phones': ['ɪ', 'z'],
+        },
+        {
+          'word': 'too',
+          'startMs': 850,
+          'endMs': 1000,
+          'phones': ['t', 'u'],
+        },
+        {
+          'word': 'tight',
+          'startMs': 1000,
+          'endMs': 1300,
+          'phones': ['t', 'aɪ', 't'],
+        },
+      ]);
+      final entry = _entry(
+        bestScore: 90,
+        alignmentJson: alignmentJson,
+        lastAssessmentJson: _sampleAssessmentJson(),
+      );
+      final feedback = craftStoredMiniEchoFeedback(entry);
+      int? tappedWordIndex;
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: true,
+            feedback: feedback,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (idx) => tappedWordIndex = idx,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('timeline'), findsOneWidget);
+      expect(find.text('tight.'), findsOneWidget);
+      expect(find.text('taɪmlaɪn'), findsOneWidget);
+
+      await tester.tap(find.text('timeline'));
+      await tester.pumpAndSettle();
+      expect(tappedWordIndex, 1);
+    },
+  );
+
+  testWidgets(
+    'unfocused card renders compact peek state without practice controls',
+    (tester) async {
+      var focusTaps = 0;
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: _entry(bestScore: 90),
+            isFocused: false,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onFocus: () => focusTaps++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('The timeline is too tight.'), findsOneWidget);
+      expect(find.text('Natural'), findsNothing);
+      expect(find.text('1.0×'), findsNothing);
+
+      await tester.tap(find.text('The timeline is too tight.'));
+      await tester.pumpAndSettle();
+      expect(focusTaps, 1);
+    },
+  );
+
+  testWidgets('retry assessment bar fits 360px phone width without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    var taps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: card(
+            entry: _entry(takePath: '/tmp/craft_echo_entry-1.wav'),
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) => taps++,
+            onFocus: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Run pronunciation assessment'), findsOneWidget);
+    await tester.tap(find.text('Run pronunciation assessment'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
+  testWidgets(
+    'duplicate word feedback flags only the mispronounced occurrence by index',
+    (tester) async {
+      final assessmentJson = jsonEncode({
+        'NBest': [
+          {
+            'PronunciationAssessment': {
+              'PronScore': 78,
+              'AccuracyScore': 80,
+              'CompletenessScore': 100,
+              'FluencyScore': 76,
+            },
+            'Words': [
+              {
+                'Word': 'I',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 96,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'had',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'had',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 42,
+                  'ErrorType': 'Mispronunciation',
+                },
+                'Phonemes': [
+                  {
+                    'Phoneme': 'h',
+                    'PronunciationAssessment': {'AccuracyScore': 90},
+                  },
+                  {
+                    'Phoneme': 'æ',
+                    'PronunciationAssessment': {'AccuracyScore': 35},
+                  },
+                  {
+                    'Phoneme': 'd',
+                    'PronunciationAssessment': {'AccuracyScore': 40},
+                  },
+                ],
+              },
+              {
+                'Word': 'enough',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 92,
+                  'ErrorType': 'None',
+                },
+              },
+            ],
+          },
+        ],
+      });
+      final entry = CraftEntryModel(
+        id: 'entry-dup',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '我受够了',
+        targetLanguage: 'en-US',
+        naturalText: 'I had had enough.',
+        conciseText: '',
+        formalText: '',
+        bestPronunciationScore: 78,
+        practiceCount: 1,
+        lastAssessmentJson: assessmentJson,
+        lastAssessmentVariant: CraftVariant.natural,
+        createdAt: DateTime.utc(2026, 12, 7, 9),
+        updatedAt: DateTime.utc(2026, 12, 7, 9),
+      );
+      final feedback = craftStoredMiniEchoFeedback(entry);
+      int? tappedIdx;
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: true,
+            feedback: feedback,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (idx) => tappedIdx = idx,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final hadFinder = find.text('had');
+      expect(hadFinder, findsNWidgets(2));
+      await tester.tap(hadFinder.first);
+      await tester.pumpAndSettle();
+      expect(tappedIdx, isNull);
+
+      await tester.tap(hadFinder.last);
+      await tester.pumpAndSettle();
+      expect(tappedIdx, 2);
+    },
+  );
+
+  testWidgets('non-Latin flagged words match and pass exact word index', (
+    tester,
+  ) async {
+    final assessmentJson = jsonEncode({
+      'NBest': [
+        {
+          'PronunciationAssessment': {
+            'PronScore': 72,
+            'AccuracyScore': 74,
+            'CompletenessScore': 100,
+            'FluencyScore': 70,
+          },
+          'Words': [
+            {
+              'Word': '今日',
+              'PronunciationAssessment': {
+                'AccuracyScore': 95,
+                'ErrorType': 'None',
+              },
+            },
+            {
+              'Word': '天気',
+              'PronunciationAssessment': {
+                'AccuracyScore': 45,
+                'ErrorType': 'Mispronunciation',
+              },
+              'Phonemes': [
+                {
+                  'Phoneme': 't',
+                  'PronunciationAssessment': {'AccuracyScore': 45},
+                },
+                {
+                  'Phoneme': 'e',
+                  'PronunciationAssessment': {'AccuracyScore': 45},
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    final entry = CraftEntryModel(
+      id: 'entry-ja',
+      inputKind: CraftInputKind.text,
+      inputMode: CraftInputMode.nativeOrMixed,
+      sourceText: '今天天气',
+      targetLanguage: 'ja-JP',
+      naturalText: '今日 天気',
+      conciseText: '',
+      formalText: '',
+      bestPronunciationScore: 72,
+      practiceCount: 1,
+      lastAssessmentJson: assessmentJson,
+      lastAssessmentVariant: CraftVariant.natural,
+      createdAt: DateTime.utc(2026, 12, 7, 9),
+      updatedAt: DateTime.utc(2026, 12, 7, 9),
+    );
+    final feedback = craftStoredMiniEchoFeedback(entry);
+    int? tappedIdx;
+
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: entry,
+          showIpa: true,
+          feedback: feedback,
+          onToggleTakePlayback: () {},
+          onViewAssessment: (idx) => tappedIdx = idx,
+          onFocus: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('天気'));
+    await tester.pumpAndSettle();
+    expect(tappedIdx, 1);
+  });
+
+  testWidgets(
+    'unsegmented Japanese sentence highlights flagged word and passes Azure index',
+    (tester) async {
+      final assessmentJson = jsonEncode({
+        'NBest': [
+          {
+            'PronunciationAssessment': {
+              'PronScore': 76,
+              'AccuracyScore': 78,
+              'CompletenessScore': 100,
+              'FluencyScore': 75,
+            },
+            'Words': [
+              {
+                'Word': '今日',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'は',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'いい',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': '天気',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 42,
+                  'ErrorType': 'Mispronunciation',
+                },
+                'Phonemes': [
+                  {
+                    'Phoneme': 't',
+                    'PronunciationAssessment': {'AccuracyScore': 42},
+                  },
+                ],
+              },
+              {
+                'Word': 'です',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+            ],
+          },
+        ],
+      });
+      final entry = CraftEntryModel(
+        id: 'entry-ja-unseg',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '今天天气不错',
+        targetLanguage: 'ja-JP',
+        naturalText: '今日はいい天気です。',
+        conciseText: '',
+        formalText: '',
+        bestPronunciationScore: 76,
+        practiceCount: 1,
+        lastAssessmentJson: assessmentJson,
+        lastAssessmentVariant: CraftVariant.natural,
+        createdAt: DateTime.utc(2026, 12, 7, 9),
+        updatedAt: DateTime.utc(2026, 12, 7, 9),
+      );
+      final feedback = craftStoredMiniEchoFeedback(entry);
+      int? tappedIdx;
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: true,
+            feedback: feedback,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (idx) => tappedIdx = idx,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('天気'));
+      await tester.pumpAndSettle();
+      expect(tappedIdx, 3);
+    },
+  );
+
+  testWidgets('retry assessment bar is disabled while isEchoBusy is true', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(takePath: '/tmp/craft_echo_entry-1.wav'),
+          isEchoBusy: true,
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) => taps++,
+          onFocus: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Run pronunciation assessment'));
+    await tester.pumpAndSettle();
+    expect(taps, 0);
   });
 }

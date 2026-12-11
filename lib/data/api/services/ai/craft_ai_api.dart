@@ -127,7 +127,7 @@ class CraftAiApi extends RestApi {
   Stream<CraftStreamEvent> streamCraftVoice({
     String? audioFilePath,
     List<int>? audioBytes,
-    String audioFilename = 'voice.m4a',
+    String audioFilename = 'voice.wav',
     required String targetLanguage,
     String? nativeLanguage,
     String? sourceLanguage,

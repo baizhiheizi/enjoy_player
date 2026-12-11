@@ -8963,6 +8963,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get craftDeleteAction;
+
+  /// No description provided for @craftIpaToggleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show IPA phonetics'**
+  String get craftIpaToggleTooltip;
+
+  /// No description provided for @craftLanguageAndVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language & voice'**
+  String get craftLanguageAndVoiceTitle;
+
+  /// No description provided for @craftHoldToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to talk'**
+  String get craftHoldToTalk;
+
+  /// No description provided for @craftReleaseToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to send'**
+  String get craftReleaseToSend;
+
+  /// No description provided for @craftSlideUpToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide up to cancel'**
+  String get craftSlideUpToCancel;
+
+  /// No description provided for @craftReleaseToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to cancel'**
+  String get craftReleaseToCancel;
+
+  /// No description provided for @craftVoiceHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to speak, release to send'**
+  String get craftVoiceHoldHint;
+
+  /// No description provided for @craftClickToSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get craftClickToSpeak;
+
+  /// No description provided for @craftOpenTextComposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste text'**
+  String get craftOpenTextComposer;
+
+  /// No description provided for @craftComposerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a thought'**
+  String get craftComposerTitle;
+
+  /// No description provided for @craftComposerShortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short phrase · generates Natural, Concise & Formal'**
+  String get craftComposerShortHint;
+
+  /// No description provided for @craftComposerExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get craftComposerExpand;
+
+  /// No description provided for @craftNotesToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Key notes · {count}'**
+  String craftNotesToggleLabel(int count);
+
+  /// No description provided for @craftSaveChunkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get craftSaveChunkAction;
+
+  /// No description provided for @craftChunkSavedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get craftChunkSavedAction;
+
+  /// No description provided for @craftSaveAllChunksAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all phrases'**
+  String get craftSaveAllChunksAction;
+
+  /// No description provided for @craftCopyExpressionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy expression'**
+  String get craftCopyExpressionAction;
+
+  /// No description provided for @craftMoreActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get craftMoreActionsTooltip;
+
+  /// No description provided for @craftFullReportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Full report'**
+  String get craftFullReportAction;
+
+  /// No description provided for @craftTapRecordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to shadow'**
+  String get craftTapRecordHint;
+
+  /// No description provided for @craftRecordingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording…'**
+  String get craftRecordingLabel;
+
+  /// No description provided for @craftDayCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {count}'**
+  String craftDayCountLabel(String day, int count);
+
+  /// No description provided for @craftShortAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Acc'**
+  String get craftShortAccuracy;
+
+  /// No description provided for @craftShortCompleteness.
+  ///
+  /// In en, this message translates to:
+  /// **'Comp'**
+  String get craftShortCompleteness;
+
+  /// No description provided for @craftShortFluency.
+  ///
+  /// In en, this message translates to:
+  /// **'Flu'**
+  String get craftShortFluency;
+
+  /// No description provided for @craftShortProsody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get craftShortProsody;
 }
 
 class _AppLocalizationsDelegate

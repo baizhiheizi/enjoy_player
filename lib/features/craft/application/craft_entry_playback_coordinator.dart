@@ -88,6 +88,7 @@ final class CraftEntryPlaybackCoordinator {
 
   CraftCardAudioEngine? _audioEngine;
   StreamSubscription<void>? _audioCompleteSub;
+  final Set<String> _alignedThisSession = {};
 
   Future<void> togglePlay(
     CraftEntryModel entry, {
@@ -211,7 +212,13 @@ final class CraftEntryPlaybackCoordinator {
           clearLoadingAudioEntryId: true,
         ),
       );
-      if (currentEntry.alignmentJson == null) {
+      final alignment = currentEntry.alignmentJson;
+      final needsPhoneBackfill =
+          alignment != null &&
+          !alignment.contains('"phones"') &&
+          !_alignedThisSession.contains(currentEntry.id);
+      if (alignment == null || needsPhoneBackfill) {
+        _alignedThisSession.add(currentEntry.id);
         unawaited(_alignEntryAudioInBackground(currentEntry, file));
       }
     } on Object catch (e, st) {

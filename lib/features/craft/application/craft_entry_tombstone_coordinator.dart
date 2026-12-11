@@ -36,6 +36,9 @@ final class CraftEntryTombstoneCoordinator {
 
   final Map<String, Timer> _pending = <String, Timer>{};
 
+  /// Whether [entryId] currently has an active undo debounce timer.
+  bool hasPendingTimer(String entryId) => _pending.containsKey(entryId);
+
   /// Tombstones [entryId] and (re)arms the delete debounce for it.
   Future<void> softDelete(String entryId) async {
     await _markTombstone(entryId);
@@ -67,9 +70,13 @@ final class CraftEntryTombstoneCoordinator {
   Future<void> _finalize(String id) async {
     try {
       await _enqueueDelete(id);
+    } on Object catch (e, st) {
+      _tombstoneLog.fine('enqueueDelete failed: $e', e, st);
+    }
+    try {
       await onDeleteFinalized?.call(id);
     } on Object catch (e, st) {
-      _tombstoneLog.fine('finalizeDelete failed: $e', e, st);
+      _tombstoneLog.fine('onDeleteFinalized failed: $e', e, st);
     }
   }
 

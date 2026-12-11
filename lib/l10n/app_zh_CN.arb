@@ -19,13 +19,17 @@
   "homeContinueProgressSemantics": "已完成 {percent}%",
   "@homeContinueProgressSemantics": {
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "homeContinueOpenSemantics": "继续练习，{title}",
   "@homeContinueOpenSemantics": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "homeEmptyHint": "导入媒体或将文件拖放到此处开始。",
@@ -44,8 +48,12 @@
   "transcriptAccessibilityCue": "{time}。{snippet}",
   "@transcriptAccessibilityCue": {
     "placeholders": {
-      "time": {"type": "String"},
-      "snippet": {"type": "String"}
+      "time": {
+        "type": "String"
+      },
+      "snippet": {
+        "type": "String"
+      }
     }
   },
   "transcriptAccessibilityCurrentLine": "当前播放行。",
@@ -95,7 +103,9 @@
   "asrLongMediaConfirmBody": "为 {minutes} 分钟的音频生成字幕可能需要数分钟，并会消耗较多积分。是否继续？",
   "@asrLongMediaConfirmBody": {
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "asrLongMediaConfirmContinue": "继续",
@@ -133,14 +143,20 @@
   "discoverRefreshPartialFailedDetail": "无法刷新 {count} 个频道：{names}",
   "@discoverRefreshPartialFailedDetail": {
     "placeholders": {
-      "count": { "type": "int" },
-      "names": { "type": "String" }
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
     }
   },
   "discoverRefreshSingleFailed": "无法刷新 {name}。",
   "@discoverRefreshSingleFailed": {
     "placeholders": {
-      "name": { "type": "Object" }
+      "name": {
+        "type": "Object"
+      }
     }
   },
   "discoverRecommendedLoadFailed": "无法加载推荐频道。",
@@ -426,8 +442,14 @@
   "@transcriptEnrichProgress": {
     "description": "Busy enrich tile subtitle while aligning cues on a long transcript.",
     "placeholders": {
-      "completed": { "type": "int", "example": "12" },
-      "total": { "type": "int", "example": "240" }
+      "completed": {
+        "type": "int",
+        "example": "12"
+      },
+      "total": {
+        "type": "int",
+        "example": "240"
+      }
     }
   },
   "settingsRecordingMicTitle": "麦克风",
@@ -677,13 +699,17 @@
   "creditsUsagePageInfo": "第 {page} 页",
   "@creditsUsagePageInfo": {
     "placeholders": {
-      "page": {"type": "int"}
+      "page": {
+        "type": "int"
+      }
     }
   },
   "creditsUsageTotalRecords": "共 {count} 条",
   "@creditsUsageTotalRecords": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "creditsUsagePrevious": "上一页",
@@ -720,8 +746,12 @@
   "@syncSettingsTileSubtitleCounts": {
     "description": "Subtitle on Settings → Sync status when there are queue items.",
     "placeholders": {
-      "retryable": {"type": "int"},
-      "failed": {"type": "int"}
+      "retryable": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
     }
   },
   "syncScreenTitle": "同步状态",
@@ -756,8 +786,12 @@
   "syncSnackIssues": "同步结束：{synced} 项成功，{failed} 项失败。",
   "@syncSnackIssues": {
     "placeholders": {
-      "synced": {"type": "int"},
-      "failed": {"type": "int"}
+      "synced": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
     }
   },
   "syncQueueDetails": "队列详情",
@@ -899,7 +933,6 @@
   "mediaDetailsUpdated": "详情已更新。",
   "mediaDetailsUpdateFailed": "无法更新详情。",
   "mediaDetailsMissing": "该项目已不在资料库中。",
-
   "assessmentUnavailableLanguage": "该语言暂不支持发音评估。",
   "discoverLanguageFilterAll": "全部语言",
   "discoverLanguageFilterLabel": "语言",
@@ -939,7 +972,9 @@
   "settingsAboutVersion": "v{version}",
   "@settingsAboutVersion": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "settingsAboutOpenSourceTitle": "开源项目",
@@ -967,8 +1002,12 @@
   "updateVersionLine": "已安装 {current} → {latest}",
   "@updateVersionLine": {
     "placeholders": {
-      "current": {"type": "String"},
-      "latest": {"type": "String"}
+      "current": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
     }
   },
   "updateNow": "立即更新",
@@ -980,7 +1019,9 @@
   "updateDownloading": "正在下载更新… {percent}%",
   "@updateDownloading": {
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "updateVerifying": "正在校验下载…",
@@ -1080,7 +1121,9 @@
   "vocabularyQueueCount": "{count} 个单词",
   "@vocabularyQueueCount": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "vocabularyStartReview": "开始复习",
@@ -1095,14 +1138,20 @@
   "vocabularyProgress": "{current} / {total}",
   "@vocabularyProgress": {
     "placeholders": {
-      "current": { "type": "int" },
-      "total": { "type": "int" }
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "vocabularyRemaining": "剩余 {count}",
   "@vocabularyRemaining": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "vocabularyFlipBack": "翻回正面",
@@ -1126,20 +1175,26 @@
   "vocabularyInDays": "{days} 天后",
   "@vocabularyInDays": {
     "placeholders": {
-      "days": { "type": "int" }
+      "days": {
+        "type": "int"
+      }
     }
   },
   "vocabularyKeyboardShortcuts": "快捷键：空格翻转/翻回 · 1/2/3 评分 · ← 上一张 · → 跳过 · Esc 退出",
   "vocabularyContextsCount": "{count} 个语境",
   "@vocabularyContextsCount": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "vocabularyReviewsCount": "{count} 次复习",
   "@vocabularyReviewsCount": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "vocabularyFlipHint": "点击翻转",
@@ -1160,8 +1215,12 @@
   "vocabularyContextOfTotal": "第 {current} / {total} 个",
   "@vocabularyContextOfTotal": {
     "placeholders": {
-      "current": { "type": "int" },
-      "total": { "type": "int" }
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "vocabularyContextualTranslation": "语境翻译",
@@ -1179,8 +1238,12 @@
   "vocabularyLocatorLabel": "{start}秒 · {duration}秒",
   "@vocabularyLocatorLabel": {
     "placeholders": {
-      "start": { "type": "String" },
-      "duration": { "type": "String" }
+      "start": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
     }
   },
   "vocabularyExportToAnki": "导出到 Anki",
@@ -1235,7 +1298,6 @@
   "settingsSectionExpandSemantics": "展开分组",
   "settingsSectionCollapseSemantics": "收起分组",
   "settingsSectionNeedsAttention": "需要注意",
-
   "transcriptBlurDisplayTitle": "隐藏字幕文本",
   "transcriptBlurToggleTooltip": "听写练习（专注听力）",
   "transcriptBlurToggleOn": "已开启专注听力模式",
@@ -1243,11 +1305,10 @@
   "transcriptBlurEmptyTooltip": "当前没有字幕可练习",
   "transcriptBlurSemanticsOn": "听写练习已开启。点按或悬停以查看一行字幕。",
   "transcriptBlurSemanticsOff": "听写练习已关闭。",
-
   "importCraftFromText": "Craft…",
-  "homeCraftAction": "Craft",
+  "homeCraftAction": "随口练",
   "craftHistoryTooltip": "历史",
-  "craftHistoryTitle": "Craft 历史",
+  "craftHistoryTitle": "随口练历史",
   "craftHistoryEmptyTitle": "还没有 Craft",
   "craftHistoryEmptyHint": "在 Craft 里创建音频后会显示在这里。",
   "craftHistoryEmptyAction": "开始创建",
@@ -1283,8 +1344,7 @@
   "craftLengthCapNotice": "仅合成了前 5000 个字符，其余部分未合成。",
   "libraryProviderCraftBadge": "Craft",
   "craftTtsSettingsHint": "合成使用下方的 TTS 提供商。",
-
-  "craftScreenTitle": "Craft",
+  "craftScreenTitle": "随口练",
   "craftOverline": "用你自己的话生成练习音频",
   "craftTranslateTool": "翻译",
   "craftSynthesizeTool": "合成",
@@ -1362,14 +1422,20 @@
   "creditsExhaustedDetailed": "本次操作需要 {required} 积分，但今日仅剩 {remaining} 积分。",
   "@creditsExhaustedDetailed": {
     "placeholders": {
-      "required": {"type": "int"},
-      "remaining": {"type": "int"}
+      "required": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
     }
   },
   "creditsExhaustedResets": "积分将于 {time} 重置。",
   "@creditsExhaustedResets": {
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "byokProviderBillingMessage": "你的 AI 服务商拒绝了本次请求。请检查该服务商的账单或套餐。",
@@ -1387,7 +1453,6 @@
   "assessmentPlayMyClip": "播放该词的录音片段",
   "assessmentStopMyClip": "停止该词的录音片段",
   "assessmentClipUnavailable": "该词没有可用的录音片段",
-
   "onboardingTipSkip": "跳过",
   "onboardingTipHomeImportTitle": "导入媒体",
   "onboardingTipHomeImportBody": "导入本地文件或 YouTube 视频，开始跟读练习。",
@@ -1510,7 +1575,6 @@
   "playerMoreExportLoopClipFailed": "无法导出循环片段",
   "playerMoreExportLoopClipFfmpegMissing": "此设备上没有可用的 FFmpeg",
   "playerMoreKeyboardShortcuts": "键盘快捷键",
-  
   "subtitlesPanelTitle": "字幕与显示",
   "subtitlesSectionSubtitles": "字幕",
   "subtitlesSectionDisplay": "显示",
@@ -1566,23 +1630,56 @@
   "settingsNetworkEffectiveTitle": "当前生效的代理",
   "settingsNetworkEffectiveDirect": "直连（无代理）",
   "settingsNetworkEffectiveProxy": "{endpoint}（{source}）",
-  "@settingsNetworkEffectiveProxy": {"placeholders": {"endpoint": {"type": "String"}, "source": {"type": "String"}}},
+  "@settingsNetworkEffectiveProxy": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "settingsNetworkTestButton": "测试连接",
   "settingsNetworkTestRunning": "正在测试…",
   "settingsNetworkTestApi": "Enjoy API",
   "settingsNetworkTestYoutube": "YouTube",
   "settingsNetworkTestOk": "{label}：可访问，耗时 {ms} 毫秒，路由 {route}",
-  "@settingsNetworkTestOk": {"placeholders": {"label": {"type": "String"}, "ms": {"type": "int"}, "route": {"type": "String"}}},
+  "@settingsNetworkTestOk": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
   "settingsNetworkTestFail": "{label}：失败，路由 {route}（{error}）",
-  "@settingsNetworkTestFail": {"placeholders": {"label": {"type": "String"}, "route": {"type": "String"}, "error": {"type": "String"}}},
+  "@settingsNetworkTestFail": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "settingsAiProvidersCraftCloudNotice": "Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。",
   "craftV2Subtitle": "随口说或输入想表达的话，秒出地道表达并跟读",
   "craftEchoToday": "连刷今日 {count} 句",
   "craftDailyEchoProgress": "今日连刷 {current} / {total}",
   "craftDailyEchoNext": "下一句",
-  "craftVariantNatural": "自然口语",
-  "craftVariantConcise": "更简洁",
-  "craftVariantFormal": "更正式",
+  "craftVariantNatural": "自然",
+  "craftVariantConcise": "简洁",
+  "craftVariantFormal": "正式",
   "craftUpgradeDiffLabel": "润色对比",
   "craftChunkSaved": "已收藏「{phrase}」到生词本",
   "craftChunkSaveHint": "轻点词块即可收藏",
@@ -1604,5 +1701,31 @@
   "craftTodayLabel": "今天",
   "craftYesterdayLabel": "昨天",
   "craftSendAction": "发送",
-  "craftDeleteAction": "删除"
+  "craftDeleteAction": "删除",
+  "craftIpaToggleTooltip": "显示音标",
+  "craftLanguageAndVoiceTitle": "目标语言与发音人",
+  "craftHoldToTalk": "按住 说话",
+  "craftReleaseToSend": "松开 立即生成地道表达",
+  "craftSlideUpToCancel": "上滑取消",
+  "craftReleaseToCancel": "松开手指，取消发送",
+  "craftVoiceHoldHint": "按住说话，松开发送",
+  "craftClickToSpeak": "点击说话",
+  "craftOpenTextComposer": "打字或粘贴长文",
+  "craftComposerTitle": "随口记一句",
+  "craftComposerShortHint": "短句模式 · 自动生成自然 / 简洁 / 正式三档表达",
+  "craftComposerExpand": "长文展开",
+  "craftNotesToggleLabel": "表达要点 · {count} 个词块",
+  "craftSaveChunkAction": "收藏",
+  "craftChunkSavedAction": "已收",
+  "craftSaveAllChunksAction": "收藏全部词块到生词本",
+  "craftCopyExpressionAction": "复制当前表达",
+  "craftMoreActionsTooltip": "更多操作",
+  "craftFullReportAction": "完整报告",
+  "craftTapRecordHint": "点紫圆跟读",
+  "craftRecordingLabel": "跟读录音中",
+  "craftDayCountLabel": "{day} · {count} 句",
+  "craftShortAccuracy": "准确",
+  "craftShortCompleteness": "完整",
+  "craftShortFluency": "流利",
+  "craftShortProsody": "韵律"
 }

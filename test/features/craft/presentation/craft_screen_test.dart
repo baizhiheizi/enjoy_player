@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/audio/mic_capture_session.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
@@ -24,7 +28,6 @@ import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
-import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
@@ -35,6 +38,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import '../../../helpers/fake_mic_recorder.dart';
 import '../../../support/test_path_provider.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -217,6 +221,7 @@ void main() {
 
       expect(find.byType(CraftInputDock), findsOneWidget);
       expect(find.byType(EnjoySegmentedControl), findsNothing);
+      expect(find.byKey(const ValueKey('craft-ipa-toggle')), findsOneWidget);
       expect(
         find.text(
           "This schedule feels too tight, let's push it back two days.",
@@ -238,13 +243,30 @@ void main() {
       );
       expect(find.text('Upgraded from your phrasing'), findsOneWidget);
 
-      await tester.tap(find.text('Ava (US · Natural)'));
+      await tester.tap(find.byKey(const ValueKey('craft-lang-voice-pill')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.ensureVisible(find.text('MiniMax Pro Narrator'));
+      await tester.pump();
       await tester.tap(find.text('MiniMax Pro Narrator'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Available with Enjoy Pro'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('craft-ipa-toggle')));
+      await tester.pump();
+      expect(
+        ProviderScope.containerOf(
+          tester.element(find.byType(CraftScreen)),
+        ).read(craftEntriesControllerProvider).showIpa,
+        isFalse,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('craft-open-text-composer')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Write a thought'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
     },
@@ -462,4 +484,346 @@ void main() {
     expect(craftCaptureActive.value, isFalse);
     expect(recorder.stopCalls, greaterThanOrEqualTo(1));
   });
+
+  testWidgets(
+    'leaving CraftScreen stops active take playback and cancels pending voice capture',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_screen_leave_',
+      );
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(tempDir.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+      addTearDown(() => craftCaptureActive.value = false);
+
+      final takeFile = File('${tempDir.path}/take.wav')
+        ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+      final entry = CraftEntryModel(
+        id: 'entry-playback',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '时间太紧了',
+        targetLanguage: 'en-US',
+        naturalText: 'The timeline is too tight.',
+        conciseText: 'Too tight.',
+        formalText: '',
+        lastTakePath: takeFile.path,
+        createdAt: DateTime.utc(2026, 12, 7, 9),
+        updatedAt: DateTime.utc(2026, 12, 7, 9),
+      );
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final recorder = GatedFakeMicRecorder();
+      final preview = _FakeScreenTakePreview();
+      addTearDown(preview.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+          craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+          craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftAudioCacheProvider.overrideWithValue(
+            CraftAudioCache(
+              httpClient: MockClient(
+                (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+              ),
+              resolveCacheDir: () async => tempDir,
+            ),
+          ),
+          craftEntryAlignmentRunnerProvider.overrideWithValue(
+            ({required audioFile, required text, required language}) async =>
+                null,
+          ),
+          craftCardAudioEngineFactoryProvider.overrideWithValue(
+            () => FakeCraftCardAudioEngine(),
+          ),
+          recordingPreviewPlayerProvider.overrideWithValue(preview),
+          syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+          vocabularyRepositoryProvider.overrideWithValue(
+            VocabularyRepository(db),
+          ),
+          micCaptureSessionFactoryProvider.overrideWithValue(
+            () => MicCaptureSession(recorderFactory: () => recorder),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final keepAlive = container.listen(
+        craftEntriesControllerProvider,
+        (_, _) {},
+      );
+      addTearDown(keepAlive.close);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const CraftScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      await tester.runAsync(() => ctrl.toggleTakePlayback(entry));
+      await tester.pump();
+      expect(ctrl.state.playingTakeEntryId, entry.id);
+
+      late final Future<void> voiceStartFuture;
+      await tester.runAsync(() async {
+        voiceStartFuture = ctrl.startVoiceCapture();
+        while (recorder.startedPaths.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      await tester.pump();
+      expect(ctrl.state.isStartingCapture, isTrue);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SizedBox.shrink(),
+        ),
+      );
+      await tester.pump();
+
+      await tester.runAsync(() async {
+        recorder.startGate.complete();
+        await voiceStartFuture;
+      });
+      await tester.pump();
+
+      expect(preview.stopCalls, greaterThanOrEqualTo(1));
+      expect(ctrl.state.playingTakeEntryId, isNull);
+      expect(ctrl.state.isStartingCapture, isFalse);
+      expect(ctrl.state.isCapturing, isFalse);
+      expect(recorder.stopCalls, greaterThanOrEqualTo(1));
+    },
+  );
+
+  testWidgets(
+    'mobile 60s limit in cancel zone stops recorder without uploading until release',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_screen_cancel_cap_',
+      );
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(tempDir.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+      addTearDown(() => craftCaptureActive.value = false);
+
+      final voiceFile = File('${tempDir.path}/voice_cap_cancel.wav')
+        ..writeAsBytesSync(List<int>.filled(512, 7));
+      final recorder = FakeMicRecorder()..stopResult = () => voiceFile.path;
+      final voiceApi = _VoiceCountingCraftAiApi();
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+          craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+          craftAiApiProvider.overrideWithValue(voiceApi),
+          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftAudioCacheProvider.overrideWithValue(
+            CraftAudioCache(
+              httpClient: MockClient(
+                (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+              ),
+              resolveCacheDir: () async => tempDir,
+            ),
+          ),
+          craftEntryAlignmentRunnerProvider.overrideWithValue(
+            ({required audioFile, required text, required language}) async =>
+                null,
+          ),
+          craftCardAudioEngineFactoryProvider.overrideWithValue(
+            () => FakeCraftCardAudioEngine(),
+          ),
+          syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+          vocabularyRepositoryProvider.overrideWithValue(
+            VocabularyRepository(db),
+          ),
+          micCaptureSessionFactoryProvider.overrideWithValue(
+            () => MicCaptureSession(recorderFactory: () => recorder),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const CraftScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.runAsync(() => container.read(authCtrlProvider.future));
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      final timers = <_ScreenTimer>[];
+      ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+        final timer = _ScreenTimer(duration, callback);
+        timers.add(timer);
+        return timer;
+      };
+
+      final holdButton = find.text('Hold to talk');
+      expect(holdButton, findsOneWidget);
+      final gesture = await tester.startGesture(tester.getCenter(holdButton));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
+      for (var i = 0; i < 20 && timers.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(timers, hasLength(1));
+
+      expect(find.text('Release to send'), findsOneWidget);
+
+      await gesture.moveBy(const Offset(0, -100));
+      await tester.pump();
+      expect(find.text('Release to cancel'), findsAtLeastNWidgets(1));
+
+      await tester.runAsync(() async {
+        timers.single.fire();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump();
+      await tester.pump();
+
+      expect(recorder.stopCalls, 1);
+      expect(voiceApi.voiceCalls, 0);
+      expect(find.text('Release to cancel'), findsAtLeastNWidgets(1));
+      expect(find.text('1:00 / 1:00'), findsOneWidget);
+      expect(ctrl.state.isCapturing, isTrue);
+      expect(ctrl.state.isVoiceLimitReached, isTrue);
+
+      await gesture.up();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump();
+
+      expect(voiceApi.voiceCalls, 0);
+      expect(ctrl.state.isCapturing, isFalse);
+      expect(ctrl.state.isVoiceLimitReached, isFalse);
+      expect(voiceFile.existsSync(), isFalse);
+    },
+  );
+}
+
+class _FakeScreenTakePreview implements RecordingPreviewPlayback {
+  final _playing = StreamController<bool>.broadcast();
+  String? _loadedPath;
+  int stopCalls = 0;
+
+  @override
+  String? get loadedPath => _loadedPath;
+
+  @override
+  Stream<Duration> get position => const Stream.empty();
+
+  @override
+  Stream<Duration> get duration => const Stream.empty();
+
+  @override
+  Stream<bool> get playing => _playing.stream;
+
+  @override
+  Future<void> play(String path) async {
+    _loadedPath = path;
+    _playing.add(true);
+  }
+
+  @override
+  Future<void> playOrPauseTake(String path) async {
+    _playing.add(false);
+  }
+
+  @override
+  Future<void> playClip(String path, Duration start, Duration end) async {}
+
+  @override
+  Future<void> seek(Duration position) async {}
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    _loadedPath = null;
+    _playing.add(false);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _playing.close();
+  }
+}
+
+class _VoiceCountingCraftAiApi extends _FakeCraftAiApi {
+  int voiceCalls = 0;
+
+  @override
+  Stream<CraftStreamEvent> streamCraftVoice({
+    String? audioFilePath,
+    List<int>? audioBytes,
+    String audioFilename = 'voice.wav',
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? voice,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) async* {
+    voiceCalls++;
+  }
+}
+
+class _ScreenTimer implements Timer {
+  _ScreenTimer(this.duration, this.callback);
+
+  final Duration duration;
+  final void Function() callback;
+  bool _active = true;
+
+  void fire() {
+    if (!_active) return;
+    _active = false;
+    callback();
+  }
+
+  @override
+  int get tick => 0;
+
+  @override
+  void cancel() {
+    _active = false;
+  }
+
+  @override
+  bool get isActive => _active;
 }

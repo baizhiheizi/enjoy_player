@@ -192,4 +192,31 @@ void main() {
     await coordinator.softDelete('entry-1');
     expect(timers.last.duration, const Duration(milliseconds: 250));
   });
+
+  test(
+    'hasPendingTimer clears on finalize and onDeleteFinalized runs even if enqueueDelete throws',
+    () async {
+      final finalized = <String>[];
+      final coordinator = CraftEntryTombstoneCoordinator(
+        markTombstone: (id) async => markers.add(id),
+        restoreTombstone: (id) async => restores.add(id),
+        enqueueDelete: (_) async => throw StateError('signed out'),
+        onDeleteFinalized: (id) async => finalized.add(id),
+        timerFactory: (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        },
+      );
+
+      await coordinator.softDelete('entry-1');
+      expect(coordinator.hasPendingTimer('entry-1'), isTrue);
+
+      timers.single.fire();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(coordinator.hasPendingTimer('entry-1'), isFalse);
+      expect(finalized, ['entry-1']);
+    },
+  );
 }

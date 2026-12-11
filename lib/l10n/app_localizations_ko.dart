@@ -4815,6 +4815,88 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftDeleteAction => '삭제';
+
+  @override
+  String get craftIpaToggleTooltip => '발음 기호 표시';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '학습 언어 및 음성';
+
+  @override
+  String get craftHoldToTalk => '누르고 말하기';
+
+  @override
+  String get craftReleaseToSend => '놓아서 전송';
+
+  @override
+  String get craftSlideUpToCancel => '위로 밀어서 취소';
+
+  @override
+  String get craftReleaseToCancel => '손을 놓으면 취소됩니다';
+
+  @override
+  String get craftVoiceHoldHint => '누르고 말한 뒤 놓아서 전송하세요';
+
+  @override
+  String get craftClickToSpeak => '말하기';
+
+  @override
+  String get craftOpenTextComposer => '입력 또는 붙여넣기';
+
+  @override
+  String get craftComposerTitle => '생각 적기';
+
+  @override
+  String get craftComposerShortHint => '단문 모드 · 자연 / 간결 / 정중한 표현 생성';
+
+  @override
+  String get craftComposerExpand => '펼치기';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '표현 포인트 · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => '저장';
+
+  @override
+  String get craftChunkSavedAction => '저장됨';
+
+  @override
+  String get craftSaveAllChunksAction => '모든 표현 단어장에 저장';
+
+  @override
+  String get craftCopyExpressionAction => '표현 복사';
+
+  @override
+  String get craftMoreActionsTooltip => '더 보기';
+
+  @override
+  String get craftFullReportAction => '전체 리포트';
+
+  @override
+  String get craftTapRecordHint => '눌러서 따라 말하기';
+
+  @override
+  String get craftRecordingLabel => '녹음 중…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => '정확';
+
+  @override
+  String get craftShortCompleteness => '완전';
+
+  @override
+  String get craftShortFluency => '유창';
+
+  @override
+  String get craftShortProsody => '운율';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9628,4 +9710,86 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftDeleteAction => '삭제';
+
+  @override
+  String get craftIpaToggleTooltip => '발음 기호 표시';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '학습 언어 및 음성';
+
+  @override
+  String get craftHoldToTalk => '누르고 말하기';
+
+  @override
+  String get craftReleaseToSend => '놓아서 전송';
+
+  @override
+  String get craftSlideUpToCancel => '위로 밀어서 취소';
+
+  @override
+  String get craftReleaseToCancel => '손을 놓으면 취소됩니다';
+
+  @override
+  String get craftVoiceHoldHint => '누르고 말한 뒤 놓아서 전송하세요';
+
+  @override
+  String get craftClickToSpeak => '말하기';
+
+  @override
+  String get craftOpenTextComposer => '입력 또는 붙여넣기';
+
+  @override
+  String get craftComposerTitle => '생각 적기';
+
+  @override
+  String get craftComposerShortHint => '단문 모드 · 자연 / 간결 / 정중한 표현 생성';
+
+  @override
+  String get craftComposerExpand => '펼치기';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '표현 포인트 · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => '저장';
+
+  @override
+  String get craftChunkSavedAction => '저장됨';
+
+  @override
+  String get craftSaveAllChunksAction => '모든 표현 단어장에 저장';
+
+  @override
+  String get craftCopyExpressionAction => '표현 복사';
+
+  @override
+  String get craftMoreActionsTooltip => '더 보기';
+
+  @override
+  String get craftFullReportAction => '전체 리포트';
+
+  @override
+  String get craftTapRecordHint => '눌러서 따라 말하기';
+
+  @override
+  String get craftRecordingLabel => '녹음 중…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => '정확';
+
+  @override
+  String get craftShortCompleteness => '완전';
+
+  @override
+  String get craftShortFluency => '유창';
+
+  @override
+  String get craftShortProsody => '운율';
 }

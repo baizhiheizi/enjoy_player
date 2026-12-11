@@ -3337,13 +3337,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importCraftFromText => 'Craft…';
 
   @override
-  String get homeCraftAction => 'Craft';
+  String get homeCraftAction => '随口练';
 
   @override
   String get craftHistoryTooltip => '历史';
 
   @override
-  String get craftHistoryTitle => 'Craft 历史';
+  String get craftHistoryTitle => '随口练历史';
 
   @override
   String get craftHistoryEmptyTitle => '还没有 Craft';
@@ -3453,7 +3453,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftTtsSettingsHint => '合成使用下方的 TTS 提供商。';
 
   @override
-  String get craftScreenTitle => 'Craft';
+  String get craftScreenTitle => '随口练';
 
   @override
   String get craftOverline => '用你自己的话生成练习音频';
@@ -4685,13 +4685,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftDailyEchoNext => '下一句';
 
   @override
-  String get craftVariantNatural => '自然口语';
+  String get craftVariantNatural => '自然';
 
   @override
-  String get craftVariantConcise => '更简洁';
+  String get craftVariantConcise => '简洁';
 
   @override
-  String get craftVariantFormal => '更正式';
+  String get craftVariantFormal => '正式';
 
   @override
   String get craftUpgradeDiffLabel => '润色对比';
@@ -4760,6 +4760,88 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDeleteAction => '删除';
+
+  @override
+  String get craftIpaToggleTooltip => '显示音标';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '目标语言与发音人';
+
+  @override
+  String get craftHoldToTalk => '按住 说话';
+
+  @override
+  String get craftReleaseToSend => '松开 立即生成地道表达';
+
+  @override
+  String get craftSlideUpToCancel => '上滑取消';
+
+  @override
+  String get craftReleaseToCancel => '松开手指，取消发送';
+
+  @override
+  String get craftVoiceHoldHint => '按住说话，松开发送';
+
+  @override
+  String get craftClickToSpeak => '点击说话';
+
+  @override
+  String get craftOpenTextComposer => '打字或粘贴长文';
+
+  @override
+  String get craftComposerTitle => '随口记一句';
+
+  @override
+  String get craftComposerShortHint => '短句模式 · 自动生成自然 / 简洁 / 正式三档表达';
+
+  @override
+  String get craftComposerExpand => '长文展开';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '表达要点 · $count 个词块';
+  }
+
+  @override
+  String get craftSaveChunkAction => '收藏';
+
+  @override
+  String get craftChunkSavedAction => '已收';
+
+  @override
+  String get craftSaveAllChunksAction => '收藏全部词块到生词本';
+
+  @override
+  String get craftCopyExpressionAction => '复制当前表达';
+
+  @override
+  String get craftMoreActionsTooltip => '更多操作';
+
+  @override
+  String get craftFullReportAction => '完整报告';
+
+  @override
+  String get craftTapRecordHint => '点紫圆跟读';
+
+  @override
+  String get craftRecordingLabel => '跟读录音中';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count 句';
+  }
+
+  @override
+  String get craftShortAccuracy => '准确';
+
+  @override
+  String get craftShortCompleteness => '完整';
+
+  @override
+  String get craftShortFluency => '流利';
+
+  @override
+  String get craftShortProsody => '韵律';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -7612,13 +7694,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get importCraftFromText => 'Craft…';
 
   @override
-  String get homeCraftAction => 'Craft';
+  String get homeCraftAction => '随口练';
 
   @override
   String get craftHistoryTooltip => '历史';
 
   @override
-  String get craftHistoryTitle => 'Craft 历史';
+  String get craftHistoryTitle => '随口练历史';
 
   @override
   String get craftHistoryEmptyTitle => '还没有 Craft';
@@ -7728,7 +7810,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftTtsSettingsHint => '合成使用下方的 TTS 提供商。';
 
   @override
-  String get craftScreenTitle => 'Craft';
+  String get craftScreenTitle => '随口练';
 
   @override
   String get craftOverline => '用你自己的话生成练习音频';
@@ -8677,13 +8759,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftDailyEchoNext => '下一句';
 
   @override
-  String get craftVariantNatural => '自然口语';
+  String get craftVariantNatural => '自然';
 
   @override
-  String get craftVariantConcise => '更简洁';
+  String get craftVariantConcise => '简洁';
 
   @override
-  String get craftVariantFormal => '更正式';
+  String get craftVariantFormal => '正式';
 
   @override
   String get craftUpgradeDiffLabel => '润色对比';
@@ -8752,4 +8834,86 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get craftDeleteAction => '删除';
+
+  @override
+  String get craftIpaToggleTooltip => '显示音标';
+
+  @override
+  String get craftLanguageAndVoiceTitle => '目标语言与发音人';
+
+  @override
+  String get craftHoldToTalk => '按住 说话';
+
+  @override
+  String get craftReleaseToSend => '松开 立即生成地道表达';
+
+  @override
+  String get craftSlideUpToCancel => '上滑取消';
+
+  @override
+  String get craftReleaseToCancel => '松开手指，取消发送';
+
+  @override
+  String get craftVoiceHoldHint => '按住说话，松开发送';
+
+  @override
+  String get craftClickToSpeak => '点击说话';
+
+  @override
+  String get craftOpenTextComposer => '打字或粘贴长文';
+
+  @override
+  String get craftComposerTitle => '随口记一句';
+
+  @override
+  String get craftComposerShortHint => '短句模式 · 自动生成自然 / 简洁 / 正式三档表达';
+
+  @override
+  String get craftComposerExpand => '长文展开';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return '表达要点 · $count 个词块';
+  }
+
+  @override
+  String get craftSaveChunkAction => '收藏';
+
+  @override
+  String get craftChunkSavedAction => '已收';
+
+  @override
+  String get craftSaveAllChunksAction => '收藏全部词块到生词本';
+
+  @override
+  String get craftCopyExpressionAction => '复制当前表达';
+
+  @override
+  String get craftMoreActionsTooltip => '更多操作';
+
+  @override
+  String get craftFullReportAction => '完整报告';
+
+  @override
+  String get craftTapRecordHint => '点紫圆跟读';
+
+  @override
+  String get craftRecordingLabel => '跟读录音中';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count 句';
+  }
+
+  @override
+  String get craftShortAccuracy => '准确';
+
+  @override
+  String get craftShortCompleteness => '完整';
+
+  @override
+  String get craftShortFluency => '流利';
+
+  @override
+  String get craftShortProsody => '韵律';
 }

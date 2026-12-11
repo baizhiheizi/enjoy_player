@@ -19,6 +19,7 @@ class CraftPreferences {
     this.advancedStyle = TranslationStyle.natural,
     this.customPrompt,
     this.voices = const {},
+    this.showIpa = true,
   });
 
   static const CraftPreferences defaults = CraftPreferences();
@@ -36,6 +37,9 @@ class CraftPreferences {
   /// Base language code (e.g. `'en'`) → Azure voice id the user picked.
   final Map<String, String> voices;
 
+  /// Whether Craft cards display per-word IPA phonetics.
+  final bool showIpa;
+
   TranslationStyle styleFor(CraftScreenMode mode) =>
       mode == CraftScreenMode.express ? expressStyle : advancedStyle;
 
@@ -47,6 +51,7 @@ class CraftPreferences {
         other.expressStyle == expressStyle &&
         other.advancedStyle == advancedStyle &&
         other.customPrompt == customPrompt &&
+        other.showIpa == showIpa &&
         mapEquals(other.voices, voices);
   }
 
@@ -56,6 +61,7 @@ class CraftPreferences {
     expressStyle,
     advancedStyle,
     customPrompt,
+    showIpa,
     Object.hashAllUnordered(voices.entries),
   );
 
@@ -66,6 +72,7 @@ class CraftPreferences {
     String? customPrompt,
     bool clearCustomPrompt = false,
     Map<String, String>? voices,
+    bool? showIpa,
   }) {
     return CraftPreferences(
       screenMode: screenMode ?? this.screenMode,
@@ -75,6 +82,7 @@ class CraftPreferences {
           ? null
           : (customPrompt ?? this.customPrompt),
       voices: voices ?? this.voices,
+      showIpa: showIpa ?? this.showIpa,
     );
   }
 
@@ -87,6 +95,7 @@ class CraftPreferences {
       if (customPrompt != null && customPrompt!.isNotEmpty)
         'customPrompt': customPrompt,
       if (voices.isNotEmpty) 'voices': voices,
+      if (!showIpa) 'showIpa': false,
     };
   }
 
@@ -110,6 +119,9 @@ class CraftPreferences {
     final prompt = json['customPrompt'];
     final customPrompt = prompt is String && prompt.isNotEmpty ? prompt : null;
     final voices = _voicesFromJson(json['voices']);
+    final showIpa = json['showIpa'] is bool
+        ? json['showIpa'] as bool
+        : defaults.showIpa;
 
     return CraftPreferences(
       screenMode: screenMode,
@@ -117,6 +129,7 @@ class CraftPreferences {
       advancedStyle: advancedStyle,
       customPrompt: customPrompt,
       voices: voices,
+      showIpa: showIpa,
     );
   }
 

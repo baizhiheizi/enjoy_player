@@ -4954,6 +4954,89 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftDeleteAction => 'حذف';
+
+  @override
+  String get craftIpaToggleTooltip => 'إظهار الرموز الصوتية';
+
+  @override
+  String get craftLanguageAndVoiceTitle => 'اللغة والصوت';
+
+  @override
+  String get craftHoldToTalk => 'اضغط مطولاً للتحدث';
+
+  @override
+  String get craftReleaseToSend => 'اترك للإرسال';
+
+  @override
+  String get craftSlideUpToCancel => 'اسحب للأعلى للإلغاء';
+
+  @override
+  String get craftReleaseToCancel => 'اترك للإلغاء';
+
+  @override
+  String get craftVoiceHoldHint => 'اضغط مطولاً للتحدث ثم اترك للإرسال';
+
+  @override
+  String get craftClickToSpeak => 'تحدث';
+
+  @override
+  String get craftOpenTextComposer => 'اكتب أو الصق نصاً';
+
+  @override
+  String get craftComposerTitle => 'اكتب فكرة';
+
+  @override
+  String get craftComposerShortHint =>
+      'عبارة قصيرة · تولّد تعبيراً طبيعياً ومختصراً ورسمياً';
+
+  @override
+  String get craftComposerExpand => 'توسيع';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return 'نقاط التعبير · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => 'حفظ';
+
+  @override
+  String get craftChunkSavedAction => 'محفوظ';
+
+  @override
+  String get craftSaveAllChunksAction => 'حفظ كل العبارات';
+
+  @override
+  String get craftCopyExpressionAction => 'نسخ التعبير';
+
+  @override
+  String get craftMoreActionsTooltip => 'المزيد من الإجراءات';
+
+  @override
+  String get craftFullReportAction => 'التقرير الكامل';
+
+  @override
+  String get craftTapRecordHint => 'اضغط للترديد';
+
+  @override
+  String get craftRecordingLabel => 'جارٍ التسجيل…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => 'الدقة';
+
+  @override
+  String get craftShortCompleteness => 'الاكتمال';
+
+  @override
+  String get craftShortFluency => 'الطلاقة';
+
+  @override
+  String get craftShortProsody => 'الإيقاع';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -9906,4 +9989,87 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftDeleteAction => 'حذف';
+
+  @override
+  String get craftIpaToggleTooltip => 'إظهار الرموز الصوتية';
+
+  @override
+  String get craftLanguageAndVoiceTitle => 'اللغة والصوت';
+
+  @override
+  String get craftHoldToTalk => 'اضغط مطولاً للتحدث';
+
+  @override
+  String get craftReleaseToSend => 'اترك للإرسال';
+
+  @override
+  String get craftSlideUpToCancel => 'اسحب للأعلى للإلغاء';
+
+  @override
+  String get craftReleaseToCancel => 'اترك للإلغاء';
+
+  @override
+  String get craftVoiceHoldHint => 'اضغط مطولاً للتحدث ثم اترك للإرسال';
+
+  @override
+  String get craftClickToSpeak => 'تحدث';
+
+  @override
+  String get craftOpenTextComposer => 'اكتب أو الصق نصاً';
+
+  @override
+  String get craftComposerTitle => 'اكتب فكرة';
+
+  @override
+  String get craftComposerShortHint =>
+      'عبارة قصيرة · تولّد تعبيراً طبيعياً ومختصراً ورسمياً';
+
+  @override
+  String get craftComposerExpand => 'توسيع';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return 'نقاط التعبير · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => 'حفظ';
+
+  @override
+  String get craftChunkSavedAction => 'محفوظ';
+
+  @override
+  String get craftSaveAllChunksAction => 'حفظ كل العبارات';
+
+  @override
+  String get craftCopyExpressionAction => 'نسخ التعبير';
+
+  @override
+  String get craftMoreActionsTooltip => 'المزيد من الإجراءات';
+
+  @override
+  String get craftFullReportAction => 'التقرير الكامل';
+
+  @override
+  String get craftTapRecordHint => 'اضغط للترديد';
+
+  @override
+  String get craftRecordingLabel => 'جارٍ التسجيل…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => 'الدقة';
+
+  @override
+  String get craftShortCompleteness => 'الاكتمال';
+
+  @override
+  String get craftShortFluency => 'الطلاقة';
+
+  @override
+  String get craftShortProsody => 'الإيقاع';
 }

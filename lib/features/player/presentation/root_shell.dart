@@ -87,6 +87,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final path = GoRouterState.of(context).uri.path;
     final onPlayer = path.startsWith('/player/');
     final onReview = path.startsWith('/vocabulary/review');
+    final onCraft = path == '/craft' || path.startsWith('/craft/');
 
     return OnboardingShowcaseHost(
       child: TierReconcileHost(
@@ -98,8 +99,10 @@ class _RootShellState extends ConsumerState<RootShell> {
                   constraints.maxWidth >= tokens.breakpointRail &&
                   !onPlayer &&
                   !onReview;
+              final hideMobileBottomNav =
+                  useSidebar || onPlayer || onReview || onCraft;
 
-              final bottomNav = (!useSidebar && !onPlayer && !onReview)
+              final bottomNav = !hideMobileBottomNav
                   ? EnjoyBottomNav(
                       selectedIndex: _navIndexForPath(path),
                       onDestinationSelected: (i) => _goNavIndex(context, i),
@@ -167,7 +170,7 @@ class _RootShellState extends ConsumerState<RootShell> {
               /// space via [bottomNavigationBar] instead.
               final playerWithTransport = sessionActive && onPlayer;
 
-              final bottomClearance = !useSidebar && !onPlayer && !onReview
+              final bottomClearance = !hideMobileBottomNav
                   ? rootShellBottomNavClearance(context)
                   : 0.0;
 

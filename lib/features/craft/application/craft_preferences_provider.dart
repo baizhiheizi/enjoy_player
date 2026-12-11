@@ -128,4 +128,10 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
     state = state.copyWith(voices: voices);
     await _persist();
   }
+
+  Future<void> setShowIpa(bool showIpa) async {
+    _mutation++;
+    state = state.copyWith(showIpa: showIpa);
+    await _persist();
+  }
 }

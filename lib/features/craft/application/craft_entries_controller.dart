@@ -22,6 +22,7 @@ import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
@@ -66,11 +67,18 @@ final craftEntriesControllerProvider =
 
 final ValueNotifier<bool> craftCaptureActive = ValueNotifier<bool>(false);
 
+/// Maximum Craft voice capture duration so 16 kHz mono WAV stays under 2 MiB.
+const Duration kCraftMaxVoiceDuration = Duration(seconds: 60);
+
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   static const _uuid = Uuid();
 
   /// Timer seam for the tombstone debounce; tests substitute a fake clock.
   Timer Function(Duration, void Function()) tombstoneTimerFactory = Timer.new;
+
+  /// Timer seam for the maximum voice capture duration limit.
+  Timer Function(Duration, void Function()) voiceCaptureLimitTimerFactory =
+      Timer.new;
 
   CraftCaptureSession? _voiceCapture;
   CraftCaptureSession? _echoCapture;
@@ -79,10 +87,24 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftEntryTombstoneCoordinator? _tombstones;
   RecordingPreviewPlayback? _takePreview;
   StreamSubscription<bool>? _takePlayingSub;
+  Timer? _voiceMaxDurationTimer;
+  int _voiceStartGeneration = 0;
   int _echoStartGeneration = 0;
+  int _takePlaybackGeneration = 0;
+  String? _lastAuthUserId;
+  String? _voiceCaptureUserId;
+  String? _cappedVoicePath;
+  String? _cappedVoiceUserId;
+  Future<String?>? _voiceLimitStopInFlight;
+  int? _voiceLimitClaimedBySubmit;
+  bool _isStoppingVoice = false;
+  bool _isStoppingEcho = false;
+  String? _echoCaptureUserId;
   String? _echoReferenceEntryId;
   CraftVariant? _echoReferenceVariant;
   String? _echoReferenceText;
+  final Map<String, ({String? userId, String? takePath})>
+  _pendingDeletedTakePaths = {};
   Map<String, CraftEntryModel> _knownEntries = const {};
   bool _voicesLoaded = false;
 
@@ -145,6 +167,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final initialLearn = canonicalCraftTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
+    _lastAuthUserId = _currentUserId();
     ref.onDispose(_disposeResources);
     ref.listen(craftEntriesStreamProvider, (_, next) {
       final entries = next.valueOrNull;
@@ -160,7 +183,39 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
     });
     ref.listen(authCtrlProvider, (previous, next) {
-      if (next.valueOrNull is AuthSignedIn) {
+      final nextAuth = next.valueOrNull;
+      final nextUserId = nextAuth is AuthSignedIn ? nextAuth.profile.id : null;
+      if (nextUserId != _lastAuthUserId) {
+        _lastAuthUserId = nextUserId;
+        _voicesLoaded = false;
+        _voiceStartGeneration++;
+        _voiceCaptureUserId = null;
+        _cancelVoiceDurationTimer();
+        unawaited(_streamSession?.cancel());
+        _streamSession = null;
+        if (nextUserId == null) {
+          _knownEntries = const {};
+        }
+        state = state.copyWith(
+          echoFeedbackByEntry: const {},
+          clearStreamingEntry: true,
+          clearStreamingStatus: true,
+          clearFocusedEntryId: nextUserId == null,
+        );
+        unawaited(stopAllPlayback());
+        if (state.isCapturing ||
+            state.isStartingCapture ||
+            _cappedVoicePath != null ||
+            _voiceLimitStopInFlight != null) {
+          unawaited(cancelCapture());
+        }
+        final activeEchoId =
+            state.recordingEchoEntryId ?? state.startingEchoEntryId;
+        if (activeEchoId != null) {
+          unawaited(cancelMiniEcho(activeEchoId));
+        }
+      }
+      if (nextUserId != null) {
         unawaited(_sweepOrphanedTakes());
         if (!_voicesLoaded) {
           unawaited(loadVoices());
@@ -179,8 +234,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   void _syncCaptureActive() {
     _publishCapturing(
       state.isCapturing ||
+          state.isStartingCapture ||
+          _isStoppingVoice ||
           state.recordingEchoEntryId != null ||
-          state.startingEchoEntryId != null,
+          state.startingEchoEntryId != null ||
+          _isStoppingEcho,
     );
   }
 
@@ -189,20 +247,58 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     return auth is AuthSignedIn ? auth.profile.id : null;
   }
 
+  Future<Directory> _userTakesDirectory(String userId) async {
+    final support = await getApplicationSupportDirectory();
+    return Directory(
+      p.join(support.path, 'craft_takes', _safeTakeComponent(userId)),
+    );
+  }
+
+  Future<void> _recoverPendingTombstones(String userId, AppDatabase db) async {
+    final pending = await db.craftEntryDao.listPendingTombstones();
+    for (final row in pending) {
+      if (_tombstoneCoordinator.hasPendingTimer(row.id)) continue;
+      if (!ref.mounted || _currentUserId() != userId) return;
+      _pendingDeletedTakePaths.remove(row.id);
+      final takePath = row.lastTakePath;
+      if (takePath != null && takePath.isNotEmpty) {
+        await deleteFileIfExists(takePath, log: _log);
+        await db.craftEntryDao.clearRetainedTake(row.id);
+      }
+      if (row.syncStatus == 'pending' &&
+          ref.mounted &&
+          _currentUserId() == userId) {
+        await ref.read(syncEnqueueProvider)(
+          SyncEntityType.craftEntry,
+          row.id,
+          SyncAction.delete,
+        );
+      }
+    }
+  }
+
   Future<void> _sweepOrphanedTakes() async {
+    final userId = _currentUserId();
+    if (userId == null || !ref.mounted) return;
+    final db = ref.read(appDatabaseProvider);
     try {
-      final support = await getApplicationSupportDirectory();
-      final dir = Directory(p.join(support.path, 'craft_takes'));
+      await _recoverPendingTombstones(userId, db);
+      if (!ref.mounted || _currentUserId() != userId) return;
+      final dir = await _userTakesDirectory(userId);
       if (!await dir.exists()) return;
       final referenced = <String>{
-        for (final path
-            in await ref
-                .read(appDatabaseProvider)
-                .craftEntryDao
-                .listTakePaths())
+        for (final path in await db.craftEntryDao.listTakePaths())
           p.basename(path),
+        for (final entry in _pendingDeletedTakePaths.entries)
+          if (_tombstoneCoordinator.hasPendingTimer(entry.key) &&
+              entry.value.userId == userId &&
+              entry.value.takePath != null &&
+              entry.value.takePath!.isNotEmpty)
+            p.basename(entry.value.takePath!),
       };
+      if (!ref.mounted || _currentUserId() != userId) return;
       await for (final entity in dir.list()) {
+        if (!ref.mounted || _currentUserId() != userId) return;
         if (entity is! File) continue;
         final name = p.basename(entity.path);
         final isTake = name.endsWith('.wav') || name.endsWith('.wav.part');
@@ -251,10 +347,27 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     return storedVariant == null || storedVariant == entry.activeVariant;
   }
 
+  void _cancelVoiceDurationTimer() {
+    _voiceMaxDurationTimer?.cancel();
+    _voiceMaxDurationTimer = null;
+  }
+
   Future<void> _disposeResources() async {
     _publishCapturing(false);
+    _cancelVoiceDurationTimer();
+    _voiceCaptureUserId = null;
+    _cappedVoiceUserId = null;
+    _voiceLimitStopInFlight = null;
+    _voiceLimitClaimedBySubmit = null;
+    _isStoppingVoice = false;
+    _isStoppingEcho = false;
+    final cappedPath = _cappedVoicePath;
+    _cappedVoicePath = null;
+    await deleteFileIfExists(cappedPath, log: _log);
+    _takePlaybackGeneration++;
     await _takePlayingSub?.cancel();
     _takePlayingSub = null;
+    await _takePreview?.stop();
     _takePreview = null;
     await _streamSession?.cancel();
     _streamSession = null;
@@ -273,11 +386,20 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (!ref.mounted) return;
     final base = craftBaseLanguage(state.targetLanguage);
     final savedVoice = prefs.voices[base];
-    if (savedVoice != null && state.selectedVoiceId == null) {
-      state = state.copyWith(selectedVoiceId: savedVoice);
-    }
+    state = state.copyWith(
+      selectedVoiceId: (savedVoice != null && state.selectedVoiceId == null)
+          ? savedVoice
+          : null,
+      showIpa: prefs.showIpa,
+    );
     unawaited(_sweepOrphanedTakes());
     await loadVoices();
+  }
+
+  Future<void> toggleShowIpa() async {
+    final next = !state.showIpa;
+    state = state.copyWith(showIpa: next);
+    await ref.read(craftPreferencesCtrlProvider.notifier).setShowIpa(next);
   }
 
   Future<void> loadVoices({bool force = false}) async {
@@ -353,6 +475,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await _runSseStream(
       inputKind: CraftInputKind.text,
       initialSourceText: normalized,
+      originatingUserId: auth.profile.id,
       streamFactory: () => ref
           .read(craftAiApiProvider)
           .streamCraftText(
@@ -415,96 +538,340 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   Future<void> startVoiceCapture() async {
-    if (state.isCapturing) return;
+    if (state.isCapturing ||
+        state.isStartingCapture ||
+        _isStoppingVoice ||
+        state.recordingEchoEntryId != null ||
+        state.startingEchoEntryId != null ||
+        _isStoppingEcho) {
+      return;
+    }
     final auth = ref.read(authCtrlProvider).valueOrNull;
     if (auth is! AuthSignedIn) {
       state = state.copyWith(failure: const CraftSignInRequiredFailure());
       return;
     }
+    final originatingUserId = auth.profile.id;
+    final generation = ++_voiceStartGeneration;
+    final channel = _voiceChannel;
+    _voiceCaptureUserId = originatingUserId;
+    _cappedVoicePath = null;
+    _cappedVoiceUserId = null;
+    state = state.copyWith(
+      isStartingCapture: true,
+      isVoiceLimitReached: false,
+      captureAmplitudeDb: -60,
+      clearFailure: true,
+    );
+    _syncCaptureActive();
+    await stopPlayback();
+    await _stopTakePreview();
+    if (!ref.mounted ||
+        generation != _voiceStartGeneration ||
+        !state.isStartingCapture ||
+        _currentUserId() != originatingUserId) {
+      _voiceCaptureUserId = null;
+      if (ref.mounted && state.isStartingCapture) {
+        state = state.copyWith(isStartingCapture: false);
+        _syncCaptureActive();
+      }
+      return;
+    }
+    final MicCaptureSession mic;
     try {
-      await _voiceChannel.start(
-        filename: 'craft_voice_${_uuid.v4()}.m4a',
+      mic = await channel.start(
+        filename: 'craft_voice_${_uuid.v4()}.wav',
         buildConfig: buildCraftMicRecordConfig,
         onAmplitude: (amp) {
           if (!ref.mounted) return;
           state = state.copyWith(captureAmplitudeDb: amp.current);
         },
       );
-      state = state.copyWith(
-        isCapturing: true,
-        captureAmplitudeDb: -60,
-        clearFailure: true,
-      );
-      _publishCapturing(true);
     } on MicPermissionDeniedException {
+      if (!ref.mounted || generation != _voiceStartGeneration) return;
+      _voiceCaptureUserId = null;
       state = state.copyWith(
+        isStartingCapture: false,
         isCapturing: false,
+        isVoiceLimitReached: false,
         failure: const CraftAsrFailure(),
       );
-      _publishCapturing(false);
+      _syncCaptureActive();
+      return;
     } on Object catch (e, st) {
+      if (!ref.mounted || generation != _voiceStartGeneration) return;
       _log.warning('startVoiceCapture failed: $e', e, st);
+      _voiceCaptureUserId = null;
       state = state.copyWith(
+        isStartingCapture: false,
         isCapturing: false,
+        isVoiceLimitReached: false,
         failure: const CraftAsrFailure(),
       );
-      _publishCapturing(false);
+      _syncCaptureActive();
+      return;
     }
+    if (!ref.mounted) {
+      _voiceCaptureUserId = null;
+      await mic.cancel();
+      await mic.dispose();
+      return;
+    }
+    if (generation != _voiceStartGeneration ||
+        !state.isStartingCapture ||
+        _currentUserId() != originatingUserId) {
+      _voiceCaptureUserId = null;
+      await channel.cancelMic(mic);
+      if (ref.mounted && state.isStartingCapture) {
+        state = state.copyWith(isStartingCapture: false);
+        _syncCaptureActive();
+      }
+      return;
+    }
+    state = state.copyWith(
+      isStartingCapture: false,
+      isCapturing: true,
+      isVoiceLimitReached: false,
+      captureAmplitudeDb: -60,
+      clearFailure: true,
+    );
+    _cancelVoiceDurationTimer();
+    _voiceMaxDurationTimer = voiceCaptureLimitTimerFactory(
+      kCraftMaxVoiceDuration,
+      () => unawaited(_stopVoiceAtLimit(generation, originatingUserId)),
+    );
+    _syncCaptureActive();
+  }
+
+  Future<void> _stopVoiceAtLimit(
+    int generation,
+    String originatingUserId,
+  ) async {
+    if (!ref.mounted ||
+        generation != _voiceStartGeneration ||
+        !state.isCapturing ||
+        _currentUserId() != originatingUserId) {
+      return;
+    }
+    state = state.copyWith(isVoiceLimitReached: true, captureAmplitudeDb: -60);
+    _isStoppingVoice = true;
+    _syncCaptureActive();
+    final stopFuture = _voiceChannel.stop().whenComplete(() {
+      _isStoppingVoice = false;
+      if (ref.mounted) {
+        _syncCaptureActive();
+      } else {
+        _publishCapturing(false);
+      }
+    });
+    _voiceLimitStopInFlight = stopFuture;
+    final path = await stopFuture;
+    if (identical(_voiceLimitStopInFlight, stopFuture)) {
+      _voiceLimitStopInFlight = null;
+    }
+    if (_voiceLimitClaimedBySubmit == generation) {
+      _voiceLimitClaimedBySubmit = null;
+      return;
+    }
+    if (!ref.mounted ||
+        generation != _voiceStartGeneration ||
+        !state.isCapturing ||
+        _currentUserId() != originatingUserId) {
+      await deleteFileIfExists(path, log: _log);
+      return;
+    }
+    _cappedVoicePath = path;
+    _cappedVoiceUserId = originatingUserId;
   }
 
   Future<void> stopAndSubmitVoice() async {
-    if (!state.isCapturing) return;
-    final path = await _voiceChannel.stop();
-    state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
-    _publishCapturing(false);
-    if (path == null || path.isEmpty) return;
-
-    final file = File(path);
-    if (!await file.exists() || await file.length() < 128) {
-      unawaited(deleteFileIfExists(path, log: _log));
+    _cancelVoiceDurationTimer();
+    if (state.isStartingCapture) {
+      _voiceStartGeneration++;
+      _voiceCaptureUserId = null;
+      state = state.copyWith(
+        isStartingCapture: false,
+        isCapturing: false,
+        isVoiceLimitReached: false,
+        captureAmplitudeDb: -60,
+      );
+      _syncCaptureActive();
       return;
     }
-
-    final nativeLang = ref
-        .read(appPreferencesCtrlProvider)
-        .valueOrNull
-        ?.effectiveNativeLanguage;
+    if (!state.isCapturing) return;
+    final generation = _voiceStartGeneration;
+    final originatingUserId = _cappedVoiceUserId ?? _voiceCaptureUserId;
+    _voiceCaptureUserId = null;
+    _cappedVoiceUserId = null;
+    final existingCappedPath = _cappedVoicePath;
+    _cappedVoicePath = null;
+    final inFlightLimitStop = _voiceLimitStopInFlight;
+    state = state.copyWith(
+      isCapturing: false,
+      isVoiceLimitReached: false,
+      captureAmplitudeDb: -60,
+    );
+    String? path;
+    if (existingCappedPath != null) {
+      path = existingCappedPath;
+      _syncCaptureActive();
+    } else if (inFlightLimitStop != null) {
+      _voiceLimitClaimedBySubmit = generation;
+      _syncCaptureActive();
+      path = await inFlightLimitStop;
+    } else {
+      _isStoppingVoice = true;
+      _syncCaptureActive();
+      try {
+        path = await _voiceChannel.stop();
+      } finally {
+        _isStoppingVoice = false;
+        if (ref.mounted) {
+          _syncCaptureActive();
+        } else {
+          _publishCapturing(false);
+        }
+      }
+    }
     try {
+      if (!ref.mounted) {
+        _publishCapturing(false);
+        return;
+      }
+      if (originatingUserId == null ||
+          _currentUserId() != originatingUserId ||
+          generation != _voiceStartGeneration) {
+        return;
+      }
+      if (path == null || path.isEmpty) return;
+
+      final file = File(path);
+      if (!await file.exists()) return;
+      final length = await file.length();
+      if (!ref.mounted ||
+          _currentUserId() != originatingUserId ||
+          generation != _voiceStartGeneration) {
+        return;
+      }
+      _log.info('Craft voice captured: bytes=$length file=${p.basename(path)}');
+      if (length < 128) {
+        state = state.copyWith(failure: const CraftEmptyTranscriptFailure());
+        return;
+      }
+      if (length > 2 * 1024 * 1024) {
+        _log.warning('Craft voice clip exceeds 2 MiB limit: bytes=$length');
+        state = state.copyWith(failure: const CraftAsrFailure());
+        return;
+      }
+
+      final nativeLang = ref
+          .read(appPreferencesCtrlProvider)
+          .valueOrNull
+          ?.effectiveNativeLanguage;
+      final audioPath = path;
       await _runSseStream(
         inputKind: CraftInputKind.voice,
         initialSourceText: '...',
+        originatingUserId: originatingUserId,
         streamFactory: () => ref
             .read(craftAiApiProvider)
             .streamCraftVoice(
-              audioFilePath: path,
-              audioFilename: p.basename(path),
+              audioFilePath: audioPath,
+              audioFilename: p.basename(audioPath),
               targetLanguage: state.targetLanguage,
               nativeLanguage: nativeLang,
               voice: state.selectedVoiceId,
             ),
       );
     } finally {
-      unawaited(deleteFileIfExists(path, log: _log));
+      await deleteFileIfExists(path, log: _log);
     }
   }
 
   Future<void> cancelCapture() async {
-    if (!state.isCapturing) return;
-    await _voiceChannel.cancel();
-    if (!ref.mounted) {
-      _publishCapturing(false);
+    _cancelVoiceDurationTimer();
+    _voiceStartGeneration++;
+    _voiceCaptureUserId = null;
+    _cappedVoiceUserId = null;
+    final cappedPath = _cappedVoicePath;
+    _cappedVoicePath = null;
+    final inFlightLimitStop = _voiceLimitStopInFlight;
+    if (state.isStartingCapture) {
+      if (!ref.mounted) {
+        _publishCapturing(false);
+        await deleteFileIfExists(cappedPath, log: _log);
+        return;
+      }
+      state = state.copyWith(
+        isStartingCapture: false,
+        isCapturing: false,
+        isVoiceLimitReached: false,
+        captureAmplitudeDb: -60,
+      );
+      _syncCaptureActive();
+      await deleteFileIfExists(cappedPath, log: _log);
       return;
     }
-    state = state.copyWith(isCapturing: false, captureAmplitudeDb: -60);
-    _syncCaptureActive();
+    if (!state.isCapturing && cappedPath == null && inFlightLimitStop == null) {
+      return;
+    }
+    if (ref.mounted) {
+      state = state.copyWith(
+        isCapturing: false,
+        isVoiceLimitReached: false,
+        captureAmplitudeDb: -60,
+      );
+    }
+    if (cappedPath != null) {
+      await deleteFileIfExists(cappedPath, log: _log);
+      if (ref.mounted) {
+        _syncCaptureActive();
+      } else {
+        _publishCapturing(false);
+      }
+      return;
+    }
+    if (inFlightLimitStop != null) {
+      if (ref.mounted) {
+        _syncCaptureActive();
+      }
+      final stoppedPath = await inFlightLimitStop;
+      await deleteFileIfExists(stoppedPath, log: _log);
+      if (ref.mounted) {
+        _syncCaptureActive();
+      } else {
+        _publishCapturing(false);
+      }
+      return;
+    }
+    _isStoppingVoice = true;
+    if (ref.mounted) {
+      _syncCaptureActive();
+    }
+    try {
+      await _voiceChannel.cancel();
+    } finally {
+      _isStoppingVoice = false;
+      if (ref.mounted) {
+        _syncCaptureActive();
+      } else {
+        _publishCapturing(false);
+      }
+    }
   }
 
   Future<void> _runSseStream({
     required CraftInputKind inputKind,
     required String initialSourceText,
     required Stream<CraftStreamEvent> Function() streamFactory,
+    String? originatingUserId,
   }) async {
+    final ownerId = originatingUserId ?? _currentUserId();
+    if (!ref.mounted || ownerId == null || _currentUserId() != ownerId) {
+      return;
+    }
     await _streamSession?.cancel();
+    if (!ref.mounted || _currentUserId() != ownerId) return;
     final initialEntry = pendingCraftStreamEntry(
       inputKind: inputKind,
       sourceText: initialSourceText,
@@ -521,14 +888,25 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final session = CraftStreamSession(
       inputKind: inputKind,
       initialEntry: initialEntry,
-      streamFactory: streamFactory,
-      onStep: _onStreamStep,
-      onFailure: _onStreamFailure,
+      streamFactory: () {
+        if (!ref.mounted || _currentUserId() != ownerId) {
+          return const Stream<CraftStreamEvent>.empty();
+        }
+        return streamFactory();
+      },
+      onStep: (step) {
+        if (!ref.mounted || _currentUserId() != ownerId) return;
+        _onStreamStep(step);
+      },
+      onFailure: (failure) {
+        if (!ref.mounted || _currentUserId() != ownerId) return;
+        _onStreamFailure(failure);
+      },
     );
     _streamSession = session;
     try {
       final outcome = await session.run();
-      if (!ref.mounted) return;
+      if (!ref.mounted || _currentUserId() != ownerId) return;
 
       switch (outcome) {
         case CraftStreamDone(:final entry):
@@ -536,7 +914,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
               .read(appDatabaseProvider)
               .craftEntryDao
               .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
-          if (!ref.mounted) return;
+          if (!ref.mounted || _currentUserId() != ownerId) return;
           _knownEntries = {..._knownEntries, entry.id: entry};
           state = state.copyWith(
             clearStreamingEntry: true,
@@ -556,7 +934,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
     } on Object catch (e, st) {
       _log.warning('Craft stream setup failed: $e', e, st);
-      if (ref.mounted) {
+      if (ref.mounted && _currentUserId() == ownerId) {
         state = state.copyWith(
           clearStreamingEntry: true,
           clearStreamingStatus: true,
@@ -602,6 +980,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> stopPlayback() => _playbackCoordinator.stopPlayback();
 
+  Future<void> stopAllPlayback() async {
+    await _stopTakePreview();
+    await stopPlayback();
+  }
+
   Future<void> switchVariant(
     CraftEntryModel entry,
     CraftVariant variant,
@@ -617,11 +1000,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
     if (state.recordingEchoEntryId != null ||
-        state.startingEchoEntryId != null) {
+        state.startingEchoEntryId != null ||
+        state.assessingEchoEntryId != null ||
+        _isStoppingEcho ||
+        state.isCapturing ||
+        state.isStartingCapture ||
+        _isStoppingVoice) {
       return;
     }
     focusEntry(entry.id);
     final generation = ++_echoStartGeneration;
+    final channel = _echoChannel;
+    _echoCaptureUserId = _currentUserId();
     _echoReferenceEntryId = entry.id;
     _echoReferenceVariant = entry.activeVariant;
     _echoReferenceText = entry.activeText;
@@ -630,9 +1020,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await stopPlayback();
     await _stopTakePreview();
     if (!ref.mounted || generation != _echoStartGeneration) return;
+    final MicCaptureSession mic;
     try {
-      await _echoChannel.start(
-        filename: 'craft_echo_${_safeTakeComponent(entry.id)}.wav',
+      mic = await channel.start(
+        filename:
+            'craft_echo_${_safeTakeComponent(entry.id)}_${_uuid.v4()}.wav',
       );
     } on Object catch (e, st) {
       if (!ref.mounted || generation != _echoStartGeneration) return;
@@ -644,10 +1036,14 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _syncCaptureActive();
       return;
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted) {
+      await mic.cancel();
+      await mic.dispose();
+      return;
+    }
     if (generation != _echoStartGeneration ||
         state.startingEchoEntryId != entry.id) {
-      await _echoChannel.cancel();
+      await channel.cancelMic(mic);
       return;
     }
     state = state.copyWith(
@@ -660,42 +1056,80 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Future<void> cancelMiniEcho(String entryId) async {
     if (state.startingEchoEntryId == entryId) {
       _echoStartGeneration++;
+      _echoCaptureUserId = null;
       state = state.copyWith(clearStartingEchoEntryId: true);
       _syncCaptureActive();
       return;
     }
     if (state.recordingEchoEntryId != entryId) return;
-    await _echoChannel.cancel();
-    if (!ref.mounted) return;
+    _echoCaptureUserId = null;
+    _isStoppingEcho = true;
     state = state.copyWith(clearRecordingEchoEntryId: true);
     _syncCaptureActive();
+    try {
+      await _echoChannel.cancel();
+    } finally {
+      _isStoppingEcho = false;
+      if (ref.mounted) {
+        _syncCaptureActive();
+      } else {
+        _publishCapturing(false);
+      }
+    }
   }
 
   Future<CraftMiniEchoFeedback?> stopMiniEchoAndAssess(
     CraftEntryModel entry,
   ) async {
     if (state.recordingEchoEntryId != entry.id) return null;
+    if (state.assessingEchoEntryId != null || _isStoppingEcho) return null;
     focusEntry(entry.id);
-    final wavPath = await _echoChannel.stop();
-    state = state.copyWith(
-      clearRecordingEchoEntryId: true,
-      assessingEchoEntryId: entry.id,
-      echoFeedbackByEntry: {...state.echoFeedbackByEntry}..remove(entry.id),
-    );
-    _syncCaptureActive();
-    if (wavPath == null || wavPath.isEmpty) {
-      state = state.copyWith(clearAssessingEchoEntryId: true);
-      return null;
-    }
-
+    final originatingUserId = _echoCaptureUserId ?? _currentUserId();
+    _echoCaptureUserId = null;
     final referenceVariant = _echoReferenceEntryId == entry.id
         ? (_echoReferenceVariant ?? entry.activeVariant)
         : entry.activeVariant;
     final referenceText = _echoReferenceEntryId == entry.id
         ? (_echoReferenceText ?? entry.textForVariant(referenceVariant))
         : entry.textForVariant(referenceVariant);
-    final retainedPath = await _retainEchoTake(entry.id, wavPath);
+    _isStoppingEcho = true;
+    state = state.copyWith(
+      clearRecordingEchoEntryId: true,
+      assessingEchoEntryId: entry.id,
+      echoFeedbackByEntry: {...state.echoFeedbackByEntry}..remove(entry.id),
+    );
+    _syncCaptureActive();
+    String? wavPath;
     try {
+      try {
+        wavPath = await _echoChannel.stop();
+      } finally {
+        _isStoppingEcho = false;
+        if (ref.mounted) {
+          _syncCaptureActive();
+        } else {
+          _publishCapturing(false);
+        }
+      }
+      if (!ref.mounted ||
+          originatingUserId == null ||
+          _currentUserId() != originatingUserId) {
+        return null;
+      }
+      if (wavPath == null || wavPath.isEmpty) {
+        return null;
+      }
+
+      final retainedPath = await _retainEchoTake(
+        entry.id,
+        wavPath,
+        userId: originatingUserId,
+      );
+      if (!ref.mounted ||
+          retainedPath == null ||
+          _currentUserId() != originatingUserId) {
+        return null;
+      }
       await ref
           .read(appDatabaseProvider)
           .craftEntryDao
@@ -707,12 +1141,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           );
       final feedback = await _assessTake(
         entry,
-        retainedPath ?? wavPath,
+        retainedPath,
         takePath: retainedPath,
         referenceVariant: referenceVariant,
         referenceText: referenceText,
+        originatingUserId: originatingUserId,
       );
-      if (feedback == null) {
+      if (feedback == null && _currentUserId() == originatingUserId) {
         _knownEntries = {
           ..._knownEntries,
           entry.id: entry.copyWith(
@@ -724,8 +1159,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
       return feedback;
     } finally {
-      unawaited(deleteFileIfExists(wavPath, log: _log));
-      if (ref.mounted) {
+      await deleteFileIfExists(wavPath, log: _log);
+      if (ref.mounted && state.assessingEchoEntryId == entry.id) {
         state = state.copyWith(clearAssessingEchoEntryId: true);
       }
     }
@@ -738,16 +1173,27 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         entry.lastAssessmentVariant != entry.activeVariant) {
       return null;
     }
+    if (state.assessingEchoEntryId != null ||
+        state.recordingEchoEntryId != null ||
+        state.startingEchoEntryId != null ||
+        _isStoppingEcho ||
+        state.isCapturing ||
+        state.isStartingCapture ||
+        _isStoppingVoice) {
+      return null;
+    }
     final takePath =
         state.echoFeedbackByEntry[entry.id]?.takePath ??
         entry.lastTakePath ??
         _knownEntries[entry.id]?.lastTakePath;
     if (takePath == null || takePath.isEmpty) return null;
-    if (!await File(takePath).exists()) return null;
-    if (state.assessingEchoEntryId != null) return null;
+    final originatingUserId = _currentUserId();
+    if (originatingUserId == null) return null;
     focusEntry(entry.id);
     state = state.copyWith(assessingEchoEntryId: entry.id, clearFailure: true);
     try {
+      if (!await File(takePath).exists()) return null;
+      if (!ref.mounted || _currentUserId() != originatingUserId) return null;
       final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
       return await _assessTake(
         entry,
@@ -755,9 +1201,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         takePath: takePath,
         referenceVariant: variant,
         referenceText: entry.textForVariant(variant),
+        originatingUserId: originatingUserId,
       );
     } finally {
-      if (ref.mounted) {
+      if (ref.mounted && state.assessingEchoEntryId == entry.id) {
         state = state.copyWith(clearAssessingEchoEntryId: true);
       }
     }
@@ -769,9 +1216,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     required String? takePath,
     required CraftVariant referenceVariant,
     required String referenceText,
+    required String originatingUserId,
   }) async {
-    final userId = _currentUserId();
     try {
+      if (_currentUserId() != originatingUserId) return null;
       final AssessmentResult result;
       try {
         result = await ref
@@ -785,13 +1233,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             );
       } on Object catch (e, st) {
         _log.warning('Mini-Echo assessment failed: $e', e, st);
-        if (ref.mounted) {
+        if (ref.mounted && _currentUserId() == originatingUserId) {
           state = state.copyWith(failure: mapCraftFailure(e, isVoice: true));
         }
         return null;
       }
       if (!ref.mounted) return null;
-      if (_currentUserId() != userId) {
+      if (_currentUserId() != originatingUserId) {
         _log.info('discarding Mini-Echo result after account switch');
         return null;
       }
@@ -867,23 +1315,31 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     return sanitized.isEmpty ? 'entry' : sanitized;
   }
 
-  Future<String> _retainedTakePath(String entryId) async {
-    final support = await getApplicationSupportDirectory();
-    return p.join(
-      support.path,
-      'craft_takes',
-      'craft_echo_${_safeTakeComponent(entryId)}.wav',
-    );
+  Future<String> _retainedTakePath(
+    String entryId, {
+    required String userId,
+  }) async {
+    final dir = await _userTakesDirectory(userId);
+    return p.join(dir.path, 'craft_echo_${_safeTakeComponent(entryId)}.wav');
   }
 
-  Future<String?> _retainEchoTake(String entryId, String tempPath) async {
+  Future<String?> _retainEchoTake(
+    String entryId,
+    String tempPath, {
+    required String userId,
+  }) async {
+    if (_currentUserId() != userId) return null;
     String? stagedPath;
     try {
-      final destPath = await _retainedTakePath(entryId);
+      final destPath = await _retainedTakePath(entryId, userId: userId);
       stagedPath = '$destPath.part';
       final staged = File(stagedPath);
       await staged.parent.create(recursive: true);
       await File(tempPath).copy(staged.path);
+      if (!ref.mounted || _currentUserId() != userId) {
+        await deleteFileIfExists(stagedPath, log: _log);
+        return null;
+      }
       final dest = File(destPath);
       if (await dest.exists()) await dest.delete();
       await staged.rename(destPath);
@@ -897,7 +1353,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> _deleteRetainedTakeFile(String entryId) async {
     try {
-      await deleteFileIfExists(await _retainedTakePath(entryId), log: _log);
+      final pending = _pendingDeletedTakePaths.remove(entryId);
+      final recordedPath = pending?.takePath;
+      if (recordedPath != null && recordedPath.isNotEmpty) {
+        await deleteFileIfExists(recordedPath, log: _log);
+        return;
+      }
+      final ownerUserId = pending?.userId ?? _currentUserId();
+      if (ownerUserId == null) return;
+      await deleteFileIfExists(
+        await _retainedTakePath(entryId, userId: ownerUserId),
+        log: _log,
+      );
     } on Object catch (e, st) {
       _log.warning('delete retained Mini-Echo take failed: $e', e, st);
     }
@@ -925,6 +1392,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   Future<void> _stopTakePreview() async {
+    _takePlaybackGeneration++;
     final preview = _takePreview;
     if (preview == null) return;
     await preview.stop();
@@ -937,23 +1405,45 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> toggleTakePlayback(CraftEntryModel entry) async {
     focusEntry(entry.id);
+    final generation = ++_takePlaybackGeneration;
+    final userId = _currentUserId();
     await stopPlayback();
+    if (!ref.mounted ||
+        generation != _takePlaybackGeneration ||
+        _currentUserId() != userId) {
+      return;
+    }
     final takePath =
         state.echoFeedbackByEntry[entry.id]?.takePath ??
         entry.lastTakePath ??
         _knownEntries[entry.id]?.lastTakePath;
     if (takePath == null || takePath.isEmpty) return;
     if (!await File(takePath).exists()) return;
+    if (!ref.mounted ||
+        generation != _takePlaybackGeneration ||
+        _currentUserId() != userId) {
+      return;
+    }
     final preview = _ensureTakePreview();
     try {
       if (state.playingTakeEntryId == entry.id &&
           preview.loadedPath != null &&
           p.equals(p.absolute(preview.loadedPath!), p.absolute(takePath))) {
         await preview.playOrPauseTake(takePath);
+        if (!ref.mounted ||
+            generation != _takePlaybackGeneration ||
+            _currentUserId() != userId) {
+          await preview.stop();
+        }
         return;
       }
       await preview.play(takePath);
-      if (!ref.mounted) return;
+      if (!ref.mounted ||
+          generation != _takePlaybackGeneration ||
+          _currentUserId() != userId) {
+        await preview.stop();
+        return;
+      }
       state = state.copyWith(playingTakeEntryId: entry.id);
     } on Object catch (e, st) {
       _log.warning('Mini-Echo take playback failed: $e', e, st);
@@ -1074,9 +1564,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (state.playingTakeEntryId == entry.id) {
       await _stopTakePreview();
     }
-    if (state.recordingEchoEntryId == entry.id) {
+    if (state.recordingEchoEntryId == entry.id ||
+        state.startingEchoEntryId == entry.id) {
       await cancelMiniEcho(entry.id);
     }
+    final takePathToDelete =
+        entry.lastTakePath ??
+        state.echoFeedbackByEntry[entry.id]?.takePath ??
+        _knownEntries[entry.id]?.lastTakePath;
+    _pendingDeletedTakePaths[entry.id] = (
+      userId: _currentUserId(),
+      takePath: takePathToDelete,
+    );
     _knownEntries = {..._knownEntries}..remove(entry.id);
     if (ref.mounted) {
       state = state.copyWith(
@@ -1087,8 +1586,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await _tombstoneCoordinator.softDelete(entry.id);
   }
 
-  Future<void> undoDelete(String entryId) =>
-      _tombstoneCoordinator.undo(entryId);
+  Future<void> undoDelete(String entryId) {
+    _pendingDeletedTakePaths.remove(entryId);
+    return _tombstoneCoordinator.undo(entryId);
+  }
 
   Future<void> startDailyEcho() async {
     final todayRows = await ref

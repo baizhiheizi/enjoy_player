@@ -4,6 +4,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../../../helpers/assessment_result_harness.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/selected_word_panel.dart';
 
@@ -164,4 +166,78 @@ void main() {
     expect(find.text(l10n.assessmentTitle), findsOneWidget);
     expect(find.text(l10n.assessmentAccuracy), findsOneWidget);
   });
+
+  testWidgets('AssessmentResultDialog pre-selects initialSelectedWord', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapAssessmentHarness(
+        AssessmentResultDialog(
+          assessment: parseAssessmentResult(kAssessmentResultJson),
+          localeTag: 'en-US',
+          initialSelectedWord: 'there',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SelectedWordPanel), findsOneWidget);
+  });
+
+  testWidgets(
+    'AssessmentResultDialog pre-selects exact word by initialSelectedWordIndex',
+    (tester) async {
+      final dupJson = jsonEncode({
+        'NBest': [
+          {
+            'PronunciationAssessment': {
+              'AccuracyScore': 80,
+              'CompletenessScore': 100,
+              'FluencyScore': 82,
+              'PronScore': 80,
+            },
+            'Words': [
+              {
+                'Word': 'I',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'had',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 96,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'had',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 41,
+                  'ErrorType': 'Mispronunciation',
+                },
+              },
+            ],
+          },
+        ],
+      });
+      await tester.pumpWidget(
+        wrapAssessmentHarness(
+          AssessmentResultDialog(
+            assessment: parseAssessmentResult(dupJson),
+            localeTag: 'en-US',
+            initialSelectedWordIndex: 2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final panel = tester.widget<SelectedWordPanel>(
+        find.byType(SelectedWordPanel),
+      );
+      expect(panel.word.word, 'had');
+      expect(panel.word.pronunciationAssessment.accuracyScore, 41);
+    },
+  );
 }

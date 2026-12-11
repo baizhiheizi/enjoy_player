@@ -29,9 +29,16 @@ void main() {
         advancedStyle: TranslationStyle.formal,
         customPrompt: 'keep it short',
         voices: {'en': 'en-US-GuyNeural', 'ja': 'ja-JP-NanamiNeural'},
+        showIpa: false,
       );
       final decoded = CraftPreferences.fromJson(prefs.toJson());
       expect(decoded, prefs);
+      expect(decoded.showIpa, isFalse);
+    });
+
+    test('defaults showIpa to true when omitted', () {
+      final decoded = CraftPreferences.fromJson(const {'v': 1});
+      expect(decoded.showIpa, isTrue);
     });
 
     test('drops an empty customPrompt on encode', () {

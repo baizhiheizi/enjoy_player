@@ -41,6 +41,8 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
     required this.localeTag,
     required this.recordingPath,
     required this.layoutCompact,
+    this.initialSelectedWord,
+    this.initialSelectedWordIndex,
     super.key,
   });
 
@@ -53,10 +55,18 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
   /// laid out side-by-side (used by the wide Material dialog).
   final bool layoutCompact;
 
+  /// Optional word text to pre-select in the per-word breakdown on open.
+  final String? initialSelectedWord;
+
+  /// Optional 0-based index into `nBest.words` to pre-select on open.
+  final int? initialSelectedWordIndex;
+
   @override
   ConsumerState<AssessmentResultBody> createState() =>
       _AssessmentResultBodyState();
 }
+
+final RegExp _initialWordStripPattern = RegExp(r'[^\p{L}\p{N}]', unicode: true);
 
 class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
   AzureWordAssessment? _selected;
@@ -75,6 +85,27 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
     final path = widget.recordingPath?.trim();
     _recordingPlayable =
         path != null && path.isNotEmpty && File(path).existsSync();
+    final idx = widget.initialSelectedWordIndex;
+    if (idx != null && idx >= 0 && idx < widget.nBest.words.length) {
+      _selected = widget.nBest.words[idx];
+      return;
+    }
+    final target = widget.initialSelectedWord
+        ?.toLowerCase()
+        .replaceAll(_initialWordStripPattern, '')
+        .trim();
+    if (target != null && target.isNotEmpty) {
+      for (final word in widget.nBest.words) {
+        final normalized = word.word.toLowerCase().replaceAll(
+          _initialWordStripPattern,
+          '',
+        );
+        if (normalized == target) {
+          _selected = word;
+          break;
+        }
+      }
+    }
   }
 
   @override

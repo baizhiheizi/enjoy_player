@@ -12,13 +12,11 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
-import 'package:enjoy_player/features/craft/presentation/craft_screen_language_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_daily_echo_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
@@ -41,6 +39,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   String _textValue = '';
   CraftEntriesController? _craftEntries;
   bool _isCapturing = false;
+  bool _isStartingCapture = false;
   String? _recordingEchoEntryId;
   String? _startingEchoEntryId;
 
@@ -64,14 +63,15 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   void dispose() {
     _inputController.dispose();
     final craft = _craftEntries;
-    if (craft != null &&
-        (_isCapturing ||
-            _recordingEchoEntryId != null ||
-            _startingEchoEntryId != null)) {
+    if (craft != null) {
+      final hasCapture = _isCapturing || _isStartingCapture;
       final recordingEchoId = _recordingEchoEntryId;
       final startingEchoId = _startingEchoEntryId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(craft.cancelCapture());
+        unawaited(craft.stopAllPlayback());
+        if (hasCapture) {
+          unawaited(craft.cancelCapture());
+        }
         if (recordingEchoId != null) {
           unawaited(craft.cancelMiniEcho(recordingEchoId));
         }
@@ -106,12 +106,26 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     }
   }
 
+  void _navigateBack(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    router?.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final state = ref.watch(craftEntriesControllerProvider);
     _isCapturing = state.isCapturing;
+    _isStartingCapture = state.isStartingCapture;
     _recordingEchoEntryId = state.recordingEchoEntryId;
     _startingEchoEntryId = state.startingEchoEntryId;
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
@@ -126,15 +140,22 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
       ...persisted.where((e) => e.id != state.streamingEntry?.id),
     ];
 
+    final prompts = [
+      l10n.craftEmptyChip1,
+      l10n.craftEmptyChip2,
+      l10n.craftEmptyChip3,
+    ];
+
     return PopScope(
       canPop:
           !state.isCapturing &&
+          !state.isStartingCapture &&
           state.recordingEchoEntryId == null &&
           state.startingEchoEntryId == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final ctrl = ref.read(craftEntriesControllerProvider.notifier);
-        if (state.isCapturing) {
+        if (state.isCapturing || state.isStartingCapture) {
           unawaited(ctrl.cancelCapture());
         }
         final recordingId = state.recordingEchoEntryId;
@@ -149,38 +170,65 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
       child: EnjoyPage(
         kind: EnjoyPageKind.hub,
         body: (context, metrics) {
-          final headerControls = CraftTopControls(
-            targetLanguage: state.targetLanguage,
-            activeVoice: state.activeVoice,
-            todayCount: todayCount,
-            onPickLanguage: () => unawaited(_showLanguageSheet(context, state)),
-            onPickVoice: () => unawaited(_showVoiceSheet(context, state)),
-            onEchoToday: todayCount > 0
-                ? () => unawaited(
-                    ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .startDailyEcho(),
-                  )
-                : null,
+          final isWide = metrics.paneWidth >= t.breakpointRail;
+          final onEchoToday = todayCount > 0
+              ? () => unawaited(
+                  ref
+                      .read(craftEntriesControllerProvider.notifier)
+                      .startDailyEcho(),
+                )
+              : null;
+
+          final dock = CraftInputDock(
+            controller: _inputController,
+            textValue: _textValue,
+            isCapturing: state.isCapturing,
+            isStartingCapture: state.isStartingCapture,
+            isVoiceLimitReached: state.isVoiceLimitReached,
+            isBusy: state.streamingEntry != null || state.isRoutingLongText,
+            amplitudeDb: state.captureAmplitudeDb,
+            isWide: isWide,
+            inspirationPrompts: prompts,
+            onSubmittedText: () => unawaited(_submitText()),
+            onSubmittedPromptText: (text) => unawaited(_submitText(text)),
+            onStartCapture: () => unawaited(
+              ref
+                  .read(craftEntriesControllerProvider.notifier)
+                  .startVoiceCapture(),
+            ),
+            onStopCapture: () => unawaited(
+              ref
+                  .read(craftEntriesControllerProvider.notifier)
+                  .stopAndSubmitVoice(),
+            ),
+            onCancelCapture: () => unawaited(
+              ref.read(craftEntriesControllerProvider.notifier).cancelCapture(),
+            ),
           );
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              EditorialHeader(
-                widthMode: EditorialHeaderWidthMode.column,
-                columnMaxWidth: t.hubMaxWidth,
-                overline: l10n.craftOverline,
-                title: l10n.craftScreenTitle,
-                subtitle: l10n.craftV2Subtitle,
-              ),
-              Padding(
-                padding: metrics.padding(top: 0, bottom: t.space12),
-                child: headerControls,
+              CraftTopBar(
+                isWide: isWide,
+                targetLanguage: state.targetLanguage,
+                activeVoice: state.activeVoice,
+                showIpa: state.showIpa,
+                todayCount: todayCount,
+                isDailyEchoActive: state.isDailyEchoActive,
+                onBack: () => _navigateBack(context),
+                onToggleIpa: () => unawaited(
+                  ref
+                      .read(craftEntriesControllerProvider.notifier)
+                      .toggleShowIpa(),
+                ),
+                onPickLanguageVoice: () =>
+                    unawaited(_showLanguageVoiceSheet(context, state)),
+                onEchoToday: onEchoToday,
               ),
               if (state.isDailyEchoActive)
                 Padding(
-                  padding: metrics.padding(top: 0, bottom: t.space12),
+                  padding: metrics.padding(top: t.space12, bottom: 0),
                   child: CraftDailyEchoBanner(
                     current: state.dailyEchoIndex + 1,
                     total: state.dailyEchoIds.length,
@@ -196,7 +244,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                 ),
               if (state.failure != null)
                 Padding(
-                  padding: metrics.padding(top: 0, bottom: t.space12),
+                  padding: metrics.padding(top: t.space12, bottom: 0),
                   child: CraftFailureBanner(
                     failure: state.failure!,
                     l10n: l10n,
@@ -208,11 +256,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
               Expanded(
                 child: feed.isEmpty
                     ? CraftEmptyFeed(
-                        prompts: [
-                          l10n.craftEmptyChip1,
-                          l10n.craftEmptyChip2,
-                          l10n.craftEmptyChip3,
-                        ],
+                        prompts: prompts,
                         onSubmitPrompt: (prompt) =>
                             unawaited(_submitText(prompt)),
                         padding: metrics.padding(
@@ -222,41 +266,27 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                       )
                     : ListView(
                         padding: metrics.padding(
-                          top: t.space4,
+                          top: t.space12,
                           bottom: t.space16,
                         ),
                         children: [
-                          CraftDayGroupedFeed(feed: feed, state: state),
+                          CraftDayGroupedFeed(
+                            feed: feed,
+                            state: state,
+                            isWide: isWide,
+                            todayCount: todayCount,
+                            onEchoToday: onEchoToday,
+                          ),
                         ],
                       ),
               ),
-              Padding(
-                padding: metrics.padding(top: t.space8, bottom: t.space16),
-                child: CraftInputDock(
-                  controller: _inputController,
-                  textValue: _textValue,
-                  isCapturing: state.isCapturing,
-                  isBusy:
-                      state.streamingEntry != null || state.isRoutingLongText,
-                  amplitudeDb: state.captureAmplitudeDb,
-                  onSubmittedText: () => unawaited(_submitText()),
-                  onStartCapture: () => unawaited(
-                    ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .startVoiceCapture(),
-                  ),
-                  onStopCapture: () => unawaited(
-                    ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .stopAndSubmitVoice(),
-                  ),
-                  onCancelCapture: () => unawaited(
-                    ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .cancelCapture(),
-                  ),
-                ),
-              ),
+              if (isWide)
+                Padding(
+                  padding: metrics.padding(top: t.space8, bottom: t.space16),
+                  child: dock,
+                )
+              else
+                dock,
             ],
           );
         },
@@ -264,34 +294,27 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     );
   }
 
-  Future<void> _showLanguageSheet(
-    BuildContext context,
-    CraftEntriesState state,
-  ) async {
-    final selected = await showCraftLanguageSheet(
-      context: context,
-      targetLanguage: state.targetLanguage,
-    );
-    if (selected != null && mounted) {
-      ref
-          .read(craftEntriesControllerProvider.notifier)
-          .setTargetLanguage(selected);
-    }
-  }
-
-  Future<void> _showVoiceSheet(
+  Future<void> _showLanguageVoiceSheet(
     BuildContext context,
     CraftEntriesState state,
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.maybeOf(context);
-    final picked = await showCraftVoiceSheet(
+    final picked = await showCraftLanguageVoiceSheet(
       context: context,
+      targetLanguage: state.targetLanguage,
       voices: state.voices,
       activeVoice: state.activeVoice,
     );
     if (picked == null || !mounted) return;
-    if (picked.isPro && !state.proUnlocked) {
+    final lang = picked.language;
+    if (lang != null) {
+      ref.read(craftEntriesControllerProvider.notifier).setTargetLanguage(lang);
+      return;
+    }
+    final voice = picked.voice;
+    if (voice == null) return;
+    if (voice.isPro && !state.proUnlocked) {
       AppNotice.info(
         this.context,
         l10n.craftVoiceProLocked,
@@ -306,6 +329,6 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     }
     ref
         .read(craftEntriesControllerProvider.notifier)
-        .setSelectedVoice(picked.id);
+        .setSelectedVoice(voice.id);
   }
 }
