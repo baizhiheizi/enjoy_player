@@ -103,3 +103,5 @@ worktrees/
 
 # CI leg logs written by .github/scripts/run_ci_fanout.sh
 .ci-logs/
+
+.worktrees
