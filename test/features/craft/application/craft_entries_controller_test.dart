@@ -2301,9 +2301,17 @@ void main() {
 
         final future = ctrl.submitText(longText);
         await pumpEventQueue();
+        expect(
+          container.read(craftEntriesControllerProvider).isRoutingLongText,
+          isTrue,
+        );
 
         auth.switchTo('u2');
         await pumpEventQueue();
+        expect(
+          container.read(craftEntriesControllerProvider).isRoutingLongText,
+          isFalse,
+        );
 
         synthCompleter.complete(
           CraftSynthesisResult(
@@ -2315,6 +2323,10 @@ void main() {
         final mediaId = await future;
         expect(mediaId, isNull);
         expect(libraryRepo.importCalls, 0);
+        expect(
+          container.read(craftEntriesControllerProvider).isRoutingLongText,
+          isFalse,
+        );
         expect(container.read(craftEntriesControllerProvider).failure, isNull);
       },
     );
