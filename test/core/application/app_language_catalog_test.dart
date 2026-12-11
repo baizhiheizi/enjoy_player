@@ -238,8 +238,16 @@ void main() {
     test('returns null for invalid or unsupported lookup tags', () {
       expect(canonicalLookupTag(null), null);
       expect(canonicalLookupTag('und'), null);
-      expect(canonicalLookupTag('ja'), null);
       expect(canonicalLookupTag('fr-FR'), null);
+    });
+
+    test('resolves ja / ko native tags and aliases', () {
+      expect(canonicalLookupTag('ja'), 'ja-JP');
+      expect(canonicalLookupTag('ja-JP'), 'ja-JP');
+      expect(canonicalLookupTag('jpn'), 'ja-JP');
+      expect(canonicalLookupTag('ko'), 'ko-KR');
+      expect(canonicalLookupTag('ko-KR'), 'ko-KR');
+      expect(canonicalLookupTag('kor'), 'ko-KR');
     });
 
     test('resolves native-primary fallback shapes (ar → ar-EG, #1639)', () {
@@ -271,11 +279,16 @@ void main() {
       expect(allowedNativeTags('ja-JP'), isNot(contains('ja-JP')));
     });
 
-    test('offers the Arabic native rows to en-US learners (#1639)', () {
-      expect(allowedNativeTags('en-US'), contains('ar-EG'));
-      expect(allowedNativeTags('en-US'), contains('ar-SA'));
-      expect(allowedNativeTags('en-US').first, 'zh-CN');
-    });
+    test(
+      'offers the Arabic, Japanese, and Korean native rows to en-US learners',
+      () {
+        expect(allowedNativeTags('en-US'), contains('ar-EG'));
+        expect(allowedNativeTags('en-US'), contains('ar-SA'));
+        expect(allowedNativeTags('en-US'), contains('ja-JP'));
+        expect(allowedNativeTags('en-US'), contains('ko-KR'));
+        expect(allowedNativeTags('en-US').first, 'zh-CN');
+      },
+    );
   });
 
   group('primaryLanguageSubtag', () {
@@ -633,8 +646,16 @@ void main() {
       expect(coerceNativeIfEqualsLearning('zh-HK', 'zh-CN'), 'en-US');
     });
 
+    test('survives bare / aliased Japanese and Korean natives', () {
+      expect(coerceNativeIfEqualsLearning('ja', 'en-US'), 'ja-JP');
+      expect(coerceNativeIfEqualsLearning('jpn', 'en-US'), 'ja-JP');
+      expect(coerceNativeIfEqualsLearning('ko', 'en-US'), 'ko-KR');
+      expect(coerceNativeIfEqualsLearning('kor', 'en-US'), 'ko-KR');
+      expect(coerceNativeIfEqualsLearning('ja-JP', 'ja-JP'), 'en-US');
+      expect(coerceNativeIfEqualsLearning('ko-KR', 'ko-KR'), 'en-US');
+    });
+
     test('still coerces primaries outside the native catalog', () {
-      expect(coerceNativeIfEqualsLearning('ja', 'en-US'), 'zh-CN');
       expect(coerceNativeIfEqualsLearning('fr', 'en-US'), 'zh-CN');
     });
   });

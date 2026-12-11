@@ -10,6 +10,7 @@ import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/application/language_preference_rules.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -62,8 +63,16 @@ class AppPreferencesState {
       canonicalFocusLanguageTag(learningLanguage);
 
   /// Native tag for UX and APIs; never equals [effectiveLearningLanguage].
-  String get effectiveNativeLanguage =>
-      coerceNativeIfEqualsLearning(nativeLanguage, effectiveLearningLanguage);
+  String get effectiveNativeLanguage {
+    final raw = nativeLanguage;
+    if (raw == null || raw.trim().isEmpty) {
+      return resolveFirstRunNativeLanguage(
+        displayLocale: effectiveDisplayLocale,
+        learningLanguage: effectiveLearningLanguage,
+      );
+    }
+    return coerceNativeIfEqualsLearning(raw, effectiveLearningLanguage);
+  }
 
   Locale get effectiveDisplayLocale => locale ?? kAppDefaultDisplayLocale;
 
@@ -154,15 +163,17 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     final themeRaw = stored[SettingsKeys.prefsThemeMode.name];
     final themeMode = themeModeFromStorage(themeRaw);
 
-    final learnCanonical = canonicalFocusLanguageTag(learnRaw);
-    final nativeCoerced = coerceNativeIfEqualsLearning(
-      nativeRaw,
-      learnCanonical,
-    );
     final decodedLocale = localeRaw == null || localeRaw.trim().isEmpty
         ? _firstRunDisplayLocale(ref)
         : displayLocaleFromRawOrDefault(localeRaw);
     final canonicalLocaleTag = localeToBcp47(decodedLocale);
+    final learnCanonical = canonicalFocusLanguageTag(learnRaw);
+    final nativeCoerced = nativeRaw == null || nativeRaw.trim().isEmpty
+        ? resolveFirstRunNativeLanguage(
+            displayLocale: decodedLocale,
+            learningLanguage: learnCanonical,
+          )
+        : coerceNativeIfEqualsLearning(nativeRaw, learnCanonical);
 
     final normalization = <SettingKey<dynamic>, Object?>{};
     if (learnRaw == null || learnRaw.isEmpty || learnRaw != learnCanonical) {
@@ -196,7 +207,19 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       final sig = _profileSignature(v.profile);
       if (sig == _lastAppliedProfileSignature) return;
       _lastAppliedProfileSignature = sig;
-      unawaited(Future<void>.microtask(() => applyFromUserProfile(v.profile)));
+      final prevSignedIn = previous?.valueOrNull;
+      final localeChangedOnProfile =
+          prevSignedIn is! AuthSignedIn ||
+          prevSignedIn.profile.id != v.profile.id ||
+          prevSignedIn.profile.locale != v.profile.locale;
+      unawaited(
+        Future<void>.microtask(
+          () => applyFromUserProfile(
+            v.profile,
+            applyLocale: localeChangedOnProfile,
+          ),
+        ),
+      );
     }, fireImmediately: true);
 
     _prefsLog.info('prefs: build done in ${sw.elapsedMilliseconds}ms');
@@ -288,11 +311,92 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
         .writeSetting(SettingsKeys.prefsThemeMode, themeModeToStorage(mode));
   }
 
+  Future<void> applyLanguagePreferenceChangePlan(
+    LanguagePreferenceChangePlan plan,
+  ) async {
+    final prev = await future;
+    final nextLocale = displayLocaleFromRawOrDefault(
+      localeToBcp47(plan.nextLocale),
+    );
+    final nextLearn = canonicalFocusLanguageTag(plan.nextLearningLanguage);
+    final nextNative = plan.nextNativeLanguage;
+
+    final localeChanged = prev.effectiveDisplayLocale != nextLocale;
+    final learningChanged = !tagsEqual(
+      prev.effectiveLearningLanguage,
+      nextLearn,
+    );
+    final nativeChanged = !tagsEqual(prev.effectiveNativeLanguage, nextNative);
+
+    if (!localeChanged && !learningChanged && !nativeChanged) return;
+
+    if (!localeChanged) {
+      if (learningChanged) {
+        await setLearningLanguage(nextLearn);
+      } else {
+        await setNativeLanguage(nextNative);
+      }
+      return;
+    }
+
+    if (!learningChanged && !nativeChanged) {
+      await setLocale(nextLocale);
+      return;
+    }
+
+    if (!kSupportedFocusLanguageTags.any((t) => tagsEqual(t, nextLearn))) {
+      _prefsLog.warning(
+        'prefs: rejected learning language tag: ${plan.nextLearningLanguage}',
+      );
+      return;
+    }
+    final allowed = allowedNativeTags(nextLearn);
+    if (!allowed.any((t) => tagsEqual(t, nextNative))) {
+      _prefsLog.warning(
+        'prefs: rejected native language tag: ${plan.nextNativeLanguage}',
+      );
+      return;
+    }
+    final canonicalNative = allowed.firstWhere((t) => tagsEqual(t, nextNative));
+
+    final next = prev.copyWith(
+      locale: nextLocale,
+      learningLanguage: nextLearn,
+      nativeLanguage: canonicalNative,
+    );
+    state = AsyncData(next);
+
+    final localeTag = localeToBcp47(nextLocale);
+    final db = ref.read(appDatabaseProvider);
+    await db.settingsDao.writeSettings(<SettingKey<dynamic>, Object?>{
+      SettingsKeys.prefsLocale: localeTag,
+      SettingsKeys.prefsLearningLanguage: nextLearn,
+      SettingsKeys.prefsNativeLanguage: canonicalNative,
+    });
+
+    final cur = ref.read(authCtrlProvider).valueOrNull;
+    if (cur is! AuthSignedIn) return;
+    await ref
+        .read(authCtrlProvider.notifier)
+        .updateProfile(
+          UpdateProfileRequest(
+            locale: localeTag,
+            learningLanguage: nextLearn,
+            nativeLanguage: canonicalNative,
+          ),
+        );
+  }
+
   /// Ensures Drift + (when signed in) server use canonical learning + coerced native.
-  Future<void> applyFromUserProfile(UserProfile profile) async {
+  Future<void> applyFromUserProfile(
+    UserProfile profile, {
+    bool applyLocale = true,
+  }) async {
     final prev = await future;
     Locale? nextLocale = prev.locale;
-    if (profile.locale != null && profile.locale!.trim().isNotEmpty) {
+    if (applyLocale &&
+        profile.locale != null &&
+        profile.locale!.trim().isNotEmpty) {
       nextLocale = displayLocaleFromRawOrDefault(profile.locale);
     }
 

@@ -150,9 +150,156 @@ void main() {
       expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionArEg), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionArSa), findsOneWidget);
-      // The current native's label renders both as the row badge and as the
-      // selected sheet option.
+      expect(find.text(l10n.settingsLanguageOptionJaJp), findsOneWidget);
+      expect(find.text(l10n.settingsLanguageOptionKoKr), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionZhCn), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'picking a third display language prompts to confirm and syncs native on confirm, cancels cleanly on cancel',
+    (tester) async {
+      await tester.pumpWidget(_harness(db: db, learningLanguage: 'en-US'));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+
+      final displayRow = find.ancestor(
+        of: find.text(l10n.settingsAppearanceDisplayLanguage),
+        matching: find.byType(SettingsRow),
+      );
+      final nativeRow = find.ancestor(
+        of: find.text(l10n.settingsAppearanceNativeLanguage),
+        matching: find.byType(SettingsRow),
+      );
+
+      await tester.tap(find.text(l10n.settingsAppearanceDisplayLanguage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageOptionJaJp).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.settingsLanguageSyncDialogTitle), findsOneWidget);
+      expect(
+        find.text(
+          l10n.settingsLanguageSyncDisplayToNativeMessage(
+            l10n.settingsLanguageOptionJaJp,
+            l10n.settingsLanguageOptionJaJp,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: displayRow,
+          matching: find.text(l10n.settingsLanguageOptionZhCn),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: nativeRow,
+          matching: find.text(l10n.settingsLanguageOptionZhCn),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(l10n.settingsAppearanceDisplayLanguage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageOptionJaJp).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageSyncConfirmAction));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: displayRow,
+          matching: find.text(l10n.settingsLanguageOptionJaJp),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: nativeRow,
+          matching: find.text(l10n.settingsLanguageOptionJaJp),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'picking a third native or learning language prompts and syncs display to native',
+    (tester) async {
+      await tester.pumpWidget(_harness(db: db, learningLanguage: 'en-US'));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+
+      final displayRow = find.ancestor(
+        of: find.text(l10n.settingsAppearanceDisplayLanguage),
+        matching: find.byType(SettingsRow),
+      );
+      final nativeRow = find.ancestor(
+        of: find.text(l10n.settingsAppearanceNativeLanguage),
+        matching: find.byType(SettingsRow),
+      );
+
+      await tester.tap(find.text(l10n.settingsAppearanceNativeLanguage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageOptionKoKr).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.settingsLanguageSyncDialogTitle), findsOneWidget);
+      await tester.tap(find.text(l10n.settingsLanguageSyncConfirmAction));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: displayRow,
+          matching: find.text(l10n.settingsLanguageOptionKoKr),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: nativeRow,
+          matching: find.text(l10n.settingsLanguageOptionKoKr),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(l10n.settingsAppearanceDisplayLanguage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageOptionEnUs).last);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.settingsLanguageSyncDialogTitle), findsNothing);
+
+      await tester.tap(find.text(l10n.settingsAppearanceLearningLanguage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.settingsLanguageOptionFrFr).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.settingsLanguageSyncDialogTitle), findsOneWidget);
+      await tester.tap(find.text(l10n.settingsLanguageSyncConfirmAction));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: displayRow,
+          matching: find.text(l10n.settingsLanguageOptionKoKr),
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

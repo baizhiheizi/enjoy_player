@@ -19,15 +19,39 @@ void main() {
       expect(p, contains('语言学习助手'));
     });
 
-    test('returns English prompt for unknown tags', () {
-      final p = getContextualTranslationSystemPrompt('fr');
-      expect(p, contains('expert language learning assistant'));
-      expect(p, contains('## Translation'));
+    test('returns English prompt with target directive for non-en/zh tags', () {
+      final fr = getContextualTranslationSystemPrompt('fr');
+      expect(fr, contains('expert language learning assistant'));
+      expect(fr, contains('## Translation'));
+      expect(fr, contains('Target language: French (fr).'));
+
+      for (final entry in <String, String>{
+        'ja': 'Japanese (ja)',
+        'ja-JP': 'Japanese (ja)',
+        'ko': 'Korean (ko)',
+        'ko-KR': 'Korean (ko)',
+        'ar': 'Arabic (ar)',
+        'ar-EG': 'Arabic (ar)',
+      }.entries) {
+        final prompt = getContextualTranslationSystemPrompt(entry.key);
+        expect(prompt, contains('Target language: ${entry.value}.'));
+        expect(
+          prompt,
+          contains('Write the translation and all explanations in'),
+        );
+      }
     });
 
-    test('returns English prompt for "en"', () {
+    test('returns clean English prompt for "en"', () {
       final p = getContextualTranslationSystemPrompt('en-US');
       expect(p, contains('expert language learning assistant'));
+      expect(p, isNot(contains('Target language:')));
+    });
+
+    test('returns clean Chinese prompt for "zh"', () {
+      final p = getContextualTranslationSystemPrompt('zh-CN');
+      expect(p, contains('语言学习助手'));
+      expect(p, isNot(contains('Target language:')));
     });
   });
 

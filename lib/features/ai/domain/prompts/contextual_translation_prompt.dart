@@ -84,14 +84,28 @@ const _promptZh =
 - 使用清晰、适合学习者的语言
 - 确保所有示例语法正确且自然''';
 
-/// BCP-47 base language (before `-`) → system prompt for the *target* language
-/// the learner reads explanations in.
+const Map<String, String> _kTargetLanguageNames = <String, String>{
+  'ja': 'Japanese',
+  'ko': 'Korean',
+  'ar': 'Arabic',
+  'es': 'Spanish',
+  'fr': 'French',
+  'de': 'German',
+  'it': 'Italian',
+  'pt': 'Portuguese',
+  'ru': 'Russian',
+  'nb': 'Norwegian (Bokmål)',
+  'no': 'Norwegian (Bokmål)',
+};
+
+/// BCP-47 base language (before `-` or `_`) → system prompt for the *target*
+/// language the learner reads explanations in.
 String getContextualTranslationSystemPrompt(String targetLanguage) {
-  final base = targetLanguage.split('-').first.toLowerCase();
-  return switch (base) {
-    'zh' => _promptZh,
-    _ => _promptEn,
-  };
+  final base = targetLanguage.trim().split(RegExp(r'[-_]')).first.toLowerCase();
+  if (base == 'zh') return _promptZh;
+  if (base == 'en' || base.isEmpty) return _promptEn;
+  final label = _kTargetLanguageNames[base] ?? base;
+  return '$_promptEn\n\nTarget language: $label ($base). Write the translation and all explanations in $label.';
 }
 
 String buildContextualTranslationUserPrompt({

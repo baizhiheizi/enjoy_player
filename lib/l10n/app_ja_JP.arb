@@ -1561,5 +1561,10 @@
   "craftShortAccuracy": "正確",
   "craftShortCompleteness": "網羅",
   "craftShortFluency": "流暢",
-  "craftShortProsody": "韻律"
+  "craftShortProsody": "韻律",
+  "settingsLanguageSyncDialogTitle": "関連する言語設定も更新しますか？",
+  "settingsLanguageSyncDisplayToNativeMessage": "表示言語は母国語または学習言語と一致させる必要があります。表示言語を{displayLanguage}に変更すると、母国語も{nativeLanguage}に更新されます。",
+  "settingsLanguageSyncNativeToDisplayMessage": "表示言語は母国語または学習言語と一致させる必要があります。母国語を{nativeLanguage}に変更すると、表示言語も{displayLanguage}に更新されます。",
+  "settingsLanguageSyncLearningToDisplayMessage": "表示言語は母国語または学習言語と一致させる必要があります。学習言語を{learningLanguage}に変更すると、表示言語も{displayLanguage}に更新されます。",
+  "settingsLanguageSyncConfirmAction": "更新する"
 }

@@ -19,9 +19,9 @@ void main() {
     });
 
     test(
-      'keeps the shipped policy counts (4 native / 9 focus / 17 lookup)',
+      'keeps the shipped policy counts (6 native / 9 focus / 17 lookup)',
       () {
-        expect(kSupportedNativeLanguageTags, hasLength(4));
+        expect(kSupportedNativeLanguageTags, hasLength(6));
         expect(kSupportedFocusLanguageTags, hasLength(9));
         expect(kSupportedLookupLanguageTags, hasLength(17));
         expect(kAzurePronunciationAssessmentLocales, hasLength(33));
@@ -63,6 +63,17 @@ void main() {
         expect(kSupportedNativeLanguageTags, contains(tag));
         expect(kSupportedLookupLanguageTags, contains(tag));
         expect(kSupportedFocusLanguageTags, isNot(contains(tag)));
+        expect(kLookupLanguageLabels[tag], isNotEmpty);
+        expect(kAzurePronunciationAssessmentLocales, contains(tag));
+      }
+    });
+
+    test('ja-JP / ko-KR are native + focus + display + lookup + pronounce', () {
+      for (final tag in const <String>['ja-JP', 'ko-KR']) {
+        expect(kSupportedNativeLanguageTags, contains(tag));
+        expect(kSupportedFocusLanguageTags, contains(tag));
+        expect(kAppDisplayLocales.map(localeToBcp47), contains(tag));
+        expect(kSupportedLookupLanguageTags, contains(tag));
         expect(kLookupLanguageLabels[tag], isNotEmpty);
         expect(kAzurePronunciationAssessmentLocales, contains(tag));
       }

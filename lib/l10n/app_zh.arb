@@ -2058,5 +2058,10 @@
   "craftShortAccuracy": "准确",
   "craftShortCompleteness": "完整",
   "craftShortFluency": "流利",
-  "craftShortProsody": "韵律"
+  "craftShortProsody": "韵律",
+  "settingsLanguageSyncDialogTitle": "同步更新语言设置？",
+  "settingsLanguageSyncDisplayToNativeMessage": "显示语言应与母语或学习语言保持一致。将显示语言切换为{displayLanguage}时，会同步将母语修改为{nativeLanguage}。",
+  "settingsLanguageSyncNativeToDisplayMessage": "显示语言应与母语或学习语言保持一致。将母语修改为{nativeLanguage}时，会同步将显示语言切换为{displayLanguage}。",
+  "settingsLanguageSyncLearningToDisplayMessage": "显示语言应与母语或学习语言保持一致。将学习语言修改为{learningLanguage}时，会同步将显示语言切换为{displayLanguage}。",
+  "settingsLanguageSyncConfirmAction": "确认更新"
 }

@@ -4897,6 +4897,36 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftShortProsody => '운율';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '관련 언어 설정도 함께 변경할까요?';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 표시 언어를 $displayLanguage(으)로 변경하면 모국어도 $nativeLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 모국어를 $nativeLanguage(으)로 변경하면 표시 언어도 $displayLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 학습 언어를 $learningLanguage(으)로 변경하면 표시 언어도 $displayLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '변경하기';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9792,4 +9822,34 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftShortProsody => '운율';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => '관련 언어 설정도 함께 변경할까요?';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 표시 언어를 $displayLanguage(으)로 변경하면 모국어도 $nativeLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 모국어를 $nativeLanguage(으)로 변경하면 표시 언어도 $displayLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return '표시 언어는 모국어 또는 학습 언어 중 하나와 일치해야 합니다. 학습 언어를 $learningLanguage(으)로 변경하면 표시 언어도 $displayLanguage(으)로 함께 변경됩니다.';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => '변경하기';
 }

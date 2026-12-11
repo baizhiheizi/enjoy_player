@@ -5062,4 +5062,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftShortProsody => 'Pro';
+
+  @override
+  String get settingsLanguageSyncDialogTitle => 'Update related language?';
+
+  @override
+  String settingsLanguageSyncDisplayToNativeMessage(
+    String displayLanguage,
+    String nativeLanguage,
+  ) {
+    return 'Display language must match your native or learning language. Switching display language to $displayLanguage will also change your native language to $nativeLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncNativeToDisplayMessage(
+    String nativeLanguage,
+    String displayLanguage,
+  ) {
+    return 'Display language must match your native or learning language. Changing your native language to $nativeLanguage will also switch the display language to $displayLanguage.';
+  }
+
+  @override
+  String settingsLanguageSyncLearningToDisplayMessage(
+    String learningLanguage,
+    String displayLanguage,
+  ) {
+    return 'Display language must match your native or learning language. Changing your learning language to $learningLanguage will also switch the display language to $displayLanguage.';
+  }
+
+  @override
+  String get settingsLanguageSyncConfirmAction => 'Confirm';
 }
