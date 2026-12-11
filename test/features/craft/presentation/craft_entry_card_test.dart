@@ -639,4 +639,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(taps, 0);
   });
+
+  testWidgets('four-bar meter follows canonical score level boundaries', (
+    tester,
+  ) async {
+    Future<int> filledBarsFor(double score) async {
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: _entry(bestScore: score),
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bars = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .where((box) {
+            final decoration = box.decoration;
+            return decoration is BoxDecoration &&
+                decoration.borderRadius == BorderRadius.circular(2);
+          })
+          .where((box) {
+            final size = tester.getSize(find.byWidget(box));
+            return size.width == 2.5 &&
+                const [4.0, 6.0, 8.0, 10.0].contains(size.height);
+          })
+          .toList();
+      expect(bars, hasLength(4));
+
+      final colors = bars
+          .map((box) => (box.decoration as BoxDecoration).color)
+          .toList();
+      return colors.where((color) => color == colors.first).length;
+    }
+
+    expect(await filledBarsFor(60), 1);
+    expect(await filledBarsFor(61), 2);
+    expect(await filledBarsFor(80), 2);
+    expect(await filledBarsFor(81), 3);
+    expect(await filledBarsFor(90), 3);
+    expect(await filledBarsFor(91), 4);
+  });
 }

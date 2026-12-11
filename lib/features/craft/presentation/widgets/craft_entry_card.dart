@@ -23,6 +23,7 @@ import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/recording_elapsed_ticker.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -1219,13 +1220,7 @@ class _ScoreFourBarMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final filledBars = score >= 91
-        ? 4
-        : score >= 81
-        ? 3
-        : score >= 61
-        ? 2
-        : 1;
+    final filledBars = 4 - assessmentScoreLevel(score).index;
     const heights = [4.0, 6.0, 8.0, 10.0];
     return Row(
       mainAxisSize: MainAxisSize.min,
