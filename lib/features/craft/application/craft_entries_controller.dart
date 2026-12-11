@@ -490,10 +490,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             language: state.targetLanguage,
             voice: state.selectedVoiceId,
           );
+      if (!ref.mounted || _currentUserId() != userId) return null;
       final timelineJson030 = await buildCraftPrimaryTimelineJsonGated(
         synth.wordBoundaries,
         language: state.targetLanguage,
       );
+      if (!ref.mounted || _currentUserId() != userId) return null;
       final enriched = await ref
           .read(craftTimelineEnricherProvider)
           .enrich(
@@ -501,6 +503,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             audioBytes: synth.audioBytes,
             language: state.targetLanguage,
           );
+      if (!ref.mounted || _currentUserId() != userId) return null;
       final mediaId = await ref
           .read(craftLibraryRepositoryProvider)
           .importCraftedFromText(
@@ -514,14 +517,17 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
             sourceFlag: 'craft-direct',
             signedInUserId: userId,
           );
+      if (!ref.mounted || _currentUserId() != userId) return null;
       state = state.copyWith(isRoutingLongText: false);
       return mediaId;
     } on Object catch (e, st) {
       _log.warning('long-text library route failed: $e', e, st);
-      state = state.copyWith(
-        isRoutingLongText: false,
-        failure: mapCraftFailure(e, isVoice: false),
-      );
+      if (ref.mounted && _currentUserId() == userId) {
+        state = state.copyWith(
+          isRoutingLongText: false,
+          failure: mapCraftFailure(e, isVoice: false),
+        );
+      }
       return null;
     }
   }
@@ -690,21 +696,25 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   ) async {
     final normalized = normalizeCraftText(newSourceText);
     if (!meetsCraftMinTextLength(normalized)) return false;
+    final originatingUserId = _currentUserId();
+    if (originatingUserId == null) return false;
     try {
       final json = await ref.read(craftEntriesApiProvider).update(entry.id, {
         'sourceText': normalized,
         'reRewrite': true,
       });
-      if (!ref.mounted) return false;
+      if (!ref.mounted || _currentUserId() != originatingUserId) return false;
       final refreshed = CraftEntryModel.fromWireJson(json);
       await ref
           .read(appDatabaseProvider)
           .craftEntryDao
           .updateRow(refreshed.toRow(serverUpdatedAt: refreshed.updatedAt));
+      if (!ref.mounted || _currentUserId() != originatingUserId) return false;
       _knownEntries = {..._knownEntries, refreshed.id: refreshed};
       focusEntry(refreshed.id);
       if (state.playingTakeEntryId == refreshed.id) {
         await _takePlaybackCoordinator.stop();
+        if (!ref.mounted || _currentUserId() != originatingUserId) return false;
       }
       unawaited(
         _takeStore.deleteRetainedTake(
@@ -712,19 +722,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           feedbackTakePath: state.echoFeedbackByEntry[entry.id]?.takePath,
         ),
       );
-      if (ref.mounted) {
-        state = state.copyWith(
-          echoFeedbackByEntry: {...state.echoFeedbackByEntry}
-            ..remove(refreshed.id),
-        );
-      }
+      if (!ref.mounted || _currentUserId() != originatingUserId) return false;
+      state = state.copyWith(
+        echoFeedbackByEntry: {...state.echoFeedbackByEntry}
+          ..remove(refreshed.id),
+      );
       unawaited(
         _playbackCoordinator.playEntryAudioAndAlign(refreshed, speed: 1.0),
       );
       return true;
     } on Object catch (e, st) {
       _log.warning('updateSourceAndReRewrite failed: $e', e, st);
-      if (ref.mounted) {
+      if (ref.mounted && _currentUserId() == originatingUserId) {
         state = state.copyWith(failure: mapCraftFailure(e, isVoice: false));
       }
       return false;
