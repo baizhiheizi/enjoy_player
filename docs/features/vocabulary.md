@@ -6,18 +6,9 @@ Vocabulary is Enjoy’s **local-first spaced-repetition (SRS) word book**: save 
 
 This document is the implementation contract for Enjoy Player (Flutter). It describes **what the Enjoy web app actually implements today** (`~/dev/enjoy/apps/web`), not the aspirational marketing copy under `enjoy/apps/docs/**/vocabulary.md`.
 
-**Status in Flutter:** P0–**P5 shipping**. Local Drift schema + SRS + lookup add/remove + manual **Add word** entry; Vocabulary destination (`/vocabulary`; Duet layout per the `Vocabulary` board: header with Export to Anki · Pro and Review *n* due, the due card (logo, due count, ~15 s/card estimate) beside the four-status breakdown, an All Words / Review segmented control; All Words is a word table — word, first context sentence, status chip, next review, language code, delete — with search and Status / Language filter menus; Review pairs the due card with the inline Custom review panel), flashcard session (flip/rate/skip/undo, desktop in-session shortcuts); review Context/Dictionary write-through; in-route adaptive practice overlay for clip play + in-session echo recorder; open-in-player to full player; multi-context pager; cloud sync of items/contexts with SRS-preserving conflict resolution ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)); Pro-gated Anki CSV export from the Vocabulary header.
+**Status in Flutter:** P0–P5 shipping — local Drift schema + SRS, lookup add/remove, manual **Add word**, the `/vocabulary` destination and flashcard review (see [UI surfaces](#ui-surfaces)), cloud sync with SRS-preserving conflict resolution ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)), and Pro-gated Anki CSV export.
 
 **Tracking:** [#375](https://github.com/baizhiheizi/enjoy_player/issues/375).
-
----
-
-## Goals for the Flutter port
-
-1. Behavioral parity with current web code for add / review / list / delete / AI cache / Anki export.
-2. **API- and ID-compatible** schema so multi-device sync can land later without re-keying user data.
-3. Fit existing Flutter architecture: Drift + DAOs, Riverpod, `lib/features/vocabulary/`, wire into lookup sheet without regressing ADR-0042 language catalogs.
-4. Ship in phases (see [Phased plan](#phased-implementation-plan)); defer ebook add and cloud sync until prerequisites exist.
 
 ---
 
@@ -47,8 +38,8 @@ This document is the implementation contract for Enjoy Player (Flutter). It desc
 
 | Journey | Web | Flutter target |
 |---------|-----|----------------|
-| Browse / manage | Sidebar → `/vocabulary` | New route / shell destination (TBD navigation ADR) |
-| Home due nudge | `VocabularyReviewSection` | Optional home card once feature ships |
+| Browse / manage | Sidebar → `/vocabulary` | Secondary `/vocabulary` route from Profile ([ADR-0053](../decisions/0053-vocabulary-secondary-route.md)) |
+| Home due nudge | `VocabularyReviewSection` | Not shipped (see [Home widget](#home-widget-optional-p1)) |
 | Add from transcript | Selection → `TextSelectionPanel` → `AddToVocabularyButton` | CTA on existing [dictionary lookup sheet](dictionary-lookup.md) |
 | Add from ebook | Ebook selection toolbar | **Defer** until Flutter ebook exists |
 | Add manually | Vocabulary header → `Add word` | Vocabulary screen → **Add word** sheet (wide: beside the page title; phone: in the segmented-control row) |
@@ -650,66 +641,13 @@ Flutter: add ARB keys under `lib/l10n/` matching user-visible strings (stats lab
 
 ---
 
-## Phased implementation plan
+## Implementation status and out of scope
 
-### P0 — Domain + Drift + add from lookup
+P0–P5 have shipped: domain/Drift/add-from-lookup ([ADR-0052](../decisions/0052-vocabulary-local-first-schema.md)), the Vocabulary screen and review session, context richness (dictionary/contextual persistence, clip playback, open-in-player, echo), sync ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)), Anki export, and manual entry ([ADR-0109](../decisions/0109-manual-vocabulary-entry.md)). The sections above are the contract those phases implemented; see the [test matrix](#test--verification-matrix) for what must stay covered.
 
-- [x] Domain models + `normalizeWord` + `enjoyVocabularyItemId` / `enjoyVocabularyContextId`
-- [x] Pure `calculateNextReview` + unit tests matching web cases
-- [x] Drift tables + DAOs + `addWithContext` transaction + cascade delete
-- [x] “Add to vocabulary” CTA on lookup sheet (media contexts only)
-- [x] Feature docs stay updated as behavior lands ([ADR-0052](../decisions/0052-vocabulary-local-first-schema.md))
+Resolved decisions worth keeping: `/vocabulary` is a secondary route from Profile, not a primary shell tab, and review shortcuts are in-session only ([ADR-0053](../decisions/0053-vocabulary-secondary-route.md), [hotkeys](hotkeys.md)); random review uses Fisher–Yates; the home due widget is deferred (see [Home widget](#home-widget-optional-p1)).
 
-### P1 — Vocabulary screen + review
-
-- [x] Stats + Review / All Words UI
-- [x] Review options dialog + fullscreen session + flip + rate + skip + undo
-- [x] Keyboard shortcuts (desktop)
-- [x] List search/filters/delete
-- [x] Empty states
-
-### P2 — Context richness
-
-- [x] Persist dictionary / contextual explanation on entities from review tabs
-- [x] Context clip playback via locator
-- [x] Open-in-player confirm (exit review)
-- [x] Shadow reading entry from context tab (hand-off to player + echo; not embedded in flashcard)
-
-### P3 — Sync
-
-- [x] New ADR ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)) extending ADR-0010 for vocabulary entities
-- [x] API client + queue entity types + download/upload + conflict rules
-- [x] Tests for SRS-preserving merge
-
-### P4 — Anki export
-
-- [x] Pro gate + CSV builder + share/save file UX
-- [x] Filter dialog parity with web
-
-### P5 — Manual entry
-
-- [x] `VocabularyRepository.addWord` (context-less item, web `addWord` parity, ADR-0109)
-- [x] Add word sheet (adaptive sheet / dialog, profile language defaults, lookup language picker)
-- [x] Entry points: title accessory (wide), segmented-control row (phone), empty-state CTA
-- [x] Context-less card reviews end to end (front, back Context / Dictionary tabs, rate)
-
-### Explicitly out of scope unless product asks
-
-- Tags, difficulty, batch import, trend charts, Notes content
-- Ebook add (until ebook reader)
-- Extension-only API path
-- Marketing “New/Review/Test” modes as separate products
-
----
-
-## Open decisions (resolve before / during Speckit)
-
-1. **Navigation:** Resolved in [ADR-0053](../decisions/0053-vocabulary-secondary-route.md) — secondary `/vocabulary` route from Profile (not a primary shell tab).
-2. **Sync in v1?** Recommend local-first Drift first; sync as P3 with new ADR — but **IDs/schema API-compatible from day one**.
-3. Keep web UX “delete whole item from Already in Vocabulary”? Yes (P0).
-4. Hotkey registration vs in-modal-only shortcuts ([hotkeys.md](hotkeys.md))? In-session only for P1 (ADR-0053).
-5. Home due widget timing (with P1 or later)? Later (not in P1).
-6. Random review: Fisher–Yates vs web’s weak shuffle — Fisher–Yates (P1).
+Out of scope unless product asks: tags, difficulty, batch import, trend charts, Notes content, ebook add (until an ebook reader exists), the extension-only API path, and marketing “New/Review/Test” modes as separate products (see [Implemented vs aspirational](#implemented-vs-aspirational-do-not-port-fiction)).
 
 ---
 
@@ -809,26 +747,6 @@ Minimum ARB coverage (from web `en/vocabulary.json`):
 
 ---
 
-## Related ADRs to write when implementing
+## Related decisions
 
-| Decision | When |
-|----------|------|
-| Drift schema + local-first vocab (no sync yet) | P0 ([ADR-0052](../decisions/0052-vocabulary-local-first-schema.md)) |
-| Vocabulary cloud sync + conflict policy | P3 ([ADR-0054](../decisions/0054-vocabulary-cloud-sync.md)) |
-| Shell navigation / IA for Vocabulary destination | P1 ([ADR-0053](../decisions/0053-vocabulary-secondary-route.md)) |
-
-Does not rewrite ADR-0010 / ADR-0013 — extended/clarified via ADR-0054.
-
----
-
-## Acceptance criteria (feature complete)
-
-- [x] User can add a word + media context from the lookup sheet; duplicates merge correctly.
-- [x] User can add a word manually (no context) and review it with the same flashcards.
-- [x] Vocabulary screen shows stats, list filters/search, delete.
-- [x] Review session supports due/custom selection, flip, 3 ratings, skip, undo; SRS matches web tests.
-- [x] Dictionary / contextual results can persist onto item/context.
-- [x] Context clip playback and open-in-player work without a second `media_kit` Player.
-- [x] Anki CSV export works for Pro with Front/Back/Tags contract.
-- [x] Sync upload/download preserves newer SRS state across devices.
-- [x] Docs + tests green; `flutter analyze` / `flutter test` / format + codegen gates pass.
+[ADR-0052](../decisions/0052-vocabulary-local-first-schema.md) (local-first Drift schema), [ADR-0053](../decisions/0053-vocabulary-secondary-route.md) (navigation/shortcuts), [ADR-0054](../decisions/0054-vocabulary-cloud-sync.md) (cloud sync + conflict policy; extends ADR-0010 / ADR-0013 rather than rewriting them), and [ADR-0109](../decisions/0109-manual-vocabulary-entry.md) (manual entry).
