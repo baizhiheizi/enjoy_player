@@ -34,6 +34,12 @@ const _proProfile = UserProfile(
   name: 'Pro',
   subscriptionTier: SubscriptionTier.pro,
 );
+const _liteProfile = UserProfile(
+  id: 'u1',
+  email: 'a@b.com',
+  name: 'Lite',
+  subscriptionTier: SubscriptionTier.lite,
+);
 const _proStatus = SubscriptionStatus(
   subscriptionActive: true,
   subscriptionTier: SubscriptionTier.pro,
@@ -41,6 +47,14 @@ const _proStatus = SubscriptionStatus(
 const _freeStatus = SubscriptionStatus(
   subscriptionActive: true,
   subscriptionTier: SubscriptionTier.free,
+);
+const _expiredLiteStatus = SubscriptionStatus(
+  subscriptionActive: false,
+  subscriptionTier: SubscriptionTier.lite,
+);
+const _expiredProStatus = SubscriptionStatus(
+  subscriptionActive: false,
+  subscriptionTier: SubscriptionTier.pro,
 );
 
 ProviderContainer _container({
@@ -115,4 +129,32 @@ void main() {
     await container.read(subscriptionStatusProvider.future);
     expect(container.read(currentTierProvider), SubscriptionTier.free);
   });
+
+  test(
+    'expired lite live status resolves to free over cached lite profile',
+    () async {
+      final container = _container(
+        signedInProfile: _liteProfile,
+        status: () async => _expiredLiteStatus,
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+      await container.read(subscriptionStatusProvider.future);
+      expect(container.read(currentTierProvider), SubscriptionTier.free);
+    },
+  );
+
+  test(
+    'expired pro live status resolves to free over cached pro profile',
+    () async {
+      final container = _container(
+        signedInProfile: _proProfile,
+        status: () async => _expiredProStatus,
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+      await container.read(subscriptionStatusProvider.future);
+      expect(container.read(currentTierProvider), SubscriptionTier.free);
+    },
+  );
 }

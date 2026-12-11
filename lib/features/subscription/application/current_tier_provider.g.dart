@@ -10,7 +10,8 @@ part of 'current_tier_provider.dart';
 // ignore_for_file: type=lint, type=warning
 /// The current subscription tier, as a single synchronous source of truth.
 ///
-/// Prefers the live [subscriptionStatusProvider] (authoritative server status);
+/// Prefers the live [subscriptionStatusProvider] effective tier (authoritative
+/// active status, falling back to [SubscriptionTier.free] when expired);
 /// falls back to the cached [UserProfile.subscriptionTier] carried by
 /// [authCtrlProvider] so UI can render instantly on cold start before the
 /// status fetch resolves. When signed out, resolves to [SubscriptionTier.free].
@@ -23,7 +24,8 @@ final currentTierProvider = CurrentTierProvider._();
 
 /// The current subscription tier, as a single synchronous source of truth.
 ///
-/// Prefers the live [subscriptionStatusProvider] (authoritative server status);
+/// Prefers the live [subscriptionStatusProvider] effective tier (authoritative
+/// active status, falling back to [SubscriptionTier.free] when expired);
 /// falls back to the cached [UserProfile.subscriptionTier] carried by
 /// [authCtrlProvider] so UI can render instantly on cold start before the
 /// status fetch resolves. When signed out, resolves to [SubscriptionTier.free].
@@ -41,7 +43,8 @@ final class CurrentTierProvider
     with $Provider<SubscriptionTier> {
   /// The current subscription tier, as a single synchronous source of truth.
   ///
-  /// Prefers the live [subscriptionStatusProvider] (authoritative server status);
+  /// Prefers the live [subscriptionStatusProvider] effective tier (authoritative
+  /// active status, falling back to [SubscriptionTier.free] when expired);
   /// falls back to the cached [UserProfile.subscriptionTier] carried by
   /// [authCtrlProvider] so UI can render instantly on cold start before the
   /// status fetch resolves. When signed out, resolves to [SubscriptionTier.free].
@@ -81,4 +84,4 @@ final class CurrentTierProvider
   }
 }
 
-String _$currentTierHash() => r'05ccc53234155b3301ec4ae0a6133e7781d5d1b2';
+String _$currentTierHash() => r'6f8af0658702ccc8abec98810ef7856e8c5f175a';

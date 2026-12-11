@@ -112,9 +112,7 @@ class SubscriptionStatusCard extends ConsumerWidget {
     return _PlanSummaryStrip(
       plan: l10n.profileSubscriptionFree,
       active: status.subscriptionActive,
-      expiration:
-          _formatDate(context, status.subscriptionExpireDate) ??
-          l10n.subscriptionNeverExpires,
+      expiration: l10n.subscriptionNeverExpires,
       creditsLabel: creditsLabel,
     );
   }

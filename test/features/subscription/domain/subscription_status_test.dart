@@ -23,8 +23,23 @@ void main() {
 
       expect(status.subscriptionActive, isTrue);
       expect(status.subscriptionTier, SubscriptionTier.pro);
+      expect(status.effectiveTier, SubscriptionTier.pro);
       expect(status.dailyCreditsLimit, 60_000);
       expect(status.isPro, isTrue);
+    });
+
+    test('parses lite active status', () {
+      final status = SubscriptionStatus.fromJson({
+        'subscriptionActive': true,
+        'subscriptionTier': 'lite',
+        'subscriptionExpireDate': '2026-12-31T00:00:00.000Z',
+      });
+
+      expect(status.subscriptionActive, isTrue);
+      expect(status.subscriptionTier, SubscriptionTier.lite);
+      expect(status.effectiveTier, SubscriptionTier.lite);
+      expect(status.dailyCreditsLimit, 12_000);
+      expect(status.isLite, isTrue);
     });
 
     test('defaults unknown tier to free', () {
@@ -34,10 +49,11 @@ void main() {
       });
 
       expect(status.subscriptionTier, SubscriptionTier.free);
+      expect(status.effectiveTier, SubscriptionTier.free);
       expect(status.dailyCreditsLimit, 1_000);
     });
 
-    test('expired pro uses free daily credits limit', () {
+    test('expired pro uses free effective tier and daily credits limit', () {
       final status = SubscriptionStatus.fromJson({
         'subscriptionActive': false,
         'subscriptionTier': 'pro',
@@ -45,6 +61,19 @@ void main() {
       });
 
       expect(status.isPro, isFalse);
+      expect(status.effectiveTier, SubscriptionTier.free);
+      expect(status.dailyCreditsLimit, 1_000);
+    });
+
+    test('expired lite uses free effective tier and daily credits limit', () {
+      final status = SubscriptionStatus.fromJson({
+        'subscriptionActive': false,
+        'subscriptionTier': 'lite',
+        'subscriptionExpireDate': '2026-11-11T00:00:00.000Z',
+      });
+
+      expect(status.isLite, isFalse);
+      expect(status.effectiveTier, SubscriptionTier.free);
       expect(status.dailyCreditsLimit, 1_000);
     });
 
