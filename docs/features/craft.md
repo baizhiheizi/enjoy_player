@@ -16,8 +16,9 @@
 | --- | --- |
 | Screen and card | [`CraftScreen`](../../lib/features/craft/presentation/craft_screen.dart), [`CraftEntryCard`](../../lib/features/craft/presentation/widgets/craft_entry_card.dart) |
 | State and facade | [`CraftEntriesController`](../../lib/features/craft/application/craft_entries_controller.dart) (the provider facade), [`CraftEntriesState`](../../lib/features/craft/application/craft_entries_state.dart) |
-| Streaming | [`CraftStreamSession`](../../lib/features/craft/application/craft_stream_session.dart) (SSE runner + event reducers), [`CraftCaptureSession`](../../lib/features/craft/application/craft_capture_session.dart) (mic channels) |
+| Streaming | [`CraftSseStreamRunner`](../../lib/features/craft/application/craft_sse_stream_runner.dart) (one-at-a-time SSE lifecycle), [`CraftStreamSession`](../../lib/features/craft/application/craft_stream_session.dart) (event reducers), [`CraftCaptureSession`](../../lib/features/craft/application/craft_capture_session.dart) (mic channels) |
 | Playback and undo | [`CraftEntryPlaybackCoordinator`](../../lib/features/craft/application/craft_entry_playback_coordinator.dart), [`CraftEntryTombstoneCoordinator`](../../lib/features/craft/application/craft_entry_tombstone_coordinator.dart) |
+| Takes and capture | [`CraftTakeStore`](../../lib/features/craft/application/craft_take_store.dart) (retained-take files + orphan sweep), [`CraftTakePlaybackCoordinator`](../../lib/features/craft/application/craft_take_playback_coordinator.dart) (take preview), [`CraftVoiceCaptureCoordinator`](../../lib/features/craft/application/craft_voice_capture_coordinator.dart) (voice dock + 60 s limit), [`CraftMiniEchoCoordinator`](../../lib/features/craft/application/craft_mini_echo_coordinator.dart) (Mini-Echo record + assess) |
 | Mini-Echo assessment surface | [`craft_mini_echo_assessment.dart`](../../lib/features/craft/presentation/craft_mini_echo_assessment.dart) (opens the shared player assessment dialog for a retained take) |
 | Hotkey commands | [`craft_hotkey_commands.dart`](../../lib/features/craft/application/craft_hotkey_commands.dart) (`craft.togglePlay` / `craft.toggleRecording` / `craft.playRecording` / `craft.toggleAssessment`, gated on `/craft` + focused entry) |
 | Failure and locale mapping | [`craft_failure_mapper.dart`](../../lib/features/craft/application/craft_failure_mapper.dart), [`craft_target_locale.dart`](../../lib/features/craft/application/craft_target_locale.dart), [`craft_entry_alignment.dart`](../../lib/features/craft/application/craft_entry_alignment.dart) |
@@ -28,8 +29,9 @@
 
 `craftEntriesControllerProvider` stays the only facade: `CraftScreen` and the
 hotkey commands call the notifier, and nothing downstream changed when the
-controller's ~1,200 lines were decomposed into cohesive units
-([#1637](https://github.com/baizhiheizi/enjoy_player/issues/1637)):
+controller's lines were decomposed into cohesive units
+([#1637](https://github.com/baizhiheizi/enjoy_player/issues/1637),
+[#1657](https://github.com/baizhiheizi/enjoy_player/issues/1657)):
 
 - **`CraftEntriesState`** (with `CraftMiniEchoFeedback` and the fallback voice
   catalog) lives in `craft_entries_state.dart`; presentation imports the value
@@ -52,6 +54,22 @@ controller's ~1,200 lines were decomposed into cohesive units
   PORO over a closure-based `CraftPlaybackScope`, never a raw `Ref`).
 - **`CraftEntryTombstoneCoordinator`** owns soft-delete tombstones and the
   5-second undo debounce; the `Timer` is injectable for fake-clock tests.
+- **`CraftTakeStore`** owns retained-take file ownership (the per-user
+  `craft_takes` directory, staged retention, pending-delete records, and the
+  orphan sweep); the tombstone coordinator's finalize callback deletes
+  through the store.
+- **`CraftTakePlaybackCoordinator`** owns the take-preview player and its
+  generation/account-switch guards; card-TTS playback stops it first via the
+  playback scope's `beforePlay` wiring.
+- **`CraftVoiceCaptureCoordinator`** owns voice-dock capture, including the
+  60-second limit timer, the capped-clip claim race, and the SSE submit
+  callback back into the controller.
+- **`CraftMiniEchoCoordinator`** owns Mini-Echo recording and assessment
+  (reference capture, stale/deleted/reference-changed discards) behind a
+  closure scope, retaining takes through `CraftTakeStore`.
+- **`CraftSseStreamRunner`** owns the one-at-a-time SSE lifecycle (previous
+  stream cancel, provisional entry, step/failure publication); persistence
+  and autoplay stay controller callbacks.
 - Pure mappings (`craftFailureFromSseError` / `mapCraftFailure`,
   `canonicalCraftTargetLocale` / `craftBaseLanguage`) live in their own
   files with direct unit tests; the forced-alignment runner seam moved to
