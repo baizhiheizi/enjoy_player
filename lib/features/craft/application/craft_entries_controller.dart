@@ -247,6 +247,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         }
         state = state.copyWith(
           echoFeedbackByEntry: const {},
+          isRoutingLongText: false,
           clearStreamingEntry: true,
           clearStreamingStatus: true,
           clearFocusedEntryId: nextUserId == null,
