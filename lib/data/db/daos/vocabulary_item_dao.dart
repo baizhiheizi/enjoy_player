@@ -47,10 +47,15 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
 
   /// Rows with [VocabularyItems.nextReviewAt] <= [now]; due predicate
   /// applied in Dart (matches web filter on `lastReviewedAt`).
+  ///
+  /// Ordered by rowid so the result matches the relative order of a
+  /// [listAll] full scan restricted to these rows.
   Future<List<VocabularyItemRow>> listDue(DateTime now) async {
-    final candidates = await (select(
-      vocabularyItems,
-    )..where((t) => t.nextReviewAt.isSmallerOrEqualValue(now))).get();
+    final candidates =
+        await (select(vocabularyItems)
+              ..where((t) => t.nextReviewAt.isSmallerOrEqualValue(now))
+              ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+            .get();
     return candidates
         .where(
           (row) =>
@@ -61,6 +66,28 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<List<VocabularyItemRow>> listAll() => select(vocabularyItems).get();
+
+  /// Rows whose status wire equals [statusWire], in rowid order — the same
+  /// relative order a [listAll] full scan returns for those rows.
+  ///
+  /// Session-start pushdown for review mode `byStatus` (where the Dart-side
+  /// queue builder filters on `status` equality).
+  Future<List<VocabularyItemRow>> listByStatus(String statusWire) =>
+      (select(vocabularyItems)
+            ..where((t) => t.status.equals(statusWire))
+            ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+          .get();
+
+  /// Rows whose source language equals [language], in rowid order (same
+  /// contract as [listByStatus]).
+  ///
+  /// Session-start pushdown for review mode `byLanguage` (where the
+  /// Dart-side queue builder filters on `language` equality).
+  Future<List<VocabularyItemRow>> listByLanguage(String language) =>
+      (select(vocabularyItems)
+            ..where((t) => t.language.equals(language))
+            ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+          .get();
 
   /// Number of items currently due for review, re-evaluated against the
   /// current clock on every table update.

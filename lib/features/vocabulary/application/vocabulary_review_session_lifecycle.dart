@@ -5,13 +5,27 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
   /// Start a session from [options] against current book items.
   ///
   /// Returns `false` when the built queue is empty (caller shows a message).
+  ///
+  /// Fetches only the rows the selected mode can keep: due / byStatus /
+  /// byLanguage push their filter into the DAO, and the returned rows are
+  /// exactly what [buildVocabularySessionQueue] would select from a full
+  /// [VocabularyRepository.listAll] (same rows, same relative order).
+  /// `all` and `random` still select from the whole table.
   Future<bool> start(ReviewSelectionOptions options, {DateTime? now}) async {
     final repo = ref.read(vocabularyRepositoryProvider);
-    final items = await repo.listAll();
+    final at = now ?? DateTime.now();
+    final items = switch (options.mode) {
+      VocabularyReviewMode.due => await repo.listDue(now: at),
+      VocabularyReviewMode.byStatus when options.status != null =>
+        await repo.listByStatus(options.status!),
+      VocabularyReviewMode.byLanguage when options.language != null =>
+        await repo.listByLanguage(options.language!),
+      _ => await repo.listAll(),
+    };
     final queue = buildVocabularySessionQueue(
       items: items,
       options: options,
-      now: now ?? DateTime.now(),
+      now: at,
     );
     if (queue.isEmpty) {
       _lookupRun = Object();
