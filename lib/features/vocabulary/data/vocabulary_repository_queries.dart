@@ -91,6 +91,16 @@ extension _VocabularyRepositoryQueries on VocabularyRepository {
     return rows.map(_itemFromRow).toList();
   }
 
+  Future<List<VocabularyItem>> _listByStatus(VocabularyStatus status) async {
+    final rows = await _db.vocabularyItemDao.listByStatus(status.wire);
+    return rows.map(_itemFromRow).toList();
+  }
+
+  Future<List<VocabularyItem>> _listByLanguage(String language) async {
+    final rows = await _db.vocabularyItemDao.listByLanguage(language);
+    return rows.map(_itemFromRow).toList();
+  }
+
   Stream<List<VocabularyItem>> _watchAll() => _db.vocabularyItemDao
       .watchAll()
       .map((rows) => rows.map(_itemFromRow).toList())

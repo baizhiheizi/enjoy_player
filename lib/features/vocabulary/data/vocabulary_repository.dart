@@ -151,6 +151,16 @@ class VocabularyRepository {
 
   Future<List<VocabularyItem>> listAll() => _listAll();
 
+  /// Rows for one [VocabularyStatus], in [listAll] order — the session-start
+  /// pushdown for review mode `byStatus`.
+  Future<List<VocabularyItem>> listByStatus(VocabularyStatus status) =>
+      _listByStatus(status);
+
+  /// Rows for one source [language], in [listAll] order — the session-start
+  /// pushdown for review mode `byLanguage`.
+  Future<List<VocabularyItem>> listByLanguage(String language) =>
+      _listByLanguage(language);
+
   Stream<List<VocabularyItem>> watchAll() => _watchAll();
 
   Stream<int> watchDueCount() => _watchDueCount();

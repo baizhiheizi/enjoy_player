@@ -281,6 +281,48 @@ void main() {
       },
     );
 
+    test('listDue preserves insertion order among due rows', () async {
+      final now = DateTime.utc(2026, 7, 1);
+      await db.vocabularyItemDao.insertRow(
+        _vocabItem(
+          id: 'due-a',
+          nextReviewAt: now.subtract(const Duration(days: 2)),
+        ),
+      );
+      await db.vocabularyItemDao.insertRow(
+        _vocabItem(
+          id: 'future',
+          nextReviewAt: now.add(const Duration(days: 5)),
+        ),
+      );
+      await db.vocabularyItemDao.insertRow(
+        _vocabItem(id: 'due-b', nextReviewAt: now),
+      );
+      final due = await db.vocabularyItemDao.listDue(now);
+      expect(due.map((r) => r.id), ['due-a', 'due-b']);
+    });
+
+    test('listByStatus returns matching rows in insertion order', () async {
+      await db.vocabularyItemDao.insertRow(_vocabItem(id: 'a', status: 'new'));
+      await db.vocabularyItemDao.insertRow(
+        _vocabItem(id: 'b', status: 'reviewing'),
+      );
+      await db.vocabularyItemDao.insertRow(_vocabItem(id: 'c', status: 'new'));
+      await db.vocabularyItemDao.insertRow(
+        _vocabItem(id: 'd', status: 'mastered'),
+      );
+      final rows = await db.vocabularyItemDao.listByStatus('new');
+      expect(rows.map((r) => r.id), ['a', 'c']);
+    });
+
+    test('listByLanguage returns matching rows in insertion order', () async {
+      await db.vocabularyItemDao.insertRow(_vocabItem(id: 'a'));
+      await db.vocabularyItemDao.insertRow(_vocabItem(id: 'b', language: 'ja'));
+      await db.vocabularyItemDao.insertRow(_vocabItem(id: 'c'));
+      final rows = await db.vocabularyItemDao.listByLanguage('en');
+      expect(rows.map((r) => r.id), ['a', 'c']);
+    });
+
     test(
       'watchDueCount matches the Dart due predicate on boundaries',
       () async {
