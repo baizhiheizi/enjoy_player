@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
 import 'package:azure_speech/azure_speech.dart';
@@ -17,6 +18,7 @@ import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/assessment_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
@@ -28,10 +30,14 @@ import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
+import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
+import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
+import 'package:enjoy_player/features/craft/domain/craft_synthesizer.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
@@ -400,6 +406,9 @@ ProviderContainer _craftContainer(
   AppDatabase db, {
   required Directory cacheDir,
   CraftAiApi? craftAiApi,
+  CraftEntriesApi? craftEntriesApi,
+  CraftSynthesizer? synthesizer,
+  CraftLibraryRepository? libraryRepository,
   CraftCardAudioEngine? engine,
   MicCaptureSession Function()? micFactory,
   AssessmentCapability? assessment,
@@ -412,7 +421,13 @@ ProviderContainer _craftContainer(
     appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
     craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
     craftAiApiProvider.overrideWithValue(craftAiApi ?? _FakeCraftAiApi()),
-    craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+    craftEntriesApiProvider.overrideWithValue(
+      craftEntriesApi ?? _FakeCraftEntriesApi(),
+    ),
+    if (synthesizer != null)
+      craftSynthesizerProvider.overrideWithValue(synthesizer),
+    if (libraryRepository != null)
+      craftLibraryRepositoryProvider.overrideWithValue(libraryRepository),
     craftAudioCacheProvider.overrideWithValue(
       CraftAudioCache(
         httpClient: MockClient(
@@ -2205,7 +2220,154 @@ void main() {
         expect(await db.craftEntryDao.getById('entry-u1'), isNull);
       },
     );
+
+    test(
+      'account switch during updateSourceAndReRewrite discards response without writing to DB or mutating state',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_rewrite_switch_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+
+        final updateCompleter = Completer<Map<String, dynamic>>();
+        final auth = _MutableAuthCtrl();
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          auth: auth,
+          craftEntriesApi: _CompleterCraftEntriesApi(updateCompleter),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+        final entry = _echoEntry('entry-u1');
+
+        final future = ctrl.updateSourceAndReRewrite(entry, 'updated text');
+        await pumpEventQueue();
+
+        auth.switchTo('u2');
+        await pumpEventQueue();
+
+        updateCompleter.complete(<String, dynamic>{
+          'id': 'entry-u1',
+          'inputKind': 'text',
+          'inputMode': 'native_or_mixed',
+          'sourceText': 'updated text',
+          'targetLanguage': 'en-US',
+          'naturalText': 'Updated natural text.',
+          'conciseText': 'Updated concise.',
+          'formalText': 'Updated formal.',
+          'createdAt': '2026-12-07T09:00:00.000000Z',
+          'updatedAt': '2026-12-07T09:05:00.000000Z',
+        });
+
+        final ok = await future;
+        expect(ok, isFalse);
+        expect(await db.craftEntryDao.getById('entry-u1'), isNull);
+        final state = container.read(craftEntriesControllerProvider);
+        expect(state.focusedEntryId, isNull);
+        expect(state.failure, isNull);
+      },
+    );
+
+    test(
+      'account switch during long-text library routing aborts before importCraftedFromText',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_long_text_switch_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+
+        final synthCompleter = Completer<CraftSynthesisResult>();
+        final libraryRepo = _TrackingCraftLibraryRepository(db);
+        final auth = _MutableAuthCtrl();
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          auth: auth,
+          synthesizer: _CompleterCraftSynthesizer(synthCompleter),
+          libraryRepository: libraryRepo,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+        final longText = List.filled(60, 'sentence').join(' ');
+
+        final future = ctrl.submitText(longText);
+        await pumpEventQueue();
+
+        auth.switchTo('u2');
+        await pumpEventQueue();
+
+        synthCompleter.complete(
+          CraftSynthesisResult(
+            audioBytes: Uint8List.fromList(<int>[1, 2, 3]),
+            format: 'mp3',
+          ),
+        );
+
+        final mediaId = await future;
+        expect(mediaId, isNull);
+        expect(libraryRepo.importCalls, 0);
+        expect(container.read(craftEntriesControllerProvider).failure, isNull);
+      },
+    );
   });
+}
+
+final class _CompleterCraftEntriesApi extends _FakeCraftEntriesApi {
+  _CompleterCraftEntriesApi(this._completer);
+
+  final Completer<Map<String, dynamic>> _completer;
+
+  @override
+  Future<Map<String, dynamic>> update(
+    String id,
+    Map<String, dynamic> craftEntry,
+  ) => _completer.future;
+}
+
+final class _CompleterCraftSynthesizer implements CraftSynthesizer {
+  _CompleterCraftSynthesizer(this._completer);
+
+  final Completer<CraftSynthesisResult> _completer;
+
+  @override
+  Future<CraftSynthesisResult> synthesize({
+    required String text,
+    required String language,
+    String? voice,
+  }) => _completer.future;
+}
+
+final class _TrackingCraftLibraryRepository extends CraftLibraryRepository {
+  _TrackingCraftLibraryRepository(AppDatabase db)
+    : super(db, FileStorage(), enqueueSync: (_, _, _) async {});
+
+  int importCalls = 0;
+
+  @override
+  Future<String> importCraftedFromText({
+    required Uint8List audioBytes,
+    required String audioFormat,
+    required String learningLanguage,
+    String? sourceLanguage,
+    required String text,
+    required String normalizedText,
+    String? primaryTimelineJson,
+    String? voice,
+    required String sourceFlag,
+    required String signedInUserId,
+  }) async {
+    importCalls++;
+    return 'media-1';
+  }
 }
 
 final class _VoiceRecordingCraftAiApi extends _FakeCraftAiApi {
