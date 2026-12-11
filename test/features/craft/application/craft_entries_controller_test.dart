@@ -43,6 +43,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:record/record.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
 import '../../../support/test_path_provider.dart';
@@ -63,9 +64,17 @@ class _MutableAuthCtrl extends AuthCtrl {
   void switchTo(String userId) {
     state = AsyncData<AuthState>(
       AuthSignedIn(
-        profile: UserProfile(id: userId, email: 'u2@example.com', name: 'U2'),
+        profile: UserProfile(
+          id: userId,
+          email: '$userId@example.com',
+          name: userId,
+        ),
       ),
     );
+  }
+
+  void forceSignOut() {
+    state = const AsyncData<AuthState>(AuthSignedOut());
   }
 }
 
@@ -692,13 +701,15 @@ void main() {
       final entry = _echoEntry('entry-echo');
       await db.craftEntryDao.insertRow(entry.toRow());
 
+      final tempTake = File(p.join(root.path, 'echo_take.wav'));
+      await tempTake.writeAsBytes(buildPcm16Wav(const [1000, -1000, 1000]));
+
       final container = _craftContainer(
         db,
         cacheDir: root,
         micFactory: () => MicCaptureSession(
           recorderFactory: () =>
-              FakeMicRecorder()
-                ..stopResult = () => p.join(root.path, 'echo_take.wav'),
+              FakeMicRecorder()..stopResult = () => tempTake.path,
         ),
         assessment: _FailingAssessmentCapability(),
       );
@@ -1141,8 +1152,9 @@ void main() {
       final row = await h.db.craftEntryDao.getById('entry-echo');
       final referenced = File(row!.lastTakePath!);
       final orphan = File(
-        p.join(h.root.path, 'craft_takes', 'craft_echo_orphan.wav'),
+        p.join(h.root.path, 'craft_takes', 'u1', 'craft_echo_orphan.wav'),
       );
+      await orphan.parent.create(recursive: true);
       await orphan.writeAsBytes(const [9]);
 
       auth.switchTo('u1');
@@ -1154,7 +1166,1108 @@ void main() {
       expect(await orphan.exists(), isFalse);
       expect(await referenced.exists(), isTrue);
     });
+
+    test(
+      'orphan sweep is scoped per account and preserves other users takes',
+      () async {
+        final auth = _MutableAuthCtrl();
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          auth: auth,
+        );
+
+        await h.ctrl.startMiniEcho(h.model);
+        await h.ctrl.stopMiniEchoAndAssess(h.model);
+        final u1Row = await h.db.craftEntryDao.getById('entry-echo');
+        final u1Take = File(u1Row!.lastTakePath!);
+        expect(
+          p.isWithin(p.join(h.root.path, 'craft_takes', 'u1'), u1Take.path),
+          isTrue,
+        );
+        expect(await u1Take.exists(), isTrue);
+
+        final u2Orphan = File(
+          p.join(h.root.path, 'craft_takes', 'u2', 'craft_echo_stale.wav'),
+        );
+        await u2Orphan.parent.create(recursive: true);
+        await u2Orphan.writeAsBytes(const [7]);
+
+        auth.switchTo('u2');
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (await u2Orphan.exists() && DateTime.now().isBefore(deadline)) {
+          await pumpEventQueue();
+        }
+
+        expect(await u2Orphan.exists(), isFalse);
+        expect(await u1Take.exists(), isTrue);
+      },
+    );
+
+    test(
+      'voice capture records WAV and release or cancel mid-startup discards late recorder',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_voice_pending_test_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final gated1 = GatedFakeMicRecorder();
+        final gated2 = GatedFakeMicRecorder();
+        final ready = FakeMicRecorder();
+        var micIndex = 0;
+        final sessionRecorders = [gated1, gated2, ready];
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () {
+            final assigned = micIndex < sessionRecorders.length
+                ? sessionRecorders[micIndex++]
+                : FakeMicRecorder();
+            var used = false;
+            return MicCaptureSession(
+              recorderFactory: () {
+                if (!used) {
+                  used = true;
+                  return assigned;
+                }
+                return FakeMicRecorder();
+              },
+            );
+          },
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        final releaseStartFuture = ctrl.startVoiceCapture();
+        while (gated1.startedPaths.isEmpty) {
+          await pumpEventQueue();
+        }
+        var state = container.read(craftEntriesControllerProvider);
+        expect(state.isStartingCapture, isTrue);
+        expect(state.isCapturing, isFalse);
+        expect(craftCaptureActive.value, isTrue);
+        expect(gated1.lastConfig?.encoder, AudioEncoder.wav);
+        expect(gated1.startedPaths.single, endsWith('.wav'));
+
+        await ctrl.stopAndSubmitVoice();
+        state = container.read(craftEntriesControllerProvider);
+        expect(state.isStartingCapture, isFalse);
+        expect(state.isCapturing, isFalse);
+        expect(craftCaptureActive.value, isFalse);
+
+        gated1.startGate.complete();
+        await releaseStartFuture;
+        expect(gated1.stopCalls, greaterThanOrEqualTo(1));
+        expect(
+          container.read(craftEntriesControllerProvider).isCapturing,
+          isFalse,
+        );
+
+        final cancelStartFuture = ctrl.startVoiceCapture();
+        while (gated2.startedPaths.isEmpty) {
+          await pumpEventQueue();
+        }
+        expect(
+          container.read(craftEntriesControllerProvider).isStartingCapture,
+          isTrue,
+        );
+
+        await ctrl.cancelCapture();
+        expect(
+          container.read(craftEntriesControllerProvider).isStartingCapture,
+          isFalse,
+        );
+
+        gated2.startGate.complete();
+        await cancelStartFuture;
+        expect(gated2.stopCalls, greaterThanOrEqualTo(1));
+        expect(
+          container.read(craftEntriesControllerProvider).isCapturing,
+          isFalse,
+        );
+
+        await ctrl.startVoiceCapture();
+        expect(
+          container.read(craftEntriesControllerProvider).isCapturing,
+          isTrue,
+        );
+        expect(ready.startedPaths.single, endsWith('.wav'));
+      },
+    );
+
+    test(
+      'restarting Mini-Echo after cancelling a pending start does not kill the new recorder',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_restart_test_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final entry = _echoEntry('entry-echo');
+        await db.craftEntryDao.insertRow(entry.toRow());
+        final gated = GatedFakeMicRecorder();
+        final fresh = FakeMicRecorder();
+        var micIndex = 0;
+        final sessionRecorders = [gated, fresh];
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () {
+            final assigned = micIndex < sessionRecorders.length
+                ? sessionRecorders[micIndex++]
+                : FakeMicRecorder();
+            var used = false;
+            return MicCaptureSession(
+              recorderFactory: () {
+                if (!used) {
+                  used = true;
+                  return assigned;
+                }
+                return FakeMicRecorder();
+              },
+            );
+          },
+          assessment: _SucceedingAssessmentCapability(),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        final firstStart = ctrl.startMiniEcho(entry);
+        while (gated.startedPaths.isEmpty) {
+          await pumpEventQueue();
+        }
+        await ctrl.cancelMiniEcho(entry.id);
+
+        await ctrl.startMiniEcho(entry);
+        expect(
+          container.read(craftEntriesControllerProvider).recordingEchoEntryId,
+          entry.id,
+        );
+        expect(fresh.stopCalls, 0);
+
+        gated.startGate.complete();
+        await firstStart;
+
+        expect(
+          container.read(craftEntriesControllerProvider).recordingEchoEntryId,
+          entry.id,
+        );
+        expect(fresh.stopCalls, 0);
+        expect(gated.stopCalls, greaterThanOrEqualTo(1));
+      },
+    );
+
+    test(
+      'starting Mini-Echo on another entry is blocked while an assessment is running',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_overlap_test_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final entryA = _echoEntry('entry-a');
+        final entryB = _echoEntry('entry-b');
+        await db.craftEntryDao.insertRow(entryA.toRow());
+        await db.craftEntryDao.insertRow(entryB.toRow());
+
+        final gatedAssessment = _GatedAssessmentCapability();
+        final recorder = FakeMicRecorder()
+          ..stopResult = () {
+            final file = File(p.join(root.path, 'take_a.wav'));
+            file.writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+            return file.path;
+          };
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+          assessment: gatedAssessment,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.startMiniEcho(entryA);
+        final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+        await pumpEventQueue();
+        expect(
+          container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+          entryA.id,
+        );
+
+        await ctrl.startMiniEcho(entryB);
+        var state = container.read(craftEntriesControllerProvider);
+        expect(state.recordingEchoEntryId, isNull);
+        expect(state.startingEchoEntryId, isNull);
+        expect(state.assessingEchoEntryId, entryA.id);
+
+        gatedAssessment.gate.complete(_succeedingAssessmentResult());
+        await stopFuture;
+        state = container.read(craftEntriesControllerProvider);
+        expect(state.assessingEchoEntryId, isNull);
+      },
+    );
+
+    test(
+      'sign-out and account switch stop active take playback cleanly',
+      () async {
+        final preview = _FakeTakePreview();
+        addTearDown(preview.dispose);
+        final auth = _MutableAuthCtrl();
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          takePreview: preview,
+          auth: auth,
+        );
+
+        await h.ctrl.startMiniEcho(h.model);
+        await h.ctrl.stopMiniEchoAndAssess(h.model);
+        final model = CraftEntryModel.fromRow(
+          (await h.db.craftEntryDao.getById('entry-echo'))!,
+        );
+
+        await h.ctrl.toggleTakePlayback(model);
+        expect(
+          h.container.read(craftEntriesControllerProvider).playingTakeEntryId,
+          model.id,
+        );
+        final initialStops = preview.stopCalls;
+
+        auth.forceSignOut();
+        await pumpEventQueue();
+        expect(preview.stopCalls, greaterThan(initialStops));
+        expect(
+          h.container.read(craftEntriesControllerProvider).playingTakeEntryId,
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'flat legacy take deleted before sign-out is still removed when tombstone fires',
+      () async {
+        final timers = <_FakeTimer>[];
+        final auth = _MutableAuthCtrl();
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+          auth: auth,
+        );
+        h.ctrl.tombstoneTimerFactory = (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        };
+
+        final flatDir = Directory(p.join(h.root.path, 'craft_takes'))
+          ..createSync(recursive: true);
+        final flatTake = File(p.join(flatDir.path, 'craft_echo_entry-echo.wav'))
+          ..writeAsBytesSync(buildPcm16Wav(const [12, 34]));
+        await h.db.craftEntryDao.updateLastAssessment(
+          'entry-echo',
+          assessmentJson: null,
+          assessmentVariant: 'natural',
+          takePath: flatTake.path,
+        );
+        final model = CraftEntryModel.fromRow(
+          (await h.db.craftEntryDao.getById('entry-echo'))!,
+        );
+
+        await h.ctrl.softDeleteEntry(model);
+        auth.forceSignOut();
+        await pumpEventQueue();
+
+        timers.single.fire();
+        await pumpEventQueue();
+        await pumpEventQueue();
+        expect(await flatTake.exists(), isFalse);
+      },
+    );
+
+    test(
+      'flat legacy take is still removed when signed-out enqueue throws and recovers delete on sign-in',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_tombstone_throw_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final flatDir = Directory(p.join(root.path, 'craft_takes'))
+          ..createSync(recursive: true);
+        final flatTake = File(p.join(flatDir.path, 'craft_echo_entry-echo.wav'))
+          ..writeAsBytesSync(buildPcm16Wav(const [12, 34]));
+        final entry = _echoEntry('entry-echo').copyWith(
+          lastTakePath: flatTake.path,
+          lastAssessmentVariant: CraftVariant.natural,
+        );
+        await db.craftEntryDao.insertRow(entry.toRow());
+
+        final auth = _MutableAuthCtrl();
+        final enqueued = <(SyncEntityType, String, SyncAction)>[];
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(() => auth),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+            craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+            craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+            syncEnqueueProvider.overrideWithValue((type, id, action) async {
+              if (auth.state.asData?.value is! AuthSignedIn) {
+                throw StateError('enqueue blocked while signed out');
+              }
+              enqueued.add((type, id, action));
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+        final timers = <_FakeTimer>[];
+        ctrl.tombstoneTimerFactory = (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        };
+
+        await ctrl.softDeleteEntry(entry);
+        auth.forceSignOut();
+        await pumpEventQueue();
+
+        timers.single.fire();
+        await pumpEventQueue();
+        await pumpEventQueue();
+
+        expect(await flatTake.exists(), isFalse);
+        expect(enqueued, isEmpty);
+
+        auth.switchTo('u1');
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (enqueued.isEmpty && DateTime.now().isBefore(deadline)) {
+          await pumpEventQueue();
+        }
+        expect(
+          enqueued,
+          contains((
+            SyncEntityType.craftEntry,
+            'entry-echo',
+            SyncAction.delete,
+          )),
+        );
+      },
+    );
+
+    test(
+      'voice capture stops at 60s limit without auto-uploading and honors explicit submit or cancel',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_voice_cap_test_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final voiceFile = File(p.join(root.path, 'long_voice.wav'))
+          ..writeAsBytesSync(List<int>.filled(512, 7));
+        final recorder = FakeMicRecorder()..stopResult = () => voiceFile.path;
+        final timers = <_FakeTimer>[];
+        final fakeApi = _VoiceRecordingCraftAiApi();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          craftAiApi: fakeApi,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+        ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        };
+
+        await ctrl.startVoiceCapture();
+        expect(timers.single.duration, kCraftMaxVoiceDuration);
+        expect(
+          container.read(craftEntriesControllerProvider).isCapturing,
+          isTrue,
+        );
+
+        timers.single.fire();
+        await pumpEventQueue();
+        await pumpEventQueue();
+
+        final cappedState = container.read(craftEntriesControllerProvider);
+        expect(recorder.stopCalls, 1);
+        expect(fakeApi.voiceCalls, 0);
+        expect(cappedState.isCapturing, isTrue);
+        expect(cappedState.isVoiceLimitReached, isTrue);
+        expect(await voiceFile.exists(), isTrue);
+
+        await ctrl.stopAndSubmitVoice();
+
+        final doneState = container.read(craftEntriesControllerProvider);
+        expect(recorder.stopCalls, 1);
+        expect(fakeApi.voiceCalls, 1);
+        expect(doneState.isCapturing, isFalse);
+        expect(doneState.isVoiceLimitReached, isFalse);
+        expect(await voiceFile.exists(), isFalse);
+      },
+    );
+
+    test(
+      'cancelling after 60s limit discards the recorded clip without uploading',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_voice_cap_cancel_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final voiceFile = File(p.join(root.path, 'capped_cancel.wav'))
+          ..writeAsBytesSync(List<int>.filled(512, 7));
+        final recorder = FakeMicRecorder()..stopResult = () => voiceFile.path;
+        final timers = <_FakeTimer>[];
+        final fakeApi = _VoiceRecordingCraftAiApi();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          craftAiApi: fakeApi,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+        ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        };
+
+        await ctrl.startVoiceCapture();
+        timers.single.fire();
+        await pumpEventQueue();
+        await pumpEventQueue();
+
+        expect(
+          container.read(craftEntriesControllerProvider).isVoiceLimitReached,
+          isTrue,
+        );
+        expect(fakeApi.voiceCalls, 0);
+
+        await ctrl.cancelCapture();
+
+        final state = container.read(craftEntriesControllerProvider);
+        expect(state.isCapturing, isFalse);
+        expect(state.isVoiceLimitReached, isFalse);
+        expect(fakeApi.voiceCalls, 0);
+        expect(await voiceFile.exists(), isFalse);
+      },
+    );
+
+    test(
+      'account switch while stopAndSubmitVoice awaits stop discards WAV without uploading',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_voice_stop_switch_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final voiceFile = File(p.join(root.path, 'u1_voice.wav'))
+          ..writeAsBytesSync(List<int>.filled(512, 9));
+        final stopGate = Completer<void>();
+        final recorder = _GatedStopFakeMicRecorder(stopGate)
+          ..stopResult = () => voiceFile.path;
+        final auth = _MutableAuthCtrl();
+        final fakeApi = _VoiceRecordingCraftAiApi();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          craftAiApi: fakeApi,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+          auth: auth,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.startVoiceCapture();
+        final submitFuture = ctrl.stopAndSubmitVoice();
+        await pumpEventQueue();
+
+        auth.switchTo('u2');
+        await pumpEventQueue();
+        stopGate.complete();
+        await submitFuture;
+
+        expect(fakeApi.voiceCalls, 0);
+        expect(await voiceFile.exists(), isFalse);
+        expect(await db.craftEntryDao.listActiveEntries(), isEmpty);
+      },
+    );
+
+    test(
+      'startVoiceCapture is blocked while stopMiniEchoAndAssess awaits native stop',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_stop_guard_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final entry = _echoEntry('entry-echo');
+        await db.craftEntryDao.insertRow(entry.toRow());
+
+        final stopGate = Completer<void>();
+        final echoRecorder = _GatedStopFakeMicRecorder(stopGate)
+          ..stopResult = () {
+            final f = File(p.join(root.path, 'echo_take.wav'))
+              ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+            return f.path;
+          };
+        final voiceRecorder = FakeMicRecorder();
+        var micIndex = 0;
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () {
+            final rec = micIndex++ == 0 ? echoRecorder : voiceRecorder;
+            return MicCaptureSession(recorderFactory: () => rec);
+          },
+          assessment: _SucceedingAssessmentCapability(),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.startMiniEcho(entry);
+        final stopFuture = ctrl.stopMiniEchoAndAssess(entry);
+        await pumpEventQueue();
+
+        expect(craftCaptureActive.value, isTrue);
+        await ctrl.startVoiceCapture();
+        expect(voiceRecorder.startedPaths, isEmpty);
+        expect(
+          container.read(craftEntriesControllerProvider).isCapturing,
+          isFalse,
+        );
+        expect(
+          container.read(craftEntriesControllerProvider).isStartingCapture,
+          isFalse,
+        );
+
+        stopGate.complete();
+        await stopFuture;
+        expect(craftCaptureActive.value, isFalse);
+      },
+    );
+
+    test(
+      'gated Mini-Echo restart uses unique temp files so late cancel preserves new take',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_unique_temp_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final entry = _echoEntry('entry-echo');
+        await db.craftEntryDao.insertRow(entry.toRow());
+        final gated = GatedFakeMicRecorder();
+        final fresh = FakeMicRecorder();
+        String? freshWrittenPath;
+        var micIndex = 0;
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () {
+            final isFirst = micIndex++ == 0;
+            final assigned = isFirst ? gated : fresh;
+            if (!isFirst) {
+              fresh.stopResult = () {
+                final path = fresh.startedPaths.single;
+                File(path)
+                  ..parent.createSync(recursive: true)
+                  ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+                freshWrittenPath = path;
+                return path;
+              };
+            }
+            var used = false;
+            return MicCaptureSession(
+              recorderFactory: () {
+                if (!used) {
+                  used = true;
+                  return assigned;
+                }
+                return FakeMicRecorder();
+              },
+            );
+          },
+          assessment: _SucceedingAssessmentCapability(),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        final firstStart = ctrl.startMiniEcho(entry);
+        while (gated.startedPaths.isEmpty) {
+          await pumpEventQueue();
+        }
+        final staleTempPath = gated.startedPaths.single;
+        gated.stopResult = () {
+          File(staleTempPath)
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(buildPcm16Wav(const [1, 2]));
+          return staleTempPath;
+        };
+
+        await ctrl.cancelMiniEcho(entry.id);
+        await ctrl.startMiniEcho(entry);
+        expect(fresh.startedPaths.single, isNot(equals(staleTempPath)));
+
+        gated.startGate.complete();
+        await firstStart;
+        expect(await File(staleTempPath).exists(), isFalse);
+
+        final feedback = await ctrl.stopMiniEchoAndAssess(entry);
+        expect(feedback, isNotNull);
+        expect(freshWrittenPath, isNotNull);
+        expect(await File(feedback!.takePath!).exists(), isTrue);
+      },
+    );
+
+    test(
+      'assessRetainedTake is blocked while another card is recording or stopping',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_retry_race_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final takeB = File(p.join(root.path, 'retained_b.wav'))
+          ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+        final entryA = _echoEntry('entry-a');
+        final entryB = _echoEntry('entry-b').copyWith(
+          lastTakePath: takeB.path,
+          lastAssessmentVariant: CraftVariant.natural,
+        );
+        await db.craftEntryDao.insertRow(entryA.toRow());
+        await db.craftEntryDao.insertRow(entryB.toRow());
+
+        final stopGate = Completer<void>();
+        final recorder = _GatedStopFakeMicRecorder(stopGate)
+          ..stopResult = () {
+            final f = File(p.join(root.path, 'take_a.wav'))
+              ..writeAsBytesSync(buildPcm16Wav(const [200, -200]));
+            return f.path;
+          };
+        final assessment = _SucceedingAssessmentCapability();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+          assessment: assessment,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.startMiniEcho(entryA);
+        expect(await ctrl.assessRetainedTake(entryB), isNull);
+        expect(assessment.calls, 0);
+
+        final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+        await pumpEventQueue();
+        expect(
+          container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+          entryA.id,
+        );
+        expect(await ctrl.assessRetainedTake(entryB), isNull);
+
+        stopGate.complete();
+        final feedback = await stopFuture;
+        expect(feedback, isNotNull);
+        expect(feedback!.entryId, entryA.id);
+        expect(assessment.calls, 1);
+      },
+    );
+
+    test(
+      'account switch during stopMiniEchoAndAssess discards take without copying to new user',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_echo_stop_switch_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final entry = _echoEntry('entry-echo');
+        await db.craftEntryDao.insertRow(entry.toRow());
+
+        final stopGate = Completer<void>();
+        final recorder = _GatedStopFakeMicRecorder(stopGate)
+          ..stopResult = () {
+            final f = File(p.join(root.path, 'temp_u1.wav'))
+              ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+            return f.path;
+          };
+        final auth = _MutableAuthCtrl();
+        final assessment = _SucceedingAssessmentCapability();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+          assessment: assessment,
+          auth: auth,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.startMiniEcho(entry);
+        final stopFuture = ctrl.stopMiniEchoAndAssess(entry);
+        await pumpEventQueue();
+
+        auth.switchTo('u2');
+        stopGate.complete();
+        final feedback = await stopFuture;
+
+        expect(feedback, isNull);
+        expect(assessment.calls, 0);
+        expect(
+          Directory(p.join(root.path, 'craft_takes', 'u2')).existsSync(),
+          isFalse,
+        );
+        expect(await File(p.join(root.path, 'temp_u1.wav')).exists(), isFalse);
+      },
+    );
+
+    test(
+      'expired persisted tombstones are cleaned up and enqueued on sign-in sweep',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_expired_tombstone_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final staleTake =
+            File(p.join(root.path, 'craft_takes', 'u1', 'craft_echo_stale.wav'))
+              ..parent.createSync(recursive: true)
+              ..writeAsBytesSync(buildPcm16Wav(const [50, -50]));
+        final staleRow = _echoEntry('entry-stale').copyWith(
+          lastTakePath: staleTake.path,
+          lastAssessmentVariant: CraftVariant.natural,
+        );
+        await db.craftEntryDao.insertRow(staleRow.toRow());
+        await db.craftEntryDao.markTombstone(
+          'entry-stale',
+          deletedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 30),
+          ),
+        );
+
+        expect(await db.craftEntryDao.listTakePaths(), isEmpty);
+
+        final auth = _MutableAuthCtrl();
+        final enqueued = <(SyncEntityType, String, SyncAction)>[];
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(() => auth),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+            craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+            craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+            syncEnqueueProvider.overrideWithValue((type, id, action) async {
+              enqueued.add((type, id, action));
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        container.read(craftEntriesControllerProvider);
+
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (await staleTake.exists() && DateTime.now().isBefore(deadline)) {
+          await pumpEventQueue();
+        }
+
+        expect(await staleTake.exists(), isFalse);
+        final updatedRow = await db.craftEntryDao.getById('entry-stale');
+        expect(updatedRow!.lastTakePath, isNull);
+        expect(
+          enqueued,
+          contains((
+            SyncEntityType.craftEntry,
+            'entry-stale',
+            SyncAction.delete,
+          )),
+        );
+      },
+    );
+
+    test(
+      'persisted tombstone younger than 5s without a live timer is recovered on sign-in sweep',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_young_tombstone_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        final originalPathProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(root.path);
+        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+        final recentTake =
+            File(
+                p.join(root.path, 'craft_takes', 'u1', 'craft_echo_recent.wav'),
+              )
+              ..parent.createSync(recursive: true)
+              ..writeAsBytesSync(buildPcm16Wav(const [50, -50]));
+        final recentRow = _echoEntry('entry-recent').copyWith(
+          lastTakePath: recentTake.path,
+          lastAssessmentVariant: CraftVariant.natural,
+        );
+        await db.craftEntryDao.insertRow(recentRow.toRow());
+        await db.craftEntryDao.markTombstone(
+          'entry-recent',
+          deletedAt: DateTime.now().toUtc().subtract(
+            const Duration(seconds: 1),
+          ),
+        );
+
+        final auth = _MutableAuthCtrl();
+        final enqueued = <(SyncEntityType, String, SyncAction)>[];
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(() => auth),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+            craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+            craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+            syncEnqueueProvider.overrideWithValue((type, id, action) async {
+              enqueued.add((type, id, action));
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        container.read(craftEntriesControllerProvider);
+
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (await recentTake.exists() && DateTime.now().isBefore(deadline)) {
+          await pumpEventQueue();
+        }
+
+        expect(await recentTake.exists(), isFalse);
+        final updatedRow = await db.craftEntryDao.getById('entry-recent');
+        expect(updatedRow!.lastTakePath, isNull);
+        expect(
+          enqueued,
+          contains((
+            SyncEntityType.craftEntry,
+            'entry-recent',
+            SyncAction.delete,
+          )),
+        );
+      },
+    );
+
+    test(
+      'account switch cancels active Craft SSE stream and skips persistence',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp(
+          'craft_sse_account_switch_',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+
+        final streamController = StreamController<CraftStreamEvent>();
+        addTearDown(streamController.close);
+        final auth = _MutableAuthCtrl();
+
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          auth: auth,
+          craftAiApi: _ControlledStreamCraftAiApi(streamController.stream),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        final submitFuture = ctrl.submitText('hello world');
+        await pumpEventQueue();
+        streamController.add(
+          CraftEntryCreatedEvent(
+            id: 'entry-u1',
+            createdAt: DateTime.utc(2026, 12, 7, 9),
+          ),
+        );
+        await pumpEventQueue();
+        expect(
+          container.read(craftEntriesControllerProvider).streamingEntry?.id,
+          'entry-u1',
+        );
+
+        auth.switchTo('u2');
+        await pumpEventQueue();
+        await submitFuture;
+
+        expect(
+          container.read(craftEntriesControllerProvider).streamingEntry,
+          isNull,
+        );
+        expect(await db.craftEntryDao.getById('entry-u1'), isNull);
+      },
+    );
   });
+}
+
+final class _VoiceRecordingCraftAiApi extends _FakeCraftAiApi {
+  int voiceCalls = 0;
+
+  @override
+  Stream<CraftStreamEvent> streamCraftVoice({
+    String? audioFilePath,
+    List<int>? audioBytes,
+    String audioFilename = 'voice.wav',
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? voice,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) async* {
+    voiceCalls++;
+    yield CraftDoneEvent(
+      entry: CraftEntryModel(
+        id: 'entry-voice-1',
+        inputKind: CraftInputKind.voice,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: 'hello',
+        targetLanguage: targetLanguage,
+        naturalText: 'Hello there.',
+        conciseText: 'Hi.',
+        formalText: 'Greetings.',
+        createdAt: DateTime.utc(2026, 12, 7, 9),
+        updatedAt: DateTime.utc(2026, 12, 7, 9),
+      ),
+      creditsCharged: 100,
+    );
+  }
+}
+
+final class _ControlledStreamCraftAiApi extends _FakeCraftAiApi {
+  _ControlledStreamCraftAiApi(this._stream);
+
+  final Stream<CraftStreamEvent> _stream;
+
+  @override
+  Stream<CraftStreamEvent> streamCraftText({
+    required String text,
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? voice,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) => _stream;
+}
+
+final class _GatedStopFakeMicRecorder extends FakeMicRecorder {
+  _GatedStopFakeMicRecorder(this.stopGate);
+
+  final Completer<void> stopGate;
+
+  @override
+  Future<String?> stop() async {
+    await stopGate.future;
+    return super.stop();
+  }
 }
 
 final class _FakeTimer implements Timer {

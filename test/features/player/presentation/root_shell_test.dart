@@ -156,6 +156,10 @@ GoRouter _router({required String initial}) {
             builder: (_, _) =>
                 const Scaffold(body: Text('vocabulary-review-page')),
           ),
+          GoRoute(
+            path: '/craft',
+            builder: (_, _) => const Scaffold(body: Text('craft-page')),
+          ),
         ],
       ),
     ],
@@ -440,6 +444,19 @@ void main() {
       expect(find.text('player-page'), findsOneWidget);
     });
 
+    shellTest('does not render bottom nav on /craft (mobile)', (tester) async {
+      final router = _router(initial: '/craft');
+      await _pump(
+        tester,
+        router: router,
+        overrides: _shellOverrides(db),
+        surface: const Size(400, 900),
+      );
+
+      expect(find.byType(EnjoyBottomNav), findsNothing);
+      expect(find.text('craft-page'), findsOneWidget);
+    });
+
     shellTest('still renders bottom nav on /youtube/login', (tester) async {
       final router = _router(initial: '/youtube/login');
       await _pump(
@@ -470,6 +487,20 @@ void main() {
       expect(find.byType(AppSidebar), findsOneWidget);
       expect(find.byType(EnjoyBottomNav), findsNothing);
       expect(findChromeIcon(EnjoyChromeGlyph.home), findsOneWidget);
+    });
+
+    shellTest('keeps AppSidebar on /craft (wide)', (tester) async {
+      final router = _router(initial: '/craft');
+      await _pump(
+        tester,
+        router: router,
+        overrides: _shellOverrides(db),
+        surface: const Size(1100, 900),
+      );
+
+      expect(find.byType(AppSidebar), findsOneWidget);
+      expect(find.byType(EnjoyBottomNav), findsNothing);
+      expect(find.text('craft-page'), findsOneWidget);
     });
 
     shellTest('does not render AppSidebar when on /player/abc', (tester) async {

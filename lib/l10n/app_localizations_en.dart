@@ -4979,4 +4979,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftDeleteAction => 'Delete';
+
+  @override
+  String get craftIpaToggleTooltip => 'Show IPA phonetics';
+
+  @override
+  String get craftLanguageAndVoiceTitle => 'Language & voice';
+
+  @override
+  String get craftHoldToTalk => 'Hold to talk';
+
+  @override
+  String get craftReleaseToSend => 'Release to send';
+
+  @override
+  String get craftSlideUpToCancel => 'Slide up to cancel';
+
+  @override
+  String get craftReleaseToCancel => 'Release to cancel';
+
+  @override
+  String get craftVoiceHoldHint => 'Hold to speak, release to send';
+
+  @override
+  String get craftClickToSpeak => 'Speak';
+
+  @override
+  String get craftOpenTextComposer => 'Type or paste text';
+
+  @override
+  String get craftComposerTitle => 'Write a thought';
+
+  @override
+  String get craftComposerShortHint =>
+      'Short phrase · generates Natural, Concise & Formal';
+
+  @override
+  String get craftComposerExpand => 'Expand';
+
+  @override
+  String craftNotesToggleLabel(int count) {
+    return 'Key notes · $count';
+  }
+
+  @override
+  String get craftSaveChunkAction => 'Save';
+
+  @override
+  String get craftChunkSavedAction => 'Saved';
+
+  @override
+  String get craftSaveAllChunksAction => 'Save all phrases';
+
+  @override
+  String get craftCopyExpressionAction => 'Copy expression';
+
+  @override
+  String get craftMoreActionsTooltip => 'More actions';
+
+  @override
+  String get craftFullReportAction => 'Full report';
+
+  @override
+  String get craftTapRecordHint => 'Tap to shadow';
+
+  @override
+  String get craftRecordingLabel => 'Recording…';
+
+  @override
+  String craftDayCountLabel(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
+  String get craftShortAccuracy => 'Acc';
+
+  @override
+  String get craftShortCompleteness => 'Comp';
+
+  @override
+  String get craftShortFluency => 'Flu';
+
+  @override
+  String get craftShortProsody => 'Pro';
 }

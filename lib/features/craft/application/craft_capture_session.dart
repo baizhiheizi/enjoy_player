@@ -39,29 +39,69 @@ final class CraftCaptureSession {
 
   MicCaptureSession? _mic;
   StreamSubscription<Amplitude>? _ampSub;
+  final Set<MicCaptureSession> _startingMics =
+      Set<MicCaptureSession>.identity();
+  bool _disposed = false;
 
-  /// Disposes any previous mic, starts a fresh capture into the shared
-  /// directory, and — when [onAmplitude] is given — subscribes to the new
-  /// mic's amplitude events. Mic start errors (including
-  /// [MicPermissionDeniedException]) propagate to the caller.
-  Future<void> start({
+  /// Starts a fresh capture into the shared directory using a dedicated
+  /// [MicCaptureSession] handle, returning that handle so callers can cancel a
+  /// stale start without touching a newer capture. Only binds [onAmplitude]
+  /// when [mic] is still the active handle after `mic.start` resolves.
+  Future<MicCaptureSession> start({
     required String filename,
     RecordConfig? Function(InputDevice? device)? buildConfig,
     CraftCaptureAmplitudeCallback? onAmplitude,
   }) async {
-    await _mic?.dispose();
+    await _ampSub?.cancel();
+    _ampSub = null;
+    final previous = _mic;
+    if (previous != null && !_startingMics.contains(previous)) {
+      await previous.dispose();
+    }
     final mic = _micFactory();
     _mic = mic;
+    _startingMics.add(mic);
     final device = _resolveDevice();
-    await mic.start(
-      directory: await _resolveDirectory(),
-      filename: filename,
-      device: device,
-      config: buildConfig?.call(device),
-    );
-    if (onAmplitude != null) {
+    try {
+      await mic.start(
+        directory: await _resolveDirectory(),
+        filename: filename,
+        device: device,
+        config: buildConfig?.call(device),
+      );
+    } catch (_) {
+      _startingMics.remove(mic);
+      if (identical(_mic, mic)) {
+        _mic = null;
+      }
+      await mic.dispose();
+      rethrow;
+    }
+    _startingMics.remove(mic);
+    if (_disposed) {
+      if (identical(_mic, mic)) {
+        _mic = null;
+      }
+      await mic.cancel();
+      await mic.dispose();
+      return mic;
+    }
+    if (onAmplitude != null && identical(_mic, mic)) {
       _ampSub = mic.amplitudeEvents().listen(onAmplitude);
     }
+    return mic;
+  }
+
+  /// Cancels and disposes a specific [mic] handle returned by [start] without
+  /// disturbing a newer capture on this channel.
+  Future<void> cancelMic(MicCaptureSession mic) async {
+    if (identical(_mic, mic)) {
+      await _ampSub?.cancel();
+      _ampSub = null;
+      _mic = null;
+    }
+    await mic.cancel();
+    await mic.dispose();
   }
 
   /// Ends the capture (dropping the amplitude subscription) and returns the
@@ -81,9 +121,13 @@ final class CraftCaptureSession {
 
   /// Ends any in-flight capture and releases the mic.
   Future<void> dispose() async {
+    _disposed = true;
     await _ampSub?.cancel();
     _ampSub = null;
-    await _mic?.dispose();
+    final mic = _mic;
     _mic = null;
+    if (mic != null && !_startingMics.contains(mic)) {
+      await mic.dispose();
+    }
   }
 }

@@ -196,7 +196,7 @@ void main() {
     expect(merged.activeVariant, 'concise');
     expect(merged.bestPronunciationScore, 95.0);
     expect(merged.practiceCount, 4);
-    expect(merged.alignmentJson, local.alignmentJson);
+    expect(merged.alignmentJson, isNull);
     expect(merged.lastAssessmentJson, isNull);
     expect(merged.lastAssessmentVariant, isNull);
     expect(merged.lastTakePath, isNull);
@@ -249,8 +249,56 @@ void main() {
       },
     );
 
+    expect(merged.alignmentJson, isNull);
     expect(merged.lastAssessmentJson, local.lastAssessmentJson);
     expect(merged.lastAssessmentVariant, 'concise');
+    expect(merged.lastTakePath, local.lastTakePath);
+  });
+
+  test('mergeCraftEntryLastWriteWins preserves unscored retained take and '
+      'alignmentJson when referenced texts match', () {
+    final local = CraftEntryRow(
+      id: 'c3',
+      inputKind: 'text',
+      inputMode: 'native_or_mixed',
+      sourceText: '你好',
+      targetLanguage: 'en-US',
+      naturalText: 'Hello.',
+      conciseText: 'Hi.',
+      formalText: 'Good day.',
+      activeVariant: 'natural',
+      highlightsJson: '[]',
+      audioVariantsJson: '{}',
+      alignmentJson: '[{"word":"Hello","startMs":0,"endMs":400}]',
+      bestPronunciationScore: null,
+      practiceCount: 0,
+      lastAssessmentJson: null,
+      lastAssessmentVariant: 'natural',
+      lastTakePath: '/support/craft_takes/u1/craft_echo_c3.wav',
+      contextRefJson: '{}',
+      createdAt: DateTime.utc(2026, 12, 1),
+      updatedAt: DateTime.utc(2026, 12, 2),
+    );
+
+    final merged = mergeCraftEntryLastWriteWins(
+      local: local,
+      server: {
+        'id': 'c3',
+        'sourceText': '你好',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Hello.',
+        'conciseText': 'Hi.',
+        'formalText': 'Good day.',
+        'activeVariant': 'concise',
+        'createdAt': '2026-12-01T00:00:00Z',
+        'updatedAt': '2026-12-05T00:00:00Z',
+      },
+    );
+
+    expect(merged.activeVariant, 'concise');
+    expect(merged.alignmentJson, local.alignmentJson);
+    expect(merged.lastAssessmentJson, isNull);
+    expect(merged.lastAssessmentVariant, 'natural');
     expect(merged.lastTakePath, local.lastTakePath);
   });
 

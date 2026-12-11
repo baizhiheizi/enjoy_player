@@ -55,6 +55,8 @@ Future<void> showAssessmentResultDialog({
   required AzurePronunciationAssessmentResult assessment,
   String? localeTag,
   String? recordingPath,
+  String? initialSelectedWord,
+  int? initialSelectedWordIndex,
 }) {
   final nBest = assessment.primaryNBest;
   if (nBest == null) {
@@ -74,6 +76,8 @@ Future<void> showAssessmentResultDialog({
         assessment: assessment,
         localeTag: resolvedLocale,
         recordingPath: recordingPath,
+        initialSelectedWord: initialSelectedWord,
+        initialSelectedWordIndex: initialSelectedWordIndex,
       ),
     );
   }
@@ -85,6 +89,8 @@ Future<void> showAssessmentResultDialog({
       assessment: assessment,
       localeTag: resolvedLocale,
       recordingPath: recordingPath,
+      initialSelectedWord: initialSelectedWord,
+      initialSelectedWordIndex: initialSelectedWordIndex,
     ),
   );
 }
@@ -94,12 +100,16 @@ class AssessmentResultDialog extends ConsumerStatefulWidget {
     required this.assessment,
     required this.localeTag,
     this.recordingPath,
+    this.initialSelectedWord,
+    this.initialSelectedWordIndex,
     super.key,
   });
 
   final AzurePronunciationAssessmentResult assessment;
   final String localeTag;
   final String? recordingPath;
+  final String? initialSelectedWord;
+  final int? initialSelectedWordIndex;
 
   @override
   ConsumerState<AssessmentResultDialog> createState() =>
@@ -137,6 +147,8 @@ class _AssessmentResultDialogState
                   localeTag: widget.localeTag,
                   recordingPath: widget.recordingPath,
                   layoutCompact: false,
+                  initialSelectedWord: widget.initialSelectedWord,
+                  initialSelectedWordIndex: widget.initialSelectedWordIndex,
                 ),
               ),
             ),

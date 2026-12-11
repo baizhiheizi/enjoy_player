@@ -21,6 +21,8 @@ Future<void> showCraftMiniEchoAssessment({
   required BuildContext context,
   required HotkeyRead read,
   required CraftEntryModel entry,
+  String? initialSelectedWord,
+  int? initialSelectedWordIndex,
 }) async {
   final state = read(craftEntriesControllerProvider);
   var feedback = miniEchoFeedbackFor(state, entry);
@@ -46,6 +48,8 @@ Future<void> showCraftMiniEchoAssessment({
     assessment: detail,
     localeTag: entry.targetLanguage,
     recordingPath: feedback?.takePath,
+    initialSelectedWord: initialSelectedWord,
+    initialSelectedWordIndex: initialSelectedWordIndex,
   );
 }
 
@@ -53,5 +57,12 @@ Future<void> showCraftMiniEchoAssessmentFromWidgetRef({
   required BuildContext context,
   required WidgetRef ref,
   required CraftEntryModel entry,
-}) =>
-    showCraftMiniEchoAssessment(context: context, read: ref.read, entry: entry);
+  String? initialSelectedWord,
+  int? initialSelectedWordIndex,
+}) => showCraftMiniEchoAssessment(
+  context: context,
+  read: ref.read,
+  entry: entry,
+  initialSelectedWord: initialSelectedWord,
+  initialSelectedWordIndex: initialSelectedWordIndex,
+);

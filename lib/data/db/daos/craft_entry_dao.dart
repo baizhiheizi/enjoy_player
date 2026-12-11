@@ -134,10 +134,27 @@ class CraftEntryDao extends DatabaseAccessor<AppDatabase>
         ),
       );
 
+  Future<List<CraftEntryRow>> listPendingTombstones() =>
+      (select(craftEntries)..where(
+            (t) =>
+                t.deletedAt.isNotNull() &
+                (t.lastTakePath.isNotNull() | t.syncStatus.equals('pending')),
+          ))
+          .get();
+
+  Future<void> clearRetainedTake(String id) =>
+      (update(craftEntries)..where((t) => t.id.equals(id))).write(
+        const CraftEntriesCompanion(
+          lastAssessmentJson: Value(null),
+          lastAssessmentVariant: Value(null),
+          lastTakePath: Value(null),
+        ),
+      );
+
   Future<List<String>> listTakePaths() async {
     final rows = await customSelect(
       'SELECT last_take_path FROM craft_entries '
-      'WHERE last_take_path IS NOT NULL',
+      'WHERE last_take_path IS NOT NULL AND deleted_at IS NULL',
     ).get();
     return rows.map((r) => r.read<String>('last_take_path')).toList();
   }

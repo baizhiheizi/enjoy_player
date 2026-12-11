@@ -45,14 +45,9 @@ RecordConfig buildMicRecordConfig(InputDevice? device) => RecordConfig(
   device: device,
 );
 
-/// Capture config for Craft 2.0 voice input (16 kHz mono AAC-LC at 32 kbps).
-RecordConfig buildCraftMicRecordConfig(InputDevice? device) => RecordConfig(
-  encoder: AudioEncoder.aacLc,
-  sampleRate: 16000,
-  bitRate: 32000,
-  numChannels: 1,
-  device: device,
-);
+/// Capture config for Craft 2.0 voice input (16 kHz mono PCM16 WAV).
+RecordConfig buildCraftMicRecordConfig(InputDevice? device) =>
+    buildMicRecordConfig(device);
 
 /// Hands every surface its own [MicCaptureSession] so concurrently mounted
 /// surfaces never share recorder state.

@@ -192,7 +192,12 @@ final class CraftStreamSession {
           case CraftDoneEvent(:final entry):
             persisted = entry.copyWith(isStreaming: false);
           case CraftErrorEvent(:final message, :final statusCode):
-            onFailure(craftFailureFromSseError(message, statusCode));
+            final failure = craftFailureFromSseError(message, statusCode);
+            _log.warning(
+              'Craft SSE error event: status=${statusCode ?? -1} '
+              'category=${failure.runtimeType}',
+            );
+            onFailure(failure);
           case _:
             final step = reduceCraftStreamStep(current, event);
             current = step.entry;
