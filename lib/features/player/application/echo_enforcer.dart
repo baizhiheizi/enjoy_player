@@ -16,6 +16,7 @@ import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/echo_window_resolver.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
@@ -169,46 +170,28 @@ class EchoEnforcer {
     return window;
   }
 
-  /// Derives the effective window: [override] wins; otherwise seconds come
-  /// from [echo]'s line indices + current transcript (single source of truth),
-  /// falling back to the seconds cached at activation / expand / shrink time
-  /// when no transcript is available.
+  /// Derives the effective window: [override] wins; otherwise [echo] is
+  /// resolved against the current transcript via [resolveEchoWindow].
   EchoWindow? _deriveWindow(
     EchoState echo, {
     double? durationSeconds,
     EchoWindow? override,
   }) {
-    final double startSeconds;
-    final double endSeconds;
     if (override != null) {
-      startSeconds = override.start;
-      endSeconds = override.end;
-    } else {
-      final lines = getLines();
-      startSeconds =
-          _lineStartSeconds(lines, echo.startLineIndex) ??
-          echo.startTimeSeconds;
-      endSeconds =
-          _lineEndSeconds(lines, echo.endLineIndex) ?? echo.endTimeSeconds;
+      return normalizeEchoWindow((
+        active: true,
+        startTimeSeconds: override.start,
+        endTimeSeconds: override.end,
+        durationSeconds: durationSeconds != null && durationSeconds > 0
+            ? durationSeconds
+            : null,
+      ));
     }
 
-    return normalizeEchoWindow((
-      active: true,
-      startTimeSeconds: startSeconds,
-      endTimeSeconds: endSeconds,
-      durationSeconds: durationSeconds != null && durationSeconds > 0
-          ? durationSeconds
-          : null,
-    ));
-  }
-
-  static double? _lineStartSeconds(List<TranscriptLine>? lines, int index) {
-    if (lines == null || index < 0 || index >= lines.length) return null;
-    return lines[index].startSeconds;
-  }
-
-  static double? _lineEndSeconds(List<TranscriptLine>? lines, int index) {
-    if (lines == null || index < 0 || index >= lines.length) return null;
-    return lines[index].endSeconds;
+    return resolveEchoWindow(
+      echo,
+      lines: getLines(),
+      durationSeconds: durationSeconds,
+    );
   }
 }

@@ -9,6 +9,7 @@ library;
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/echo_window_resolver.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 
 /// One export job: trim `[startSeconds, startSeconds + durationSeconds)`
@@ -46,39 +47,14 @@ class LoopClipExportRequest {
       Object.hash(inputPath, outputPath, startSeconds, durationSeconds, video);
 }
 
-/// Effective loop range for a clip export, mirroring `EchoEnforcer`'s
-/// derivation: transcript line bounds win over the cached seconds, then the
-/// window is normalized (clamped to the media duration, widened to the
-/// minimum playable length, dropped when inverted). Returns `null` when
-/// nothing is exportable.
+/// Effective loop range for a clip export: [echo] resolved via
+/// [resolveEchoWindow], the same derivation enforcement uses. Returns `null`
+/// when nothing is exportable.
 EchoWindow? resolveLoopClipRange(
   EchoState echo, {
   List<TranscriptLine>? lines,
   double? durationSeconds,
-}) {
-  final startSeconds =
-      _lineStartSeconds(lines, echo.startLineIndex) ?? echo.startTimeSeconds;
-  final endSeconds =
-      _lineEndSeconds(lines, echo.endLineIndex) ?? echo.endTimeSeconds;
-  return normalizeEchoWindow((
-    active: echo.active,
-    startTimeSeconds: startSeconds,
-    endTimeSeconds: endSeconds,
-    durationSeconds: durationSeconds != null && durationSeconds > 0
-        ? durationSeconds
-        : null,
-  ));
-}
-
-double? _lineStartSeconds(List<TranscriptLine>? lines, int index) {
-  if (lines == null || index < 0 || index >= lines.length) return null;
-  return lines[index].startSeconds;
-}
-
-double? _lineEndSeconds(List<TranscriptLine>? lines, int index) {
-  if (lines == null || index < 0 || index >= lines.length) return null;
-  return lines[index].endSeconds;
-}
+}) => resolveEchoWindow(echo, lines: lines, durationSeconds: durationSeconds);
 
 const String _fallbackClipBaseName = 'loop-clip';
 const int _maxClipBaseNameLength = 80;
