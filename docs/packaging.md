@@ -766,6 +766,26 @@ Identity: **`ai.enjoy.player`** everywhere ([ADR-0020](decisions/0020-android-wi
 | Windows | x64 | Authenticode signing outside repo |
 | Linux | x86_64 | AppImage; bundled `libmpv` and GStreamer plugins, no `ffmpeg` CLI; Ubuntu 22.04+ / Fedora 39+ / Debian 12 |
 
+### Gradle, AGP, and Kotlin versions
+
+The Android toolchain pins live in
+[`android/gradle/wrapper/gradle-wrapper.properties`](../android/gradle/wrapper/gradle-wrapper.properties)
+(Gradle) and [`android/settings.gradle.kts`](../android/settings.gradle.kts)
+(AGP — application and library in lockstep — and `org.jetbrains.kotlin.android`).
+Gradle and Kotlin track the `template*` constants the pinned Flutter release
+ships in its own SDK (`packages/flutter_tools/lib/src/android/gradle_utils.dart`);
+AGP tracks that template's minor line at its latest patch release. `flutter build`
+warns once a pin drops below that Flutter's minimum, and a newer release is newer
+than the Flutter tooling knows about.
+
+The Kotlin pin has one trap. `:app` does not apply `org.jetbrains.kotlin.android`
+itself: the Flutter Gradle plugin applies `kotlin-android` and bundles its own
+KGP, and the build settles on whichever of the declared pin and the bundled KGP
+is newer. A pin older than the bundled version is therefore silently ignored —
+Flutter reports the bundled version as the project's Kotlin version and warns on
+it. After a Flutter bump, raise the pin to at least the `kotlin-gradle-plugin`
+version in the new SDK's `packages/flutter_tools/gradle/build.gradle.kts`.
+
 ### AGP 9 pub-cache patches
 
 AGP 9 ships Kotlin built in, but this repo keeps `android.builtInKotlin=false`
