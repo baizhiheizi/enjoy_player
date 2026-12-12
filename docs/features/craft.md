@@ -197,16 +197,9 @@ A new `TranslationStyle.auto` is the **default** for Express mode. Instead of a 
 
 #### Failure handling in Express stages
 
-Every Express stage watches `state.failure` and renders a calm error card using the failure's localized `message(l10n)` with a concrete action button mapped from `failure.action`. New failure types for the voice flow:
+Every Express stage watches `state.failure` and renders a calm error card using the failure's localized `message(l10n)` with a concrete action button mapped from `failure.action`. The voice-flow failures are `CraftAsrFailure` (ASR service error) and `CraftEmptyTranscriptFailure` (transcript fails `meetsCraftMinTextLength`), both Retry; see the full failure table under [Failure handling](#failure-handling).
 
-| Failure | Trigger | Action |
-|---------|---------|--------|
-| `CraftAsrFailure` | ASR service error (offline, vendor down) | Retry |
-| `CraftEmptyTranscriptFailure` | ASR returned a transcript that fails `meetsCraftMinTextLength` | Retry |
-
-Existing failures (`CraftTranslateFailure`, `CraftTtsFailure`, `CraftSaveFailure`, etc.) surface in the same way.
-
-**Failure surface treatment**: `CraftFailureCard` is a *persistent, blocking* stage state — it owns the whole stage body and carries the action the learner must take — so it stays an in-flow card rather than becoming an `AppNotice` toast (toasts auto-dismiss in ~5s and would strand the learner with no retry affordance). It is reskinned as an Aurora error surface: a `ShapeDecoration` + `RoundedSuperellipseBorder` panel tinted with the `scoreBadContainer` / `scoreBad` role tokens, an `EnjoyIcons.errorFill` orb in a hairline circle, a destructive `EnjoyButton.destructive` for the primary action, and a ghost credits CTA for `CraftCreditsFailure`. It borrows the toast's semantic-glyph-plus-error-token grammar (ADR-0089 §9) without adopting its transient lifetime. Inline, non-blocking failures in the two Advanced tool panels (translate / synthesize) use the compact `CraftInlineFailure` from the same file: a `scoreBad` caption plus the action the failure names — a ghost credits CTA (`/subscription`), sign-in (`/sign-in`), or open-AI-settings (`/settings/ai-providers`) button. Retry and switch-to-speak failures stay caption-only because the panel's own submit button is the retry affordance.
+`CraftFailureCard` is a *persistent, blocking* stage state — it owns the whole stage body and carries the action the learner must take — so it stays an in-flow card rather than an `AppNotice` toast (toasts auto-dismiss in ~5s and would strand the learner with no retry affordance). It borrows the toast's semantic-glyph-plus-error-token grammar (ADR-0089 §9) without its transient lifetime, and a `CraftCreditsFailure` gets a ghost credits CTA. Inline, non-blocking failures in the Advanced panels use the compact `CraftInlineFailure`: a `scoreBad` caption plus the named action — ghost credits CTA (`/subscription`), sign-in (`/sign-in`), or open-AI-settings (`/settings/ai-providers`) button. Retry and switch-to-speak failures stay caption-only because the panel's own submit button is the retry affordance.
 
 ### Advanced mode
 
@@ -219,7 +212,7 @@ Retained for users who already have prepared text. Uses `EnjoyPageKind.hub` (sam
 - **Style preset** selector (formal, casual, etc.) with an optional custom prompt
 - **Edit / copy / re-translate** actions on the translated output
 - **Same-language guard**: selecting the same source and target language surfaces a localized hint to switch to Speak directly
-- Inline non-blocking failures render through the shared `CraftInlineFailure` — a `scoreBad` caption plus the action the failure names (see [Failure handling in Express stages](#failure-handling-in-express-stages))
+- Inline non-blocking failures render through the shared `CraftInlineFailure` (see [Failure handling in Express stages](#failure-handling-in-express-stages))
 
 Advanced source, translated result, and synthesis fields share the Express rewrite fields' state-to-text binding: a focused field keeps the learner's draft and caret during unrelated controller changes; after it loses focus, the latest controller value replaces the draft. Explicit Re-translate, Regenerate, and Use translated text actions release focus before applying their new values, including on touch devices where tapping a button alone does not blur a text field. A subsequent translation can therefore update a previously edited result, and loading an Advanced edit restores source and synthesis text into the visible fields. Language picker results are ignored after the Translate tool unmounts.
 
@@ -268,8 +261,6 @@ Per-call voice selection is v1 scope; the provider-default voice is used for ini
 2. Call `AzureSpeech.instance.synthesize(text, voice, locale)` through the native plugin ([`packages/azure_speech`](../../packages/azure_speech/)).
 3. The native SDK returns a WAV byte buffer; saved to the app's audio directory. Linux runs the same native SDK through the plugin's Linux implementation, word boundaries included ([ADR-0096](../decisions/0096-native-azure-speech-sdk-on-linux.md)).
 
-BYOK TTS follows the same `AzureSpeech.instance.synthesize` path when BYOK is configured with an Azure subscription key, or calls `TtsService` via the OpenAI-compatible HTTP path.
-
 ### Word-segmented transcript
 
 After synthesis, `wordBoundary` events from the Azure Speech SDK produce time-aligned `startMs` / `durationMs` segments. The word segmenter (`lib/features/craft/domain/word_boundary_segmenter.dart`) groups words into **shadow-friendly lines** sized for shadow-reading practice (target 1.5–6 s spoken duration, hard cap 7 s). Break points follow a priority order: sentence-ending punctuation → clause punctuation (commas, semicolons, colons, em-dashes, CJK `、，；：`) → largest inter-word silence gap → duration cap. CJK text (zh/ja/ko, detected via the synth language) breaks by punctuation + duration only, never by word count, and joins segment text spacelessly.
@@ -282,8 +273,7 @@ After synthesis, `wordBoundary` events from the Azure Speech SDK produce time-al
 
 The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](../../lib/data/subtitle/align_lines_to_pcm.dart)) that the on-demand transcript enrich also runs: decode 16 kHz mono PCM → align one segment per line → attach the word/phone spans back onto the lines → validate the line count. Craft **fails closed** on that pipeline's outcome (today's line-only transcript survives); the CC-sheet enrich reports a typed reason instead. The pipeline is shared so the alignment contract cannot drift between the two callers.
 
-- Items with a blank transcript open in the player with an empty transcript panel and a clear **Generate** affordance, allowing the learner to create cues via the existing player ASR flow (`launchAsrGeneration`) at any time.
-- No auto-STT runs on Craft save — the learner initiates ASR explicitly.
+- Items with a blank transcript open in the player with an empty panel and a **Generate** affordance via the player ASR flow (`launchAsrGeneration`); no auto-STT runs on Craft save — the learner initiates ASR explicitly.
 - The `TranscriptTimestampEstimator` (duration-based proportional estimate) is no longer used on Craft save; the segmenter exclusively consumes live Azure word boundaries.
 
 ### Output schema
@@ -294,7 +284,7 @@ The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](..
 | `Audios.source` | `'craft-express'` (Express mode), `'craft-translate'` (Advanced translate mode), or `'craft-direct'` (Advanced speak directly) |
 | `Audios.sourceText` | Original text (retained for re-generation). In Express mode this is the raw ASR transcript; in Advanced translate mode it is the source text; in speak directly it is empty. |
 | Audio file | WAV in app audio directory |
-| Transcript | One track (`source = 'ai'`) with word-boundary-segmented lines when solid timings are available; omitted (`null`) otherwise (see ADR-0063). When alignment succeeds on save, those lines may also store nested word/phone spans (ADR-0073 / ADR-0076). Secondary source-text track in translate mode. Blank-transcript items show an ASR Generate affordance in the player. |
+| Transcript | One track (`source = 'ai'`) with word-boundary-segmented lines when solid timings are available; omitted (`null`) otherwise (ADR-0063), optionally with nested word/phone spans from save-time alignment (ADR-0073 / ADR-0076). Secondary source-text track in translate mode. |
 
 #### Deduplication
 
@@ -305,7 +295,6 @@ The save hook runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](..
 - **Craft badge**: Library tiles show a Craft indicator for items where `Audios.provider == 'craft'`.
 - **Sync routing**: `provider = 'craft'` participates in the existing sync queue (metadata + recording uploads).
 - **`deleteMedia` cleanup**: Deleting a Craft media item removes the audio file, transcript rows, and sync queue entry.
-- **Blank transcript**: Items where TTS synthesis did not produce reliable word boundaries open with an empty transcript panel and an ASR **Generate** affordance (ADR-0063). Learners can generate cues later via the player ASR flow.
 
 ### Cross-platform sync (Crafted Audio Cloud Sync, ADR-0081)
 
@@ -351,19 +340,8 @@ All failures go through the `CraftFailure` sealed hierarchy (`lib/features/craft
 | Text length | 5 000 characters (truncated with ellipsis) |
 | Voice picker | Azure Neural only; no local/offline TTS |
 | Output format | Audio-only (no video generation) |
-| Per-call voice | Provider-default voice used; picker is v1 |
 | Offline | Requires network (Enjoy worker or BYOK endpoint) |
-| Transcript (Linux / BYOK OpenAI) | Linux has no Azure Speech native plugin and OpenAI BYOK TTS does not produce Azure word boundaries — Craft items from those paths open without a timed transcript. Use the player ASR flow to generate cues. |
-
-### Responsive layout
-
-The Craft screen adapts to phone, tablet, and desktop widths (see [ADR-0055](../decisions/0055-adaptive-page-layout-system.md)):
-
-- **Express mode** uses `EnjoyPageKind.form` — a centered single column with adaptive gutters (no per-screen max widths)
-- **Advanced mode** uses `pageGutterOf` for full-bleed gutters
-- **AdvancedTools** uses a `LayoutBuilder` with a 600px breakpoint: side-by-side `Row` (TranslateTool left, SynthesizeTool right) on wide screens, stacked `Column` on narrow screens
-
-No `isWide` width calculations or ad-hoc max widths live in Craft widgets — all spacing flows from the layout-token system.
+| Transcript (Linux / BYOK OpenAI) | No Azure word boundaries on these paths — items open without a timed transcript; use the player ASR flow to generate cues. |
 
 ### Architecture map
 
