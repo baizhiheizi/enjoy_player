@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -88,6 +89,8 @@ class SubscriptionStatusCard extends ConsumerWidget {
     WidgetRef ref,
     AutoRenewBilling ar,
   ) async {
+    if (await guardMobilePurchase(context)) return;
+    if (!context.mounted) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final managementUrl = ar.managementUrl;
@@ -116,11 +119,21 @@ class SubscriptionStatusCard extends ConsumerWidget {
     AutoRenewBilling ar,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final fallbackUrl = ar.provider == 'apple'
+    final isApple = ar.provider == 'apple';
+    final fallbackUrl = isApple
         ? 'https://apps.apple.com/account/subscriptions'
         : 'https://play.google.com/store/account/subscriptions';
-    final url = (ar.managementUrl != null && ar.managementUrl!.isNotEmpty)
-        ? ar.managementUrl!
+    final expectedHost = isApple ? 'apps.apple.com' : 'play.google.com';
+    final candidate = ar.managementUrl;
+    final parsed = candidate != null && candidate.isNotEmpty
+        ? Uri.tryParse(candidate)
+        : null;
+    final url =
+        parsed != null &&
+            parsed.isScheme('https') &&
+            parsed.hasAuthority &&
+            parsed.host.toLowerCase() == expectedHost
+        ? candidate!
         : fallbackUrl;
     try {
       await launchPayUrl(url);
@@ -146,7 +159,10 @@ class SubscriptionStatusCard extends ConsumerWidget {
     );
 
     if (isPaid) {
+      final externalCheckout =
+          resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
       final canManageStripePortal =
+          externalCheckout &&
           ar != null &&
           !ar.isStoreManaged &&
           ar.provider == 'stripe' &&

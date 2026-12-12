@@ -68,7 +68,7 @@ Two locales, `en` (default) and `zh`, selected by the header `EN` / `中` button
 The landing page mirrors the current subscription catalog with three informational offers:
 
 - **Free** — $0 forever, 1,000 Enjoy AI credits per day, and all core player features.
-- **Lite** — $1.99/month, 12,000 Enjoy AI credits per day.
+- **Lite** — $1.99/month, 20,000 Enjoy AI credits per day.
 - **Pro** — $9.99/month, 60,000 Enjoy AI credits per day.
 
 The pricing cards link to the download section rather than pretending to provide checkout. Paid plans are managed inside the app, with platform-specific purchase availability described in [subscription.md](subscription.md). If plan prices or allowances change, update the cards and both locale tables together with the product catalog.
