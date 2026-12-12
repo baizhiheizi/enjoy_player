@@ -461,7 +461,24 @@ void main() {
           ),
         );
         expect(enjoySha256HexOfString('k'), enjoySha256HexOfString('k'));
+        expect(enjoyIapAccountToken('u1'), enjoyIapAccountToken('u1'));
       }
+    });
+  });
+
+  group('enjoyIapAccountToken', () {
+    test('returns a valid RFC 4122 URL-namespace UUID v5 for iap:account', () {
+      const uuid = Uuid();
+      final token = enjoyIapAccountToken('user-123');
+      expect(token, uuid.v5(Namespace.url.value, 'iap:account:user-123'));
+      expect(Uuid.isValidUUID(fromString: token), isTrue);
+    });
+
+    test('varies with distinct userId values', () {
+      expect(
+        enjoyIapAccountToken('user-1'),
+        isNot(enjoyIapAccountToken('user-2')),
+      );
     });
   });
 }

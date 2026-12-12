@@ -8,6 +8,16 @@ const String kEnjoyPlayerUrlScheme = 'enjoyplayer';
 /// Canonical open-source repository.
 const String kEnjoyPlayerGitHubUrl = 'https://github.com/an-lee/enjoy_player';
 
+/// Legal documents linked from store subscription surfaces.
+const String kEnjoyPrivacyPolicyUrl = 'https://enjoy.bot/privacy-policy';
+const String kEnjoyTermsOfServiceUrl = 'https://enjoy.bot/terms-of-service';
+
+/// Store subscription management deep links.
+const String kAppleManageSubscriptionsUrl =
+    'https://apps.apple.com/account/subscriptions';
+const String kGooglePlayManageSubscriptionsUrl =
+    'https://play.google.com/store/account/subscriptions';
+
 /// Base URL for Enjoy Player release artifacts and update feeds (no trailing slash).
 const String kEnjoyPlayerDownloadBaseUrl = 'https://dl.enjoy.bot/player';
 

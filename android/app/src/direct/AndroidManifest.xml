@@ -2,6 +2,10 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Sideload OTA installs (direct flavor only). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Strip Play Billing permission pulled by in_app_purchase_android in direct APKs. -->
+    <uses-permission
+        android:name="com.android.vending.BILLING"
+        tools:node="remove" />
     <application>
         <provider
             android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"

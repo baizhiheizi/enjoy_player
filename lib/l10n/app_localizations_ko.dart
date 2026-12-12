@@ -4962,6 +4962,46 @@ class AppLocalizationsKo extends AppLocalizations {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% 보너스';
   }
+
+  @override
+  String get subscriptionRestorePurchases => '구매 복원';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => '구매 내역이 복원되었습니다.';
+
+  @override
+  String get subscriptionManageSubscription => '구독 관리';
+
+  @override
+  String get subscriptionPrivacyPolicy => '개인정보 처리방침';
+
+  @override
+  String get subscriptionTermsOfUse => '이용약관';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      '현재 구독 기간이 끝나기 최소 24시간 전에 취소하지 않으면 자동으로 갱신됩니다. 스토어 계정 설정에서 언제든지 관리하거나 취소할 수 있습니다.';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      '외부 결제로 활성화된 구독이 있습니다. 스토어에서 구독하기 전에 먼저 관리하거나 취소해 주세요.';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => '구독이 업데이트되었습니다.';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '영구 크레딧 $credits개가 추가되었습니다.';
+  }
+
+  @override
+  String get creditsPackageTierStarter => '스타터';
+
+  @override
+  String get creditsPackageTierStandard => '스탠다드';
+
+  @override
+  String get creditsPackageTierPro => '프로 팩';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9922,4 +9962,44 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% 보너스';
   }
+
+  @override
+  String get subscriptionRestorePurchases => '구매 복원';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => '구매 내역이 복원되었습니다.';
+
+  @override
+  String get subscriptionManageSubscription => '구독 관리';
+
+  @override
+  String get subscriptionPrivacyPolicy => '개인정보 처리방침';
+
+  @override
+  String get subscriptionTermsOfUse => '이용약관';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      '현재 구독 기간이 끝나기 최소 24시간 전에 취소하지 않으면 자동으로 갱신됩니다. 스토어 계정 설정에서 언제든지 관리하거나 취소할 수 있습니다.';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      '외부 결제로 활성화된 구독이 있습니다. 스토어에서 구독하기 전에 먼저 관리하거나 취소해 주세요.';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => '구독이 업데이트되었습니다.';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '영구 크레딧 $credits개가 추가되었습니다.';
+  }
+
+  @override
+  String get creditsPackageTierStarter => '스타터';
+
+  @override
+  String get creditsPackageTierStandard => '스탠다드';
+
+  @override
+  String get creditsPackageTierPro => '프로 팩';
 }

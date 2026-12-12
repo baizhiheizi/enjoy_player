@@ -43,4 +43,21 @@ mixin RestRepository {
     }
     return items;
   }
+
+  /// Extracts a user-facing message from an HTTP 409 [ApiException] body
+  /// (either a plain JSON string or `{ message }`), falling back to [e.message].
+  @protected
+  String extractConflictMessage(ApiException e) {
+    final body = e.body;
+    if (body is String && body.trim().isNotEmpty) {
+      return body.trim();
+    }
+    if (body is Map) {
+      final msg = body['message']?.toString().trim();
+      if (msg != null && msg.isNotEmpty) return msg;
+      final err = body['error']?.toString().trim();
+      if (err != null && err.isNotEmpty) return err;
+    }
+    return e.message;
+  }
 }
