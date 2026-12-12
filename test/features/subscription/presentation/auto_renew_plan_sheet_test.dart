@@ -66,8 +66,12 @@ Widget _harness({
 /// A scaffold with a button that opens the unified purchase sheet at the
 /// chosen [interval] (defaults to monthly).
 class _SheetLauncher extends StatelessWidget {
-  const _SheetLauncher({this.interval = CatalogInterval.month});
+  const _SheetLauncher({
+    this.tier = SubscriptionTier.pro,
+    this.interval = CatalogInterval.month,
+  });
 
+  final SubscriptionTier tier;
   final CatalogInterval interval;
 
   @override
@@ -75,11 +79,8 @@ class _SheetLauncher extends StatelessWidget {
     return Scaffold(
       body: Center(
         child: ElevatedButton(
-          onPressed: () => showUnifiedPurchaseSheet(
-            context,
-            tier: SubscriptionTier.pro,
-            interval: interval,
-          ),
+          onPressed: () =>
+              showUnifiedPurchaseSheet(context, tier: tier, interval: interval),
           child: const Text('Open Sheet'),
         ),
       ),
@@ -201,14 +202,14 @@ void main() {
 
       expect(
         find.text(
-          '${l10n.subscriptionAutoRenewPriceYear('79.99')}'
+          '${l10n.subscriptionAutoRenewPriceYear(r'$79.99')}'
           ' · ${l10n.subscriptionAutoRenewYearly}',
         ),
         findsOneWidget,
       );
       expect(
         find.text(
-          '${l10n.subscriptionAutoRenewPriceMonth('79.99')}'
+          '${l10n.subscriptionAutoRenewPriceMonth(r'$79.99')}'
           ' · ${l10n.subscriptionAutoRenewYearly}',
         ),
         findsNothing,
@@ -418,11 +419,11 @@ void main() {
         expect(widget.onPressed, isNull);
 
         expect(
-          find.text(l10n.subscriptionAutoRenewPriceMonth('9.99')),
+          find.text(l10n.subscriptionAutoRenewPriceMonth(r'$9.99')),
           findsNothing,
         );
         expect(
-          find.text(l10n.subscriptionAutoRenewPriceMonth('99.99')),
+          find.text(l10n.subscriptionAutoRenewPriceMonth(r'$99.99')),
           findsNothing,
         );
 
@@ -469,5 +470,119 @@ void main() {
         _resetPlatform();
       },
     );
+
+    testWidgets('renders SGD prices unambiguously in sheet and prepaid total', (
+      tester,
+    ) async {
+      const sgdPlans = [
+        SubscriptionPlan(
+          id: 'pro_month_sgd',
+          tier: 'pro',
+          interval: 'month',
+          amount: 12.99,
+          currency: 'SGD',
+        ),
+        SubscriptionPlan(
+          id: 'pro_year_sgd',
+          tier: 'pro',
+          interval: 'year',
+          amount: 126.99,
+          currency: 'SGD',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            subscriptionPlansProvider.overrideWith((ref) async => sgdPlans),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+              ),
+            ),
+          ],
+          child: const _SheetLauncher(interval: CatalogInterval.year),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(
+        find.text(
+          '${l10n.subscriptionAutoRenewPriceYear(r'S$126.99')}'
+          ' · ${l10n.subscriptionAutoRenewYearly}',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(l10n.subscriptionPurchaseModalOptionPrepaid));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(l10n.subscriptionTotalPrice(r'S$155.88')),
+        findsOneWidget,
+      );
+      _resetPlatform();
+    });
+
+    testWidgets('lite prepaid enforces minimum 3 months and hides 1 month', (
+      tester,
+    ) async {
+      const litePlans = [
+        SubscriptionPlan(
+          id: 'lite_month_sgd',
+          tier: 'lite',
+          interval: 'month',
+          amount: 3.99,
+          currency: 'SGD',
+        ),
+        SubscriptionPlan(
+          id: 'lite_year_sgd',
+          tier: 'lite',
+          interval: 'year',
+          amount: 24.99,
+          currency: 'SGD',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            subscriptionPlansProvider.overrideWith((ref) async => litePlans),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+              ),
+            ),
+          ],
+          child: const _SheetLauncher(
+            tier: SubscriptionTier.lite,
+            interval: CatalogInterval.month,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(find.text(l10n.subscriptionPurchaseModalOptionPrepaid));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.subscriptionPurchaseOneMonth), findsNothing);
+      expect(find.text(l10n.subscriptionPurchaseOneSeason), findsOneWidget);
+      expect(
+        find.text(l10n.subscriptionTotalPrice(r'S$11.97')),
+        findsOneWidget,
+      );
+
+      _resetPlatform();
+    });
   });
 }

@@ -1140,15 +1140,10 @@
   "subscriptionTierFreeName": "Free",
   "subscriptionTierFreeDescription": "Perfect for light usage",
   "subscriptionTierFreePrice": "Free",
-  "subscriptionTierFreeDailyCredits": "1,000 credits/day",
   "subscriptionTierLiteName": "Lite",
   "subscriptionTierLiteDescription": "For daily learners",
-  "subscriptionTierLitePrice": "1.99 USD/month",
-  "subscriptionTierLiteDailyCredits": "12,000 credits/day (12× Free)",
   "subscriptionTierProName": "Pro",
   "subscriptionTierProDescription": "For serious learners",
-  "subscriptionTierProPrice": "9.99 USD/month",
-  "subscriptionTierProDailyCredits": "60,000 credits/day (60× Free)",
   "subscriptionFeatureTranslation": "Translation",
   "subscriptionFeatureSmartTranslation": "Smart translation",
   "subscriptionFeatureDictionary": "Dictionary",
@@ -1193,7 +1188,7 @@
   "subscriptionPaymentMethodDoge": "Doge",
   "subscriptionPaymentMethodAndMore": "and more",
   "subscriptionTotalPriceLabel": "Total",
-  "subscriptionTotalPrice": "{amount} USD",
+  "subscriptionTotalPrice": "{amount}",
   "@subscriptionTotalPrice": {
     "placeholders": {
       "amount": {
@@ -2057,7 +2052,7 @@
   "subscriptionAutoRenewTitle": "Auto-renew Pro",
   "subscriptionAutoRenewMonthly": "Monthly",
   "subscriptionAutoRenewYearly": "Yearly",
-  "subscriptionAutoRenewPriceMonth": "{amount} USD/month",
+  "subscriptionAutoRenewPriceMonth": "{amount}/month",
   "@subscriptionAutoRenewPriceMonth": {
     "placeholders": {
       "amount": {
@@ -2065,7 +2060,7 @@
       }
     }
   },
-  "subscriptionAutoRenewPriceYear": "{amount} USD/year",
+  "subscriptionAutoRenewPriceYear": "{amount}/year",
   "@subscriptionAutoRenewPriceYear": {
     "placeholders": {
       "amount": {
@@ -2132,7 +2127,7 @@
   "subscriptionPayOnceSubtitle": "One-time prepaid months (no auto-renew)",
   "creditsPackagesTitle": "Credits packages",
   "creditsPackagesSubtitle": "One-time permanent credits — not a subscription",
-  "creditsPackagePriceCredits": "{price} USD · {credits} permanent credits",
+  "creditsPackagePriceCredits": "{price} · {credits} permanent credits",
   "@creditsPackagePriceCredits": {
     "placeholders": {
       "price": {
@@ -2145,7 +2140,7 @@
   },
   "creditsPackageBuy": "Buy credits",
   "creditsPackageConfirmTitle": "Buy credits package?",
-  "creditsPackageConfirmMessage": "Pay {price} USD for {credits} permanent credits. This does not change your subscription.",
+  "creditsPackageConfirmMessage": "Pay {price} for {credits} permanent credits. This does not change your subscription.",
   "@creditsPackageConfirmMessage": {
     "placeholders": {
       "price": {
@@ -2264,7 +2259,7 @@
       }
     }
   },
-  "subscriptionPurchaseModalUnifiedDescription": "Auto-renew keeps Pro access continuous and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.",
+  "subscriptionPurchaseModalUnifiedDescription": "Auto-renew keeps your subscription active and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.",
   "subscriptionPurchaseModalAutoRenewActiveWarning": "You already have an active auto-renew subscription. Cancel it to switch billing options.",
   "subscriptionPurchaseModalOptionAutoRenew": "Auto-renew",
   "subscriptionPurchaseModalOptionAutoRenewSubtitle": "Recommended — renews automatically. Cancel anytime.",
@@ -3320,5 +3315,73 @@
       }
     }
   },
-  "settingsLanguageSyncConfirmAction": "Confirm"
+  "settingsLanguageSyncConfirmAction": "Confirm",
+  "subscriptionTierDailyCredits": "{count} credits/day",
+  "@subscriptionTierDailyCredits": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTierDailyCreditsWithMultiplier": "{count} credits/day ({multiplier}× Free)",
+  "@subscriptionTierDailyCreditsWithMultiplier": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "multiplier": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTierCatalogSelectedIntervalPlain": "{amount} / {unit}",
+  "@subscriptionTierCatalogSelectedIntervalPlain": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionManageBilling": "Manage billing",
+  "subscriptionManageInStore": "Manage in {store}",
+  "@subscriptionManageInStore": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionStoreApple": "App Store",
+  "subscriptionStoreGooglePlay": "Google Play",
+  "subscriptionStoreManagedMessage": "Billed through {store}. Manage, change plans, or cancel your subscription in {store}.",
+  "@subscriptionStoreManagedMessage": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionPurchaseCustomMonthsRangeHelper": "Enter between {min} and {max} months",
+  "@subscriptionPurchaseCustomMonthsRangeHelper": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "creditsPackageBonusBadge": "+{percent}% bonus",
+  "@creditsPackageBonusBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  }
 }

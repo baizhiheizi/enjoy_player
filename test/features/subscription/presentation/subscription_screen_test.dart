@@ -8,8 +8,11 @@ import 'package:enjoy_player/features/credits/application/credits_packages_provi
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/data/subscription_repository.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
@@ -17,11 +20,15 @@ import 'package:enjoy_player/features/subscription/presentation/subscription_scr
 import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_status_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -57,6 +64,7 @@ const _testPlans = [
 Widget _harness(
   Widget child, {
   List<Override> overrides = const [],
+  List<SubscriptionPlan> plans = _testPlans,
   AuthCtrl Function()? authCtrlFactory,
   Locale? locale,
 }) {
@@ -68,7 +76,7 @@ Widget _harness(
         (ref) async => const <CreditsPackage>[],
       ),
       creditsSummaryProvider.overrideWith((ref) async => _emptySummary),
-      subscriptionPlansProvider.overrideWith((ref) async => _testPlans),
+      subscriptionPlansProvider.overrideWith((ref) async => plans),
       ...overrides,
     ],
     child: MaterialApp(
@@ -380,6 +388,250 @@ void main() {
       expect(find.text(l10n.subscriptionTierCatalogNotSelected), findsNothing);
     },
   );
+
+  testWidgets(
+    'tier catalog defaults to yearly, highlights Pro Recommended, and renders SGD + Lite 20k',
+    (tester) async {
+      const sgdPlans = [
+        SubscriptionPlan(
+          id: 'lite_month_sgd',
+          tier: 'lite',
+          interval: 'month',
+          amount: 3.99,
+          currency: 'SGD',
+        ),
+        SubscriptionPlan(
+          id: 'lite_year_sgd',
+          tier: 'lite',
+          interval: 'year',
+          amount: 24.99,
+          currency: 'SGD',
+        ),
+        SubscriptionPlan(
+          id: 'pro_month_sgd',
+          tier: 'pro',
+          interval: 'month',
+          amount: 12.99,
+          currency: 'SGD',
+        ),
+        SubscriptionPlan(
+          id: 'pro_year_sgd',
+          tier: 'pro',
+          interval: 'year',
+          amount: 126.99,
+          currency: 'SGD',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          plans: sgdPlans,
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.free,
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(r'S$126.99'), findsOneWidget);
+      expect(find.text(r'S$24.99'), findsOneWidget);
+      expect(
+        find.text(l10n.subscriptionTierCatalogRecommended),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          l10n.subscriptionTierDailyCreditsWithMultiplier('20,000', '20'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          l10n.subscriptionTierDailyCreditsWithMultiplier('60,000', '60'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.subscriptionTierDailyCredits('1,000')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'Stripe auto-renew card opens Customer Portal via Manage billing button',
+    (tester) async {
+      final launcher = _FakeUrlLauncherPlatform();
+      UrlLauncherPlatform.instance = launcher;
+      final repo = _PortalFakeRepository(
+        portalUrl: 'https://billing.stripe.com/session/test',
+      );
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionRepositoryProvider.overrideWithValue(repo),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.lite,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'stripe',
+                  status: 'active',
+                  autoRenew: true,
+                  cancelAtPeriodEnd: false,
+                  interval: 'month',
+                  amount: 3.99,
+                  currency: 'SGD',
+                  tier: 'lite',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final manageButton = find.text(l10n.subscriptionManageBilling);
+      expect(manageButton, findsOneWidget);
+      expect(
+        find.text(l10n.subscriptionDailyCredits('20,000')),
+        findsOneWidget,
+      );
+
+      await tester.tap(manageButton);
+      await tester.pumpAndSettle();
+
+      expect(repo.portalCalls, 1);
+      expect(
+        launcher.lastLaunchedUrl,
+        'https://billing.stripe.com/session/test',
+      );
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
+  testWidgets(
+    'Apple store-managed subscription shows store guidance without cancel API or catalog',
+    (tester) async {
+      final launcher = _FakeUrlLauncherPlatform();
+      UrlLauncherPlatform.instance = launcher;
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.pro,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'apple',
+                  status: 'active',
+                  autoRenew: false,
+                  cancelAtPeriodEnd: true,
+                  managementUrl: 'https://apps.apple.com/account/subscriptions',
+                  currency: 'SGD',
+                  interval: 'year',
+                  tier: 'pro',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final storeName = l10n.subscriptionStoreApple;
+      expect(
+        find.text(l10n.subscriptionStoreManagedMessage(storeName)),
+        findsOneWidget,
+      );
+      final manageButton = find.text(l10n.subscriptionManageInStore(storeName));
+      expect(manageButton, findsOneWidget);
+      expect(find.text(l10n.subscriptionAutoRenewCancel), findsNothing);
+      expect(find.text(l10n.subscriptionManageBilling), findsNothing);
+      expect(find.text(l10n.subscriptionTierCatalogTitle), findsNothing);
+
+      await tester.tap(manageButton);
+      await tester.pumpAndSettle();
+      expect(
+        launcher.lastLaunchedUrl,
+        'https://apps.apple.com/account/subscriptions',
+      );
+    },
+  );
+
+  testWidgets(
+    'Google Play store-managed subscription shows store guidance without cancel API or catalog',
+    (tester) async {
+      final launcher = _FakeUrlLauncherPlatform();
+      UrlLauncherPlatform.instance = launcher;
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.pro,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'google_play',
+                  status: 'active',
+                  autoRenew: false,
+                  cancelAtPeriodEnd: true,
+                  managementUrl:
+                      'https://play.google.com/store/account/subscriptions',
+                  currency: 'SGD',
+                  interval: 'year',
+                  tier: 'pro',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final storeName = l10n.subscriptionStoreGooglePlay;
+      expect(
+        find.text(l10n.subscriptionStoreManagedMessage(storeName)),
+        findsOneWidget,
+      );
+      final manageButton = find.text(l10n.subscriptionManageInStore(storeName));
+      expect(manageButton, findsOneWidget);
+      expect(find.text(l10n.subscriptionAutoRenewCancel), findsNothing);
+      expect(find.text(l10n.subscriptionManageBilling), findsNothing);
+      expect(find.text(l10n.subscriptionTierCatalogTitle), findsNothing);
+
+      await tester.tap(manageButton);
+      await tester.pumpAndSettle();
+      expect(
+        launcher.lastLaunchedUrl,
+        'https://play.google.com/store/account/subscriptions',
+      );
+    },
+  );
 }
 
 class _BalanceAuthCtrl extends AuthCtrl {
@@ -389,4 +641,51 @@ class _BalanceAuthCtrl extends AuthCtrl {
 
   @override
   Future<AuthState> build() async => AuthSignedIn(profile: _profile);
+}
+
+class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
+  String? lastLaunchedUrl;
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    lastLaunchedUrl = url;
+    return true;
+  }
+
+  @override
+  Future<bool> canLaunch(String url) async => true;
+
+  @override
+  Future<void> closeWebView() async {}
+
+  @override
+  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+
+  @override
+  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
+}
+
+class _PortalFakeRepository extends SubscriptionRepository {
+  _PortalFakeRepository({required this.portalUrl})
+    : super(
+        SubscriptionApi(
+          ApiClient(
+            httpClient: http.Client(),
+            getBaseUrl: () async => 'https://enjoy.bot',
+            getAccessToken: () async => null,
+          ),
+        ),
+      );
+
+  final String portalUrl;
+  int portalCalls = 0;
+
+  @override
+  Future<String?> createPortalSession({String? returnUrl}) async {
+    portalCalls++;
+    return portalUrl;
+  }
 }

@@ -42,3 +42,26 @@ NumberFormat cachedSimpleCurrency({
     ),
   );
 }
+
+/// The memoized [NumberFormat.currency] for [name] and [symbol] in [locale].
+NumberFormat cachedCurrency({
+  String? locale,
+  String? name,
+  String? symbol,
+  int? decimalDigits,
+}) {
+  final key =
+      'currency\u0000${name ?? '<locale default>'}\u0000'
+      '${symbol ?? '<default symbol>'}\u0000'
+      '${decimalDigits ?? '<currency default>'}\u0000'
+      '${Intl.canonicalizedLocale(locale)}';
+  return _patternCache.putIfAbsent(
+    key,
+    () => NumberFormat.currency(
+      locale: locale,
+      name: name,
+      symbol: symbol,
+      decimalDigits: decimalDigits,
+    ),
+  );
+}

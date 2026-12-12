@@ -4,9 +4,12 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_scaffold.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -25,6 +28,10 @@ class TierFreeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).toString();
+    final freeCredits = cachedDecimalPattern(
+      locale,
+    ).format(dailyCreditsLimitForTier(SubscriptionTier.free));
 
     return TierCardScaffold(
       expand: expand,
@@ -47,7 +54,7 @@ class TierFreeCard extends StatelessWidget {
           height: 1,
         ),
       ),
-      dailyCredits: l10n.subscriptionTierFreeDailyCredits,
+      dailyCredits: l10n.subscriptionTierDailyCredits(freeCredits),
       features: sharedAiFeatures(l10n),
       emphasizeFeatures: false,
       cta: EnjoyButton.secondary(

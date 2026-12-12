@@ -93,4 +93,18 @@ class SubscriptionPurchaseCtrl extends _$SubscriptionPurchaseCtrl {
       rethrow;
     }
   }
+
+  Future<String?> openBillingPortal({String? returnUrl}) async {
+    state = const AsyncLoading();
+    try {
+      final repo = ref.read(subscriptionRepositoryProvider);
+      final url = await repo.createPortalSession(returnUrl: returnUrl);
+      state = const AsyncData(null);
+      await launchPayUrl(url);
+      return url;
+    } catch (e, st) {
+      state = AsyncError(e, st);
+      rethrow;
+    }
+  }
 }

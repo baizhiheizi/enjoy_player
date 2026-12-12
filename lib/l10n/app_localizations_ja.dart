@@ -1730,31 +1730,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionTierFreePrice => '無料';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 クレジット/日';
-
-  @override
   String get subscriptionTierLiteName => 'ライト';
 
   @override
   String get subscriptionTierLiteDescription => '日々の学習者向け';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 米ドル/月';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 クレジット/日 (12 回無料)';
-
-  @override
   String get subscriptionTierProName => 'プロ';
 
   @override
   String get subscriptionTierProDescription => '本格的な学習者向け';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 米ドル/月';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 クレジット/日 (60 × 無料)';
 
   @override
   String get subscriptionFeatureTranslation => '翻訳';
@@ -1871,7 +1856,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount 米ドル';
+    return '$amount';
   }
 
   @override
@@ -3686,12 +3671,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount 米ドル/月';
+    return '$amount/月';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount 米ドル/年';
+    return '$amount/年';
   }
 
   @override
@@ -3779,7 +3764,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price USD · $credits 永久クレジット';
+    return '$price · $credits 永久クレジット';
   }
 
   @override
@@ -3790,7 +3775,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '$credits 永久クレジットについては $price 米ドルを支払います。これによってサブスクリプションは変更されません。';
+    return '$credits 永久クレジットについて $price を支払います。これによってサブスクリプションは変更されません。';
   }
 
   @override
@@ -3928,7 +3913,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      '自動更新により、Pro アクセスが継続的に維持され、自動的に更新されます。 1 回限りの支払いでは、自動更新のない固定前払い期間が購入されます。';
+      '自動更新によりサブスクリプションが継続的に維持され、自動的に更新されます。1 回限りの支払いでは、自動更新のない固定前払い期間が購入されます。';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -4933,6 +4918,56 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsLanguageSyncConfirmAction => '更新する';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count クレジット/日';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count クレジット/日（無料版の $multiplier 倍）';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => '請求を管理';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return '$store で管理';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return '$store 経由で請求されます。プランの変更や解約は $store で行ってください。';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return '$min～$maxか月の間で入力してください';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% ボーナス';
+  }
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -6661,31 +6696,16 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subscriptionTierFreePrice => '無料';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 クレジット/日';
-
-  @override
   String get subscriptionTierLiteName => 'ライト';
 
   @override
   String get subscriptionTierLiteDescription => '日々の学習者向け';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 米ドル/月';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 クレジット/日 (12 回無料)';
-
-  @override
   String get subscriptionTierProName => 'プロ';
 
   @override
   String get subscriptionTierProDescription => '本格的な学習者向け';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 米ドル/月';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 クレジット/日 (60 × 無料)';
 
   @override
   String get subscriptionFeatureTranslation => '翻訳';
@@ -6802,7 +6822,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount 米ドル';
+    return '$amount';
   }
 
   @override
@@ -8617,12 +8637,12 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount 米ドル/月';
+    return '$amount/月';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount 米ドル/年';
+    return '$amount/年';
   }
 
   @override
@@ -8710,7 +8730,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price USD · $credits 永久クレジット';
+    return '$price · $credits 永久クレジット';
   }
 
   @override
@@ -8721,7 +8741,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '$credits 永久クレジットについては $price 米ドルを支払います。これによってサブスクリプションは変更されません。';
+    return '$credits 永久クレジットについて $price を支払います。これによってサブスクリプションは変更されません。';
   }
 
   @override
@@ -8859,7 +8879,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      '自動更新により、Pro アクセスが継続的に維持され、自動的に更新されます。 1 回限りの支払いでは、自動更新のない固定前払い期間が購入されます。';
+      '自動更新によりサブスクリプションが継続的に維持され、自動的に更新されます。1 回限りの支払いでは、自動更新のない固定前払い期間が購入されます。';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -9864,4 +9884,54 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get settingsLanguageSyncConfirmAction => '更新する';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count クレジット/日';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count クレジット/日（無料版の $multiplier 倍）';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => '請求を管理';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return '$store で管理';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return '$store 経由で請求されます。プランの変更や解約は $store で行ってください。';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return '$min～$maxか月の間で入力してください';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% ボーナス';
+  }
 }

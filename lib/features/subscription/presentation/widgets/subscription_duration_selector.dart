@@ -20,10 +20,12 @@ class SubscriptionDurationSelector extends StatefulWidget {
     required this.months,
     required this.onMonthsChanged,
     required this.enabled,
+    this.minMonths = kSubscriptionMinCustomMonths,
     super.key,
   });
 
   final int months;
+  final int minMonths;
   final ValueChanged<int> onMonthsChanged;
   final bool enabled;
 
@@ -37,6 +39,11 @@ class _SubscriptionDurationSelectorState
   late SubscriptionDurationPreset _preset;
   late final TextEditingController _customController;
 
+  int get _effectiveMinMonths => widget.minMonths.clamp(
+    kSubscriptionMinCustomMonths,
+    kSubscriptionMaxCustomMonths,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +54,8 @@ class _SubscriptionDurationSelectorState
   @override
   void didUpdateWidget(covariant SubscriptionDurationSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.months != widget.months &&
+    if ((oldWidget.months != widget.months ||
+            oldWidget.minMonths != widget.minMonths) &&
         _preset != SubscriptionDurationPreset.custom) {
       _preset = _presetForMonths(widget.months);
     }
@@ -60,8 +68,10 @@ class _SubscriptionDurationSelectorState
   }
 
   SubscriptionDurationPreset _presetForMonths(int months) {
+    if (months == 1 && _effectiveMinMonths <= 1) {
+      return SubscriptionDurationPreset.oneMonth;
+    }
     return switch (months) {
-      1 => SubscriptionDurationPreset.oneMonth,
       kSubscriptionSeasonMonths => SubscriptionDurationPreset.oneSeason,
       kSubscriptionYearMonths => SubscriptionDurationPreset.oneYear,
       _ => SubscriptionDurationPreset.custom,
@@ -70,7 +80,7 @@ class _SubscriptionDurationSelectorState
 
   int _monthsForPreset(SubscriptionDurationPreset preset) {
     return switch (preset) {
-      SubscriptionDurationPreset.oneMonth => 1,
+      SubscriptionDurationPreset.oneMonth => _effectiveMinMonths,
       SubscriptionDurationPreset.oneSeason => kSubscriptionSeasonMonths,
       SubscriptionDurationPreset.oneYear => kSubscriptionYearMonths,
       SubscriptionDurationPreset.custom => _parseCustomMonths(),
@@ -81,21 +91,20 @@ class _SubscriptionDurationSelectorState
     final parsed = int.tryParse(_customController.text.trim());
     if (parsed == null) {
       return widget.months.clamp(
-        kSubscriptionMinCustomMonths,
+        _effectiveMinMonths,
         kSubscriptionMaxCustomMonths,
       );
     }
-    return parsed.clamp(
-      kSubscriptionMinCustomMonths,
-      kSubscriptionMaxCustomMonths,
-    );
+    return parsed.clamp(_effectiveMinMonths, kSubscriptionMaxCustomMonths);
   }
 
   void _selectPreset(SubscriptionDurationPreset preset) {
     if (!widget.enabled) return;
     setState(() => _preset = preset);
     if (preset == SubscriptionDurationPreset.custom) {
-      _customController.text = widget.months.toString();
+      _customController.text = widget.months
+          .clamp(_effectiveMinMonths, kSubscriptionMaxCustomMonths)
+          .toString();
       widget.onMonthsChanged(_parseCustomMonths());
       return;
     }
@@ -112,9 +121,14 @@ class _SubscriptionDurationSelectorState
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final min = _effectiveMinMonths;
 
     final options = <(SubscriptionDurationPreset, String)>[
-      (SubscriptionDurationPreset.oneMonth, l10n.subscriptionPurchaseOneMonth),
+      if (min <= 1)
+        (
+          SubscriptionDurationPreset.oneMonth,
+          l10n.subscriptionPurchaseOneMonth,
+        ),
       (
         SubscriptionDurationPreset.oneSeason,
         l10n.subscriptionPurchaseOneSeason,
@@ -153,8 +167,15 @@ class _SubscriptionDurationSelectorState
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: l10n.subscriptionPurchaseCustomMonthsLabel,
-              hintText: l10n.subscriptionPurchaseCustomMonthsHint,
-              helperText: l10n.subscriptionPurchaseCustomMonthsHelper,
+              hintText: min == kSubscriptionMinCustomMonths
+                  ? l10n.subscriptionPurchaseCustomMonthsHint
+                  : '$min–$kSubscriptionMaxCustomMonths',
+              helperText: min == kSubscriptionMinCustomMonths
+                  ? l10n.subscriptionPurchaseCustomMonthsHelper
+                  : l10n.subscriptionPurchaseCustomMonthsRangeHelper(
+                      min,
+                      kSubscriptionMaxCustomMonths,
+                    ),
             ),
             onChanged: _onCustomChanged,
           ),

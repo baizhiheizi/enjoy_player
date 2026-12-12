@@ -14,7 +14,7 @@ int dailyCreditsLimitForTier(SubscriptionTier tier) {
     case SubscriptionTier.pro:
       return 60000;
     case SubscriptionTier.lite:
-      return 12000;
+      return 20000;
     case SubscriptionTier.free:
       return 1000;
   }
@@ -63,8 +63,15 @@ class SubscriptionStatus {
   SubscriptionTier get effectiveTier =>
       isPaidTier ? subscriptionTier : SubscriptionTier.free;
 
-  /// True when the user has a living auto-renew Stripe subscription.
+  /// True when the user has a living auto-renew subscription.
   bool get hasActiveAutoRenewPlan => autoRenew?.isActivelyRenewing ?? false;
+
+  /// True when the subscription is managed through Apple App Store or Google Play.
+  bool get isStoreManaged => autoRenew?.isStoreManaged ?? false;
+
+  /// True when an active store-managed subscription is present.
+  bool get hasActiveStoreManagedPlan =>
+      (autoRenew?.active ?? false) && isStoreManaged;
 
   int get dailyCreditsLimit => dailyCreditsLimitForTier(effectiveTier);
 

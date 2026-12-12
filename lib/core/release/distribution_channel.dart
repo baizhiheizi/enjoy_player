@@ -16,7 +16,7 @@ enum DistributionChannel {
 ///
 /// When unset, dev defaults match early-days policy: mobile → [store],
 /// desktop → [direct].
-DistributionChannel resolveDistributionChannel() {
+DistributionChannel resolveDistributionChannel({TargetPlatform? platform}) {
   const raw = String.fromEnvironment('DISTRIBUTION_CHANNEL');
   switch (raw) {
     case 'store':
@@ -26,7 +26,7 @@ DistributionChannel resolveDistributionChannel() {
     default:
       break;
   }
-  switch (defaultTargetPlatform) {
+  switch (platform ?? defaultTargetPlatform) {
     case TargetPlatform.iOS:
     case TargetPlatform.android:
       return DistributionChannel.store;

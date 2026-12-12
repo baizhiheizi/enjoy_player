@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted — 2026-06-30  
-**Amended** — 2026-07-22 (Linux external checkout)
+- Accepted — 2026-06-30
+- **Amended** — 2026-07-22 (Linux external checkout)
+- **Amended** — 2026-12-12 (Channel-aware purchase routing via `resolvePurchaseChannel()`)
 
 ## Context
 
@@ -24,7 +25,7 @@ Linux was initially excluded from external checkout in the v1 helper (`windows |
 3. **iOS / Android v1**: show “mobile purchase coming soon”; never launch external `payUrl` for digital unlock (Pro or credits packages). Cancel auto-renew remains allowed (no payment URL).
 4. **Follow-up**: StoreKit (iOS) and Play Billing (Android) / RevenueCat in a separate feature spec.
 
-Platform gate lives in `lib/core/platform/subscription_purchase_capability.dart` (explicit `windows || macOS || linux` — not a vague “desktop” heuristic that could drift).
+Platform gate lives in `lib/core/platform/subscription_purchase_capability.dart` via `resolvePurchaseChannel()` combining `TargetPlatform` and `resolveDistributionChannel()` (`externalCheckout` for `windows`, `linux`, `macOS` `direct`, and `android` `direct`; `storeIap` for `iOS`, `android` `store`, and `macOS` `store`). `supportsExternalSubscriptionPurchase` and `showsMobilePurchaseUnavailable` delegate to `resolvePurchaseChannel()`.
 
 ## Consequences
 

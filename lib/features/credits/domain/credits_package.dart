@@ -24,6 +24,9 @@ class CreditsPackage {
     required this.currency,
     required this.credits,
     required this.rate,
+    this.name,
+    this.bonusPercent,
+    this.recommended = false,
   });
 
   factory CreditsPackage.fromJson(Map<String, dynamic> json) {
@@ -31,12 +34,18 @@ class CreditsPackage {
     final rateMap = rateRaw is Map
         ? Map<String, dynamic>.from(rateRaw)
         : <String, dynamic>{};
+    final rawCurrency = json['currency']?.toString().trim();
     return CreditsPackage(
       id: json['id']?.toString() ?? '',
       amount: json['amount']?.toString() ?? '',
-      currency: json['currency']?.toString() ?? 'USD',
+      currency: (rawCurrency == null || rawCurrency.isEmpty)
+          ? 'USD'
+          : rawCurrency.toUpperCase(),
       credits: intOrZero(json['credits']),
       rate: CreditsTransferRate.fromJson(rateMap),
+      name: json['name']?.toString(),
+      bonusPercent: intFromJson(json['bonusPercent']),
+      recommended: json['recommended'] == true,
     );
   }
 
@@ -45,6 +54,9 @@ class CreditsPackage {
   final String currency;
   final int credits;
   final CreditsTransferRate rate;
+  final String? name;
+  final int? bonusPercent;
+  final bool recommended;
 }
 
 /// Pending checkout from `POST /api/v1/credits/packages/purchases`.

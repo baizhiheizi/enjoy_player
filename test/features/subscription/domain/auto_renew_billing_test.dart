@@ -12,10 +12,12 @@ void main() {
         'currentPeriodEnd': '2025-12-31T00:00:00Z',
         'cancelAtPeriodEnd': false,
         'payUrl': 'https://pay.example.com',
+        'managementUrl': 'https://apps.apple.com/account/subscriptions',
         'planId': 'plan_123',
         'tier': 'pro',
         'interval': 'monthly',
         'amount': 9.99,
+        'currency': 'sgd',
       };
       final b = AutoRenewBilling.fromJson(json);
       expect(b.active, isTrue);
@@ -25,10 +27,12 @@ void main() {
       expect(b.currentPeriodEnd, '2025-12-31T00:00:00Z');
       expect(b.cancelAtPeriodEnd, isFalse);
       expect(b.payUrl, 'https://pay.example.com');
+      expect(b.managementUrl, 'https://apps.apple.com/account/subscriptions');
       expect(b.planId, 'plan_123');
       expect(b.tier, 'pro');
       expect(b.interval, 'monthly');
       expect(b.amount, 9.99);
+      expect(b.currency, 'SGD');
     });
 
     test('fromJson handles missing/null optional fields', () {
@@ -45,10 +49,12 @@ void main() {
       expect(b.currentPeriodEnd, isNull);
       expect(b.cancelAtPeriodEnd, isTrue);
       expect(b.payUrl, isNull);
+      expect(b.managementUrl, isNull);
       expect(b.planId, isNull);
       expect(b.tier, 'pro');
       expect(b.interval, '');
       expect(b.amount, isNull);
+      expect(b.currency, 'USD');
     });
 
     test('toJson round-trips correctly', () {
@@ -164,6 +170,67 @@ void main() {
           interval: 'monthly',
         );
         expect(b.isCancelable, isFalse);
+      });
+
+      test(
+        'false for apple and google_play even when active and autoRenew',
+        () {
+          for (final provider in ['apple', 'google_play']) {
+            final b = AutoRenewBilling(
+              active: true,
+              provider: provider,
+              status: 'active',
+              autoRenew: true,
+              cancelAtPeriodEnd: false,
+              tier: 'pro',
+              interval: 'year',
+            );
+            expect(b.isStoreManaged, isTrue);
+            expect(b.isCancelable, isFalse);
+            expect(b.isActivelyRenewing, isTrue);
+          }
+        },
+      );
+    });
+
+    group('isStoreManaged', () {
+      test('true for apple and google_play, false for stripe', () {
+        expect(
+          const AutoRenewBilling(
+            active: true,
+            provider: 'apple',
+            status: 'active',
+            autoRenew: true,
+            cancelAtPeriodEnd: false,
+            tier: 'pro',
+            interval: 'month',
+          ).isStoreManaged,
+          isTrue,
+        );
+        expect(
+          const AutoRenewBilling(
+            active: true,
+            provider: 'google_play',
+            status: 'active',
+            autoRenew: true,
+            cancelAtPeriodEnd: false,
+            tier: 'pro',
+            interval: 'month',
+          ).isStoreManaged,
+          isTrue,
+        );
+        expect(
+          const AutoRenewBilling(
+            active: true,
+            provider: 'stripe',
+            status: 'active',
+            autoRenew: true,
+            cancelAtPeriodEnd: false,
+            tier: 'pro',
+            interval: 'month',
+          ).isStoreManaged,
+          isFalse,
+        );
       });
     });
 

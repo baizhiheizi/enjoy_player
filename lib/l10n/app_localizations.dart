@@ -3315,12 +3315,6 @@ abstract class AppLocalizations {
   /// **'Free'**
   String get subscriptionTierFreePrice;
 
-  /// No description provided for @subscriptionTierFreeDailyCredits.
-  ///
-  /// In en, this message translates to:
-  /// **'1,000 credits/day'**
-  String get subscriptionTierFreeDailyCredits;
-
   /// No description provided for @subscriptionTierLiteName.
   ///
   /// In en, this message translates to:
@@ -3333,18 +3327,6 @@ abstract class AppLocalizations {
   /// **'For daily learners'**
   String get subscriptionTierLiteDescription;
 
-  /// No description provided for @subscriptionTierLitePrice.
-  ///
-  /// In en, this message translates to:
-  /// **'1.99 USD/month'**
-  String get subscriptionTierLitePrice;
-
-  /// No description provided for @subscriptionTierLiteDailyCredits.
-  ///
-  /// In en, this message translates to:
-  /// **'12,000 credits/day (12× Free)'**
-  String get subscriptionTierLiteDailyCredits;
-
   /// No description provided for @subscriptionTierProName.
   ///
   /// In en, this message translates to:
@@ -3356,18 +3338,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For serious learners'**
   String get subscriptionTierProDescription;
-
-  /// No description provided for @subscriptionTierProPrice.
-  ///
-  /// In en, this message translates to:
-  /// **'9.99 USD/month'**
-  String get subscriptionTierProPrice;
-
-  /// No description provided for @subscriptionTierProDailyCredits.
-  ///
-  /// In en, this message translates to:
-  /// **'60,000 credits/day (60× Free)'**
-  String get subscriptionTierProDailyCredits;
 
   /// No description provided for @subscriptionFeatureTranslation.
   ///
@@ -3594,7 +3564,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionTotalPrice.
   ///
   /// In en, this message translates to:
-  /// **'{amount} USD'**
+  /// **'{amount}'**
   String subscriptionTotalPrice(String amount);
 
   /// No description provided for @subscriptionContinueToPayment.
@@ -7032,13 +7002,13 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewPriceMonth.
   ///
   /// In en, this message translates to:
-  /// **'{amount} USD/month'**
+  /// **'{amount}/month'**
   String subscriptionAutoRenewPriceMonth(String amount);
 
   /// No description provided for @subscriptionAutoRenewPriceYear.
   ///
   /// In en, this message translates to:
-  /// **'{amount} USD/year'**
+  /// **'{amount}/year'**
   String subscriptionAutoRenewPriceYear(String amount);
 
   /// No description provided for @subscriptionAutoRenewSubscribe.
@@ -7188,7 +7158,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsPackagePriceCredits.
   ///
   /// In en, this message translates to:
-  /// **'{price} USD · {credits} permanent credits'**
+  /// **'{price} · {credits} permanent credits'**
   String creditsPackagePriceCredits(String price, String credits);
 
   /// No description provided for @creditsPackageBuy.
@@ -7206,7 +7176,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsPackageConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'Pay {price} USD for {credits} permanent credits. This does not change your subscription.'**
+  /// **'Pay {price} for {credits} permanent credits. This does not change your subscription.'**
   String creditsPackageConfirmMessage(String price, String credits);
 
   /// No description provided for @creditsPackageConfirmAction.
@@ -7446,7 +7416,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionPurchaseModalUnifiedDescription.
   ///
   /// In en, this message translates to:
-  /// **'Auto-renew keeps Pro access continuous and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.'**
+  /// **'Auto-renew keeps your subscription active and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.'**
   String get subscriptionPurchaseModalUnifiedDescription;
 
   /// No description provided for @subscriptionPurchaseModalAutoRenewActiveWarning.
@@ -9158,6 +9128,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm'**
   String get settingsLanguageSyncConfirmAction;
+
+  /// No description provided for @subscriptionTierDailyCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credits/day'**
+  String subscriptionTierDailyCredits(String count);
+
+  /// No description provided for @subscriptionTierDailyCreditsWithMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credits/day ({multiplier}× Free)'**
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  );
+
+  /// No description provided for @subscriptionTierCatalogSelectedIntervalPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / {unit}'**
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  );
+
+  /// No description provided for @subscriptionManageBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage billing'**
+  String get subscriptionManageBilling;
+
+  /// No description provided for @subscriptionManageInStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in {store}'**
+  String subscriptionManageInStore(String store);
+
+  /// No description provided for @subscriptionStoreApple.
+  ///
+  /// In en, this message translates to:
+  /// **'App Store'**
+  String get subscriptionStoreApple;
+
+  /// No description provided for @subscriptionStoreGooglePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play'**
+  String get subscriptionStoreGooglePlay;
+
+  /// No description provided for @subscriptionStoreManagedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed through {store}. Manage, change plans, or cancel your subscription in {store}.'**
+  String subscriptionStoreManagedMessage(String store);
+
+  /// No description provided for @subscriptionPurchaseCustomMonthsRangeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter between {min} and {max} months'**
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max);
+
+  /// No description provided for @creditsPackageBonusBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% bonus'**
+  String creditsPackageBonusBadge(String percent);
 }
 
 class _AppLocalizationsDelegate

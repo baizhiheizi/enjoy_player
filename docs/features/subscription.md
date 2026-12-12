@@ -12,11 +12,11 @@ Signed-in users open **Subscription** from any of:
 
 ### All platforms
 
-- Live status from `GET /api/v1/subscriptions` (tier, active/inactive, expiration, daily credits limit, optional nested `auto_renew`).
-- Free / Lite / Pro tier catalog (`TierCatalog`): a unified 3-card layout (Free / Lite / Pro) that mirrors the web catalog. All tiers share the same AI feature set; differentiation is daily credits (**Free 1,000**, **Lite 12,000 = 12× Free**, **Pro 60,000 = 60× Free**). The card CTAs come from the plans catalog (`GET /api/v1/subscriptions/plans`) — `Choose Lite` / `Extend Lite` (`subscriptionTierCatalogChooseLite` / `subscriptionTierCatalogExtendLite`) for the Lite card and the matching Pro strings for Pro — with a skeleton shown until the plan loads. The card tap surfaces `showUnifiedPurchaseSheet(onChoosePaid: …)` and is disabled until the catalog resolves. Paid tiers also advertise vocabulary flashcard download (Anki CSV, gated by `isPaidTier`) and more features coming.
+- Live status from `GET /api/v1/subscriptions` (tier, active/inactive, expiration, daily credits limit, optional nested `auto_renew` with `provider`, `currency`, and `management_url`).
+- Free / Lite / Pro tier catalog (`TierCatalog`): a unified 3-card layout (Free / Lite / Pro) that mirrors the web catalog, defaulting the interval toggle to Yearly and highlighting Pro as Recommended. All tiers share the same AI feature set; differentiation is daily credits (**Free 1,000**, **Lite 20,000 = 20× Free**, **Pro 60,000 = 60× Free**, with plan-provided `daily_credits` preferred when present). The card CTAs come from the plans catalog (`GET /api/v1/subscriptions/plans`) — `Choose Lite` / `Extend Lite` (`subscriptionTierCatalogChooseLite` / `subscriptionTierCatalogExtendLite`) for the Lite card and the matching Pro strings for Pro — with a skeleton shown until the plan loads. Prices format dynamically from each plan's `currency` (fallback `USD`). The card tap surfaces `showUnifiedPurchaseSheet(onChoosePaid: …)` and is disabled until the catalog resolves. Prepaid checkout enforces a 3-month minimum duration for Lite. Paid tiers also advertise vocabulary flashcard download (Anki CSV, gated by `isPaidTier`) and more features coming.
 - Auto-renew plan catalog from `GET /api/v1/subscriptions/plans` (monthly / yearly when configured).
-- Cancel auto-renew via `POST /api/v1/subscriptions/cancel` when the billing subscription is cancelable (works on mobile too — no external checkout).
-- Credits packages section (`$2` / `$5` / `$50` permanent credits) from Rails `/api/v1/credits/packages`; standing from Worker `GET /credits/summary`.
+- Billing management on `SubscriptionStatusCard`: Stripe subscribers can open the Customer Portal (`management_url` or `POST /api/v1/subscriptions/portal`) or cancel at period end via `POST /api/v1/subscriptions/cancel`. Store-managed subscriptions (`provider == 'apple' || provider == 'google_play'`) display store management guidance and a store management link (`management_url`) instead of calling `/api/v1/subscriptions/cancel`, and keep Stripe checkout blocked while active.
+- Credits packages section (`Starter` / `Standard` / `Pro Pack`, with currency-aware formatting and optional `name`, `bonus_percent`, and `recommended` metadata) from Rails `/api/v1/credits/packages`; standing from Worker `GET /credits/summary`.
 - Pull-to-refresh on the subscription screen; automatic tier reconciliation on app resume and cold start (see [ADR-0041](../decisions/0041-unified-tier-reconciliation.md)).
 
 ### Tier source of truth
@@ -50,9 +50,9 @@ The unified modal is split by responsibility under `presentation/widgets/`, and 
 | `purchase_panels.dart` | `AutoRenewPanel`, `PrepaidPanel` — the per-path call-to-action blocks. |
 | `purchase_sheet_helpers.dart` | `ActiveAutoRenewWarning`, `PlansLoadingPlaceholder` — the inline plans-fetch states. |
 | `plans_unavailable_view.dart` | `PlansUnavailableView` — the single terminal empty/failed plans card (retry + optional message), shared by the purchase sheet and the tier catalog. |
-| `purchase_amount_format.dart` | `formatUsdAmount` — the single locale-aware two-decimal amount formatter for every price on the sheet. |
+| `purchase_amount_format.dart` | `formatCurrencyAmount`, `formatCurrencyAmountString`, and `normalizeCurrencyCode` — locale- and ISO-4217-aware amount formatting (`USD`, `SGD` as `S$`, etc.). |
 
-The auto-renew card labels its price from the plan's own interval: a yearly plan renders `subscriptionAutoRenewPriceYear` (`… USD/year`), a monthly one `subscriptionAutoRenewPriceMonth`. `launchPayUrl` throws `StateError` with the stable messages `'missing_pay_url'`, `'invalid_pay_url'`, and `'launch_failed'`, and all purchase/cancel dispatches (`UnifiedPurchaseSheetBody`, `CreditsPackagesCard`, `SubscriptionStatusCard`) route errors through `showPurchaseErrorNotice` / `purchaseErrorMessage` in [`credits_failure_actions.dart`](../../lib/features/subscription/presentation/credits_failure_actions.dart) using typed `StateError(:final message)` matching rather than substring-matching `toString()` (issue #1224).
+The auto-renew card labels its price from the plan's own interval and currency: a yearly plan renders `subscriptionAutoRenewPriceYear` (`…/year`), a monthly one `subscriptionAutoRenewPriceMonth`. `launchPayUrl` throws `StateError` with the stable messages `'missing_pay_url'`, `'invalid_pay_url'`, and `'launch_failed'`, and all purchase/portal/cancel dispatches (`UnifiedPurchaseSheetBody`, `CreditsPackagesCard`, `SubscriptionStatusCard`) route errors through `showPurchaseErrorNotice` / `purchaseErrorMessage` in [`credits_failure_actions.dart`](../../lib/features/subscription/presentation/credits_failure_actions.dart) using typed `StateError(:final message)` matching rather than substring-matching `toString()` (issue #1224).
 
 Every selectable option in the modal — both `PaymentOptionCard` paths, `PaymentProcessorOption`, and the `SubscriptionDurationSelector` chips — renders through the shared [`EnjoySelectableOptionCard`](../../lib/core/theme/widgets/enjoy_selectable_option_card.dart) (ADR-0018, issue #1634), so the selected treatment cannot drift between them: a `primaryContainer` fill behind a 2 px `primary` outline while selected, transparent behind a 1 px `outlineVariant` outline otherwise. Radius stays per surface (`radiusLg` for the payment paths, `radiusMd` for the processor option and the duration chips).
 
@@ -82,19 +82,19 @@ Surfaces that show the CTA inline must use `CreditsCtaButton` (in place) or `cre
 - **Checkout return deep link**: `PurchaseRequest`, auto-renew checkout, and credits-package checkout pass `client: "enjoy_player"` so Stripe return URLs land on the public `enjoy.bot/checkout/return` page and offer a one-click return via `enjoyplayer://checkout/return?result=...&kind=...` (routed back to `/subscription` or `/credits`). The tag has one home — `kNativeCheckoutClientTag` in [`checkout_client_tag.dart`](../../lib/data/api/checkout_client_tag.dart) — so every checkout endpoint stays in step with the `enjoy.bot` contract.
 - App-initiated credits-package checkout: `markPackagePurchasePending(expectedCredits:, baselinePermanent:)` → eager poll of Worker credits summary until permanent credits increase.
 
-### Desktop (Windows, macOS, Linux)
+### External checkout (`Windows`, `macOS direct`, `Linux`, `Android direct`)
 
-- **Upgrade** (Free) opens the **auto-renew plan sheet** (primary): choose monthly ($9.99) or yearly ($99.99), confirm, external Stripe Checkout via `pay_url`.
-- **Pay for months once** (secondary on the plan sheet): prepaid months — **hidden while an auto-renew plan is actively renewing** (`hasActiveAutoRenewPlan`).
-- **Pro membership card**: renew date / credits; **Cancel auto-renew** is a low-emphasis text action (not a primary/secondary button). Extend appears only when the user is Pro without active auto-renew.
+- **Upgrade** (Free) opens the **auto-renew plan sheet** (primary): choose monthly or yearly, confirm, external Stripe Checkout via `pay_url`.
+- **Pay for months once** (secondary on the plan sheet): prepaid months (minimum 3 months for Lite) — **hidden while an auto-renew plan is actively renewing** (`hasActiveAutoRenewPlan` or `hasActiveStoreManagedPlan`).
+- **Paid membership card**: renew date / credits; **Manage billing** opens the Stripe Customer Portal (`POST /api/v1/subscriptions/portal`); **Cancel auto-renew** stays a low-emphasis text action for cancelable Stripe subscriptions; store-managed subscriptions (`apple` / `google_play`) show store guidance and a store management link instead.
 - **Credits packages**: confirm price/credits → external Checkout; subscription unchanged.
-- Platform gate: `supportsExternalSubscriptionPurchase` → Windows || macOS || Linux ([ADR-0032](../decisions/0032-platform-scoped-subscription-purchase.md)).
+- Channel gate: `resolvePurchaseChannel()` → `PurchaseChannel.externalCheckout` for Windows, Linux, `macOS` (`direct`), and `Android` (`direct`) ([ADR-0032](../decisions/0032-platform-scoped-subscription-purchase.md)).
 
 > **Note** — the `mixin` value is preserved on the wire (Rails API still expects `processor=mixin`); only the UI label is **Cryptocurrency** (en) / **虚拟货币** (zh).
 
-### Mobile (iOS, Android)
+### Store builds (`iOS`, `Android store`, `macOS store`)
 
-- Status, comparison, auto-renew cancel, and package catalog (view) in this milestone.
+- Status, comparison, store management links, and package catalog (view) when `resolvePurchaseChannel() == PurchaseChannel.storeIap`.
 - Purchase taps (auto-renew, prepaid, packages) show **Mobile purchase coming soon** — no external payment URLs.
 - StoreKit / Play Billing deferred to a follow-up spec.
 
@@ -103,11 +103,12 @@ Surfaces that show the CTA inline must use `CreditsCtaButton` (in place) or `cre
 | Method | Path | Purpose |
 |--------|------|---------|
 | GET | `/api/v1/subscriptions` | Current subscription status (+ `auto_renew`) |
-| GET | `/api/v1/subscriptions/plans` | Auto-renew catalog |
+| GET | `/api/v1/subscriptions/plans` | Auto-renew catalog (with `currency`) |
 | POST | `/api/v1/subscriptions` | Prepaid months checkout (`months`, `processor`, `tier`, `client`) |
 | POST | `/api/v1/subscriptions/auto_renew` | Start auto-renew (`plan_id`, `client`) |
+| POST | `/api/v1/subscriptions/portal` | Create Stripe Customer Portal session (`client`, optional `return_url`) |
 | POST | `/api/v1/subscriptions/cancel` | Cancel auto-renew at period end |
-| GET | `/api/v1/credits/packages` | Credits package catalog |
+| GET | `/api/v1/credits/packages` | Credits package catalog (with `currency`) |
 | POST | `/api/v1/credits/packages/purchases` | Start package checkout (`package_id`, `client`) |
 | GET | `{AI}/credits/summary` | Worker daily + permanent wallet (post-package refresh) |
 

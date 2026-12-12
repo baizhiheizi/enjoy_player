@@ -36,4 +36,13 @@ class SubscriptionApi extends RestApi {
 
   Future<Map<String, dynamic>> cancelAutoRenew() =>
       client.postJson('$_path/cancel');
+
+  Future<Map<String, dynamic>> createPortalSession({String? returnUrl}) =>
+      client.postJson(
+        '$_path/portal',
+        body: {
+          'client': kNativeCheckoutClientTag,
+          if (returnUrl != null && returnUrl.isNotEmpty) 'returnUrl': returnUrl,
+        },
+      );
 }

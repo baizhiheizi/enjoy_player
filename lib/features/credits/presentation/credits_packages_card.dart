@@ -14,11 +14,13 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_pill_badge.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/mobile_purchase_unavailable.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class CreditsPackagesCard extends ConsumerWidget {
@@ -33,11 +35,17 @@ class CreditsPackagesCard extends ConsumerWidget {
     if (await guardMobilePurchase(context)) return;
     if (!context.mounted) return;
 
-    final creditsLabel = cachedDecimalPattern().format(pkg.credits);
+    final locale = Localizations.localeOf(context).toString();
+    final creditsLabel = cachedDecimalPattern(locale).format(pkg.credits);
+    final priceLabel = formatCurrencyAmountString(
+      pkg.amount,
+      currency: pkg.currency,
+      locale: locale,
+    );
     final confirmed = await showEnjoyConfirmDialog(
       context: context,
       title: l10n.creditsPackageConfirmTitle,
-      message: l10n.creditsPackageConfirmMessage(pkg.amount, creditsLabel),
+      message: l10n.creditsPackageConfirmMessage(priceLabel, creditsLabel),
       confirmLabel: l10n.creditsPackageConfirmAction,
     );
     if (confirmed != true || !context.mounted) return;
@@ -136,8 +144,15 @@ class CreditsPackagesCard extends ConsumerWidget {
                   final tiles = [
                     for (final pkg in packages)
                       _PackageTile(
+                        name: pkg.name,
                         credits: number.format(pkg.credits),
-                        price: '${pkg.amount} USD',
+                        price: formatCurrencyAmountString(
+                          pkg.amount,
+                          currency: pkg.currency,
+                          locale: locale,
+                        ),
+                        bonusPercent: pkg.bonusPercent,
+                        recommended: pkg.recommended,
                         busy: busy,
                         onBuy: () => _buy(context, ref, pkg),
                       ),
@@ -182,10 +197,16 @@ class _PackageTile extends StatelessWidget {
     required this.price,
     required this.busy,
     required this.onBuy,
+    this.name,
+    this.bonusPercent,
+    this.recommended = false,
   });
 
+  final String? name;
   final String credits;
   final String price;
+  final int? bonusPercent;
+  final bool recommended;
   final bool busy;
   final VoidCallback onBuy;
 
@@ -193,49 +214,94 @@ class _PackageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final hasName = name != null && name!.trim().isNotEmpty;
+    final hasBonus = bonusPercent != null && bonusPercent! > 0;
+    final hasHeader = hasName || recommended || hasBonus;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: t.paper,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: t.line),
+          side: BorderSide(
+            color: recommended ? cs.primary : t.line,
+            width: recommended ? 1.5 : 1,
+          ),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (hasHeader) ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    credits,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: enjoyDisplayStyle(
-                      context,
-                      size: 26,
+                if (hasName)
+                  Text(
+                    name!,
+                    style: tt.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
                       color: t.ink,
-                      height: 1.1,
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  price,
-                  style: enjoyMonoStyle(context, size: 12.5, color: t.ink3),
-                ),
+                if (recommended)
+                  EnjoyPillBadge(
+                    label: l10n.subscriptionTierCatalogRecommended,
+                    fillWidth: true,
+                  ),
+                if (hasBonus)
+                  EnjoyPillBadge(
+                    label: l10n.creditsPackageBonusBadge(
+                      bonusPercent.toString(),
+                    ),
+                    fillWidth: true,
+                  ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          EnjoyButton.secondary(
-            size: EnjoyButtonSize.small,
-            onPressed: busy ? null : onBuy,
-            child: Text(l10n.creditsPackageBuy),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        credits,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 26,
+                          color: t.ink,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      price,
+                      style: enjoyMonoStyle(context, size: 12.5, color: t.ink3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              EnjoyButton.secondary(
+                size: EnjoyButtonSize.small,
+                onPressed: busy ? null : onBuy,
+                child: Text(l10n.creditsPackageBuy),
+              ),
+            ],
           ),
         ],
       ),
