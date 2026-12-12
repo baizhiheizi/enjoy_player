@@ -130,6 +130,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       <String, PurchaseDetails>{};
   _RestoreSession? _activeRestore;
   String? _activeUserId;
+  String? _cachedTokenUserId;
+  String? _cachedAccountToken;
+  int _tokenEpoch = 0;
   int _noticeCounter = 0;
 
   @visibleForTesting
@@ -143,6 +146,10 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       final nextUserId = _extractUserId(next.valueOrNull);
       if (nextUserId == _activeUserId) return;
       _activeUserId = nextUserId;
+      _tokenEpoch++;
+      _cachedTokenUserId = null;
+      _cachedAccountToken = null;
+      ref.invalidate(subscriptionStatusProvider);
       _cancelActiveRestore();
       state = state.copyWith(busy: false, clearNotice: true);
       if (nextUserId != null && _deferredPurchases.isNotEmpty) {
@@ -182,8 +189,22 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       },
     );
     state = state.copyWith(started: true, available: true);
+    _warmAccountTokenForCurrentUser();
     if (_deferredPurchases.isNotEmpty) {
       unawaited(_replayDeferredPurchases());
+    }
+  }
+
+  void _warmAccountTokenForCurrentUser() {
+    final userId = _extractUserId(ref.read(authCtrlProvider).valueOrNull);
+    if (userId == null) return;
+    final statusAsync = ref.read(subscriptionStatusProvider);
+    if (!statusAsync.isLoading && statusAsync.hasValue) {
+      final token = statusAsync.value?.iapAccountToken?.trim();
+      if (token != null && token.isNotEmpty && _activeUserId == userId) {
+        _cachedTokenUserId = userId;
+        _cachedAccountToken = token;
+      }
     }
   }
 
@@ -193,7 +214,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (userId == null) {
       throw StateError('sign_in_required');
     }
-    final accountToken = await _resolveIapAccountToken();
+    final accountToken = await _resolveIapAccountToken(userId);
     if (accountToken == null) {
       throw StateError('iap_account_token_unavailable');
     }
@@ -201,7 +222,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
         !status.isStoreManaged) {
-      throw const SubscriptionConflictFailure('stripe_active');
+      throw const SubscriptionConflictFailure('');
     }
 
     await ensureStarted();
@@ -248,7 +269,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (userId == null) {
       throw StateError('sign_in_required');
     }
-    final accountToken = await _resolveIapAccountToken();
+    final accountToken = await _resolveIapAccountToken(userId);
     if (accountToken == null) {
       throw StateError('iap_account_token_unavailable');
     }
@@ -278,7 +299,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (userId == null) {
       throw StateError('sign_in_required');
     }
-    final accountToken = await _resolveIapAccountToken();
+    final accountToken = await _resolveIapAccountToken(userId);
     if (accountToken == null) {
       throw StateError('iap_account_token_unavailable');
     }
@@ -372,7 +393,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     try {
       final userId = await _signedInUserId();
       final expectedToken = userId != null
-          ? await _resolveIapAccountToken()
+          ? await _resolveIapAccountToken(userId)
           : null;
       final key = _purchaseKey(purchase);
       if (userId == null || expectedToken == null) {
@@ -384,7 +405,8 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       if (txToken != null &&
           txToken.isNotEmpty &&
           txToken.toLowerCase() != expectedToken.toLowerCase()) {
-        _log.warning('ignoring IAP transaction bound to a different account');
+        _log.warning('deferring IAP transaction bound to a different account');
+        _deferredPurchases[key] = purchase;
         return;
       }
 
@@ -495,18 +517,23 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     }
   }
 
-  Future<String?> _resolveIapAccountToken() async {
-    final cached = ref
-        .read(subscriptionStatusProvider)
-        .valueOrNull
-        ?.iapAccountToken;
-    if (cached != null && cached.trim().isNotEmpty) {
-      return cached.trim();
+  Future<String?> _resolveIapAccountToken(String userId) async {
+    if (_cachedTokenUserId == userId && _cachedAccountToken != null) {
+      return _cachedAccountToken;
     }
+    final epoch = _tokenEpoch;
     try {
       final status = await ref.read(subscriptionStatusProvider.future);
+      if (!ref.mounted || epoch != _tokenEpoch) return null;
+      final currentUserId = await _signedInUserId();
+      if (!ref.mounted || epoch != _tokenEpoch || currentUserId != userId) {
+        return null;
+      }
       final token = status.iapAccountToken?.trim();
-      return token != null && token.isNotEmpty ? token : null;
+      if (token == null || token.isEmpty) return null;
+      _cachedTokenUserId = userId;
+      _cachedAccountToken = token;
+      return token;
     } catch (_) {
       return null;
     }
