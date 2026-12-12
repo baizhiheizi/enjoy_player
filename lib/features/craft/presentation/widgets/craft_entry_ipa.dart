@@ -23,6 +23,26 @@ final RegExp _richTokenPattern = RegExp(
   r"([\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*|\s+|[^\p{L}\p{N}\s]+)",
   unicode: true,
 );
+final RegExp _whitespacePattern = RegExp(r'\s+');
+
+/// Derivation memos keyed by the identity of the Azure word list: card
+/// builds re-derive on every feed rebuild, but a given entry's feedback
+/// (and therefore its word list) is the identical instance across those
+/// rebuilds, while a fresh list simply misses and re-derives.
+final Expando<Map<String, Object?>> _azureWordsMemo = Expando(
+  'craftAzureWordsMemo',
+);
+final List<AzureWordAssessment> _emptyAzureWords = [];
+
+Map<String, Object?> _memoBucket(List<AzureWordAssessment> azureWords) {
+  final key = azureWords.isEmpty ? _emptyAzureWords : azureWords;
+  return _azureWordsMemo[key] ??= <String, Object?>{};
+}
+
+void _memoPut(Map<String, Object?> bucket, String key, Object? value) {
+  if (bucket.length > 512) bucket.clear();
+  bucket[key] = value;
+}
 
 /// Normalizes a word token across Unicode scripts by lowercasing and removing
 /// non-letter, non-number punctuation.
@@ -43,6 +63,19 @@ List<({int originalIndex, AzureWordAssessment word})> _referenceAzureWords(
 /// returning each token's original index in [azureWords] (`null` when a token
 /// has no normalized word or no match in window).
 List<int?> matchAzureAssessmentWordIndices(
+  List<String> surfaceTokens,
+  List<AzureWordAssessment> azureWords,
+) {
+  final bucket = _memoBucket(azureWords);
+  final key = 'm|${surfaceTokens.map((t) => '${t.length}:$t').join('\u{0}')}';
+  final cached = bucket[key];
+  if (cached != null) return cached as List<int?>;
+  final result = _matchAzureAssessmentWordIndices(surfaceTokens, azureWords);
+  _memoPut(bucket, key, result);
+  return result;
+}
+
+List<int?> _matchAzureAssessmentWordIndices(
   List<String> surfaceTokens,
   List<AzureWordAssessment> azureWords,
 ) {
@@ -89,8 +122,26 @@ List<CraftSurfaceSpan> segmentCraftSurfaceForAzure(
   List<AzureWordAssessment> azureWords, {
   required bool forIpaWrap,
 }) {
+  final bucket = _memoBucket(azureWords);
+  final key = 's|${forIpaWrap ? 1 : 0}|${text.length}|$text';
+  final cached = bucket[key];
+  if (cached != null) return cached as List<CraftSurfaceSpan>;
+  final result = _segmentCraftSurfaceForAzure(
+    text,
+    azureWords,
+    forIpaWrap: forIpaWrap,
+  );
+  _memoPut(bucket, key, result);
+  return result;
+}
+
+List<CraftSurfaceSpan> _segmentCraftSurfaceForAzure(
+  String text,
+  List<AzureWordAssessment> azureWords, {
+  required bool forIpaWrap,
+}) {
   final coarseTokens = forIpaWrap
-      ? text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList()
+      ? text.split(_whitespacePattern).where((t) => t.isNotEmpty).toList()
       : _richTokenPattern.allMatches(text).map((m) => m.group(0)!).toList();
   if (coarseTokens.isEmpty) return const [];
 
@@ -255,6 +306,22 @@ List<TranscriptWord>? craftAlignedWordsForEntry(
   CraftMiniEchoFeedback? feedback,
 ) {
   final azureWords = feedback?.detail?.primaryNBest?.words ?? const [];
+  final bucket = _memoBucket(azureWords);
+  final alignmentJson = entry.alignmentJson ?? '';
+  final activeText = entry.activeText;
+  final key =
+      'a|${entry.activeVariant.name}|${activeText.length}|$activeText|'
+      '${alignmentJson.length}|$alignmentJson';
+  if (bucket.containsKey(key)) return bucket[key] as List<TranscriptWord>?;
+  final result = _deriveCraftAlignedWords(entry, azureWords);
+  _memoPut(bucket, key, result);
+  return result;
+}
+
+List<TranscriptWord>? _deriveCraftAlignedWords(
+  CraftEntryModel entry,
+  List<AzureWordAssessment> azureWords,
+) {
   final alignmentItems =
       (entry.activeVariant == CraftVariant.natural &&
           entry.alignmentJson != null &&
@@ -263,7 +330,7 @@ List<TranscriptWord>? craftAlignedWordsForEntry(
       : null;
 
   final coarseTokens = entry.activeText
-      .split(RegExp(r'\s+'))
+      .split(_whitespacePattern)
       .where((t) => t.isNotEmpty)
       .toList(growable: false);
   if (coarseTokens.isEmpty) return null;
