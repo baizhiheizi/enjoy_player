@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -16,6 +17,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_pill_badge.dart';
+import 'package:enjoy_player/core/utils/launch_pay_url.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_purchase_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
@@ -78,8 +80,72 @@ class SubscriptionStatusCard extends ConsumerWidget {
     await showUnifiedPurchaseSheet(
       context,
       tier: SubscriptionTier.pro,
-      interval: CatalogInterval.month,
+      interval: CatalogInterval.year,
     );
+  }
+
+  Future<void> _manageBilling(
+    BuildContext context,
+    WidgetRef ref,
+    AutoRenewBilling ar,
+  ) async {
+    if (await guardMobilePurchase(context)) return;
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final managementUrl = ar.managementUrl;
+      if (managementUrl != null && managementUrl.isNotEmpty) {
+        await launchPayUrl(managementUrl);
+      } else {
+        await ref
+            .read(subscriptionPurchaseCtrlProvider.notifier)
+            .openBillingPortal();
+      }
+      if (!context.mounted) return;
+      AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
+    } catch (e) {
+      if (!context.mounted) return;
+      showPurchaseErrorNotice(
+        context,
+        e,
+        l10n,
+        fallback: l10n.subscriptionPaymentLaunchFailed,
+      );
+    }
+  }
+
+  Future<void> _openStoreManagement(
+    BuildContext context,
+    AutoRenewBilling ar,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isApple = ar.provider == 'apple';
+    final fallbackUrl = isApple
+        ? 'https://apps.apple.com/account/subscriptions'
+        : 'https://play.google.com/store/account/subscriptions';
+    final expectedHost = isApple ? 'apps.apple.com' : 'play.google.com';
+    final candidate = ar.managementUrl;
+    final parsed = candidate != null && candidate.isNotEmpty
+        ? Uri.tryParse(candidate)
+        : null;
+    final url =
+        parsed != null &&
+            parsed.isScheme('https') &&
+            parsed.hasAuthority &&
+            parsed.host.toLowerCase() == expectedHost
+        ? candidate!
+        : fallbackUrl;
+    try {
+      await launchPayUrl(url);
+    } catch (e) {
+      if (!context.mounted) return;
+      showPurchaseErrorNotice(
+        context,
+        e,
+        l10n,
+        fallback: l10n.subscriptionPaymentLaunchFailed,
+      );
+    }
   }
 
   @override
@@ -87,25 +153,41 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final isPaid = status.isPaidTier;
     final ar = status.autoRenew;
-    final cancelBusy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
+    final actionBusy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
     final creditsLabel = l10n.subscriptionDailyCredits(
       cachedDecimalPattern().format(status.dailyCreditsLimit),
     );
 
     if (isPaid) {
+      final externalCheckout =
+          resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
+      final canManageStripePortal =
+          externalCheckout &&
+          ar != null &&
+          !ar.isStoreManaged &&
+          ar.provider == 'stripe' &&
+          ar.active;
+      final isStoreManaged = ar != null && ar.isStoreManaged;
       return _PaidMembershipCard(
         status: status,
         autoRenew: ar,
         creditsLabel: creditsLabel,
-        cancelBusy: cancelBusy,
+        actionBusy: actionBusy,
         onCancel: ar != null && ar.isCancelable
             ? () => _cancel(context, ref, ar)
             : null,
-        onExtend: status.hasActiveAutoRenewPlan
+        onExtend:
+            status.hasActiveAutoRenewPlan || status.hasActiveStoreManagedPlan
             ? null
             : () {
                 unawaited(_extendToPro(context));
               },
+        onManageBilling: canManageStripePortal
+            ? () => _manageBilling(context, ref, ar)
+            : null,
+        onOpenStoreManagement: isStoreManaged
+            ? () => _openStoreManagement(context, ar)
+            : null,
       );
     }
 
@@ -263,17 +345,21 @@ class _PaidMembershipCard extends StatelessWidget {
     required this.status,
     required this.autoRenew,
     required this.creditsLabel,
-    required this.cancelBusy,
+    required this.actionBusy,
     required this.onCancel,
     required this.onExtend,
+    required this.onManageBilling,
+    required this.onOpenStoreManagement,
   });
 
   final SubscriptionStatus status;
   final AutoRenewBilling? autoRenew;
   final String creditsLabel;
-  final bool cancelBusy;
+  final bool actionBusy;
   final VoidCallback? onCancel;
   final VoidCallback? onExtend;
+  final VoidCallback? onManageBilling;
+  final VoidCallback? onOpenStoreManagement;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +370,10 @@ class _PaidMembershipCard extends StatelessWidget {
     final renewing = status.hasActiveAutoRenewPlan;
     final endingSoon = ar != null && ar.cancelAtPeriodEnd;
     final isLite = status.isLite;
+    final isStoreManaged = ar != null && ar.isStoreManaged;
+    final storeName = ar?.provider == 'apple'
+        ? l10n.subscriptionStoreApple
+        : l10n.subscriptionStoreGooglePlay;
 
     final periodDate =
         _formatDate(context, ar?.currentPeriodEnd) ??
@@ -320,6 +410,25 @@ class _PaidMembershipCard extends StatelessWidget {
               style: tt.bodySmall?.copyWith(color: t.ink3),
             ),
           ),
+        if (isStoreManaged) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              l10n.subscriptionStoreManagedMessage(storeName),
+              style: tt.bodySmall?.copyWith(color: t.ink3),
+            ),
+          ),
+          if (onOpenStoreManagement != null) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: EnjoyButton.secondary(
+                onPressed: onOpenStoreManagement,
+                child: Text(l10n.subscriptionManageInStore(storeName)),
+              ),
+            ),
+          ],
+        ],
         if (onExtend != null) ...[
           const SizedBox(height: 16),
           Align(
@@ -330,14 +439,29 @@ class _PaidMembershipCard extends StatelessWidget {
             ),
           ),
         ],
+        if (onManageBilling != null) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: onExtend == null
+                ? EnjoyButton.brand(
+                    onPressed: actionBusy ? null : onManageBilling,
+                    child: Text(l10n.subscriptionManageBilling),
+                  )
+                : EnjoyButton.secondary(
+                    onPressed: actionBusy ? null : onManageBilling,
+                    child: Text(l10n.subscriptionManageBilling),
+                  ),
+          ),
+        ],
         if (onCancel != null) ...[
           const SizedBox(height: 8),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: EnjoyButton.ghost(
-              onPressed: cancelBusy ? null : onCancel,
+              onPressed: actionBusy ? null : onCancel,
               child: Text(
-                cancelBusy
+                actionBusy
                     ? l10n.subscriptionAutoRenewCancelConfirmAction
                     : l10n.subscriptionAutoRenewCancel,
               ),

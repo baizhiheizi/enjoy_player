@@ -8,7 +8,7 @@ void main() {
   group('dailyCreditsLimitForTier', () {
     test('maps each tier to its daily pool', () {
       expect(dailyCreditsLimitForTier(SubscriptionTier.pro), 60_000);
-      expect(dailyCreditsLimitForTier(SubscriptionTier.lite), 12_000);
+      expect(dailyCreditsLimitForTier(SubscriptionTier.lite), 20_000);
       expect(dailyCreditsLimitForTier(SubscriptionTier.free), 1_000);
     });
   });
@@ -38,7 +38,7 @@ void main() {
       expect(status.subscriptionActive, isTrue);
       expect(status.subscriptionTier, SubscriptionTier.lite);
       expect(status.effectiveTier, SubscriptionTier.lite);
-      expect(status.dailyCreditsLimit, 12_000);
+      expect(status.dailyCreditsLimit, 20_000);
       expect(status.isLite, isTrue);
     });
 
@@ -122,6 +122,30 @@ void main() {
         },
       });
       expect(status.hasActiveAutoRenewPlan, isFalse);
+      expect(status.isStoreManaged, isFalse);
+      expect(status.hasActiveStoreManagedPlan, isFalse);
+    });
+
+    test('detects active store-managed subscription', () {
+      final status = SubscriptionStatus.fromJson({
+        'subscriptionActive': true,
+        'subscriptionTier': 'pro',
+        'autoRenew': {
+          'active': true,
+          'provider': 'apple',
+          'status': 'active',
+          'autoRenew': false,
+          'cancelAtPeriodEnd': true,
+          'managementUrl': 'https://apps.apple.com/account/subscriptions',
+          'currency': 'SGD',
+          'interval': 'year',
+          'tier': 'pro',
+        },
+      });
+      expect(status.isStoreManaged, isTrue);
+      expect(status.hasActiveStoreManagedPlan, isTrue);
+      expect(status.autoRenew?.isCancelable, isFalse);
+      expect(status.autoRenew?.currency, 'SGD');
     });
   });
 

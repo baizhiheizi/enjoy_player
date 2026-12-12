@@ -24,6 +24,7 @@ class PaymentPathSelector extends StatelessWidget {
     required this.plan,
     required this.unitPrice,
     required this.onChanged,
+    this.currency = 'USD',
     super.key,
   });
 
@@ -31,11 +32,13 @@ class PaymentPathSelector extends StatelessWidget {
   final String intervalLabel;
   final SubscriptionPlan? plan;
   final double? unitPrice;
+  final String currency;
   final ValueChanged<PaymentPath>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 520;
@@ -50,7 +53,7 @@ class PaymentPathSelector extends StatelessWidget {
           footnote: l10n.subscriptionPurchaseModalOptionAutoRenewFootnote,
           leadingIcon: EnjoyIcons.sync,
           emphasis: true,
-          price: _autoRenewPriceLabel(l10n, plan),
+          price: _autoRenewPriceLabel(l10n, plan, locale),
           intervalLabel: intervalLabel,
         );
         final prepaidCard = PaymentOptionCard(
@@ -64,7 +67,11 @@ class PaymentPathSelector extends StatelessWidget {
           leadingIcon: EnjoyIcons.eventAvailable,
           price: prepaidUnitPrice != null
               ? l10n.subscriptionAutoRenewPriceMonth(
-                  formatUsdAmount(prepaidUnitPrice),
+                  formatCurrencyAmount(
+                    prepaidUnitPrice,
+                    currency: plan?.currency ?? currency,
+                    locale: locale,
+                  ),
                 )
               : '—',
           intervalLabel: null,
@@ -89,9 +96,17 @@ class PaymentPathSelector extends StatelessWidget {
     );
   }
 
-  String _autoRenewPriceLabel(AppLocalizations l10n, SubscriptionPlan? plan) {
+  String _autoRenewPriceLabel(
+    AppLocalizations l10n,
+    SubscriptionPlan? plan,
+    String locale,
+  ) {
     if (plan == null) return '—';
-    final formatted = formatUsdAmount(plan.amount);
+    final formatted = formatCurrencyAmount(
+      plan.amount,
+      currency: plan.currency,
+      locale: locale,
+    );
     return plan.isYearly
         ? l10n.subscriptionAutoRenewPriceYear(formatted)
         : l10n.subscriptionAutoRenewPriceMonth(formatted);

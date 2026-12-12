@@ -1772,31 +1772,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionTierFreePrice => 'مجاني';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 رصيد/يوم';
-
-  @override
   String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => 'للمتعلّمين يوميًا';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 دولار أمريكي/شهر';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 رصيد/يوم (12× مجاني)';
-
-  @override
   String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => 'للمتعلّمين الجادين';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 دولار أمريكي/شهر';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 رصيد/يوم (60× مجاني)';
 
   @override
   String get subscriptionFeatureTranslation => 'الترجمة';
@@ -1913,7 +1898,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount دولار أمريكي';
+    return '$amount';
   }
 
   @override
@@ -3776,12 +3761,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount دولار أمريكي/شهر';
+    return '$amount/شهر';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount دولار أمريكي/سنة';
+    return '$amount/سنة';
   }
 
   @override
@@ -3875,7 +3860,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price دولار أمريكي · $credits رصيد دائم';
+    return '$price · $credits رصيد دائم';
   }
 
   @override
@@ -3886,7 +3871,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return 'ادفع $price دولار أمريكي مقابل $credits رصيد دائم. هذا لا يغيّر اشتراكك.';
+    return 'ادفع $price مقابل $credits رصيد دائم. هذا لا يغيّر اشتراكك.';
   }
 
   @override
@@ -4024,7 +4009,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      'التجديد التلقائي يبقي وصول Pro مستمرًا ويتجدّد تلقائيًا. الدفع مرة واحدة يشتري فترة مدفوعة مسبقًا ثابتة بلا تجديد تلقائي.';
+      'التجديد التلقائي يبقي اشتراكك نشطًا ويتجدّد تلقائيًا. الدفع مرة واحدة يشتري فترة مدفوعة مسبقًا ثابتة بلا تجديد تلقائي.';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -5068,6 +5053,56 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsLanguageSyncConfirmAction => 'تأكيد';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count رصيد/يوم';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count رصيد/يوم ($multiplier× مجاني)';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => 'إدارة الفوترة';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return 'الإدارة في $store';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return 'يُفوتر عبر $store. يمكنك إدارة اشتراكك أو تغييره أو إلغاؤه من $store.';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return 'أدخل بين $min و$max شهرًا';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% إضافي';
+  }
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -6838,31 +6873,16 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get subscriptionTierFreePrice => 'مجاني';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 رصيد/يوم';
-
-  @override
   String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => 'للمتعلّمين يوميًا';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 دولار أمريكي/شهر';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 رصيد/يوم (12× مجاني)';
-
-  @override
   String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => 'للمتعلّمين الجادين';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 دولار أمريكي/شهر';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 رصيد/يوم (60× مجاني)';
 
   @override
   String get subscriptionFeatureTranslation => 'الترجمة';
@@ -6979,7 +6999,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount دولار أمريكي';
+    return '$amount';
   }
 
   @override
@@ -8842,12 +8862,12 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount دولار أمريكي/شهر';
+    return '$amount/شهر';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount دولار أمريكي/سنة';
+    return '$amount/سنة';
   }
 
   @override
@@ -8941,7 +8961,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price دولار أمريكي · $credits رصيد دائم';
+    return '$price · $credits رصيد دائم';
   }
 
   @override
@@ -8952,7 +8972,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return 'ادفع $price دولار أمريكي مقابل $credits رصيد دائم. هذا لا يغيّر اشتراكك.';
+    return 'ادفع $price مقابل $credits رصيد دائم. هذا لا يغيّر اشتراكك.';
   }
 
   @override
@@ -9090,7 +9110,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      'التجديد التلقائي يبقي وصول Pro مستمرًا ويتجدّد تلقائيًا. الدفع مرة واحدة يشتري فترة مدفوعة مسبقًا ثابتة بلا تجديد تلقائي.';
+      'التجديد التلقائي يبقي اشتراكك نشطًا ويتجدّد تلقائيًا. الدفع مرة واحدة يشتري فترة مدفوعة مسبقًا ثابتة بلا تجديد تلقائي.';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -10134,4 +10154,54 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get settingsLanguageSyncConfirmAction => 'تأكيد';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count رصيد/يوم';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count رصيد/يوم ($multiplier× مجاني)';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => 'إدارة الفوترة';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return 'الإدارة في $store';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return 'يُفوتر عبر $store. يمكنك إدارة اشتراكك أو تغييره أو إلغاؤه من $store.';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return 'أدخل بين $min و$max شهرًا';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% إضافي';
+  }
 }

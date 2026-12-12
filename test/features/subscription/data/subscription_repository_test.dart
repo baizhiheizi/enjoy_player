@@ -44,6 +44,10 @@ class _FakeSubscriptionApi implements SubscriptionApi {
 
   @override
   Future<Map<String, dynamic>> cancelAutoRenew() => _handler('cancelAutoRenew');
+
+  @override
+  Future<Map<String, dynamic>> createPortalSession({String? returnUrl}) =>
+      _handler('createPortalSession');
 }
 
 void main() {
@@ -122,14 +126,68 @@ void main() {
       expect(session.payUrl, 'https://pay.example.com');
     });
 
-    test('startAutoRenew maps 409 to SubscriptionConflictFailure', () async {
+    test(
+      'startAutoRenew maps 409 string body to SubscriptionConflictFailure',
+      () async {
+        final repo = SubscriptionRepository(
+          _ThrowingApi(
+            const ApiException(
+              message: 'HTTP 409',
+              statusCode: 409,
+              body: 'Manage your subscription in the App Store.',
+            ),
+          ),
+        );
+        expect(
+          () => repo.startAutoRenew(planId: 'pro_month'),
+          throwsA(
+            isA<SubscriptionConflictFailure>().having(
+              (e) => e.message,
+              'message',
+              'Manage your subscription in the App Store.',
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'maps 409 object body message to SubscriptionConflictFailure',
+      () async {
+        final repo = SubscriptionRepository(
+          _ThrowingApi(
+            const ApiException(
+              message: 'HTTP 409',
+              statusCode: 409,
+              body: {
+                'error': 'billing_channel_conflict',
+                'message': 'Play Store',
+              },
+            ),
+          ),
+        );
+        expect(
+          () => repo.cancelAutoRenew(),
+          throwsA(
+            isA<SubscriptionConflictFailure>().having(
+              (e) => e.message,
+              'message',
+              'Play Store',
+            ),
+          ),
+        );
+      },
+    );
+
+    test('createPortalSession returns portal url', () async {
       final repo = SubscriptionRepository(
-        _ThrowingApi(const ApiException(message: 'conflict', statusCode: 409)),
+        _FakeSubscriptionApi((method) async {
+          expect(method, 'createPortalSession');
+          return {'url': 'https://billing.stripe.com/session/123'};
+        }),
       );
-      expect(
-        () => repo.startAutoRenew(planId: 'pro_month'),
-        throwsA(isA<SubscriptionConflictFailure>()),
-      );
+      final url = await repo.createPortalSession();
+      expect(url, 'https://billing.stripe.com/session/123');
     });
 
     test('maps 402 to CreditsFailure', () async {
@@ -165,10 +223,15 @@ void main() {
 
         await api.purchase(months: 3, tier: 'pro');
         await api.startAutoRenew(planId: 'pro_month');
+        await api.createPortalSession();
 
         expect(captured['/api/v1/subscriptions']?['client'], 'enjoy_player');
         expect(
           captured['/api/v1/subscriptions/auto_renew']?['client'],
+          'enjoy_player',
+        );
+        expect(
+          captured['/api/v1/subscriptions/portal']?['client'],
           'enjoy_player',
         );
       },
@@ -209,4 +272,8 @@ class _ThrowingApi implements SubscriptionApi {
 
   @override
   Future<Map<String, dynamic>> cancelAutoRenew() => throw error;
+
+  @override
+  Future<Map<String, dynamic>> createPortalSession({String? returnUrl}) =>
+      throw error;
 }

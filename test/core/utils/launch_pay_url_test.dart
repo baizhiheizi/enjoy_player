@@ -30,12 +30,20 @@ void main() {
       }
     });
 
-    test('unparseable url throws invalid_pay_url', () async {
-      try {
-        await launchPayUrl('http://[');
-        fail('expected launchPayUrl to throw on unparseable input');
-      } on StateError catch (e) {
-        expect(e.message, 'invalid_pay_url');
+    test('unparseable or non-https url throws invalid_pay_url', () async {
+      for (final bad in const [
+        'http://[',
+        'http://example.com/checkout',
+        'file:///etc/passwd',
+        'intent://checkout#Intent;end',
+        'https:///missing-host',
+      ]) {
+        try {
+          await launchPayUrl(bad);
+          fail('expected launchPayUrl($bad) to throw');
+        } on StateError catch (e) {
+          expect(e.message, 'invalid_pay_url');
+        }
       }
     });
 

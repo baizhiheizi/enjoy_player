@@ -5,7 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
-
+import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -13,6 +13,8 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart';
@@ -48,13 +50,21 @@ class TierPaidCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
+    final locale = Localizations.localeOf(context).toString();
     final selectedPlan = resolveCatalogPlan(plans, interval, tier);
     final fallbackPlan = resolveCatalogPlan(plans, CatalogInterval.month, tier);
     final resolved = selectedPlan ?? fallbackPlan;
-    final amount = resolved != null
-        ? cachedNumberFormat('0.00').format(resolved.amount)
+    final formattedAmount = resolved != null
+        ? formatCurrencyAmount(
+            resolved.amount,
+            currency: resolved.currency,
+            locale: locale,
+          )
         : null;
-    final unitLabel = interval == CatalogInterval.year
+    final resolvedInterval = resolved != null
+        ? catalogIntervalFromString(resolved.interval)
+        : interval;
+    final unitLabel = resolvedInterval == CatalogInterval.year
         ? l10n.subscriptionTierCatalogPerYear
         : l10n.subscriptionTierCatalogPerMonth;
 
@@ -64,9 +74,16 @@ class TierPaidCard extends StatelessWidget {
     final tierDescription = _isLite
         ? l10n.subscriptionTierLiteDescription
         : l10n.subscriptionTierProDescription;
-    final dailyCredits = _isLite
-        ? l10n.subscriptionTierLiteDailyCredits
-        : l10n.subscriptionTierProDailyCredits;
+    final number = cachedDecimalPattern(locale);
+    final freeLimit = dailyCreditsLimitForTier(SubscriptionTier.free);
+    final limit = resolved?.dailyCredits ?? dailyCreditsLimitForTier(tier);
+    final multiplier = freeLimit > 0 ? (limit / freeLimit).round() : 0;
+    final dailyCredits = multiplier > 1
+        ? l10n.subscriptionTierDailyCreditsWithMultiplier(
+            number.format(limit),
+            number.format(multiplier),
+          )
+        : l10n.subscriptionTierDailyCredits(number.format(limit));
 
     final ctaLabel = isCurrent
         ? (_isLite
@@ -113,12 +130,12 @@ class TierPaidCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Flexible(
-          child: amount != null
+          child: formattedAmount != null
               ? FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    '\$$amount',
+                    formattedAmount,
                     maxLines: 1,
                     softWrap: false,
                     style: enjoyDisplayStyle(
@@ -152,6 +169,8 @@ class TierPaidCard extends StatelessWidget {
       ],
     );
 
+    final externalCheckout =
+        resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
     final inner = TierCardScaffold(
       expand: expand,
       badges: badges,
@@ -159,9 +178,17 @@ class TierPaidCard extends StatelessWidget {
       description: tierDescription,
       price: price,
       dailyCredits: dailyCredits,
-      intervalLine: amount == null
+      intervalLine: formattedAmount == null
           ? null
-          : l10n.subscriptionTierCatalogSelectedInterval(amount, unitLabel),
+          : externalCheckout
+          ? l10n.subscriptionTierCatalogSelectedInterval(
+              formattedAmount,
+              unitLabel,
+            )
+          : l10n.subscriptionTierCatalogSelectedIntervalPlain(
+              formattedAmount,
+              unitLabel,
+            ),
       features: paidTierFeatures(l10n),
       emphasizeFeatures: !_isLite,
       cta: EnjoyButton.brand(
