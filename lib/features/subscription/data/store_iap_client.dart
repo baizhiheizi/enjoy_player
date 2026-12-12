@@ -156,18 +156,35 @@ class FlutterStoreIapClient implements StoreIapClient {
     String? applicationUserName,
   }) async {
     if (!_supportsNativeStore || !Platform.isAndroid) return null;
+    final expected = applicationUserName?.trim();
+    if (expected == null || expected.isEmpty) return null;
     final addition = InAppPurchase.instance
         .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
     final response = await addition.queryPastPurchases(
-      applicationUserName: applicationUserName,
+      applicationUserName: expected,
     );
-    for (final purchase in response.pastPurchases) {
-      if (isIapSubscriptionProductId(purchase.productID) &&
-          purchase.billingClientPurchase.purchaseState ==
-              PurchaseStateWrapper.purchased) {
-        return purchase;
-      }
-    }
-    return null;
+    return selectActiveGooglePlaySubscription(response.pastPurchases, expected);
   }
+}
+
+/// Selects the active Play subscription owned by [applicationUserName].
+GooglePlayPurchaseDetails? selectActiveGooglePlaySubscription(
+  Iterable<GooglePlayPurchaseDetails> pastPurchases,
+  String? applicationUserName,
+) {
+  final expected = applicationUserName?.trim();
+  if (expected == null || expected.isEmpty) return null;
+  for (final purchase in pastPurchases) {
+    final accountId = purchase.billingClientPurchase.obfuscatedAccountId
+        ?.trim();
+    if (isIapSubscriptionProductId(purchase.productID) &&
+        purchase.billingClientPurchase.purchaseState ==
+            PurchaseStateWrapper.purchased &&
+        accountId != null &&
+        accountId.isNotEmpty &&
+        accountId.toLowerCase() == expected.toLowerCase()) {
+      return purchase;
+    }
+  }
+  return null;
 }

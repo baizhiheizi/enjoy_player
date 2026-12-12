@@ -97,9 +97,9 @@ Surfaces that show the CTA inline must use `CreditsCtaButton` (in place) or `cre
 - Native StoreKit 2 (`in_app_purchase_storekit`) and Google Play Billing (`in_app_purchase_android`) purchases enabled strictly when `resolvePurchaseChannel() == PurchaseChannel.storeIap`.
 - Canonical SKU IDs (`iap_catalog.dart`):
   - Auto-renewable subscriptions: `enjoy_lite_monthly`, `enjoy_lite_yearly`, `enjoy_pro_monthly`, `enjoy_pro_yearly`.
-  - Consumable permanent credit packs: `enjoy_credits_starter` (550,000 credits), `enjoy_credits_standard` (1,800,000 credits), `enjoy_credits_pro` (6,250,000 credits).
-- Global observer (`StoreIapHost` mounted beside `TierReconcileHost` in `RootShell`) starts `StoreIapCtrl` strictly in `storeIap` builds, binds `InAppPurchase.purchaseStream` for the session, passes the deterministic UUID v5 `enjoyIapAccountToken(userId)` (`6ba7b811-9dad-11d1-80b4-00c04fd430c8` + `'iap:account:$userId'`) as `applicationUserName` / `obfuscatedExternalAccountId`, verifies transactions with `/api/v1/iap/apple/verify` (iOS/macOS) or `/api/v1/iap/google_play/verify` (Android), and calls `completePurchase()` only after a `200` response.
-- Android Google Play upgrades and downgrades resolve the active subscription purchase via `restorePurchases` and attach `GooglePlayPurchaseParam.changeSubscriptionParam` (`ReplacementMode.withTimeProration` for upgrades/interval changes, `ReplacementMode.deferred` for downgrades) together with the Play Billing `offerToken`. Consumables pass `autoConsume: false` on Android so backend verification consumes only after granting credits.
+  - Consumable permanent credit packs: `enjoy_credits_starter` (550,000 credits), `enjoy_credits_standard` (1,700,000 credits), `enjoy_credits_pro` (6,000,000 credits).
+- Global observer (`StoreIapHost` mounted beside `TierReconcileHost` in `RootShell`) starts `StoreIapCtrl` strictly in `storeIap` builds, binds `InAppPurchase.purchaseStream` for the session, passes the server-issued opaque `iapAccountToken` (`iap_account_token` from `GET /api/v1/subscriptions`) as `applicationUserName` / `obfuscatedExternalAccountId` (blocking store purchases if unavailable), validates transaction account ownership before verification, verifies transactions with `/api/v1/iap/apple/verify` (iOS/macOS) or `/api/v1/iap/google_play/verify` (Android), and calls `completePurchase()` only after a `200` response.
+- Android Google Play upgrades and downgrades resolve the active subscription purchase owned by the signed-in account (`obfuscatedAccountId == iapAccountToken`) via `queryPastPurchases` and attach `GooglePlayPurchaseParam.changeSubscriptionParam` (`ReplacementMode.withTimeProration` for upgrades/interval changes, `ReplacementMode.deferred` for downgrades) together with the Play Billing `offerToken`. Consumables pass `autoConsume: false` on Android so backend verification consumes only after granting credits.
 - Android `direct` flavor removes `com.android.vending.BILLING` via `tools:node="remove"` in `android/app/src/direct/AndroidManifest.xml` and uses external checkout.
 - Compliance UI: `TierCatalog` and `CreditsPackagesCard` display localized real-time store `ProductDetails.price` strings, `StoreComplianceFooter` exposes **Restore purchases**, **Manage subscription** (`https://apps.apple.com/account/subscriptions` / `https://play.google.com/store/account/subscriptions`), auto-renewal terms, **Privacy Policy** (`https://enjoy.bot/privacy-policy`), and **Terms of Use** (`https://enjoy.bot/terms-of-service`). When an active Stripe subscription exists, `StoreStripeConflictBanner` blocks new store subscription purchases (`409` pre-check; consumables remain allowed), and `storeIap` surfaces omit Stripe Customer Portal / external checkout wording.
 
@@ -107,14 +107,14 @@ Surfaces that show the CTA inline must use `CreditsCtaButton` (in place) or `cre
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/api/v1/subscriptions` | Current subscription status (+ `auto_renew`) |
+| GET | `/api/v1/subscriptions` | Current subscription status (+ `auto_renew`, `iap_account_token`) |
 | GET | `/api/v1/subscriptions/plans` | Auto-renew catalog (with `currency`) |
 | POST | `/api/v1/subscriptions` | Prepaid months checkout (`months`, `processor`, `tier`, `client`) |
 | POST | `/api/v1/subscriptions/auto_renew` | Start auto-renew (`plan_id`, `client`) |
 | POST | `/api/v1/subscriptions/portal` | Create Stripe Customer Portal session (`client`, optional `return_url`) |
 | POST | `/api/v1/subscriptions/cancel` | Cancel auto-renew at period end |
-| POST | `/api/v1/iap/apple/verify` | Verify StoreKit 2 JWS transaction (`transaction_id`, `product_id`, `receipt_data`) |
-| POST | `/api/v1/iap/google_play/verify` | Verify Play Billing purchase token (`product_id`, `purchase_token`, optional `order_id`) |
+| POST | `/api/v1/iap/apple/verify` | Verify StoreKit 2 JWS transaction (`signed_transaction`, `transaction_id`, `product_id`) |
+| POST | `/api/v1/iap/google_play/verify` | Verify Play Billing purchase token (`product_id`, `purchase_token`, `kind`) |
 | GET | `/api/v1/credits/packages` | Credits package catalog (with `currency`) |
 | POST | `/api/v1/credits/packages/purchases` | Start package checkout (`package_id`, `client`) |
 | GET | `{AI}/credits/summary` | Worker daily + permanent wallet (post-package refresh) |

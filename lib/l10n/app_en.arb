@@ -3386,6 +3386,7 @@
   },
   "subscriptionRestorePurchases": "Restore purchases",
   "subscriptionRestorePurchasesSuccess": "Purchases restored.",
+  "subscriptionRestorePurchasesEmpty": "No previous purchases found to restore.",
   "subscriptionManageSubscription": "Manage subscription",
   "subscriptionPrivacyPolicy": "Privacy Policy",
   "subscriptionTermsOfUse": "Terms of Use",

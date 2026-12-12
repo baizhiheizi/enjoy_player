@@ -119,22 +119,23 @@ class TierPaidCard extends StatelessWidget {
 
     Widget? badges;
     if (!_isLite) {
-      badges = Row(
+      badges = Wrap(
+        spacing: t.space8,
+        runSpacing: t.space4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           EnjoyTierBadge(
             label: l10n.subscriptionTierCatalogRecommended,
             leading: EnjoyIcons.sparkleFill,
             padding: kCatalogPillPadding,
           ),
-          if (isCurrent) ...[
-            SizedBox(width: t.space8),
+          if (isCurrent)
             EnjoyTierBadge(
               label: l10n.subscriptionCurrentPlan,
               color: cs.secondaryContainer,
               textColor: cs.onSecondaryContainer,
               padding: kCatalogPillPadding,
             ),
-          ],
         ],
       );
     } else if (isCurrent) {

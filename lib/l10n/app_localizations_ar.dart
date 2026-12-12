@@ -5111,6 +5111,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionRestorePurchasesSuccess => 'تمت استعادة المشتريات.';
 
   @override
+  String get subscriptionRestorePurchasesEmpty =>
+      'لم يتم العثور على مشتريات سابقة لاستعادتها.';
+
+  @override
   String get subscriptionManageSubscription => 'إدارة الاشتراك';
 
   @override
@@ -10250,6 +10254,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get subscriptionRestorePurchasesSuccess => 'تمت استعادة المشتريات.';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty =>
+      'لم يتم العثور على مشتريات سابقة لاستعادتها.';
 
   @override
   String get subscriptionManageSubscription => 'إدارة الاشتراك';

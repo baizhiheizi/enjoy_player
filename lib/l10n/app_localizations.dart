@@ -9207,6 +9207,12 @@ abstract class AppLocalizations {
   /// **'Purchases restored.'**
   String get subscriptionRestorePurchasesSuccess;
 
+  /// No description provided for @subscriptionRestorePurchasesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous purchases found to restore.'**
+  String get subscriptionRestorePurchasesEmpty;
+
   /// No description provided for @subscriptionManageSubscription.
   ///
   /// In en, this message translates to:

@@ -1574,6 +1574,7 @@
   "creditsPackageBonusBadge": "+{percent}% إضافي",
   "subscriptionRestorePurchases": "استعادة المشتريات",
   "subscriptionRestorePurchasesSuccess": "تمت استعادة المشتريات.",
+  "subscriptionRestorePurchasesEmpty": "لم يتم العثور على مشتريات سابقة لاستعادتها.",
   "subscriptionManageSubscription": "إدارة الاشتراك",
   "subscriptionPrivacyPolicy": "سياسة الخصوصية",
   "subscriptionTermsOfUse": "شروط الاستخدام",

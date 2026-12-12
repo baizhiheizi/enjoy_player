@@ -6,11 +6,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
-import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -33,6 +34,7 @@ enum StoreIapNoticeKind {
   subscriptionActivated,
   creditsGranted,
   restored,
+  restoreEmpty,
   stripeConflict,
   error,
 }
@@ -69,13 +71,30 @@ class StoreIapState {
     bool? available,
     bool? busy,
     StoreIapNotice? notice,
+    bool clearNotice = false,
   }) {
     return StoreIapState(
       started: started ?? this.started,
       available: available ?? this.available,
       busy: busy ?? this.busy,
-      notice: notice ?? this.notice,
+      notice: clearNotice ? null : (notice ?? this.notice),
     );
+  }
+}
+
+class _RestoreSession {
+  int seenUpdates = 0;
+  int verifiedCount = 0;
+  bool sawError = false;
+  bool cancelled = false;
+  final Completer<void> firstUpdate = Completer<void>();
+  final List<Future<void>> inFlight = <Future<void>>[];
+
+  void noteUpdate() {
+    seenUpdates++;
+    if (!firstUpdate.isCompleted) {
+      firstUpdate.complete();
+    }
   }
 }
 
@@ -107,11 +126,31 @@ Future<Map<String, ProductDetails>> storeProducts(Ref ref) async {
 class StoreIapCtrl extends _$StoreIapCtrl {
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   final Set<String> _verifyingKeys = <String>{};
+  final Map<String, PurchaseDetails> _deferredPurchases =
+      <String, PurchaseDetails>{};
+  _RestoreSession? _activeRestore;
+  String? _activeUserId;
   int _noticeCounter = 0;
+
+  @visibleForTesting
+  Duration restoreSettleDuration = const Duration(milliseconds: 250);
 
   @override
   StoreIapState build() {
+    _activeUserId = _extractUserId(ref.read(authCtrlProvider).valueOrNull);
+    ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (_, next) {
+      if (next.isLoading && !next.hasValue) return;
+      final nextUserId = _extractUserId(next.valueOrNull);
+      if (nextUserId == _activeUserId) return;
+      _activeUserId = nextUserId;
+      _cancelActiveRestore();
+      state = state.copyWith(busy: false, clearNotice: true);
+      if (nextUserId != null && _deferredPurchases.isNotEmpty) {
+        unawaited(_replayDeferredPurchases());
+      }
+    });
     ref.onDispose(() {
+      _cancelActiveRestore();
       unawaited(_purchaseSub?.cancel());
       _purchaseSub = null;
     });
@@ -123,7 +162,12 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   Future<void> ensureStarted() async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
-    if (state.started) return;
+    if (state.started && state.available) {
+      if (_deferredPurchases.isNotEmpty) {
+        unawaited(_replayDeferredPurchases());
+      }
+      return;
+    }
     final available = await _client.isAvailable();
     if (!ref.mounted) return;
     if (!available) {
@@ -138,6 +182,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       },
     );
     state = state.copyWith(started: true, available: true);
+    if (_deferredPurchases.isNotEmpty) {
+      unawaited(_replayDeferredPurchases());
+    }
   }
 
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
@@ -146,18 +193,20 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (userId == null) {
       throw StateError('sign_in_required');
     }
+    final accountToken = await _resolveIapAccountToken();
+    if (accountToken == null) {
+      throw StateError('iap_account_token_unavailable');
+    }
     final status = ref.read(subscriptionStatusProvider).valueOrNull;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
         !status.isStoreManaged) {
-      _emitNotice(StoreIapNoticeKind.stripeConflict);
       throw const SubscriptionConflictFailure('stripe_active');
     }
 
     await ensureStarted();
     state = state.copyWith(busy: true);
     try {
-      final accountToken = enjoyIapAccountToken(userId);
       final oldSubscription = defaultTargetPlatform == TargetPlatform.android
           ? await _client.findActiveGooglePlaySubscription(
               applicationUserName: accountToken,
@@ -180,15 +229,14 @@ class StoreIapCtrl extends _$StoreIapCtrl {
         oldSubscription: effectiveOld,
         replacementMode: replacementMode,
       );
-      if (!launched && ref.mounted) {
-        state = state.copyWith(busy: false);
+      if (!launched) {
+        throw StateError('store_purchase_launch_failed');
       }
-      return launched;
+      return true;
     } catch (e, st) {
       _log.warning('purchaseSubscription failed', e, st);
       if (ref.mounted) {
         state = state.copyWith(busy: false);
-        _emitFailureNotice(e);
       }
       rethrow;
     }
@@ -200,23 +248,25 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (userId == null) {
       throw StateError('sign_in_required');
     }
+    final accountToken = await _resolveIapAccountToken();
+    if (accountToken == null) {
+      throw StateError('iap_account_token_unavailable');
+    }
     await ensureStarted();
     state = state.copyWith(busy: true);
     try {
-      final accountToken = enjoyIapAccountToken(userId);
       final launched = await _client.buyConsumable(
         productDetails: product,
         applicationUserName: accountToken,
       );
-      if (!launched && ref.mounted) {
-        state = state.copyWith(busy: false);
+      if (!launched) {
+        throw StateError('store_purchase_launch_failed');
       }
-      return launched;
+      return true;
     } catch (e, st) {
       _log.warning('purchaseConsumable failed', e, st);
       if (ref.mounted) {
         state = state.copyWith(busy: false);
-        _emitFailureNotice(e);
       }
       rethrow;
     }
@@ -224,25 +274,46 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   Future<void> restorePurchases() async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
+    final userId = await _signedInUserId();
+    if (userId == null) {
+      throw StateError('sign_in_required');
+    }
+    final accountToken = await _resolveIapAccountToken();
+    if (accountToken == null) {
+      throw StateError('iap_account_token_unavailable');
+    }
     await ensureStarted();
+    final session = _RestoreSession();
+    _activeRestore = session;
     state = state.copyWith(busy: true);
+    var launchFailed = false;
     try {
-      final userId = await _signedInUserId();
-      await _client.restorePurchases(
-        applicationUserName: userId != null
-            ? enjoyIapAccountToken(userId)
-            : null,
-      );
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
+      await _client.restorePurchases(applicationUserName: accountToken);
+      if (!session.cancelled && session.seenUpdates == 0) {
+        await Future.any<void>(<Future<void>>[
+          session.firstUpdate.future,
+          Future<void>.delayed(restoreSettleDuration),
+        ]);
+      }
+      while (!session.cancelled && session.inFlight.isNotEmpty) {
+        final batch = List<Future<void>>.of(session.inFlight);
+        session.inFlight.clear();
+        await Future.wait(batch);
       }
     } catch (e, st) {
+      launchFailed = true;
       _log.warning('restorePurchases failed', e, st);
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
-        _emitFailureNotice(e);
-      }
       rethrow;
+    } finally {
+      if (identical(_activeRestore, session)) {
+        _activeRestore = null;
+      }
+      if (ref.mounted && !session.cancelled) {
+        state = state.copyWith(busy: false);
+        if (!launchFailed && session.verifiedCount == 0 && !session.sawError) {
+          _emitNotice(StoreIapNoticeKind.restoreEmpty);
+        }
+      }
     }
   }
 
@@ -250,72 +321,123 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<void> handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
       if (purchase.productID.isEmpty) continue;
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          if (ref.mounted) {
+      _activeRestore?.noteUpdate();
+      try {
+        switch (purchase.status) {
+          case PurchaseStatus.pending:
+          case PurchaseStatus.canceled:
+            if (ref.mounted && _activeRestore == null) {
+              state = state.copyWith(busy: false);
+            }
+          case PurchaseStatus.error:
+            _log.warning('store purchase error: ${purchase.error?.message}');
+            _activeRestore?.sawError = true;
+            if (ref.mounted) {
+              if (_activeRestore == null) {
+                state = state.copyWith(busy: false);
+              }
+              _emitNotice(
+                StoreIapNoticeKind.error,
+                message: purchase.error?.message,
+              );
+            }
+          case PurchaseStatus.purchased:
+          case PurchaseStatus.restored:
+            final verifyFuture = _verifyAndComplete(purchase);
+            _activeRestore?.inFlight.add(verifyFuture);
+            await verifyFuture;
+        }
+      } catch (e, st) {
+        _log.warning('handlePurchaseUpdates failed', e, st);
+        _activeRestore?.sawError = true;
+        if (ref.mounted) {
+          if (_activeRestore == null) {
             state = state.copyWith(busy: false);
           }
-        case PurchaseStatus.canceled:
-          if (ref.mounted) {
-            state = state.copyWith(busy: false);
-          }
-        case PurchaseStatus.error:
-          _log.warning('store purchase error: ${purchase.error?.message}');
-          if (ref.mounted) {
-            state = state.copyWith(busy: false);
-            _emitNotice(
-              StoreIapNoticeKind.error,
-              message: purchase.error?.message,
-            );
-          }
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          await _verifyAndComplete(purchase);
+          _emitFailureNotice(e);
+        }
       }
     }
   }
 
+  Future<void> _replayDeferredPurchases() async {
+    if (_deferredPurchases.isEmpty) return;
+    final pending = _deferredPurchases.values.toList(growable: false);
+    _deferredPurchases.clear();
+    await handlePurchaseUpdates(pending);
+  }
+
   Future<void> _verifyAndComplete(PurchaseDetails purchase) async {
-    if (await _signedInUserId() == null) return;
-    final key =
-        '${purchase.productID}:${purchase.purchaseID ?? purchase.verificationData.serverVerificationData}';
-    if (!_verifyingKeys.add(key)) return;
+    final restore = _activeRestore;
     try {
-      final result = await _verifyWithBackend(purchase);
-      if (!ref.mounted) return;
-      if (purchase.pendingCompletePurchase) {
-        await _safeCompletePurchase(purchase);
+      final userId = await _signedInUserId();
+      final expectedToken = userId != null
+          ? await _resolveIapAccountToken()
+          : null;
+      final key = _purchaseKey(purchase);
+      if (userId == null || expectedToken == null) {
+        _deferredPurchases[key] = purchase;
+        return;
       }
-      if (!ref.mounted) return;
-      if (result.isSubscription) {
-        await ref
-            .read(tierReconcileCtrlProvider.notifier)
-            .reconcile(eager: true);
-        ref.invalidate(creditsSummaryProvider);
-      } else {
-        ref.invalidate(creditsSummaryProvider);
-        await ref.read(tierReconcileCtrlProvider.notifier).reconcile();
+
+      final txToken = _transactionAccountToken(purchase);
+      if (txToken != null &&
+          txToken.isNotEmpty &&
+          txToken.toLowerCase() != expectedToken.toLowerCase()) {
+        _log.warning('ignoring IAP transaction bound to a different account');
+        return;
       }
-      if (!ref.mounted) return;
-      state = state.copyWith(busy: false);
-      if (purchase.status == PurchaseStatus.restored) {
-        _emitNotice(StoreIapNoticeKind.restored);
-      } else if (result.isConsumable) {
-        _emitNotice(
-          StoreIapNoticeKind.creditsGranted,
-          creditsGranted: result.creditsGranted,
-        );
-      } else {
-        _emitNotice(StoreIapNoticeKind.subscriptionActivated);
+
+      if (!_verifyingKeys.add(key)) return;
+      try {
+        final result = await _verifyWithBackend(purchase);
+        if (!ref.mounted) return;
+        if (purchase.pendingCompletePurchase) {
+          await _safeCompletePurchase(purchase);
+        }
+        final currentUserId = await _signedInUserId();
+        if (!ref.mounted || currentUserId != userId) return;
+        restore?.verifiedCount++;
+        if (result.isSubscription) {
+          final reconcileCtrl = ref.read(tierReconcileCtrlProvider.notifier);
+          reconcileCtrl.markPurchasePending();
+          final confirmed = await reconcileCtrl.reconcile(eager: true);
+          if (!ref.mounted || (await _signedInUserId()) != userId) return;
+          if (confirmed == null) {
+            ref.invalidate(subscriptionStatusProvider);
+          }
+          ref.invalidate(creditsSummaryProvider);
+        } else {
+          ref.invalidate(creditsSummaryProvider);
+          await ref.read(tierReconcileCtrlProvider.notifier).reconcile();
+        }
+        if (!ref.mounted || (await _signedInUserId()) != userId) return;
+        if (restore == null) {
+          state = state.copyWith(busy: false);
+        }
+        if (purchase.status == PurchaseStatus.restored) {
+          _emitNotice(StoreIapNoticeKind.restored);
+        } else if (result.isConsumable) {
+          _emitNotice(
+            StoreIapNoticeKind.creditsGranted,
+            creditsGranted: result.creditsGranted,
+          );
+        } else {
+          _emitNotice(StoreIapNoticeKind.subscriptionActivated);
+        }
+      } finally {
+        _verifyingKeys.remove(key);
       }
     } catch (e, st) {
       _log.warning('IAP backend verification failed', e, st);
+      restore?.sawError = true;
       if (ref.mounted) {
-        state = state.copyWith(busy: false);
         _emitFailureNotice(e);
       }
     } finally {
-      _verifyingKeys.remove(key);
+      if (ref.mounted && _activeRestore == null && _verifyingKeys.isEmpty) {
+        state = state.copyWith(busy: false);
+      }
     }
   }
 
@@ -343,11 +465,61 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     }
   }
 
+  String _purchaseKey(PurchaseDetails purchase) =>
+      '${purchase.productID}:${purchase.purchaseID ?? purchase.verificationData.serverVerificationData}';
+
+  String? _transactionAccountToken(PurchaseDetails purchase) {
+    if (purchase is SK2PurchaseDetails) {
+      return purchase.appAccountToken?.trim();
+    }
+    if (purchase is GooglePlayPurchaseDetails) {
+      return purchase.billingClientPurchase.obfuscatedAccountId?.trim();
+    }
+    return null;
+  }
+
+  String? _extractUserId(AuthState? auth) {
+    if (auth is! AuthSignedIn) return null;
+    final trimmed = auth.profile.id.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   Future<String?> _signedInUserId() async {
-    final auth =
-        ref.read(authCtrlProvider).valueOrNull ??
-        await ref.read(authCtrlProvider.future);
-    return auth is AuthSignedIn ? auth.profile.id : null;
+    try {
+      final auth =
+          ref.read(authCtrlProvider).valueOrNull ??
+          await ref.read(authCtrlProvider.future);
+      return _extractUserId(auth);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> _resolveIapAccountToken() async {
+    final cached = ref
+        .read(subscriptionStatusProvider)
+        .valueOrNull
+        ?.iapAccountToken;
+    if (cached != null && cached.trim().isNotEmpty) {
+      return cached.trim();
+    }
+    try {
+      final status = await ref.read(subscriptionStatusProvider.future);
+      final token = status.iapAccountToken?.trim();
+      return token != null && token.isNotEmpty ? token : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _cancelActiveRestore() {
+    final session = _activeRestore;
+    if (session == null) return;
+    session.cancelled = true;
+    if (!session.firstUpdate.isCompleted) {
+      session.firstUpdate.complete();
+    }
+    _activeRestore = null;
   }
 
   void _emitFailureNotice(Object error) {
