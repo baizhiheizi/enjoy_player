@@ -5134,6 +5134,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionRestorePurchasesSuccess => 'Purchases restored.';
 
   @override
+  String get subscriptionRestorePurchasesEmpty =>
+      'No previous purchases found to restore.';
+
+  @override
   String get subscriptionManageSubscription => 'Manage subscription';
 
   @override

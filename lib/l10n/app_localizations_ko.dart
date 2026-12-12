@@ -4970,6 +4970,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionRestorePurchasesSuccess => '구매 내역이 복원되었습니다.';
 
   @override
+  String get subscriptionRestorePurchasesEmpty => '복원할 이전 구매 내역이 없습니다.';
+
+  @override
   String get subscriptionManageSubscription => '구독 관리';
 
   @override
@@ -9968,6 +9971,9 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get subscriptionRestorePurchasesSuccess => '구매 내역이 복원되었습니다.';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty => '복원할 이전 구매 내역이 없습니다.';
 
   @override
   String get subscriptionManageSubscription => '구독 관리';

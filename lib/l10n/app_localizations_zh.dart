@@ -4915,6 +4915,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionRestorePurchasesSuccess => '已恢复购买记录。';
 
   @override
+  String get subscriptionRestorePurchasesEmpty => '未找到可恢复的购买记录。';
+
+  @override
   String get subscriptionManageSubscription => '管理订阅';
 
   @override

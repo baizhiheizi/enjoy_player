@@ -2071,6 +2071,7 @@
   "creditsPackageBonusBadge": "额外赠送 {percent}%",
   "subscriptionRestorePurchases": "恢复购买",
   "subscriptionRestorePurchasesSuccess": "已恢复购买记录。",
+  "subscriptionRestorePurchasesEmpty": "未找到可恢复的购买记录。",
   "subscriptionManageSubscription": "管理订阅",
   "subscriptionPrivacyPolicy": "隐私政策",
   "subscriptionTermsOfUse": "使用条款",

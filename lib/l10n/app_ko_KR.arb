@@ -1574,6 +1574,7 @@
   "creditsPackageBonusBadge": "+{percent}% 보너스",
   "subscriptionRestorePurchases": "구매 복원",
   "subscriptionRestorePurchasesSuccess": "구매 내역이 복원되었습니다.",
+  "subscriptionRestorePurchasesEmpty": "복원할 이전 구매 내역이 없습니다.",
   "subscriptionManageSubscription": "구독 관리",
   "subscriptionPrivacyPolicy": "개인정보 처리방침",
   "subscriptionTermsOfUse": "이용약관",

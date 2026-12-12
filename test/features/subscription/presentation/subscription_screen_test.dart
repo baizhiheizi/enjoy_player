@@ -686,7 +686,7 @@ void main() {
     }
   });
 
-  testWidgets(
+  _testDesktop(
     'store-managed managementUrl rejects untrusted host or non-https and uses official fallback',
     (tester) async {
       final launcher = _FakeUrlLauncherPlatform();
