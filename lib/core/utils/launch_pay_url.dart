@@ -13,7 +13,10 @@ Future<void> launchPayUrl(String? url) async {
     throw StateError('missing_pay_url');
   }
   final uri = Uri.tryParse(url);
-  if (uri == null) {
+  if (uri == null ||
+      !uri.isScheme('https') ||
+      !uri.hasAuthority ||
+      uri.host.isEmpty) {
     throw StateError('invalid_pay_url');
   }
   final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);

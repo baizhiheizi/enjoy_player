@@ -632,6 +632,89 @@ void main() {
       );
     },
   );
+
+  testWidgets('storeIap platform hides Stripe Manage billing portal button', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.lite,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'stripe',
+                  status: 'active',
+                  autoRenew: true,
+                  cancelAtPeriodEnd: false,
+                  interval: 'month',
+                  amount: 3.99,
+                  currency: 'SGD',
+                  tier: 'lite',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.subscriptionManageBilling), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets(
+    'store-managed managementUrl rejects untrusted host or non-https and uses official fallback',
+    (tester) async {
+      final launcher = _FakeUrlLauncherPlatform();
+      UrlLauncherPlatform.instance = launcher;
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.pro,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'apple',
+                  status: 'active',
+                  autoRenew: false,
+                  cancelAtPeriodEnd: true,
+                  managementUrl: 'https://evil.example/subscriptions',
+                  currency: 'SGD',
+                  interval: 'year',
+                  tier: 'pro',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(
+        find.text(l10n.subscriptionManageInStore(l10n.subscriptionStoreApple)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        launcher.lastLaunchedUrl,
+        'https://apps.apple.com/account/subscriptions',
+      );
+    },
+  );
 }
 
 class _BalanceAuthCtrl extends AuthCtrl {
