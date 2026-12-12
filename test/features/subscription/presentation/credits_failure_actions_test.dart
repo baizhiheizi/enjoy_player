@@ -313,6 +313,15 @@ void main() {
         );
         expect(
           purchaseErrorMessage(
+            const SubscriptionConflictFailure('stripe_active'),
+            l10n,
+            fallback: l10n.subscriptionPurchaseFailed,
+            conflictFallback: l10n.subscriptionStoreConflictStripeActive,
+          ),
+          l10n.subscriptionStoreConflictStripeActive,
+        );
+        expect(
+          purchaseErrorMessage(
             const SubscriptionConflictFailure('Server conflict detail'),
             l10n,
             fallback: l10n.subscriptionPurchaseFailed,
