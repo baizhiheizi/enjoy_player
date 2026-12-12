@@ -13,6 +13,7 @@ import 'package:enjoy_player/features/subscription/application/subscription_stat
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/subscription_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -193,6 +194,11 @@ Widget _harness(
   Widget child, {
   required TargetPlatform platform,
   required _StubStoreIapClient client,
+  SubscriptionStatus status = const SubscriptionStatus(
+    subscriptionActive: false,
+    subscriptionTier: SubscriptionTier.free,
+    iapAccountToken: 'srv-token-42',
+  ),
   List<Override> overrides = const [],
 }) {
   debugDefaultTargetPlatformOverride = platform;
@@ -201,6 +207,7 @@ Widget _harness(
     overrides: [
       authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
       creditsSummaryProvider.overrideWith((ref) async => _summary),
+      subscriptionStatusProvider.overrideWith((ref) async => status),
       storeIapClientProvider.overrideWithValue(client),
       storeProductsProvider.overrideWith((ref) async => _storeProducts),
       ...overrides,
@@ -231,17 +238,9 @@ void main() {
 
       await tester.pumpWidget(
         _harness(
-          const SubscriptionScreen(),
+          const StoreIapHost(child: SubscriptionScreen()),
           platform: TargetPlatform.iOS,
           client: client,
-          overrides: [
-            subscriptionStatusProvider.overrideWith(
-              (ref) async => const SubscriptionStatus(
-                subscriptionActive: false,
-                subscriptionTier: SubscriptionTier.free,
-              ),
-            ),
-          ],
         ),
       );
       await tester.pumpAndSettle();
@@ -267,6 +266,7 @@ void main() {
       await tester.tap(find.text(l10n.subscriptionRestorePurchases));
       await tester.pumpAndSettle();
       expect(client.restoreCalls, 1);
+      expect(find.text(l10n.subscriptionRestorePurchasesEmpty), findsOneWidget);
 
       await tester.ensureVisible(
         find.text(l10n.subscriptionManageSubscription),
@@ -303,23 +303,20 @@ void main() {
           const SubscriptionScreen(),
           platform: TargetPlatform.android,
           client: client,
-          overrides: [
-            subscriptionStatusProvider.overrideWith(
-              (ref) async => const SubscriptionStatus(
-                subscriptionActive: true,
-                subscriptionTier: SubscriptionTier.lite,
-                autoRenew: AutoRenewBilling(
-                  active: true,
-                  provider: 'stripe',
-                  status: 'active',
-                  autoRenew: true,
-                  cancelAtPeriodEnd: false,
-                  tier: 'lite',
-                  interval: 'month',
-                ),
-              ),
+          status: const SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.lite,
+            iapAccountToken: 'srv-token-42',
+            autoRenew: AutoRenewBilling(
+              active: true,
+              provider: 'stripe',
+              status: 'active',
+              autoRenew: true,
+              cancelAtPeriodEnd: false,
+              tier: 'lite',
+              interval: 'month',
             ),
-          ],
+          ),
         ),
       );
       await tester.pumpAndSettle();

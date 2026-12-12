@@ -26,6 +26,7 @@ class SubscriptionStatus {
     required this.subscriptionTier,
     this.subscriptionExpireDate,
     this.autoRenew,
+    this.iapAccountToken,
   });
 
   factory SubscriptionStatus.fromJson(Map<String, dynamic> json) {
@@ -36,6 +37,8 @@ class SubscriptionStatus {
         Map<String, dynamic>.from(autoRenewRaw),
       );
     }
+    final rawToken = json['iapAccountToken'] as String?;
+    final trimmedToken = rawToken?.trim();
     return SubscriptionStatus(
       subscriptionActive: json['subscriptionActive'] == true,
       subscriptionTier:
@@ -43,6 +46,9 @@ class SubscriptionStatus {
           SubscriptionTier.free,
       subscriptionExpireDate: json['subscriptionExpireDate'] as String?,
       autoRenew: autoRenew,
+      iapAccountToken: trimmedToken != null && trimmedToken.isNotEmpty
+          ? trimmedToken
+          : null,
     );
   }
 
@@ -50,6 +56,7 @@ class SubscriptionStatus {
   final SubscriptionTier subscriptionTier;
   final String? subscriptionExpireDate;
   final AutoRenewBilling? autoRenew;
+  final String? iapAccountToken;
 
   bool get isPro =>
       subscriptionTier == SubscriptionTier.pro && subscriptionActive;
@@ -82,6 +89,7 @@ class SubscriptionStatus {
       if (subscriptionExpireDate != null)
         'subscriptionExpireDate': subscriptionExpireDate,
       if (autoRenew != null) 'autoRenew': autoRenew!.toJson(),
+      if (iapAccountToken != null) 'iapAccountToken': iapAccountToken,
     };
   }
 }

@@ -147,6 +147,22 @@ void main() {
       expect(status.autoRenew?.isCancelable, isFalse);
       expect(status.autoRenew?.currency, 'SGD');
     });
+
+    test('parses server-issued iapAccountToken and ignores blank values', () {
+      final valid = SubscriptionStatus.fromJson({
+        'subscriptionActive': false,
+        'subscriptionTier': 'free',
+        'iapAccountToken': '  test-iap-token-1  ',
+      });
+      final blank = SubscriptionStatus.fromJson({
+        'subscriptionActive': false,
+        'subscriptionTier': 'free',
+        'iapAccountToken': '   ',
+      });
+
+      expect(valid.iapAccountToken, 'test-iap-token-1');
+      expect(blank.iapAccountToken, isNull);
+    });
   });
 
   group('PaymentSession.fromJson', () {

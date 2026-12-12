@@ -1574,6 +1574,7 @@
   "creditsPackageBonusBadge": "+{percent}% ボーナス",
   "subscriptionRestorePurchases": "購入を復元",
   "subscriptionRestorePurchasesSuccess": "購入内容を復元しました。",
+  "subscriptionRestorePurchasesEmpty": "復元できる購入履歴が見つかりませんでした。",
   "subscriptionManageSubscription": "サブスクリプションを管理",
   "subscriptionPrivacyPolicy": "プライバシーポリシー",
   "subscriptionTermsOfUse": "利用規約",

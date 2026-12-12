@@ -58,6 +58,8 @@ class _StoreIapHostState extends ConsumerState<StoreIapHost> {
         }
       case StoreIapNoticeKind.restored:
         AppNotice.success(context, l10n.subscriptionRestorePurchasesSuccess);
+      case StoreIapNoticeKind.restoreEmpty:
+        AppNotice.info(context, l10n.subscriptionRestorePurchasesEmpty);
       case StoreIapNoticeKind.stripeConflict:
         final msg = notice.message;
         AppNotice.error(

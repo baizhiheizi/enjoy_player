@@ -19,10 +19,6 @@ String enjoyVideoId({String provider = 'user', required String vid}) =>
 String enjoyAudioId({String provider = 'user', required String aid}) =>
     _uuid.v5(enjoyUuidNamespaceUrl, 'audio:$provider:$aid');
 
-/// Deterministic account token passed to App Store / Google Play purchases.
-String enjoyIapAccountToken(String userId) =>
-    _uuid.v5(enjoyUuidNamespaceUrl, 'iap:account:$userId');
-
 /// Same as web `hashString` in [apps/web/src/db/id-generator.ts].
 String enjoySha256HexOfString(String input) =>
     sha256.convert(utf8.encode(input)).toString();

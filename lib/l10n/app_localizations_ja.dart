@@ -4976,6 +4976,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionRestorePurchasesSuccess => '購入内容を復元しました。';
 
   @override
+  String get subscriptionRestorePurchasesEmpty => '復元できる購入履歴が見つかりませんでした。';
+
+  @override
   String get subscriptionManageSubscription => 'サブスクリプションを管理';
 
   @override
@@ -9980,6 +9983,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get subscriptionRestorePurchasesSuccess => '購入内容を復元しました。';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty => '復元できる購入履歴が見つかりませんでした。';
 
   @override
   String get subscriptionManageSubscription => 'サブスクリプションを管理';
