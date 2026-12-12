@@ -55,6 +55,8 @@ class _FakeSubscriptionRepository extends SubscriptionRepository {
     this.startAutoRenewResult,
     this.startAutoRenewError,
     this.cancelAutoRenewError,
+    this.portalUrl,
+    this.portalError,
   }) : super(SubscriptionApi(_testApiClient()));
 
   final PaymentSession? purchaseResult;
@@ -62,12 +64,16 @@ class _FakeSubscriptionRepository extends SubscriptionRepository {
   final AutoRenewStartResult? startAutoRenewResult;
   final Object? startAutoRenewError;
   final Object? cancelAutoRenewError;
+  final String? portalUrl;
+  final Object? portalError;
 
   int purchaseCalls = 0;
   int startAutoRenewCalls = 0;
   int cancelAutoRenewCalls = 0;
+  int portalCalls = 0;
   PurchaseRequest? lastPurchaseRequest;
   String? lastAutoRenewPlanId;
+  String? lastPortalReturnUrl;
 
   @override
   Future<PaymentSession> purchase(PurchaseRequest request) async {
@@ -98,6 +104,14 @@ class _FakeSubscriptionRepository extends SubscriptionRepository {
       tier: 'free',
       interval: 'month',
     );
+  }
+
+  @override
+  Future<String?> createPortalSession({String? returnUrl}) async {
+    portalCalls++;
+    lastPortalReturnUrl = returnUrl;
+    if (portalError != null) throw portalError!;
+    return portalUrl;
   }
 }
 
@@ -409,6 +423,79 @@ void main() {
 
       final state = container.read(subscriptionPurchaseCtrlProvider);
       expect(state, isA<AsyncError<void>>());
+    });
+  });
+
+  group('SubscriptionPurchaseCtrl.openBillingPortal', () {
+    test('launches portal URL and resets state to AsyncData', () async {
+      final repo = _FakeSubscriptionRepository(
+        portalUrl: 'https://billing.stripe.com/p/session_123',
+      );
+      final container = _container(repo: repo);
+      addTearDown(container.dispose);
+
+      final url = await container
+          .read(subscriptionPurchaseCtrlProvider.notifier)
+          .openBillingPortal(returnUrl: 'https://app.enjoy.bot/subscription');
+
+      expect(url, 'https://billing.stripe.com/p/session_123');
+      expect(repo.portalCalls, 1);
+      expect(repo.lastPortalReturnUrl, 'https://app.enjoy.bot/subscription');
+      expect(
+        fakeUrlLauncher.lastLaunchedUrl,
+        'https://billing.stripe.com/p/session_123',
+      );
+      expect(
+        container.read(subscriptionPurchaseCtrlProvider),
+        const AsyncData<void>(null),
+      );
+    });
+
+    test(
+      'missing portal url throws missing_pay_url and sets AsyncError',
+      () async {
+        final repo = _FakeSubscriptionRepository(portalUrl: null);
+        final container = _container(repo: repo);
+        addTearDown(container.dispose);
+
+        await expectLater(
+          container
+              .read(subscriptionPurchaseCtrlProvider.notifier)
+              .openBillingPortal(),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              'missing_pay_url',
+            ),
+          ),
+        );
+
+        expect(
+          container.read(subscriptionPurchaseCtrlProvider),
+          isA<AsyncError<void>>(),
+        );
+      },
+    );
+
+    test('propagates portal error and sets AsyncError', () async {
+      final repo = _FakeSubscriptionRepository(
+        portalError: StateError('portal_failed'),
+      );
+      final container = _container(repo: repo);
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container
+            .read(subscriptionPurchaseCtrlProvider.notifier)
+            .openBillingPortal(),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(
+        container.read(subscriptionPurchaseCtrlProvider),
+        isA<AsyncError<void>>(),
+      );
     });
   });
 }

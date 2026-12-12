@@ -1722,31 +1722,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionTierFreePrice => '무료';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 크레딧/일';
-
-  @override
   String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => '매일 학습하는 분께';
 
   @override
-  String get subscriptionTierLitePrice => '월 1.99 USD';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 크레딧/일 (무료의 12배)';
-
-  @override
   String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => '열심히 학습하는 분께';
-
-  @override
-  String get subscriptionTierProPrice => '월 9.99 USD';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 크레딧/일 (무료의 60배)';
 
   @override
   String get subscriptionFeatureTranslation => '번역';
@@ -1863,7 +1848,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount USD';
+    return '$amount';
   }
 
   @override
@@ -3679,12 +3664,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '월 $amount USD';
+    return '월 $amount';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '연 $amount USD';
+    return '연 $amount';
   }
 
   @override
@@ -3774,7 +3759,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price USD · 영구 크레딧 $credits개';
+    return '$price · 영구 크레딧 $credits개';
   }
 
   @override
@@ -3785,7 +3770,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '영구 크레딧 $credits개에 $price USD를 결제합니다. 구독은 변경되지 않습니다.';
+    return '영구 크레딧 $credits개에 $price를 결제합니다. 구독은 변경되지 않습니다.';
   }
 
   @override
@@ -3923,7 +3908,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      '자동 갱신은 Pro 액세스를 끊김 없이 유지하며 자동으로 갱신됩니다. 한 번 결제는 자동 갱신 없는 고정 선불 기간을 구매합니다.';
+      '자동 갱신은 구독을 끊김 없이 유지하며 자동으로 갱신됩니다. 한 번 결제는 자동 갱신 없는 고정 선불 기간을 구매합니다.';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -4927,6 +4912,56 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsLanguageSyncConfirmAction => '변경하기';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count 크레딧/일';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count 크레딧/일 (무료의 $multiplier배)';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => '결제 관리';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return '$store에서 관리';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return '$store을(를) 통해 청구됩니다. $store에서 구독을 관리, 변경 또는 취소하세요.';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return '$min~$max개월 사이로 입력하세요';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% 보너스';
+  }
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -6647,31 +6682,16 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subscriptionTierFreePrice => '무료';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 크레딧/일';
-
-  @override
   String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => '매일 학습하는 분께';
 
   @override
-  String get subscriptionTierLitePrice => '월 1.99 USD';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 크레딧/일 (무료의 12배)';
-
-  @override
   String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => '열심히 학습하는 분께';
-
-  @override
-  String get subscriptionTierProPrice => '월 9.99 USD';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 크레딧/일 (무료의 60배)';
 
   @override
   String get subscriptionFeatureTranslation => '번역';
@@ -6788,7 +6808,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount USD';
+    return '$amount';
   }
 
   @override
@@ -8604,12 +8624,12 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '월 $amount USD';
+    return '월 $amount';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '연 $amount USD';
+    return '연 $amount';
   }
 
   @override
@@ -8699,7 +8719,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price USD · 영구 크레딧 $credits개';
+    return '$price · 영구 크레딧 $credits개';
   }
 
   @override
@@ -8710,7 +8730,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '영구 크레딧 $credits개에 $price USD를 결제합니다. 구독은 변경되지 않습니다.';
+    return '영구 크레딧 $credits개에 $price를 결제합니다. 구독은 변경되지 않습니다.';
   }
 
   @override
@@ -8848,7 +8868,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      '자동 갱신은 Pro 액세스를 끊김 없이 유지하며 자동으로 갱신됩니다. 한 번 결제는 자동 갱신 없는 고정 선불 기간을 구매합니다.';
+      '자동 갱신은 구독을 끊김 없이 유지하며 자동으로 갱신됩니다. 한 번 결제는 자동 갱신 없는 고정 선불 기간을 구매합니다.';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -9852,4 +9872,54 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get settingsLanguageSyncConfirmAction => '변경하기';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count 크레딧/일';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count 크레딧/일 (무료의 $multiplier배)';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => '결제 관리';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return '$store에서 관리';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return '$store을(를) 통해 청구됩니다. $store에서 구독을 관리, 변경 또는 취소하세요.';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return '$min~$max개월 사이로 입력하세요';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% 보너스';
+  }
 }

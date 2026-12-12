@@ -1791,32 +1791,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionTierFreePrice => 'Free';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 credits/day';
-
-  @override
   String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => 'For daily learners';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 USD/month';
-
-  @override
-  String get subscriptionTierLiteDailyCredits =>
-      '12,000 credits/day (12× Free)';
-
-  @override
   String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => 'For serious learners';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 USD/month';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 credits/day (60× Free)';
 
   @override
   String get subscriptionFeatureTranslation => 'Translation';
@@ -1935,7 +1919,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount USD';
+    return '$amount';
   }
 
   @override
@@ -3809,12 +3793,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount USD/month';
+    return '$amount/month';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount USD/year';
+    return '$amount/year';
   }
 
   @override
@@ -3907,7 +3891,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price USD · $credits permanent credits';
+    return '$price · $credits permanent credits';
   }
 
   @override
@@ -3918,7 +3902,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return 'Pay $price USD for $credits permanent credits. This does not change your subscription.';
+    return 'Pay $price for $credits permanent credits. This does not change your subscription.';
   }
 
   @override
@@ -4058,7 +4042,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      'Auto-renew keeps Pro access continuous and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.';
+      'Auto-renew keeps your subscription active and renews automatically. Pay once buys a fixed prepaid period with no auto-renew.';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -5092,4 +5076,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLanguageSyncConfirmAction => 'Confirm';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count credits/day';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count credits/day ($multiplier× Free)';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => 'Manage billing';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return 'Manage in $store';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return 'Billed through $store. Manage, change plans, or cancel your subscription in $store.';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return 'Enter between $min and $max months';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '+$percent% bonus';
+  }
 }

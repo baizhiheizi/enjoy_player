@@ -85,14 +85,18 @@ class PrepaidPanel extends StatelessWidget {
     required this.onMonthsChanged,
     required this.onProcessorChanged,
     required this.onContinue,
+    this.minMonths = kSubscriptionMinCustomMonths,
+    this.currency = 'USD',
     super.key,
   });
 
   final int months;
+  final int minMonths;
   final PaymentProcessor processor;
   final bool busy;
   final double? unitPrice;
   final double? totalPrice;
+  final String currency;
   final ValueChanged<int> onMonthsChanged;
   final ValueChanged<PaymentProcessor> onProcessorChanged;
   final VoidCallback? onContinue;
@@ -103,12 +107,14 @@ class PrepaidPanel extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
     final total = totalPrice;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SubscriptionDurationSelector(
           months: months,
+          minMonths: minMonths,
           enabled: !busy,
           onMonthsChanged: onMonthsChanged,
         ),
@@ -142,7 +148,13 @@ class PrepaidPanel extends StatelessWidget {
                 Text(l10n.subscriptionTotalPriceLabel),
                 Text(
                   l10n.subscriptionTotalPrice(
-                    total != null ? formatUsdAmount(total) : '—',
+                    total != null
+                        ? formatCurrencyAmount(
+                            total,
+                            currency: currency,
+                            locale: locale,
+                          )
+                        : '—',
                   ),
                   style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),

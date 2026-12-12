@@ -16,6 +16,7 @@ class AutoRenewStartResult {
     required this.interval,
     this.priceAmount,
     this.priceInterval,
+    this.currency = 'USD',
     this.currencyNote,
   });
 
@@ -25,6 +26,9 @@ class AutoRenewStartResult {
     if (price is Map) {
       priceMap = Map<String, dynamic>.from(price);
     }
+    final rawCurrency = (priceMap?['currency'] ?? json['currency'])
+        ?.toString()
+        .trim();
     return AutoRenewStartResult(
       id: json['id']?.toString() ?? '',
       provider: json['provider']?.toString() ?? '',
@@ -37,6 +41,9 @@ class AutoRenewStartResult {
       interval: json['interval']?.toString() ?? '',
       priceAmount: numOrNull(priceMap?['amount'] ?? json['amount']),
       priceInterval: priceMap?['interval']?.toString(),
+      currency: (rawCurrency == null || rawCurrency.isEmpty)
+          ? 'USD'
+          : rawCurrency.toUpperCase(),
       currencyNote: priceMap?['currencyNote']?.toString(),
     );
   }
@@ -52,5 +59,6 @@ class AutoRenewStartResult {
   final String interval;
   final num? priceAmount;
   final String? priceInterval;
+  final String currency;
   final String? currencyNote;
 }

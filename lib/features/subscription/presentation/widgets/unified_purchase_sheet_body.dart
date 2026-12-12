@@ -20,6 +20,7 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/payment_
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_panels.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_sheet_helpers.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_duration_selector.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -44,11 +45,17 @@ class UnifiedPurchaseSheetBodyState
   late int _months;
   late PaymentProcessor _processor;
 
+  int get _minMonths => widget.initialTier == SubscriptionTier.lite
+      ? kSubscriptionSeasonMonths
+      : kSubscriptionMinCustomMonths;
+
   @override
   void initState() {
     super.initState();
     _path = PaymentPath.autoRenew;
-    _months = widget.initialInterval == CatalogInterval.year ? 12 : 1;
+    _months = widget.initialInterval == CatalogInterval.year
+        ? kSubscriptionYearMonths
+        : _minMonths;
     _processor = PaymentProcessor.stripe;
   }
 
@@ -111,7 +118,9 @@ class UnifiedPurchaseSheetBodyState
     final plansAsync = ref.watch(subscriptionPlansProvider);
     final busy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
     final status = ref.watch(subscriptionStatusProvider).valueOrNull;
-    final hasActiveAutoRenew = status?.hasActiveAutoRenewPlan ?? false;
+    final hasActiveAutoRenew =
+        (status?.hasActiveAutoRenewPlan ?? false) ||
+        (status?.hasActiveStoreManagedPlan ?? false);
 
     final interval = widget.initialInterval;
     final intervalLabel = interval == CatalogInterval.year
@@ -127,10 +136,28 @@ class UnifiedPurchaseSheetBodyState
           : resolveCatalogPlan(plans, interval, widget.initialTier),
       orElse: () => null,
     );
+    final monthlyPlan = plansAsync.maybeWhen(
+      data: (plans) => plans.isEmpty
+          ? null
+          : resolveCatalogPlan(
+              plans,
+              CatalogInterval.month,
+              widget.initialTier,
+            ),
+      orElse: () => null,
+    );
     final plansLoadedNonEmpty = plansAsync.maybeWhen(
       data: (plans) => plans.isNotEmpty,
       orElse: () => false,
     );
+    final currency =
+        selectedPlan?.currency ??
+        monthlyPlan?.currency ??
+        plansAsync.maybeWhen(
+          data: (plans) => plans.firstOrNull?.currency,
+          orElse: () => null,
+        ) ??
+        'USD';
 
     final unitPrice = plansAsync.maybeWhen(
       data: (plans) => prepaidUnitPriceForTier(plans, widget.initialTier.name),
@@ -196,6 +223,7 @@ class UnifiedPurchaseSheetBodyState
                       intervalLabel: intervalLabel,
                       plan: selectedPlan,
                       unitPrice: unitPrice,
+                      currency: currency,
                       onChanged: busy
                           ? null
                           : (path) => setState(() => _path = path),
@@ -220,10 +248,12 @@ class UnifiedPurchaseSheetBodyState
                   else
                     PrepaidPanel(
                       months: _months,
+                      minMonths: _minMonths,
                       processor: _processor,
                       busy: busy,
                       unitPrice: unitPrice,
                       totalPrice: prepaidTotal,
+                      currency: currency,
                       onMonthsChanged: (m) => setState(() => _months = m),
                       onProcessorChanged: (p) => setState(() => _processor = p),
                       onContinue: busy || unitPrice == null

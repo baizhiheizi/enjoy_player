@@ -11,6 +11,7 @@ Widget _harness({
   required int months,
   required ValueChanged<int> onMonthsChanged,
   required bool enabled,
+  int minMonths = kSubscriptionMinCustomMonths,
 }) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   return MaterialApp(
@@ -26,6 +27,7 @@ Widget _harness({
       body: SingleChildScrollView(
         child: SubscriptionDurationSelector(
           months: months,
+          minMonths: minMonths,
           enabled: enabled,
           onMonthsChanged: onMonthsChanged,
         ),
@@ -161,6 +163,35 @@ void main() {
       await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();
       expect(received, 5);
+    });
+
+    testWidgets('minMonths 3 hides 1 month preset and clamps custom to 3', (
+      tester,
+    ) async {
+      var received = 3;
+      await tester.pumpWidget(
+        _harness(
+          months: 3,
+          minMonths: 3,
+          onMonthsChanged: (m) => received = m,
+          enabled: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 month'), findsNothing);
+      expect(find.text('1 season'), findsOneWidget);
+      expect(find.text('1 year'), findsOneWidget);
+      expect(find.text('Custom'), findsOneWidget);
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter between 3 and 12 months'), findsOneWidget);
+
+      received = 0;
+      await tester.enterText(find.byType(TextField), '1');
+      await tester.pumpAndSettle();
+      expect(received, 3);
     });
 
     testWidgets(

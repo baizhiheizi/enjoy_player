@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -45,7 +46,7 @@ int? _savingsPercentForTier(List<SubscriptionPlan> plans, String tier) {
     if (plan.tier != tier) continue;
     if (plan.isYearly) {
       yearly = plan;
-    } else {
+    } else if (plan.isMonthly) {
       monthly = plan;
     }
   }
@@ -74,7 +75,7 @@ class TierCatalog extends ConsumerStatefulWidget {
 }
 
 class _TierCatalogState extends ConsumerState<TierCatalog> {
-  CatalogInterval _interval = CatalogInterval.month;
+  CatalogInterval _interval = CatalogInterval.year;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +84,8 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
     final tt = Theme.of(context).textTheme;
     final plansAsync = ref.watch(subscriptionPlansProvider);
 
-    if (widget.status.hasActiveAutoRenewPlan) {
+    if (widget.status.hasActiveAutoRenewPlan ||
+        widget.status.hasActiveStoreManagedPlan) {
       return const SizedBox.shrink();
     }
 
@@ -196,12 +198,14 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
             );
           },
         ),
-        SizedBox(height: t.space12),
-        Text(
-          l10n.subscriptionAutoRenewProvider('Stripe'),
-          textAlign: TextAlign.center,
-          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-        ),
+        if (resolvePurchaseChannel() == PurchaseChannel.externalCheckout) ...[
+          SizedBox(height: t.space12),
+          Text(
+            l10n.subscriptionAutoRenewProvider('Stripe'),
+            textAlign: TextAlign.center,
+            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
       ],
     );
   }

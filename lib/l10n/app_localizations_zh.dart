@@ -1712,31 +1712,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionTierFreePrice => '免费';
 
   @override
-  String get subscriptionTierFreeDailyCredits => '1,000 积分/天';
-
-  @override
   String get subscriptionTierLiteName => '轻量版';
 
   @override
   String get subscriptionTierLiteDescription => '适合每日学习者';
 
   @override
-  String get subscriptionTierLitePrice => '1.99 USD/月';
-
-  @override
-  String get subscriptionTierLiteDailyCredits => '12,000 积分/天（免费版的 12 倍）';
-
-  @override
   String get subscriptionTierProName => '专业版';
 
   @override
   String get subscriptionTierProDescription => '适合认真学习者';
-
-  @override
-  String get subscriptionTierProPrice => '9.99 USD/月';
-
-  @override
-  String get subscriptionTierProDailyCredits => '60,000 积分/天（免费版的 60 倍）';
 
   @override
   String get subscriptionFeatureTranslation => '翻译';
@@ -1853,7 +1838,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String subscriptionTotalPrice(String amount) {
-    return '$amount USD';
+    return '$amount';
   }
 
   @override
@@ -3647,12 +3632,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount 美元/月';
+    return '$amount/月';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount 美元/年';
+    return '$amount/年';
   }
 
   @override
@@ -3739,7 +3724,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price 美元 · $credits 永久积分';
+    return '$price · $credits 永久积分';
   }
 
   @override
@@ -3750,7 +3735,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '支付 $price 美元获得 $credits 永久积分。不会改变你的订阅。';
+    return '支付 $price 获得 $credits 永久积分。不会改变你的订阅。';
   }
 
   @override
@@ -3886,7 +3871,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseModalUnifiedDescription =>
-      '自动续订可持续使用 Pro 权益并自动续费；一次性购买则按固定时长预付，到期后不再续订。';
+      '自动续订可持续保持订阅有效并自动续费；一次性购买则按固定时长预付，到期后不再续订。';
 
   @override
   String get subscriptionPurchaseModalAutoRenewActiveWarning =>
@@ -4872,6 +4857,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsLanguageSyncConfirmAction => '确认更新';
+
+  @override
+  String subscriptionTierDailyCredits(String count) {
+    return '$count 积分/天';
+  }
+
+  @override
+  String subscriptionTierDailyCreditsWithMultiplier(
+    String count,
+    String multiplier,
+  ) {
+    return '$count 积分/天（免费版的 $multiplier 倍）';
+  }
+
+  @override
+  String subscriptionTierCatalogSelectedIntervalPlain(
+    String amount,
+    String unit,
+  ) {
+    return '$amount / $unit';
+  }
+
+  @override
+  String get subscriptionManageBilling => '管理账单';
+
+  @override
+  String subscriptionManageInStore(String store) {
+    return '前往 $store 管理';
+  }
+
+  @override
+  String get subscriptionStoreApple => 'App Store';
+
+  @override
+  String get subscriptionStoreGooglePlay => 'Google Play';
+
+  @override
+  String subscriptionStoreManagedMessage(String store) {
+    return '通过 $store 计费。请在 $store 中管理、变更或取消订阅。';
+  }
+
+  @override
+  String subscriptionPurchaseCustomMonthsRangeHelper(int min, int max) {
+    return '请输入 $min 到 $max 个月';
+  }
+
+  @override
+  String creditsPackageBonusBadge(String percent) {
+    return '额外赠送 $percent%';
+  }
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -7943,12 +7978,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String subscriptionAutoRenewPriceMonth(String amount) {
-    return '$amount 美元/月';
+    return '$amount/月';
   }
 
   @override
   String subscriptionAutoRenewPriceYear(String amount) {
-    return '$amount 美元/年';
+    return '$amount/年';
   }
 
   @override
@@ -8035,7 +8070,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String creditsPackagePriceCredits(String price, String credits) {
-    return '$price 美元 · $credits 永久积分';
+    return '$price · $credits 永久积分';
   }
 
   @override
@@ -8046,7 +8081,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String creditsPackageConfirmMessage(String price, String credits) {
-    return '支付 $price 美元获得 $credits 永久积分。不会改变你的订阅。';
+    return '支付 $price 获得 $credits 永久积分。不会改变你的订阅。';
   }
 
   @override

@@ -8,14 +8,14 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Shows the mobile-unavailable dialog and returns `true` when the caller
-/// must stop (mobile platform, or external checkout unsupported); `false`
-/// when the caller may proceed. Re-check `context.mounted` after awaiting.
+/// must stop ([PurchaseChannel.storeIap]); `false` when external checkout is
+/// supported. Re-check `context.mounted` after awaiting.
 Future<bool> guardMobilePurchase(BuildContext context) async {
-  if (showsMobilePurchaseUnavailable()) {
+  if (resolvePurchaseChannel() != PurchaseChannel.externalCheckout) {
     await showMobilePurchaseUnavailableDialog(context);
     return true;
   }
-  return !supportsExternalSubscriptionPurchase();
+  return false;
 }
 
 Future<void> showMobilePurchaseUnavailableDialog(BuildContext context) {
