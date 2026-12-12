@@ -25,6 +25,7 @@ import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 
 part 'store_iap_controller.g.dart';
 
@@ -133,6 +134,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   String? _cachedTokenUserId;
   String? _cachedAccountToken;
   int _tokenEpoch = 0;
+  Completer<void> _epochCancel = Completer<void>();
+  bool _replayingDeferred = false;
+  bool _replayRequested = false;
   int _noticeCounter = 0;
 
   @visibleForTesting
@@ -147,6 +151,10 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       if (nextUserId == _activeUserId) return;
       _activeUserId = nextUserId;
       _tokenEpoch++;
+      if (!_epochCancel.isCompleted) {
+        _epochCancel.complete();
+      }
+      _epochCancel = Completer<void>();
       _cachedTokenUserId = null;
       _cachedAccountToken = null;
       ref.invalidate(subscriptionStatusProvider);
@@ -196,12 +204,13 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   }
 
   void _warmAccountTokenForCurrentUser() {
+    if (_tokenEpoch > 0) return;
     final userId = _extractUserId(ref.read(authCtrlProvider).valueOrNull);
-    if (userId == null) return;
+    if (userId == null || _activeUserId != userId) return;
     final statusAsync = ref.read(subscriptionStatusProvider);
-    if (!statusAsync.isLoading && statusAsync.hasValue) {
-      final token = statusAsync.value?.iapAccountToken?.trim();
-      if (token != null && token.isNotEmpty && _activeUserId == userId) {
+    if (statusAsync case AsyncData(:final value) when !statusAsync.isLoading) {
+      final token = value.iapAccountToken?.trim();
+      if (token != null && token.isNotEmpty) {
         _cachedTokenUserId = userId;
         _cachedAccountToken = token;
       }
@@ -382,10 +391,26 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   }
 
   Future<void> _replayDeferredPurchases() async {
-    if (_deferredPurchases.isEmpty) return;
-    final pending = _deferredPurchases.values.toList(growable: false);
-    _deferredPurchases.clear();
-    await handlePurchaseUpdates(pending);
+    if (_replayingDeferred) {
+      _replayRequested = true;
+      return;
+    }
+    _replayingDeferred = true;
+    try {
+      do {
+        _replayRequested = false;
+        final userId = await _signedInUserId();
+        if (!ref.mounted || userId == null || _deferredPurchases.isEmpty) {
+          break;
+        }
+        final pending = _deferredPurchases.values.toList(growable: false);
+        await handlePurchaseUpdates(pending);
+      } while (_replayRequested &&
+          ref.mounted &&
+          _deferredPurchases.isNotEmpty);
+    } finally {
+      _replayingDeferred = false;
+    }
   }
 
   Future<void> _verifyAndComplete(PurchaseDetails purchase) async {
@@ -411,6 +436,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       }
 
       if (!_verifyingKeys.add(key)) return;
+      _deferredPurchases.remove(key);
       try {
         final result = await _verifyWithBackend(purchase);
         if (!ref.mounted) return;
@@ -522,9 +548,14 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       return _cachedAccountToken;
     }
     final epoch = _tokenEpoch;
+    final cancelFuture = _epochCancel.future;
     try {
-      final status = await ref.read(subscriptionStatusProvider.future);
-      if (!ref.mounted || epoch != _tokenEpoch) return null;
+      final status =
+          await Future.any<SubscriptionStatus?>(<Future<SubscriptionStatus?>>[
+            ref.read(subscriptionStatusProvider.future),
+            cancelFuture.then((_) => null),
+          ]);
+      if (!ref.mounted || epoch != _tokenEpoch || status == null) return null;
       final currentUserId = await _signedInUserId();
       if (!ref.mounted || epoch != _tokenEpoch || currentUserId != userId) {
         return null;

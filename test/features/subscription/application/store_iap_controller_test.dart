@@ -1205,5 +1205,126 @@ void main() {
         );
       },
     );
+
+    test(
+      'ignores stale AsyncError status on auth switch and replays deferred purchase when owner signs in mid-replay',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        final client = _FakeStoreIapClient();
+        final repo = _FakeIapRepository()
+          ..nextAppleResult = const IapVerifyResult(
+            kind: 'subscription',
+            productId: 'enjoy_pro_yearly',
+            transactionId: 'sk2-mid-replay',
+          );
+        final authCtrl = _ControllableAuthCtrl(
+          const AuthSignedIn(
+            profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
+          ),
+        );
+        final reconcileSpy = _SpyTierReconcileCtrl();
+        final statusGateB = Completer<SubscriptionStatus>();
+        var failStatusB = false;
+        addTearDown(client.dispose);
+
+        final container = ProviderContainer(
+          retry: (_, _) => null,
+          overrides: [
+            authCtrlProvider.overrideWith(() => authCtrl),
+            subscriptionStatusProvider.overrideWith((ref) async {
+              final auth = ref.watch(authCtrlProvider).value;
+              final uid = auth is AuthSignedIn ? auth.profile.id : null;
+              if (uid == '99') {
+                if (failStatusB) {
+                  throw Exception('transient_status_error');
+                }
+                return statusGateB.future;
+              }
+              return const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+                iapAccountToken: _serverTokenA,
+              );
+            }),
+            storeIapClientProvider.overrideWithValue(client),
+            iapRepositoryProvider.overrideWithValue(repo),
+            tierReconcileCtrlProvider.overrideWith(() => reconcileSpy),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        await container.read(subscriptionStatusProvider.future);
+
+        final ctrl = container.read(storeIapCtrlProvider.notifier);
+        await ctrl.ensureStarted();
+
+        authCtrl.setAuth(const AuthSignedOut());
+        await Future<void>.delayed(Duration.zero);
+        client.emit([
+          _sk2Purchase(
+            productId: 'enjoy_pro_yearly',
+            status: PurchaseStatus.purchased,
+            appAccountToken: _serverTokenA,
+            purchaseId: 'sk2-mid-replay',
+          ),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.appleCalls, 0);
+
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '99', email: 'b@b.com', name: 'B'),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        statusGateB.complete(
+          const SubscriptionStatus(
+            subscriptionActive: false,
+            subscriptionTier: SubscriptionTier.free,
+            iapAccountToken: _serverTokenB,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(repo.appleCalls, 1);
+        expect(client.completeCalls, 1);
+
+        failStatusB = true;
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '99', email: 'b@b.com', name: 'B'),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await expectLater(
+          container.read(subscriptionStatusProvider.future),
+          throwsException,
+        );
+        client.available = false;
+        await ctrl.ensureStarted();
+        client.available = true;
+        await ctrl.ensureStarted();
+        await expectLater(
+          ctrl.purchaseConsumable(product: _product('enjoy_credits_starter')),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              'iap_account_token_unavailable',
+            ),
+          ),
+        );
+        expect(client.buyConsumableCalls, 0);
+      },
+    );
   });
 }
