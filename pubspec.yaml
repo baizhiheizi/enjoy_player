@@ -86,6 +86,9 @@ dependencies:
   # warning otherwise). The `jni` 1.0.3 API used by `path_provider_android` is
   # ABI-compatible with the surface the app exercises.
   jni_flutter: ^1.0.2
+  in_app_purchase: ^3.3.2
+  in_app_purchase_storekit: ^0.4.17
+  in_app_purchase_android: ^0.5.5
 
 # Vendored fork of flutter_secure_storage_linux 3.0.1 (see
 # packages/flutter_secure_storage_linux/CHANGELOG.md): upstream builds the

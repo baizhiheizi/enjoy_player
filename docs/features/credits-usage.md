@@ -18,10 +18,10 @@ Signed-in users can open **Profile → Credits usage** (route `/credits`) to vie
   - **Narrow layout** (viewport &lt; 720px): each log is an `EnjoyCard` led by an `EnjoyIconTile` tinted per service type, with a locale-aware local timestamp, a `UTC · YYYY-MM-DD` audit line, an allowed/denied `_UsageBadge` pill, two neutral `_UsageMetaPill` rows (service, tier), and a three-column required / used-before / used-after summary in mono. Pagination stacks page info above full-width Previous/Next buttons.
   - **Wide layout** (viewport &ge; 720px): the logs render as a horizontally scrollable `Table` inside an `EnjoyCard` — `EnjoyOverline` headers over seven columns (Date · Time · Service · Tier · Required · Used-after · Status, numerics right-aligned in mono) — with page info and Previous / Next `EnjoyButton.secondary` beside it; the status column reuses `_UsageBadge`.
   - **Empty / error**: both use the shared `EmptyState` — "No records" for an empty page, a "Retry" action for a failed page. Loading renders skeleton cards through the shared `SkeletonTickerHost`.
-- **Packages**: API-driven permanent credit packages (currency-formatted from API `currency`, fallback `USD`); does not change subscription tier. External checkout enabled on `PurchaseChannel.externalCheckout` (Windows, Linux, `macOS direct`, `Android direct`); `PurchaseChannel.storeIap` builds (`iOS`, `Android store`, `macOS store`) show coming soon.
+- **Packages**: Permanent credit packages (`Starter`, `Standard`, `Pro Pack`); does not change subscription tier. External checkout enabled on `PurchaseChannel.externalCheckout` (Windows, Linux, `macOS direct`, `Android direct`, currency-formatted from `/api/v1/credits/packages`); `PurchaseChannel.storeIap` builds (`iOS`, `Android store`, `macOS store`) query real-time store `ProductDetails.price` and verify consumable purchases through `/api/v1/iap/apple/verify` and `/api/v1/iap/google_play/verify` before calling `completePurchase()` and refreshing `GET /credits/summary`.
 
 ## Related
 
 - Worker routes: `GET /credits/usages`, `GET /credits/summary`
-- Rails: `/api/v1/credits/packages`, `/api/v1/credits/packages/purchases`
+- Rails: `/api/v1/credits/packages`, `/api/v1/credits/packages/purchases`, `/api/v1/iap/apple/verify`, `/api/v1/iap/google_play/verify`
 - Web reference: `apps/web/src/routes/credits.tsx`

@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/onboarding/presentation/onboarding_showcas
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
+import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/tier_reconcile_host.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
@@ -91,164 +92,166 @@ class _RootShellState extends ConsumerState<RootShell> {
 
     return OnboardingShowcaseHost(
       child: TierReconcileHost(
-        child: Builder(
-          builder: (context) => LayoutBuilder(
-            builder: (context, constraints) {
-              final tokens = EnjoyThemeTokens.of(context);
-              final useSidebar =
-                  constraints.maxWidth >= tokens.breakpointRail &&
-                  !onPlayer &&
-                  !onReview;
-              final hideMobileBottomNav =
-                  useSidebar || onPlayer || onReview || onCraft;
+        child: StoreIapHost(
+          child: Builder(
+            builder: (context) => LayoutBuilder(
+              builder: (context, constraints) {
+                final tokens = EnjoyThemeTokens.of(context);
+                final useSidebar =
+                    constraints.maxWidth >= tokens.breakpointRail &&
+                    !onPlayer &&
+                    !onReview;
+                final hideMobileBottomNav =
+                    useSidebar || onPlayer || onReview || onCraft;
 
-              final bottomNav = !hideMobileBottomNav
-                  ? EnjoyBottomNav(
-                      selectedIndex: _navIndexForPath(path),
-                      onDestinationSelected: (i) => _goNavIndex(context, i),
-                      destinations: [
-                        EnjoyBottomNavDestination(
-                          icon: EnjoyIcons.home,
-                          selectedIcon: EnjoyIcons.homeFill,
-                          iconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.home,
+                final bottomNav = !hideMobileBottomNav
+                    ? EnjoyBottomNav(
+                        selectedIndex: _navIndexForPath(path),
+                        onDestinationSelected: (i) => _goNavIndex(context, i),
+                        destinations: [
+                          EnjoyBottomNavDestination(
+                            icon: EnjoyIcons.home,
+                            selectedIcon: EnjoyIcons.homeFill,
+                            iconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.home,
+                            ),
+                            selectedIconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.home,
+                              filled: true,
+                            ),
+                            label: l10n.homeTitle,
                           ),
-                          selectedIconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.home,
-                            filled: true,
+                          EnjoyBottomNavDestination(
+                            icon: EnjoyIcons.compass,
+                            selectedIcon: EnjoyIcons.compassFill,
+                            iconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.compass,
+                            ),
+                            selectedIconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.compass,
+                              filled: true,
+                            ),
+                            label: l10n.discoverTitle,
                           ),
-                          label: l10n.homeTitle,
-                        ),
-                        EnjoyBottomNavDestination(
-                          icon: EnjoyIcons.compass,
-                          selectedIcon: EnjoyIcons.compassFill,
-                          iconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.compass,
+                          EnjoyBottomNavDestination(
+                            icon: EnjoyIcons.library,
+                            selectedIcon: EnjoyIcons.library,
+                            iconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.library,
+                            ),
+                            selectedIconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.library,
+                              filled: true,
+                            ),
+                            label: l10n.libraryTitle,
                           ),
-                          selectedIconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.compass,
-                            filled: true,
+                          EnjoyBottomNavDestination(
+                            icon: EnjoyIcons.person,
+                            selectedIcon: EnjoyIcons.personFill,
+                            iconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.user,
+                            ),
+                            selectedIconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.user,
+                              filled: true,
+                            ),
+                            label: l10n.profileTitle,
+                            showBadge: updateBadge,
+                            semanticsLabel: updateBadge
+                                ? '${l10n.profileTitle}, ${l10n.updateAvailableBadgeSemantics}'
+                                : null,
                           ),
-                          label: l10n.discoverTitle,
-                        ),
-                        EnjoyBottomNavDestination(
-                          icon: EnjoyIcons.library,
-                          selectedIcon: EnjoyIcons.library,
-                          iconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.library,
-                          ),
-                          selectedIconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.library,
-                            filled: true,
-                          ),
-                          label: l10n.libraryTitle,
-                        ),
-                        EnjoyBottomNavDestination(
-                          icon: EnjoyIcons.person,
-                          selectedIcon: EnjoyIcons.personFill,
-                          iconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.user,
-                          ),
-                          selectedIconWidget: const EnjoyChromeIcon(
-                            EnjoyChromeGlyph.user,
-                            filled: true,
-                          ),
-                          label: l10n.profileTitle,
-                          showBadge: updateBadge,
-                          semanticsLabel: updateBadge
-                              ? '${l10n.profileTitle}, ${l10n.updateAvailableBadgeSemantics}'
-                              : null,
-                        ),
-                      ],
-                    )
-                  : null;
+                        ],
+                      )
+                    : null;
 
-              /// `/player/...` nests a [Scaffold] inside the route. Keeping transport in a
-              /// [Column] + [Expanded] sibling can yield **zero** body height on some mobile
-              /// frames (nested scaffold / safe-area constraint propagation), which pins the
-              /// bar under the status bar and hides video + transcript. [Scaffold] reserves
-              /// space via [bottomNavigationBar] instead.
-              final playerWithTransport = sessionActive && onPlayer;
+                /// `/player/...` nests a [Scaffold] inside the route. Keeping transport in a
+                /// [Column] + [Expanded] sibling can yield **zero** body height on some mobile
+                /// frames (nested scaffold / safe-area constraint propagation), which pins the
+                /// bar under the status bar and hides video + transcript. [Scaffold] reserves
+                /// space via [bottomNavigationBar] instead.
+                final playerWithTransport = sessionActive && onPlayer;
 
-              final bottomClearance = !hideMobileBottomNav
-                  ? rootShellBottomNavClearance(context)
-                  : 0.0;
+                final bottomClearance = !hideMobileBottomNav
+                    ? rootShellBottomNavClearance(context)
+                    : 0.0;
 
-              Widget mobileShellScaffold() {
-                if (playerWithTransport) {
+                Widget mobileShellScaffold() {
+                  if (playerWithTransport) {
+                    return Scaffold(
+                      backgroundColor: Colors.transparent,
+                      extendBody: true,
+                      body: SafeArea(
+                        bottom: false,
+                        child: SizedBox.expand(child: widget.child),
+                      ),
+                      bottomNavigationBar: Material(
+                        type: MaterialType.transparency,
+                        child: PlayerDock(chrome: chrome),
+                      ),
+                    );
+                  }
                   return Scaffold(
                     backgroundColor: Colors.transparent,
-                    extendBody: true,
+                    extendBody: bottomNav != null,
                     body: SafeArea(
                       bottom: false,
-                      child: SizedBox.expand(child: widget.child),
+                      child: Padding(
+                        key: const ValueKey<String>('root-shell-content'),
+                        padding: EdgeInsets.only(bottom: bottomClearance),
+                        child: widget.child,
+                      ),
                     ),
-                    bottomNavigationBar: Material(
-                      type: MaterialType.transparency,
-                      child: PlayerDock(chrome: chrome),
-                    ),
+                    bottomNavigationBar: bottomNav == null
+                        ? null
+                        : Material(
+                            type: MaterialType.transparency,
+                            child: bottomNav,
+                          ),
                   );
                 }
-                return Scaffold(
-                  backgroundColor: Colors.transparent,
-                  extendBody: bottomNav != null,
-                  body: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      key: const ValueKey<String>('root-shell-content'),
-                      padding: EdgeInsets.only(bottom: bottomClearance),
-                      child: widget.child,
-                    ),
-                  ),
-                  bottomNavigationBar: bottomNav == null
-                      ? null
-                      : Material(
-                          type: MaterialType.transparency,
-                          child: bottomNav,
-                        ),
-                );
-              }
 
-              final shell = useSidebar
-                  ? RootShellBottomInset(
-                      bottomClearance: bottomClearance,
-                      child: ColoredBox(
-                        color: tokens.canvas,
-                        child: Scaffold(
-                          backgroundColor: Colors.transparent,
-                          body: SafeArea(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Semantics(
-                                  container: true,
-                                  label: l10n.navMainLabel,
-                                  child: const AppSidebar(),
-                                ),
-                                Expanded(child: widget.child),
-                              ],
+                final shell = useSidebar
+                    ? RootShellBottomInset(
+                        bottomClearance: bottomClearance,
+                        child: ColoredBox(
+                          color: tokens.canvas,
+                          child: Scaffold(
+                            backgroundColor: Colors.transparent,
+                            body: SafeArea(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Semantics(
+                                    container: true,
+                                    label: l10n.navMainLabel,
+                                    child: const AppSidebar(),
+                                  ),
+                                  Expanded(child: widget.child),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    )
-                  : RootShellBottomInset(
-                      bottomClearance: bottomClearance,
-                      child: AppBackground(child: mobileShellScaffold()),
-                    );
+                      )
+                    : RootShellBottomInset(
+                        bottomClearance: bottomClearance,
+                        child: AppBackground(child: mobileShellScaffold()),
+                      );
 
-              final parkSurface =
-                  path.startsWith('/youtube/login') ||
-                  (onPlayer &&
-                      GoRouterState.of(context).uri.pathSegments.length > 2);
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  shell,
-                  PlayerSurfaceHost(forcePark: parkSurface),
-                ],
-              );
-            },
+                final parkSurface =
+                    path.startsWith('/youtube/login') ||
+                    (onPlayer &&
+                        GoRouterState.of(context).uri.pathSegments.length > 2);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    shell,
+                    PlayerSurfaceHost(forcePark: parkSurface),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

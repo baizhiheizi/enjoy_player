@@ -75,22 +75,8 @@ class SubscriptionRepository with RestRepository {
       return CreditsFailure.fromApiException(e);
     }
     if (e.statusCode == 409) {
-      return SubscriptionConflictFailure(_extractConflictMessage(e));
+      return SubscriptionConflictFailure(extractConflictMessage(e));
     }
     return NetworkFailure(e.message, statusCode: e.statusCode);
   }
-}
-
-String _extractConflictMessage(ApiException e) {
-  final body = e.body;
-  if (body is String && body.trim().isNotEmpty) {
-    return body.trim();
-  }
-  if (body is Map) {
-    final msg = body['message']?.toString().trim();
-    if (msg != null && msg.isNotEmpty) return msg;
-    final err = body['error']?.toString().trim();
-    if (err != null && err.isNotEmpty) return err;
-  }
-  return e.message;
 }
