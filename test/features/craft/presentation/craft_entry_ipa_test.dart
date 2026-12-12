@@ -294,6 +294,132 @@ void main() {
       expect(tenki.azureWordIndex, 3);
     },
   );
+
+  group('derivation memos', () {
+    test('aligned words are identical for repeated same-input calls', () {
+      final alignmentJson = jsonEncode([
+        {
+          'word': 'Grab',
+          'startMs': 0,
+          'endMs': 250,
+          'phones': ['ɡ', 'r', 'æ', 'b'],
+        },
+        {
+          'word': 'a',
+          'startMs': 250,
+          'endMs': 300,
+          'phones': ['ə'],
+        },
+        {
+          'word': 'coffee',
+          'startMs': 300,
+          'endMs': 700,
+          'phones': ['k', 'ɒ', 'f', 'i'],
+        },
+      ]);
+      final entry = _entry(alignmentJson: alignmentJson);
+      final first = craftAlignedWordsForEntry(entry, null);
+      final second = craftAlignedWordsForEntry(entry, null);
+      expect(first, isNotNull);
+      expect(identical(first, second), isTrue);
+    });
+
+    test('changed alignmentJson re-derives instead of serving the memo', () {
+      final before = jsonEncode([
+        {
+          'word': 'Grab',
+          'startMs': 0,
+          'endMs': 250,
+          'phones': ['ɡ', 'r', 'æ', 'b'],
+        },
+        {
+          'word': 'a',
+          'startMs': 250,
+          'endMs': 300,
+          'phones': ['ə'],
+        },
+        {
+          'word': 'coffee',
+          'startMs': 300,
+          'endMs': 700,
+          'phones': ['k', 'ɒ', 'f', 'i'],
+        },
+      ]);
+      final after = jsonEncode([
+        {
+          'word': 'Grab',
+          'startMs': 0,
+          'endMs': 250,
+          'phones': ['ɡ', 'r'],
+        },
+        {
+          'word': 'a',
+          'startMs': 250,
+          'endMs': 300,
+          'phones': ['ə'],
+        },
+        {
+          'word': 'coffee',
+          'startMs': 300,
+          'endMs': 700,
+          'phones': ['k', 'ɒ', 'f', 'i'],
+        },
+      ]);
+      final first = craftAlignedWordsForEntry(
+        _entry(alignmentJson: before),
+        null,
+      );
+      final second = craftAlignedWordsForEntry(
+        _entry(alignmentJson: after),
+        null,
+      );
+      expect(identical(first, second), isFalse);
+      expect(second!.first.phones!.map((p) => p.phone), ['ɡ', 'r']);
+    });
+
+    test('match indices are identical for the same azure list instance', () {
+      final words = [
+        _azureWord('I', accuracy: 95, errorType: 'None'),
+        _azureWord('had', accuracy: 42, errorType: 'Mispronunciation'),
+      ];
+      final first = matchAzureAssessmentWordIndices(['I', 'had'], words);
+      final second = matchAzureAssessmentWordIndices(['I', 'had'], words);
+      expect(identical(first, second), isTrue);
+      expect(first, [0, 1]);
+    });
+
+    test('an equal but distinct azure list misses yet derives equally', () {
+      List<AzureWordAssessment> buildWords() => [
+        _azureWord('I', accuracy: 95, errorType: 'None'),
+        _azureWord('had', accuracy: 42, errorType: 'Mispronunciation'),
+      ];
+      final first = matchAzureAssessmentWordIndices(['I', 'had'], buildWords());
+      final second = matchAzureAssessmentWordIndices([
+        'I',
+        'had',
+      ], buildWords());
+      expect(identical(first, second), isFalse);
+      expect(second, equals(first));
+    });
+
+    test('segments are identical for repeated same-input calls', () {
+      final words = [
+        _azureWord('今日', accuracy: 95, errorType: 'None'),
+        _azureWord('です', accuracy: 95, errorType: 'None'),
+      ];
+      final first = segmentCraftSurfaceForAzure(
+        '今日です',
+        words,
+        forIpaWrap: true,
+      );
+      final second = segmentCraftSurfaceForAzure(
+        '今日です',
+        words,
+        forIpaWrap: true,
+      );
+      expect(identical(first, second), isTrue);
+    });
+  });
 }
 
 AzureWordAssessment _azureWord(
