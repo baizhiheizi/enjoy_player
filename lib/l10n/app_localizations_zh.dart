@@ -4907,6 +4907,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String creditsPackageBonusBadge(String percent) {
     return '额外赠送 $percent%';
   }
+
+  @override
+  String get subscriptionRestorePurchases => '恢复购买';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => '已恢复购买记录。';
+
+  @override
+  String get subscriptionManageSubscription => '管理订阅';
+
+  @override
+  String get subscriptionPrivacyPolicy => '隐私政策';
+
+  @override
+  String get subscriptionTermsOfUse => '使用条款';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      '订阅将自动续费，除非在当前周期结束前至少 24 小时取消。你可以随时在商店账户设置中管理或取消订阅。';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      '你当前已有外部计费的订阅。请先管理或取消该订阅，再通过应用商店订阅。';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => '订阅已更新。';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '已添加 $credits 永久积分。';
+  }
+
+  @override
+  String get creditsPackageTierStarter => '入门包';
+
+  @override
+  String get creditsPackageTierStandard => '标准包';
+
+  @override
+  String get creditsPackageTierPro => '专业包';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).

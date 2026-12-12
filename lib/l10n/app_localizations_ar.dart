@@ -5103,6 +5103,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% إضافي';
   }
+
+  @override
+  String get subscriptionRestorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => 'تمت استعادة المشتريات.';
+
+  @override
+  String get subscriptionManageSubscription => 'إدارة الاشتراك';
+
+  @override
+  String get subscriptionPrivacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get subscriptionTermsOfUse => 'شروط الاستخدام';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      'يتجدد الاشتراك تلقائيًا ما لم يتم إلغاؤه قبل 24 ساعة على الأقل من نهاية الفترة الحالية. يمكنك الإدارة أو الإلغاء في أي وقت من إعدادات حساب المتجر.';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      'لديك اشتراك نشط بفوترة خارجية. يُرجى إدارته أو إلغاؤه قبل الاشتراك عبر المتجر.';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => 'تم تحديث الاشتراك.';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return 'تمت إضافة $credits رصيد دائم.';
+  }
+
+  @override
+  String get creditsPackageTierStarter => 'المبتدئ';
+
+  @override
+  String get creditsPackageTierStandard => 'القياسي';
+
+  @override
+  String get creditsPackageTierPro => 'الاحترافي';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -10204,4 +10244,44 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% إضافي';
   }
+
+  @override
+  String get subscriptionRestorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => 'تمت استعادة المشتريات.';
+
+  @override
+  String get subscriptionManageSubscription => 'إدارة الاشتراك';
+
+  @override
+  String get subscriptionPrivacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get subscriptionTermsOfUse => 'شروط الاستخدام';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      'يتجدد الاشتراك تلقائيًا ما لم يتم إلغاؤه قبل 24 ساعة على الأقل من نهاية الفترة الحالية. يمكنك الإدارة أو الإلغاء في أي وقت من إعدادات حساب المتجر.';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      'لديك اشتراك نشط بفوترة خارجية. يُرجى إدارته أو إلغاؤه قبل الاشتراك عبر المتجر.';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => 'تم تحديث الاشتراك.';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return 'تمت إضافة $credits رصيد دائم.';
+  }
+
+  @override
+  String get creditsPackageTierStarter => 'المبتدئ';
+
+  @override
+  String get creditsPackageTierStandard => 'القياسي';
+
+  @override
+  String get creditsPackageTierPro => 'الاحترافي';
 }

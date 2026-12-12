@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -121,8 +122,8 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final isApple = ar.provider == 'apple';
     final fallbackUrl = isApple
-        ? 'https://apps.apple.com/account/subscriptions'
-        : 'https://play.google.com/store/account/subscriptions';
+        ? kAppleManageSubscriptionsUrl
+        : kGooglePlayManageSubscriptionsUrl;
     final expectedHost = isApple ? 'apps.apple.com' : 'play.google.com';
     final candidate = ar.managementUrl;
     final parsed = candidate != null && candidate.isNotEmpty
@@ -154,13 +155,13 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final isPaid = status.isPaidTier;
     final ar = status.autoRenew;
     final actionBusy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
+    final externalCheckout =
+        resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
     final creditsLabel = l10n.subscriptionDailyCredits(
       cachedDecimalPattern().format(status.dailyCreditsLimit),
     );
 
     if (isPaid) {
-      final externalCheckout =
-          resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
       final canManageStripePortal =
           externalCheckout &&
           ar != null &&
@@ -177,7 +178,9 @@ class SubscriptionStatusCard extends ConsumerWidget {
             ? () => _cancel(context, ref, ar)
             : null,
         onExtend:
-            status.hasActiveAutoRenewPlan || status.hasActiveStoreManagedPlan
+            !externalCheckout ||
+                status.hasActiveAutoRenewPlan ||
+                status.hasActiveStoreManagedPlan
             ? null
             : () {
                 unawaited(_extendToPro(context));

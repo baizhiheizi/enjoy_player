@@ -11,7 +11,10 @@
 /// than a hardcoded fallback — the Rails API is the single source of truth.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,10 +23,14 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
+import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/store_compliance_footer.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_free_card.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval_toggle.dart';
@@ -34,6 +41,17 @@ export 'package:enjoy_player/features/subscription/presentation/widgets/tier_cat
     show CatalogInterval, catalogIntervalFromString, catalogIntervalWire;
 export 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart'
     show resolveCatalogPlan;
+
+int? _savingsPercentFromAmounts(num? monthlyAmount, num? yearlyAmount) {
+  if (monthlyAmount == null || yearlyAmount == null) return null;
+  if (monthlyAmount <= 0 || yearlyAmount <= 0) return null;
+  final monthlyAnnual = monthlyAmount * 12;
+  if (monthlyAnnual <= 0) return null;
+  final ratio = 1 - (yearlyAmount / monthlyAnnual);
+  if (ratio.isNaN || ratio.isInfinite) return null;
+  final pct = (ratio * 100).round();
+  return pct <= 0 ? null : pct;
+}
 
 /// Approximate savings percentage when paying yearly vs monthly for a tier.
 ///
@@ -50,14 +68,20 @@ int? _savingsPercentForTier(List<SubscriptionPlan> plans, String tier) {
       monthly = plan;
     }
   }
-  if (monthly == null || yearly == null) return null;
-  if (monthly.amount <= 0) return null;
-  final monthlyAnnual = monthly.amount * 12;
-  if (monthlyAnnual <= 0) return null;
-  final ratio = 1 - (yearly.amount / monthlyAnnual);
-  if (ratio.isNaN || ratio.isInfinite) return null;
-  final pct = (ratio * 100).round();
-  return pct <= 0 ? null : pct;
+  return _savingsPercentFromAmounts(monthly?.amount, yearly?.amount);
+}
+
+int? _savingsPercentForStoreTier(
+  Map<String, ProductDetails> products,
+  SubscriptionTier tier,
+) {
+  final monthlyId = iapProductIdForPlan(tier, CatalogInterval.month);
+  final yearlyId = iapProductIdForPlan(tier, CatalogInterval.year);
+  if (monthlyId == null || yearlyId == null) return null;
+  return _savingsPercentFromAmounts(
+    products[monthlyId]?.rawPrice,
+    products[yearlyId]?.rawPrice,
+  );
 }
 
 class TierCatalog extends ConsumerStatefulWidget {
@@ -82,10 +106,11 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final plansAsync = ref.watch(subscriptionPlansProvider);
+    final storeMode = resolvePurchaseChannel() == PurchaseChannel.storeIap;
 
-    if (widget.status.hasActiveAutoRenewPlan ||
-        widget.status.hasActiveStoreManagedPlan) {
+    if (!storeMode &&
+        (widget.status.hasActiveAutoRenewPlan ||
+            widget.status.hasActiveStoreManagedPlan)) {
       return const SizedBox.shrink();
     }
 
@@ -107,33 +132,78 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
           style: tt.bodyMedium?.copyWith(color: t.ink3),
         ),
         SizedBox(height: t.space20),
-        plansAsync.when(
-          data: (plans) => _buildContent(context, plans),
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: LoadingIcon(size: 24)),
-          ),
-          error: (_, _) => PlansUnavailableView(
-            onRetry: () => ref.invalidate(subscriptionPlansProvider),
-          ),
-        ),
+        if (storeMode)
+          ref
+              .watch(storeProductsProvider)
+              .when(
+                data: (products) => _buildContent(
+                  context,
+                  plans: const <SubscriptionPlan>[],
+                  storeMode: true,
+                  storeProducts: products,
+                ),
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: LoadingIcon(size: 24)),
+                ),
+                error: (_, _) => PlansUnavailableView(
+                  onRetry: () => ref.invalidate(storeProductsProvider),
+                ),
+              )
+        else
+          ref
+              .watch(subscriptionPlansProvider)
+              .when(
+                data: (plans) => _buildContent(
+                  context,
+                  plans: plans,
+                  storeMode: false,
+                  storeProducts: const <String, ProductDetails>{},
+                ),
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: LoadingIcon(size: 24)),
+                ),
+                error: (_, _) => PlansUnavailableView(
+                  onRetry: () => ref.invalidate(subscriptionPlansProvider),
+                ),
+              ),
       ],
     );
   }
 
-  Widget _buildContent(BuildContext context, List<SubscriptionPlan> plans) {
+  Widget _buildContent(
+    BuildContext context, {
+    required List<SubscriptionPlan> plans,
+    required bool storeMode,
+    required Map<String, ProductDetails> storeProducts,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final storeBusy =
+        storeMode && ref.watch(storeIapCtrlProvider.select((s) => s.busy));
+    final hasActiveStripeConflict =
+        storeMode &&
+        widget.status.hasActiveAutoRenewPlan &&
+        !widget.status.isStoreManaged;
 
-    final liteSavings = _savingsPercentForTier(plans, 'lite');
-    final proSavings = _savingsPercentForTier(plans, 'pro');
+    final liteSavings = storeMode
+        ? _savingsPercentForStoreTier(storeProducts, SubscriptionTier.lite)
+        : _savingsPercentForTier(plans, 'lite');
+    final proSavings = storeMode
+        ? _savingsPercentForStoreTier(storeProducts, SubscriptionTier.pro)
+        : _savingsPercentForTier(plans, 'pro');
     final savingsPercent = proSavings ?? liteSavings;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasActiveStripeConflict) ...[
+          const StoreStripeConflictBanner(),
+          SizedBox(height: t.space16),
+        ],
         TierIntervalToggle(
           value: _interval,
           onChanged: (v) => setState(() => _interval = v),
@@ -162,7 +232,14 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
               interval: _interval,
               isCurrent: effectiveTier == SubscriptionTier.lite,
               isLowerThanCurrent: effectiveTier == SubscriptionTier.pro,
-              onChoose: () => _onChoosePaid(SubscriptionTier.lite),
+              storeMode: storeMode,
+              storeProducts: storeProducts,
+              storeDisabled: storeBusy || hasActiveStripeConflict,
+              onChoose: () => _onChoosePaid(
+                SubscriptionTier.lite,
+                storeMode,
+                storeProducts,
+              ),
             );
             final proCard = TierPaidCard(
               expand: wide,
@@ -171,7 +248,11 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
               interval: _interval,
               isCurrent: effectiveTier == SubscriptionTier.pro,
               isLowerThanCurrent: false,
-              onChoose: () => _onChoosePaid(SubscriptionTier.pro),
+              storeMode: storeMode,
+              storeProducts: storeProducts,
+              storeDisabled: storeBusy || hasActiveStripeConflict,
+              onChoose: () =>
+                  _onChoosePaid(SubscriptionTier.pro, storeMode, storeProducts),
             );
             if (wide) {
               return IntrinsicHeight(
@@ -198,7 +279,10 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
             );
           },
         ),
-        if (resolvePurchaseChannel() == PurchaseChannel.externalCheckout) ...[
+        if (storeMode) ...[
+          SizedBox(height: t.space16),
+          const StoreComplianceFooter(),
+        ] else ...[
           SizedBox(height: t.space12),
           Text(
             l10n.subscriptionAutoRenewProvider('Stripe'),
@@ -210,8 +294,37 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
     );
   }
 
-  void _onChoosePaid(SubscriptionTier tier) {
-    widget.onChoosePaid?.call(tier, _interval);
+  void _onChoosePaid(
+    SubscriptionTier tier,
+    bool storeMode,
+    Map<String, ProductDetails> storeProducts,
+  ) {
+    if (!storeMode) {
+      widget.onChoosePaid?.call(tier, _interval);
+      return;
+    }
+    final sku = iapProductIdForPlan(tier, _interval);
+    final product = sku != null ? storeProducts[sku] : null;
+    if (product == null) return;
+    unawaited(_purchaseStoreProduct(product));
+  }
+
+  Future<void> _purchaseStoreProduct(ProductDetails product) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ref
+          .read(storeIapCtrlProvider.notifier)
+          .purchaseSubscription(product: product);
+    } catch (e) {
+      if (!mounted) return;
+      showPurchaseErrorNotice(
+        context,
+        e,
+        l10n,
+        fallback: l10n.subscriptionPurchaseFailed,
+        conflictFallback: l10n.subscriptionStoreConflictStripeActive,
+      );
+    }
   }
 
   @override

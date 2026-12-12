@@ -309,3 +309,43 @@ final class DirectUploadsApiProvider
 }
 
 String _$directUploadsApiHash() => r'dc24719d4ed9b73ca82fe42c5bbf724ff1fd0fac';
+
+@ProviderFor(iapApi)
+final iapApiProvider = IapApiProvider._();
+
+final class IapApiProvider extends $FunctionalProvider<IapApi, IapApi, IapApi>
+    with $Provider<IapApi> {
+  IapApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'iapApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$iapApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<IapApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  IapApi create(Ref ref) {
+    return iapApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(IapApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<IapApi>(value),
+    );
+  }
+}
+
+String _$iapApiHash() => r'543a1897aa210d3d97f2c469a1b2b106a9ff2fc9';

@@ -9194,6 +9194,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+{percent}% bonus'**
   String creditsPackageBonusBadge(String percent);
+
+  /// No description provided for @subscriptionRestorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get subscriptionRestorePurchases;
+
+  /// No description provided for @subscriptionRestorePurchasesSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored.'**
+  String get subscriptionRestorePurchasesSuccess;
+
+  /// No description provided for @subscriptionManageSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get subscriptionManageSubscription;
+
+  /// No description provided for @subscriptionPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get subscriptionPrivacyPolicy;
+
+  /// No description provided for @subscriptionTermsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get subscriptionTermsOfUse;
+
+  /// No description provided for @subscriptionStoreAutoRenewDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.'**
+  String get subscriptionStoreAutoRenewDisclosure;
+
+  /// No description provided for @subscriptionStoreConflictStripeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an active externally billed subscription. Manage or cancel it before subscribing through the store.'**
+  String get subscriptionStoreConflictStripeActive;
+
+  /// No description provided for @subscriptionStorePurchaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription updated.'**
+  String get subscriptionStorePurchaseSuccess;
+
+  /// No description provided for @creditsPackageStoreGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'{credits} permanent credits added.'**
+  String creditsPackageStoreGranted(String credits);
+
+  /// No description provided for @creditsPackageTierStarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter'**
+  String get creditsPackageTierStarter;
+
+  /// No description provided for @creditsPackageTierStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get creditsPackageTierStandard;
+
+  /// No description provided for @creditsPackageTierPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Pack'**
+  String get creditsPackageTierPro;
 }
 
 class _AppLocalizationsDelegate
