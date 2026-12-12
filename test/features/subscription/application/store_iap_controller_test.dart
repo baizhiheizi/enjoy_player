@@ -1079,5 +1079,131 @@ void main() {
         expect(client.completeCalls, 0);
       },
     );
+
+    test(
+      'account switch invalidates cached iapAccountToken and binds purchases per active user',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        final client = _FakeStoreIapClient();
+        final authCtrl = _ControllableAuthCtrl(
+          const AuthSignedIn(
+            profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
+          ),
+        );
+        addTearDown(client.dispose);
+
+        final container = ProviderContainer(
+          overrides: [
+            authCtrlProvider.overrideWith(() => authCtrl),
+            subscriptionStatusProvider.overrideWith((ref) async {
+              final auth = ref.watch(authCtrlProvider).value;
+              final uid = auth is AuthSignedIn ? auth.profile.id : null;
+              return SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+                iapAccountToken: uid == '42' ? _serverTokenA : _serverTokenB,
+              );
+            }),
+            storeIapClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        await container.read(subscriptionStatusProvider.future);
+
+        final ctrl = container.read(storeIapCtrlProvider.notifier);
+        await ctrl.purchaseConsumable(
+          product: _product('enjoy_credits_starter'),
+        );
+        expect(client.lastApplicationUserName, _serverTokenA);
+
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '99', email: 'b@b.com', name: 'B'),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        await ctrl.purchaseConsumable(
+          product: _product('enjoy_credits_starter'),
+        );
+        expect(client.lastApplicationUserName, _serverTokenB);
+      },
+    );
+
+    test(
+      'retains token-mismatched deferred purchase across wrong-user login and completes when owner signs in',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        final client = _FakeStoreIapClient();
+        final repo = _FakeIapRepository()
+          ..nextAppleResult = const IapVerifyResult(
+            kind: 'subscription',
+            productId: 'enjoy_pro_yearly',
+            transactionId: 'sk2-owner-a',
+          );
+        final authCtrl = _ControllableAuthCtrl(const AuthSignedOut());
+        final reconcileSpy = _SpyTierReconcileCtrl();
+        addTearDown(client.dispose);
+
+        final container = ProviderContainer(
+          overrides: [
+            authCtrlProvider.overrideWith(() => authCtrl),
+            subscriptionStatusProvider.overrideWith((ref) async {
+              final auth = ref.watch(authCtrlProvider).value;
+              final uid = auth is AuthSignedIn ? auth.profile.id : null;
+              return SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+                iapAccountToken: uid == '42' ? _serverTokenA : _serverTokenB,
+              );
+            }),
+            storeIapClientProvider.overrideWithValue(client),
+            iapRepositoryProvider.overrideWithValue(repo),
+            tierReconcileCtrlProvider.overrideWith(() => reconcileSpy),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        await container.read(storeIapCtrlProvider.notifier).ensureStarted();
+
+        client.emit([
+          _sk2Purchase(
+            productId: 'enjoy_pro_yearly',
+            status: PurchaseStatus.purchased,
+            appAccountToken: _serverTokenA,
+            purchaseId: 'sk2-owner-a',
+          ),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.appleCalls, 0);
+        expect(client.completeCalls, 0);
+
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '99', email: 'b@b.com', name: 'B'),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(repo.appleCalls, 0);
+        expect(client.completeCalls, 0);
+
+        authCtrl.setAuth(
+          const AuthSignedIn(
+            profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(repo.appleCalls, 1);
+        expect(client.completeCalls, 1);
+        expect(
+          container.read(storeIapCtrlProvider).notice?.kind,
+          StoreIapNoticeKind.subscriptionActivated,
+        );
+      },
+    );
   });
 }
