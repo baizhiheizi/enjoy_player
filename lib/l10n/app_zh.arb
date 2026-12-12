@@ -2068,5 +2068,18 @@
   "subscriptionStoreGooglePlay": "Google Play",
   "subscriptionStoreManagedMessage": "通过 {store} 计费。请在 {store} 中管理、变更或取消订阅。",
   "subscriptionPurchaseCustomMonthsRangeHelper": "请输入 {min} 到 {max} 个月",
-  "creditsPackageBonusBadge": "额外赠送 {percent}%"
+  "creditsPackageBonusBadge": "额外赠送 {percent}%",
+  "subscriptionRestorePurchases": "恢复购买",
+  "subscriptionRestorePurchasesSuccess": "已恢复购买记录。",
+  "subscriptionRestorePurchasesEmpty": "未找到可恢复的购买记录。",
+  "subscriptionManageSubscription": "管理订阅",
+  "subscriptionPrivacyPolicy": "隐私政策",
+  "subscriptionTermsOfUse": "使用条款",
+  "subscriptionStoreAutoRenewDisclosure": "订阅将自动续费，除非在当前周期结束前至少 24 小时取消。你可以随时在商店账户设置中管理或取消订阅。",
+  "subscriptionStoreConflictStripeActive": "你当前已有外部计费的订阅。请先管理或取消该订阅，再通过应用商店订阅。",
+  "subscriptionStorePurchaseSuccess": "订阅已更新。",
+  "creditsPackageStoreGranted": "已添加 {credits} 永久积分。",
+  "creditsPackageTierStarter": "入门包",
+  "creditsPackageTierStandard": "标准包",
+  "creditsPackageTierPro": "专业包"
 }

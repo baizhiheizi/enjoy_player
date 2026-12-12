@@ -92,6 +92,20 @@ Widget _harness(
   );
 }
 
+void _testDesktop(
+  String description,
+  Future<void> Function(WidgetTester) body,
+) {
+  testWidgets(description, (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await body(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -99,7 +113,7 @@ void main() {
     Intl.defaultLocale = 'en_US';
   });
 
-  testWidgets('shows loading skeleton while status loads', (tester) async {
+  _testDesktop('shows loading skeleton while status loads', (tester) async {
     final completer = Completer<SubscriptionStatus>();
     addTearDown(() {
       if (!completer.isCompleted) {
@@ -126,7 +140,7 @@ void main() {
     expect(find.byType(ListView), findsOneWidget);
   });
 
-  testWidgets('shows unified tier catalog for free users', (tester) async {
+  _testDesktop('shows unified tier catalog for free users', (tester) async {
     await tester.pumpWidget(
       _harness(
         const SubscriptionScreen(),
@@ -152,7 +166,7 @@ void main() {
     expect(find.text(l10n.subscriptionTierCatalogChooseLite), findsOneWidget);
   });
 
-  testWidgets('shows retry on error', (tester) async {
+  _testDesktop('shows retry on error', (tester) async {
     await tester.pumpWidget(
       _harness(
         const SubscriptionScreen(),
@@ -170,7 +184,7 @@ void main() {
     expect(find.text(l10n.retry), findsOneWidget);
   });
 
-  testWidgets(
+  _testDesktop(
     'renders subscription screen on narrow phone without layout errors',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
@@ -195,7 +209,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'auto-renew Pro hides tier catalog and shows membership cancel link',
     (tester) async {
       await tester.pumpWidget(
@@ -233,7 +247,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'free user with legacy balance shows the discoverable balance-to-credits card',
     (tester) async {
       await tester.pumpWidget(
@@ -270,7 +284,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'status card formats the expiration date and credits per app locale',
     (tester) async {
       const iso = '2026-08-01T00:00:00.000Z';
@@ -323,7 +337,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'expired lite status renders free plan with never-expires and selectable Lite/Pro',
     (tester) async {
       const expiredIso = '2026-11-11T00:00:00.000Z';
@@ -364,7 +378,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'expired pro status allows selecting Lite without downgrade block',
     (tester) async {
       await tester.pumpWidget(
@@ -389,7 +403,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'tier catalog defaults to yearly, highlights Pro Recommended, and renders SGD + Lite 20k',
     (tester) async {
       const sgdPlans = [
@@ -465,7 +479,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'Stripe auto-renew card opens Customer Portal via Manage billing button',
     (tester) async {
       final launcher = _FakeUrlLauncherPlatform();
@@ -524,7 +538,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'Apple store-managed subscription shows store guidance without cancel API or catalog',
     (tester) async {
       final launcher = _FakeUrlLauncherPlatform();
@@ -578,7 +592,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  _testDesktop(
     'Google Play store-managed subscription shows store guidance without cancel API or catalog',
     (tester) async {
       final launcher = _FakeUrlLauncherPlatform();
@@ -672,7 +686,7 @@ void main() {
     }
   });
 
-  testWidgets(
+  _testDesktop(
     'store-managed managementUrl rejects untrusted host or non-https and uses official fallback',
     (tester) async {
       final launcher = _FakeUrlLauncherPlatform();

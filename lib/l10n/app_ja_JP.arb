@@ -1571,5 +1571,18 @@
   "subscriptionStoreGooglePlay": "Google Play",
   "subscriptionStoreManagedMessage": "{store} 経由で請求されます。プランの変更や解約は {store} で行ってください。",
   "subscriptionPurchaseCustomMonthsRangeHelper": "{min}～{max}か月の間で入力してください",
-  "creditsPackageBonusBadge": "+{percent}% ボーナス"
+  "creditsPackageBonusBadge": "+{percent}% ボーナス",
+  "subscriptionRestorePurchases": "購入を復元",
+  "subscriptionRestorePurchasesSuccess": "購入内容を復元しました。",
+  "subscriptionRestorePurchasesEmpty": "復元できる購入履歴が見つかりませんでした。",
+  "subscriptionManageSubscription": "サブスクリプションを管理",
+  "subscriptionPrivacyPolicy": "プライバシーポリシー",
+  "subscriptionTermsOfUse": "利用規約",
+  "subscriptionStoreAutoRenewDisclosure": "現在の期間終了の 24 時間前までに解約しない限り、サブスクリプションは自動更新されます。ストアのアカウント設定からいつでも管理・解約できます。",
+  "subscriptionStoreConflictStripeActive": "外部で請求される有効なサブスクリプションがあります。ストアから登録する前に管理または解約してください。",
+  "subscriptionStorePurchaseSuccess": "サブスクリプションを更新しました。",
+  "creditsPackageStoreGranted": "{credits} 永久クレジットを追加しました。",
+  "creditsPackageTierStarter": "スターター",
+  "creditsPackageTierStandard": "スタンダード",
+  "creditsPackageTierPro": "プロパック"
 }

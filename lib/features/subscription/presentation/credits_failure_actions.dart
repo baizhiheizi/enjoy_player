@@ -140,7 +140,12 @@ String purchaseErrorMessage(
       l10n.subscriptionPaymentLaunchFailed,
     final CreditsFailure f => creditsFailureMessage(f, l10n),
     SubscriptionConflictFailure(:final message) when conflictFallback != null =>
-      message.isNotEmpty ? message : conflictFallback,
+      message.isNotEmpty && message != 'stripe_active'
+          ? message
+          : conflictFallback,
+    SubscriptionConflictFailure(:final message)
+        when message == 'stripe_active' =>
+      l10n.subscriptionStoreConflictStripeActive,
     AppFailure(:final message) => message.isNotEmpty ? message : fallback,
     _ => fallback,
   };

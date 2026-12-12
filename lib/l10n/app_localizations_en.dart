@@ -5126,4 +5126,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% bonus';
   }
+
+  @override
+  String get subscriptionRestorePurchases => 'Restore purchases';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => 'Purchases restored.';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty =>
+      'No previous purchases found to restore.';
+
+  @override
+  String get subscriptionManageSubscription => 'Manage subscription';
+
+  @override
+  String get subscriptionPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get subscriptionTermsOfUse => 'Terms of Use';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      'You have an active externally billed subscription. Manage or cancel it before subscribing through the store.';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => 'Subscription updated.';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '$credits permanent credits added.';
+  }
+
+  @override
+  String get creditsPackageTierStarter => 'Starter';
+
+  @override
+  String get creditsPackageTierStandard => 'Standard';
+
+  @override
+  String get creditsPackageTierPro => 'Pro Pack';
 }

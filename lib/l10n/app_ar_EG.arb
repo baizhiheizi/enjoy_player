@@ -1571,5 +1571,18 @@
   "subscriptionStoreGooglePlay": "Google Play",
   "subscriptionStoreManagedMessage": "يُفوتر عبر {store}. يمكنك إدارة اشتراكك أو تغييره أو إلغاؤه من {store}.",
   "subscriptionPurchaseCustomMonthsRangeHelper": "أدخل بين {min} و{max} شهرًا",
-  "creditsPackageBonusBadge": "+{percent}% إضافي"
+  "creditsPackageBonusBadge": "+{percent}% إضافي",
+  "subscriptionRestorePurchases": "استعادة المشتريات",
+  "subscriptionRestorePurchasesSuccess": "تمت استعادة المشتريات.",
+  "subscriptionRestorePurchasesEmpty": "لم يتم العثور على مشتريات سابقة لاستعادتها.",
+  "subscriptionManageSubscription": "إدارة الاشتراك",
+  "subscriptionPrivacyPolicy": "سياسة الخصوصية",
+  "subscriptionTermsOfUse": "شروط الاستخدام",
+  "subscriptionStoreAutoRenewDisclosure": "يتجدد الاشتراك تلقائيًا ما لم يتم إلغاؤه قبل 24 ساعة على الأقل من نهاية الفترة الحالية. يمكنك الإدارة أو الإلغاء في أي وقت من إعدادات حساب المتجر.",
+  "subscriptionStoreConflictStripeActive": "لديك اشتراك نشط بفوترة خارجية. يُرجى إدارته أو إلغاؤه قبل الاشتراك عبر المتجر.",
+  "subscriptionStorePurchaseSuccess": "تم تحديث الاشتراك.",
+  "creditsPackageStoreGranted": "تمت إضافة {credits} رصيد دائم.",
+  "creditsPackageTierStarter": "المبتدئ",
+  "creditsPackageTierStandard": "القياسي",
+  "creditsPackageTierPro": "الاحترافي"
 }

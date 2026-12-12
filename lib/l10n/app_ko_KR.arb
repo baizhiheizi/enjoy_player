@@ -1571,5 +1571,18 @@
   "subscriptionStoreGooglePlay": "Google Play",
   "subscriptionStoreManagedMessage": "{store}을(를) 통해 청구됩니다. {store}에서 구독을 관리, 변경 또는 취소하세요.",
   "subscriptionPurchaseCustomMonthsRangeHelper": "{min}~{max}개월 사이로 입력하세요",
-  "creditsPackageBonusBadge": "+{percent}% 보너스"
+  "creditsPackageBonusBadge": "+{percent}% 보너스",
+  "subscriptionRestorePurchases": "구매 복원",
+  "subscriptionRestorePurchasesSuccess": "구매 내역이 복원되었습니다.",
+  "subscriptionRestorePurchasesEmpty": "복원할 이전 구매 내역이 없습니다.",
+  "subscriptionManageSubscription": "구독 관리",
+  "subscriptionPrivacyPolicy": "개인정보 처리방침",
+  "subscriptionTermsOfUse": "이용약관",
+  "subscriptionStoreAutoRenewDisclosure": "현재 구독 기간이 끝나기 최소 24시간 전에 취소하지 않으면 자동으로 갱신됩니다. 스토어 계정 설정에서 언제든지 관리하거나 취소할 수 있습니다.",
+  "subscriptionStoreConflictStripeActive": "외부 결제로 활성화된 구독이 있습니다. 스토어에서 구독하기 전에 먼저 관리하거나 취소해 주세요.",
+  "subscriptionStorePurchaseSuccess": "구독이 업데이트되었습니다.",
+  "creditsPackageStoreGranted": "영구 크레딧 {credits}개가 추가되었습니다.",
+  "creditsPackageTierStarter": "스타터",
+  "creditsPackageTierStandard": "스탠다드",
+  "creditsPackageTierPro": "프로 팩"
 }

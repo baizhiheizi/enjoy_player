@@ -3383,5 +3383,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "subscriptionRestorePurchases": "Restore purchases",
+  "subscriptionRestorePurchasesSuccess": "Purchases restored.",
+  "subscriptionRestorePurchasesEmpty": "No previous purchases found to restore.",
+  "subscriptionManageSubscription": "Manage subscription",
+  "subscriptionPrivacyPolicy": "Privacy Policy",
+  "subscriptionTermsOfUse": "Terms of Use",
+  "subscriptionStoreAutoRenewDisclosure": "Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.",
+  "subscriptionStoreConflictStripeActive": "You have an active externally billed subscription. Manage or cancel it before subscribing through the store.",
+  "subscriptionStorePurchaseSuccess": "Subscription updated.",
+  "creditsPackageStoreGranted": "{credits} permanent credits added.",
+  "@creditsPackageStoreGranted": {
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "creditsPackageTierStarter": "Starter",
+  "creditsPackageTierStandard": "Standard",
+  "creditsPackageTierPro": "Pro Pack"
 }

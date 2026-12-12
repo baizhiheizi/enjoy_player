@@ -2,6 +2,7 @@
 /// badges, CTA, and the Pro highlight gradient.
 library;
 
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
@@ -12,6 +13,7 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
@@ -30,6 +32,9 @@ class TierPaidCard extends StatelessWidget {
     required this.isCurrent,
     required this.isLowerThanCurrent,
     required this.onChoose,
+    this.storeMode = false,
+    this.storeProducts = const <String, ProductDetails>{},
+    this.storeDisabled = false,
     super.key,
   });
 
@@ -40,6 +45,9 @@ class TierPaidCard extends StatelessWidget {
   final bool isCurrent;
   final bool isLowerThanCurrent;
   final VoidCallback onChoose;
+  final bool storeMode;
+  final Map<String, ProductDetails> storeProducts;
+  final bool storeDisabled;
 
   bool get _isLite => tier == SubscriptionTier.lite;
 
@@ -51,17 +59,27 @@ class TierPaidCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
 
     final locale = Localizations.localeOf(context).toString();
-    final selectedPlan = resolveCatalogPlan(plans, interval, tier);
-    final fallbackPlan = resolveCatalogPlan(plans, CatalogInterval.month, tier);
+    final selectedPlan = storeMode
+        ? null
+        : resolveCatalogPlan(plans, interval, tier);
+    final fallbackPlan = storeMode
+        ? null
+        : resolveCatalogPlan(plans, CatalogInterval.month, tier);
     final resolved = selectedPlan ?? fallbackPlan;
-    final formattedAmount = resolved != null
+    final storeSku = storeMode ? iapProductIdForPlan(tier, interval) : null;
+    final storeProduct = storeSku != null ? storeProducts[storeSku] : null;
+    final formattedAmount = storeMode
+        ? storeProduct?.price
+        : resolved != null
         ? formatCurrencyAmount(
             resolved.amount,
             currency: resolved.currency,
             locale: locale,
           )
         : null;
-    final resolvedInterval = resolved != null
+    final resolvedInterval = storeMode
+        ? interval
+        : resolved != null
         ? catalogIntervalFromString(resolved.interval)
         : interval;
     final unitLabel = resolvedInterval == CatalogInterval.year
@@ -92,29 +110,32 @@ class TierPaidCard extends StatelessWidget {
         : (_isLite
               ? l10n.subscriptionTierCatalogChooseLite
               : l10n.subscriptionTierCatalogChoosePro);
-    final ctaEnabled = !isLowerThanCurrent && resolved != null;
-    final ctaLabelActual = isLowerThanCurrent
+    final ctaEnabled = storeMode
+        ? !storeDisabled && storeProduct != null
+        : !isLowerThanCurrent && resolved != null;
+    final ctaLabelActual = !storeMode && isLowerThanCurrent
         ? l10n.subscriptionTierCatalogNotSelected
         : ctaLabel;
 
     Widget? badges;
     if (!_isLite) {
-      badges = Row(
+      badges = Wrap(
+        spacing: t.space8,
+        runSpacing: t.space4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           EnjoyTierBadge(
             label: l10n.subscriptionTierCatalogRecommended,
             leading: EnjoyIcons.sparkleFill,
             padding: kCatalogPillPadding,
           ),
-          if (isCurrent) ...[
-            SizedBox(width: t.space8),
+          if (isCurrent)
             EnjoyTierBadge(
               label: l10n.subscriptionCurrentPlan,
               color: cs.secondaryContainer,
               textColor: cs.onSecondaryContainer,
               padding: kCatalogPillPadding,
             ),
-          ],
         ],
       );
     } else if (isCurrent) {
@@ -170,6 +191,7 @@ class TierPaidCard extends StatelessWidget {
     );
 
     final externalCheckout =
+        !storeMode &&
         resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
     final inner = TierCardScaffold(
       expand: expand,

@@ -4968,6 +4968,49 @@ class AppLocalizationsJa extends AppLocalizations {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% ボーナス';
   }
+
+  @override
+  String get subscriptionRestorePurchases => '購入を復元';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => '購入内容を復元しました。';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty => '復元できる購入履歴が見つかりませんでした。';
+
+  @override
+  String get subscriptionManageSubscription => 'サブスクリプションを管理';
+
+  @override
+  String get subscriptionPrivacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get subscriptionTermsOfUse => '利用規約';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      '現在の期間終了の 24 時間前までに解約しない限り、サブスクリプションは自動更新されます。ストアのアカウント設定からいつでも管理・解約できます。';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      '外部で請求される有効なサブスクリプションがあります。ストアから登録する前に管理または解約してください。';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => 'サブスクリプションを更新しました。';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '$credits 永久クレジットを追加しました。';
+  }
+
+  @override
+  String get creditsPackageTierStarter => 'スターター';
+
+  @override
+  String get creditsPackageTierStandard => 'スタンダード';
+
+  @override
+  String get creditsPackageTierPro => 'プロパック';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9934,4 +9977,47 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String creditsPackageBonusBadge(String percent) {
     return '+$percent% ボーナス';
   }
+
+  @override
+  String get subscriptionRestorePurchases => '購入を復元';
+
+  @override
+  String get subscriptionRestorePurchasesSuccess => '購入内容を復元しました。';
+
+  @override
+  String get subscriptionRestorePurchasesEmpty => '復元できる購入履歴が見つかりませんでした。';
+
+  @override
+  String get subscriptionManageSubscription => 'サブスクリプションを管理';
+
+  @override
+  String get subscriptionPrivacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get subscriptionTermsOfUse => '利用規約';
+
+  @override
+  String get subscriptionStoreAutoRenewDisclosure =>
+      '現在の期間終了の 24 時間前までに解約しない限り、サブスクリプションは自動更新されます。ストアのアカウント設定からいつでも管理・解約できます。';
+
+  @override
+  String get subscriptionStoreConflictStripeActive =>
+      '外部で請求される有効なサブスクリプションがあります。ストアから登録する前に管理または解約してください。';
+
+  @override
+  String get subscriptionStorePurchaseSuccess => 'サブスクリプションを更新しました。';
+
+  @override
+  String creditsPackageStoreGranted(String credits) {
+    return '$credits 永久クレジットを追加しました。';
+  }
+
+  @override
+  String get creditsPackageTierStarter => 'スターター';
+
+  @override
+  String get creditsPackageTierStandard => 'スタンダード';
+
+  @override
+  String get creditsPackageTierPro => 'プロパック';
 }

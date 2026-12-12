@@ -113,17 +113,16 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('store platform blocks package purchase with mobile dialog', (
+  testWidgets('store platform hides unloaded SKUs without external checkout', (
     tester,
   ) async {
     await tester.pumpWidget(_harness(platform: TargetPlatform.android));
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    await tester.tap(find.text(l10n.creditsPackageBuy).first);
-    await tester.pumpAndSettle();
-
-    expect(find.text(l10n.subscriptionMobilePurchaseTitle), findsOneWidget);
+    expect(find.text(l10n.creditsPackageBuy), findsNothing);
+    expect(find.text(r'S$6.99'), findsNothing);
+    expect(find.text(l10n.subscriptionMobilePurchaseTitle), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 }
