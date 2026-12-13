@@ -15,6 +15,23 @@ mixin RestRepository {
   @protected
   AppFailure mapApiException(ApiException e);
 
+  /// Maps a billing [ApiException]: 402 to [CreditsFailure], 409 to
+  /// [SubscriptionConflictFailure] when [includeConflict], otherwise to
+  /// [NetworkFailure].
+  @protected
+  AppFailure mapBillingApiException(
+    ApiException e, {
+    bool includeConflict = true,
+  }) {
+    if (e.statusCode == 402) {
+      return CreditsFailure.fromApiException(e);
+    }
+    if (includeConflict && e.statusCode == 409) {
+      return SubscriptionConflictFailure(extractConflictMessage(e));
+    }
+    return NetworkFailure(e.message, statusCode: e.statusCode);
+  }
+
   /// Runs [call], rethrowing [ApiException] through [mapApiException] and
   /// JSON-decode [FormatException]s as [NetworkFailure].
   Future<T> apiCall<T>(Future<T> Function() call) async {

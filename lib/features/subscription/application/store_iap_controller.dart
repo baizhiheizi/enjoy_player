@@ -217,8 +217,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     }
   }
 
-  Future<bool> purchaseSubscription({required ProductDetails product}) async {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
+  Future<String> _requireStoreAccountToken() async {
     final userId = await _signedInUserId();
     if (userId == null) {
       throw StateError('sign_in_required');
@@ -227,6 +226,33 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     if (accountToken == null) {
       throw StateError('iap_account_token_unavailable');
     }
+    return accountToken;
+  }
+
+  Future<bool> _launchStorePurchase(
+    String label,
+    Future<bool> Function() launch,
+  ) async {
+    await ensureStarted();
+    state = state.copyWith(busy: true);
+    try {
+      final launched = await launch();
+      if (!launched) {
+        throw StateError('store_purchase_launch_failed');
+      }
+      return true;
+    } catch (e, st) {
+      _log.warning('$label failed', e, st);
+      if (ref.mounted) {
+        state = state.copyWith(busy: false);
+      }
+      rethrow;
+    }
+  }
+
+  Future<bool> purchaseSubscription({required ProductDetails product}) async {
+    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
+    final accountToken = await _requireStoreAccountToken();
     final status = ref.read(subscriptionStatusProvider).valueOrNull;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
@@ -234,9 +260,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       throw const SubscriptionConflictFailure('');
     }
 
-    await ensureStarted();
-    state = state.copyWith(busy: true);
-    try {
+    return _launchStorePurchase('purchaseSubscription', () async {
       final oldSubscription = defaultTargetPlatform == TargetPlatform.android
           ? await _client.findActiveGooglePlaySubscription(
               applicationUserName: accountToken,
@@ -253,65 +277,30 @@ class StoreIapCtrl extends _$StoreIapCtrl {
           oldSubscription != null && oldSubscription.productID != product.id
           ? oldSubscription
           : null;
-      final launched = await _client.buySubscription(
+      return _client.buySubscription(
         productDetails: product,
         applicationUserName: accountToken,
         oldSubscription: effectiveOld,
         replacementMode: replacementMode,
       );
-      if (!launched) {
-        throw StateError('store_purchase_launch_failed');
-      }
-      return true;
-    } catch (e, st) {
-      _log.warning('purchaseSubscription failed', e, st);
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
-      }
-      rethrow;
-    }
+    });
   }
 
   Future<bool> purchaseConsumable({required ProductDetails product}) async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
-    final userId = await _signedInUserId();
-    if (userId == null) {
-      throw StateError('sign_in_required');
-    }
-    final accountToken = await _resolveIapAccountToken(userId);
-    if (accountToken == null) {
-      throw StateError('iap_account_token_unavailable');
-    }
-    await ensureStarted();
-    state = state.copyWith(busy: true);
-    try {
-      final launched = await _client.buyConsumable(
+    final accountToken = await _requireStoreAccountToken();
+    return _launchStorePurchase(
+      'purchaseConsumable',
+      () => _client.buyConsumable(
         productDetails: product,
         applicationUserName: accountToken,
-      );
-      if (!launched) {
-        throw StateError('store_purchase_launch_failed');
-      }
-      return true;
-    } catch (e, st) {
-      _log.warning('purchaseConsumable failed', e, st);
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
-      }
-      rethrow;
-    }
+      ),
+    );
   }
 
   Future<void> restorePurchases() async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
-    final userId = await _signedInUserId();
-    if (userId == null) {
-      throw StateError('sign_in_required');
-    }
-    final accountToken = await _resolveIapAccountToken(userId);
-    if (accountToken == null) {
-      throw StateError('iap_account_token_unavailable');
-    }
+    final accountToken = await _requireStoreAccountToken();
     await ensureStarted();
     final session = _RestoreSession();
     _activeRestore = session;

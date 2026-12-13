@@ -39,8 +39,6 @@ class CreditsPackagesRepository with RestRepository {
   );
 
   @override
-  AppFailure mapApiException(ApiException e) {
-    if (e.statusCode == 402) return CreditsFailure.fromApiException(e);
-    return NetworkFailure(e.message, statusCode: e.statusCode);
-  }
+  AppFailure mapApiException(ApiException e) =>
+      mapBillingApiException(e, includeConflict: false);
 }
