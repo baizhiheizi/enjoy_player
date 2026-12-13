@@ -47,9 +47,8 @@ String? resolvePronounceLocale(String? tag) {
     return 'en-GB';
   }
 
-  for (final supported in kPronounceSupportedLocales) {
-    if (tagsEqual(normalized, supported)) return supported;
-  }
+  final exact = matchSupportedTagExact(kPronounceSupportedLocales, normalized);
+  if (exact != null) return exact;
 
   final primary = primaryLanguageSubtag(normalized);
   if (primary == 'en') {

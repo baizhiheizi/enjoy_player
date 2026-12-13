@@ -20,13 +20,11 @@ String resolveLookupSource(
     final trimmed = transcriptLanguage.trim();
     if (trimmed.isNotEmpty && isValidLanguageTag(trimmed)) {
       final normalized = normalizeBcp47Tag(trimmed);
-      for (final supported in kSupportedLookupLanguageTags) {
-        if (tagsEqual(normalized, supported)) return supported;
-      }
-      final primary = primaryLanguageSubtag(normalized);
-      for (final supported in kSupportedLookupLanguageTags) {
-        if (primaryLanguageSubtag(supported) == primary) return supported;
-      }
+      final matched = matchSupportedTag(
+        kSupportedLookupLanguageTags,
+        normalized,
+      );
+      if (matched != null) return matched;
     }
   }
   return normalizeBcp47Tag(learningTag);
@@ -45,14 +43,7 @@ String? resolveLookupSourceOverride(String? override) {
   if (trimmed.isEmpty) return null;
   if (!isValidLanguageTag(trimmed)) return null;
   final normalized = normalizeBcp47Tag(trimmed);
-  for (final supported in kSupportedLookupLanguageTags) {
-    if (tagsEqual(normalized, supported)) return supported;
-  }
-  final primary = primaryLanguageSubtag(normalized);
-  for (final supported in kSupportedLookupLanguageTags) {
-    if (primaryLanguageSubtag(supported) == primary) return supported;
-  }
-  return null;
+  return matchSupportedTag(kSupportedLookupLanguageTags, normalized);
 }
 
 /// Native / UI target: canonical supported tag, or coerced when equal to learning / invalid.
@@ -88,12 +79,14 @@ String resolveLookupTarget(
   }
 
   if (normalized != null && !tagsEqual(normalized, learn)) {
-    final wantedPrimary = primaryLanguageSubtag(normalized);
-    for (final candidate in supported) {
-      if (tagsEqual(candidate, learn)) continue;
-      if (src != null && tagsEqual(candidate, src)) continue;
-      if (primaryLanguageSubtag(candidate) == wantedPrimary) return candidate;
-    }
+    final primaryMatch = matchSupportedTagByPrimary(
+      supported,
+      normalized,
+      skip: (candidate) =>
+          tagsEqual(candidate, learn) ||
+          (src != null && tagsEqual(candidate, src)),
+    );
+    if (primaryMatch != null) return primaryMatch;
   }
 
   return coerceNativeIfEqualsLearning(nativeLanguage, learningTag);

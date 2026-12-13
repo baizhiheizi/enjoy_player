@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
+import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 
 typedef CraftEntryAlignFn =
@@ -35,7 +36,7 @@ Future<List<Map<String, Object>>?> _defaultCraftEntryAligner({
     ],
   );
   if (outcome case AlignmentSuccess(:final result)) {
-    final words = _collectWordEntries(result);
+    final words = alignmentWordEntries(result);
     return [
       for (final w in words)
         {
@@ -50,37 +51,8 @@ Future<List<Map<String, Object>>?> _defaultCraftEntryAligner({
   return null;
 }
 
-List<TimelineEntry> _collectWordEntries(AlignmentResult result) {
-  final fromTree = <TimelineEntry>[];
-  void walk(TimelineEntry entry) {
-    if (entry.type == TimelineEntryType.word) {
-      if (entry.text.trim().isNotEmpty) {
-        fromTree.add(entry);
-      }
-      return;
-    }
-    final children = entry.timeline;
-    if (children == null) return;
-    for (final child in children) {
-      walk(child);
-    }
-  }
-
-  for (final entry in result.timeline) {
-    walk(entry);
-  }
-  if (fromTree.isNotEmpty) return fromTree;
-  return result.wordTimeline;
-}
-
 List<String> _collectPhones(TimelineEntry word) {
-  final children = word.timeline;
-  if (children == null || children.isEmpty) return const [];
-  return [
-    for (final child in children)
-      if (child.type == TimelineEntryType.phone && child.text.trim().isNotEmpty)
-        child.text.trim(),
-  ];
+  return [for (final child in phoneEntriesOf(word)) child.text.trim()];
 }
 
 final craftEntryAlignmentRunnerProvider = Provider<CraftEntryAlignFn>(
