@@ -354,6 +354,64 @@ void main() {
     });
   });
 
+  group('matchSupportedTag', () {
+    const supported = ['en-GB', 'en-US', 'ja-JP'];
+
+    test('exact match wins over an earlier primary match', () {
+      expect(matchSupportedTag(supported, 'en-US'), 'en-US');
+      expect(matchSupportedTag(supported, 'en-us'), 'en-US');
+      expect(matchSupportedTag(supported, 'JA-jp'), 'ja-JP');
+    });
+
+    test('falls back to the first primary match', () {
+      expect(matchSupportedTag(supported, 'en-AU'), 'en-GB');
+      expect(matchSupportedTag(supported, 'en'), 'en-GB');
+      expect(matchSupportedTag(supported, 'ja'), 'ja-JP');
+    });
+
+    test('returns null when neither phase matches', () {
+      expect(matchSupportedTag(supported, 'fr-FR'), isNull);
+      expect(matchSupportedTag(const [], 'en-US'), isNull);
+    });
+
+    test('skip excludes entries from both phases', () {
+      expect(
+        matchSupportedTag(supported, 'en-US', skip: (tag) => tag == 'en-US'),
+        'en-GB',
+      );
+      expect(
+        matchSupportedTag(['und', 'en-US'], 'und', skip: (tag) => tag == 'und'),
+        isNull,
+      );
+    });
+
+    test('exact helper matches only exact tags', () {
+      expect(matchSupportedTagExact(supported, 'en-US'), 'en-US');
+      expect(matchSupportedTagExact(supported, 'en-AU'), isNull);
+      expect(
+        matchSupportedTagExact(
+          supported,
+          'en-US',
+          skip: (tag) => tag == 'en-US',
+        ),
+        isNull,
+      );
+    });
+
+    test('primary helper matches only by primary subtag', () {
+      expect(matchSupportedTagByPrimary(supported, 'en-AU'), 'en-GB');
+      expect(matchSupportedTagByPrimary(supported, 'fr-FR'), isNull);
+      expect(
+        matchSupportedTagByPrimary(
+          supported,
+          'en-AU',
+          skip: (tag) => tag == 'en-GB',
+        ),
+        'en-US',
+      );
+    });
+  });
+
   group('displayLocaleFromRawOrDefault', () {
     test('returns default for null and empty input', () {
       expect(displayLocaleFromRawOrDefault(null), kAppDefaultDisplayLocale);

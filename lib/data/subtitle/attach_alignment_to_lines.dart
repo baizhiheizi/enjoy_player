@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:forced_alignment/forced_alignment.dart';
 
+import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 
 /// Attaches nested word/phone spans onto [lines] without changing line
@@ -46,7 +47,7 @@ TranscriptLine _attachOne({
   required AlignmentResult result,
 }) {
   final engineWords = tagged != null
-      ? _collectWords(tagged)
+      ? collectAlignmentWords(tagged)
       : _wordsInWindow(line, result, isLast: isLast);
   if (engineWords.isEmpty) return line;
 
@@ -78,38 +79,6 @@ TranscriptLine _attachOne({
   return line.withTimeline(words);
 }
 
-List<TimelineEntry> _collectWords(TimelineEntry root) {
-  final out = <TimelineEntry>[];
-  void walk(TimelineEntry entry) {
-    if (entry.type == TimelineEntryType.word) {
-      if (entry.text.trim().isNotEmpty) {
-        out.add(entry);
-      }
-      return;
-    }
-    final children = entry.timeline;
-    if (children == null) return;
-    for (final child in children) {
-      walk(child);
-    }
-  }
-
-  walk(root);
-  return out;
-}
-
-List<TimelineEntry> _allWords(AlignmentResult result) {
-  final fromTree = [
-    for (final entry in result.timeline) ..._collectWords(entry),
-  ];
-  if (fromTree.isNotEmpty) return fromTree;
-  return [
-    for (final entry in result.wordTimeline)
-      if (entry.type == TimelineEntryType.word && entry.text.trim().isNotEmpty)
-        entry,
-  ];
-}
-
 List<TimelineEntry> _wordsInWindow(
   TranscriptLine line,
   AlignmentResult result, {
@@ -118,7 +87,7 @@ List<TimelineEntry> _wordsInWindow(
   final start = line.startSeconds;
   final end = line.endSeconds;
   return [
-    for (final word in _allWords(result))
+    for (final word in alignmentWordEntries(result))
       if (_startInWindow(word.startTime, start, end, isLast: isLast)) word,
   ];
 }
@@ -135,22 +104,16 @@ bool _startInWindow(
 }
 
 List<TranscriptPhone>? _phonesForWord(TimelineEntry word, int wordIndex) {
-  final children = word.timeline;
-  if (children == null || children.isEmpty) return null;
-  final phones = <TranscriptPhone>[];
-  for (final child in children) {
-    if (child.type != TimelineEntryType.phone) continue;
-    final label = child.text.trim();
-    if (label.isEmpty) continue;
-    phones.add(
+  final phoneEntries = phoneEntriesOf(word);
+  if (phoneEntries.isEmpty) return null;
+  return [
+    for (final child in phoneEntries)
       TranscriptPhone(
-        phone: label,
-        text: label,
+        phone: child.text.trim(),
+        text: child.text.trim(),
         startTime: child.startTime,
         endTime: child.endTime,
         wordIndex: wordIndex,
       ),
-    );
-  }
-  return phones.isEmpty ? null : phones;
+  ];
 }

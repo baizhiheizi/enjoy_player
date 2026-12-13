@@ -135,6 +135,24 @@ void main() {
     expect(out[1].startMs, line1.startMs);
   });
 
+  test('drops empty and non-word wordTimeline fallback entries', () {
+    final result = AlignmentResult(
+      timeline: const [],
+      wordTimeline: [
+        _word(text: 'Hello', start: 0.05, end: 0.40),
+        _word(text: '', start: 0.20, end: 0.30),
+        _phone(phone: 'w', start: 0.30, end: 0.40),
+        _word(text: 'world', start: 0.45, end: 0.90),
+      ],
+      transcript: 'Hello world',
+      language: 'en-US',
+      durationSeconds: 2.0,
+    );
+
+    final out = attachAlignmentToLines([line0], result);
+    expect(out.single.timeline!.map((w) => w.text), ['Hello', 'world']);
+  });
+
   test('wordIndex is rebased per line, not flatten-global', () {
     final result = resultWith([
       TimelineEntry(

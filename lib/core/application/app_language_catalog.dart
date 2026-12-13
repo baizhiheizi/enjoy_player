@@ -151,6 +151,53 @@ bool isValidLanguageTag(String? tag) {
   return !kInvalidLanguageTags.contains(primary);
 }
 
+/// First entry in [supported] exactly equal to [normalized] per [tagsEqual],
+/// or `null` when none matches. Entries for which [skip] returns true are
+/// excluded.
+String? matchSupportedTagExact(
+  Iterable<String> supported,
+  String normalized, {
+  bool Function(String)? skip,
+}) {
+  for (final candidate in supported) {
+    if (skip?.call(candidate) ?? false) continue;
+    if (tagsEqual(normalized, candidate)) return candidate;
+  }
+  return null;
+}
+
+/// First entry in [supported] sharing [normalized]'s primary subtag, or
+/// `null` when none matches. Entries for which [skip] returns true are
+/// excluded.
+String? matchSupportedTagByPrimary(
+  Iterable<String> supported,
+  String normalized, {
+  bool Function(String)? skip,
+}) {
+  final primary = primaryLanguageSubtag(normalized);
+  for (final candidate in supported) {
+    if (skip?.call(candidate) ?? false) continue;
+    if (primaryLanguageSubtag(candidate) == primary) return candidate;
+  }
+  return null;
+}
+
+/// Entry in [supported] matching [normalized]: an exact [tagsEqual] match
+/// wins over a primary-subtag match; the first match in iteration order wins
+/// within each phase. Returns `null` when neither phase matches. Entries for
+/// which [skip] returns true are excluded from both phases.
+String? matchSupportedTag(
+  Iterable<String> supported,
+  String normalized, {
+  bool Function(String)? skip,
+}) {
+  final candidates = supported is List<String>
+      ? supported
+      : supported.toList(growable: false);
+  return matchSupportedTagExact(candidates, normalized, skip: skip) ??
+      matchSupportedTagByPrimary(candidates, normalized, skip: skip);
+}
+
 /// Maps a tag to a supported native tag, or `null` if unknown/invalid.
 ///
 /// Beyond the `en` / `zh` short-circuits, a native-primary fallback resolves
@@ -164,27 +211,15 @@ String? canonicalLookupTag(String? tag) {
   if (primary == 'en') return 'en-US';
   if (primary == 'zh') return 'zh-CN';
   final n = normalizeBcp47Tag(trimmed);
-  for (final supported in kSupportedNativeLanguageTags) {
-    if (tagsEqual(n, supported)) return supported;
-  }
-  for (final supported in kSupportedNativeLanguageTags) {
-    if (primaryLanguageSubtag(supported) == primary) return supported;
-  }
-  return null;
+  return matchSupportedTag(kSupportedNativeLanguageTags, n);
 }
 
 /// Maps [tag] to a supported focus learning tag, or [kDefaultLearningLanguageTag].
 String canonicalFocusLanguageTag(String? tag) {
   if (tag == null || tag.trim().isEmpty) return kDefaultLearningLanguageTag;
   final normalized = normalizeBcp47Tag(normalizeLanguageAlias(tag.trim()));
-  for (final supported in kSupportedFocusLanguageTags) {
-    if (tagsEqual(normalized, supported)) return supported;
-  }
-  final primary = primaryLanguageSubtag(normalized);
-  for (final supported in kSupportedFocusLanguageTags) {
-    if (primaryLanguageSubtag(supported) == primary) return supported;
-  }
-  return kDefaultLearningLanguageTag;
+  return matchSupportedTag(kSupportedFocusLanguageTags, normalized) ??
+      kDefaultLearningLanguageTag;
 }
 
 /// Maps [tag] to a supported media content tag, or [kUnknownMediaLanguageTag].
@@ -195,15 +230,12 @@ String canonicalMediaLanguageTag(String? tag) {
     return kUnknownMediaLanguageTag;
   }
   final normalized = normalizeBcp47Tag(normalizeLanguageAlias(trimmed));
-  for (final supported in kSupportedMediaLanguageTags) {
-    if (supported == kUnknownMediaLanguageTag) continue;
-    if (tagsEqual(normalized, supported)) return supported;
-  }
-  final primary = primaryLanguageSubtag(normalized);
-  for (final supported in kSupportedMediaLanguageTags) {
-    if (supported == kUnknownMediaLanguageTag) continue;
-    if (primaryLanguageSubtag(supported) == primary) return supported;
-  }
+  final matched = matchSupportedTag(
+    kSupportedMediaLanguageTags,
+    normalized,
+    skip: (supported) => supported == kUnknownMediaLanguageTag,
+  );
+  if (matched != null) return matched;
   if (isValidLanguageTag(normalized)) return normalized;
   return kUnknownMediaLanguageTag;
 }
@@ -334,12 +366,12 @@ String coerceNativeIfEqualsLearning(String? native, String learning) {
     return _firstAllowedOrDefault(learn);
   }
   if (!kSupportedNativeLanguageTags.any((t) => tagsEqual(t, n))) {
-    final primary = primaryLanguageSubtag(n);
-    for (final t in kSupportedNativeLanguageTags) {
-      if (primaryLanguageSubtag(t) == primary && !tagsEqual(t, learn)) {
-        return t;
-      }
-    }
+    final primaryMatch = matchSupportedTagByPrimary(
+      kSupportedNativeLanguageTags,
+      n,
+      skip: (t) => tagsEqual(t, learn),
+    );
+    if (primaryMatch != null) return primaryMatch;
     return _firstAllowedOrDefault(learn);
   }
   return kSupportedNativeLanguageTags.firstWhere((t) => tagsEqual(t, n));
