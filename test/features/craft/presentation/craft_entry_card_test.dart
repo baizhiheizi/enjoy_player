@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ CraftEntryModel _entry({
   double? bestScore,
   String? alignmentJson,
   String? lastAssessmentJson,
+  List<CraftHighlight> highlights = const [],
 }) => CraftEntryModel(
   id: 'entry-1',
   inputKind: CraftInputKind.text,
@@ -30,6 +32,7 @@ CraftEntryModel _entry({
   bestPronunciationScore: bestScore,
   practiceCount: bestScore == null ? 0 : 3,
   lastTakePath: takePath,
+  highlights: highlights,
   lastAssessmentJson: lastAssessmentJson,
   lastAssessmentVariant: lastAssessmentJson != null
       ? CraftVariant.natural
@@ -89,6 +92,8 @@ void main() {
     required VoidCallback onToggleTakePlayback,
     required ValueChanged<int?> onViewAssessment,
     required VoidCallback onFocus,
+    VoidCallback? onDelete,
+    Future<bool> Function(CraftHighlight highlight)? onSaveChunk,
   }) => CraftEntryCard(
     entry: entry,
     isPlaying: false,
@@ -109,10 +114,16 @@ void main() {
     onToggleTakePlayback: onToggleTakePlayback,
     onViewAssessment: onViewAssessment,
     onFocus: onFocus,
-    onSaveChunk: (_) async => true,
+    onSaveChunk: onSaveChunk ?? (_) async => true,
     onEditSource: (_) async => true,
-    onDelete: () {},
+    onDelete: onDelete ?? () {},
   );
+
+  Future<void> openMoreMenu(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
 
   testWidgets('shows violet take replay button only when a take is retained', (
     tester,
@@ -683,5 +694,103 @@ void main() {
     expect(await filledBarsFor(81), 3);
     expect(await filledBarsFor(90), 3);
     expect(await filledBarsFor(91), 4);
+  });
+
+  testWidgets('more menu delete dispatches onDelete', (tester) async {
+    var deletes = 0;
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(
+            highlights: const [
+              CraftHighlight(phrase: 'too tight', note: '时间太紧'),
+            ],
+          ),
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) {},
+          onFocus: () {},
+          onDelete: () => deletes++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await openMoreMenu(tester);
+    expect(find.text('Edit & re-craft'), findsWidgets);
+    expect(find.text('Copy expression'), findsOneWidget);
+    expect(find.text('Save all phrases'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(deletes, 1);
+  });
+
+  testWidgets('more menu save all saves every highlight', (tester) async {
+    final saved = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(
+            highlights: const [
+              CraftHighlight(phrase: 'too tight', note: '时间太紧'),
+              CraftHighlight(phrase: 'timeline', note: '时间线'),
+            ],
+          ),
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) {},
+          onFocus: () {},
+          onSaveChunk: (h) async {
+            saved.add(h.phrase);
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await openMoreMenu(tester);
+    await tester.tap(find.text('Save all phrases'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(saved, ['too tight', 'timeline']);
+  });
+
+  testWidgets('more menu copy writes active text to clipboard', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(),
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) {},
+          onFocus: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await openMoreMenu(tester);
+    await tester.tap(find.text('Copy expression'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(copied, 'The timeline is too tight.');
   });
 }
