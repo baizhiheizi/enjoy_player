@@ -166,48 +166,52 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     ref.invalidate(subscriptionStatusProvider);
     ref.invalidate(creditsSummaryProvider);
     await Future.wait([
-      _safeStatusFetch(),
-      _safeProfileRefresh(),
-      _safeCreditsSummaryFetch(),
+      _guarded(
+        'reconcile: status fetch failed',
+        () => ref.read(subscriptionStatusProvider.future),
+      ),
+      _guarded(
+        'reconcile: profile refresh failed',
+        () => ref.read(authCtrlProvider.notifier).refreshProfile(),
+      ),
+      _guarded(
+        'reconcile: credits summary fetch failed',
+        () => ref.read(creditsSummaryProvider.future),
+      ),
     ]);
   }
 
-  Future<void> _safeStatusFetch() async {
+  Future<void> _guarded<T>(String label, Future<T> Function() operation) async {
     try {
-      await ref.read(subscriptionStatusProvider.future);
+      await operation();
     } catch (e, st) {
-      _log.warning('reconcile: status fetch failed', e, st);
+      _log.warning(label, e, st);
     }
   }
 
-  Future<void> _safeProfileRefresh() async {
-    try {
-      await ref.read(authCtrlProvider.notifier).refreshProfile();
-    } catch (e, st) {
-      _log.warning('reconcile: profile refresh failed', e, st);
-    }
-  }
+  Future<bool> _pollUntilPaidOrTimeout() => _pollUntilConfirmed(
+    probe: _pollPaidOnce,
+    invalidateCurrent: () {
+      ref.invalidate(subscriptionStatusProvider);
+    },
+    timeoutLog:
+        'eager reconcile timed out before paid tier confirmed; '
+        'background reconcile will retry',
+  );
 
-  Future<void> _safeCreditsSummaryFetch() async {
-    try {
-      await ref.read(creditsSummaryProvider.future);
-    } catch (e, st) {
-      _log.warning('reconcile: credits summary fetch failed', e, st);
-    }
-  }
-
-  Future<bool> _pollUntilPaidOrTimeout() async {
+  Future<bool> _pollUntilConfirmed({
+    required Future<bool> Function() probe,
+    required void Function() invalidateCurrent,
+    required String timeoutLog,
+  }) async {
     final deadline = DateTime.now().add(_eagerPollTimeout);
     while (DateTime.now().isBefore(deadline)) {
-      ref.invalidate(subscriptionStatusProvider);
-      final confirmed = await _pollPaidOnce();
+      invalidateCurrent();
+      final confirmed = await probe();
       if (confirmed) return true;
       await Future<void>.delayed(_eagerPollInterval);
     }
-    _log.info(
-      'eager reconcile timed out before paid tier confirmed; '
-      'background reconcile will retry',
-    );
+    _log.info(timeoutLog);
     return false;
   }
 
@@ -215,7 +219,10 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     try {
       final status = await ref.read(subscriptionStatusProvider.future);
       if (status.isPaidTier) {
-        await _safeProfileRefresh();
+        await _guarded(
+          'reconcile: profile refresh failed',
+          () => ref.read(authCtrlProvider.notifier).refreshProfile(),
+        );
         _analytics.capture(
           AnalyticsEvents.subscriptionPurchaseCompleted,
           properties: AnalyticsEvents.purchaseCompleted(
@@ -230,19 +237,14 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     return false;
   }
 
-  Future<bool> _pollUntilPackageOrTimeout() async {
-    final deadline = DateTime.now().add(_eagerPollTimeout);
-    while (DateTime.now().isBefore(deadline)) {
+  Future<bool> _pollUntilPackageOrTimeout() => _pollUntilConfirmed(
+    probe: _pollPackageOnce,
+    invalidateCurrent: () {
       ref.invalidate(creditsSummaryProvider);
-      final confirmed = await _pollPackageOnce();
-      if (confirmed) return true;
-      await Future<void>.delayed(_eagerPollInterval);
-    }
-    _log.info(
-      'eager package reconcile timed out; background refresh will retry',
-    );
-    return false;
-  }
+    },
+    timeoutLog:
+        'eager package reconcile timed out; background refresh will retry',
+  );
 
   Future<bool> _pollPackageOnce() async {
     var confirmed = false;

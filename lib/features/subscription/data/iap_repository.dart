@@ -51,13 +51,5 @@ class IapRepository with RestRepository {
   );
 
   @override
-  AppFailure mapApiException(ApiException e) {
-    if (e.statusCode == 402) {
-      return CreditsFailure.fromApiException(e);
-    }
-    if (e.statusCode == 409) {
-      return SubscriptionConflictFailure(extractConflictMessage(e));
-    }
-    return NetworkFailure(e.message, statusCode: e.statusCode);
-  }
+  AppFailure mapApiException(ApiException e) => mapBillingApiException(e);
 }
