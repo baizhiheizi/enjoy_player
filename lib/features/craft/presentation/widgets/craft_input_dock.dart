@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
@@ -23,7 +24,7 @@ class CraftInputDock extends StatefulWidget {
     this.isStartingCapture = false,
     this.isVoiceLimitReached = false,
     required this.isBusy,
-    required this.amplitudeDb,
+    required this.amplitude,
     required this.isWide,
     required this.inspirationPrompts,
     required this.onSubmittedText,
@@ -39,7 +40,10 @@ class CraftInputDock extends StatefulWidget {
   final bool isStartingCapture;
   final bool isVoiceLimitReached;
   final bool isBusy;
-  final double amplitudeDb;
+
+  /// Live capture amplitude (dBFS) at ~10 Hz; only the meter widgets
+  /// listen, so ticks never rebuild this dock or the surrounding screen.
+  final ValueListenable<double> amplitude;
   final bool isWide;
   final List<String> inspirationPrompts;
   final VoidCallback onSubmittedText;
@@ -55,7 +59,6 @@ class CraftInputDock extends StatefulWidget {
 class _CraftInputDockState extends State<CraftInputDock> {
   static const double _cancelDragThresholdPx = 56;
 
-  final ValueNotifier<double> _amplitudeNotifier = ValueNotifier<double>(-60);
   final ValueNotifier<bool> _cancelHoverNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> _limitReachedNotifier = ValueNotifier<bool>(false);
   OverlayEntry? _holdOverlay;
@@ -64,18 +67,12 @@ class _CraftInputDockState extends State<CraftInputDock> {
   @override
   void didUpdateWidget(CraftInputDock oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final amplitudeChanged = oldWidget.amplitudeDb != widget.amplitudeDb;
     final limitChanged =
         oldWidget.isVoiceLimitReached != widget.isVoiceLimitReached;
-    if (amplitudeChanged || limitChanged) {
+    if (limitChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (amplitudeChanged) {
-          _amplitudeNotifier.value = widget.amplitudeDb;
-        }
-        if (limitChanged) {
-          _limitReachedNotifier.value = widget.isVoiceLimitReached;
-        }
+        _limitReachedNotifier.value = widget.isVoiceLimitReached;
       });
     }
     final wasActive = oldWidget.isCapturing || oldWidget.isStartingCapture;
@@ -88,7 +85,6 @@ class _CraftInputDockState extends State<CraftInputDock> {
   @override
   void dispose() {
     _removeHoldOverlay();
-    _amplitudeNotifier.dispose();
     _cancelHoverNotifier.dispose();
     _limitReachedNotifier.dispose();
     super.dispose();
@@ -100,7 +96,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
     if (overlay == null) return;
     final entry = OverlayEntry(
       builder: (ctx) => _HoldToTalkHud(
-        amplitude: _amplitudeNotifier,
+        amplitude: widget.amplitude,
         cancelHover: _cancelHoverNotifier,
         limitReached: _limitReachedNotifier,
       ),
@@ -120,7 +116,6 @@ class _CraftInputDockState extends State<CraftInputDock> {
     _holdStartGlobalY = details.globalPosition.dy;
     _cancelHoverNotifier.value = false;
     _limitReachedNotifier.value = false;
-    _amplitudeNotifier.value = widget.amplitudeDb;
     widget.onStartCapture();
     _showHoldOverlay();
   }
@@ -184,7 +179,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
         ),
         child: isCaptureActive && _holdOverlay == null
             ? _CapturingRow(
-                amplitudeDb: widget.amplitudeDb,
+                amplitude: widget.amplitude,
                 isLimitReached: widget.isVoiceLimitReached,
                 onCancel: widget.onCancelCapture,
                 onStop: widget.onStopCapture,
@@ -305,7 +300,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
           ),
           child: isCaptureActive
               ? _CapturingRow(
-                  amplitudeDb: widget.amplitudeDb,
+                  amplitude: widget.amplitude,
                   isLimitReached: widget.isVoiceLimitReached,
                   onCancel: widget.onCancelCapture,
                   onStop: widget.onStopCapture,
@@ -402,7 +397,7 @@ class _HoldToTalkHud extends StatefulWidget {
     required this.limitReached,
   });
 
-  final ValueNotifier<double> amplitude;
+  final ValueListenable<double> amplitude;
   final ValueNotifier<bool> cancelHover;
   final ValueNotifier<bool> limitReached;
 
@@ -550,13 +545,13 @@ class _HoldToTalkHudState extends State<_HoldToTalkHud>
 
 class _CapturingRow extends StatefulWidget {
   const _CapturingRow({
-    required this.amplitudeDb,
+    required this.amplitude,
     this.isLimitReached = false,
     required this.onCancel,
     required this.onStop,
   });
 
-  final double amplitudeDb;
+  final ValueListenable<double> amplitude;
   final bool isLimitReached;
   final VoidCallback onCancel;
   final VoidCallback onStop;
@@ -571,7 +566,6 @@ class _CapturingRowState extends State<_CapturingRow>
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final normalizedLevel = ((widget.amplitudeDb + 60) / 60).clamp(0.15, 1.0);
     return Row(
       children: [
         EnjoyIconButton(
@@ -587,14 +581,23 @@ class _CapturingRowState extends State<_CapturingRow>
               Icon(EnjoyIcons.waveformFill, size: 18, color: t.youInk),
               SizedBox(width: t.space8),
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(t.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: normalizedLevel,
-                    minHeight: 6,
-                    color: t.you,
-                    backgroundColor: t.sunk,
-                  ),
+                child: ValueListenableBuilder<double>(
+                  valueListenable: widget.amplitude,
+                  builder: (context, amplitudeDb, _) {
+                    final normalizedLevel = ((amplitudeDb + 60) / 60).clamp(
+                      0.15,
+                      1.0,
+                    );
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(t.radiusFull),
+                      child: LinearProgressIndicator(
+                        value: normalizedLevel,
+                        minHeight: 6,
+                        color: t.you,
+                        backgroundColor: t.sunk,
+                      ),
+                    );
+                  },
                 ),
               ),
               SizedBox(width: t.space8),

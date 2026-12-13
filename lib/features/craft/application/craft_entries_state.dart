@@ -144,7 +144,6 @@ final class CraftEntriesState {
     this.isCapturing = false,
     this.isStartingCapture = false,
     this.isVoiceLimitReached = false,
-    this.captureAmplitudeDb = -60,
     this.playingEntryId,
     this.playingSpeed = 1.0,
     this.loadingAudioEntryId,
@@ -170,7 +169,6 @@ final class CraftEntriesState {
   final bool isCapturing;
   final bool isStartingCapture;
   final bool isVoiceLimitReached;
-  final double captureAmplitudeDb;
   final String? playingEntryId;
   final double playingSpeed;
   final String? loadingAudioEntryId;
@@ -221,7 +219,6 @@ final class CraftEntriesState {
     bool? isCapturing,
     bool? isStartingCapture,
     bool? isVoiceLimitReached,
-    double? captureAmplitudeDb,
     String? playingEntryId,
     bool clearPlayingEntryId = false,
     double? playingSpeed,
@@ -260,7 +257,6 @@ final class CraftEntriesState {
     isCapturing: isCapturing ?? this.isCapturing,
     isStartingCapture: isStartingCapture ?? this.isStartingCapture,
     isVoiceLimitReached: isVoiceLimitReached ?? this.isVoiceLimitReached,
-    captureAmplitudeDb: captureAmplitudeDb ?? this.captureAmplitudeDb,
     playingEntryId: clearPlayingEntryId
         ? null
         : (playingEntryId ?? this.playingEntryId),

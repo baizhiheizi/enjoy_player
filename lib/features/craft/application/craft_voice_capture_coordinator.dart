@@ -33,6 +33,7 @@ final class CraftVoiceCaptureScope {
     required this.readCurrentUserId,
     required this.readState,
     required this.updateState,
+    required this.publishCaptureAmplitude,
     required this.syncCaptureActive,
     required this.newCaptureChannel,
     required this.readTimerFactory,
@@ -55,6 +56,10 @@ final class CraftVoiceCaptureScope {
     CraftEntriesState Function(CraftEntriesState current) patch,
   )
   updateState;
+
+  /// Forwards one mic amplitude tick (dBFS) to the meter listenable without
+  /// touching [CraftEntriesState], so 10 Hz ticks never rebuild the feed.
+  final void Function(double amplitudeDb) publishCaptureAmplitude;
 
   /// Republishes the global capture-active flag from live state; publishes
   /// false while unmounted.
@@ -133,10 +138,10 @@ final class CraftVoiceCaptureCoordinator {
       (state) => state.copyWith(
         isStartingCapture: true,
         isVoiceLimitReached: false,
-        captureAmplitudeDb: -60,
         clearFailure: true,
       ),
     );
+    scope.publishCaptureAmplitude(-60);
     scope.syncCaptureActive();
     await scope.stopPlayback();
     await scope.stopTakePreview();
@@ -158,9 +163,7 @@ final class CraftVoiceCaptureCoordinator {
         buildConfig: buildCraftMicRecordConfig,
         onAmplitude: (amp) {
           if (!scope.isMounted()) return;
-          scope.updateState(
-            (state) => state.copyWith(captureAmplitudeDb: amp.current),
-          );
+          scope.publishCaptureAmplitude(amp.current);
         },
       );
     } on MicPermissionDeniedException {
@@ -213,10 +216,10 @@ final class CraftVoiceCaptureCoordinator {
         isStartingCapture: false,
         isCapturing: true,
         isVoiceLimitReached: false,
-        captureAmplitudeDb: -60,
         clearFailure: true,
       ),
     );
+    scope.publishCaptureAmplitude(-60);
     _cancelDurationTimer();
     _maxDurationTimer = scope.readTimerFactory()(
       kCraftMaxVoiceDuration,
@@ -232,10 +235,8 @@ final class CraftVoiceCaptureCoordinator {
         scope.readCurrentUserId() != originatingUserId) {
       return;
     }
-    _update(
-      (state) =>
-          state.copyWith(isVoiceLimitReached: true, captureAmplitudeDb: -60),
-    );
+    _update((state) => state.copyWith(isVoiceLimitReached: true));
+    scope.publishCaptureAmplitude(-60);
     _isStopping = true;
     scope.syncCaptureActive();
     final stopFuture = _channel.stop().whenComplete(() {
@@ -272,9 +273,9 @@ final class CraftVoiceCaptureCoordinator {
           isStartingCapture: false,
           isCapturing: false,
           isVoiceLimitReached: false,
-          captureAmplitudeDb: -60,
         ),
       );
+      scope.publishCaptureAmplitude(-60);
       scope.syncCaptureActive();
       return;
     }
@@ -287,12 +288,9 @@ final class CraftVoiceCaptureCoordinator {
     _cappedPath = null;
     final inFlightLimitStop = _limitStopInFlight;
     _update(
-      (state) => state.copyWith(
-        isCapturing: false,
-        isVoiceLimitReached: false,
-        captureAmplitudeDb: -60,
-      ),
+      (state) => state.copyWith(isCapturing: false, isVoiceLimitReached: false),
     );
+    scope.publishCaptureAmplitude(-60);
     String? path;
     if (existingCappedPath != null) {
       path = existingCappedPath;
@@ -374,9 +372,9 @@ final class CraftVoiceCaptureCoordinator {
           isStartingCapture: false,
           isCapturing: false,
           isVoiceLimitReached: false,
-          captureAmplitudeDb: -60,
         ),
       );
+      scope.publishCaptureAmplitude(-60);
       scope.syncCaptureActive();
       await deleteFileIfExists(cappedPath, log: _voiceLog);
       return;
@@ -388,12 +386,10 @@ final class CraftVoiceCaptureCoordinator {
     }
     if (scope.isMounted()) {
       _update(
-        (state) => state.copyWith(
-          isCapturing: false,
-          isVoiceLimitReached: false,
-          captureAmplitudeDb: -60,
-        ),
+        (state) =>
+            state.copyWith(isCapturing: false, isVoiceLimitReached: false),
       );
+      scope.publishCaptureAmplitude(-60);
     }
     if (cappedPath != null) {
       await deleteFileIfExists(cappedPath, log: _voiceLog);

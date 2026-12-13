@@ -186,7 +186,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             isStartingCapture: state.isStartingCapture,
             isVoiceLimitReached: state.isVoiceLimitReached,
             isBusy: state.streamingEntry != null || state.isRoutingLongText,
-            amplitudeDb: state.captureAmplitudeDb,
+            amplitude: craftCaptureAmplitudeDb,
             isWide: isWide,
             inspirationPrompts: prompts,
             onSubmittedText: () => unawaited(_submitText()),

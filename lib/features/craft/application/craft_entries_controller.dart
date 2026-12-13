@@ -66,6 +66,15 @@ final craftEntriesControllerProvider =
 
 final ValueNotifier<bool> craftCaptureActive = ValueNotifier<bool>(false);
 
+/// Live voice-capture amplitude in dBFS, forwarded at 10 Hz by the mic.
+///
+/// Deliberately NOT part of [CraftEntriesState]: every tick used to replace
+/// the whole state, rebuild CraftScreen, and re-build every feed card just
+/// to move the dock meter. Only the meter widgets listen to this.
+final ValueNotifier<double> craftCaptureAmplitudeDb = ValueNotifier<double>(
+  -60,
+);
+
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   /// Timer seam for the tombstone debounce; tests substitute a fake clock.
   Timer Function(Duration, void Function()) tombstoneTimerFactory = Timer.new;
@@ -124,6 +133,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           readCurrentUserId: _currentUserId,
           readState: () => state,
           updateState: _applyStatePatch,
+          publishCaptureAmplitude: _publishCaptureAmplitude,
           syncCaptureActive: _syncCaptureActive,
           newCaptureChannel: _newCaptureChannel,
           readTimerFactory: () => voiceCaptureLimitTimerFactory,
@@ -278,6 +288,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   void _publishCapturing(bool capturing) {
     if (craftCaptureActive.value == capturing) return;
     craftCaptureActive.value = capturing;
+  }
+
+  void _publishCaptureAmplitude(double db) {
+    if (craftCaptureAmplitudeDb.value == db) return;
+    craftCaptureAmplitudeDb.value = db;
   }
 
   void _syncCaptureActive() {
