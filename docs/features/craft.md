@@ -47,7 +47,10 @@ controller's lines were decomposed into cohesive units
 - **`CraftCaptureSession`** owns each capture channel's mic lifecycle (a
   fresh `MicCaptureSession` per start), the shared temp directory, and the
   amplitude subscription; `craftCaptureActive` stays a controller-owned
-  global because `modal_close_hotkey_command.dart` reads it.
+  global because `modal_close_hotkey_command.dart` reads it. The 10 Hz
+  amplitude ticks publish to the `craftCaptureAmplitudeDb` listenable
+  instead of `CraftEntriesState`, so capture never rebuilds the feed —
+  only the dock/HUD meters listen.
 - **`CraftEntryPlaybackCoordinator`** owns the card audio engine, its
   completion subscription, on-demand synthesis, the cache fetch, variant
   switches, and background alignment — the `PlayerOpenCoordinator` shape (a
