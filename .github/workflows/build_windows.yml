@@ -16,7 +16,7 @@ on:
       - ".github/scripts/use_short_windows_workdir.ps1"
       - ".github/scripts/ensure_vs_cpp_atl.ps1"
       - ".github/scripts/ensure_nuget_feed.ps1"
-      - "tool/prefetch_mpv_archive.sh"
+      - "tool/prefetch_media_kit_windows_libs.sh"
       - ".github/workflows/build_windows.yml"
   push:
     branches: [main, master]
@@ -32,7 +32,7 @@ on:
       - ".github/scripts/use_short_windows_workdir.ps1"
       - ".github/scripts/ensure_vs_cpp_atl.ps1"
       - ".github/scripts/ensure_nuget_feed.ps1"
-      - "tool/prefetch_mpv_archive.sh"
+      - "tool/prefetch_media_kit_windows_libs.sh"
       - ".github/workflows/build_windows.yml"
   workflow_dispatch:
 
@@ -137,19 +137,21 @@ jobs:
           New-Item -ItemType Directory -Force -Path windows/ffmpeg | Out-Null
           Copy-Item -Path $cached -Destination windows/ffmpeg/ffmpeg.exe -Force
 
-      # package:media_kit_libs_windows_video fetches this libmpv archive from
-      # github.com with CMake file(DOWNLOAD): no retries, no resume. A dropped
-      # transfer lands a truncated body, the plugin's own MD5 check rejects it,
-      # and the build dies with "Integrity check failed" naming a 7z path —
-      # which reads like a broken checkout. The archive lives under build/,
-      # which the short-workspace stage excludes and recreates every run, so
-      # each job starts from zero bytes. Same shape as the sqlite3 and Gradle
-      # prefetches (ADR-0101, ADR-0107): fetch with curl (retries), verify the
-      # pinned MD5, and stage it where the plugin's CMAKE_BINARY_DIR expects it.
-      - name: Prefetch media_kit libmpv archive
+      # package:media_kit_libs_windows_video fetches its two archives (libmpv
+      # then ANGLE.7z) from github.com with CMake file(DOWNLOAD): no retries,
+      # no resume. One dropped transfer lands a truncated body, the plugin's
+      # own MD5 check rejects it, and the build dies with "Integrity check
+      # failed" naming a 7z path — which reads like a broken checkout, one
+      # archive per failed job. Both live under build/, which the
+      # short-workspace stage excludes and recreates every run, so each job
+      # starts from zero bytes. Same shape as the sqlite3 and Gradle prefetches
+      # (ADR-0101, ADR-0107): fetch with curl (HTTP/1.1, resume, retries),
+      # verify the pinned MD5, and stage them where the plugin's
+      # CMAKE_BINARY_DIR expects them.
+      - name: Prefetch media_kit Windows archives
         shell: bash
         working-directory: ${{ env.GITHUB_WORKSPACE }}
-        run: bash tool/prefetch_mpv_archive.sh
+        run: bash tool/prefetch_media_kit_windows_libs.sh
 
       - name: Flutter build windows (debug)
         working-directory: ${{ env.GITHUB_WORKSPACE }}
