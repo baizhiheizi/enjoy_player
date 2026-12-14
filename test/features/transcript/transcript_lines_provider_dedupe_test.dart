@@ -108,6 +108,15 @@ AudioRow _audio() {
   );
 }
 
+Future<void> _settleEmissions(List<List<TranscriptLine>> emissions) async {
+  var previous = emissions.length;
+  for (var attempt = 0; attempt < 200; attempt++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    if (emissions.length == previous && emissions.isNotEmpty) return;
+    previous = emissions.length;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -172,10 +181,9 @@ void main() {
       }, fireImmediately: true);
       addTearDown(sub.close);
 
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      final initial = emissions.length;
+      await _settleEmissions(emissions);
+      expect(emissions, isNotEmpty);
       emissions.clear();
-      expect(initial, greaterThanOrEqualTo(1));
     }
 
     setUp(() async {
