@@ -52,6 +52,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:record/record.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 
 class _SignedInAuth extends AuthCtrl {
@@ -483,7 +484,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'craft_cache_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
 
       final engine = FakeCraftCardAudioEngine();
       final syncCalls = <(SyncEntityType, String, SyncAction)>[];
@@ -562,7 +563,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'craft_dispose_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
 
       final container = ProviderContainer(
         overrides: [
@@ -605,7 +606,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'craft_sse_error_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
 
       final container = _craftContainer(
         db,
@@ -646,7 +647,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'craft_sse_offline_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
 
       final container = _craftContainer(
         db,
@@ -683,7 +684,7 @@ void main() {
       final root = await Directory.systemTemp.createTemp(
         'craft_capture_perm_test_',
       );
-      addTearDown(() => root.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(root));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(root.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -716,7 +717,7 @@ void main() {
       final root = await Directory.systemTemp.createTemp(
         'craft_echo_assess_test_',
       );
-      addTearDown(() => root.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(root));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(root.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -771,7 +772,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'craft_daily_echo_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
 
       final first = _echoEntry('entry-d1');
       final second = _echoEntry('entry-d2');
@@ -833,7 +834,7 @@ void main() {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
       final root = await Directory.systemTemp.createTemp('craft_echo_test_');
-      addTearDown(() => root.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(root));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(root.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1238,7 +1239,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_voice_pending_test_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1338,7 +1339,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_restart_test_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1408,7 +1409,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_overlap_test_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1540,7 +1541,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_tombstone_throw_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1618,7 +1619,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_voice_cap_test_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1682,7 +1683,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_voice_cap_cancel_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1738,7 +1739,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_voice_stop_switch_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1786,7 +1787,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_stop_guard_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1848,7 +1849,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_unique_temp_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1929,7 +1930,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_retry_race_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -1992,7 +1993,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_echo_stop_switch_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -2048,7 +2049,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_expired_tombstone_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -2118,7 +2119,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_young_tombstone_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
         final originalPathProvider = PathProviderPlatform.instance;
         PathProviderPlatform.instance = TestPathProvider(root.path);
         addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -2188,7 +2189,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_sse_account_switch_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
 
         final streamController = StreamController<CraftStreamEvent>();
         addTearDown(streamController.close);
@@ -2239,7 +2240,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_rewrite_switch_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
 
         final updateCompleter = Completer<Map<String, dynamic>>();
         final auth = _MutableAuthCtrl();
@@ -2291,7 +2292,7 @@ void main() {
         final root = await Directory.systemTemp.createTemp(
           'craft_long_text_switch_',
         );
-        addTearDown(() => root.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(root));
 
         final synthCompleter = Completer<CraftSynthesisResult>();
         final libraryRepo = _TrackingCraftLibraryRepository(db);
