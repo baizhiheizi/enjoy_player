@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/temp_dir_cleanup.dart';
 
 void main() {
   group('AGP 9 pub plugin patcher', () {
@@ -15,7 +16,7 @@ void main() {
     });
 
     tearDown(() {
-      if (workspace.existsSync()) workspace.deleteSync(recursive: true);
+      deleteTempDir(workspace);
     });
 
     test('patches every built-in Kotlin target in the cache', () async {
@@ -219,7 +220,7 @@ void main() {
           return;
         }
         final sdk = Directory.systemTemp.createTempSync('agp9_flutter_sdk_');
-        addTearDown(() => sdk.deleteSync(recursive: true));
+        addTearDown(() => deleteTempDir(sdk));
 
         final binDir = Directory('${sdk.path}/bin')
           ..createSync(recursive: true);

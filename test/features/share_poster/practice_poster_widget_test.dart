@@ -5,6 +5,7 @@ import 'package:enjoy_player/features/share_poster/presentation/practice_poster_
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 const _labels = PracticePosterLabels(
   tagline: 'Shadow reading',
@@ -68,7 +69,7 @@ void main() {
     'cover renders an existing local thumbnail file after the async resolve',
     (tester) async {
       final dir = Directory.systemTemp.createTempSync('poster_cover_test');
-      addTearDown(() => dir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(dir));
       final thumb = File('${dir.path}/thumb.jpg')..writeAsBytesSync([1, 2, 3]);
 
       var ready = false;

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 typedef _FilteredLists = ({List<Media> audio, List<Media> video});
 
@@ -46,9 +47,7 @@ void main() {
 
     tearDown(() async {
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     ProviderContainer makeContainer() {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/temp_dir_cleanup.dart';
 
 /// Drives `macos/scripts/bundle_ffmpeg_homebrew_deps.sh` with stand-ins for the
 /// macOS-only tools it shells out to, so the bundler's dependency walk is
@@ -284,7 +285,7 @@ class _Sandbox {
   }
 
   void dispose() {
-    root.deleteSync(recursive: true);
+    deleteTempDir(root);
   }
 }
 

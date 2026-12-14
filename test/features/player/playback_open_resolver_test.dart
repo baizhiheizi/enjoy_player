@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/player/application/playback_open_resolver.
 import 'package:enjoy_player/features/player/domain/media_relocate_exception.dart';
 import 'package:enjoy_player/features/player/domain/playable_source.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -70,7 +71,7 @@ void main() {
         'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
     final root = Directory.systemTemp.createTempSync('enjoy_open_trust');
     addTearDown(() {
-      if (root.existsSync()) root.deleteSync(recursive: true);
+      deleteTempDir(root);
     });
     final file = File(p.join(root.path, 'clip.mp4'));
     await file.writeAsBytes([1, 2, 3, 4, 5]);

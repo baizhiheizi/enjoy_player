@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 import 'package:http/http.dart' as http;
 
 class _FakeCraftEntriesApi extends CraftEntriesApi {
@@ -90,7 +91,7 @@ void main() {
 
   test('downloadCraftEntries applies upserts and removes tombstones', () async {
     final takeDir = await Directory.systemTemp.createTemp('craft_sync_take_');
-    addTearDown(() => takeDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(takeDir));
     final takeFile = File('${takeDir.path}/craft_echo_to-delete.wav');
     await takeFile.writeAsBytes(const [1, 2, 3]);
 

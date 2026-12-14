@@ -31,6 +31,7 @@ import 'package:enjoy_player/features/craft/application/craft_audio_cloud_upload
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 final _now = DateTime.utc(2026, 6, 1);
 
@@ -109,9 +110,7 @@ void main() {
   tearDown(() async {
     PathProviderPlatform.instance = originalPathProvider;
     await db.close();
-    if (docsRoot.existsSync()) {
-      docsRoot.deleteSync(recursive: true);
-    }
+    deleteTempDir(docsRoot);
   });
 
   group('Crafted Audio Cloud Sync branch', () {

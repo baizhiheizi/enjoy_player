@@ -29,6 +29,7 @@ import 'package:enjoy_player/features/shadow_reading/application/recording_input
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import '../../../support/test_path_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _AuthSignedInCtrl extends AuthCtrl {
   @override
@@ -337,7 +338,7 @@ void main() {
     (tester) async {
       final root = Directory.systemTemp.createTempSync('craft_capture_test_');
       addTearDown(() {
-        if (root.existsSync()) root.deleteSync(recursive: true);
+        deleteTempDir(root);
       });
       PathProviderPlatform.instance = TestPathProvider(root.path);
 

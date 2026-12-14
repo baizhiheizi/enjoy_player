@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   group('localThumbnailFile', () {
@@ -12,9 +13,7 @@ void main() {
     });
 
     tearDown(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
+      deleteTempDir(tempDir);
     });
 
     test('returns null when path is null', () {
@@ -54,9 +53,7 @@ void main() {
     });
 
     tearDown(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
+      deleteTempDir(tempDir);
     });
 
     test('agrees with the sync helper', () async {

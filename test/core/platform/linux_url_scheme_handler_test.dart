@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -61,7 +62,7 @@ void main() {
     });
 
     tearDown(() {
-      appsDir.parent.deleteSync(recursive: true);
+      deleteTempDir(appsDir.parent);
     });
 
     test('writes the desktop entry into the applications directory', () async {

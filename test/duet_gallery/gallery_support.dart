@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../support/test_path_provider.dart';
+import '../helpers/temp_dir_cleanup.dart';
 
 /// Directory (relative to the repo root) the board PNGs are written to;
 /// `tool/duet_compare.sh` pairs them with `docs/design/duet/renders/`.
@@ -57,7 +58,7 @@ final _boundaryKey = GlobalKey();
 /// from the bundled assets (`allowRuntimeFetching = false`), both themes built.
 Future<void> setUpGallery() async {
   final scratch = Directory.systemTemp.createTempSync('enjoy-gallery');
-  addTearDown(() => scratch.deleteSync(recursive: true));
+  addTearDown(() => deleteTempDir(scratch));
   PathProviderPlatform.instance = TestPathProvider(scratch.path);
   GoogleFonts.config.allowRuntimeFetching = false;
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
