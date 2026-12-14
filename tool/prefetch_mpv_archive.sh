@@ -1,27 +1,33 @@
 #!/usr/bin/env bash
 # Stage the media_kit Windows libmpv archive where its CMake build expects it,
-# with retries and an integrity check.
+# with a resuming download and an integrity check.
 #
 # Why:
 #   package:media_kit_libs_windows_video fetches this archive from
 #   github.com/media-kit/libmpv-win32-video-build with CMake's file(DOWNLOAD):
-#   no retry, no resume, no status check. On this pool the route drops
-#   transfers (the same route behind ADR-0101 and ADR-0107), so a truncated or
-#   proxied body lands on disk, the plugin's MD5 check notices, and it raises
-#   `Integrity check failed, please try to re-build project again.` pointing
-#   at a 7z path — which reads like a broken checkout rather than a network
-#   failure, and costs a full job to discover.
+#   no retry, no resume, no status check. On this runner's route the transfer
+#   is cut off near the end (curl stops short of the 8.37 MiB and the
+#   connection closes cleanly), so a truncated body lands on disk, the
+#   plugin's MD5 check rejects it, and it raises
+#   `Integrity check failed, please try to re-build project again.` naming a 7z
+#   path — which reads like a broken checkout rather than a network failure.
 #
 #   It cannot recover by itself either: the archive path is under build/, and
 #   use_short_windows_workdir.ps1 recreates (and excludes build/ from) the
 #   staged workspace on every run, so each build starts from zero bytes.
 #
 # What:
-#   Fetches the pinned archive with curl (retries with backoff), verifies the
-#   plugin's own MD5, caches the verified file under RUNNER_TOOL_CACHE (which
-#   survives between jobs on the native runner) and copies it into the
-#   plugin's CMAKE_BINARY_DIR, build/windows/x64/. A verified file is reused
-#   without a network round-trip, and the plugin then skips its download.
+#   Downloads with curl the way tool/prefetch_gradle_distribution.sh does for
+#   the Gradle wrapper: pin HTTP/1.1 (the route stalls on HTTP/2 flow control),
+#   -C - so a cut transfer resumes from the bytes already on disk instead of
+#   restarting, retries with backoff, and verifies the plugin's own MD5 before
+#   accepting the file. A partial that makes no forward progress is discarded
+#   rather than resumed forever, and every failed attempt reports the bytes and
+#   MD5 on disk so the next failure names the transfer, not a 7z path.
+#
+#   The verified archive is cached under RUNNER_TOOL_CACHE (which survives
+#   between jobs on the native runner) and copied into the plugin's
+#   CMAKE_BINARY_DIR, build/windows/x64/, so the plugin skips its download.
 #
 #   The name, URL and MD5 mirror media_kit_libs_windows_video's
 #   windows/CMakeLists.txt (the pinned 1.0.11). A media_kit bump that changes
@@ -38,6 +44,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 archive="mpv-dev-x86_64-20230924-git-652a1dd.7z"
 md5="a832ef24b3a6ff97cd2560b5b9d04cd8"
+size=8785710
 url="https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/${archive}"
 
 dest_dir="${1:-${root}/build/windows/x64}"
@@ -68,20 +75,30 @@ verified() {
   [ -f "$1" ] && [ "$(md5_of "$1" || true)" = "${md5}" ]
 }
 
+bytes_of() {
+  if [ -f "$1" ]; then
+    wc -c < "$1" | tr -d ' '
+  else
+    echo 0
+  fi
+}
+
 if verified "${cached}"; then
   echo "prefetch_mpv_archive: ${archive} cached and MD5 verified."
 else
+  echo "prefetch_mpv_archive: fetching ${archive} (${size} bytes) into ${cache_dir}."
   mkdir -p "${cache_dir}"
   partial="${cached}.partial"
   fetched=0
-  for attempt in 1 2 3; do
-    rm -f "${partial}"
-    if curl -fL \
+  for attempt in 1 2 3 4 5; do
+    before="$(bytes_of "${partial}")"
+    if curl -fsSL --http1.1 \
       --retry 3 \
-      --retry-delay 2 \
+      --retry-delay 5 \
       --retry-all-errors \
       --connect-timeout 30 \
-      --max-time 300 \
+      --max-time 600 \
+      -C - \
       -o "${partial}" \
       "${url}"; then
       if verified "${partial}"; then
@@ -90,17 +107,19 @@ else
         fetched=1
         break
       fi
-      echo "prefetch_mpv_archive: MD5 mismatch (attempt ${attempt})." >&2
-    else
-      echo "prefetch_mpv_archive: download failed (attempt ${attempt})." >&2
     fi
-    rm -f "${partial}"
-    sleep 2
+    after="$(bytes_of "${partial}")"
+    echo "prefetch_mpv_archive: attempt ${attempt} left ${after}/${size} bytes" \
+      "(md5 $(md5_of "${partial}" || echo none))." >&2
+    if [ "${after}" -le "${before}" ]; then
+      rm -f "${partial}"
+    fi
+    sleep $((attempt * 3))
   done
   if [ "${fetched}" -ne 1 ]; then
     echo "prefetch_mpv_archive: could not obtain a verified ${archive}." >&2
     echo "  url: ${url}" >&2
-    echo "  expected md5: ${md5}" >&2
+    echo "  expected md5: ${md5} (${size} bytes)" >&2
     exit 1
   fi
 fi
