@@ -15,7 +15,9 @@ import 'package:enjoy_player/features/credits/domain/credits_usage_page.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_log_views.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_screen.dart';
+import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -110,6 +112,9 @@ Widget _wrap({
       authCtrlProvider.overrideWith(() => _StubAuthController(auth)),
       creditsApiProvider.overrideWithValue(stub),
       creditsPackagesProvider.overrideWith((ref) async => const []),
+      storeProductsProvider.overrideWith(
+        (ref) async => const <String, ProductDetails>{},
+      ),
       creditsSummaryProvider.overrideWith(
         (ref) async => const CreditsSummary(
           tier: 'pro',

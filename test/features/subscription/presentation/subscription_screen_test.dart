@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
+import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/data/subscription_repository.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
@@ -21,6 +22,7 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/subscrip
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -673,6 +675,9 @@ void main() {
                   currentPeriodEnd: '2026-08-01T00:00:00.000Z',
                 ),
               ),
+            ),
+            storeProductsProvider.overrideWith(
+              (ref) async => const <String, ProductDetails>{},
             ),
           ],
         ),

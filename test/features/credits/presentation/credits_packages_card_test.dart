@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_packages_card.dart';
+import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,13 +54,18 @@ const _summary = CreditsSummary(
   resetAt: 0,
 );
 
-Widget _harness({TargetPlatform platform = TargetPlatform.linux}) {
+Widget _harness({
+  TargetPlatform platform = TargetPlatform.linux,
+  Future<Map<String, ProductDetails>>? storeProducts,
+}) {
   debugDefaultTargetPlatformOverride = platform;
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   return ProviderScope(
     overrides: [
       creditsPackagesProvider.overrideWith((ref) async => _sgdPackages),
       creditsSummaryProvider.overrideWith((ref) async => _summary),
+      if (storeProducts != null)
+        storeProductsProvider.overrideWith((ref) => storeProducts),
     ],
     child: MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
@@ -116,8 +125,11 @@ void main() {
   testWidgets('store platform hides unloaded SKUs without external checkout', (
     tester,
   ) async {
-    await tester.pumpWidget(_harness(platform: TargetPlatform.android));
-    await tester.pumpAndSettle();
+    final pending = Completer<Map<String, ProductDetails>>();
+    await tester.pumpWidget(
+      _harness(platform: TargetPlatform.android, storeProducts: pending.future),
+    );
+    await tester.pump();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.creditsPackageBuy), findsNothing);
