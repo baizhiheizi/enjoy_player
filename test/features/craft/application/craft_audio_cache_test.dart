@@ -5,6 +5,7 @@ import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late Directory tempDir;
@@ -14,7 +15,7 @@ void main() {
   });
 
   tearDown(() async {
-    if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    deleteTempDir(tempDir);
   });
 
   CraftAudioCache cacheWith(MockClient client) =>

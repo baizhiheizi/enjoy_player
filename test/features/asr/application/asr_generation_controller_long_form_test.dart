@@ -20,6 +20,7 @@ import 'package:enjoy_player/features/asr/data/asr_long_form_attempt_store.dart'
 import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late AppDatabase db;
@@ -59,7 +60,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    await tempDir.delete(recursive: true);
+    deleteTempDir(tempDir);
   });
 
   ProviderContainer containerFor(AsrCapability capability) {

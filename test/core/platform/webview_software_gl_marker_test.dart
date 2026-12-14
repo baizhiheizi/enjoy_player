@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late Directory support;
@@ -11,7 +12,7 @@ void main() {
   });
 
   tearDown(() async {
-    await support.delete(recursive: true);
+    deleteTempDir(support);
   });
 
   test('creates the marker file the Linux runner checks', () async {

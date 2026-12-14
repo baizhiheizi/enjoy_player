@@ -6,6 +6,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _SupportDirProvider extends PathProviderPlatform {
   _SupportDirProvider(this.supportPath);
@@ -26,7 +27,7 @@ void main() {
 
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
-    await support.delete(recursive: true);
+    deleteTempDir(support);
   });
 
   File marker() =>

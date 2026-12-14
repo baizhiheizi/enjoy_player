@@ -20,6 +20,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 final DateTime _epoch = DateTime.utc(2024);
 
@@ -131,9 +132,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (tempDir.existsSync()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   testWidgets(

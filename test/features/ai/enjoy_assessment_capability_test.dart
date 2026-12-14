@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/ai/data/enjoy/enjoy_assessment_capability.
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -82,6 +83,6 @@ void main() {
 
     expect(result.detail.displayText, 'Hi.');
     expect(result.rawJson['DisplayText'], 'Hi.');
-    await tmp.delete(recursive: true);
+    deleteTempDir(tmp);
   });
 }

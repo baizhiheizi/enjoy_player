@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late Directory tempRoot;
@@ -26,16 +27,14 @@ void main() {
 
   tearDown(() async {
     LogFileSink.debugResetInstance();
-    if (tempRoot.existsSync()) {
-      await tempRoot.delete(recursive: true);
-    }
+    deleteTempDir(tempRoot);
   });
 
   group('LogFileSink.ensureInitialized', () {
     test('returns null when path_provider throws', () async {
       final badPath = Directory(p.join(tempRoot.path, 'support', 'logs'));
       await badPath.create(recursive: true);
-      await badPath.delete(recursive: true);
+      deleteTempDir(badPath);
 
       final original = PathProviderPlatform.instance;
       addTearDown(() => PathProviderPlatform.instance = original);

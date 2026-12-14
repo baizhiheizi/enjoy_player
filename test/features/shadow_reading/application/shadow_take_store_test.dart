@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_sto
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 final _region = EchoRegionKey.fromSeconds(
   targetType: 'video',
@@ -47,9 +48,7 @@ void main() {
   tearDown(() async {
     await store.dispose();
     await db.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   /// Starts a take and arms the fake so `stop` returns the started path.

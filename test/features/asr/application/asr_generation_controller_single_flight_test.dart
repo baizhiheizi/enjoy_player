@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_controller.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 /// ASR capability that blocks every `transcribe` call on its own gate, so a
 /// test can hold one pass in flight while a second one starts.
@@ -74,7 +75,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    await tempDir.delete(recursive: true);
+    deleteTempDir(tempDir);
   });
 
   Future<void> waitFor(bool Function() condition) async {

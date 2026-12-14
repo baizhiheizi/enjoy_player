@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:record/record.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 class _FakeMicRecorder implements MicRecorder {
   _FakeMicRecorder();
@@ -64,9 +65,7 @@ void main() {
 
   tearDown(() async {
     await session.dispose();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   Directory captureDir() => Directory(p.join(tempDir.path, 'captures'));
