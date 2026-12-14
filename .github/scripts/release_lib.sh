@@ -911,7 +911,7 @@ release_resolve_path_package_dev_deps() {
 
 release_run_app_tests() {
   local root="$1"
-  local lanes="${RELEASE_TEST_LANES:-8}"
+  local lanes="${RELEASE_TEST_LANES:-4}"
   cd "${root}"
   # Flutter upgrades the first request to its test-harness socket, so a process
   # outside the suite can win that port on a busy host and every affected file
