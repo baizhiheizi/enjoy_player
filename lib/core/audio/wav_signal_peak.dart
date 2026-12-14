@@ -7,10 +7,6 @@ import 'dart:typed_data';
 
 import 'wav_chunks.dart';
 
-/// `fmt ` chunk format codes (see [WavFmtLayout.audioFormat]).
-const kWavFormatPcm = 0x0001;
-const kWavFormatIeeeFloat = 0x0003;
-
 /// Peak amplitude in the `data` chunk (0–1 full-scale).
 final class WavPeakScan {
   const WavPeakScan({
@@ -66,7 +62,7 @@ Future<WavPeakScan?> scanWavDataPeakFromFile(
     }
     final fmt = chunks.fmt;
     if (fmt.numChannels <= 0 || fmt.blockAlign <= 0) return null;
-    if (!_isSupportedFormat(fmt)) return null;
+    if (!isSupportedWavSampleFormat(fmt)) return null;
 
     final dataEnd = math.min(capped, chunks.dataStart + chunks.dataSize);
     final availableBytes = dataEnd - chunks.dataStart;
@@ -132,7 +128,7 @@ WavPeakScan? scanWavDataPeakFromBytes(Uint8List bytes) {
 
   final f = chunks.fmt;
   if (f.numChannels <= 0 || f.blockAlign <= 0) return null;
-  if (!_isSupportedFormat(f)) return null;
+  if (!isSupportedWavSampleFormat(f)) return null;
 
   final end = math.min(chunks.dataStart + chunks.dataSize, bytes.length);
   if (end <= chunks.dataStart) return null;
@@ -143,27 +139,10 @@ WavPeakScan? scanWavDataPeakFromBytes(Uint8List bytes) {
   return acc.finish();
 }
 
-bool _isSupportedFormat(WavFmtLayout f) {
-  if (f.audioFormat == kWavFormatPcm) {
-    return (f.bitsPerSample == 16 && f.blockAlign == 2 * f.numChannels) ||
-        (f.bitsPerSample == 32 && f.blockAlign == 4 * f.numChannels);
-  }
-  if (f.audioFormat == kWavFormatIeeeFloat) {
-    return f.bitsPerSample == 32 && f.blockAlign == 4 * f.numChannels;
-  }
-  return false;
-}
-
 class _PeakAccumulator {
   _PeakAccumulator({required this.fmt, required this.dataBytes})
-    : fullScale = fmt.audioFormat == kWavFormatIeeeFloat
-          ? 1.0
-          : (fmt.bitsPerSample == 16 ? 32768.0 : 2147483648.0),
-      silenceThreshold =
-          kWavSilencePeakNorm *
-          (fmt.audioFormat == kWavFormatIeeeFloat
-              ? 1.0
-              : (fmt.bitsPerSample == 16 ? 32768.0 : 2147483648.0));
+    : fullScale = wavFullScaleFor(fmt),
+      silenceThreshold = kWavSilencePeakNorm * wavFullScaleFor(fmt);
 
   final WavFmtLayout fmt;
   final int dataBytes;
@@ -182,41 +161,10 @@ class _PeakAccumulator {
     if (frames <= 0) return;
     totalSamples += frames * channels;
 
-    if (fmt.audioFormat == kWavFormatPcm && fmt.bitsPerSample == 16) {
-      for (var i = 0; i < frames; i++) {
-        final frameOff = i * align;
-        for (var ch = 0; ch < channels; ch++) {
-          final off = frameOff + ch * 2;
-          final s = data[off] | (data[off + 1] << 8);
-          final v = (s > 32767 ? s - 65536 : s).toDouble();
-          final av = v < 0 ? -v : v;
-          if (av > peak) peak = av;
-          if (av > silenceThreshold) nonZero++;
-          sumSquares += v * v;
-        }
-      }
-      return;
-    }
-
-    final bd = ByteData.sublistView(data);
-    if (fmt.audioFormat == kWavFormatPcm) {
-      for (var i = 0; i < frames; i++) {
-        final frameOff = i * align;
-        for (var ch = 0; ch < channels; ch++) {
-          final v = bd.getInt32(frameOff + ch * 4, Endian.little).toDouble();
-          final av = v < 0 ? -v : v;
-          if (av > peak) peak = av;
-          if (av > silenceThreshold) nonZero++;
-          sumSquares += v * v;
-        }
-      }
-      return;
-    }
-
+    final reader = WavSampleReader(data, fmt);
     for (var i = 0; i < frames; i++) {
-      final frameOff = i * align;
       for (var ch = 0; ch < channels; ch++) {
-        final v = bd.getFloat32(frameOff + ch * 4, Endian.little);
+        final v = reader.sampleAt(i, ch);
         final av = v < 0 ? -v : v;
         if (av > peak) peak = av;
         if (av > silenceThreshold) nonZero++;

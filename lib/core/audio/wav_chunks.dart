@@ -23,6 +23,61 @@ final class WavFmtLayout {
   final int blockAlign;
 }
 
+/// `fmt ` chunk format codes (see [WavFmtLayout.audioFormat]).
+const kWavFormatPcm = 0x0001;
+const kWavFormatIeeeFloat = 0x0003;
+
+/// Whether [fmt] describes a sample layout [WavSampleReader] can decode:
+/// PCM integer at 16 or 32 bits, or IEEE float at 32 bits, with
+/// `blockAlign` matching the channel count.
+bool isSupportedWavSampleFormat(WavFmtLayout fmt) {
+  if (fmt.audioFormat == kWavFormatPcm) {
+    return (fmt.bitsPerSample == 16 && fmt.blockAlign == 2 * fmt.numChannels) ||
+        (fmt.bitsPerSample == 32 && fmt.blockAlign == 4 * fmt.numChannels);
+  }
+  if (fmt.audioFormat == kWavFormatIeeeFloat) {
+    return fmt.bitsPerSample == 32 && fmt.blockAlign == 4 * fmt.numChannels;
+  }
+  return false;
+}
+
+/// Full-scale magnitude for [fmt]: 32768 for PCM16, 2^31 for PCM32, 1 for
+/// IEEE float.
+double wavFullScaleFor(WavFmtLayout fmt) {
+  if (fmt.audioFormat == kWavFormatIeeeFloat) return 1.0;
+  return fmt.bitsPerSample == 16 ? 32768.0 : 2147483648.0;
+}
+
+/// Decodes raw samples from a WAV `data` chunk.
+///
+/// [fmt] must satisfy [isSupportedWavSampleFormat]. Samples are returned in
+/// the format's native units (signed integers for PCM, unit-range for
+/// float); divide by [wavFullScaleFor] to normalize.
+final class WavSampleReader {
+  WavSampleReader(Uint8List data, WavFmtLayout fmt)
+    : _data = data,
+      _fmt = fmt,
+      _bytesPerSample = fmt.bitsPerSample ~/ 8;
+
+  final Uint8List _data;
+  final WavFmtLayout _fmt;
+  final int _bytesPerSample;
+  late final ByteData _byteData = ByteData.sublistView(_data);
+
+  /// Raw sample at [frame] / [channel].
+  double sampleAt(int frame, int channel) {
+    final offset = frame * _fmt.blockAlign + channel * _bytesPerSample;
+    if (_fmt.audioFormat == kWavFormatPcm && _fmt.bitsPerSample == 16) {
+      final s = _data[offset] | (_data[offset + 1] << 8);
+      return (s > 32767 ? s - 65536 : s).toDouble();
+    }
+    if (_fmt.audioFormat == kWavFormatPcm) {
+      return _byteData.getInt32(offset, Endian.little).toDouble();
+    }
+    return _byteData.getFloat32(offset, Endian.little);
+  }
+}
+
 /// The `fmt ` layout plus the `data` chunk extent.
 final class WavChunks {
   const WavChunks({

@@ -25,35 +25,34 @@ int contextualDecodeDerivationCount = 0;
 String encodeDictionaryExplanation(DictionaryResult result) =>
     jsonEncode(result.toJson());
 
-DictionaryResult? decodeDictionaryExplanation(String? raw) {
-  if (raw == null || raw.isEmpty) return null;
-  final cached = _dictionaryDecodes.peek(raw);
-  if (cached != null) return cached;
-  dictionaryDecodeDerivationCount++;
-  try {
-    final json = jsonDecode(raw);
-    if (json is! Map<String, dynamic>) return null;
-    final result = DictionaryResult.fromJson(json);
-    _dictionaryDecodes.put(raw, result);
-    return result;
-  } catch (_) {
-    return null;
-  }
-}
+DictionaryResult? decodeDictionaryExplanation(String? raw) =>
+    _decodeCached(raw, _dictionaryDecodes, () {
+      dictionaryDecodeDerivationCount++;
+    }, DictionaryResult.fromJson);
 
 String encodeContextualExplanation(ContextualTranslationResult result) =>
     jsonEncode(result.toJson());
 
-ContextualTranslationResult? decodeContextualExplanation(String? raw) {
+ContextualTranslationResult? decodeContextualExplanation(String? raw) =>
+    _decodeCached(raw, _contextualDecodes, () {
+      contextualDecodeDerivationCount++;
+    }, ContextualTranslationResult.fromJson);
+
+T? _decodeCached<T>(
+  String? raw,
+  L1Store<String, T> cache,
+  void Function() onDerive,
+  T Function(Map<String, dynamic> json) fromJson,
+) {
   if (raw == null || raw.isEmpty) return null;
-  final cached = _contextualDecodes.peek(raw);
+  final cached = cache.peek(raw);
   if (cached != null) return cached;
-  contextualDecodeDerivationCount++;
+  onDerive();
   try {
     final json = jsonDecode(raw);
     if (json is! Map<String, dynamic>) return null;
-    final result = ContextualTranslationResult.fromJson(json);
-    _contextualDecodes.put(raw, result);
+    final result = fromJson(json);
+    cache.put(raw, result);
     return result;
   } catch (_) {
     return null;
