@@ -920,6 +920,11 @@ release_run_app_tests() {
   # kernel supports it, and keep CI's lane count so both paths load the host
   # alike.
   if command -v bwrap >/dev/null 2>&1 && bwrap --unshare-net --bind / / --dev-bind /dev /dev -- true 2>/dev/null; then
+    # The sqlite3 build hook downloads its precompiled library from github.com;
+    # the private loopback below has no route out, so fetch it first, exactly
+    # as ci.yml does before its isolated legs.
+    bash "${root}/tool/prefetch_sqlite3_libs.sh" linux \
+      || echo "prefetch_sqlite3_libs: skipped; the dart_build hook will fetch on its own" >&2
     bwrap --unshare-net --bind / / --dev-bind /dev /dev -- \
       flutter test --timeout=5m --concurrency="${lanes}"
   else
