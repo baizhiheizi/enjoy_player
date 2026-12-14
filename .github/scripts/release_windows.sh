@@ -58,6 +58,13 @@ if [[ "${RELEASE_SKIP_BUILD}" != true ]]; then
   bash "${root}/tool/prefetch_sqlite3_libs.sh" windows \
     || echo "prefetch_sqlite3_libs: skipped; the dart_build hook will fetch on its own" >&2
 
+  # media_kit's Windows plugin downloads its libmpv archive through CMake
+  # file(DOWNLOAD) with no retry, so one truncated transfer fails the release
+  # build after the compile has already started. Stage a verified copy first,
+  # the way the sqlite3 prefetch above does.
+  echo ">>> Prefetch media_kit libmpv archive"
+  bash "${root}/tool/prefetch_mpv_archive.sh"
+
   echo ">>> Build Windows release (direct channel)"
   release_pwsh "${root}/windows/scripts/fetch_ffmpeg.ps1"
   flutter build windows --release --split-debug-info=build/symbols \
