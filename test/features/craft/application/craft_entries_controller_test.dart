@@ -1069,7 +1069,11 @@ void main() {
         );
 
         final startFuture = h.ctrl.startMiniEcho(h.model);
-        await pumpEventQueue();
+        final started = DateTime.now().add(const Duration(seconds: 5));
+        while (recorder.startedPaths.isEmpty &&
+            DateTime.now().isBefore(started)) {
+          await pumpEventQueue();
+        }
         var state = h.container.read(craftEntriesControllerProvider);
         expect(state.startingEchoEntryId, h.model.id);
         expect(craftCaptureActive.value, isTrue);
