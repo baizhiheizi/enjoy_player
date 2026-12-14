@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,7 @@ void main() {
 
   tearDown(() {
     PathProviderPlatform.instance = originalPathProvider;
-    if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
+    deleteTempDir(tempRoot);
   });
 
   group('EchoPcmExtractionException.toString', () {

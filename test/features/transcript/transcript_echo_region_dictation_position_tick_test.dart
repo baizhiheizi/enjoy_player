@@ -39,6 +39,7 @@ import 'package:record/record.dart';
 
 import '../../helpers/fake_mic_recorder.dart';
 import '../../helpers/transcript_settings_overrides.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 class _InputDevices extends RecordingInputDeviceCtrl {
   @override
@@ -165,7 +166,7 @@ void main() {
           final directory = Directory.systemTemp.createTempSync(
             'dictate-retell-',
           );
-          addTearDown(() => directory.deleteSync(recursive: true));
+          addTearDown(() => deleteTempDir(directory));
           final saveEntered = Completer<String>();
           final releaseSave = Completer<void>();
           final asr = _RetellAsr();

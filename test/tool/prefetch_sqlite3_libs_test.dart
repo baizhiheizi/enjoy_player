@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/temp_dir_cleanup.dart';
 
 void main() {
   group('sqlite3 native library prefetch', () {
@@ -51,9 +52,7 @@ void main() {
 
     tearDown(() async {
       await server.close();
-      if (workspace.existsSync()) {
-        workspace.deleteSync(recursive: true);
-      }
+      deleteTempDir(workspace);
     });
 
     Future<ProcessResult> runScript({

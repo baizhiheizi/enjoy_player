@@ -19,6 +19,7 @@ import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/assessment_word_timing.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 const _kBaseJson = '''
 {
@@ -149,9 +150,7 @@ void main() {
   });
 
   tearDown(() {
-    if (tmpDir.existsSync()) {
-      tmpDir.deleteSync(recursive: true);
-    }
+    deleteTempDir(tmpDir);
   });
 
   test('activeWordIndex advances with position (unit)', () {

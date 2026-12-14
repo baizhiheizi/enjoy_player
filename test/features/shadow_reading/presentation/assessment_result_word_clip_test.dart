@@ -20,6 +20,7 @@ import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 const _kJson = '''
 {
@@ -181,9 +182,7 @@ void main() {
   });
 
   tearDown(() {
-    if (tmpDir.existsSync()) {
-      tmpDir.deleteSync(recursive: true);
-    }
+    deleteTempDir(tmpDir);
   });
 
   Widget wrap(Widget child) {

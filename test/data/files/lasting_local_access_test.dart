@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +23,7 @@ void main() {
   tearDown(() {
     PathProviderPlatform.instance = original;
     if (root.existsSync()) {
-      root.deleteSync(recursive: true);
+      deleteTempDir(root);
     }
   });
 

@@ -37,6 +37,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'support/fake_player_engine.dart';
 import 'support/test_path_provider.dart';
+import 'helpers/temp_dir_cleanup.dart';
 
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
@@ -93,7 +94,7 @@ void main() {
 
     final root = Directory.systemTemp.createTempSync('enjoy_app_shutdown_hook');
     addTearDown(() {
-      if (root.existsSync()) root.deleteSync(recursive: true);
+      deleteTempDir(root);
     });
     PathProviderPlatform.instance = TestPathProvider(root.path);
 
@@ -163,7 +164,7 @@ void main() {
         'enjoy_app_shutdown_hook_negative',
       );
       addTearDown(() {
-        if (root.existsSync()) root.deleteSync(recursive: true);
+        deleteTempDir(root);
       });
       PathProviderPlatform.instance = TestPathProvider(root.path);
 

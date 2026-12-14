@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../../support/test_path_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 const _testUserId = 'test-user';
 
@@ -39,9 +40,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     test('Speak directly writes audio row + primary transcript', () async {
@@ -243,9 +242,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     test('returns null for a non-existent media id', () async {
@@ -412,9 +409,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     test('throws StateError for a non-existent media id', () async {
@@ -553,9 +548,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     test('clears craft provider but keeps audio file and media id', () async {
@@ -616,9 +609,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     group('CraftLibraryRepository.importCraftedFromText (additional)', () {

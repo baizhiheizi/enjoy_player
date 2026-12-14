@@ -15,6 +15,7 @@ import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 const _png1x1Base64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -85,7 +86,7 @@ void main() {
   });
 
   tearDown(() {
-    tmp.deleteSync(recursive: true);
+    deleteTempDir(tmp);
   });
 
   testWidgets('thumbnail images never carry infinite layout sizes', (

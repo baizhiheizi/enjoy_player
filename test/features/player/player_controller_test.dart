@@ -32,6 +32,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import '../../support/fake_player_engine.dart';
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -140,9 +141,7 @@ void main() {
 
     tearDown(() async {
       PathProviderPlatform.instance = originalPathProvider;
-      if (pathProviderRoot.existsSync()) {
-        pathProviderRoot.deleteSync(recursive: true);
-      }
+      deleteTempDir(pathProviderRoot);
 
       await pumpEventQueue();
       container.dispose();

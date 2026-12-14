@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 const _scriptPath = '.github/scripts/release_finalize.sh';
@@ -51,9 +52,7 @@ void main() {
   });
 
   tearDown(() {
-    if (sandbox.existsSync()) {
-      sandbox.deleteSync(recursive: true);
-    }
+    deleteTempDir(sandbox);
   });
 
   ProcessResult runGate(List<String> args, List<String> assets) {

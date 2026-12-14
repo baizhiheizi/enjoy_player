@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,9 +27,7 @@ void main() {
 
       addTearDown(() {
         PathProviderPlatform.instance = original;
-        if (root.existsSync()) {
-          root.deleteSync(recursive: true);
-        }
+        deleteTempDir(root);
       });
 
       final size = 4 * 1024 * 1024;
@@ -73,9 +72,7 @@ void main() {
 
       addTearDown(() {
         PathProviderPlatform.instance = original;
-        if (root.existsSync()) {
-          root.deleteSync(recursive: true);
-        }
+        deleteTempDir(root);
       });
 
       final tmpDir = Directory(p.join(root.path, '.os_tmp'))
@@ -104,9 +101,7 @@ void main() {
 
     addTearDown(() {
       PathProviderPlatform.instance = original;
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     final data = Uint8List.fromList([1, 2, 3, 4, 5]);
@@ -136,9 +131,7 @@ void main() {
 
       addTearDown(() {
         PathProviderPlatform.instance = original;
-        if (root.existsSync()) {
-          root.deleteSync(recursive: true);
-        }
+        deleteTempDir(root);
       });
 
       final data = Uint8List.fromList([9, 9, 9]);
@@ -172,9 +165,7 @@ void main() {
 
     addTearDown(() {
       PathProviderPlatform.instance = original;
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     final bytes = Uint8List.fromList([1, 2, 3]);
@@ -191,9 +182,7 @@ void main() {
 
     addTearDown(() {
       PathProviderPlatform.instance = original;
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     final media = Directory(p.join(root.path, 'media'))

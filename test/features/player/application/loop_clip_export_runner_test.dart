@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_plan.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_runner.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 const String _stubScript = r'''#!/bin/sh
 exit 0
@@ -191,7 +192,7 @@ void main() {
     tearDown(() {
       FfmpegMediaProbe.debugExecutableOverride = null;
       FfmpegMediaProbe.debugForceUnavailable = false;
-      if (stubTemp.existsSync()) stubTemp.deleteSync(recursive: true);
+      deleteTempDir(stubTemp);
     });
 
     LoopClipExportRequest stubRequest() => LoopClipExportRequest(

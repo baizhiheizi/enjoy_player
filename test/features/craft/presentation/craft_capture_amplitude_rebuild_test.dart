@@ -41,6 +41,7 @@ import 'package:record/record.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
 import '../../../support/test_path_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _AmpRecorder extends FakeMicRecorder {
   final amplitudeController = StreamController<Amplitude>.broadcast();
@@ -123,7 +124,7 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync(
         'craft_amplitude_test_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(tempDir.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);

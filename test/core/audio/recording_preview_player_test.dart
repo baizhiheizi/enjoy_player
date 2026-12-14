@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,7 +72,7 @@ void main() {
       addTearDown(player.dispose);
       final tmp = Directory.systemTemp.createTempSync('rec_preview_test_');
       addTearDown(() {
-        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+        deleteTempDir(tmp);
       });
       final file = File('${tmp.path}/tone.wav');
       final header = <int>[

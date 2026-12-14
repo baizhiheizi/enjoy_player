@@ -20,6 +20,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 const _testUserId = 'test-user';
 
@@ -43,9 +44,7 @@ void main() {
     tearDown(() async {
       PathProviderPlatform.instance = original;
       await db.close();
-      if (root.existsSync()) {
-        root.deleteSync(recursive: true);
-      }
+      deleteTempDir(root);
     });
 
     group('getById', () {

@@ -21,6 +21,7 @@ import 'package:enjoy_player/features/transcript/data/transcript_repository.dart
 import 'package:enjoy_player/features/transcript/data/youtube_caption_fetcher.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 import 'package:http/http.dart' as http;
 
 class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
@@ -146,7 +147,7 @@ void main() {
     final repo = TranscriptRepository(db);
     await db.audioDao.insertRow(_audio(id: 'sub-1'));
     final dir = Directory.systemTemp.createTempSync('enjoy_track_writes');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(dir));
     final file = File('${dir.path}/sample.srt');
 
     file.writeAsStringSync('1\n00:00:00,000 --> 00:00:01,000\nfirst cue\n');

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 const _scriptPath = '.github/scripts/verify_update_feeds.sh';
@@ -76,9 +77,7 @@ void main() {
   });
 
   tearDown(() {
-    if (sandbox.existsSync()) {
-      sandbox.deleteSync(recursive: true);
-    }
+    deleteTempDir(sandbox);
   });
 
   ProcessResult verify(String manifest, String appcast) {

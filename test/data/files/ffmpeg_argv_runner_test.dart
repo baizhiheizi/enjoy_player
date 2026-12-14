@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 const String _stubScript = r'''#!/bin/sh
 case "$1" in
@@ -39,7 +40,7 @@ void main() {
     tearDown(() {
       FfmpegMediaProbe.debugExecutableOverride = null;
       FfmpegMediaProbe.debugForceUnavailable = false;
-      if (temp.existsSync()) temp.deleteSync(recursive: true);
+      deleteTempDir(temp);
     });
 
     test('reports success for a zero exit code', () async {

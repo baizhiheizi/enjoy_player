@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 class _MockPathProvider extends PathProviderPlatform {
   _MockPathProvider({required this.supportRoot, required this.docsRoot});
@@ -56,9 +57,7 @@ void main() {
     });
 
     tearDown(() async {
-      if (tmpRoot.existsSync()) {
-        tmpRoot.deleteSync(recursive: true);
-      }
+      deleteTempDir(tmpRoot);
     });
 
     test('copyErrorToClipboard writes the error to the clipboard', () async {

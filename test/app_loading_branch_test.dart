@@ -24,6 +24,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'support/fake_player_engine.dart';
 import 'support/test_path_provider.dart';
+import 'helpers/temp_dir_cleanup.dart';
 
 ThemeData _testTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -132,7 +133,7 @@ void main() {
       await tester.pump();
       await fakeEngine.dispose();
       await db.close();
-      if (root.existsSync()) root.deleteSync(recursive: true);
+      deleteTempDir(root);
     },
   );
 
@@ -191,7 +192,7 @@ void main() {
       await tester.pump();
       await fakeEngine.dispose();
       await db.close();
-      if (root.existsSync()) root.deleteSync(recursive: true);
+      deleteTempDir(root);
     },
   );
 }
