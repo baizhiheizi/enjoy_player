@@ -466,6 +466,14 @@ CraftEntryModel _echoEntry(String id) => CraftEntryModel(
   updatedAt: DateTime.now().toUtc(),
 );
 
+Future<void> _awaitFileRemoved(File file) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (await file.exists() && DateTime.now().isBefore(deadline)) {
+    await pumpEventQueue();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
 void main() {
   test(
     'submitText streams, persists to Drift, auto-plays, switches variant, saves chunk, and supports undo delete',
@@ -1515,8 +1523,7 @@ void main() {
         await pumpEventQueue();
 
         timers.single.fire();
-        await pumpEventQueue();
-        await pumpEventQueue();
+        await _awaitFileRemoved(flatTake);
         expect(await flatTake.exists(), isFalse);
       },
     );
@@ -1578,8 +1585,7 @@ void main() {
         await pumpEventQueue();
 
         timers.single.fire();
-        await pumpEventQueue();
-        await pumpEventQueue();
+        await _awaitFileRemoved(flatTake);
 
         expect(await flatTake.exists(), isFalse);
         expect(enqueued, isEmpty);
