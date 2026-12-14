@@ -909,6 +909,24 @@ release_resolve_path_package_dev_deps() {
   bash "${root}/.github/scripts/pub_get.sh" packages/forced_alignment
 }
 
+release_run_app_tests() {
+  local root="$1"
+  local lanes="${RELEASE_TEST_LANES:-8}"
+  cd "${root}"
+  # Flutter upgrades the first request to its test-harness socket, so a process
+  # outside the suite can win that port on a busy host and every affected file
+  # fails to load ("Invalid WebSocket upgrade request"). run_ci_fanout.sh gives
+  # the suite private loopback for exactly this reason; do the same where the
+  # kernel supports it, and keep CI's lane count so both paths load the host
+  # alike.
+  if command -v bwrap >/dev/null 2>&1 && bwrap --unshare-net --bind / / --dev-bind /dev /dev -- true 2>/dev/null; then
+    bwrap --unshare-net --bind / / --dev-bind /dev /dev -- \
+      flutter test --timeout=5m --concurrency="${lanes}"
+  else
+    flutter test --timeout=5m --concurrency="${lanes}"
+  fi
+}
+
 release_run_checks() {
   local root="$1"
   cd "${root}"
@@ -916,7 +934,7 @@ release_run_checks() {
   flutter pub get
   release_resolve_path_package_dev_deps "${root}"
   flutter analyze
-  flutter test
+  release_run_app_tests "${root}"
 }
 
 release_run_android_checks() {
@@ -927,7 +945,7 @@ release_run_android_checks() {
   release_resolve_path_package_dev_deps "${root}"
   bash tool/patch_agp9_pub_plugins.sh
   flutter analyze
-  flutter test
+  release_run_app_tests "${root}"
 }
 
 release_pwsh() {
