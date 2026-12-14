@@ -60,15 +60,19 @@ fi
 cached="${cache_dir}/${archive}"
 
 md5_of() {
-  local file="$1"
+  local file="$1" hash
   if command -v md5sum >/dev/null 2>&1; then
-    md5sum "${file}" 2>/dev/null | awk '{print $1}'
+    hash="$(md5sum "${file}" 2>/dev/null | awk '{print $1}')"
   elif command -v openssl >/dev/null 2>&1; then
-    openssl md5 "${file}" 2>/dev/null | awk '{print $NF}'
+    hash="$(openssl md5 "${file}" 2>/dev/null | awk '{print $NF}')"
   else
     echo "prefetch_mpv_archive: need md5sum or openssl on PATH." >&2
     exit 1
   fi
+  # GNU coreutils prefixes the line with a backslash when the path contains
+  # one, which every path under a Windows RUNNER_TOOL_CACHE does. Without
+  # stripping it the hash never matches and a complete download is discarded.
+  printf '%s' "${hash#\\}"
 }
 
 verified() {
