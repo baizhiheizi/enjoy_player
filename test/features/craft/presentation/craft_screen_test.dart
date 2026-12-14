@@ -36,6 +36,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
@@ -178,7 +179,7 @@ void main() {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
       final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
       final engine = FakeCraftCardAudioEngine();
 
       await tester.pumpWidget(
@@ -278,7 +279,7 @@ void main() {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
     final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(tempDir));
     final originalPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = TestPathProvider(tempDir.path);
     addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -381,7 +382,7 @@ void main() {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
     final tempDir = Directory.systemTemp.createTempSync('craft_screen_test_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(tempDir));
     final originalPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = TestPathProvider(tempDir.path);
     addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -456,9 +457,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final ctrl = container.read(craftEntriesControllerProvider.notifier);
-    late final Future<void> startFuture;
     await tester.runAsync(() async {
-      startFuture = ctrl.startMiniEcho(entry);
+      unawaited(ctrl.startMiniEcho(entry));
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pump();
@@ -472,12 +472,13 @@ void main() {
     );
     await tester.pump();
 
-    await tester.runAsync(() async {
-      recorder.startGate.complete();
-      await startFuture;
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pump();
+    recorder.startGate.complete();
+    for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
 
     expect(ctrl.state.recordingEchoEntryId, isNull);
     expect(ctrl.state.startingEchoEntryId, isNull);
@@ -493,7 +494,7 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync(
         'craft_screen_leave_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(tempDir.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
@@ -578,9 +579,8 @@ void main() {
       await tester.pump();
       expect(ctrl.state.playingTakeEntryId, entry.id);
 
-      late final Future<void> voiceStartFuture;
       await tester.runAsync(() async {
-        voiceStartFuture = ctrl.startVoiceCapture();
+        unawaited(ctrl.startVoiceCapture());
         while (recorder.startedPaths.isEmpty) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
@@ -596,11 +596,13 @@ void main() {
       );
       await tester.pump();
 
-      await tester.runAsync(() async {
-        recorder.startGate.complete();
-        await voiceStartFuture;
-      });
-      await tester.pump();
+      recorder.startGate.complete();
+      for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
 
       expect(preview.stopCalls, greaterThanOrEqualTo(1));
       expect(ctrl.state.playingTakeEntryId, isNull);
@@ -623,7 +625,7 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync(
         'craft_screen_cancel_cap_',
       );
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(tempDir));
       final originalPathProvider = PathProviderPlatform.instance;
       PathProviderPlatform.instance = TestPathProvider(tempDir.path);
       addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
