@@ -899,11 +899,22 @@ release_pack_macos_zip() {
   bash "${root}/.github/scripts/rename_release_artifacts.sh" apple
 }
 
+release_resolve_path_package_dev_deps() {
+  local root="$1"
+  # Root `pub get` does not load a path package's dev dependencies, but
+  # `flutter analyze` walks packages/*/test — the forced_alignment MFCC tests
+  # resolve their legacy reference through the package's own mcfcc_nsn dev
+  # dependency, so without this step analyze fails before any artifact is
+  # built. ci.yml resolves the same package for the same reason.
+  bash "${root}/.github/scripts/pub_get.sh" packages/forced_alignment
+}
+
 release_run_checks() {
   local root="$1"
   cd "${root}"
   release_prune_stale_build_pubspecs "${root}"
   flutter pub get
+  release_resolve_path_package_dev_deps "${root}"
   flutter analyze
   flutter test
 }
@@ -913,6 +924,7 @@ release_run_android_checks() {
   cd "${root}"
   release_prune_stale_build_pubspecs "${root}"
   flutter pub get
+  release_resolve_path_package_dev_deps "${root}"
   bash tool/patch_agp9_pub_plugins.sh
   flutter analyze
   flutter test
