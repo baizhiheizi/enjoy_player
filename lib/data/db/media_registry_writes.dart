@@ -42,26 +42,11 @@ mixin MediaRegistryWrites {
     String id,
     String language, {
     ({VideoRow? video, AudioRow? audio})? probed,
-  }) async {
-    if (probed != null) {
-      if (probed.video != null) {
-        await _db.videoDao.updateLanguage(id: id, language: language);
-        return MediaKind.video;
-      }
-      if (probed.audio != null) {
-        await _db.audioDao.updateLanguage(id: id, language: language);
-        return MediaKind.audio;
-      }
-      return null;
-    }
-    if (await _db.videoDao.updateLanguage(id: id, language: language) > 0) {
-      return MediaKind.video;
-    }
-    if (await _db.audioDao.updateLanguage(id: id, language: language) > 0) {
-      return MediaKind.audio;
-    }
-    return null;
-  }
+  }) => _updateFirstHit(
+    probed: probed,
+    video: () => _db.videoDao.updateLanguage(id: id, language: language),
+    audio: () => _db.audioDao.updateLanguage(id: id, language: language),
+  );
 
   /// Writes the display title on whichever table holds [id] (video first),
   /// bumping `updatedAt`.
@@ -73,24 +58,30 @@ mixin MediaRegistryWrites {
     String id,
     String title, {
     ({VideoRow? video, AudioRow? audio})? probed,
+  }) => _updateFirstHit(
+    probed: probed,
+    video: () => _db.videoDao.updateTitle(id: id, title: title),
+    audio: () => _db.audioDao.updateTitle(id: id, title: title),
+  );
+
+  Future<MediaKind?> _updateFirstHit({
+    ({VideoRow? video, AudioRow? audio})? probed,
+    required Future<int> Function() video,
+    required Future<int> Function() audio,
   }) async {
     if (probed != null) {
       if (probed.video != null) {
-        await _db.videoDao.updateTitle(id: id, title: title);
+        await video();
         return MediaKind.video;
       }
       if (probed.audio != null) {
-        await _db.audioDao.updateTitle(id: id, title: title);
+        await audio();
         return MediaKind.audio;
       }
       return null;
     }
-    if (await _db.videoDao.updateTitle(id: id, title: title) > 0) {
-      return MediaKind.video;
-    }
-    if (await _db.audioDao.updateTitle(id: id, title: title) > 0) {
-      return MediaKind.audio;
-    }
+    if (await video() > 0) return MediaKind.video;
+    if (await audio() > 0) return MediaKind.audio;
     return null;
   }
 

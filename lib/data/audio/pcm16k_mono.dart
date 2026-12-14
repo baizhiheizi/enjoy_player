@@ -246,12 +246,12 @@ _ParsedWav? _parseWav(Uint8List bytes) {
   final chunks = readWavChunks(bytes);
   if (chunks == null) return null;
 
-  final format = chunks.fmt.audioFormat;
-  final channels = chunks.fmt.numChannels;
-  final rate = chunks.fmt.sampleRate;
-  final bits = chunks.fmt.bitsPerSample;
-  final align = chunks.fmt.blockAlign;
+  final fmt = chunks.fmt;
+  final channels = fmt.numChannels;
+  final rate = fmt.sampleRate;
+  final align = fmt.blockAlign;
   if (channels <= 0 || rate <= 0 || align <= 0) return null;
+  if (!isSupportedWavSampleFormat(fmt)) return null;
 
   final end = math.min(chunks.dataStart + chunks.dataSize, bytes.length);
   if (end <= chunks.dataStart) return null;
@@ -259,49 +259,15 @@ _ParsedWav? _parseWav(Uint8List bytes) {
   final frames = data.length ~/ align;
   if (frames <= 0) return null;
 
+  final reader = WavSampleReader(data, fmt);
+  final fullScale = wavFullScaleFor(fmt);
   final samples = Float32List(frames);
-  switch (format) {
-    case 1:
-      if (bits == 16 && align == 2 * channels) {
-        for (var i = 0; i < frames; i++) {
-          var sum = 0.0;
-          for (var ch = 0; ch < channels; ch++) {
-            final off = i * align + ch * 2;
-            final s = data[off] | (data[off + 1] << 8);
-            sum += (s > 32767 ? s - 65536 : s) / 32768.0;
-          }
-          samples[i] = sum / channels;
-        }
-        return _ParsedWav(sampleRate: rate, samples: samples);
-      }
-      if (bits == 32 && align == 4 * channels) {
-        final bd = ByteData.sublistView(data);
-        for (var i = 0; i < frames; i++) {
-          var sum = 0.0;
-          for (var ch = 0; ch < channels; ch++) {
-            final off = i * align + ch * 4;
-            sum += bd.getInt32(off, Endian.little) / 2147483648.0;
-          }
-          samples[i] = sum / channels;
-        }
-        return _ParsedWav(sampleRate: rate, samples: samples);
-      }
-      return null;
-    case 3:
-      if (bits == 32 && align == 4 * channels) {
-        final bd = ByteData.sublistView(data);
-        for (var i = 0; i < frames; i++) {
-          var sum = 0.0;
-          for (var ch = 0; ch < channels; ch++) {
-            final off = i * align + ch * 4;
-            sum += bd.getFloat32(off, Endian.little);
-          }
-          samples[i] = sum / channels;
-        }
-        return _ParsedWav(sampleRate: rate, samples: samples);
-      }
-      return null;
-    default:
-      return null;
+  for (var i = 0; i < frames; i++) {
+    var sum = 0.0;
+    for (var ch = 0; ch < channels; ch++) {
+      sum += reader.sampleAt(i, ch) / fullScale;
+    }
+    samples[i] = sum / channels;
   }
+  return _ParsedWav(sampleRate: rate, samples: samples);
 }
