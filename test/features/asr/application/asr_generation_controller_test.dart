@@ -21,6 +21,7 @@ import 'package:enjoy_player/features/asr/application/asr_generation_controller.
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late AppDatabase db;
@@ -60,7 +61,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    await tempDir.delete(recursive: true);
+    deleteTempDir(tempDir);
   });
 
   ProviderContainer containerFor(AsrCapability capability) {

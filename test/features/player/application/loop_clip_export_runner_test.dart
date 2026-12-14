@@ -43,7 +43,7 @@ void main() {
     File('${tmp.path}/in.mp4').writeAsBytesSync([1, 2, 3]);
     seen = [];
   });
-  tearDown(() => tmp.delete(recursive: true));
+  tearDown(() => deleteTempDir(tmp));
 
   LoopClipExportRequest request({
     String? input,

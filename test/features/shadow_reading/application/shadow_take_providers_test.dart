@@ -14,6 +14,7 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _FakeMicRecorder implements MicRecorder {
   final startedPaths = <String>[];
@@ -98,9 +99,7 @@ void main() {
   tearDown(() async {
     container.dispose();
     await db.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   /// The factory must bind the container's database and sync seam, so a take

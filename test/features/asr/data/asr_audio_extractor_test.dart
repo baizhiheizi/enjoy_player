@@ -5,13 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   group('AsrAudioExtractor — audio path', () {
     test('audio-only: reads source bytes directly', () async {
       final tmp = Directory.systemTemp.createTempSync('asr_test_audio_');
       final file = File('${tmp.path}/sample.wav')..writeAsBytesSync([1, 2, 3]);
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
 
       final bytes = await const AsrAudioExtractor().extractAudio(
         mediaSourceUri: file.path,
@@ -25,7 +26,7 @@ void main() {
       final tmp = Directory.systemTemp.createTempSync('asr_test_big_');
       final file = File('${tmp.path}/big.wav')
         ..writeAsBytesSync(List.filled(4096, 0));
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
 
       expect(
         () => const AsrAudioExtractor().extractAudio(
@@ -81,7 +82,7 @@ void main() {
       final tmp = Directory.systemTemp.createTempSync('asr_test_fit_');
       final bytes = List<int>.filled(2048, 7);
       final file = File('${tmp.path}/fit.wav')..writeAsBytesSync(bytes);
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
 
       final out = await const AsrAudioExtractor().extractAudio(
         mediaSourceUri: file.path,
@@ -129,7 +130,7 @@ void main() {
       final tmp = Directory.systemTemp.createTempSync('asr_test_video_big_');
       final file = File('${tmp.path}/big.mp4')
         ..writeAsBytesSync(List.filled(4096, 0));
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
 
       expect(
         () => const AsrAudioExtractor().extractAudio(
@@ -157,7 +158,7 @@ void main() {
         final tmp = Directory.systemTemp.createTempSync('asr_test_file_');
         final file = File('${tmp.path}/clip.m4a')
           ..writeAsBytesSync([9, 8, 7, 6]);
-        addTearDown(() => tmp.delete(recursive: true));
+        addTearDown(() => deleteTempDir(tmp));
 
         final extracted = await const AsrAudioExtractor().extractAudioFile(
           mediaSourceUri: file.path,

@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/ai/data/azure_assessment_runner.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +34,7 @@ void main() {
 
   Future<Directory> tempDir() async {
     final dir = await Directory.systemTemp.createTemp('azure_runner_test_');
-    addTearDown(() => dir.delete(recursive: true));
+    addTearDown(() => deleteTempDir(dir));
     return dir;
   }
 

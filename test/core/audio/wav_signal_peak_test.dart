@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:enjoy_player/core/audio/wav_signal_peak.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 Uint8List _pcm16MonoWav(int sampleRate, List<int> s16Samples) {
   final dataBytes = s16Samples.length * 2;
@@ -175,7 +176,7 @@ void main() {
       final samples = List<int>.generate(50000, (i) => (i % 7000) - 3500);
       final bytes = _pcm16MonoWav(16000, samples);
       final tmp = Directory.systemTemp.createTempSync('wav_peak_stream_');
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
       final file = File('${tmp.path}/big.wav')..writeAsBytesSync(bytes);
 
       final fromBytes = scanWavDataPeakFromBytes(bytes);

@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/test_path_provider.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,7 @@ void main() {
     );
     if (tempRoot.existsSync()) {
       try {
-        await tempRoot.delete(recursive: true);
+        deleteTempDir(tempRoot);
       } on FileSystemException {} // ignore: empty_catches
     }
   });

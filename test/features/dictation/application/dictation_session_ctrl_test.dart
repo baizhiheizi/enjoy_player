@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/dictation/application/dictation_providers.
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _FakeAsrCapability implements AsrCapability {
   _FakeAsrCapability({this.textToReturn = ''});
@@ -59,9 +60,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   final provider = dictationSessionCtrlProvider(

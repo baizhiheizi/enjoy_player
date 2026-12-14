@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -25,9 +26,7 @@ void main() {
   tearDown(() async {
     await subscription.cancel();
     Logger.root.level = previousRootLevel;
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    deleteTempDir(tempDir);
   });
 
   test('deletes an existing file', () async {

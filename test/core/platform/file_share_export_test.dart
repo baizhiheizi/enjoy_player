@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 class _FakeSharePlatform extends SharePlatform {
   ShareResult Function(ShareParams params) onShare = (_) =>
@@ -226,7 +227,7 @@ void main() {
     test('mobile: shares the on-disk path without staging bytes', () async {
       await withPlatform(TargetPlatform.iOS);
       final tmp = await Directory.systemTemp.createTemp('share-file-test');
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
       final source = File('${tmp.path}/big-clip.mp4')
         ..writeAsBytesSync(Uint8List.fromList([9, 9, 9]));
       shareFake.onShare = (_) =>
@@ -246,7 +247,7 @@ void main() {
     test('desktop: stages the on-disk bytes through the save dialog', () async {
       await withPlatform(TargetPlatform.linux);
       final tmp = await Directory.systemTemp.createTemp('share-file-test');
-      addTearDown(() => tmp.delete(recursive: true));
+      addTearDown(() => deleteTempDir(tmp));
       final source = File('${tmp.path}/clip.mp4')
         ..writeAsBytesSync(Uint8List.fromList([4, 5, 6]));
       pickerFake.onSave =

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   test('verifyFileSha256 matches digest', () async {
@@ -14,7 +15,7 @@ void main() {
       await verifyFileSha256(file: file, expectedSha256Hex: expected),
       isTrue,
     );
-    await dir.delete(recursive: true);
+    deleteTempDir(dir);
   });
 
   test('normalizeSha256Hex rejects invalid hex', () {

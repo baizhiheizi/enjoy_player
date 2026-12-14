@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 class _FakeWebViewEnvironment implements WebViewEnvironment {
   @override
@@ -53,9 +54,7 @@ void main() {
         'enjoy_webview_bootstrap_',
       );
       addTearDown(() async {
-        if (tempRoot.existsSync()) {
-          await tempRoot.delete(recursive: true);
-        }
+        deleteTempDir(tempRoot);
       });
 
       final created = _FakeWebViewEnvironment();
@@ -113,9 +112,7 @@ void main() {
         'enjoy_webview_bootstrap_fail_',
       );
       addTearDown(() async {
-        if (tempRoot.existsSync()) {
-          await tempRoot.delete(recursive: true);
-        }
+        deleteTempDir(tempRoot);
       });
 
       var createCalls = 0;

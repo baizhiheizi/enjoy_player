@@ -6,6 +6,7 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -602,9 +603,7 @@ void main() {
         expect(rows, hasLength(1));
         expect(rows.single.language, 'en');
       } finally {
-        if (tempDir.existsSync()) {
-          await tempDir.delete(recursive: true);
-        }
+        deleteTempDir(tempDir);
       }
     });
   });

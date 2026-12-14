@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/temp_dir_cleanup.dart';
 
 const _diskGuardPath = '.github/scripts/ensure_macos_disk_headroom.sh';
 const _retryScriptPath = '.github/scripts/retry_command.sh';
@@ -38,8 +39,8 @@ void main() {
     });
 
     tearDown(() async {
-      await scratch.delete(recursive: true);
-      await toolCache.delete(recursive: true);
+      deleteTempDir(scratch);
+      deleteTempDir(toolCache);
     });
 
     test('rejects a volume that cannot hold the Apple build', () async {
@@ -146,7 +147,7 @@ void main() {
 
     test('fails closed when the free space cannot be measured', () async {
       final sandbox = await Directory.systemTemp.createTemp('disk_guard_');
-      addTearDown(() => sandbox.delete(recursive: true));
+      addTearDown(() => deleteTempDir(sandbox));
       final stubBin = Directory('${sandbox.path}/bin')
         ..createSync(recursive: true);
       File('${stubBin.path}/df').writeAsStringSync(r'''#!/bin/sh
@@ -179,7 +180,7 @@ exit 0
   group('retry_command.sh', () {
     test('retries until the command succeeds', () async {
       final dir = await Directory.systemTemp.createTemp('retry_command_');
-      addTearDown(() => dir.delete(recursive: true));
+      addTearDown(() => deleteTempDir(dir));
       final marker = File('${dir.path}/attempts');
       final helper = File('${dir.path}/attempt.sh')
         ..writeAsStringSync(r'''
@@ -218,7 +219,7 @@ exit 0
 
     test('cleans the tree before every attempt', () async {
       final dir = await Directory.systemTemp.createTemp('retry_clean_');
-      addTearDown(() => dir.delete(recursive: true));
+      addTearDown(() => deleteTempDir(dir));
       final marker = File('${dir.path}/attempts');
       final helper = File('${dir.path}/attempt.sh')
         ..writeAsStringSync(r'''
@@ -428,7 +429,7 @@ exit 0
       'the platform installer leaves the pf config alone when it exits early',
       () async {
         final sandbox = await Directory.systemTemp.createTemp('pf_install_');
-        addTearDown(() => sandbox.delete(recursive: true));
+        addTearDown(() => deleteTempDir(sandbox));
         final stubBin = Directory('${sandbox.path}/bin')
           ..createSync(recursive: true);
 
@@ -514,7 +515,7 @@ exit 0
 
     test('the iOS toolchain check rejects an ineligible destination', () async {
       final sandbox = await Directory.systemTemp.createTemp('ios_toolchain_');
-      addTearDown(() => sandbox.delete(recursive: true));
+      addTearDown(() => deleteTempDir(sandbox));
       final stubBin = Directory('${sandbox.path}/bin')
         ..createSync(recursive: true);
 
@@ -586,7 +587,7 @@ Ineligible destinations for the "Runner" scheme:
       final sandbox = await Directory.systemTemp.createTemp(
         'ios_first_launch_',
       );
-      addTearDown(() => sandbox.delete(recursive: true));
+      addTearDown(() => deleteTempDir(sandbox));
       final stubBin = Directory('${sandbox.path}/bin')
         ..createSync(recursive: true);
 
@@ -640,7 +641,7 @@ exit 0
         final sandbox = await Directory.systemTemp.createTemp(
           'gradle_prefetch_',
         );
-        addTearDown(() => sandbox.delete(recursive: true));
+        addTearDown(() => deleteTempDir(sandbox));
 
         final scriptDir = Directory('${sandbox.path}/tool')
           ..createSync(recursive: true);

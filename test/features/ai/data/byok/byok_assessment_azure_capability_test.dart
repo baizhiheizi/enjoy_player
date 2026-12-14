@@ -9,6 +9,7 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../helpers/temp_dir_cleanup.dart';
 
 class _FakeSecretStore implements ByokSecretStoreBase {
   _FakeSecretStore(this._key);
@@ -110,7 +111,7 @@ void main() {
 
       expect(result.detail.displayText, 'Hi.');
       expect(result.rawJson['DisplayText'], 'Hi.');
-      await tmp.delete(recursive: true);
+      deleteTempDir(tmp);
     },
   );
 
