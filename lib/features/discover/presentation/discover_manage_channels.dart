@@ -12,7 +12,9 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
+import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_actions.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_recommended_avatar_strip.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_subscribe_sheet.dart';
@@ -97,46 +99,63 @@ class DiscoverManageChannelsView extends ConsumerWidget {
             ),
           );
         }
-        return SliverList.separated(
-          itemCount: subs.length,
-          separatorBuilder: (_, _) => ColoredBox(
-            color: cs.surfaceContainerLow,
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              indent:
-                  t.space16 + DiscoverSubscriptionRow.avatarSize + t.space12,
-              endIndent: t.space16,
-              color: cs.outlineVariant.withValues(alpha: 0.25),
-            ),
-          ),
-          itemBuilder: (_, i) {
-            final channel = subs[i];
-            final topRadius = i == 0
-                ? Radius.circular(t.radiusLg)
-                : Radius.zero;
-            final bottomRadius = i == subs.length - 1
-                ? Radius.circular(t.radiusLg)
-                : Radius.zero;
-            return ClipRSuperellipse(
-              borderRadius: BorderRadius.vertical(
-                top: topRadius,
-                bottom: bottomRadius,
-              ),
-              child: ColoredBox(
-                color: cs.surfaceContainerLow,
-                child: DiscoverSubscriptionRow(
-                  key: ValueKey('discover-sub-${channel.channelId}'),
-                  channel: channel,
-                  navigateToFeed: false,
-                  embeddedInList: true,
-                  onUnsubscribe: () => unawaited(
-                    unsubscribeDiscoverChannel(context, ref, channel.channelId),
+        return SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (_, index) {
+              if (index.isOdd) {
+                return ColoredBox(
+                  color: cs.surfaceContainerLow,
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent:
+                        t.space16 +
+                        DiscoverSubscriptionRow.avatarSize +
+                        t.space12,
+                    endIndent: t.space16,
+                    color: cs.outlineVariant.withValues(alpha: 0.25),
+                  ),
+                );
+              }
+              final i = index ~/ 2;
+              final channel = subs[i];
+              final topRadius = i == 0
+                  ? Radius.circular(t.radiusLg)
+                  : Radius.zero;
+              final bottomRadius = i == subs.length - 1
+                  ? Radius.circular(t.radiusLg)
+                  : Radius.zero;
+              return ClipRSuperellipse(
+                key: ValueKey<String>('discover-sub-${channel.channelId}'),
+                borderRadius: BorderRadius.vertical(
+                  top: topRadius,
+                  bottom: bottomRadius,
+                ),
+                child: ColoredBox(
+                  color: cs.surfaceContainerLow,
+                  child: DiscoverSubscriptionRow(
+                    channel: channel,
+                    navigateToFeed: false,
+                    embeddedInList: true,
+                    onUnsubscribe: () => unawaited(
+                      unsubscribeDiscoverChannel(
+                        context,
+                        ref,
+                        channel.channelId,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+            childCount: subs.length * 2 - 1,
+            findChildIndexCallback: sliverPrefixedIdLookup<DiscoverChannel>(
+              items: subs,
+              prefix: 'discover-sub-',
+              idOf: (c) => c.channelId,
+              indexMapper: (itemIndex) => itemIndex * 2,
+            ),
+          ),
         );
       },
     );

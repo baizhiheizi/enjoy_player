@@ -44,7 +44,10 @@ class SharePracticePosterButton extends ConsumerWidget {
     if (targetType == null) return const SizedBox.shrink();
 
     final recordingsAsync = ref.watch(
-      recordingsForTargetProvider((targetType: targetType, targetId: mediaId)),
+      recordingTimingsForTargetProvider((
+        targetType: targetType,
+        targetId: mediaId,
+      )),
     );
 
     final hasRecordings = recordingsAsync.maybeWhen(

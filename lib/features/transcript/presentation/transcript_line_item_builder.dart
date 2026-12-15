@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_virtual_items.dart';
@@ -100,11 +101,17 @@ class _TranscriptEchoListSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final echo =
+        activeEchoForTranscript(
+          ref.watch(echoModeProvider),
+          scope.lines.length,
+        ) ??
+        scope.echo;
     final activeCueIndex = ref.watch(
       transcriptPlaybackHighlightProvider(scope.mediaId).select(
         (h) =>
-            (h.cueIndex >= scope.echo.startLineIndex &&
-                h.cueIndex <= scope.echo.endLineIndex)
+            (h.cueIndex >= echo.startLineIndex &&
+                h.cueIndex <= echo.endLineIndex)
             ? h.cueIndex
             : -1,
       ),
@@ -112,11 +119,11 @@ class _TranscriptEchoListSlot extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: scope.density.lineInterGap),
       child: KeyedSubtree(
-        key: scope.scroll.scrollKeyForEcho(scope.echo),
+        key: scope.scroll.scrollKeyForEcho(echo),
         child: EchoRegionMergedCard(
           mediaId: scope.mediaId,
           lines: scope.lines,
-          echo: scope.echo,
+          echo: echo,
           activeCueIndex: activeCueIndex,
           secondaryLines: scope.secondaryLines,
           secondaryMatcher: scope.secondaryMatcher,

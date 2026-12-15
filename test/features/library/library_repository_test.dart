@@ -870,7 +870,7 @@ void main() {
           ),
         );
         await db.transcriptFetchStateDao.upsertOutcome(
-          targetType: 'video',
+          targetType: 'Video',
           targetId: id,
           lastFetchedAt: now,
           lastStatus: 'error',
@@ -882,7 +882,7 @@ void main() {
         expect(row!.language, 'fr-FR');
         expect(syncCalls, 1);
         final fetchState = await db.transcriptFetchStateDao.getForTarget(
-          'video',
+          'Video',
           id,
         );
         expect(fetchState, isNull);

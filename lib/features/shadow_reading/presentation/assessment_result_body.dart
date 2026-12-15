@@ -73,7 +73,7 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
   PronouncePlaybackController? _pronounce;
   RecordingPreviewPlayback? _preview;
   _TakePlayMode _mode = _TakePlayMode.idle;
-  int? _karaokeWordIndex;
+  final ValueNotifier<int?> _karaokeWordIndex = ValueNotifier<int?>(null);
   bool _recordingPlayable = false;
 
   StreamSubscription<Duration>? _positionSub;
@@ -83,8 +83,9 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
   void initState() {
     super.initState();
     final path = widget.recordingPath?.trim();
-    _recordingPlayable =
-        path != null && path.isNotEmpty && File(path).existsSync();
+    if (path != null && path.isNotEmpty) {
+      unawaited(_probeRecordingPlayable(path));
+    }
     final idx = widget.initialSelectedWordIndex;
     if (idx != null && idx >= 0 && idx < widget.nBest.words.length) {
       _selected = widget.nBest.words[idx];
@@ -109,7 +110,30 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
   }
 
   @override
+  void didUpdateWidget(AssessmentResultBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.recordingPath != widget.recordingPath) {
+      final path = widget.recordingPath?.trim();
+      if (path == null || path.isEmpty) {
+        _recordingPlayable = false;
+      } else {
+        _recordingPlayable = false;
+        unawaited(_probeRecordingPlayable(path));
+      }
+    }
+  }
+
+  Future<void> _probeRecordingPlayable(String path) async {
+    final exists = await File(path).exists();
+    if (!mounted || widget.recordingPath?.trim() != path) return;
+    if (exists != _recordingPlayable) {
+      setState(() => _recordingPlayable = exists);
+    }
+  }
+
+  @override
   void dispose() {
+    _karaokeWordIndex.dispose();
     unawaited(_positionSub?.cancel() ?? Future<void>.value());
     unawaited(_playingSub?.cancel() ?? Future<void>.value());
     _positionSub = null;
@@ -165,9 +189,9 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
       }
     }
     if (!mounted) return;
+    if (clearKaraoke) _karaokeWordIndex.value = null;
     setState(() {
       _mode = _TakePlayMode.idle;
-      if (clearKaraoke) _karaokeWordIndex = null;
     });
   }
 
@@ -176,9 +200,9 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
     _playingSub = preview.playing.listen((playing) {
       if (!mounted) return;
       if (!playing && _mode != _TakePlayMode.idle) {
+        _karaokeWordIndex.value = null;
         setState(() {
           _mode = _TakePlayMode.idle;
-          _karaokeWordIndex = null;
         });
         unawaited(_cancelPreviewSubs());
       }
@@ -206,24 +230,25 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
       await preview.play(path);
     } on Object catch (e, st) {
       _log.warning('full take play failed', e, st);
+      final playable = await File(path).exists();
       if (!mounted) return;
+      _karaokeWordIndex.value = null;
       setState(() {
         _mode = _TakePlayMode.idle;
-        _karaokeWordIndex = null;
-        _recordingPlayable = File(path).existsSync();
+        _recordingPlayable = playable;
       });
       return;
     }
     if (!mounted) return;
+    _karaokeWordIndex.value = activeWordIndex(widget.nBest.words, 0);
     setState(() {
       _mode = _TakePlayMode.fullTake;
-      _karaokeWordIndex = activeWordIndex(widget.nBest.words, 0);
     });
     _positionSub = preview.position.listen((pos) {
       if (!mounted || _mode != _TakePlayMode.fullTake) return;
       final next = activeWordIndex(widget.nBest.words, pos.inMilliseconds);
-      if (next != _karaokeWordIndex) {
-        setState(() => _karaokeWordIndex = next);
+      if (next != _karaokeWordIndex.value) {
+        _karaokeWordIndex.value = next;
       }
     });
     _listenPlayingEnded(preview);
@@ -253,16 +278,16 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
     } on Object catch (e, st) {
       _log.warning('word clip play failed', e, st);
       if (!mounted) return;
+      _karaokeWordIndex.value = null;
       setState(() {
         _mode = _TakePlayMode.idle;
-        _karaokeWordIndex = null;
       });
       return;
     }
     if (!mounted) return;
+    _karaokeWordIndex.value = null;
     setState(() {
       _mode = _TakePlayMode.wordClip;
-      _karaokeWordIndex = null;
     });
     _listenPlayingEnded(preview);
   }
@@ -278,10 +303,10 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
       );
     }
     unawaited(_cancelPreviewSubs());
+    _karaokeWordIndex.value = null;
     setState(() {
       _mode = _TakePlayMode.idle;
       _selected = identical(_selected, w) ? null : w;
-      _karaokeWordIndex = null;
     });
   }
 
@@ -391,19 +416,22 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
         const SizedBox(height: 6),
         const AssessmentWordLegend(),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (var i = 0; i < words.length; i++)
-              WordChip(
-                word: words[i],
-                selected: identical(_selected, words[i]),
-                karaokeCurrent: _karaokeWordIndex == i,
-                scheme: scheme,
-                onTap: () => _onToggleWord(words[i]),
-              ),
-          ],
+        ValueListenableBuilder<int?>(
+          valueListenable: _karaokeWordIndex,
+          builder: (context, karaokeWordIndex, _) => Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < words.length; i++)
+                WordChip(
+                  word: words[i],
+                  selected: identical(_selected, words[i]),
+                  karaokeCurrent: karaokeWordIndex == i,
+                  scheme: scheme,
+                  onTap: () => _onToggleWord(words[i]),
+                ),
+            ],
+          ),
         ),
         if (_selected != null) ...[
           const SizedBox(height: 16),

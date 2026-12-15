@@ -26,6 +26,10 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
             return
           }
           DispatchQueue.main.async { result(payload) }
+        } catch let e as NSError where e.domain == "AzureSpeechBadArgs" {
+          DispatchQueue.main.async {
+            result(FlutterError(code: "bad_args", message: e.localizedDescription, details: nil))
+          }
         } catch let e as NSError where e.domain == "AzureSpeech" {
           let code = e.code == 1 ? "no_speech" : "azure_speech_error"
           DispatchQueue.main.async {
@@ -40,13 +44,22 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
     }
   }
 
+  private static func requiredString(_ args: [String: Any], _ key: String) throws -> String {
+    guard let value = args[key] as? String else {
+      throw NSError(
+        domain: "AzureSpeechBadArgs", code: 0,
+        userInfo: [NSLocalizedDescriptionKey: "Missing or invalid '\(key)'"])
+    }
+    return value
+  }
+
   private static func performAssessment(args: [String: Any]) throws -> String {
-    let audioPath = args["audioPath"] as! String
-    let referenceText = args["referenceText"] as! String
-    let language = args["language"] as! String
+    let audioPath = try requiredString(args, "audioPath")
+    let referenceText = try requiredString(args, "referenceText")
+    let language = try requiredString(args, "language")
     let token = args["token"] as? String
     let subscriptionKey = args["subscriptionKey"] as? String
-    let region = args["region"] as! String
+    let region = try requiredString(args, "region")
     let enableProsody = (args["enableProsody"] as? Bool) ?? true
     let enableMiscue = (args["enableMiscue"] as? Bool) ?? true
     let nbestPhonemeCount = (args["nbestPhonemeCount"] as? Int) ?? 1
@@ -63,8 +76,12 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
     let speechConfig: SPXSpeechConfiguration
     if let key = subscriptionKey, !key.isEmpty {
       speechConfig = try SPXSpeechConfiguration(subscription: key, region: region)
+    } else if let authToken = token, !authToken.isEmpty {
+      speechConfig = try SPXSpeechConfiguration(authorizationToken: authToken, region: region)
     } else {
-      speechConfig = try SPXSpeechConfiguration(authorizationToken: token!, region: region)
+      throw NSError(
+        domain: "AzureSpeechBadArgs", code: 0,
+        userInfo: [NSLocalizedDescriptionKey: "Either subscriptionKey or token is required"])
     }
     speechConfig.speechRecognitionLanguage = language
 
@@ -98,7 +115,7 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
       if recognitionResult.reason == SPXResultReason.recognizedSpeech {
         jsonOut = recognitionResult.properties?.getPropertyBy(
           SPXPropertyId.speechServiceResponseJsonResult)
-        if jsonOut == nil || jsonOut!.isEmpty {
+        if (jsonOut ?? "").isEmpty {
           errOut = NSError(
             domain: "AzureSpeech", code: 2,
             userInfo: [NSLocalizedDescriptionKey: "Empty JsonResult"])
@@ -134,10 +151,10 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
   }
 
   private static func performTranscription(args: [String: Any]) throws -> String {
-    let audioPath = args["audioPath"] as! String
-    let language = args["language"] as! String
-    let subscriptionKey = args["subscriptionKey"] as! String
-    let region = args["region"] as! String
+    let audioPath = try requiredString(args, "audioPath")
+    let language = try requiredString(args, "language")
+    let subscriptionKey = try requiredString(args, "subscriptionKey")
+    let region = try requiredString(args, "region")
 
     let speechConfig = try SPXSpeechConfiguration(subscription: subscriptionKey, region: region)
     speechConfig.speechRecognitionLanguage = language
@@ -196,11 +213,11 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
   }
 
   private static func performSynthesis(args: [String: Any]) throws -> String {
-    let text = args["text"] as! String
-    let language = args["language"] as! String
+    let text = try requiredString(args, "text")
+    let language = try requiredString(args, "language")
     let token = args["token"] as? String
     let subscriptionKey = args["subscriptionKey"] as? String
-    let region = args["region"] as! String
+    let region = try requiredString(args, "region")
     let voice = args["voice"] as? String
 
     let speechConfig: SPXSpeechConfiguration

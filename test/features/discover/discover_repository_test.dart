@@ -1159,5 +1159,103 @@ void main() {
         expect(e.message, 'error');
       });
     });
+
+    group('refreshFeeds and unsubscribe', () {
+      test(
+        'refreshFeeds persists repaired feedUrl instead of wiping to null',
+        () async {
+          final mockClient = MockClient((_) async {
+            return http.Response(
+              _jsonFeedBody(
+                items: const [
+                  {
+                    'id': 'dQw4w9WgXcQ',
+                    'title': 'Refreshed Video',
+                    'date_published': '2024-06-01T08:00:00.000Z',
+                  },
+                ],
+              ),
+              200,
+            );
+          });
+
+          await db.youtubeChannelSubscriptionDao.upsert(
+            YoutubeChannelSubscriptionRow(
+              channelId: _channelId,
+              displayName: 'Old Name',
+              thumbnailUrl: null,
+              source: YoutubeSubscriptionSource.user,
+              sourceType: YoutubeSourceType.channel,
+              feedUrl: null,
+              subscribedAt: DateTime.utc(2024, 1, 1),
+              lastFetchedAt: null,
+              language: 'und',
+            ),
+          );
+
+          final repo = DiscoverRepository(
+            db,
+            libraryRepository: MediaLibraryRepository(db, FileStorage()),
+            httpClient: mockClient,
+          );
+          final res = await repo.refreshFeeds(force: true);
+          expect(res.refreshedChannels, 1);
+
+          final updated = await db.youtubeChannelSubscriptionDao.getByChannelId(
+            _channelId,
+          );
+          expect(updated, isNotNull);
+          expect(
+            updated!.feedUrl,
+            '$_workerBase/api/v1/youtube/channel/$_channelId?format=json',
+          );
+        },
+      );
+
+      test(
+        'unsubscribe deletes both subscription and cached feed entries',
+        () async {
+          await db.youtubeChannelSubscriptionDao.upsert(
+            YoutubeChannelSubscriptionRow(
+              channelId: _channelId,
+              displayName: 'Test Channel',
+              thumbnailUrl: null,
+              source: YoutubeSubscriptionSource.user,
+              sourceType: YoutubeSourceType.channel,
+              feedUrl: '$_workerBase/feed.json',
+              subscribedAt: DateTime.utc(2024, 1, 1),
+              lastFetchedAt: null,
+              language: 'und',
+            ),
+          );
+          await db.youtubeFeedEntryDao.upsertEntries([
+            YoutubeFeedEntryRow(
+              videoId: 'dQw4w9WgXcQ',
+              channelId: _channelId,
+              title: 'Video 1',
+              thumbnailUrl: null,
+              durationSeconds: 60,
+              publishedAt: DateTime.utc(2024, 6, 1),
+              fetchedAt: DateTime.utc(2024, 6, 1),
+            ),
+          ]);
+
+          final repo = DiscoverRepository(
+            db,
+            libraryRepository: MediaLibraryRepository(db, FileStorage()),
+          );
+          await repo.unsubscribe(_channelId);
+
+          expect(
+            await db.youtubeChannelSubscriptionDao.getByChannelId(_channelId),
+            isNull,
+          );
+          expect(
+            await db.youtubeFeedEntryDao.getForChannel(_channelId),
+            isEmpty,
+          );
+        },
+      );
+    });
   });
 }

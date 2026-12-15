@@ -1,5 +1,11 @@
 part of '../app_database.dart';
 
+typedef RecordingTiming = ({
+  int referenceStart,
+  int referenceDuration,
+  DateTime createdAt,
+});
+
 @DriftAccessor(tables: [Recordings])
 class RecordingDao extends DatabaseAccessor<AppDatabase>
     with _$RecordingDaoMixin, BulkPkRowsMixin<AppDatabase, RecordingRow> {
@@ -24,6 +30,36 @@ class RecordingDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch()
           .distinctBy(listEquals);
+
+  Stream<List<RecordingTiming>> watchTimingsByTarget(
+    String targetType,
+    String targetId,
+  ) {
+    final query = selectOnly(recordings)
+      ..addColumns([
+        recordings.referenceStart,
+        recordings.referenceDuration,
+        recordings.createdAt,
+      ])
+      ..where(
+        recordings.targetType.equals(targetType) &
+            recordings.targetId.equals(targetId),
+      )
+      ..orderBy([OrderingTerm.desc(recordings.createdAt)]);
+    return query
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              (
+                referenceStart: row.read(recordings.referenceStart)!,
+                referenceDuration: row.read(recordings.referenceDuration)!,
+                createdAt: row.read(recordings.createdAt)!,
+              ),
+          ],
+        )
+        .distinctBy(listEquals);
+  }
 
   SimpleSelectStatement<$RecordingsTable, RecordingRow> _selectByEchoRegion({
     required String targetType,

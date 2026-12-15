@@ -106,11 +106,13 @@ class VocabularyWordRow extends ConsumerWidget {
     required this.item,
     this.compact,
     this.last = false,
+    this.now,
   });
 
   final VocabularyItem item;
   final bool? compact;
   final bool last;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -122,7 +124,7 @@ class VocabularyWordRow extends ConsumerWidget {
     );
     final relative = relativeNextReviewLabel(
       nextReviewAt: item.nextReviewAt,
-      now: DateTime.now(),
+      now: now ?? DateTime.now(),
     );
     final urgent =
         relative is RelativeNextReviewOverdue ||

@@ -7,6 +7,9 @@
 /// and selection on revealed lines are untouched.
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
@@ -89,20 +92,31 @@ class TranscriptBlurText extends StatelessWidget {
     }
     final t = EnjoyThemeTokens.of(context);
     final widths = shapeWidthsFor(words, fontSize, FontWeight.w400);
-    final bars = Wrap(
-      spacing: fontSize * 0.3,
-      runSpacing: 10,
-      children: [
-        for (final width in widths)
-          Container(
-            height: fontSize * 0.62,
-            width: width,
-            decoration: BoxDecoration(
-              color: shapeColor ?? t.shape,
-              borderRadius: BorderRadius.circular(fontSize * 0.2),
-            ),
+    final color = shapeColor ?? t.shape;
+    final spacing = fontSize * 0.3;
+    const runSpacing = 10.0;
+    final barHeight = fontSize * 0.62;
+    final radius = Radius.circular(fontSize * 0.2);
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final bars = LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = _layoutBlurBars(
+          widths: widths,
+          constraints: constraints,
+          spacing: spacing,
+          runSpacing: runSpacing,
+          barHeight: barHeight,
+          textDirection: textDirection,
+        );
+        return CustomPaint(
+          size: layout.size,
+          painter: _BlurBarsPainter(
+            rects: layout.rects,
+            radius: radius,
+            color: color,
           ),
-      ],
+        );
+      },
     );
     if (onShapesTap == null && onShapesLongPress == null) {
       return Padding(
@@ -120,4 +134,80 @@ class TranscriptBlurText extends StatelessWidget {
       ),
     );
   }
+}
+
+({Size size, List<Rect> rects}) _layoutBlurBars({
+  required List<double> widths,
+  required BoxConstraints constraints,
+  required double spacing,
+  required double runSpacing,
+  required double barHeight,
+  required TextDirection textDirection,
+}) {
+  if (widths.isEmpty) {
+    return (size: constraints.constrain(Size.zero), rects: const []);
+  }
+  final maxWidth = constraints.maxWidth;
+  final rects = <Rect>[];
+  var x = 0.0;
+  var y = 0.0;
+  var maxRunWidth = 0.0;
+  var runCount = 0;
+
+  for (final rawWidth in widths) {
+    final childWidth = maxWidth.isFinite
+        ? math.min(rawWidth, maxWidth)
+        : rawWidth;
+    if (runCount > 0 && x + spacing + childWidth > maxWidth) {
+      maxRunWidth = math.max(maxRunWidth, x);
+      y += barHeight + runSpacing;
+      x = 0.0;
+      runCount = 0;
+    }
+    if (runCount > 0) {
+      x += spacing;
+    }
+    rects.add(Rect.fromLTWH(x, y, childWidth, barHeight));
+    x += childWidth;
+    runCount++;
+  }
+  maxRunWidth = math.max(maxRunWidth, x);
+  final size = constraints.constrain(Size(maxRunWidth, y + barHeight));
+
+  if (textDirection == TextDirection.rtl) {
+    for (var i = 0; i < rects.length; i++) {
+      final r = rects[i];
+      rects[i] = Rect.fromLTWH(size.width - r.right, r.top, r.width, r.height);
+    }
+  }
+  return (size: size, rects: rects);
+}
+
+class _BlurBarsPainter extends CustomPainter {
+  _BlurBarsPainter({
+    required this.rects,
+    required this.radius,
+    required this.color,
+  }) : _paint = Paint()
+         ..color = color
+         ..style = PaintingStyle.fill;
+
+  final List<Rect> rects;
+  final Radius radius;
+  final Color color;
+  final Paint _paint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (rects.isEmpty) return;
+    for (final rect in rects) {
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), _paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BlurBarsPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius ||
+      !listEquals(oldDelegate.rects, rects);
 }

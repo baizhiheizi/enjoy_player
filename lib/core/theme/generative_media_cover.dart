@@ -80,16 +80,20 @@ class GenerativeMediaCover extends StatelessWidget {
 }
 
 class _GeneratedCoverPainter extends CustomPainter {
-  _GeneratedCoverPainter({required this.seed})
-    : spec = coverPaletteForSeed(seed);
+  _GeneratedCoverPainter({required String seed})
+    : this._(seed, coverPaletteForSeed(seed));
+
+  _GeneratedCoverPainter._(this.seed, this.spec)
+    : _backgroundPaint = Paint()..color = spec.background;
 
   final String seed;
   final CoverPalette spec;
+  final Paint _backgroundPaint;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = spec.background);
+    canvas.drawRect(rect, _backgroundPaint);
 
     final h = coverHash(seed);
     final scaleJitter = 0.78 + ((h % 100) / 100) * (1.20 - 0.78);
@@ -116,4 +120,12 @@ class _GeneratedCoverPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GeneratedCoverPainter oldDelegate) =>
       oldDelegate.seed != seed;
+}
+
+@visibleForTesting
+Paint? debugGeneratedCoverPainterPaint(CustomPainter? painter) {
+  if (painter is _GeneratedCoverPainter) {
+    return painter._backgroundPaint;
+  }
+  return null;
 }

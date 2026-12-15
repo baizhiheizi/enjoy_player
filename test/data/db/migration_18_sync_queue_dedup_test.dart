@@ -45,6 +45,9 @@ void main() {
         });
 
         final seed = AppDatabase(executor: NativeDatabase(file));
+        await seed.customStatement(
+          'DROP INDEX IF EXISTS idx_sync_queue_entity_action',
+        );
         await seed.customStatement('PRAGMA user_version = 17');
         await seed.syncQueueDao.enqueue(
           entityType: 'video',
@@ -104,6 +107,9 @@ void main() {
         });
 
         final seed = AppDatabase(executor: NativeDatabase(file));
+        await seed.customStatement(
+          'DROP INDEX IF EXISTS idx_sync_queue_entity_action',
+        );
         await seed.customStatement('PRAGMA user_version = 17');
         await seed.syncQueueDao.enqueue(
           entityType: 'audio',

@@ -232,6 +232,9 @@ void main() {
         playback: pronounce,
       ),
     );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip(l10n.assessmentPlayMyRecording));
@@ -254,6 +257,9 @@ void main() {
         preview: preview,
         playback: pronounce,
       ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(l10n.assessmentPlayMyRecording));

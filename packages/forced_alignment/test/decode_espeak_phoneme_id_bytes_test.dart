@@ -22,4 +22,9 @@ void main() {
   test('empty buffer yields empty string', () {
     expect(decodeEspeakPhonemeIdBytes(const []), '');
   });
+
+  test('ASCII fast path decodes single-byte phoneme symbols', () {
+    expect(decodeEspeakPhonemeIdBytes(utf8.encode('st')), 'st');
+    expect(decodeEspeakPhonemeIdBytes(utf8.encode('eI')), 'eI');
+  });
 }

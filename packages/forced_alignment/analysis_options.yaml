@@ -16,3 +16,10 @@ linter:
     sort_constructors_first: true
     require_trailing_commas: true
     avoid_print: true
+    prefer_const_constructors: true
+    prefer_const_literals_to_create_immutables: true
+    unawaited_futures: true
+    discarded_futures: true
+    cancel_subscriptions: true
+    close_sinks: true
+    depend_on_referenced_packages: true

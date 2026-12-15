@@ -2,10 +2,10 @@
 library;
 
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_audio_engine.dart';
@@ -23,7 +23,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   PronounceAudioEngine? _engine;
   StreamSubscription<void>? _completeSub;
   int _generation = 0;
-  final LinkedHashMap<String, String> _urlCache = LinkedHashMap();
+  final L1Store<String, String> _urlCache = L1Store(capacity: _kUrlCacheMax);
 
   /// Override in tests via [PronouncePlaybackController.new] is not available;
   /// use [debugEngineFactory] before first play.
@@ -77,11 +77,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   }
 
   void _putCache(String key, String url) {
-    _urlCache.remove(key);
-    _urlCache[key] = url;
-    while (_urlCache.length > _kUrlCacheMax) {
-      _urlCache.remove(_urlCache.keys.first);
-    }
+    _urlCache.put(key, url);
   }
 
   /// Tap-to-play / tap-to-stop for [target].
@@ -100,7 +96,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
     );
 
     try {
-      var url = _urlCache[target.cacheKey];
+      var url = _urlCache.peek(target.cacheKey);
       if (url == null) {
         final result = await ref
             .read(pronounceServiceProvider)

@@ -2,6 +2,7 @@
 /// plus the date-picker plumbing that backs the start/end pills.
 library;
 
+import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
@@ -10,7 +11,6 @@ import 'package:enjoy_player/features/credits/domain/credits_usage_filters.dart'
 import 'package:enjoy_player/features/credits/presentation/credits_usage_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 const List<String> kCreditsUsageServiceTypeValues = [
   'tts',
@@ -102,5 +102,5 @@ Future<void> pickCreditsUsageDate(
     lastDate: DateTime.utc(now.year + 1, 12, 31),
   );
   if (picked == null || !context.mounted) return;
-  onYmd(DateFormat('yyyy-MM-dd').format(picked.toUtc()));
+  onYmd(cachedDateFormat('yyyy-MM-dd').format(picked.toUtc()));
 }

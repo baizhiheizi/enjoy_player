@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 
 enum CraftInputKind { voice, text }
@@ -86,6 +87,19 @@ final class CraftAudioVariantMeta {
     if (provider != null) 'provider': provider,
     'format': format,
   };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CraftAudioVariantMeta &&
+      other.audioUrl == audioUrl &&
+      other.r2Key == r2Key &&
+      other.durationMs == durationMs &&
+      other.provider == provider &&
+      other.format == format;
+
+  @override
+  int get hashCode =>
+      Object.hash(audioUrl, r2Key, durationMs, provider, format);
 }
 
 final class CraftEntryModel {
@@ -389,6 +403,116 @@ final class CraftEntryModel {
     updatedAt: updatedAt ?? this.updatedAt,
     isStreaming: isStreaming ?? this.isStreaming,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CraftEntryModel &&
+          other.id == id &&
+          other.inputKind == inputKind &&
+          other.inputMode == inputMode &&
+          other.sourceText == sourceText &&
+          other.sourceLanguage == sourceLanguage &&
+          other.targetLanguage == targetLanguage &&
+          other.nativeLanguage == nativeLanguage &&
+          other.naturalText == naturalText &&
+          other.conciseText == conciseText &&
+          other.formalText == formalText &&
+          other.activeVariant == activeVariant &&
+          listEquals(other.highlights, highlights) &&
+          other.tip == tip &&
+          other.voice == voice &&
+          _flatMapEquals(other.audioVariants, audioVariants) &&
+          other.alignmentJson == alignmentJson &&
+          other.bestPronunciationScore == bestPronunciationScore &&
+          other.practiceCount == practiceCount &&
+          other.lastAssessmentJson == lastAssessmentJson &&
+          other.lastAssessmentVariant == lastAssessmentVariant &&
+          other.lastTakePath == lastTakePath &&
+          _deepJsonEquals(other.contextRef, contextRef) &&
+          other.deletedAt == deletedAt &&
+          other.createdAt == createdAt &&
+          other.updatedAt == updatedAt &&
+          other.isStreaming == isStreaming;
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    inputKind,
+    inputMode,
+    sourceText,
+    sourceLanguage,
+    targetLanguage,
+    nativeLanguage,
+    naturalText,
+    conciseText,
+    formalText,
+    activeVariant,
+    Object.hashAll(highlights),
+    tip,
+    voice,
+    Object.hashAllUnordered([
+      for (final entry in audioVariants.entries)
+        Object.hash(entry.key, entry.value),
+    ]),
+    alignmentJson,
+    bestPronunciationScore,
+    practiceCount,
+    lastAssessmentJson,
+    lastAssessmentVariant,
+    lastTakePath,
+    _deepJsonHash(contextRef),
+    deletedAt,
+    createdAt,
+    updatedAt,
+    isStreaming,
+  ]);
+}
+
+bool _flatMapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool _deepJsonEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!b.containsKey(entry.key) ||
+          !_deepJsonEquals(entry.value, b[entry.key])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_deepJsonEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
+int _deepJsonHash(Object? value) {
+  if (value is Map) {
+    return Object.hashAllUnordered([
+      for (final entry in value.entries)
+        Object.hash(entry.key, _deepJsonHash(entry.value)),
+    ]);
+  }
+  if (value is List) {
+    return Object.hashAll([for (final item in value) _deepJsonHash(item)]);
+  }
+  return value.hashCode;
 }
 
 final _highlightsDecodeMemo = L1Store<String, List<CraftHighlight>>(

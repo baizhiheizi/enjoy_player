@@ -12,7 +12,6 @@ class CraftInputDock extends StatefulWidget {
   const CraftInputDock({
     super.key,
     required this.controller,
-    required this.textValue,
     required this.isCapturing,
     this.isStartingCapture = false,
     this.isVoiceLimitReached = false,
@@ -28,7 +27,6 @@ class CraftInputDock extends StatefulWidget {
   });
 
   final TextEditingController controller;
-  final String textValue;
   final bool isCapturing;
   final bool isStartingCapture;
   final bool isVoiceLimitReached;
@@ -143,7 +141,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
     if (widget.isBusy) return;
     final submitted = await showCraftTextComposerSheet(
       context: context,
-      initialText: widget.textValue,
+      initialText: widget.controller.text,
       inspirationPrompts: widget.inspirationPrompts,
     );
     if (!mounted || submitted == null) return;
@@ -173,7 +171,6 @@ class _CraftInputDockState extends State<CraftInputDock> {
 
     return CraftWideInputRow(
       controller: widget.controller,
-      textValue: widget.textValue,
       isBusy: widget.isBusy,
       isCaptureActive: isCaptureActive,
       amplitude: widget.amplitude,

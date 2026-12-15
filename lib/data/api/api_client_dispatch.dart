@@ -1,27 +1,48 @@
 part of 'api_client.dart';
 
 const int _kIsolateJsonEncodeByteEstimateThreshold = 16 * 1024;
+const int _kIsolateJsonEstimateMaxDepth = 16;
 
 List<int> _encodeSnakeJsonBody(Object? body) =>
     utf8.encode(jsonEncode(convertKeysToSnake(body)));
 
-bool _shouldEncodeJsonInIsolate(Object? body) {
-  if (body is String) {
-    return body.length > _kIsolateJsonEncodeByteEstimateThreshold;
-  }
-  if (body is List) return body.length >= 32;
-  if (body is Map) {
-    if (body.length >= 24) return true;
-    for (final v in body.values) {
-      if (v is List && v.length >= 32) return true;
-      if (v is String && v.length > _kIsolateJsonEncodeByteEstimateThreshold) {
-        return true;
-      }
-      if (v is Map && v.length >= 24) return true;
+int _estimateJsonBytes(Object? value, int budget, {int depth = 0}) {
+  if (budget <= 0) return 0;
+  if (value == null || value is bool || value is num) return 8;
+  if (value is String) return value.length + 2;
+  if (depth >= _kIsolateJsonEstimateMaxDepth) return 64;
+  if (value is List) {
+    var total = 2 + value.length;
+    for (final item in value) {
+      total += _estimateJsonBytes(item, budget - total, depth: depth + 1);
+      if (total > budget) return total;
     }
+    return total;
   }
-  return false;
+  if (value is Map) {
+    var total = 2 + value.length * 4;
+    for (final entry in value.entries) {
+      final k = entry.key;
+      total += (k is String ? k.length : 12) + 4;
+      total += _estimateJsonBytes(
+        entry.value,
+        budget - total,
+        depth: depth + 1,
+      );
+      if (total > budget) return total;
+    }
+    return total;
+  }
+  return 32;
 }
+
+bool _shouldEncodeJsonInIsolate(Object? body) =>
+    _estimateJsonBytes(body, _kIsolateJsonEncodeByteEstimateThreshold) >
+    _kIsolateJsonEncodeByteEstimateThreshold;
+
+@visibleForTesting
+bool shouldEncodeJsonInIsolateForTest(Object? body) =>
+    _shouldEncodeJsonInIsolate(body);
 
 mixin _ApiClientDispatch on _ApiClientDecoding {
   http.Client get _client;
@@ -140,11 +161,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       headers['Authorization'] = 'Bearer $bearer';
     }
 
-    final bodyBytes = body == null
-        ? null
-        : (_shouldEncodeJsonInIsolate(body)
-              ? await Isolate.run(() => _encodeSnakeJsonBody(body))
-              : _encodeSnakeJsonBody(body));
+    final bodyBytes = body == null ? null : await _encodeJsonBodyGated(body);
 
     final sw = Stopwatch()..start();
     _apiHttpTrace('HTTP → $method $uri');
@@ -184,6 +201,13 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       );
       rethrow;
     }
+  }
+
+  Future<List<int>> _encodeJsonBodyGated(Object? body) {
+    if (_shouldEncodeJsonInIsolate(body)) {
+      return Isolate.run(() => _encodeSnakeJsonBody(body));
+    }
+    return Future<List<int>>.value(_encodeSnakeJsonBody(body));
   }
 
   Map<String, String> _snakeCaseQuery(Map<String, String> query) {

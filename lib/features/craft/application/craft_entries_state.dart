@@ -89,28 +89,45 @@ CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
   );
 }
 
-final _storedFeedbackMemo = L1Store<String, CraftMiniEchoFeedback?>(
-  capacity: 128,
-);
+typedef _StoredFeedbackKey = ({
+  String entryId,
+  CraftVariant? variant,
+  int rawLength,
+  int rawHash,
+  String? takePath,
+  String referenceText,
+});
+
+final _storedFeedbackMemo =
+    L1Store<_StoredFeedbackKey, ({String raw, CraftMiniEchoFeedback feedback})>(
+      capacity: 128,
+    );
 
 CraftMiniEchoFeedback? craftStoredMiniEchoFeedback(CraftEntryModel entry) {
   final raw = entry.lastAssessmentJson;
   if (raw == null || raw.trim().isEmpty) return null;
-  final key =
-      '${entry.id}|${entry.lastAssessmentVariant?.wireName}|$raw|${entry.lastTakePath}';
+  final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
+  final referenceText = entry.textForVariant(variant);
+  final key = (
+    entryId: entry.id,
+    variant: entry.lastAssessmentVariant,
+    rawLength: raw.length,
+    rawHash: raw.hashCode,
+    takePath: entry.lastTakePath,
+    referenceText: referenceText,
+  );
   final cached = _storedFeedbackMemo.peek(key);
-  if (cached != null) return cached;
+  if (cached != null && cached.raw == raw) return cached.feedback;
   final detail = tryParseStoredAssessment(raw);
   if (detail == null) return null;
-  final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
   final feedback = craftMiniEchoFeedbackFromDetail(
     entryId: entry.id,
     variant: variant,
     detail: detail,
     takePath: entry.lastTakePath,
-    referenceText: entry.textForVariant(variant),
+    referenceText: referenceText,
   );
-  _storedFeedbackMemo.put(key, feedback);
+  _storedFeedbackMemo.put(key, (raw: raw, feedback: feedback));
   return feedback;
 }
 

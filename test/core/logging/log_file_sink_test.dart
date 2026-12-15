@@ -208,6 +208,51 @@ void main() {
           expect(idx, greaterThanOrEqualTo(0), reason: 'missing line "$l"');
           cursor = idx + 1;
         }
+        expect(sink.debugDiskWriteCount, 1);
+        expect(sink.debugFlushCount, 0);
+      },
+    );
+
+    test(
+      'flushes explicitly on SEVERE record and on flush()/close()',
+      () async {
+        final sink = (await LogFileSink.ensureInitialized())!;
+        await sink.writeRecord(LogRecord(Level.INFO, 'info-only', 'unit.test'));
+        expect(sink.debugFlushCount, 0);
+
+        await sink.flush();
+        expect(sink.debugFlushCount, 1);
+
+        await sink.flush();
+        expect(sink.debugFlushCount, 1);
+
+        await sink.writeRecord(LogRecord(Level.SEVERE, 'boom', 'unit.test'));
+        expect(sink.debugFlushCount, 2);
+
+        await sink.writeRawLine('after-severe');
+        await sink.close();
+        expect(sink.debugFlushCount, 3);
+      },
+    );
+
+    test(
+      'counts UTF-8 byte length rather than UTF-16 code units for rotation',
+      () async {
+        final sink = (await LogFileSink.ensureInitialized())!;
+        final logsDir = Directory(p.join(supportDir.path, 'logs'));
+        final first = File(p.join(logsDir.path, '$kLogFileBaseName.1'));
+
+        final multiByteUnitCount = kLogFileMaxBytes ~/ 2;
+        final multiByteLine = '😀' * (multiByteUnitCount ~/ 2);
+        expect(
+          multiByteLine.codeUnits.length,
+          lessThanOrEqualTo(kLogFileMaxBytes),
+        );
+
+        await sink.writeRawLine(multiByteLine);
+        await sink.writeRawLine('trigger-rotation');
+        expect(first.existsSync(), isTrue);
+        expect(await first.readAsString(), contains('😀'));
       },
     );
   });

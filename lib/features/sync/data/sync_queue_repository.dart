@@ -101,29 +101,11 @@ class SyncQueueRepository {
     required String entityId,
     required String action,
     String? payloadJson,
-  }) => _db.transaction(() async {
+  }) async {
     final q = _db.syncQueue;
-    final existingId =
-        await (_db.selectOnly(q)
-              ..addColumns([q.id])
-              ..where(
-                q.entityType.equals(entityType) &
-                    q.entityId.equals(entityId) &
-                    q.action.equals(action),
-              ))
-            .map((row) => row.read(q.id)!)
-            .getSingleOrNull();
-
-    if (existingId != null) {
-      await (_db.update(q)..where((t) => t.id.equals(existingId))).write(
-        SyncQueueCompanion(payloadJson: Value(payloadJson)),
-      );
-      return existingId;
-    }
-
-    return _db
-        .into(_db.syncQueue)
-        .insert(
+    final row = await _db
+        .into(q)
+        .insertReturning(
           SyncQueueCompanion.insert(
             entityType: entityType,
             entityId: entityId,
@@ -131,8 +113,13 @@ class SyncQueueRepository {
             payloadJson: Value(payloadJson),
             createdAt: DateTime.now(),
           ),
+          onConflict: DoUpdate(
+            (_) => SyncQueueCompanion(payloadJson: Value(payloadJson)),
+            target: [q.entityType, q.entityId, q.action],
+          ),
         );
-  });
+    return row.id;
+  }
 
   /// Rows that may still be retried — `retryCount` below
   /// [SyncRetryPolicy.maxRetries], oldest first.

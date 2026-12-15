@@ -1,6 +1,8 @@
 /// Remote-only row for the Cloud index (not persisted until user adds to library).
 library;
 
+import 'package:enjoy_player/data/db/app_database.dart';
+
 class RemoteLibraryItem {
   const RemoteLibraryItem({
     required this.id,
@@ -14,6 +16,8 @@ class RemoteLibraryItem {
     this.size,
     required this.provider,
     required this.rawJson,
+    this.audioRow,
+    this.videoRow,
   });
 
   final String id;
@@ -29,4 +33,6 @@ class RemoteLibraryItem {
   /// Row `provider` after server-json normalization (e.g. `user`, `youtube`).
   final String provider;
   final Map<String, dynamic> rawJson;
+  final AudioRow? audioRow;
+  final VideoRow? videoRow;
 }

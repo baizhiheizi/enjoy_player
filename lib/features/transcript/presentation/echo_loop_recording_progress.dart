@@ -35,12 +35,14 @@ class _EchoLoopRecordingProgressState extends State<EchoLoopRecordingProgress>
               builder: (context, constraints) => SizedBox(
                 height: 4,
                 width: constraints.maxWidth,
-                child: CustomPaint(
-                  painter: _LoopBarPainter(
-                    elapsed: elapsedController,
-                    targetSec: widget.targetSec,
-                    track: tok.youSoft,
-                    fill: tok.you,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _LoopBarPainter(
+                      elapsed: elapsedController,
+                      targetSec: widget.targetSec,
+                      track: tok.youSoft,
+                      fill: tok.you,
+                    ),
                   ),
                 ),
               ),
@@ -63,34 +65,39 @@ class _LoopBarPainter extends CustomPainter {
     required this.targetSec,
     required this.track,
     required this.fill,
-  }) : super(repaint: elapsed);
+  }) : _trackPaint = Paint()..color = track,
+       _fillPaint = Paint()..color = fill,
+       super(repaint: elapsed);
 
   final Animation<double> elapsed;
   final double targetSec;
   final Color track;
   final Color fill;
+  final Paint _trackPaint;
+  final Paint _fillPaint;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = track;
     final rect = Offset.zero & size;
     final radius = Radius.circular(size.height / 2);
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), paint);
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), _trackPaint);
 
     final fraction = targetSec > 0
         ? (elapsed.value / targetSec).clamp(0.0, 1.0)
         : 1.0;
     if (fraction <= 0) return;
-    paint.color = fill;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(0, 0, size.width * fraction, size.height),
         radius,
       ),
-      paint,
+      _fillPaint,
     );
   }
 
   @override
-  bool shouldRepaint(_LoopBarPainter oldDelegate) => false;
+  bool shouldRepaint(_LoopBarPainter oldDelegate) =>
+      oldDelegate.targetSec != targetSec ||
+      oldDelegate.track != track ||
+      oldDelegate.fill != fill;
 }

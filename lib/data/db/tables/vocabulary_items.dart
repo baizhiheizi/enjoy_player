@@ -14,6 +14,11 @@ import 'sync_metadata.dart';
   columns: {#nextReviewAt},
 )
 @TableIndex(name: 'idx_vocabulary_items_status', columns: {#status})
+@TableIndex(name: 'idx_vocabulary_items_language', columns: {#language})
+@TableIndex(
+  name: 'idx_vocabulary_items_review_due',
+  columns: {#nextReviewAt, #lastReviewedAt},
+)
 @DataClassName('VocabularyItemRow')
 class VocabularyItems extends Table with SyncMetadataColumns {
   @override

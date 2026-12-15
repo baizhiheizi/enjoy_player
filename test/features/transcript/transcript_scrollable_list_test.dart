@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_playback
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_scrollable_list.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -557,6 +558,85 @@ void main() {
     expect(find.text('Transcript line 1'), findsOneWidget);
     await _disposeHarness(tester);
   });
+
+  testWidgets(
+    'unaffected TranscriptLineTile elements keep identity across echo toggle and expand',
+    (tester) async {
+      final lines = _sampleLines(12);
+      late ProviderContainer container;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _scrollTestOverrides(lines: lines, highlightIndex: 0),
+          child: Builder(
+            builder: (context) {
+              container = ProviderScope.containerOf(context);
+              final scheme = ColorScheme.fromSeed(
+                seedColor: const Color(0xFF003366),
+              );
+              return MaterialApp(
+                theme: ThemeData(
+                  colorScheme: scheme,
+                  extensions: [EnjoyThemeTokens.build(scheme)],
+                ),
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: SizedBox(
+                    height: 800,
+                    child: TranscriptScrollableList(
+                      mediaId: _mediaId,
+                      lines: lines,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Element tileElement(int lineIndex) => tester.element(
+        find.byWidgetPredicate(
+          (w) => w is TranscriptLineTile && w.lineIndex == lineIndex,
+        ),
+      );
+
+      final beforeLine0 = tileElement(0);
+      final beforeLine6 = tileElement(6);
+      final beforeLine7 = tileElement(7);
+
+      container
+          .read(echoModeProvider.notifier)
+          .activate(
+            startLineIndex: 2,
+            endLineIndex: 3,
+            startTimeSeconds: lines[2].startSeconds,
+            endTimeSeconds: lines[3].endSeconds,
+          );
+      await tester.pumpAndSettle();
+
+      expect(identical(tileElement(0), beforeLine0), isTrue);
+      expect(identical(tileElement(6), beforeLine6), isTrue);
+      expect(identical(tileElement(7), beforeLine7), isTrue);
+
+      container.read(echoModeProvider.notifier).expandEchoForward(lines);
+      await tester.pumpAndSettle();
+
+      expect(identical(tileElement(0), beforeLine0), isTrue);
+      expect(identical(tileElement(6), beforeLine6), isTrue);
+      expect(identical(tileElement(7), beforeLine7), isTrue);
+
+      container.read(echoModeProvider.notifier).deactivate();
+      await tester.pumpAndSettle();
+
+      expect(identical(tileElement(0), beforeLine0), isTrue);
+      expect(identical(tileElement(6), beforeLine6), isTrue);
+      expect(identical(tileElement(7), beforeLine7), isTrue);
+      await _disposeHarness(tester);
+    },
+  );
 }
 
 class _ActiveAutoTranslateCtrl extends AutoTranslateCtrl {

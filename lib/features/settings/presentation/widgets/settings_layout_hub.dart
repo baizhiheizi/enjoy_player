@@ -92,9 +92,14 @@ class _AccountEntry extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) return const AccountSection();
-    return _AccountCard(profile: auth.profile);
+    final profile = ref.watch(
+      authCtrlProvider.select((a) {
+        final v = a.valueOrNull;
+        return v is AuthSignedIn ? v.profile : null;
+      }),
+    );
+    if (profile == null) return const AccountSection();
+    return _AccountCard(profile: profile);
   }
 }
 
@@ -168,39 +173,61 @@ class _HubSectionRow extends ConsumerWidget {
   String? _value(WidgetRef ref, AppLocalizations l10n) {
     switch (spec.sectionId) {
       case SettingsSectionIds.cloudSync:
-        final auth = ref.watch(authCtrlProvider).valueOrNull;
-        if (auth is! AuthSignedIn) return null;
-        final snapshot = ref.watch(syncQueueSnapshotProvider).valueOrNull;
-        if (snapshot == null) return null;
+        final signedIn = ref.watch(
+          authCtrlProvider.select((a) => a.valueOrNull is AuthSignedIn),
+        );
+        if (!signedIn) return null;
+        final counts = ref.watch(
+          syncQueueSnapshotProvider.select((s) {
+            final v = s.valueOrNull;
+            return v == null
+                ? null
+                : (retryable: v.retryablePending, failed: v.permanentlyFailed);
+          }),
+        );
+        if (counts == null) return null;
         return SyncQueueStatusPill(
-          retryablePending: snapshot.retryablePending,
-          permanentlyFailed: snapshot.permanentlyFailed,
+          retryablePending: counts.retryable,
+          permanentlyFailed: counts.failed,
           l10n: l10n,
         ).label;
       case SettingsSectionIds.appearanceLanguage:
-        final prefs = ref.watch(appPreferencesCtrlProvider).valueOrNull;
-        if (prefs == null) return null;
-        return appearanceThemeModeLabel(l10n, prefs.themeMode);
+        final themeMode = ref.watch(
+          appPreferencesCtrlProvider.select((p) => p.valueOrNull?.themeMode),
+        );
+        if (themeMode == null) return null;
+        return appearanceThemeModeLabel(l10n, themeMode);
       case SettingsSectionIds.aiProviders:
-        final configs = ref.watch(aiModalityConfigCtrlProvider);
-        final byok = [
-          configs.asr,
-          configs.tts,
-          configs.llm,
-          configs.translation,
-          configs.dictionary,
-          configs.assessment,
-        ].any((config) => config.provider == AIProvider.byok);
+        final byok = ref.watch(
+          aiModalityConfigCtrlProvider.select(
+            (configs) =>
+                configs.asr.provider == AIProvider.byok ||
+                configs.tts.provider == AIProvider.byok ||
+                configs.llm.provider == AIProvider.byok ||
+                configs.translation.provider == AIProvider.byok ||
+                configs.dictionary.provider == AIProvider.byok ||
+                configs.assessment.provider == AIProvider.byok,
+          ),
+        );
         return byok
             ? l10n.settingsAiProvidersByok
             : l10n.settingsAiProvidersEnjoyAi;
       case SettingsSectionIds.recording:
-        final state = ref.watch(recordingInputDeviceCtrlProvider).valueOrNull;
-        if (state == null) return null;
-        if (state.autoPicked) return l10n.settingsRecordingMicAutoShort;
-        return state.selectedDevice?.label;
+        final deviceState = ref.watch(
+          recordingInputDeviceCtrlProvider.select((s) {
+            final v = s.valueOrNull;
+            return v == null
+                ? null
+                : (autoPicked: v.autoPicked, label: v.selectedDevice?.label);
+          }),
+        );
+        if (deviceState == null) return null;
+        if (deviceState.autoPicked) return l10n.settingsRecordingMicAutoShort;
+        return deviceState.label;
       case SettingsSectionIds.about:
-        return ref.watch(_packageInfoProvider).valueOrNull?.version;
+        return ref.watch(
+          _packageInfoProvider.select((p) => p.valueOrNull?.version),
+        );
       case _:
         return null;
     }

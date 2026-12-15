@@ -73,4 +73,89 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('blur bars match Wrap geometry via single CustomPaint', (
+    tester,
+  ) async {
+    const words = 'Quick brown fox jumps over the lazy dog again and again';
+    const fontSize = 16.0;
+    final widths = shapeWidthsFor(words, fontSize, FontWeight.w400);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          transcriptBlurModeProvider.overrideWith(() => _BlurMode(true)),
+          ...transcriptWordPracticeOffOverrides(),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  width: 240,
+                  child: TranscriptBlurText(
+                    key: ValueKey('blur-custom-paint'),
+                    revealed: false,
+                    shapeWords: words,
+                    shapeFontSize: fontSize,
+                    child: SizedBox.shrink(),
+                  ),
+                ),
+                SizedBox(
+                  width: 240,
+                  child: Padding(
+                    key: const ValueKey('blur-wrap-ref'),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Wrap(
+                      spacing: fontSize * 0.3,
+                      runSpacing: 10,
+                      children: [
+                        for (final width in widths)
+                          Container(
+                            height: fontSize * 0.62,
+                            width: width,
+                            decoration: BoxDecoration(
+                              color: Colors.grey,
+                              borderRadius: BorderRadius.circular(
+                                fontSize * 0.2,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final customSize = tester.getSize(
+      find.byKey(const ValueKey('blur-custom-paint')),
+    );
+    final wrapSize = tester.getSize(
+      find.byKey(const ValueKey('blur-wrap-ref')),
+    );
+    expect(customSize.height, moreOrLessEquals(wrapSize.height, epsilon: 0.01));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('blur-custom-paint')),
+        matching: find.byType(CustomPaint),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('blur-custom-paint')),
+        matching: find.byType(Container),
+      ),
+      findsNothing,
+    );
+  });
 }

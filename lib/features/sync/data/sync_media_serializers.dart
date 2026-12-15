@@ -9,7 +9,7 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/data/sync_wire_helpers.dart';
 
 /// Recording API `duration` / `referenceStart` / `referenceDuration` are ms (web/extension contract).
-int _recordingWireMsFromJson(dynamic value) {
+int _recordingWireMsFromJson(Object? value) {
   if (value is int) return value;
   if (value is num) return value.round();
   return 0;

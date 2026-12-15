@@ -15,7 +15,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
     final tt = await dexieTargetTypeForId(_db, mediaId);
     if (tt == null) return 0;
 
-    final sidecars = discoverSidecarSubtitleFiles(uri);
+    final sidecars = await discoverSidecarSubtitleFiles(uri);
     if (sidecars.isEmpty) return 0;
 
     var imported = 0;

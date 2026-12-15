@@ -221,6 +221,9 @@ void main() {
         ),
       ),
     );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('hi').first);
@@ -248,6 +251,9 @@ void main() {
           recordingPath: takeFile.path,
         ),
       ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pumpAndSettle();
 

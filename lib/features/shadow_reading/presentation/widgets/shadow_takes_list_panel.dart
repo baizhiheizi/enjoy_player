@@ -14,6 +14,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_controller.dart';
@@ -65,35 +66,52 @@ class ShadowTakesListPanel extends ConsumerWidget {
             builder: (context, snap) {
               final takes = snap.data ?? const <RecordingRow>[];
               final selected = resolveSelectedTake(takes, selectedId);
-              return ListView(
+              final itemCount = takes.length + (showPitchToggle ? 1 : 0);
+              final lookupTakeIndex = sliverPrefixedIdLookup<RecordingRow>(
+                items: takes,
+                prefix: 'take-row-',
+                idOf: (r) => r.id,
+              );
+              return ListView.builder(
                 shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
-                children: [
-                  for (final row in takes)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: _TakeListRow(
-                        row: row,
-                        number: takeNumberOf(takes, row),
-                        selected: row.id == selected?.id,
-                        onPlay: () {
-                          ref
-                              .read(selectedTakeProvider.notifier)
-                              .select(row.id);
-                          onPlayOrPause(row);
-                        },
-                        onDelete: () => onDelete(row),
+                itemCount: itemCount,
+                findChildIndexCallback: (key) {
+                  if (key is ValueKey<String> &&
+                      key.value == 'takes-pitch-toggle-row') {
+                    return showPitchToggle ? takes.length : null;
+                  }
+                  return lookupTakeIndex(key);
+                },
+                itemBuilder: (context, index) {
+                  if (index >= takes.length) {
+                    return Padding(
+                      key: const ValueKey('takes-pitch-toggle-row'),
+                      padding: const EdgeInsets.only(top: 12),
+                      child: _PitchToggle(
+                        on: pitchOn,
+                        onTap: () => ref
+                            .read(loopPitchVisibleProvider.notifier)
+                            .toggle(),
                       ),
+                    );
+                  }
+                  final row = takes[index];
+                  return Padding(
+                    key: ValueKey('take-row-${row.id}'),
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: _TakeListRow(
+                      row: row,
+                      number: takes.length - index,
+                      selected: row.id == selected?.id,
+                      onPlay: () {
+                        ref.read(selectedTakeProvider.notifier).select(row.id);
+                        onPlayOrPause(row);
+                      },
+                      onDelete: () => onDelete(row),
                     ),
-                  if (showPitchToggle) ...[
-                    const SizedBox(height: 12),
-                    _PitchToggle(
-                      on: pitchOn,
-                      onTap: () =>
-                          ref.read(loopPitchVisibleProvider.notifier).toggle(),
-                    ),
-                  ],
-                ],
+                  );
+                },
               );
             },
           ),
@@ -215,7 +233,6 @@ class _TakeListRow extends ConsumerWidget {
     }
 
     return Container(
-      key: ValueKey('take-row-${row.id}'),
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.fromLTRB(6, 4, 4, 4),
       decoration: ShapeDecoration(

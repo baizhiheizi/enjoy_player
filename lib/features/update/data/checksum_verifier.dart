@@ -16,11 +16,13 @@ Future<bool> verifyFileSha256({
   return digest.toString() == expected;
 }
 
+final RegExp _sha256HexPattern = RegExp(r'^[0-9a-f]{64}$');
+
 /// Parses a manifest hex string; returns null when missing/invalid.
 String? normalizeSha256Hex(String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
   final hex = raw.trim().toLowerCase();
-  if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(hex)) return null;
+  if (!_sha256HexPattern.hasMatch(hex)) return null;
   return hex;
 }
 

@@ -245,4 +245,78 @@ void main() {
     await tester.pump();
     expect(container.read(loopPitchVisibleProvider), isTrue);
   });
+
+  testWidgets(
+    'inserting a new take updates numbering and preserves existing row elements',
+    (tester) async {
+      final controller = StreamController<List<RecordingRow>>.broadcast();
+      addTearDown(controller.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            recordingPreviewPlayerProvider.overrideWithValue(preview),
+            echoRegionRecordingsProvider(
+              _query,
+            ).overrideWithValue(controller.stream),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SizedBox(
+                width: 360,
+                height: 600,
+                child: ShadowTakesListPanel(
+                  query: _query,
+                  onClose: () {},
+                  onPlayOrPause: (_) {},
+                  onDelete: (_) async {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      controller.add(takes);
+      await tester.pump();
+      await tester.pump();
+
+      final t1ElementBefore = tester.element(
+        find.byKey(const ValueKey('take-row-t1')),
+      );
+      final t2ElementBefore = tester.element(
+        find.byKey(const ValueKey('take-row-t2')),
+      );
+      expect(find.text('Take 2'), findsOneWidget);
+      expect(find.text('Take 1'), findsOneWidget);
+
+      controller.add([_row(id: 't3', localPath: '/tmp/t3.wav'), ...takes]);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Take 3'), findsOneWidget);
+      expect(find.text('Take 2'), findsOneWidget);
+      expect(find.text('Take 1'), findsOneWidget);
+      expect(
+        identical(
+          tester.element(find.byKey(const ValueKey('take-row-t1'))),
+          t1ElementBefore,
+        ),
+        isTrue,
+      );
+      expect(
+        identical(
+          tester.element(find.byKey(const ValueKey('take-row-t2'))),
+          t2ElementBefore,
+        ),
+        isTrue,
+      );
+    },
+  );
 }

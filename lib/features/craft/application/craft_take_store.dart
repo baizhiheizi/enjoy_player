@@ -47,6 +47,8 @@ final class CraftTakeScope {
   recoverPendingTombstones;
 }
 
+final RegExp _unsafePathCharPattern = RegExp(r'[^A-Za-z0-9_-]');
+
 final class CraftTakeStore {
   CraftTakeStore({
     required this.scope,
@@ -62,7 +64,7 @@ final class CraftTakeStore {
 
   /// Sanitizes an entry id for use as one path component.
   static String safeComponent(String value) {
-    final sanitized = value.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final sanitized = value.replaceAll(_unsafePathCharPattern, '_');
     return sanitized.isEmpty ? 'entry' : sanitized;
   }
 

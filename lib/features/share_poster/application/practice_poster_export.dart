@@ -6,8 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
 
+import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 
@@ -50,7 +50,7 @@ Future<Uint8List?> captureRepaintBoundaryPng(
 }
 
 Future<FileShareOutcome> exportPracticePosterPng(Uint8List pngBytes) {
-  final date = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  final date = cachedDateFormat('yyyy-MM-dd').format(DateTime.now());
   return saveOrShareBytes(
     bytes: pngBytes,
     fileName: 'EnjoyPlayer-practice-$date.png',

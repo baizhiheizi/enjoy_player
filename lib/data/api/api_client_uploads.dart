@@ -185,7 +185,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
       req.headers['Content-Type'] = 'application/json; charset=UTF-8';
       if (token != null) req.headers['Authorization'] = 'Bearer $token';
       if (body != null) {
-        req.bodyBytes = _encodeSnakeJsonBody(body);
+        req.bodyBytes = await _encodeJsonBodyGated(body);
       }
       return req;
     }

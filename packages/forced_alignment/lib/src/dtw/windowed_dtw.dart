@@ -46,27 +46,39 @@ List<int> mapReferenceFramesToSource(
   var rowAbove = Float64List(width)..fillRange(0, width, inf);
   var rowBelow = Float64List(width)..fillRange(0, width, inf);
 
-  int jCenterAt(int i) => ((i + 0.5) * m / n).floor().clamp(0, m - 1);
+  final jStarts = Int32List(n);
+  final jEnds = Int32List(n);
+  for (var i = 0; i < n; i++) {
+    final jc = ((i + 0.5) * m / n).floor().clamp(0, m - 1);
+    jStarts[i] = math.max(0, jc - radius);
+    jEnds[i] = math.min(m - 1, jc + radius);
+  }
+
+  final refData = reference.data;
+  final srcData = source.data;
+  final refStride = reference.stride;
+  final srcStride = source.stride;
 
   for (var i = 0; i < n; i++) {
     rowBelow.fillRange(0, width, inf);
 
-    final jc = jCenterAt(i);
-    final jStart = math.max(0, jc - radius);
-    final jEnd = math.min(m - 1, jc + radius);
-    final aboveJc = i == 0 ? -1 : jCenterAt(i - 1);
-    final aboveJStart = math.max(0, aboveJc - radius);
-    final aboveJEnd = math.min(m - 1, aboveJc + radius);
+    final jStart = jStarts[i];
+    final jEnd = jEnds[i];
+    final aboveJStart = i == 0 ? 0 : jStarts[i - 1];
+    final aboveJEnd = i == 0 ? -1 : jEnds[i - 1];
     final rowBase = i * width;
+    final refOffset = i * refStride;
+    var srcOffset = jStart * srcStride;
 
     for (var j = jStart; j <= jEnd; j++) {
       final d = euclideanDistance(
-        reference.data,
-        reference.offsetOf(i),
-        source.data,
-        source.offsetOf(j),
+        refData,
+        refOffset,
+        srcData,
+        srcOffset,
         stride,
       );
+      srcOffset += srcStride;
       final col = j - jStart;
       if (i == 0 && j == 0) {
         rowBelow[col] = d;
@@ -108,7 +120,7 @@ List<int> mapReferenceFramesToSource(
   final jMax = Int32List(n);
   var i = n - 1;
   var j = m - 1;
-  final lastJStart = math.max(0, jCenterAt(n - 1) - radius);
+  final lastJStart = jStarts[n - 1];
   final lastCol = j - lastJStart;
   if (lastCol < 0 || lastCol >= width || rowAbove[lastCol] >= inf / 2) {
     return [
@@ -124,7 +136,7 @@ List<int> mapReferenceFramesToSource(
     } else if (j < jMin[i]) {
       jMin[i] = j;
     }
-    final jStart = math.max(0, jCenterAt(i) - radius);
+    final jStart = jStarts[i];
     final dir = directions[i * width + (j - jStart)];
     if (dir == _kDirNone) break;
     if (dir == _kDirUp) {

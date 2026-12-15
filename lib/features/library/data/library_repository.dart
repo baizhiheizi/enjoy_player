@@ -22,6 +22,7 @@ import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/data/youtube_oembed_api.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 
 part 'library_repository_local_import.dart';
 part 'library_repository_youtube_metadata.dart';
@@ -47,6 +48,9 @@ class MediaLibraryRepository {
   final http.Client? _oembedClient;
 
   final MediaRegistry _registry;
+
+  @visibleForTesting
+  http.Client? get oembedClient => _oembedClient;
 
   /// Imports a local file into the signed-in user's library.
   Future<String> importMedia(

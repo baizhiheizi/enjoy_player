@@ -207,8 +207,20 @@ Future<AlignmentOutcome> alignSegments({
   }
 
   final cueTimeout = timeout ?? kDefaultPerCueTimeout;
-  final cues = <AlignCueSpec>[];
+  final pendingCues =
+      <
+        ({
+          Object? id,
+          double startTime,
+          double endTime,
+          int startSample,
+          int endSample,
+          String text,
+          bool needsRef,
+        })
+      >[];
   AlignmentFailureReason? lastCueFailure;
+  var anyNeedsRef = false;
 
   for (final segment in segments) {
     if (cancel?.isCancelled ?? false) {
@@ -237,9 +249,22 @@ Future<AlignmentOutcome> alignSegments({
       lastCueFailure = AlignmentFailureReason.tooShort;
       continue;
     }
-    if (synthesizer == null &&
-        tokenizeWords(text).isNotEmpty &&
-        !espeakFfiIsAvailable()) {
+    final needsRef = tokenizeWords(text).isNotEmpty;
+    if (needsRef) anyNeedsRef = true;
+    pendingCues.add((
+      id: segment.id,
+      startTime: segment.startTime,
+      endTime: segment.endTime,
+      startSample: startSample,
+      endSample: endSample,
+      text: text,
+      needsRef: needsRef,
+    ));
+  }
+
+  final cues = <AlignCueSpec>[];
+  if (pendingCues.isNotEmpty) {
+    if (synthesizer == null && anyNeedsRef && !espeakFfiIsAvailable()) {
       return const AlignmentFailed(
         AlignmentFailure(
           reason: AlignmentFailureReason.spokenReferenceUnavailable,
@@ -247,45 +272,112 @@ Future<AlignmentOutcome> alignSegments({
         ),
       );
     }
-    late final ReferenceAudio? reference;
-    try {
-      reference = await _prebuildReference(
-        transcript: text,
-        language: language,
-        synthesizer: synthesizer,
-        cancel: cancel,
-      );
-    } catch (e) {
-      final mapped = _mapSynthError(e);
-      if (mapped != null) {
-        if (mapped.failure.reason ==
-                AlignmentFailureReason.spokenReferenceUnavailable ||
-            mapped.failure.reason == AlignmentFailureReason.cancelled ||
-            mapped.failure.reason ==
-                AlignmentFailureReason.unsupportedLanguage) {
-          return mapped;
-        }
-        lastCueFailure = mapped.failure.reason;
-        continue;
+
+    if (synthesizer == null) {
+      final batchTexts = <String>[
+        for (final cue in pendingCues)
+          if (cue.needsRef) cue.text,
+      ];
+      late final List<Object> batchResults;
+      try {
+        batchResults = await EspeakSynthHost.synthesizeBatch(
+          texts: batchTexts,
+          language: language,
+          cancel: cancel,
+        );
+      } catch (e) {
+        return _mapSynthError(e) ??
+            AlignmentFailed(
+              AlignmentFailure(
+                reason: AlignmentFailureReason.internal,
+                message: e.toString(),
+              ),
+            );
       }
-      return AlignmentFailed(
-        AlignmentFailure(
-          reason: AlignmentFailureReason.internal,
-          message: e.toString(),
-        ),
-      );
+      var batchIdx = 0;
+      for (final cue in pendingCues) {
+        ReferenceAudio? reference;
+        if (cue.needsRef) {
+          if (batchIdx >= batchResults.length) {
+            if (cancel?.isCancelled ?? false) {
+              return const AlignmentFailed(
+                AlignmentFailure(reason: AlignmentFailureReason.cancelled),
+              );
+            }
+            lastCueFailure = AlignmentFailureReason.internal;
+            continue;
+          }
+          final result = batchResults[batchIdx++];
+          if (result is SpokenReferenceException) {
+            final failure = result.toFailure();
+            if (failure.reason ==
+                    AlignmentFailureReason.spokenReferenceUnavailable ||
+                failure.reason == AlignmentFailureReason.cancelled ||
+                failure.reason == AlignmentFailureReason.unsupportedLanguage) {
+              return AlignmentFailed(failure);
+            }
+            lastCueFailure = failure.reason;
+            continue;
+          }
+          reference = result as ReferenceAudio;
+        }
+        cues.add(
+          AlignCueSpec(
+            id: cue.id,
+            startTime: cue.startTime,
+            endTime: cue.endTime,
+            startSample: cue.startSample,
+            endSample: cue.endSample,
+            transcript: cue.text,
+            reference: reference,
+          ),
+        );
+      }
+    } else {
+      for (final cue in pendingCues) {
+        if (cancel?.isCancelled ?? false) {
+          return const AlignmentFailed(
+            AlignmentFailure(reason: AlignmentFailureReason.cancelled),
+          );
+        }
+        late final ReferenceAudio? reference;
+        try {
+          reference = cue.needsRef
+              ? synthesizer.synthesize(text: cue.text, language: language)
+              : null;
+        } catch (e) {
+          final mapped = _mapSynthError(e);
+          if (mapped != null) {
+            if (mapped.failure.reason ==
+                    AlignmentFailureReason.spokenReferenceUnavailable ||
+                mapped.failure.reason == AlignmentFailureReason.cancelled ||
+                mapped.failure.reason ==
+                    AlignmentFailureReason.unsupportedLanguage) {
+              return mapped;
+            }
+            lastCueFailure = mapped.failure.reason;
+            continue;
+          }
+          return AlignmentFailed(
+            AlignmentFailure(
+              reason: AlignmentFailureReason.internal,
+              message: e.toString(),
+            ),
+          );
+        }
+        cues.add(
+          AlignCueSpec(
+            id: cue.id,
+            startTime: cue.startTime,
+            endTime: cue.endTime,
+            startSample: cue.startSample,
+            endSample: cue.endSample,
+            transcript: cue.text,
+            reference: reference,
+          ),
+        );
+      }
     }
-    cues.add(
-      AlignCueSpec(
-        id: segment.id,
-        startTime: segment.startTime,
-        endTime: segment.endTime,
-        startSample: startSample,
-        endSample: endSample,
-        transcript: text,
-        reference: reference,
-      ),
-    );
   }
 
   final successes = <TimelineEntry>[];

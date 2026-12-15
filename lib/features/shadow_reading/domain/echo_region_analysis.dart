@@ -91,19 +91,66 @@ List<EchoRegionSeriesPoint> mergeUserPitchOntoReference({
   }
 
   final scale = referenceDurationSec / userDurationSec;
-  final merged = referencePoints
-      .map(
-        (p) => EchoRegionSeriesPoint(
+  final merged = [
+    for (final p in referencePoints)
+      EchoRegionSeriesPoint(
+        t: p.t,
+        ampRef: p.ampRef,
+        pitchRefHz: p.pitchRefHz,
+        ampUser: 0,
+        pitchUserHz: null,
+      ),
+  ];
+
+  const nearestTol = 0.1;
+  if (_isMonotonicFinite(merged) &&
+      _isMonotonicFinite(userPoints) &&
+      scale.isFinite &&
+      scale >= 0) {
+    var rightIdx = 0;
+    var leftIdx = -1;
+    for (final userPoint in userPoints) {
+      final mappedTime = userPoint.t * scale;
+      if (!mappedTime.isFinite) continue;
+      while (rightIdx < merged.length && merged[rightIdx].t <= mappedTime) {
+        if (leftIdx < 0 || merged[rightIdx].t != merged[leftIdx].t) {
+          leftIdx = rightIdx;
+        }
+        rightIdx++;
+      }
+      final int nearestIdx;
+      final double nearestDiff;
+      if (leftIdx < 0) {
+        nearestIdx = rightIdx;
+        nearestDiff = (merged[rightIdx].t - mappedTime).abs();
+      } else if (rightIdx >= merged.length) {
+        nearestIdx = leftIdx;
+        nearestDiff = (merged[leftIdx].t - mappedTime).abs();
+      } else {
+        final leftDiff = (merged[leftIdx].t - mappedTime).abs();
+        final rightDiff = (merged[rightIdx].t - mappedTime).abs();
+        if (leftDiff <= rightDiff) {
+          nearestIdx = leftIdx;
+          nearestDiff = leftDiff;
+        } else {
+          nearestIdx = rightIdx;
+          nearestDiff = rightDiff;
+        }
+      }
+      if (nearestDiff < nearestTol) {
+        final p = merged[nearestIdx];
+        merged[nearestIdx] = EchoRegionSeriesPoint(
           t: p.t,
           ampRef: p.ampRef,
           pitchRefHz: p.pitchRefHz,
-          ampUser: 0,
-          pitchUserHz: null,
-        ),
-      )
-      .toList();
+          ampUser: userPoint.ampRef,
+          pitchUserHz: userPoint.pitchRefHz,
+        );
+      }
+    }
+    return merged;
+  }
 
-  const nearestTol = 0.1;
   for (final userPoint in userPoints) {
     final mappedTime = userPoint.t * scale;
     var nearestIdx = -1;
@@ -128,6 +175,16 @@ List<EchoRegionSeriesPoint> mergeUserPitchOntoReference({
   }
 
   return merged;
+}
+
+bool _isMonotonicFinite(List<EchoRegionSeriesPoint> points) {
+  if (points.isEmpty) return true;
+  if (!points[0].t.isFinite) return false;
+  for (var i = 1; i < points.length; i++) {
+    final cur = points[i].t;
+    if (!cur.isFinite || cur < points[i - 1].t) return false;
+  }
+  return true;
 }
 
 List<EchoRegionSeriesPoint> buildSeriesPoints({

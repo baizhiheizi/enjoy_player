@@ -150,20 +150,18 @@ class Skeleton extends StatelessWidget {
   ) {
     return AnimatedBuilder(
       animation: animation,
-      builder: (context, _) {
-        final t = animation.value;
-        return ClipRRect(
-          borderRadius: br,
-          child: CustomPaint(
-            size: Size(width, height),
-            painter: _ShimmerPainter(
-              progress: t,
-              baseColor: base,
-              highlightColor: hi,
-            ),
+      builder: (context, child) => child!,
+      child: ClipRRect(
+        borderRadius: br,
+        child: CustomPaint(
+          size: Size(width, height),
+          painter: _ShimmerPainter(
+            progress: animation,
+            baseColor: base,
+            highlightColor: hi,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -173,27 +171,38 @@ class _ShimmerPainter extends CustomPainter {
     required this.progress,
     required this.baseColor,
     required this.highlightColor,
-  });
+  }) : super(repaint: progress);
 
-  final double progress;
+  final Animation<double> progress;
   final Color baseColor;
   final Color highlightColor;
+  final Paint _paint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final dx = (progress * 2 - 0.5) * size.width;
+    final dx = (progress.value * 2 - 0.5) * size.width;
     final gradient = LinearGradient(
       begin: Alignment(dx - size.width * 0.6, 0),
       end: Alignment(dx + size.width * 0.4, 0),
       colors: [baseColor, highlightColor, baseColor],
       stops: const [0.25, 0.5, 0.75],
     );
-    final paint = Paint()..shader = gradient.createShader(rect);
-    canvas.drawRect(rect, paint);
+    _paint.shader = gradient.createShader(rect);
+    canvas.drawRect(rect, _paint);
   }
 
   @override
   bool shouldRepaint(covariant _ShimmerPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress ||
+      oldDelegate.baseColor != baseColor ||
+      oldDelegate.highlightColor != highlightColor;
+}
+
+@visibleForTesting
+Paint? debugShimmerPainterPaint(CustomPainter? painter) {
+  if (painter is _ShimmerPainter) {
+    return painter._paint;
+  }
+  return null;
 }

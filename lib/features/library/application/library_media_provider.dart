@@ -1,9 +1,11 @@
 /// Stream of all library media (manual provider — avoids riverpod_generator + Drift edge case).
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
@@ -46,26 +48,61 @@ final libraryKindCountsProvider = StreamProvider<({int audio, int video})>((
       .distinctBy((previous, current) => previous == current);
 });
 
-/// Pre-filtered audio/video lists for [LibraryScreen], newest [Media.updatedAt]
-/// first (same ordering as Home recent media).
-///
-/// The registry's `watchAll()` re-emits a new list on every Drift table change. A background
-/// `playbackSessionPersister` write or a duration probe on a non-matching row
-/// re-sorts both halves and rebuilds every library-tab widget, even when the
-/// filtered + ordered lists are byte-for-byte identical to the previous
-/// emission. Dedupe on element equality of both halves to avoid that work.
-final libraryFilteredListsProvider =
+final libraryUnfilteredListsProvider =
     StreamProvider<({List<Media> audio, List<Media> video})>((ref) {
       final registry = ref.watch(mediaRegistryProvider);
-      final query = ref.watch(librarySearchProvider);
       return combineLatest2(
         registry.watchByKind(MediaKind.audio),
         registry.watchByKind(MediaKind.video),
-        (List<Media> audio, List<Media> video) => (
-          audio: _filterMediaByQuery(audio, query),
-          video: _filterMediaByQuery(video, query),
-        ),
+        (List<Media> audio, List<Media> video) => (audio: audio, video: video),
       ).distinctBy((prev, next) {
+        return listEquals(prev.audio, next.audio) &&
+            listEquals(prev.video, next.video);
+      });
+    });
+
+/// Pre-filtered audio/video lists for [LibraryScreen], newest [Media.updatedAt]
+/// first (same ordering as Home recent media).
+///
+/// Subscribes to [libraryUnfilteredListsProvider] once and filters in Dart when
+/// [librarySearchProvider] changes, avoiding SQLite stream teardown/re-query
+/// per search keystroke.
+final libraryFilteredListsProvider =
+    StreamProvider<({List<Media> audio, List<Media> video})>((ref) {
+      final controller =
+          StreamController<({List<Media> audio, List<Media> video})>();
+      ({List<Media> audio, List<Media> video})? latestRaw;
+      String latestQuery = ref.read(librarySearchProvider);
+
+      void emitFiltered() {
+        final raw = latestRaw;
+        if (raw == null || controller.isClosed) return;
+        controller.add((
+          audio: _filterMediaByQuery(raw.audio, latestQuery),
+          video: _filterMediaByQuery(raw.video, latestQuery),
+        ));
+      }
+
+      ref.listen(libraryUnfilteredListsProvider, (_, next) {
+        next.when(
+          data: (raw) {
+            latestRaw = raw;
+            emitFiltered();
+          },
+          error: (e, st) {
+            if (!controller.isClosed) controller.addError(e, st);
+          },
+          loading: () {},
+        );
+      }, fireImmediately: true);
+
+      ref.listen(librarySearchProvider, (_, next) {
+        latestQuery = next;
+        emitFiltered();
+      });
+
+      ref.onDispose(controller.close);
+      return controller.stream.distinctBy((prev, next) {
         return listEquals(prev.audio, next.audio) &&
             listEquals(prev.video, next.video);
       });

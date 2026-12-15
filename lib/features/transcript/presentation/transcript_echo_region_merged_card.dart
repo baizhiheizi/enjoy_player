@@ -69,6 +69,19 @@ class EchoRegionMergedCard extends ConsumerStatefulWidget {
 class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
   final EchoRegionTileCache _tiles = EchoRegionTileCache();
 
+  List<TranscriptLine>? _plainTextLinesRef;
+  int _plainTextStart = -1;
+  int _plainTextEnd = -1;
+  String _cachedPlainText = '';
+
+  EchoRegionKey? _cachedRegion;
+  String? _regionTargetType;
+  String? _regionMediaId;
+  double _regionStartSec = -1;
+  double _regionEndSec = -1;
+  String? _regionLanguage;
+  String? _regionPlainText;
+
   @override
   void didUpdateWidget(EchoRegionMergedCard oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -79,6 +92,53 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
         oldWidget.echo.endLineIndex != widget.echo.endLineIndex) {
       _tiles.clear();
     }
+  }
+
+  String _resolvePlainText(List<TranscriptLine> lines, EchoState echo) {
+    if (!identical(_plainTextLinesRef, lines) ||
+        _plainTextStart != echo.startLineIndex ||
+        _plainTextEnd != echo.endLineIndex) {
+      _plainTextLinesRef = lines;
+      _plainTextStart = echo.startLineIndex;
+      _plainTextEnd = echo.endLineIndex;
+      _cachedPlainText = echoReferencePlainText(lines, echo);
+    }
+    return _cachedPlainText;
+  }
+
+  EchoRegionKey _resolveRegion({
+    required String targetType,
+    required String mediaId,
+    required EchoState echo,
+    required String plainText,
+    required String language,
+  }) {
+    final existing = _cachedRegion;
+    if (existing != null &&
+        _regionTargetType == targetType &&
+        _regionMediaId == mediaId &&
+        _regionStartSec == echo.startTimeSeconds &&
+        _regionEndSec == echo.endTimeSeconds &&
+        _regionLanguage == language &&
+        identical(_regionPlainText, plainText)) {
+      return existing;
+    }
+    final next = EchoRegionKey.fromSeconds(
+      targetType: targetType,
+      targetId: mediaId,
+      startSec: echo.startTimeSeconds,
+      endSec: echo.endTimeSeconds,
+      referenceText: plainText,
+      language: language,
+    );
+    _cachedRegion = next;
+    _regionTargetType = targetType;
+    _regionMediaId = mediaId;
+    _regionStartSec = echo.startTimeSeconds;
+    _regionEndSec = echo.endTimeSeconds;
+    _regionLanguage = language;
+    _regionPlainText = plainText;
+    return next;
   }
 
   @override
@@ -112,12 +172,12 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
       mediaWidth: MediaQuery.sizeOf(context).width,
     );
 
-    final region = EchoRegionKey.fromSeconds(
+    final plainText = _resolvePlainText(lines, echo);
+    final region = _resolveRegion(
       targetType: chrome?.dexieTargetType ?? 'Audio',
-      targetId: mediaId,
-      startSec: echo.startTimeSeconds,
-      endSec: echo.endTimeSeconds,
-      referenceText: echoReferencePlainText(lines, echo),
+      mediaId: mediaId,
+      echo: echo,
+      plainText: plainText,
       language: chrome?.language ?? 'en',
     );
     final scoredTake = ref
@@ -237,7 +297,9 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
                 child: Row(
                   children: [
                     if (recording) ...[
-                      EchoRecordingPulseDot(color: tok.you),
+                      RepaintBoundary(
+                        child: EchoRecordingPulseDot(color: tok.you),
+                      ),
                       SizedBox(width: metrics.loopLabelGap),
                     ],
                     Flexible(
@@ -272,7 +334,9 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
                   ...lineWidgets,
                 if (recording && loopSeconds > 0) ...[
                   SizedBox(height: metrics.loopRecordingTopGap),
-                  EchoLoopRecordingProgress(targetSec: loopSeconds),
+                  RepaintBoundary(
+                    child: EchoLoopRecordingProgress(targetSec: loopSeconds),
+                  ),
                 ],
               ],
             ),
@@ -296,11 +360,13 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             children: [
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: EchoLoopBrackets(
-                      color: tok.you,
-                      arm: metrics.bracketArm,
-                      radius: metrics.bracketRadius,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: EchoLoopBrackets(
+                        color: tok.you,
+                        arm: metrics.bracketArm,
+                        radius: metrics.bracketRadius,
+                      ),
                     ),
                   ),
                 ),

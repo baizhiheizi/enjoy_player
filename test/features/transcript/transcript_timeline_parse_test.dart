@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('transcriptLinesFromApiTimeline', () {
     test(
-      'parses cues after convertKeysToCamel (nested maps are not Map<String,dynamic>)',
+      'parses cues after convertKeysToCamel (nested maps are Map<String, dynamic>)',
       () {
         const snake = '''
 [{
@@ -27,7 +27,7 @@ void main() {
         );
         final timeline = transcript['timeline'];
         final firstCue = (timeline as List).first;
-        expect(firstCue is Map<String, dynamic>, isFalse);
+        expect(firstCue is Map<String, dynamic>, isTrue);
 
         final lines = transcriptLinesFromApiTimeline(timeline);
         expect(lines, hasLength(1));
@@ -36,6 +36,19 @@ void main() {
         expect(lines.single.durationMs, 500);
       },
     );
+
+    test('parses cues when nested maps are untyped Map<dynamic, dynamic>', () {
+      final timeline = <dynamic>[
+        <dynamic, dynamic>{'text': 'hello', 'start': 0, 'duration': 500},
+      ];
+      expect(timeline.first is Map<String, dynamic>, isFalse);
+
+      final lines = transcriptLinesFromApiTimeline(timeline);
+      expect(lines, hasLength(1));
+      expect(lines.single.text, 'hello');
+      expect(lines.single.startMs, 0);
+      expect(lines.single.durationMs, 500);
+    });
 
     test('still accepts Map<String, dynamic> cues', () {
       final lines = transcriptLinesFromApiTimeline(<Map<String, dynamic>>[

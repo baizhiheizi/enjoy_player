@@ -5,8 +5,7 @@ class EchoSessionDao extends DatabaseAccessor<AppDatabase>
     with _$EchoSessionDaoMixin {
   EchoSessionDao(super.db);
 
-  // ignore: prefer_const_constructors — Uuid() is not const
-  static final Uuid _uuid = Uuid();
+  static const Uuid _uuid = Uuid();
 
   EchoSessionRow _newSession({
     required String targetType,
@@ -82,7 +81,8 @@ class EchoSessionDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.desc(t.lastActiveAt)])
             ..limit(1))
           .watch()
-          .map((rows) => rows.isEmpty ? null : rows.first);
+          .map((rows) => rows.isEmpty ? null : rows.first)
+          .distinct();
 
   /// Watches only the active transcript ids for one target, so a playback
   /// clock write does not hand the full session row to transcript consumers.

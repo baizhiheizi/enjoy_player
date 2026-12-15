@@ -7,12 +7,16 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
+import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -1547,6 +1551,64 @@ void main() {
           );
           expect(updatedAudio.createdAt.isAtSameMomentAs(createdAt), isTrue);
           expect(updatedAudio.syncStatus, 'pending');
+        },
+      );
+    });
+
+    group('updateMediaLanguage and provider wiring', () {
+      test(
+        'updateMediaLanguage clears Video transcriptFetchState with Dexie targetType',
+        () async {
+          const videoId = 'vid-lang-clear';
+          final now = DateTime.now();
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: videoId,
+              vid: 'yt-1',
+              provider: 'youtube',
+              title: 'Sample',
+              durationSeconds: 60,
+              language: 'en',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.transcriptFetchStateDao.upsertOutcome(
+            targetType: 'Video',
+            targetId: videoId,
+            lastFetchedAt: now,
+            lastStatus: 'success',
+          );
+          expect(
+            await db.transcriptFetchStateDao.getForTarget('Video', videoId),
+            isNotNull,
+          );
+
+          await repo.updateMediaLanguage(videoId, 'ja');
+
+          expect(
+            await db.transcriptFetchStateDao.getForTarget('Video', videoId),
+            isNull,
+          );
+        },
+      );
+
+      test(
+        'mediaLibraryRepositoryProvider wires shared httpClientProvider as oembedClient',
+        () {
+          final sharedClient = MockClient(
+            (_) async => http.Response('{}', 200),
+          );
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              httpClientProvider.overrideWithValue(sharedClient),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          final provided = container.read(mediaLibraryRepositoryProvider);
+          expect(identical(provided.oembedClient, sharedClient), isTrue);
         },
       );
     });

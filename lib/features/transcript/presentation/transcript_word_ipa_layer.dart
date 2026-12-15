@@ -10,13 +10,28 @@ import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_selection_toolbar.dart';
 
+final Expando<bool> _transcriptWordsHavePhonesCache = Expando<bool>(
+  'transcriptWordsHavePhones',
+);
+
+@visibleForTesting
+int transcriptWordsHavePhonesScanCount = 0;
+
 /// Whether [words] carry any displayable phone labels.
 bool transcriptWordsHavePhones(List<TranscriptWord>? words) {
   if (words == null || words.isEmpty) return false;
+  final cached = _transcriptWordsHavePhonesCache[words];
+  if (cached != null) return cached;
+  transcriptWordsHavePhonesScanCount++;
+  var hasPhones = false;
   for (final w in words) {
-    if (wordIpaSpelling(w) != null) return true;
+    if (wordIpaSpelling(w) != null) {
+      hasPhones = true;
+      break;
+    }
   }
-  return false;
+  _transcriptWordsHavePhonesCache[words] = hasPhones;
+  return hasPhones;
 }
 
 /// IPA style: Noto Sans so IPA Extensions rasterize (Source Serif 4 cannot).
@@ -165,13 +180,16 @@ class _AlignedWordColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _WordActiveUnderline(
-          wordIndex: wordIndex,
-          activeWordIndex: activeWordIndex,
-          activeWordIndexListenable: activeWordIndexListenable,
-          activeUnderlineColor: activeUnderlineColor,
-          child: orthography,
-        ),
+        if (activeWordIndex == null && activeWordIndexListenable == null)
+          orthography
+        else
+          _WordActiveUnderline(
+            wordIndex: wordIndex,
+            activeWordIndex: activeWordIndex,
+            activeWordIndexListenable: activeWordIndexListenable,
+            activeUnderlineColor: activeUnderlineColor,
+            child: orthography,
+          ),
         if (ipa != null && ipa!.isNotEmpty)
           SelectionContainer.disabled(
             child: GestureDetector(

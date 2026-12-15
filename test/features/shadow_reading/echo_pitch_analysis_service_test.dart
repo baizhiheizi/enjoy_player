@@ -161,5 +161,37 @@ void main() {
       await second;
       expect(pipeline.fileTokens, hasLength(2));
     });
+
+    test(
+      'LRU cache promotes hits and evicts least-recently-used entry at capacity 8',
+      () async {
+        final pipeline = _RecordingPipeline();
+        final svc = EchoPitchAnalysisService(pipeline: pipeline);
+
+        Future<void> analyze(String path) async {
+          final f = svc.analyzeUser(mediaPath: path);
+          await Future<void>.delayed(Duration.zero);
+          pipeline.fileCompleters.last.complete(_result());
+          await f;
+        }
+
+        for (var i = 0; i < 8; i++) {
+          await analyze('rec$i.wav');
+        }
+        expect(pipeline.fileTokens, hasLength(8));
+
+        expect(await svc.analyzeUser(mediaPath: 'rec0.wav'), isNotNull);
+        expect(pipeline.fileTokens, hasLength(8));
+
+        await analyze('rec8.wav');
+        expect(pipeline.fileTokens, hasLength(9));
+
+        expect(await svc.analyzeUser(mediaPath: 'rec0.wav'), isNotNull);
+        expect(pipeline.fileTokens, hasLength(9));
+
+        await analyze('rec1.wav');
+        expect(pipeline.fileTokens, hasLength(10));
+      },
+    );
   });
 }

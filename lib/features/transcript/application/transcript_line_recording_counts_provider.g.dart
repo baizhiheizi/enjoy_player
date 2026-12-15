@@ -73,7 +73,7 @@ final class TranscriptLineRecordingCountsProvider
 }
 
 String _$transcriptLineRecordingCountsHash() =>
-    r'8cc0df54425921e6d5da8b2cd4f7df2e817ed065';
+    r'9a9763037417517462e24f3d269af288e944cf4d';
 
 /// Map of transcript line index → overlapping recording count for [mediaId].
 

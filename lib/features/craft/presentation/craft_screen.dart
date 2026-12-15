@@ -36,22 +36,11 @@ class CraftScreen extends ConsumerStatefulWidget {
 
 class _CraftScreenState extends ConsumerState<CraftScreen> {
   final TextEditingController _inputController = TextEditingController();
-  String _textValue = '';
   CraftEntriesController? _craftEntries;
   bool _isCapturing = false;
   bool _isStartingCapture = false;
   String? _recordingEchoEntryId;
   String? _startingEchoEntryId;
-
-  @override
-  void initState() {
-    super.initState();
-    _inputController.addListener(() {
-      if (_textValue != _inputController.text) {
-        setState(() => _textValue = _inputController.text);
-      }
-    });
-  }
 
   @override
   void didChangeDependencies() {
@@ -181,7 +170,6 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
 
           final dock = CraftInputDock(
             controller: _inputController,
-            textValue: _textValue,
             isCapturing: state.isCapturing,
             isStartingCapture: state.isStartingCapture,
             isVoiceLimitReached: state.isVoiceLimitReached,
@@ -264,18 +252,20 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                           bottom: t.space12,
                         ),
                       )
-                    : ListView(
-                        padding: metrics.padding(
-                          top: t.space12,
-                          bottom: t.space16,
-                        ),
-                        children: [
-                          CraftDayGroupedFeed(
-                            feed: feed,
-                            state: state,
-                            isWide: isWide,
-                            todayCount: todayCount,
-                            onEchoToday: onEchoToday,
+                    : CustomScrollView(
+                        slivers: [
+                          SliverPadding(
+                            padding: metrics.padding(
+                              top: t.space12,
+                              bottom: t.space16,
+                            ),
+                            sliver: CraftDayGroupedFeed(
+                              feed: feed,
+                              state: state,
+                              isWide: isWide,
+                              todayCount: todayCount,
+                              onEchoToday: onEchoToday,
+                            ),
                           ),
                         ],
                       ),

@@ -39,22 +39,17 @@ AzurePronunciationAssessmentScores _$AzurePronunciationAssessmentScoresFromJson(
   prosodyScore: _azureJsonDoubleScoreOpt(json['ProsodyScore']),
 );
 
-AzureWordAssessment _$AzureWordAssessmentFromJson(
-  Map<String, dynamic> json,
-) => AzureWordAssessment(
-  word: _azureJsonString(json['Word']),
-  offset: _azureJsonIntTick(json['Offset']),
-  duration: _azureJsonIntTick(json['Duration']),
-  pronunciationAssessment: _azureJsonWordPronunciation(
-    json['PronunciationAssessment'],
-  ),
-  syllables: (json['Syllables'] as List<dynamic>?)
-      ?.map((e) => AzureSyllableAssessment.fromJson(e as Map<String, dynamic>))
-      .toList(),
-  phonemes: (json['Phonemes'] as List<dynamic>?)
-      ?.map((e) => AzurePhonemeAssessment.fromJson(e as Map<String, dynamic>))
-      .toList(),
-);
+AzureWordAssessment _$AzureWordAssessmentFromJson(Map<String, dynamic> json) =>
+    AzureWordAssessment(
+      word: _azureJsonString(json['Word']),
+      offset: _azureJsonIntTick(json['Offset']),
+      duration: _azureJsonIntTick(json['Duration']),
+      pronunciationAssessment: _azureJsonWordPronunciation(
+        json['PronunciationAssessment'],
+      ),
+      syllables: _azureJsonSyllablesList(json['Syllables']),
+      phonemes: _azureJsonPhonemesList(json['Phonemes']),
+    );
 
 AzureWordPronunciationAssessment _$AzureWordPronunciationAssessmentFromJson(
   Map<String, dynamic> json,
@@ -72,9 +67,7 @@ AzureSyllableAssessment _$AzureSyllableAssessmentFromJson(
   pronunciationAssessment: _azureJsonSyllablePronunciation(
     json['PronunciationAssessment'],
   ),
-  phonemes: (json['Phonemes'] as List<dynamic>?)
-      ?.map((e) => AzurePhonemeAssessment.fromJson(e as Map<String, dynamic>))
-      .toList(),
+  phonemes: _azureJsonPhonemesList(json['Phonemes']),
 );
 
 AzureSyllablePronunciationAssessment
@@ -98,9 +91,7 @@ AzurePhonemePronunciationAssessment
 _$AzurePhonemePronunciationAssessmentFromJson(Map<String, dynamic> json) =>
     AzurePhonemePronunciationAssessment(
       accuracyScore: _azureJsonDoubleScore(json['AccuracyScore']),
-      nBestPhonemes: (json['NBestPhonemes'] as List<dynamic>?)
-          ?.map((e) => AzureNBestPhoneme.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      nBestPhonemes: _azureJsonNBestPhonemesList(json['NBestPhonemes']),
     );
 
 AzureNBestPhoneme _$AzureNBestPhonemeFromJson(Map<String, dynamic> json) =>

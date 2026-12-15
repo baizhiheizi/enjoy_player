@@ -27,7 +27,7 @@ void main() {
         p.join(tempDir.path, 'movie.en.vtt'),
       ).writeAsString('WEBVTT\n');
 
-      final found = discoverSidecarSubtitleFiles(media.uri.toString());
+      final found = await discoverSidecarSubtitleFiles(media.uri.toString());
       expect(found, hasLength(2));
       expect(found.map((f) => p.basename(f.path)).toSet(), {
         'movie.srt',
@@ -40,7 +40,7 @@ void main() {
       await media.writeAsString('video');
       await File(p.join(tempDir.path, 'other.srt')).writeAsString('x');
 
-      final found = discoverSidecarSubtitleFiles(media.uri.toString());
+      final found = await discoverSidecarSubtitleFiles(media.uri.toString());
       expect(found, isEmpty);
     });
   });

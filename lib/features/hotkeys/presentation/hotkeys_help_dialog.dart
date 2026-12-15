@@ -106,7 +106,6 @@ class _HotkeysHelpDialogState extends ConsumerState<HotkeysHelpDialog> {
                 TextField(
                   controller: _search,
                   autofocus: true,
-                  onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: l10n.hotkeysHelpSearchHint,
                     prefixIcon: const Icon(EnjoyIcons.search),
@@ -137,10 +136,13 @@ class _HotkeysHelpDialogState extends ConsumerState<HotkeysHelpDialog> {
                 ),
                 SizedBox(height: t.space16),
                 Expanded(
-                  child: _HotkeysHelpList(
-                    query: _search.text,
-                    ctrl: ctrl,
-                    l10n: l10n,
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _search,
+                    builder: (context, value, _) => _HotkeysHelpList(
+                      query: value.text,
+                      ctrl: ctrl,
+                      l10n: l10n,
+                    ),
                   ),
                 ),
                 SizedBox(height: t.space12),

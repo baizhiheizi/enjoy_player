@@ -17,6 +17,7 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
@@ -44,8 +45,12 @@ final class AsrExtractedAudio {
     if (!deleteAfterUse) return;
     try {
       final f = File(filePath);
-      if (f.existsSync()) await f.delete();
-    } on Object catch (_) {}
+      if (await f.exists()) await f.delete();
+    } on Object catch (e, st) {
+      logNamed(
+        'AsrAudioExtractor',
+      ).warning('cleanup failed for $filePath', e, st);
+    }
   }
 }
 
@@ -110,7 +115,7 @@ class AsrAudioExtractor {
     required String label,
   }) async {
     final file = File(input);
-    if (!file.existsSync()) {
+    if (!await file.exists()) {
       throw AsrAudioExtractionException(
         AsrAudioExtractionFailureReason.unsupportedSource,
         '$label file does not exist: $input',
@@ -151,13 +156,19 @@ class AsrAudioExtractor {
         );
       }
       final out = File(outputPath);
-      if (!out.existsSync() || out.lengthSync() < 100) {
+      if (!await out.exists()) {
         throw AsrAudioExtractionException(
           AsrAudioExtractionFailureReason.noAudioTrack,
           'Extracted audio is empty or missing',
         );
       }
-      final extractedSize = out.lengthSync();
+      final extractedSize = await out.length();
+      if (extractedSize < 100) {
+        throw AsrAudioExtractionException(
+          AsrAudioExtractionFailureReason.noAudioTrack,
+          'Extracted audio is empty or missing',
+        );
+      }
       if (extractedSize > maxBytes) {
         throw AsrAudioExtractionException(
           AsrAudioExtractionFailureReason.fileTooLarge,
@@ -175,8 +186,12 @@ class AsrAudioExtractor {
       if (!keepOutput) {
         try {
           final f = File(outputPath);
-          if (f.existsSync()) await f.delete();
-        } on Object catch (_) {}
+          if (await f.exists()) await f.delete();
+        } on Object catch (e, st) {
+          logNamed(
+            'AsrAudioExtractor',
+          ).warning('cleanup failed for $outputPath', e, st);
+        }
       }
     }
   }

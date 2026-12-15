@@ -80,7 +80,6 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       body: (context, metrics) {
         final inset = metrics.horizontalInset;
         final phone = metrics.paneWidth < _kPhoneBelow;
-        final visible = ref.watch(vocabularyVisibleItemsProvider);
 
         final List<Widget> content;
         if (itemsAsync.isLoading && itemsAsync.valueOrNull == null) {
@@ -141,7 +140,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
               ),
             ),
             if (_tab == _VocabularyTab.words)
-              ..._wordSlivers(visible, inset, compact: phone)
+              _VocabularyWordsSliver(inset: inset, compact: phone)
             else
               SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: inset),
@@ -182,55 +181,57 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       },
     );
   }
+}
 
-  List<Widget> _wordSlivers(
-    List<VocabularyItem> visible,
-    double inset, {
-    required bool compact,
-  }) {
+class _VocabularyWordsSliver extends ConsumerWidget {
+  const _VocabularyWordsSliver({required this.inset, required this.compact});
+
+  final double inset;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visible = ref.watch(vocabularyVisibleItemsProvider);
     if (visible.isEmpty) {
-      return const [
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 320,
-            child: VocabularyEmptyState(
-              kind: VocabularyEmptyKind.noMatches,
-              physics: BouncingScrollPhysics(),
-            ),
+      return const SliverToBoxAdapter(
+        child: SizedBox(
+          height: 320,
+          child: VocabularyEmptyState(
+            kind: VocabularyEmptyKind.noMatches,
+            physics: BouncingScrollPhysics(),
           ),
         ),
-      ];
+      );
     }
     final t = EnjoyThemeTokens.of(context);
-    return [
-      SliverPadding(
-        padding: EdgeInsets.symmetric(horizontal: inset),
-        sliver: DecoratedSliver(
-          decoration: ShapeDecoration(
-            color: t.paper,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(t.radiusCard),
-              side: BorderSide(color: t.line),
-            ),
+    final now = DateTime.now();
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      sliver: DecoratedSliver(
+        decoration: ShapeDecoration(
+          color: t.paper,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusCard),
+            side: BorderSide(color: t.line),
           ),
-          sliver: SliverList.builder(
-            itemCount: visible.length,
-            findChildIndexCallback: (key) => findSliverIndexByPrefixedId(
-              key: key,
-              items: visible,
-              prefix: 'vocab-',
-              idOf: (item) => item.id,
-            ),
-            itemBuilder: (context, index) => VocabularyWordRow(
-              key: ValueKey<String>('vocab-${visible[index].id}'),
-              item: visible[index],
-              compact: compact,
-              last: index == visible.length - 1,
-            ),
+        ),
+        sliver: SliverList.builder(
+          itemCount: visible.length,
+          findChildIndexCallback: sliverPrefixedIdLookup<VocabularyItem>(
+            items: visible,
+            prefix: 'vocab-',
+            idOf: (item) => item.id,
+          ),
+          itemBuilder: (context, index) => VocabularyWordRow(
+            key: ValueKey<String>('vocab-${visible[index].id}'),
+            item: visible[index],
+            compact: compact,
+            last: index == visible.length - 1,
+            now: now,
           ),
         ),
       ),
-    ];
+    );
   }
 }
 

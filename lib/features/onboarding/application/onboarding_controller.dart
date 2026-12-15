@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+export 'dart:async' show unawaited;
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -291,10 +293,6 @@ class OnboardingController extends _$OnboardingController {
   void onRouteOrMediaChanged() {
     dismissActive();
   }
-}
-
-void unawaited(Future<void> future) {
-  future.ignore();
 }
 
 class _FrameCompleter {

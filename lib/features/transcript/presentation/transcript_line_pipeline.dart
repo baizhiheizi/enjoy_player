@@ -70,6 +70,11 @@ final class TranscriptLineTileScope {
   final bool Function() isMounted;
 }
 
+typedef ResolvedTranscriptLineDisplay = ({
+  String? secondaryText,
+  bool canRetranslate,
+});
+
 /// The built tile plus the resolved display values cache-keying callers need.
 typedef TranscriptLineTileResult = ({
   Widget tile,
@@ -77,22 +82,12 @@ typedef TranscriptLineTileResult = ({
   bool canRetranslate,
 });
 
-TranscriptLineTileResult buildTranscriptLineTile({
+@visibleForTesting
+int transcriptLineTileConstructCount = 0;
+
+ResolvedTranscriptLineDisplay prepareTranscriptLineTile({
   required TranscriptLineTileScope scope,
-  required BuildContext context,
   required int lineIndex,
-  required bool isActive,
-  required bool inEcho,
-  required bool groupedInEcho,
-  required bool selectable,
-  required bool dimWhenInactive,
-  required bool lookupEnabled,
-  required bool retranslateEnabled,
-  required int lensDistance,
-  Set<int>? wavyWordIndexes,
-  int? recordingCount,
-  double? loopFontSize,
-  Key? tileKey,
 }) {
   final line = scope.lines[lineIndex];
   final resolved = resolveAutoTranslateTextForDisplay(
@@ -143,13 +138,36 @@ TranscriptLineTileResult buildTranscriptLineTile({
     );
   }
 
-  final tile = TranscriptLineTile(
+  return (secondaryText: secondaryText, canRetranslate: canRetranslate);
+}
+
+Widget constructTranscriptLineTile({
+  required TranscriptLineTileScope scope,
+  required BuildContext context,
+  required int lineIndex,
+  required ResolvedTranscriptLineDisplay display,
+  required bool isActive,
+  required bool inEcho,
+  required bool groupedInEcho,
+  required bool selectable,
+  required bool dimWhenInactive,
+  required bool lookupEnabled,
+  required bool retranslateEnabled,
+  required int lensDistance,
+  Set<int>? wavyWordIndexes,
+  int? recordingCount,
+  double? loopFontSize,
+  Key? tileKey,
+}) {
+  final line = scope.lines[lineIndex];
+  transcriptLineTileConstructCount++;
+  return TranscriptLineTile(
     key: tileKey,
     wavyWordIndexes: wavyWordIndexes,
     line: line,
     lineIndex: lineIndex,
     mediaId: scope.mediaId,
-    secondaryText: secondaryText,
+    secondaryText: display.secondaryText,
     isActive: isActive,
     inEcho: inEcho,
     groupedInEcho: groupedInEcho,
@@ -167,7 +185,7 @@ TranscriptLineTileResult buildTranscriptLineTile({
             lineIndex: lineIndex,
           )
         : null,
-    onRetranslateSecondary: retranslateEnabled && canRetranslate
+    onRetranslateSecondary: retranslateEnabled && display.canRetranslate
         ? () => unawaited(
             scope.ref
                 .read(autoTranslateCtrlProvider(scope.mediaId).notifier)
@@ -177,9 +195,47 @@ TranscriptLineTileResult buildTranscriptLineTile({
     onTap: () =>
         scope.ref.read(playerInteractionsProvider).seekToLine(line, lineIndex),
   );
+}
+
+TranscriptLineTileResult buildTranscriptLineTile({
+  required TranscriptLineTileScope scope,
+  required BuildContext context,
+  required int lineIndex,
+  required bool isActive,
+  required bool inEcho,
+  required bool groupedInEcho,
+  required bool selectable,
+  required bool dimWhenInactive,
+  required bool lookupEnabled,
+  required bool retranslateEnabled,
+  required int lensDistance,
+  Set<int>? wavyWordIndexes,
+  int? recordingCount,
+  double? loopFontSize,
+  Key? tileKey,
+}) {
+  final display = prepareTranscriptLineTile(scope: scope, lineIndex: lineIndex);
+  final tile = constructTranscriptLineTile(
+    scope: scope,
+    context: context,
+    lineIndex: lineIndex,
+    display: display,
+    isActive: isActive,
+    inEcho: inEcho,
+    groupedInEcho: groupedInEcho,
+    selectable: selectable,
+    dimWhenInactive: dimWhenInactive,
+    lookupEnabled: lookupEnabled,
+    retranslateEnabled: retranslateEnabled,
+    lensDistance: lensDistance,
+    wavyWordIndexes: wavyWordIndexes,
+    recordingCount: recordingCount,
+    loopFontSize: loopFontSize,
+    tileKey: tileKey,
+  );
   return (
     tile: tile,
-    secondaryText: secondaryText,
-    canRetranslate: canRetranslate,
+    secondaryText: display.secondaryText,
+    canRetranslate: display.canRetranslate,
   );
 }

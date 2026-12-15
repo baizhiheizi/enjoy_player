@@ -123,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
   bool get isDeviceGlobalDatabase => _dbName == deviceGlobalDatabaseName;
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -372,6 +372,69 @@ class AppDatabase extends _$AppDatabase {
           craftEntries.lastAssessmentVariant,
         );
         await _addColumnIfMissing(m, craftEntries, craftEntries.lastTakePath);
+      } else if (next == 25) {
+        await m.database.customStatement(
+          'DROP INDEX IF EXISTS idx_transcript_fetch_states_target',
+        );
+        await m.database.customStatement(
+          'DROP INDEX IF EXISTS idx_vocabulary_contexts_item_id',
+        );
+        await m.database.customStatement(
+          'DELETE FROM sync_queue WHERE id NOT IN ('
+          'SELECT MAX(id) FROM sync_queue '
+          'GROUP BY entity_type, entity_id, action)',
+        );
+        await m.database.customStatement(
+          'DROP INDEX IF EXISTS idx_sync_queue_entity_action',
+        );
+        await m.database.customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_queue_entity_action '
+          'ON sync_queue (entity_type, entity_id, action)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_videos_created_at '
+          'ON videos (created_at DESC)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_videos_provider_updated_created '
+          'ON videos (provider, updated_at DESC, created_at DESC)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_audios_created_at '
+          'ON audios (created_at DESC)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_audios_provider_updated_created '
+          'ON audios (provider, updated_at DESC, created_at DESC)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_vocabulary_items_language '
+          'ON vocabulary_items (language)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_vocabulary_items_review_due '
+          'ON vocabulary_items (next_review_at, last_reviewed_at)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_recordings_target_created '
+          'ON recordings (target_type, target_id, created_at, reference_start, reference_duration)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_recordings_echo_region '
+          'ON recordings (target_type, target_id, language, reference_start)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_dictations_target_created '
+          'ON dictations (target_type, target_id, created_at, reference_start_ms, reference_duration_ms)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_dictations_echo_region '
+          'ON dictations (target_type, target_id, reference_start_ms, reference_duration_ms, created_at)',
+        );
+        await m.database.customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_craft_entries_deleted_created '
+          'ON craft_entries (deleted_at, created_at DESC)',
+        );
       }
       current = next;
     }

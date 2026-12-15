@@ -5,6 +5,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
@@ -192,7 +194,61 @@ void main() {
         sub.close();
       },
     );
+
+    test(
+      'libraryFilteredListsProvider keeps 1 Drift subscription across N search edits',
+      () async {
+        final spy = _CountingMediaRegistry(db);
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            mediaRegistryProvider.overrideWithValue(spy),
+            mediaLibraryRepositoryProvider.overrideWithValue(repo),
+            syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final emissions = <_FilteredLists>[];
+        final sub = container.listen(libraryFilteredListsProvider, (_, next) {
+          if (next.hasValue) emissions.add(next.requireValue);
+        }, fireImmediately: true);
+        addTearDown(sub.close);
+
+        await container.read(libraryFilteredListsProvider.future);
+        expect(spy.watchByKindCalls[MediaKind.audio], 1);
+        expect(spy.watchByKindCalls[MediaKind.video], 1);
+
+        final queries = ['al', 'alp', 'br', 'char', 'zz', ''];
+        for (final q in queries) {
+          container.read(librarySearchProvider.notifier).setQuery(q);
+          await Future<void>.delayed(
+            kLibrarySearchDebounce + const Duration(milliseconds: 30),
+          );
+        }
+
+        expect(spy.watchByKindCalls[MediaKind.audio], 1);
+        expect(spy.watchByKindCalls[MediaKind.video], 1);
+        expect(emissions.last.audio.length, 2);
+        expect(emissions.last.video.length, 1);
+      },
+    );
   });
+}
+
+class _CountingMediaRegistry extends MediaRegistry {
+  _CountingMediaRegistry(super.db);
+
+  final Map<MediaKind, int> watchByKindCalls = {
+    MediaKind.audio: 0,
+    MediaKind.video: 0,
+  };
+
+  @override
+  Stream<List<Media>> watchByKind(MediaKind kind) {
+    watchByKindCalls[kind] = (watchByKindCalls[kind] ?? 0) + 1;
+    return super.watchByKind(kind);
+  }
 }
 
 Future<void> _touchSyncStatusOnly(AppDatabase db, String id) async {

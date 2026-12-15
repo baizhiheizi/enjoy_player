@@ -62,24 +62,17 @@ final class TakeFileMissingException implements Exception {
 /// A class rather than a function typedef because a provider returning a
 /// function type trips `riverpod_generator`'s type resolution.
 class ShadowTakeStoreFactory {
-  const ShadowTakeStoreFactory({
-    required AppDatabase db,
-    required SyncEnqueueFn enqueueSync,
-  })
-    // ignore: prefer_initializing_formals
-    : _db = db,
-       // ignore: prefer_initializing_formals
-       _enqueueSync = enqueueSync;
+  const ShadowTakeStoreFactory({required this.db, required this.enqueueSync});
 
-  final AppDatabase _db;
-  final SyncEnqueueFn _enqueueSync;
+  final AppDatabase db;
+  final SyncEnqueueFn enqueueSync;
 
   ShadowTakeStore call({
     MicRecorder Function()? recorderFactory,
     Directory? takeDirectory,
   }) => ShadowTakeStore(
-    db: _db,
-    enqueueSync: _enqueueSync,
+    db: db,
+    enqueueSync: enqueueSync,
     recorderFactory: recorderFactory,
     takeDirectory: takeDirectory,
   );

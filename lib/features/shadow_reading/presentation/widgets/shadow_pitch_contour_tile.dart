@@ -55,6 +55,21 @@ class _ShadowPitchContourTileState
     );
   }
 
+  void _syncRelativeSec() {
+    if (!widget.showLiveProgress || !widget.expanded) {
+      _relativeSec.value = null;
+      return;
+    }
+    final pos = ref.read(displayPositionProvider).valueOrNull ?? Duration.zero;
+    _relativeSec.value = _computeRelative(pos);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRelativeSec();
+  }
+
   @override
   void didUpdateWidget(covariant ShadowPitchContourTile oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -62,13 +77,7 @@ class _ShadowPitchContourTileState
         oldWidget.expanded != widget.expanded ||
         oldWidget.startSec != widget.startSec ||
         oldWidget.endSec != widget.endSec) {
-      if (!widget.showLiveProgress || !widget.expanded) {
-        _relativeSec.value = null;
-      } else {
-        final pos =
-            ref.read(displayPositionProvider).valueOrNull ?? Duration.zero;
-        _relativeSec.value = _computeRelative(pos);
-      }
+      _syncRelativeSec();
     }
   }
 
@@ -85,16 +94,11 @@ class _ShadowPitchContourTileState
       return const SizedBox.shrink();
     }
     if (widget.showLiveProgress && widget.expanded) {
-      _relativeSec.value ??= _computeRelative(
-        ref.read(displayPositionProvider).valueOrNull ?? Duration.zero,
-      );
       ref.listen<AsyncValue<Duration>>(displayPositionProvider, (_, next) {
         _relativeSec.value = _computeRelative(
           next.valueOrNull ?? Duration.zero,
         );
       });
-    } else {
-      _relativeSec.value = null;
     }
     final section = PitchContourSection(
       mediaPath: path,

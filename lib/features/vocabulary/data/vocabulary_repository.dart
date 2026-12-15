@@ -29,8 +29,7 @@ part 'vocabulary_repository_mappers.dart';
 part 'vocabulary_repository_queries.dart';
 part 'vocabulary_repository_review.dart';
 
-// ignore: prefer_const_constructors — Uuid() has no const constructor
-final Uuid _uuid = Uuid();
+const Uuid _uuid = Uuid();
 
 class VocabularyRepository {
   VocabularyRepository(this._db, {this.enqueueSync});

@@ -16,8 +16,7 @@ abstract class TranslationResult with _$TranslationResult {
   factory TranslationResult.fromJson(Map<String, dynamic> json) =>
       _$TranslationResultFromJson(json);
 
+  @override
   Map<String, dynamic> toJson() =>
       _$TranslationResultToJson(this as _TranslationResult);
 }
-
-// ignore_for_file: type=lint

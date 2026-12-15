@@ -48,14 +48,14 @@ Future<Float32List> decodeToPcm16kMono(Uint8List bytes) async {
 bool pcm16kInputIsRemoteHttp(String pathOrUri) =>
     isNetworkMediaInput(pathOrUri);
 
-String _validatedLocalInput(String pathOrUri) {
+Future<String> _validatedLocalInput(String pathOrUri) async {
   final input = FfmpegMediaProbe.mediaInputForFfmpeg(pathOrUri);
   if (pcm16kInputIsRemoteHttp(input)) {
     throw Pcm16kDecodeException(
       'HTTP(S) media must be downloaded locally before FFmpeg: $input',
     );
   }
-  if (!File(input).existsSync()) {
+  if (!await File(input).exists()) {
     throw Pcm16kDecodeException('file does not exist: $input');
   }
   return input;
@@ -63,12 +63,12 @@ String _validatedLocalInput(String pathOrUri) {
 
 /// Decode a local media [pathOrUri] to 16 kHz mono Float32.
 ///
-/// The whole-file read plus WAV parse plus resample run inside a worker
+/// The header sniff plus WAV parse plus resample run inside a worker
 /// isolate; when the file is not an in-process-decodable PCM WAV, FFmpeg
 /// receives the file **path** directly (no multi-hundred-MB byte round-trip
 /// through the UI isolate).
 Future<Float32List> decodeFileToPcm16kMono(String pathOrUri) async {
-  final input = _validatedLocalInput(pathOrUri);
+  final input = await _validatedLocalInput(pathOrUri);
   final inProcess = await Isolate.run(
     () => _decodeWavFileTo16kMono(input),
     debugName: 'pcm16k-file-decode',
@@ -88,7 +88,7 @@ Future<Float32List> decodeFileWindowToPcm16kMono({
   required double startSeconds,
   required double durationSeconds,
 }) async {
-  final input = _validatedLocalInput(pathOrUri);
+  final input = await _validatedLocalInput(pathOrUri);
   final start = startSeconds < 0 ? 0.0 : startSeconds;
   final duration = durationSeconds <= 0 ? 0.05 : durationSeconds;
   return _ffmpegConvertInputToPcm(
@@ -108,9 +108,36 @@ Float32List? decodePcmWavTo16kMono(Uint8List bytes) {
   return resampleToAlignmentRate(parsed.samples, parsed.sampleRate);
 }
 
-Float32List? _decodeWavFileTo16kMono(String path) {
-  return decodePcmWavTo16kMono(File(path).readAsBytesSync());
+@visibleForTesting
+bool hasRiffWaveHeaderSync(String path) {
+  final raf = File(path).openSync(mode: FileMode.read);
+  try {
+    final header = Uint8List(12);
+    if (raf.readIntoSync(header) < 12) return false;
+    return header[0] == 0x52 &&
+        header[1] == 0x49 &&
+        header[2] == 0x46 &&
+        header[3] == 0x46 &&
+        header[8] == 0x57 &&
+        header[9] == 0x41 &&
+        header[10] == 0x56 &&
+        header[11] == 0x45;
+  } finally {
+    raf.closeSync();
+  }
 }
+
+@visibleForTesting
+Float32List? decodeWavFileForTest(
+  String path, {
+  Uint8List Function(String path)? readAllBytes,
+}) {
+  if (!hasRiffWaveHeaderSync(path)) return null;
+  final bytes = (readAllBytes ?? (p) => File(p).readAsBytesSync())(path);
+  return decodePcmWavTo16kMono(bytes);
+}
+
+Float32List? _decodeWavFileTo16kMono(String path) => decodeWavFileForTest(path);
 
 Future<T> _withTempDir<T>(
   String prefix,
@@ -230,7 +257,7 @@ Future<void> _runFfmpegToWav({
       'ffmpeg $failLabel failed (${result.outcome.name})',
     );
   }
-  if (!File(outputPath).existsSync()) {
+  if (!await File(outputPath).exists()) {
     _log.fine('ffmpeg $failLabel produced no output file');
     throw Pcm16kDecodeException('ffmpeg $failLabel produced no output file');
   }

@@ -57,30 +57,44 @@ int _countLessThanOrEqual(List<int> sorted, int bound) {
 Map<int, int> countRecordingsPerLineIndex(
   List<TranscriptLine> lines,
   List<RecordingRow> recordings, {
+  List<RecordingTiming> recordingTimings = const [],
   List<DictationRow> dictations = const [],
   List<DictationTiming> dictationTimings = const [],
 }) {
   if (lines.isEmpty ||
-      (recordings.isEmpty && dictations.isEmpty && dictationTimings.isEmpty)) {
+      (recordings.isEmpty &&
+          recordingTimings.isEmpty &&
+          dictations.isEmpty &&
+          dictationTimings.isEmpty)) {
     return const {};
   }
 
   final starts = <int>[];
   final ends = <int>[];
-  for (final r in recordings) {
-    if (r.referenceDuration <= 0) continue;
-    starts.add(r.referenceStart);
-    ends.add(r.referenceStart + r.referenceDuration);
+  final byWindow = <(int, int), List<DateTime>>{};
+
+  void indexRecording(int startMs, int durationMs, DateTime createdAt) {
+    if (durationMs <= 0) return;
+    starts.add(startMs);
+    ends.add(startMs + durationMs);
+    (byWindow[(startMs, durationMs)] ??= []).add(createdAt);
   }
+
+  for (final r in recordings) {
+    indexRecording(r.referenceStart, r.referenceDuration, r.createdAt);
+  }
+  for (final r in recordingTimings) {
+    indexRecording(r.referenceStart, r.referenceDuration, r.createdAt);
+  }
+
   void addTiming(int startMs, int durationMs, DateTime createdAt) {
     if (durationMs <= 0) return;
-    final isVoiceDuplicate = recordings.any(
-      (r) =>
-          r.referenceStart == startMs &&
-          r.referenceDuration == durationMs &&
-          r.createdAt.difference(createdAt).abs().inSeconds <= 60,
-    );
-    if (isVoiceDuplicate) return;
+    final recTimes = byWindow[(startMs, durationMs)];
+    if (recTimes != null) {
+      for (final recTime in recTimes) {
+        if (recTime.difference(createdAt).abs().inSeconds <= 60) return;
+      }
+    }
 
     starts.add(startMs);
     ends.add(startMs + durationMs);

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/data/api/api_client_provider.dart';
@@ -158,42 +159,42 @@ AiModalityConfigs aiModalityConfigs(Ref ref) {
 
 @Riverpod(keepAlive: true)
 AsrCapability asrCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveAsrCapability(ref, c.asr);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.asr));
+  return resolveAsrCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 LlmCapability llmCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveLlmCapability(ref, c.llm);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.llm));
+  return resolveLlmCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 TranslationCapability translationCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveTranslationCapability(ref, c.translation);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.translation));
+  return resolveTranslationCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 DictionaryCapability dictionaryCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveDictionaryCapability(ref, c.dictionary);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.dictionary));
+  return resolveDictionaryCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 ContextualTranslationCapability contextualTranslationCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveContextualTranslationCapability(ref, c.llm);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.llm));
+  return resolveContextualTranslationCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 TtsCapability ttsCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveTtsCapability(ref, c.tts);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.tts));
+  return resolveTtsCapability(ref, c);
 }
 
 @Riverpod(keepAlive: true)
 AssessmentCapability assessmentCapability(Ref ref) {
-  final c = ref.watch(aiModalityConfigsProvider);
-  return resolveAssessmentCapability(ref, c.assessment);
+  final c = ref.watch(aiModalityConfigsProvider.select((m) => m.assessment));
+  return resolveAssessmentCapability(ref, c);
 }

@@ -345,7 +345,6 @@ class YouTubePlayRetryPolicy {
     required bool disposed,
     required bool playbackCompleted,
   }) {
-    // coverage, even though it was never explicitly consumed.
     final covered =
         userPlayInFlight ||
         (_lastPlayingFromAutoRetry && _autoRetriesIssued < maxAutoRetries);

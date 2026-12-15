@@ -20,6 +20,7 @@ class DictationBand extends StatefulWidget {
     required this.diffResult,
     this.prebuiltWords,
     this.activeIndexOverride,
+    this.hasActiveIndexOverride = false,
     this.textStyle,
   });
 
@@ -31,6 +32,7 @@ class DictationBand extends StatefulWidget {
   final DictationDiffResult? diffResult;
   final List<DictationBandWord>? prebuiltWords;
   final int? activeIndexOverride;
+  final bool hasActiveIndexOverride;
   final TextStyle? textStyle;
 
   @override
@@ -109,12 +111,12 @@ class _DictationBandState extends State<DictationBand> {
             regionStartMs: widget.regionStartMs,
             regionDurationMs: widget.regionDurationMs,
           ));
-      final activeIndex =
-          widget.activeIndexOverride ??
-          findActiveDictationWordIndex(
-            words: bandWords,
-            currentPlaybackMs: widget.currentPlaybackMs,
-          );
+      final activeIndex = widget.hasActiveIndexOverride
+          ? widget.activeIndexOverride
+          : findActiveDictationWordIndex(
+              words: bandWords,
+              currentPlaybackMs: widget.currentPlaybackMs,
+            );
 
       if (_peekTimer != null) {
         final peekStyle =

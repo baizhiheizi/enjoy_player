@@ -29,6 +29,36 @@ Float32List resampleToAlignmentRate(Float32List input, int inputRate) {
   return out;
 }
 
+/// Convert little-endian int16 samples and linear-resample to [kAlignmentSampleRate].
+Float32List int16ToAlignmentFloat32(Int16List samples, int inputRate) {
+  if (inputRate <= 0) {
+    throw ArgumentError.value(inputRate, 'inputRate');
+  }
+  if (inputRate == kAlignmentSampleRate) {
+    return int16ToFloat32(samples);
+  }
+  if (samples.isEmpty) {
+    return Float32List(0);
+  }
+  final outLength = (samples.length * kAlignmentSampleRate / inputRate).round();
+  if (outLength <= 0) {
+    return Float32List(0);
+  }
+  final out = Float32List(outLength);
+  final last = samples.length - 1;
+  const invScale = 1.0 / 32768.0;
+  for (var i = 0; i < outLength; i++) {
+    final src = i * inputRate / kAlignmentSampleRate;
+    final i0 = src.floor().clamp(0, last);
+    final i1 = (i0 + 1).clamp(0, last);
+    final t = src - i0;
+    final s0 = samples[i0] * invScale;
+    final s1 = samples[i1] * invScale;
+    out[i] = s0 * (1 - t) + s1 * t;
+  }
+  return out;
+}
+
 /// Convert little-endian int16 samples to Float32 in `[-1, 1]`.
 Float32List int16ToFloat32(List<int> samples) {
   final out = Float32List(samples.length);

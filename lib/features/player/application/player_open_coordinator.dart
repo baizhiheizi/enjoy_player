@@ -328,7 +328,9 @@ Future<void> runPlayerOpen(
       onSuperseded: () async {
         try {
           await engine.stop();
-        } catch (_) {}
+        } on Object catch (e, st) {
+          _openLog.warning('engine stop on superseded open failed', e, st);
+        }
       },
     );
 

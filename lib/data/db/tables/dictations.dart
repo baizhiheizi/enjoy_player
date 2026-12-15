@@ -6,6 +6,26 @@ import 'package:drift/drift.dart';
 import 'sync_metadata.dart';
 
 @TableIndex(name: 'idx_dictations_target', columns: {#targetType, #targetId})
+@TableIndex(
+  name: 'idx_dictations_target_created',
+  columns: {
+    #targetType,
+    #targetId,
+    #createdAt,
+    #referenceStartMs,
+    #referenceDurationMs,
+  },
+)
+@TableIndex(
+  name: 'idx_dictations_echo_region',
+  columns: {
+    #targetType,
+    #targetId,
+    #referenceStartMs,
+    #referenceDurationMs,
+    #createdAt,
+  },
+)
 @DataClassName('DictationRow')
 class Dictations extends Table with SyncMetadataColumns {
   @override

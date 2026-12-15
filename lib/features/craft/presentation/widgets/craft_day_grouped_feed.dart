@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
@@ -17,6 +18,30 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_car
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+sealed class _CraftFeedItem {
+  const _CraftFeedItem();
+}
+
+final class _CraftDayHeaderItem extends _CraftFeedItem {
+  const _CraftDayHeaderItem({
+    required this.dayKey,
+    required this.headerText,
+    required this.isFirst,
+    required this.showDailyEchoPill,
+  });
+
+  final String dayKey;
+  final String headerText;
+  final bool isFirst;
+  final bool showDailyEchoPill;
+}
+
+final class _CraftEntryItem extends _CraftFeedItem {
+  const _CraftEntryItem(this.entry);
+
+  final CraftEntryModel entry;
+}
 
 class CraftDayGroupedFeed extends ConsumerWidget {
   const CraftDayGroupedFeed({
@@ -38,11 +63,32 @@ class CraftDayGroupedFeed extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final widgets = <Widget>[];
-    String? lastDayHeader;
     final ctrl = ref.read(craftEntriesControllerProvider.notifier);
     final now = DateTime.now();
 
+    final playTooltip = hotkeyTooltipLabel(
+      ref,
+      'craft.togglePlay',
+      l10n.hotkeysDescTogglePlay,
+    );
+    final recordTooltip = hotkeyTooltipLabel(
+      ref,
+      'craft.toggleRecording',
+      l10n.craftMiniEchoTooltip,
+    );
+    final replayTooltip = hotkeyTooltipLabel(
+      ref,
+      'craft.playRecording',
+      l10n.assessmentPlayMyRecording,
+    );
+    final assessmentTooltip = hotkeyTooltipLabel(
+      ref,
+      'craft.toggleAssessment',
+      l10n.assessmentView,
+    );
+
+    final items = <_CraftFeedItem>[];
+    String? lastDayHeader;
     for (final entry in feed) {
       final header = craftDayHeaderFor(context, entry.createdAt, l10n);
       if (header != lastDayHeader) {
@@ -51,140 +97,153 @@ class CraftDayGroupedFeed extends ConsumerWidget {
         final headerText = isTodayHeader && todayCount > 0
             ? l10n.craftDayCountLabel(header, todayCount)
             : header;
-        widgets.add(
-          Padding(
-            padding: EdgeInsets.only(
-              top: widgets.isEmpty ? 0 : t.space16,
-              bottom: t.space8,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    headerText,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: t.ink3,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isTodayHeader &&
-                    !isWide &&
-                    onEchoToday != null &&
-                    !state.isDailyEchoActive)
-                  CraftDailyEchoPill(
-                    label: l10n.craftEchoToday(todayCount),
-                    onTap: onEchoToday!,
-                  ),
-              ],
-            ),
+        items.add(
+          _CraftDayHeaderItem(
+            dayKey: header,
+            headerText: headerText,
+            isFirst: items.isEmpty,
+            showDailyEchoPill:
+                isTodayHeader &&
+                !isWide &&
+                onEchoToday != null &&
+                !state.isDailyEchoActive,
           ),
         );
       }
-
-      final isFocused = state.effectiveFocusedEntryId == entry.id;
-      final isDailyFocused = state.currentDailyEchoId == entry.id;
-      final dimmed = state.isDailyEchoActive && !isFocused && !isDailyFocused;
-      final isRecordingOther =
-          (state.recordingEchoEntryId != null &&
-              state.recordingEchoEntryId != entry.id) ||
-          (state.startingEchoEntryId != null &&
-              state.startingEchoEntryId != entry.id);
-      final isEchoBusy =
-          state.isCapturing ||
-          state.isStartingCapture ||
-          state.assessingEchoEntryId != null ||
-          isRecordingOther;
-
-      widgets.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: t.space12),
-          child: AnimatedOpacity(
-            duration: t.motionFast,
-            opacity: dimmed ? 0.45 : 1.0,
-            child: CraftEntryCard(
-              key: ValueKey('craft-entry-${entry.id}'),
-              entry: entry,
-              isPlaying: state.playingEntryId == entry.id,
-              playingSpeed: state.playingSpeed,
-              isLoadingAudio: state.loadingAudioEntryId == entry.id,
-              isRecordingEcho: state.recordingEchoEntryId == entry.id,
-              isAssessingEcho:
-                  state.assessingEchoEntryId == entry.id ||
-                  state.startingEchoEntryId == entry.id,
-              isEchoBusy: isEchoBusy,
-              isDailyEchoFocused: isDailyFocused,
-              isFocused: isFocused,
-              isPlayingTake: state.playingTakeEntryId == entry.id,
-              isWide: isWide,
-              showIpa: state.showIpa,
-              streamingStatus: entry.isStreaming ? state.streamingStatus : null,
-              miniEchoFeedback: miniEchoFeedbackFor(state, entry),
-              playTooltip: hotkeyTooltipLabel(
-                ref,
-                'craft.togglePlay',
-                l10n.hotkeysDescTogglePlay,
-              ),
-              recordTooltip: hotkeyTooltipLabel(
-                ref,
-                'craft.toggleRecording',
-                l10n.craftMiniEchoTooltip,
-              ),
-              replayTooltip: hotkeyTooltipLabel(
-                ref,
-                'craft.playRecording',
-                l10n.assessmentPlayMyRecording,
-              ),
-              assessmentTooltip: hotkeyTooltipLabel(
-                ref,
-                'craft.toggleAssessment',
-                l10n.assessmentView,
-              ),
-              onFocus: () => ctrl.focusEntry(entry.id),
-              onPlay: () => unawaited(ctrl.togglePlay(entry, speed: 1.0)),
-              onPlaySlow: () => unawaited(ctrl.togglePlay(entry, speed: 0.85)),
-              onSelectVariant: (v) => unawaited(ctrl.switchVariant(entry, v)),
-              onToggleMiniEcho: () {
-                if (state.recordingEchoEntryId == entry.id) {
-                  unawaited(ctrl.stopMiniEchoAndAssess(entry));
-                } else {
-                  unawaited(ctrl.startMiniEcho(entry));
-                }
-              },
-              onCancelMiniEcho: () => unawaited(ctrl.cancelMiniEcho(entry.id)),
-              onToggleTakePlayback: () =>
-                  unawaited(ctrl.toggleTakePlayback(entry)),
-              onViewAssessment: (initialWordIndex) => unawaited(
-                showCraftMiniEchoAssessmentFromWidgetRef(
-                  context: context,
-                  ref: ref,
-                  entry: entry,
-                  initialSelectedWordIndex: initialWordIndex,
-                ),
-              ),
-              onSaveChunk: (h) => ctrl.saveHighlightChunk(entry, h),
-              onEditSource: (text) =>
-                  ctrl.updateSourceAndReRewrite(entry, text),
-              onDelete: () {
-                unawaited(ctrl.softDeleteEntry(entry));
-                AppNotice.info(
-                  context,
-                  l10n.craftEntryDeletedUndo,
-                  action: (
-                    label: l10n.craftUndoAction,
-                    onPressed: () => unawaited(ctrl.undoDelete(entry.id)),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      );
+      items.add(_CraftEntryItem(entry));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: widgets,
+
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          final item = items[index];
+          switch (item) {
+            case _CraftDayHeaderItem():
+              return Padding(
+                key: ValueKey<String>('craft-day-${item.dayKey}'),
+                padding: EdgeInsets.only(
+                  top: item.isFirst ? 0 : t.space16,
+                  bottom: t.space8,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.headerText,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: t.ink3,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    if (item.showDailyEchoPill)
+                      CraftDailyEchoPill(
+                        label: l10n.craftEchoToday(todayCount),
+                        onTap: onEchoToday!,
+                      ),
+                  ],
+                ),
+              );
+            case _CraftEntryItem(:final entry):
+              final isFocused = state.effectiveFocusedEntryId == entry.id;
+              final isDailyFocused = state.currentDailyEchoId == entry.id;
+              final dimmed =
+                  state.isDailyEchoActive && !isFocused && !isDailyFocused;
+              final isRecordingOther =
+                  (state.recordingEchoEntryId != null &&
+                      state.recordingEchoEntryId != entry.id) ||
+                  (state.startingEchoEntryId != null &&
+                      state.startingEchoEntryId != entry.id);
+              final isEchoBusy =
+                  state.isCapturing ||
+                  state.isStartingCapture ||
+                  state.assessingEchoEntryId != null ||
+                  isRecordingOther;
+
+              return Padding(
+                key: ValueKey<String>('craft-entry-${entry.id}'),
+                padding: EdgeInsets.only(bottom: t.space12),
+                child: AnimatedOpacity(
+                  duration: t.motionFast,
+                  opacity: dimmed ? 0.45 : 1.0,
+                  child: CraftEntryCard(
+                    entry: entry,
+                    isPlaying: state.playingEntryId == entry.id,
+                    playingSpeed: state.playingSpeed,
+                    isLoadingAudio: state.loadingAudioEntryId == entry.id,
+                    isRecordingEcho: state.recordingEchoEntryId == entry.id,
+                    isAssessingEcho:
+                        state.assessingEchoEntryId == entry.id ||
+                        state.startingEchoEntryId == entry.id,
+                    isEchoBusy: isEchoBusy,
+                    isDailyEchoFocused: isDailyFocused,
+                    isFocused: isFocused,
+                    isPlayingTake: state.playingTakeEntryId == entry.id,
+                    isWide: isWide,
+                    showIpa: state.showIpa,
+                    streamingStatus: entry.isStreaming
+                        ? state.streamingStatus
+                        : null,
+                    miniEchoFeedback: miniEchoFeedbackFor(state, entry),
+                    playTooltip: playTooltip,
+                    recordTooltip: recordTooltip,
+                    replayTooltip: replayTooltip,
+                    assessmentTooltip: assessmentTooltip,
+                    onFocus: () => ctrl.focusEntry(entry.id),
+                    onPlay: () => unawaited(ctrl.togglePlay(entry, speed: 1.0)),
+                    onPlaySlow: () =>
+                        unawaited(ctrl.togglePlay(entry, speed: 0.85)),
+                    onSelectVariant: (v) =>
+                        unawaited(ctrl.switchVariant(entry, v)),
+                    onToggleMiniEcho: () {
+                      if (state.recordingEchoEntryId == entry.id) {
+                        unawaited(ctrl.stopMiniEchoAndAssess(entry));
+                      } else {
+                        unawaited(ctrl.startMiniEcho(entry));
+                      }
+                    },
+                    onCancelMiniEcho: () =>
+                        unawaited(ctrl.cancelMiniEcho(entry.id)),
+                    onToggleTakePlayback: () =>
+                        unawaited(ctrl.toggleTakePlayback(entry)),
+                    onViewAssessment: (initialWordIndex) => unawaited(
+                      showCraftMiniEchoAssessmentFromWidgetRef(
+                        context: context,
+                        ref: ref,
+                        entry: entry,
+                        initialSelectedWordIndex: initialWordIndex,
+                      ),
+                    ),
+                    onSaveChunk: (h) => ctrl.saveHighlightChunk(entry, h),
+                    onEditSource: (text) =>
+                        ctrl.updateSourceAndReRewrite(entry, text),
+                    onDelete: () {
+                      unawaited(ctrl.softDeleteEntry(entry));
+                      AppNotice.info(
+                        context,
+                        l10n.craftEntryDeletedUndo,
+                        action: (
+                          label: l10n.craftUndoAction,
+                          onPressed: () => unawaited(ctrl.undoDelete(entry.id)),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+          }
+        },
+        childCount: items.length,
+        findChildIndexCallback: sliverPrefixedIdLookup<_CraftFeedItem>(
+          items: items,
+          prefix: 'craft-',
+          idOf: (item) => switch (item) {
+            _CraftDayHeaderItem(:final dayKey) => 'day-$dayKey',
+            _CraftEntryItem(:final entry) => 'entry-${entry.id}',
+          },
+        ),
+      ),
     );
   }
 }

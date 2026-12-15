@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -72,6 +73,9 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final preview = ref.watch(recordingPreviewPlayerProvider);
     final lp = row.localPath;
+    final abs = lp != null && lp.isNotEmpty
+        ? (p.isAbsolute(lp) ? lp : File(lp).absolute.path)
+        : null;
     final canPlay = echoActive && takeIsPlayable(row);
 
     final takeSummary =
@@ -81,12 +85,11 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        lp != null && lp.isNotEmpty
+        abs != null
             ? StreamBuilder<bool>(
                 stream: preview.playing,
                 initialData: false,
                 builder: (context, playSnap) {
-                  final abs = File(lp).absolute.path;
                   final playingThis =
                       (playSnap.data ?? false) && preview.loadedPath == abs;
                   return IconButton(
@@ -151,6 +154,7 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                   child: Builder(
                     builder: (ctx) {
                       final r = list[i];
+                      final takeNumber = list.length - i;
                       final score = pronunciationScoreFromRecording(r);
                       return Row(
                         children: [
@@ -166,7 +170,7 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                           ),
                           Expanded(
                             child: Text(
-                              '${l10n.shadowRecordingTake} ${takeNumberOf(list, r)} · '
+                              '${l10n.shadowRecordingTake} $takeNumber · '
                               '${takeDurationLabel(r)}',
                             ),
                           ),

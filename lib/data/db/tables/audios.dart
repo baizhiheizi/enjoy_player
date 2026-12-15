@@ -10,6 +10,18 @@ import 'sync_metadata.dart';
 @TableIndex(name: 'idx_audios_md5', columns: {#md5})
 @TableIndex(name: 'idx_audios_updated_at', columns: {#updatedAt})
 @TableIndex(name: 'idx_audios_provider', columns: {#provider})
+@TableIndex(
+  name: 'idx_audios_created_at',
+  columns: {IndexedColumn(#createdAt, orderBy: OrderingMode.desc)},
+)
+@TableIndex(
+  name: 'idx_audios_provider_updated_created',
+  columns: {
+    #provider,
+    IndexedColumn(#updatedAt, orderBy: OrderingMode.desc),
+    IndexedColumn(#createdAt, orderBy: OrderingMode.desc),
+  },
+)
 @DataClassName('AudioRow')
 class Audios extends Table with MediaCoreColumns, SyncMetadataColumns {
   @override

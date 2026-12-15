@@ -74,5 +74,27 @@ void main() {
           .toString();
       expect(chunkedContentSha256HexFromFileSync(path), want);
     });
+
+    test('empty file hashes to empty SHA-256', () async {
+      final path = p.join(tmp.path, 'empty.bin');
+      await File(path).writeAsBytes(const <int>[]);
+      expect(
+        chunkedContentSha256HexFromFileSync(path),
+        sha256.convert(const <int>[]).toString(),
+      );
+    });
+
+    test('8 MiB exact boundary uses first and last 4 MiB only', () async {
+      final n = kEnjoyHashChunkSize;
+      final size = 2 * n;
+      final data = Uint8List(size);
+      for (var i = 0; i < size; i++) {
+        data[i] = (i * 11 + 7) & 0xff;
+      }
+      final path = p.join(tmp.path, '8mb.bin');
+      await File(path).writeAsBytes(data);
+      final want = sha256.convert(data).toString();
+      expect(chunkedContentSha256HexFromFileSync(path), want);
+    });
   });
 }

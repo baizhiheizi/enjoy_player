@@ -283,39 +283,14 @@ Future<void> importYoutubeFromDialog(
   WidgetRef ref,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  final controller = TextEditingController();
+  var urlText = '';
 
   final submitted = await showEnjoyAlertDialog<String>(
     context: context,
     title: Text(l10n.youtubeImportTitle),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: controller,
-            decoration: InputDecoration(hintText: l10n.youtubeImportHint),
-            autofocus: true,
-            maxLines: 3,
-            minLines: 1,
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () async {
-                final clip = await Clipboard.getData('text/plain');
-                final t = clip?.text;
-                if (t != null && t.isNotEmpty) {
-                  controller.text = t;
-                }
-              },
-              icon: const Icon(EnjoyIcons.paste, size: 18),
-              label: Text(l10n.youtubePasteFromClipboard),
-            ),
-          ),
-        ],
-      ),
+    content: _YoutubeImportDialogContent(
+      l10n: l10n,
+      onChanged: (value) => urlText = value,
     ),
     actionsBuilder: (ctx) => [
       EnjoyButton.secondary(
@@ -323,7 +298,7 @@ Future<void> importYoutubeFromDialog(
         child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
       ),
       EnjoyButton.brand(
-        onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+        onPressed: () => Navigator.pop(ctx, urlText.trim()),
         child: Text(l10n.actionImport),
       ),
     ],
@@ -388,5 +363,67 @@ Future<void> editMediaLanguage(
     if (context.mounted) {
       AppNotice.error(context, l10n.mediaLanguageUpdateFailed);
     }
+  }
+}
+
+class _YoutubeImportDialogContent extends StatefulWidget {
+  const _YoutubeImportDialogContent({
+    required this.l10n,
+    required this.onChanged,
+  });
+
+  final AppLocalizations l10n;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_YoutubeImportDialogContent> createState() =>
+      _YoutubeImportDialogContentState();
+}
+
+class _YoutubeImportDialogContentState
+    extends State<_YoutubeImportDialogContent> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _controller,
+            onChanged: widget.onChanged,
+            decoration: InputDecoration(
+              hintText: widget.l10n.youtubeImportHint,
+            ),
+            autofocus: true,
+            maxLines: 3,
+            minLines: 1,
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () async {
+                final clip = await Clipboard.getData('text/plain');
+                final t = clip?.text;
+                if (t != null && t.isNotEmpty && mounted) {
+                  _controller.text = t;
+                  widget.onChanged(t);
+                }
+              },
+              icon: const Icon(EnjoyIcons.paste, size: 18),
+              label: Text(widget.l10n.youtubePasteFromClipboard),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

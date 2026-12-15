@@ -15,6 +15,7 @@ library;
 
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/services.dart';
+import 'package:sqlite3/common.dart';
 
 /// Installs a background-isolate binary messenger bound to [rootToken].
 ///
@@ -24,14 +25,24 @@ void initializeDriftBackgroundIsolate(RootIsolateToken rootToken) {
   BackgroundIsolateBinaryMessenger.ensureInitialized(rootToken);
 }
 
+/// Applies SQLite connection pragmas (WAL, NORMAL sync, busy timeout, memory temp).
+void configureSqlitePragmas(CommonDatabase db) {
+  db
+    ..execute('PRAGMA journal_mode = WAL;')
+    ..execute('PRAGMA synchronous = NORMAL;')
+    ..execute('PRAGMA busy_timeout = 5000;')
+    ..execute('PRAGMA temp_store = MEMORY;');
+}
+
 /// Native executor options that give the Drift background isolate its
-/// plugin-channel messenger.
+/// plugin-channel messenger and configure SQLite connection pragmas.
 ///
 /// [rootToken] is captured by the sent closure, so it must be read on the main
 /// isolate — the spawned isolate cannot obtain one for itself.
 DriftNativeOptions driftNativeOptions(RootIsolateToken rootToken) {
   return DriftNativeOptions(
     isolateSetup: () => initializeDriftBackgroundIsolate(rootToken),
+    setup: configureSqlitePragmas,
   );
 }
 

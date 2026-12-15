@@ -98,10 +98,16 @@ const Map<String, String> _kTargetLanguageNames = <String, String>{
   'no': 'Norwegian (Bokmål)',
 };
 
+final RegExp _bcp47SeparatorPattern = RegExp(r'[-_]');
+
 /// BCP-47 base language (before `-` or `_`) → system prompt for the *target*
 /// language the learner reads explanations in.
 String getContextualTranslationSystemPrompt(String targetLanguage) {
-  final base = targetLanguage.trim().split(RegExp(r'[-_]')).first.toLowerCase();
+  final base = targetLanguage
+      .trim()
+      .split(_bcp47SeparatorPattern)
+      .first
+      .toLowerCase();
   if (base == 'zh') return _promptZh;
   if (base == 'en' || base.isEmpty) return _promptEn;
   final label = _kTargetLanguageNames[base] ?? base;

@@ -774,8 +774,16 @@ void main() {
       );
       addTearDown(() => deleteTempDir(tempDir));
 
-      final first = _echoEntry('entry-d1');
-      final second = _echoEntry('entry-d2');
+      final nowLocal = DateTime.now().toLocal();
+      final todayStart = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
+      final first = _echoEntry('entry-d1').copyWith(
+        createdAt: todayStart.add(const Duration(seconds: 1)).toUtc(),
+        updatedAt: todayStart.add(const Duration(seconds: 1)).toUtc(),
+      );
+      final second = _echoEntry('entry-d2').copyWith(
+        createdAt: todayStart.add(const Duration(seconds: 2)).toUtc(),
+        updatedAt: todayStart.add(const Duration(seconds: 2)).toUtc(),
+      );
       await db.craftEntryDao.insertRow(first.toRow());
       await db.craftEntryDao.insertRow(second.toRow());
 

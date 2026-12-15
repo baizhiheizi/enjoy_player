@@ -274,10 +274,7 @@ class CraftLibraryRepository {
         ),
       );
 
-      await _db.customStatement(
-        'DELETE FROM transcripts WHERE target_type = ? AND target_id = ?',
-        ['Audio', mediaId],
-      );
+      await _db.transcriptDao.deleteForTarget('Audio', mediaId);
 
       if (primaryTimelineJson != null) {
         await _db.transcriptDao.upsert(

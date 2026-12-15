@@ -7,6 +7,12 @@ import '../language_map.dart';
 String? _libraryPathOverride;
 String? _dataPathOverride;
 String? _resolvedExecutableOverride;
+bool _hasCachedLibraryPath = false;
+String? _cachedLibraryPath;
+bool _hasCachedDataPath = false;
+String? _cachedDataPath;
+int _debugLibraryResolveCount = 0;
+int _debugDataResolveCount = 0;
 
 /// Android linker soname. `dlopen` can resolve this even when the `.so` is
 /// not a regular file under `nativeLibraryDir` (uncompressed in the APK).
@@ -16,12 +22,36 @@ const kEspeakAndroidSoname = 'libespeak-ng.so';
 void setEspeakNativePathOverrides({String? libraryPath, String? dataPath}) {
   _libraryPathOverride = libraryPath;
   _dataPathOverride = dataPath;
+  _hasCachedLibraryPath = false;
+  _cachedLibraryPath = null;
+  _hasCachedDataPath = false;
+  _cachedDataPath = null;
 }
 
 /// Test harness: pretend [Platform.resolvedExecutable] is an app binary.
 @visibleForTesting
 void debugSetEspeakResolvedExecutable(String? path) {
   _resolvedExecutableOverride = path;
+  _hasCachedLibraryPath = false;
+  _cachedLibraryPath = null;
+  _hasCachedDataPath = false;
+  _cachedDataPath = null;
+}
+
+@visibleForTesting
+int get debugEspeakLibraryResolveCount => _debugLibraryResolveCount;
+
+@visibleForTesting
+int get debugEspeakDataResolveCount => _debugDataResolveCount;
+
+@visibleForTesting
+void debugResetEspeakPathCache() {
+  _hasCachedLibraryPath = false;
+  _cachedLibraryPath = null;
+  _hasCachedDataPath = false;
+  _cachedDataPath = null;
+  _debugLibraryResolveCount = 0;
+  _debugDataResolveCount = 0;
 }
 
 String _resolvedExecutable() =>
@@ -123,6 +153,14 @@ bool _libraryPathIsUsable(String path) {
 
 /// First existing library path, or null.
 String? resolveEspeakLibraryPath() {
+  if (_hasCachedLibraryPath) return _cachedLibraryPath;
+  _debugLibraryResolveCount++;
+  _cachedLibraryPath = _resolveEspeakLibraryPathUncached();
+  _hasCachedLibraryPath = true;
+  return _cachedLibraryPath;
+}
+
+String? _resolveEspeakLibraryPathUncached() {
   if (_libraryPathOverride != null &&
       _libraryPathIsUsable(_libraryPathOverride!)) {
     return _libraryPathOverride;
@@ -145,6 +183,14 @@ String? resolveEspeakLibraryPath() {
 
 /// First existing `espeak-ng-data` directory, or null.
 String? resolveEspeakDataPath() {
+  if (_hasCachedDataPath) return _cachedDataPath;
+  _debugDataResolveCount++;
+  _cachedDataPath = _resolveEspeakDataPathUncached();
+  _hasCachedDataPath = true;
+  return _cachedDataPath;
+}
+
+String? _resolveEspeakDataPathUncached() {
   if (_dataPathOverride != null && Directory(_dataPathOverride!).existsSync()) {
     return _dataPathOverride;
   }

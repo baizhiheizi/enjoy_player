@@ -73,12 +73,11 @@ class DockReadout extends ConsumerWidget {
         );
       case PlayerLens.listen:
         meta = l10n.playerDockLinePosition(line, total);
-        final practised =
-            (ref.watch(transcriptLineRecordingCountsProvider(mediaId)) ??
-                    const <int, int>{})
-                .values
-                .where((count) => count > 0)
-                .length;
+        final practised = ref.watch(
+          transcriptLineRecordingCountsProvider(
+            mediaId,
+          ).select((m) => m?.length ?? 0),
+        );
         hint = Text(l10n.playerDockPractisedLines(practised));
     }
 

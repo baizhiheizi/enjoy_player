@@ -13,6 +13,7 @@ int transcriptPlainDerivationCount = 0;
 /// Plain text as rendered by [transcriptMarkupToTextSpan] (for selection indices).
 String transcriptPlainForSelection(String raw) {
   transcriptPlainDerivationCount++;
+  if (!subtitleTextHasMarkup(raw)) return raw;
   final segments = parseSubtitleMarkup(raw);
   if (segments.isEmpty) {
     final plain = raw.replaceAll(tagStripRegExp, '').trim();
@@ -42,6 +43,28 @@ TextSpan transcriptMarkupToTextSpan(
   Color? highlightFill,
   bool highlightUnderline = false,
 }) {
+  if (!subtitleTextHasMarkup(raw)) {
+    final style = _cueStyle(
+      baseStyle,
+      defaultColor: defaultColor,
+      emphasize: emphasize,
+    );
+    if (highlightRange == null ||
+        highlightFill == null ||
+        !highlightRange.isValid) {
+      return TextSpan(text: raw, style: style);
+    }
+    return TextSpan(
+      children: _spansForPlainChunk(
+        raw,
+        0,
+        style,
+        highlightRange,
+        highlightFill,
+        highlightUnderline: highlightUnderline,
+      ),
+    );
+  }
   final segments = parseSubtitleMarkup(raw);
   if (segments.isEmpty) {
     final plain = raw.replaceAll(tagStripRegExp, '').trim();

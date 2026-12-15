@@ -63,8 +63,13 @@ Future<List<RecommendedChannel>> filteredRecommendedChannels(Ref ref) async {
   final all = await ref.watch(recommendedChannelsProvider.future);
   final showAll = ref.watch(discoverRecommendedShowAllLanguagesProvider);
   if (showAll) return all;
-  final prefs = ref.watch(appPreferencesCtrlProvider).valueOrNull;
-  final focus = prefs?.effectiveLearningLanguage ?? kDefaultLearningLanguageTag;
+  final focus = ref.watch(
+    appPreferencesCtrlProvider.select(
+      (p) =>
+          p.valueOrNull?.effectiveLearningLanguage ??
+          kDefaultLearningLanguageTag,
+    ),
+  );
   final matched = all
       .where((c) => matchesLanguageBroad(c.language, focus))
       .toList(growable: false);
@@ -158,16 +163,20 @@ class DiscoverSelectedChannel extends _$DiscoverSelectedChannel {
 /// URL, then a one-time fetch from the public channel page.
 @Riverpod(keepAlive: true)
 Future<String?> recommendedChannelAvatar(Ref ref, String channelId) async {
-  ref.watch(discoverSubscriptionsProvider);
-
-  final subs = ref.watch(discoverSubscriptionsProvider).valueOrNull ?? const [];
-  for (final sub in subs) {
-    if (sub.channelId == channelId &&
-        isRemoteThumbnailUrl(sub.thumbnailUrl) &&
-        !DiscoverRepository.looksLikeVideoThumbnail(sub.thumbnailUrl)) {
-      return sub.thumbnailUrl;
-    }
-  }
+  final subAvatar = ref.watch(
+    discoverSubscriptionsProvider.select((asyncSubs) {
+      final subs = asyncSubs.valueOrNull ?? const [];
+      for (final sub in subs) {
+        if (sub.channelId == channelId &&
+            isRemoteThumbnailUrl(sub.thumbnailUrl) &&
+            !DiscoverRepository.looksLikeVideoThumbnail(sub.thumbnailUrl)) {
+          return sub.thumbnailUrl;
+        }
+      }
+      return null;
+    }),
+  );
+  if (subAvatar != null) return subAvatar;
 
   final recommended = await ref.watch(recommendedChannelsProvider.future);
   for (final channel in recommended) {

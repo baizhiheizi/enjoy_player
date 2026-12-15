@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
+final RegExp _nonDigitPattern = RegExp(r'\D');
+
 class OtpPinField extends StatefulWidget {
   const OtpPinField({
     super.key,
@@ -57,7 +59,7 @@ class OtpPinFieldState extends State<OtpPinField> {
   }
 
   void _handleChanged(String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
+    final digits = value.replaceAll(_nonDigitPattern, '');
     if (digits != value) {
       _controller.value = TextEditingValue(
         text: digits,

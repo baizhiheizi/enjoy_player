@@ -116,17 +116,40 @@ mixin _AppThemeControls on _AppThemeBase {
 }
 
 class _EnjoySliderThumbShape extends SliderComponentShape {
-  const _EnjoySliderThumbShape({
+  _EnjoySliderThumbShape({
     required this.radius,
     required this.fillColor,
     required this.borderColor,
     required this.disabledBorderColor,
-  });
+  }) : _shadowPaint = Paint()
+         ..color = const Color.fromRGBO(18, 20, 26, 0.16)
+         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+       _fillPaint = Paint()..color = fillColor,
+       _enabledStrokePaint = Paint()
+         ..color = borderColor
+         ..style = PaintingStyle.stroke
+         ..strokeWidth = 1.5,
+       _disabledStrokePaint = Paint()
+         ..color = disabledBorderColor
+         ..style = PaintingStyle.stroke
+         ..strokeWidth = 1.5;
 
   final double radius;
   final Color fillColor;
   final Color borderColor;
   final Color disabledBorderColor;
+  final Paint _shadowPaint;
+  final Paint _fillPaint;
+  final Paint _enabledStrokePaint;
+  final Paint _disabledStrokePaint;
+
+  @visibleForTesting
+  List<Paint> get debugCachedPaints => [
+    _shadowPaint,
+    _fillPaint,
+    _enabledStrokePaint,
+    _disabledStrokePaint,
+  ];
 
   @override
   Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
@@ -149,18 +172,20 @@ class _EnjoySliderThumbShape extends SliderComponentShape {
   }) {
     final canvas = context.canvas;
     final enabled = enableAnimation.value > 0.5;
-    final shadowPaint = Paint()
-      ..color = const Color.fromRGBO(18, 20, 26, 0.16)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
-    canvas.drawCircle(center.translate(0, 1), radius, shadowPaint);
-
-    final fillPaint = Paint()..color = fillColor;
-    canvas.drawCircle(center, radius, fillPaint);
-
-    final strokePaint = Paint()
-      ..color = enabled ? borderColor : disabledBorderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawCircle(center, radius - 0.75, strokePaint);
+    canvas.drawCircle(center.translate(0, 1), radius, _shadowPaint);
+    canvas.drawCircle(center, radius, _fillPaint);
+    canvas.drawCircle(
+      center,
+      radius - 0.75,
+      enabled ? _enabledStrokePaint : _disabledStrokePaint,
+    );
   }
+}
+
+@visibleForTesting
+List<Paint>? debugSliderThumbCachedPaints(SliderComponentShape? shape) {
+  if (shape is _EnjoySliderThumbShape) {
+    return shape.debugCachedPaints;
+  }
+  return null;
 }

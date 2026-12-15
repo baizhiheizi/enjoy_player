@@ -149,6 +149,7 @@ class VocabularyItemDao extends DatabaseAccessor<AppDatabase>
             updatedAt: row.read(vocabularyItems.updatedAt)!,
           ),
         )
-        .watch();
+        .watch()
+        .distinctBy(listEquals);
   }
 }

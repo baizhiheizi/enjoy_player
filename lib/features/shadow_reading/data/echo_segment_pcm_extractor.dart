@@ -128,7 +128,7 @@ Future<String> extractMonoFloat32SegmentToTempFile({
     throw const EchoPcmExtractionException(EchoPcmFailureReason.invalidInput);
   }
   if (!isNetworkMediaInput(mediaFilePath) &&
-      !File(mediaFilePath).existsSync()) {
+      !await File(mediaFilePath).exists()) {
     throw const EchoPcmExtractionException(EchoPcmFailureReason.fileMissing);
   }
   final outFile = await _newTempRawFile('echo_seg');
@@ -155,7 +155,7 @@ Future<String> extractEntireFileToTempF32(
   if (mediaFilePath.trim().isEmpty) {
     throw const EchoPcmExtractionException(EchoPcmFailureReason.invalidInput);
   }
-  if (!File(mediaFilePath).existsSync()) {
+  if (!await File(mediaFilePath).exists()) {
     throw const EchoPcmExtractionException(EchoPcmFailureReason.fileMissing);
   }
   final outFile = await _newTempRawFile('echo_full');

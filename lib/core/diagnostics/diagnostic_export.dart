@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
@@ -64,21 +65,25 @@ Archive buildDiagnosticArchive({
 }
 
 /// Creates zip bytes from current log files and [manifest].
-Future<List<int>> buildDiagnosticExportZip({
+Future<Uint8List> buildDiagnosticExportZip({
   required DiagnosticExportManifest manifest,
 }) async {
   final logEntries = <MapEntry<String, List<int>>>[];
   final sink = LogFileSink.instance ?? await LogFileSink.ensureInitialized();
   if (sink != null) {
+    await sink.flush();
     for (final file in sink.listLogFiles()) {
-      if (!file.existsSync()) continue;
+      if (!await file.exists()) continue;
       final name = p.basename(file.path);
       logEntries.add(MapEntry(name, await file.readAsBytes()));
     }
   }
-  return ZipEncoder().encode(
-    buildDiagnosticArchive(manifest: manifest, logFileEntries: logEntries),
-  );
+  return Isolate.run(() {
+    final encoded = ZipEncoder().encode(
+      buildDiagnosticArchive(manifest: manifest, logFileEntries: logEntries),
+    );
+    return encoded is Uint8List ? encoded : Uint8List.fromList(encoded);
+  });
 }
 
 DiagnosticExportManifest defaultExportManifest({

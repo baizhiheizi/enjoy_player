@@ -5,33 +5,34 @@ import 'package:material_ui/material_ui.dart';
 
 /// The four `you` corner brackets framing the echo loop block.
 class EchoLoopBrackets extends CustomPainter {
-  EchoLoopBrackets({required this.color, this.arm = 20, this.radius = 10});
+  EchoLoopBrackets({required this.color, this.arm = 20, this.radius = 10})
+    : _paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0;
 
   final Color color;
   final double arm;
   final double radius;
+  final Paint _paint;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 2.0;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
+  Path? _cachedPath;
+  Size? _cachedSize;
+
+  Path _pathFor(Size size) {
+    final cached = _cachedPath;
+    if (cached != null && _cachedSize == size) return cached;
     final w = size.width;
     final h = size.height;
-
-    final topLeft = Path()
+    final path = Path()
       ..moveTo(0, arm)
       ..lineTo(0, radius)
       ..arcToPoint(Offset(radius, 0), radius: Radius.circular(radius))
-      ..lineTo(arm, 0);
-    final topRight = Path()
+      ..lineTo(arm, 0)
       ..moveTo(w - arm, 0)
       ..lineTo(w - radius, 0)
       ..arcToPoint(Offset(w, radius), radius: Radius.circular(radius))
-      ..lineTo(w, arm);
-    final bottomLeft = Path()
+      ..lineTo(w, arm)
       ..moveTo(0, h - arm)
       ..lineTo(0, h - radius)
       ..arcToPoint(
@@ -39,8 +40,7 @@ class EchoLoopBrackets extends CustomPainter {
         radius: Radius.circular(radius),
         clockwise: false,
       )
-      ..lineTo(arm, h);
-    final bottomRight = Path()
+      ..lineTo(arm, h)
       ..moveTo(w - arm, h)
       ..lineTo(w - radius, h)
       ..arcToPoint(
@@ -49,12 +49,14 @@ class EchoLoopBrackets extends CustomPainter {
         clockwise: false,
       )
       ..lineTo(w, h - arm);
+    _cachedPath = path;
+    _cachedSize = size;
+    return path;
+  }
 
-    canvas
-      ..drawPath(topLeft, paint)
-      ..drawPath(topRight, paint)
-      ..drawPath(bottomLeft, paint)
-      ..drawPath(bottomRight, paint);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(_pathFor(size), _paint);
   }
 
   @override

@@ -5,6 +5,11 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
     with _$SyncQueueDaoMixin {
   SyncQueueDao(super.db);
 
+  /// Inserts a new row into `sync_queue` and returns its auto-generated id.
+  ///
+  /// Throws on a `(entity_type, entity_id, action)` uniqueness conflict when
+  /// `idx_sync_queue_entity_action` is present. Callers wanting upsert
+  /// semantics must use `SyncQueueRepository.addOrUpsert`.
   Future<int> enqueue({
     required String entityType,
     required String entityId,

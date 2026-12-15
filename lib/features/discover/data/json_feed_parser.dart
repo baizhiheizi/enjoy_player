@@ -39,7 +39,7 @@ class JsonFeedResult {
 
 /// Extracts video ID from a YouTube watch URL or returns the input if
 /// it's already a bare ID.
-String extractVideoId(dynamic idValue) {
+String extractVideoId(Object? idValue) {
   if (idValue == null) return '';
   final idStr = idValue.toString().trim();
   final urlMatch = _kYTUrlV.firstMatch(idStr);
@@ -78,7 +78,7 @@ class JsonFeedParser {
 }
 
 JsonFeedResult parseJsonFeed(String jsonBody) {
-  final dynamic decoded;
+  final Object? decoded;
   try {
     decoded = jsonDecode(jsonBody);
   } catch (e) {

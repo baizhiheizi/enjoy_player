@@ -73,12 +73,15 @@ Object runAlignPipeline({
     if (includePhones && word.phones.isNotEmpty) {
       phones = [
         for (final phone in word.phones)
-          TimelineEntry(
-            type: TimelineEntryType.phone,
-            text: phone.phone,
-            startTime: mapTime(phone.startTime),
-            endTime: _atLeast(mapTime(phone.endTime), mapTime(phone.startTime)),
-          ),
+          () {
+            final phoneStart = mapTime(phone.startTime);
+            return TimelineEntry(
+              type: TimelineEntryType.phone,
+              text: phone.phone,
+              startTime: phoneStart,
+              endTime: _atLeast(mapTime(phone.endTime), phoneStart),
+            );
+          }(),
       ];
     }
     wordEntries.add(
