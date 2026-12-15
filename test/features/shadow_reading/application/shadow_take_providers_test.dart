@@ -229,6 +229,38 @@ void main() {
         expect(secondMount.map((r) => r.id), contains('overlap'));
       },
     );
+
+    test(
+      'echoRegionRecordingsProvider dedupes unrelated table writes',
+      () async {
+        final emissions = <List<RecordingRow>>[];
+        final sub = container
+            .read(echoRegionRecordingsProvider(query))
+            .listen(emissions.add);
+        addTearDown(sub.cancel);
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final baseline = emissions.length;
+        expect(baseline, greaterThanOrEqualTo(1));
+
+        await insert(
+          id: 'unrelated',
+          referenceStart: 9000,
+          referenceDuration: 500,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.length, baseline);
+
+        await insert(
+          id: 'relevant',
+          referenceStart: 1200,
+          referenceDuration: 500,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(emissions.length, baseline + 1);
+        expect(emissions.last.map((r) => r.id), contains('relevant'));
+      },
+    );
   });
 
   test('query equality compares all five fields', () {

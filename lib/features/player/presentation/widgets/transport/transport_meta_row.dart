@@ -21,11 +21,6 @@ class TransportMetaRow extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final posAsync = ref.watch(displayPositionProvider);
-    final pos = switch (posAsync) {
-      AsyncData(:final value) => value,
-      _ => Duration.zero,
-    };
 
     return AnimatedSwitcher(
       duration: t.motionStandard,
@@ -53,15 +48,28 @@ class TransportMetaRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            '${formatDurationHms(pos)} / ${formatDurationHmsSeconds(chrome.durationSeconds)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: enjoyMonoStyle(
-              context,
-              size: 11,
-              color: cs.onSurfaceVariant,
-            ),
+          Consumer(
+            builder: (context, ref, _) {
+              final label = ref.watch(
+                displayPositionProvider.select((posAsync) {
+                  final pos = switch (posAsync) {
+                    AsyncData(:final value) => value,
+                    _ => Duration.zero,
+                  };
+                  return formatDurationHms(pos);
+                }),
+              );
+              return Text(
+                '$label / ${formatDurationHmsSeconds(chrome.durationSeconds)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: enjoyMonoStyle(
+                  context,
+                  size: 11,
+                  color: cs.onSurfaceVariant,
+                ),
+              );
+            },
           ),
         ],
       ),

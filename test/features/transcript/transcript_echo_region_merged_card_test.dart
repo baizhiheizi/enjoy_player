@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_pro
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_brackets.dart';
+import 'package:enjoy_player/features/transcript/presentation/echo_loop_recording_progress.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -583,4 +584,97 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
   );
+
+  testWidgets(
+    'EchoLoopBrackets sits inside a RepaintBoundary isolated from recording ticks',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      const lines = [TranscriptLine(text: 'One', startMs: 0, durationMs: 2000)];
+      const echo = EchoState(
+        active: true,
+        startLineIndex: 0,
+        endLineIndex: 0,
+        startTimeSeconds: 0,
+        endTimeSeconds: 2,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          transcriptLineRecordingCountsProvider(
+            'media-1',
+          ).overrideWithValue(const {}),
+          karaokeHighlightSettingsProvider.overrideWith(
+            _KaraokeHighlightOff.new,
+          ),
+          ...transcriptWordPracticeOffOverrides(),
+          shadowReadingHotkeyBusProvider.overrideWith(_RecordingBusActive.new),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ListView(
+                children: const [
+                  EchoRegionMergedCard(
+                    mediaId: 'media-1',
+                    lines: lines,
+                    echo: echo,
+                    activeCueIndex: 0,
+                    secondaryLines: [],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final bracketsCustomPaint = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is EchoLoopBrackets,
+      );
+      expect(bracketsCustomPaint, findsOneWidget);
+      final bracketsBoundary = find.ancestor(
+        of: bracketsCustomPaint,
+        matching: find.byType(RepaintBoundary),
+      );
+      expect(bracketsBoundary, findsWidgets);
+      final bracketLayer = tester
+          .renderObject(bracketsBoundary.first)
+          .debugLayer;
+
+      final progressBoundary = find.ancestor(
+        of: find.byType(EchoLoopRecordingProgress),
+        matching: find.byType(RepaintBoundary),
+      );
+      expect(progressBoundary, findsWidgets);
+      final progressLayer = tester
+          .renderObject(progressBoundary.first)
+          .debugLayer;
+      expect(bracketLayer, isNotNull);
+      expect(progressLayer, isNotNull);
+      expect(identical(bracketLayer, progressLayer), isFalse);
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
+}
+
+class _RecordingBusActive extends ShadowReadingHotkeyBus {
+  @override
+  ShadowReadingHotkeyTicks build() =>
+      ShadowReadingHotkeyTicks.initial.copyWith(isRecordingActive: true);
 }

@@ -11,6 +11,8 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/core/logging/log.dart';
+
 import '../data/echo_segment_pcm_extractor.dart';
 import '../domain/echo_region_analysis.dart';
 import '../domain/waveform_envelope.dart';
@@ -71,7 +73,7 @@ Future<EchoRegionAnalysisResult> _decodeTempAndAnalyze(
       throw const EchoPcmExtractionException(EchoPcmFailureReason.cancelled);
     }
     final f = File(tempPath);
-    if (!f.existsSync() || f.lengthSync() < 4) {
+    if (!await f.exists() || await f.length() < 4) {
       throw const EchoPcmExtractionException(EchoPcmFailureReason.emptyOutput);
     }
     final sampleRate = kEchoPcmSampleRate.toDouble();
@@ -91,8 +93,12 @@ Future<EchoRegionAnalysisResult> _decodeTempAndAnalyze(
   } finally {
     try {
       final f = File(tempPath);
-      if (f.existsSync()) await f.delete();
-    } catch (_) {}
+      if (await f.exists()) await f.delete();
+    } on Object catch (e, st) {
+      logNamed(
+        'EchoRegionPitchAnalyzer',
+      ).warning('temp raw cleanup failed for $tempPath', e, st);
+    }
   }
 }
 

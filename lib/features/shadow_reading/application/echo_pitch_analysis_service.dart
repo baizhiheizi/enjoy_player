@@ -11,6 +11,7 @@
 /// Exposed as a keep-alive [echoPitchAnalysisServiceProvider] singleton.
 library;
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/echo_segment_pcm_extractor.dart';
@@ -68,7 +69,9 @@ const int _maxCacheEntries = 8;
 /// cancels the previous token (killing the live FFmpeg extraction) and the
 /// superseded request resolves to `null` instead of storing its result.
 final class _CancellableCache<K> {
-  final Map<K, EchoRegionAnalysisResult> _entries = {};
+  final L1Store<K, EchoRegionAnalysisResult> _entries = L1Store(
+    capacity: _maxCacheEntries,
+  );
 
   EchoPcmCancelToken? _activeToken;
 
@@ -76,7 +79,7 @@ final class _CancellableCache<K> {
     K key,
     Future<EchoRegionAnalysisResult> Function(EchoPcmCancelToken token) analyze,
   ) async {
-    final cached = _entries[key];
+    final cached = _entries.peek(key);
     if (cached != null) return cached;
 
     _activeToken?.cancel();
@@ -85,7 +88,7 @@ final class _CancellableCache<K> {
     try {
       final result = await analyze(token);
       if (token.isCancelled) return null;
-      _store(key, result);
+      _entries.put(key, result);
       return result;
     } on EchoPcmExtractionException catch (e) {
       if (e.reason == EchoPcmFailureReason.cancelled) return null;
@@ -93,13 +96,6 @@ final class _CancellableCache<K> {
     } finally {
       if (identical(_activeToken, token)) _activeToken = null;
     }
-  }
-
-  void _store(K key, EchoRegionAnalysisResult result) {
-    while (_entries.length >= _maxCacheEntries) {
-      _entries.remove(_entries.keys.first);
-    }
-    _entries[key] = result;
   }
 
   void clear() => _entries.clear();

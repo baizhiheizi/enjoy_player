@@ -183,8 +183,8 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
     final useAligned =
         overlayOn &&
         !inLens &&
-        transcriptWordsHavePhones(words) &&
-        words != null;
+        words != null &&
+        transcriptWordsHavePhones(words);
 
     final blurEnabled = ref.watch(transcriptBlurModeProvider);
     final cueId = cueIdFor(widget.line);

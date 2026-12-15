@@ -43,7 +43,6 @@ class _EchoRegionDictationBandState
   late List<TranscriptLine> _selectedLines;
   late List<DictationBandWord> _bandWords;
   late DictationWordIndex _wordIndex;
-  int _latestPlaybackMs = 0;
 
   void _rebuildMemo() {
     _selectedLines = [
@@ -87,6 +86,7 @@ class _EchoRegionDictationBandState
       echoRegionSessionCtrl(widget.region).select((s) => s.activeDiff),
     );
     int? activeIndex;
+    var playbackMs = 0;
     if (diffResult == null) {
       activeIndex = ref.watch(
         displayPositionProvider.select((posAsync) {
@@ -94,10 +94,13 @@ class _EchoRegionDictationBandState
             AsyncData(:final value) => value.inMilliseconds,
             _ => 0,
           };
-          _latestPlaybackMs = ms;
           return _wordIndex.at(ms);
         }),
       );
+      playbackMs = switch (ref.read(displayPositionProvider)) {
+        AsyncData(:final value) => value.inMilliseconds,
+        _ => 0,
+      };
     }
 
     return DictationBand(
@@ -105,10 +108,11 @@ class _EchoRegionDictationBandState
       fallbackReferenceText: widget.region.referenceText,
       regionStartMs: widget.region.startMs,
       regionDurationMs: widget.region.durationMs,
-      currentPlaybackMs: _latestPlaybackMs,
+      currentPlaybackMs: playbackMs,
       diffResult: diffResult,
       prebuiltWords: _bandWords,
       activeIndexOverride: activeIndex,
+      hasActiveIndexOverride: diffResult == null,
       textStyle: TextStyle(
         fontSize: widget.loopFontSize,
         fontWeight: FontWeight.w500,

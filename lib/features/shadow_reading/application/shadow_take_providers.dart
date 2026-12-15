@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
@@ -111,7 +112,8 @@ final echoRegionRecordingsProvider =
             language: query.language,
             echoStartMs: query.echoStartMs,
             echoEndMs: query.echoEndMs,
-          );
+          )
+          .distinctBy(listEquals);
     });
 
 /// One-shot read of the same window, for the hotkey handlers: they act on a

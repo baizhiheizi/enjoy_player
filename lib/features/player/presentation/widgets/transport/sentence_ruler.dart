@@ -354,25 +354,37 @@ class _RulerProgressPainter extends CustomPainter {
 /// progress fill so they stay visible across the played span, and isolated in
 /// a [RepaintBoundary] so a playhead step never repaints them.
 class _RulerTickPainter extends CustomPainter {
-  _RulerTickPainter({required this.tokens, required this.geometry});
+  _RulerTickPainter({required this.tokens, required this.geometry})
+    : _tickPaint = Paint()
+        ..color = tokens.tick
+        ..strokeWidth = 1,
+      _loopFillPaint = Paint()..color = tokens.you.withValues(alpha: 0.18),
+      _bracketPaint = Paint()
+        ..color = tokens.you
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = tokens.strokeLoopBracket
+        ..strokeCap = StrokeCap.round,
+      _dotPaint = Paint()..color = tokens.you;
 
   final EnjoyThemeTokens tokens;
   final RulerGeometry geometry;
+  final Paint _tickPaint;
+  final Paint _loopFillPaint;
+  final Paint _bracketPaint;
+  final Paint _dotPaint;
+  final Path _bracketPath = Path();
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = tokens;
     final trackTop = size.height / 2 - t.strokeRulerTrack / 2;
 
-    final tickPaint = Paint()
-      ..color = t.tick
-      ..strokeWidth = 1;
     for (final f in geometry.lineStartFractions) {
       final x = size.width * f;
       canvas.drawLine(
         Offset(x, trackTop - 4),
         Offset(x, trackTop + t.strokeRulerTrack + 4),
-        tickPaint,
+        _tickPaint,
       );
     }
 
@@ -385,28 +397,23 @@ class _RulerTickPainter extends CustomPainter {
             Rect.fromLTWH(x0, trackTop, x1 - x0, t.strokeRulerTrack),
             const Radius.circular(2),
           ),
-          Paint()..color = t.you.withValues(alpha: 0.18),
+          _loopFillPaint,
         );
         const bracketHeight = 7;
-        final bracketPaint = Paint()
-          ..color = t.you
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = t.strokeLoopBracket
-          ..strokeCap = StrokeCap.round;
-        final path = Path()
+        _bracketPath
+          ..reset()
           ..moveTo(x0, trackTop - 2)
           ..lineTo(x0, trackTop - 2 - bracketHeight)
           ..lineTo(x1, trackTop - 2 - bracketHeight)
           ..lineTo(x1, trackTop - 2);
-        canvas.drawPath(path, bracketPaint);
+        canvas.drawPath(_bracketPath, _bracketPaint);
       }
     }
 
-    final dotPaint = Paint()..color = t.you;
     for (final index in geometry.practicedLineIndexes) {
       if (index < 0 || index >= geometry.lineStartFractions.length) continue;
       final x = size.width * geometry.lineStartFractions[index];
-      canvas.drawCircle(Offset(x, trackTop - 8), 2.5, dotPaint);
+      canvas.drawCircle(Offset(x, trackTop - 8), 2.5, _dotPaint);
     }
   }
 

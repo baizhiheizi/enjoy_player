@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
@@ -76,7 +77,7 @@ class TakePlayGlyph extends ConsumerWidget {
     final preview = ref.watch(recordingPreviewPlayerProvider);
     final path = row.localPath;
     final absolutePath = path != null && path.isNotEmpty
-        ? File(path).absolute.path
+        ? (p.isAbsolute(path) ? path : File(path).absolute.path)
         : null;
     return StreamBuilder<bool>(
       stream: preview.playing,

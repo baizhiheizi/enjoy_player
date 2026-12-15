@@ -4,12 +4,14 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_diff.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
@@ -30,7 +32,10 @@ bool _isCurrentDatabase(Ref ref, AppDatabase database) {
   if (!ref.mounted) return false;
   try {
     return identical(ref.read(appDatabaseProvider), database);
-  } catch (_) {
+  } on Object catch (e, st) {
+    logNamed(
+      'DictationProviders',
+    ).warning('appDatabaseProvider read failed', e, st);
     return false;
   }
 }
@@ -56,12 +61,14 @@ final dictationEchoRegionHistoryProvider = StreamProvider.autoDispose
       ({String targetType, String targetId, int startMs, int durationMs})
     >((ref, arg) {
       final db = ref.watch(appDatabaseProvider);
-      return db.dictationDao.watchByEchoRegion(
-        arg.targetType,
-        arg.targetId,
-        arg.startMs,
-        arg.durationMs,
-      );
+      return db.dictationDao
+          .watchByEchoRegion(
+            arg.targetType,
+            arg.targetId,
+            arg.startMs,
+            arg.durationMs,
+          )
+          .distinctBy(listEquals);
     });
 
 @riverpod

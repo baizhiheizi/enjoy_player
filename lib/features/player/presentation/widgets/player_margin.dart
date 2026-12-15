@@ -123,11 +123,6 @@ class _PlayerMarginLayoutState extends ConsumerState<PlayerMarginLayout> {
         final docked = constraints.maxWidth >= t.breakpointMarginDrawer;
         final entry = ref.watch(playerMarginProvider);
         if (_lastDocked != null && _lastDocked != docked && !docked) {
-          // Crossing under the breakpoint while a panel is docked: close it
-          // after the frame (providers cannot be mutated during build).
-          // Idempotent (`close` no-ops when empty) and flip-guarded, so
-          // resize rebuilds never re-trigger it. Reopening as a drawer is a
-          // user action; shrinking alone does not pop a route.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) ref.read(playerMarginProvider.notifier).close();
           });

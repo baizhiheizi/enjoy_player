@@ -67,6 +67,17 @@ void main() {
     expect(transcriptPlainDerivationCount, before + 2);
   });
 
+  test('transcriptMarkupToTextSpan fast path matches plain text rendering', () {
+    const base = TextStyle(fontSize: 16);
+    const color = Color(0xFF223344);
+    for (final plain in _plainCorpus(20, 7)) {
+      final span = transcriptMarkupToTextSpan(plain, base, defaultColor: color);
+      expect(span.text, plain);
+      expect(span.children, isNull);
+      expect(span.style?.color, color);
+    }
+  });
+
   test('matches the pre-fast-path parser over the markup corpus', () {
     for (final input in _kMarkupCorpus) {
       _expectSegmentsEqual(

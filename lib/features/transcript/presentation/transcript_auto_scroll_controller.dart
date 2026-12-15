@@ -9,12 +9,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
+
+final _scrollLog = logNamed('TranscriptAutoScroll');
 
 /// Viewport alignment used by [Scrollable.ensureVisible] and the bootstrap
 /// jump estimate so the active cue sits roughly 42 % from the top of the list.
@@ -228,7 +231,9 @@ final class TranscriptAutoScrollController {
           curve: curve,
         ),
       );
-    } catch (_) {}
+    } on Object catch (e, st) {
+      _scrollLog.warning('ensureVisible failed', e, st);
+    }
   }
 
   /// Scrolls [key] into view now when built, otherwise bootstraps with a
@@ -277,8 +282,6 @@ final class TranscriptAutoScrollController {
     final duration = EnjoyThemeTokens.of(context()).motionStandard;
 
     if (echo.active) {
-      // Phone boards park the loop in the upper third (context above, takes
-      // below); desktop parks it at the top.
       _ensureTargetVisible(
         scrollKeyForEcho(echo),
         estimateLineIndex: echo.startLineIndex,

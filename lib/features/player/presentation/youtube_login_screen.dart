@@ -5,11 +5,11 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -43,7 +43,7 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
     if (_isSigningOut) return;
     setState(() => _isSigningOut = true);
     try {
-      unawaited(HapticFeedback.lightImpact());
+      Haptics.selection(context);
       final controller = _controller;
       final environment = await ensureAppWebViewEnvironment();
       if (!mounted) return;
@@ -130,7 +130,7 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
                     icon: const Icon(EnjoyIcons.close, size: 24),
                     color: colorScheme.onSurface,
                     onPressed: () {
-                      unawaited(HapticFeedback.lightImpact());
+                      Haptics.selection(context);
                       ref.invalidate(youtubeLoginStateProvider);
                       context.pop();
                     },

@@ -9,12 +9,15 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import '../../../data/db/app_database_provider.dart';
 import '../../../data/db/settings_keys.dart';
 import '../domain/player_settings.dart';
 import 'player_engine_provider.dart';
 
 part 'player_preferences_provider.g.dart';
+
+final _prefsLog = logNamed('PlayerPreferences');
 
 /// Field-wise comparison for [PlayerPreferences].
 ///
@@ -57,7 +60,9 @@ class PlayerPreferencesCtrl extends _$PlayerPreferencesCtrl {
       final v = state.volume;
       _lastNonZeroVolume = v > 0.01 ? v : 1;
       await applyCurrentToEngine();
-    } catch (_) {}
+    } on Object catch (e, st) {
+      _prefsLog.warning('Failed to hydrate player preferences', e, st);
+    }
   }
 
   Future<void> _persist() async {

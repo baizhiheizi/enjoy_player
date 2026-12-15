@@ -108,9 +108,24 @@ class _TranscriptScrollableListState
 
   @override
   Widget build(BuildContext context) {
+    final echoBounds = ref.watch(
+      echoModeProvider.select(
+        (e) => (
+          active: e.active,
+          startLineIndex: e.startLineIndex,
+          endLineIndex: e.endLineIndex,
+        ),
+      ),
+    );
     final echo =
         activeEchoForTranscript(
-          ref.watch(echoModeProvider),
+          EchoState(
+            active: echoBounds.active,
+            startLineIndex: echoBounds.startLineIndex,
+            endLineIndex: echoBounds.endLineIndex,
+            startTimeSeconds: -1,
+            endTimeSeconds: -1,
+          ),
           widget.lines.length,
         ) ??
         EchoState.inactive;
@@ -228,10 +243,54 @@ class _TranscriptScrollableListState
             density.listVerticalPadding + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: items.length,
+          findChildIndexCallback: (key) =>
+              _findTranscriptVirtualItemIndex(key, items, echo),
           itemBuilder: (context, index) =>
               buildTranscriptListItem(context, scope, items[index]),
         ),
       ),
     );
   }
+}
+
+int? _findTranscriptVirtualItemIndex(
+  Key key,
+  List<TranscriptVirtualItem> items,
+  EchoState echo,
+) {
+  if (key is! ValueKey<String>) return null;
+  final raw = key.value;
+  if (raw.startsWith('line-')) {
+    final lineIndex = int.tryParse(raw.substring(5));
+    if (lineIndex == null || lineIndex < 0) return null;
+    final int candidate;
+    if (!echo.active || echo.startLineIndex < 0) {
+      candidate = lineIndex;
+    } else if (lineIndex < echo.startLineIndex) {
+      candidate = lineIndex;
+    } else if (lineIndex <= echo.endLineIndex) {
+      return null;
+    } else {
+      candidate = lineIndex - (echo.endLineIndex - echo.startLineIndex);
+    }
+    if (candidate >= 0 && candidate < items.length) {
+      final item = items[candidate];
+      if (item is TranscriptVirtualLine && item.lineIndex == lineIndex) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+  if (raw.startsWith('echo-')) {
+    if (!echo.active || echo.startLineIndex < 0) return null;
+    if (raw != 'echo-${echo.startLineIndex}-${echo.endLineIndex}') {
+      return null;
+    }
+    final candidate = echo.startLineIndex;
+    if (candidate < items.length && items[candidate] is TranscriptVirtualEcho) {
+      return candidate;
+    }
+    return null;
+  }
+  return null;
 }

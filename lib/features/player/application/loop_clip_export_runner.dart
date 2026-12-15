@@ -59,14 +59,14 @@ class LoopClipExportRunner {
       );
     }
     if (!loopClipInputIsNetwork(request.inputPath) &&
-        !File(request.inputPath).existsSync()) {
+        !await File(request.inputPath).exists()) {
       throw const LoopClipExportException(
         LoopClipExportFailureReason.fileMissing,
       );
     }
     await runFfmpeg(request);
     final output = File(request.outputPath);
-    if (!output.existsSync() || output.lengthSync() == 0) {
+    if (!await output.exists() || await output.length() == 0) {
       throw const LoopClipExportException(
         LoopClipExportFailureReason.emptyOutput,
       );

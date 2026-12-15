@@ -6,6 +6,7 @@
 /// flow (save dialog / share sheet) in `presentation/loop_clip_export_flow.dart`.
 library;
 
+import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
@@ -58,6 +59,7 @@ EchoWindow? resolveLoopClipRange(
 
 const String _fallbackClipBaseName = 'loop-clip';
 const int _maxClipBaseNameLength = 80;
+final RegExp _unsafeClipNameChars = RegExp(r'[\\/:*?"<>|]');
 
 /// Suggested file name for the exported clip, e.g.
 /// `The Ferry at Six-clip-12.5-18s.mp4`. File-system-unsafe title characters
@@ -76,8 +78,8 @@ String loopClipFileName({
 
 String _sanitizeClipBaseName(String title) {
   final cleaned = title
-      .replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(_unsafeClipNameChars, ' ')
+      .replaceAll(whitespaceRunRegExp, ' ')
       .trim();
   if (cleaned.isEmpty) return _fallbackClipBaseName;
   if (cleaned.length <= _maxClipBaseNameLength) return cleaned;

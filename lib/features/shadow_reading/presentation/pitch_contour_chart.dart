@@ -173,21 +173,24 @@ bool _pitchVoiced(double? hz) => hz != null && hz.isFinite && hz > 0;
 
 List<(double, double)> _medianFilterRun(List<(double, double)> run) {
   if (run.length < 5) return run;
-  return [
-    for (var i = 0; i < run.length; i++)
-      (
-        run[i].$1,
-        (([
-          for (
-            var j = math.max(0, i - 2);
-            j <= math.min(run.length - 1, i + 2);
-            j++
-          )
-            run[j].$2,
-        ]..sort())[(math.min(run.length - 1, i + 2) - math.max(0, i - 2)) ~/
-            2]),
-      ),
-  ];
+  final scratch = Float64List(5);
+  final out = List<(double, double)>.filled(run.length, (0, 0));
+  for (var i = 0; i < run.length; i++) {
+    final lo = math.max(0, i - 2);
+    final hi = math.min(run.length - 1, i + 2);
+    final count = hi - lo + 1;
+    for (var k = 0; k < count; k++) {
+      final v = run[lo + k].$2;
+      var pos = k;
+      while (pos > 0 && scratch[pos - 1] > v) {
+        scratch[pos] = scratch[pos - 1];
+        pos--;
+      }
+      scratch[pos] = v;
+    }
+    out[i] = (run[i].$1, scratch[(hi - lo) ~/ 2]);
+  }
+  return out;
 }
 
 /// Splits a series into voiced runs: a run ends at a time gap wider than

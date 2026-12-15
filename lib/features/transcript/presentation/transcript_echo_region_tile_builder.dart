@@ -76,10 +76,28 @@ List<Widget> buildEchoRegionTiles({
   final lineWidgets = <Widget>[];
   for (var i = echo.startLineIndex; i <= echo.endLineIndex; i++) {
     final isActive = i == activeCueIndex;
-    final built = buildTranscriptLineTile(
+    final display = prepareTranscriptLineTile(scope: scope, lineIndex: i);
+
+    final inputs = (
+      line: lines[i],
+      isActive: isActive,
+      secondaryText: display.secondaryText,
+      canRetranslate: display.canRetranslate,
+      wavyWordIndexes: wavyByLine?[i],
+      recordingCount: lineRecordingCounts?[i],
+      loopFontSize: loopFontSize,
+    );
+    final cached = reuseUnchangedTiles ? cache.at(i) : null;
+    if (cached != null && cached.inputs == inputs) {
+      lineWidgets.add(cached.tile);
+      continue;
+    }
+
+    final tile = constructTranscriptLineTile(
       scope: scope,
       context: context,
       lineIndex: i,
+      display: display,
       isActive: isActive,
       inEcho: true,
       groupedInEcho: true,
@@ -94,26 +112,11 @@ List<Widget> buildEchoRegionTiles({
       tileKey: ValueKey<String>('echo-line-$i'),
     );
 
-    final inputs = (
-      line: lines[i],
-      isActive: isActive,
-      secondaryText: built.secondaryText,
-      canRetranslate: built.canRetranslate,
-      wavyWordIndexes: wavyByLine?[i],
-      recordingCount: lineRecordingCounts?[i],
-      loopFontSize: loopFontSize,
-    );
-    final cached = reuseUnchangedTiles ? cache.at(i) : null;
-    if (cached != null && cached.inputs == inputs) {
-      lineWidgets.add(cached.tile);
-      continue;
-    }
-
     final entry = i == echo.endLineIndex
-        ? built.tile
+        ? tile
         : Padding(
             padding: EdgeInsets.only(bottom: loopLineGap),
-            child: built.tile,
+            child: tile,
           );
     if (reuseUnchangedTiles) {
       cache.store(i, (inputs: inputs, tile: entry));

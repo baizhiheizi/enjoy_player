@@ -62,8 +62,8 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    ref.watch(karaokeHighlightSettingsProvider);
-    ref.watch(ipaOverlaySettingsProvider);
+    ref.listen(karaokeHighlightSettingsProvider, (_, _) {});
+    ref.listen(ipaOverlaySettingsProvider, (_, _) {});
     final linesAsync = ref.watch(transcriptLinesForMediaProvider(mediaId));
     final fetchState = ref.watch(transcriptFetchStatusProvider(mediaId));
 

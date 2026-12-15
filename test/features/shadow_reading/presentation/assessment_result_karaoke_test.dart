@@ -18,6 +18,7 @@ import 'package:enjoy_player/features/pronounce/application/pronounce_playback_c
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/assessment_word_timing.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_indicators.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 
@@ -198,6 +199,9 @@ void main() {
         ),
       ),
     );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip(l10n.assessmentPlayMyRecording));
@@ -210,5 +214,67 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
 
     expect(preview.stopCount, greaterThan(afterPlay));
+  });
+
+  testWidgets('karaoke position ticks do not rebuild OverallScoreRing', (
+    tester,
+  ) async {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF003366));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recordingPreviewPlayerProvider.overrideWithValue(preview),
+          pronouncePlaybackControllerProvider.overrideWith(
+            _SilentPronounce.new,
+          ),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 800,
+                height: 600,
+                child: AssessmentResultDialog(
+                  assessment: _parse(_kBaseJson),
+                  localeTag: 'en-US',
+                  recordingPath: takeFile.path,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip(l10n.assessmentPlayMyRecording));
+    await tester.pumpAndSettle();
+
+    final ringBefore = tester.widget<OverallScoreRing>(
+      find.byType(OverallScoreRing),
+    );
+
+    preview.emitPosition(const Duration(milliseconds: 1200));
+    await tester.pump();
+    await tester.pump();
+
+    final ringAfter = tester.widget<OverallScoreRing>(
+      find.byType(OverallScoreRing),
+    );
+    expect(identical(ringAfter, ringBefore), isTrue);
   });
 }

@@ -5,6 +5,7 @@ import 'package:enjoy_player/features/player/application/echo_mode_provider.dart
 import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -83,11 +84,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final before = transcriptTileBuildCount;
+      final constructedBefore = transcriptLineTileConstructCount;
       await tester.pumpWidget(
         _harness(lines: lines, echo: _echo(0, 59), activeCueIndex: 11),
       );
       await tester.pumpAndSettle();
       expect(transcriptTileBuildCount, before + 2);
+      expect(transcriptLineTileConstructCount, constructedBefore + 2);
     },
   );
 
@@ -99,11 +102,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final before = transcriptTileBuildCount;
+    final constructedBefore = transcriptLineTileConstructCount;
     await tester.pumpWidget(
       _harness(lines: lines, echo: _echo(0, 59), activeCueIndex: 10),
     );
     await tester.pumpAndSettle();
     expect(transcriptTileBuildCount, before);
+    expect(transcriptLineTileConstructCount, constructedBefore);
   });
 
   testWidgets('a recording-count change rebuilds only that line', (

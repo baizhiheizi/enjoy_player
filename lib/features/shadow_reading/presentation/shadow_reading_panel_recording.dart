@@ -176,7 +176,9 @@ mixin ShadowReadingPanelRecording on ShadowReadingPanelBase {
         if (preview.loadedPath == File(lp).absolute.path) {
           await preview.stop();
         }
-      } catch (_) {}
+      } on Object catch (e, st) {
+        _log.warning('preview stop before delete failed', e, st);
+      }
     }
     await _takeStore.deleteTake(r);
     if (mounted) _selectTake(null);

@@ -177,10 +177,15 @@ class EchoLoopEdgeRow extends ConsumerWidget {
 }
 
 class _DashedRRectPainter extends CustomPainter {
-  _DashedRRectPainter({required this.color, required this.radius});
+  _DashedRRectPainter({required this.color, required this.radius})
+    : _paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1;
 
   final Color color;
   final double radius;
+  final Paint _paint;
 
   static const double _dash = 4;
   static const double _gap = 3;
@@ -217,11 +222,7 @@ class _DashedRRectPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawPath(_dashedSegments(size), paint);
+    canvas.drawPath(_dashedSegments(size), _paint);
   }
 
   @override

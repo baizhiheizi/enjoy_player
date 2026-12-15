@@ -297,4 +297,143 @@ void main() {
     expect(find.byType(TranscriptAlignedWords), findsNothing);
     expect(find.text(helloIpa), findsNothing);
   });
+
+  testWidgets(
+    'inactive aligned words skip underline StatefulElements and preserve geometry',
+    (tester) async {
+      final words = [
+        for (var i = 0; i < 6; i++)
+          TranscriptWord(
+            text: 'Word$i',
+            startMs: i * 300,
+            durationMs: 300,
+            phones: [
+              TranscriptPhone(
+                phone: 'wɝd',
+                text: 'wɝd',
+                startTime: i * 0.3,
+                endTime: (i + 1) * 0.3,
+              ),
+            ],
+          ),
+      ];
+      final line = TranscriptLine(
+        text: words.map((w) => w.text).join(' '),
+        startMs: 0,
+        durationMs: 1800,
+        timeline: words,
+      );
+
+      final scansBefore = transcriptWordsHavePhonesScanCount;
+      expect(transcriptWordsHavePhones(words), isTrue);
+      expect(transcriptWordsHavePhones(words), isTrue);
+      expect(transcriptWordsHavePhonesScanCount, scansBefore + 1);
+
+      await tester.pumpWidget(
+        _harness(
+          extraOverrides: transcriptIpaOverlayOnOverrides(),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 300,
+                child: TranscriptLineTile(
+                  key: const ValueKey('inactive'),
+                  line: line,
+                  mediaId: 'test',
+                  secondaryText: null,
+                  isActive: false,
+                  inEcho: false,
+                  selectable: false,
+                  onTap: () {},
+                ),
+              ),
+              SizedBox(
+                width: 300,
+                child: TranscriptLineTile(
+                  key: const ValueKey('active'),
+                  line: line,
+                  mediaId: 'test',
+                  secondaryText: null,
+                  isActive: true,
+                  inEcho: false,
+                  selectable: false,
+                  onTap: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(transcriptWordsHavePhonesScanCount, scansBefore + 1);
+
+      final inactiveAligned = find.descendant(
+        of: find.byKey(const ValueKey('inactive')),
+        matching: find.byType(TranscriptAlignedWords),
+      );
+      final activeAligned = find.descendant(
+        of: find.byKey(const ValueKey('active')),
+        matching: find.byType(TranscriptAlignedWords),
+      );
+
+      final inactiveSize = tester.getSize(inactiveAligned);
+      expect(inactiveSize.height, greaterThan(0));
+
+      int countStatefulDescendants(Finder root) => find
+          .descendant(
+            of: root,
+            matching: find.byWidgetPredicate((w) => w is StatefulWidget),
+          )
+          .evaluate()
+          .length;
+
+      final inactiveStateful = countStatefulDescendants(inactiveAligned);
+      final activeStateful = countStatefulDescendants(activeAligned);
+      expect(activeStateful - inactiveStateful, words.length);
+
+      await tester.pumpWidget(
+        _harness(
+          extraOverrides: transcriptIpaOverlayOnOverrides(),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 300,
+                child: TranscriptAlignedWords(
+                  key: const ValueKey('words-inactive'),
+                  words: words,
+                  wordStyle: const TextStyle(fontSize: 16),
+                  ipaStyle: const TextStyle(fontSize: 12),
+                  defaultColor: Colors.black,
+                  emphasize: false,
+                ),
+              ),
+              SizedBox(
+                width: 300,
+                child: TranscriptAlignedWords(
+                  key: const ValueKey('words-active'),
+                  words: words,
+                  wordStyle: const TextStyle(fontSize: 16),
+                  ipaStyle: const TextStyle(fontSize: 12),
+                  defaultColor: Colors.black,
+                  emphasize: false,
+                  activeWordIndex: 0,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        tester.getSize(find.byKey(const ValueKey('words-inactive'))).height,
+        moreOrLessEquals(
+          tester.getSize(find.byKey(const ValueKey('words-active'))).height,
+          epsilon: 0.01,
+        ),
+      );
+    },
+  );
 }
