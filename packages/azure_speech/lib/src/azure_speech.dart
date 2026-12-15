@@ -45,7 +45,9 @@ final class AzureSpeech {
         details: raw,
       );
     }
-    final root = Map<String, dynamic>.from(decoded);
+    final root = decoded is Map<String, dynamic>
+        ? decoded
+        : Map<String, dynamic>.from(decoded);
     final detail = AzurePronunciationAssessmentResult.fromJson(root);
     return AzureSpeechAssessmentOutcome(detail: detail, rawJson: root);
   });

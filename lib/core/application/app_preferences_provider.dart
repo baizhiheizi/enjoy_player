@@ -251,24 +251,21 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       _prefsLog.warning('prefs: rejected learning language tag: $tag');
       return;
     }
+    final prev = await future;
     final nativeCoerced = coerceNativeIfEqualsLearning(
-      (await future).nativeLanguage,
+      prev.nativeLanguage,
       canonical,
     );
-    final next = (await future).copyWith(
+    final next = prev.copyWith(
       learningLanguage: canonical,
       nativeLanguage: nativeCoerced,
     );
     state = AsyncData(next);
     final db = ref.read(appDatabaseProvider);
-    await db.settingsDao.writeSetting(
-      SettingsKeys.prefsLearningLanguage,
-      canonical,
-    );
-    await db.settingsDao.writeSetting(
-      SettingsKeys.prefsNativeLanguage,
-      nativeCoerced,
-    );
+    await db.settingsDao.writeSettings(<SettingKey<dynamic>, Object?>{
+      SettingsKeys.prefsLearningLanguage: canonical,
+      SettingsKeys.prefsNativeLanguage: nativeCoerced,
+    });
     await _syncLanguageFieldsToServerIfSignedIn(
       learningLanguage: canonical,
       nativeLanguage: nativeCoerced,
@@ -276,7 +273,8 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   }
 
   Future<void> setNativeLanguage(String tag) async {
-    final learn = (await future).effectiveLearningLanguage;
+    final prev = await future;
+    final learn = prev.effectiveLearningLanguage;
     final allowed = allowedNativeTags(learn);
     if (!allowed.any((t) => tagsEqual(t, tag))) {
       _prefsLog.warning('prefs: rejected native language tag: $tag');
@@ -288,7 +286,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     );
     if (tagsEqual(canonical, learn)) return;
 
-    final next = (await future).copyWith(nativeLanguage: canonical);
+    final next = prev.copyWith(nativeLanguage: canonical);
     state = AsyncData(next);
     await ref
         .read(appDatabaseProvider)
@@ -418,24 +416,18 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     );
     if (next != prev) {
       state = AsyncData(next);
-      final db = ref.read(appDatabaseProvider);
-      if (next.locale != prev.locale) {
-        await db.settingsDao.writeSetting(
-          SettingsKeys.prefsLocale,
-          localeToBcp47(nextLocale ?? kAppDefaultDisplayLocale),
-        );
-      }
-      if (next.learningLanguage != prev.learningLanguage) {
-        await db.settingsDao.writeSetting(
-          SettingsKeys.prefsLearningLanguage,
-          learnCanonical,
-        );
-      }
-      if (next.nativeLanguage != prev.nativeLanguage) {
-        await db.settingsDao.writeSetting(
-          SettingsKeys.prefsNativeLanguage,
-          nativeCoerced,
-        );
+      final updates = <SettingKey<dynamic>, Object?>{
+        if (next.locale != prev.locale)
+          SettingsKeys.prefsLocale: localeToBcp47(
+            nextLocale ?? kAppDefaultDisplayLocale,
+          ),
+        if (next.learningLanguage != prev.learningLanguage)
+          SettingsKeys.prefsLearningLanguage: learnCanonical,
+        if (next.nativeLanguage != prev.nativeLanguage)
+          SettingsKeys.prefsNativeLanguage: nativeCoerced,
+      };
+      if (updates.isNotEmpty) {
+        await ref.read(appDatabaseProvider).settingsDao.writeSettings(updates);
       }
     }
 

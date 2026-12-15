@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 /// Euclidean distance between two contiguous [stride]-length rows of
 /// flattened MFCC matrices starting at [aOffset] / [bOffset].
+@pragma('vm:prefer-inline')
 double euclideanDistance(
   Float64List a,
   int aOffset,

@@ -127,6 +127,84 @@ void main() {
       expect(found, 0);
     });
   });
+
+  group('sliverPrefixedIdLookup', () {
+    test('does not invoke idOf until a matching-prefix key is looked up', () {
+      var idCalls = 0;
+      final items = List.generate(50, (i) => _Item('id-$i'));
+      final lookup = sliverPrefixedIdLookup<_Item>(
+        items: items,
+        prefix: 'home-media-',
+        idOf: (item) {
+          idCalls++;
+          return item.id;
+        },
+      );
+      expect(idCalls, 0);
+      expect(lookup(const ObjectKey('id-0')), isNull);
+      expect(lookup(const ValueKey<int>(0)), isNull);
+      expect(lookup(const ValueKey<String>('other-id-0')), isNull);
+      expect(idCalls, 0);
+    });
+
+    test('calls idOf at most N times across K lookups', () {
+      var idCalls = 0;
+      const count = 200;
+      final items = List.generate(count, (i) => _Item('item-$i'));
+      final lookup = sliverPrefixedIdLookup<_Item>(
+        items: items,
+        prefix: 'p-',
+        idOf: (item) {
+          idCalls++;
+          return item.id;
+        },
+      );
+      for (var k = 0; k < 500; k++) {
+        final idx = k % count;
+        expect(lookup(ValueKey<String>('p-item-$idx')), idx);
+      }
+      expect(lookup(const ValueKey<String>('p-missing')), isNull);
+      expect(idCalls, count);
+    });
+
+    test('matches findSliverIndexByPrefixedId on duplicate IDs', () {
+      final dup = <_Item>[const _Item('a'), const _Item('b'), const _Item('a')];
+      final lookup = sliverPrefixedIdLookup<_Item>(
+        items: dup,
+        prefix: 'p-',
+        idOf: (i) => i.id,
+      );
+      expect(
+        lookup(const ValueKey<String>('p-a')),
+        findSliverIndexByPrefixedId<_Item>(
+          items: dup,
+          key: const ValueKey<String>('p-a'),
+          prefix: 'p-',
+          idOf: (i) => i.id,
+        ),
+      );
+      expect(lookup(const ValueKey<String>('p-a')), 0);
+      expect(lookup(const ValueKey<String>('p-b')), 1);
+    });
+
+    test('applies indexMapper for interleaved lists', () {
+      final items = <_Item>[
+        const _Item('a'),
+        const _Item('b'),
+        const _Item('c'),
+      ];
+      final lookup = sliverPrefixedIdLookup<_Item>(
+        items: items,
+        prefix: 'p-',
+        idOf: (i) => i.id,
+        indexMapper: (itemIndex) => itemIndex * 2 + 1,
+      );
+      expect(lookup(const ValueKey<String>('p-a')), 1);
+      expect(lookup(const ValueKey<String>('p-b')), 3);
+      expect(lookup(const ValueKey<String>('p-c')), 5);
+      expect(lookup(const ValueKey<String>('p-missing')), isNull);
+    });
+  });
 }
 
 class _Item {

@@ -153,6 +153,41 @@ void main() {
     expect(outcome.format, 'wav');
   });
 
+  test(
+    'synthesize parses wordBoundaries containing escaped control chars',
+    () async {
+      final audio = Uint8List.fromList([1, 2, 3, 4]);
+      final payload = jsonEncode({
+        'audio': base64Encode(audio),
+        'wordBoundaries': [
+          {
+            'text': 'hi\nthere\r\t\u0007',
+            'audioOffset': 100000,
+            'duration': 200000,
+          },
+        ],
+      });
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async => payload);
+
+      final outcome = await AzureSpeech.instance.synthesize(
+        const AzureSpeechSynthesisParams(
+          text: 'hi there',
+          language: 'en-US',
+          subscriptionKey: 'sub-key',
+          region: 'eastus',
+        ),
+      );
+
+      expect(outcome.audioBytes, audio);
+      expect(outcome.wordBoundaries, hasLength(1));
+      expect(outcome.wordBoundaries.single.text, 'hi\nthere\r\t\u0007');
+      expect(outcome.wordBoundaries.single.audioOffsetMs, 10);
+      expect(outcome.wordBoundaries.single.durationMs, 20);
+    },
+  );
+
   test('toMap rejects missing auth', () {
     expect(
       () => const AzurePronunciationAssessmentParams(

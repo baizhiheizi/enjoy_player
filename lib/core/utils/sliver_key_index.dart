@@ -46,3 +46,36 @@ int? findSliverIndexByPrefixedId<T>({
   }
   return null;
 }
+
+/// Returns a `findChildIndexCallback` that lazily indexes [items] by
+/// `"$prefix${idOf(item)}"` on the first lookup of a matching key.
+///
+/// Preserves first-match semantics on duplicate IDs and avoids allocating the
+/// lookup map when a sliver builds without child reconciliation. Optional
+/// [indexMapper] maps an item index to a child index for interleaved lists.
+int? Function(Key) sliverPrefixedIdLookup<T>({
+  required Iterable<T> items,
+  required String prefix,
+  required String Function(T) idOf,
+  int Function(int itemIndex)? indexMapper,
+}) {
+  Map<String, int>? indexById;
+  return (Key key) {
+    if (key is! ValueKey<String>) return null;
+    final raw = key.value;
+    if (!raw.startsWith(prefix)) return null;
+    final map = indexById ??= () {
+      final built = <String, int>{};
+      var i = 0;
+      for (final item in items) {
+        built.putIfAbsent(idOf(item), () => i);
+        i++;
+      }
+      return built;
+    }();
+    final id = raw.substring(prefix.length);
+    final itemIndex = map[id];
+    if (itemIndex == null) return null;
+    return indexMapper != null ? indexMapper(itemIndex) : itemIndex;
+  };
+}

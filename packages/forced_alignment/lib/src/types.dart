@@ -1,8 +1,6 @@
 /// Echogarden-shaped timeline node (`segment` / `sentence` / `word` / `token` / `phone`).
 enum TimelineEntryType { segment, sentence, word, token, phone }
 
-/// Quality / cost knob. Default product quality is [medium] (words + phones).
-
 /// Recursive engine timeline entry. Times are seconds on the **source** audio.
 final class TimelineEntry {
   const TimelineEntry({

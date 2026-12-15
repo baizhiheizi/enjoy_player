@@ -22,7 +22,12 @@ bool get espeakFfiForcedUnavailable => _ffiAvailableOverride == false;
 /// decode turns multi-byte IPA (e.g. `ɡ` `C9 A1`) into mojibake (`É¡`).
 String decodeEspeakPhonemeIdBytes(List<int> units) {
   if (units.isEmpty) return '';
-  return utf8.decode(units, allowMalformed: true);
+  for (var i = 0; i < units.length; i++) {
+    if ((units[i] & ~0x7f) != 0) {
+      return utf8.decode(units, allowMalformed: true);
+    }
+  }
+  return String.fromCharCodes(units);
 }
 
 /// True when a vendored eSpeak-NG library and data directory can be opened.

@@ -1,13 +1,11 @@
 /// User-initiated diagnostic zip export (save / share dialog).
 library;
 
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:enjoy_player/core/diagnostics/diagnostic_export.dart';
+import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -26,11 +24,11 @@ Future<void> exportDiagnosticReport(BuildContext context) async {
     if (zipBytes.isEmpty) {
       throw StateError('Diagnostic export zip was empty');
     }
-    final date = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final date = cachedDateFormat('yyyy-MM-dd').format(DateTime.now());
     final fileName = 'EnjoyPlayer-diagnostics-$date.zip';
 
     final outcome = await saveOrShareBytes(
-      bytes: Uint8List.fromList(zipBytes),
+      bytes: zipBytes,
       fileName: fileName,
       mimeType: 'application/zip',
       dialogTitle: l10n.settingsDiagnosticsExportTitle,

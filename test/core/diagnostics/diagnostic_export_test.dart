@@ -1,8 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostic_export.dart';
+import 'package:enjoy_player/core/logging/log_file_sink.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import '../../helpers/temp_dir_cleanup.dart';
+import '../../support/test_path_provider.dart';
 
 void main() {
   group('DiagnosticExportManifest', () {
@@ -156,5 +164,53 @@ void main() {
       );
       expect(m.locale, 'zh-CN');
     });
+  });
+
+  group('buildDiagnosticExportZip', () {
+    test(
+      'flushes pending logs and returns encoded Uint8List off-thread',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final tmp = await Directory.systemTemp.createTemp('diag_export_zip_');
+        final supportDir = Directory(p.join(tmp.path, 'support'));
+        await supportDir.create(recursive: true);
+        final originalProvider = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = TestPathProvider(
+          supportDir.path,
+          supportPath: supportDir.path,
+        );
+        LogFileSink.debugResetInstance();
+        addTearDown(() {
+          LogFileSink.debugResetInstance();
+          PathProviderPlatform.instance = originalProvider;
+          deleteTempDir(tmp);
+        });
+
+        final sink = (await LogFileSink.ensureInitialized())!;
+        await sink.writeRawLine('diagnostic-export-marker');
+
+        final manifest = defaultExportManifest(
+          appVersion: '1.2.3',
+          buildNumber: '42',
+        );
+        final zipBytes = await buildDiagnosticExportZip(manifest: manifest);
+        expect(zipBytes, isA<Uint8List>());
+        expect(zipBytes, isNotEmpty);
+
+        final archive = ZipDecoder().decodeBytes(zipBytes);
+        expect(archive.files.map((f) => f.name), contains('manifest.json'));
+        expect(
+          archive.files.map((f) => f.name),
+          contains('logs/$kLogFileBaseName'),
+        );
+        final logFile = archive.files.firstWhere(
+          (f) => f.name == 'logs/$kLogFileBaseName',
+        );
+        expect(
+          utf8.decode(logFile.content as List<int>),
+          contains('diagnostic-export-marker'),
+        );
+      },
+    );
   });
 }

@@ -167,10 +167,41 @@ flutter::EncodableValue RunSynthesize(const flutter::EncodableMap& args) {
     for (size_t i = 0; i < word_boundaries.size(); i++) {
       if (i > 0) json += ",";
       json += "{\"text\":\"";
-      // Simple escape for quotes/backslashes in text.
-      for (char c : word_boundaries[i].text) {
-        if (c == '"' || c == '\\') json += '\\';
-        json += c;
+      // Escape quotes, backslashes, and control characters for valid JSON.
+      for (unsigned char c : word_boundaries[i].text) {
+        switch (c) {
+          case '"':
+            json += "\\\"";
+            break;
+          case '\\':
+            json += "\\\\";
+            break;
+          case '\b':
+            json += "\\b";
+            break;
+          case '\f':
+            json += "\\f";
+            break;
+          case '\n':
+            json += "\\n";
+            break;
+          case '\r':
+            json += "\\r";
+            break;
+          case '\t':
+            json += "\\t";
+            break;
+          default:
+            if (c < 0x20) {
+              static const char kHex[] = "0123456789abcdef";
+              json += "\\u00";
+              json += kHex[(c >> 4) & 0x0f];
+              json += kHex[c & 0x0f];
+            } else {
+              json += static_cast<char>(c);
+            }
+            break;
+        }
       }
       json += "\",\"audioOffset\":";
       json += std::to_string(word_boundaries[i].audioOffset);

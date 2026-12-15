@@ -21,4 +21,21 @@ void main() {
     expect(out.first, closeTo(0, 0.01));
     expect(out.last, closeTo(1, 0.02));
   });
+
+  test('int16ToAlignmentFloat32 matches two-step conversion bit-exactly', () {
+    for (final rate in const [16000, 22050, 44100]) {
+      final samples = Int16List(rate ~/ 2);
+      for (var i = 0; i < samples.length; i++) {
+        samples[i] = ((i * 7919) % 65536) - 32768;
+      }
+      final expected = resampleToAlignmentRate(int16ToFloat32(samples), rate);
+      final fused = int16ToAlignmentFloat32(samples, rate);
+      expect(fused.length, expected.length, reason: 'rate=$rate');
+      for (var i = 0; i < expected.length; i++) {
+        expect(fused[i], expected[i], reason: 'rate=$rate index=$i');
+      }
+    }
+    expect(int16ToAlignmentFloat32(Int16List(0), 22050), isEmpty);
+    expect(() => int16ToAlignmentFloat32(Int16List(4), 0), throwsArgumentError);
+  });
 }

@@ -159,4 +159,36 @@ void main() {
     final fast = extractMfccFrames(pcm, kMfccPresetMedium);
     expect(_legacySink(legacy), _sink(fast));
   });
+
+  test('multi-cue batch reuses a single cached table across 200 calls', () {
+    debugResetMfccTableCache();
+    final cue = _benchCorpus(1);
+    var sink = 0;
+    for (var i = 0; i < 200; i++) {
+      sink =
+          (sink + _sink(extractMfccFrames(cue, kMfccPresetMedium))) &
+          0x7fffffff;
+    }
+    expect(sink, greaterThan(0));
+    expect(debugMfccTableBuildCount, 1);
+  });
+
+  test('bench: 200-cue 1s batch with cached MFCC tables', skip: true, () {
+    debugResetMfccTableCache();
+    final cue = _benchCorpus(1);
+    var sink = 0;
+    final sw = Stopwatch()..start();
+    for (var i = 0; i < 200; i++) {
+      sink =
+          (sink + _sink(extractMfccFrames(cue, kMfccPresetMedium))) &
+          0x7fffffff;
+    }
+    sw.stop();
+    expect(debugMfccTableBuildCount, 1);
+    // ignore: avoid_print
+    print(
+      'batch 200x1s totalMs=${sw.elapsedMilliseconds} '
+      'perCueMs=${sw.elapsedMicroseconds / 200 / 1000} sink=$sink',
+    );
+  });
 }

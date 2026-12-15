@@ -259,13 +259,13 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
       );
     }
 
-    final floatNative = int16ToFloat32(
+    final pcm = int16ToAlignmentFloat32(
       Int16List.sublistView(_pcm, 0, _pcmCount),
+      _nativeSampleRate,
     );
     if (_pcm.length > 512 * 1024) {
       _pcm = Int16List(0);
     }
-    final pcm = resampleToAlignmentRate(floatNative, _nativeSampleRate);
     final duration = pcm.length / kAlignmentSampleRate;
     final words = buildReferenceWords(
       text: text,

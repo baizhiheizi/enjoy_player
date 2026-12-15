@@ -77,6 +77,30 @@ void main() {
     expect(resolveEspeakLibraryPath(), kEspeakAndroidSoname);
   });
 
+  test('path resolution is memoized until invalidated by setters', () {
+    debugResetEspeakPathCache();
+    final lib1 = resolveEspeakLibraryPath();
+    final lib2 = resolveEspeakLibraryPath();
+    final data1 = resolveEspeakDataPath();
+    final data2 = resolveEspeakDataPath();
+    expect(lib2, lib1);
+    expect(data2, data1);
+    expect(debugEspeakLibraryResolveCount, 1);
+    expect(debugEspeakDataResolveCount, 1);
+
+    setEspeakNativePathOverrides(libraryPath: kEspeakAndroidSoname);
+    expect(resolveEspeakLibraryPath(), kEspeakAndroidSoname);
+    expect(resolveEspeakDataPath(), data1);
+    expect(debugEspeakLibraryResolveCount, 2);
+    expect(debugEspeakDataResolveCount, 2);
+
+    debugSetEspeakResolvedExecutable('/tmp/fake/app');
+    resolveEspeakLibraryPath();
+    resolveEspeakDataPath();
+    expect(debugEspeakLibraryResolveCount, 3);
+    expect(debugEspeakDataResolveCount, 3);
+  });
+
   test('debug executable override finds a fake macOS app bundle', () {
     if (!Platform.isMacOS) return;
     final tmp = Directory.systemTemp.createTempSync('espeak-app-');

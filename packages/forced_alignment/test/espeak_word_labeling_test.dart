@@ -217,6 +217,17 @@ void main() {
       expect(tokenizeWords('resume\u0301'), ['resume\u0301']);
       expect(tokenizeWords("don't don’t ‘tis"), ["don't", 'don’t', '‘tis']);
     });
+
+    test(
+      'codePointOffsetTable handles BMP, surrogate pairs, and lone surrogates',
+      () {
+        expect(codePointOffsetTable('hello world'), isNull);
+        expect(codePointOffsetTable('😀'), [0, 2]);
+        expect(codePointOffsetTable('a😀b🎉c'), [0, 1, 3, 4, 6, 7]);
+        expect(codePointOffsetTable('a\uD800b'), isNull);
+        expect(codePointOffsetTable('\uD800😀'), [0, 1, 3]);
+      },
+    );
   });
 }
 

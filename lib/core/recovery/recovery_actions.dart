@@ -87,7 +87,7 @@ Future<void> copyErrorShowNotice(BuildContext context, bool ok) async {
 /// "Copy error" as the mobile fallback.
 Future<bool> openLogsFolder() => _guarded('openLogsFolder', false, () async {
   final dir = LogFileSink.instance?.directory;
-  if (dir == null || !dir.existsSync()) {
+  if (dir == null || !await dir.exists()) {
     return _openSupportDirFallback();
   }
   return _revealInFileManager(dir.path);
@@ -97,13 +97,13 @@ Future<bool> _openSupportDirFallback() =>
     _guarded('openLogsFolder fallback', false, () async {
       final support = await getApplicationSupportDirectory();
       final dir = Directory(p.join(support.path, 'logs'));
-      if (!dir.existsSync()) {
+      if (!await dir.exists()) {
         await dir.create(recursive: true);
       }
       return _revealInFileManager(dir.path);
     });
 
-bool _revealInFileManager(String path) {
+Future<bool> _revealInFileManager(String path) async {
   if (Platform.isWindows) {
     return _runAndCheck('explorer', <String>[path]);
   }
@@ -116,9 +116,9 @@ bool _revealInFileManager(String path) {
   return false;
 }
 
-bool _runAndCheck(String exe, List<String> args) {
+Future<bool> _runAndCheck(String exe, List<String> args) async {
   try {
-    final r = Process.runSync(exe, args);
+    final r = await Process.run(exe, args);
     return r.exitCode == 0;
   } catch (e, st) {
     _log.fine('reveal $exe failed', e, st);
@@ -141,7 +141,7 @@ Future<Directory> _localDatabaseDirectory() =>
 Future<String?> backupLocalDatabaseFile() =>
     _guarded('backupLocalDatabaseFile', null, () async {
       final dbDir = await _localDatabaseDirectory();
-      if (!dbDir.existsSync()) {
+      if (!await dbDir.exists()) {
         return null;
       }
       final stamp = DateTime.now()
@@ -151,13 +151,13 @@ Future<String?> backupLocalDatabaseFile() =>
           .replaceAll('.', '-');
       final support = await getApplicationSupportDirectory();
       final backupDir = Directory(p.join(support.path, 'migrations'));
-      if (!backupDir.existsSync()) {
+      if (!await backupDir.exists()) {
         await backupDir.create(recursive: true);
       }
       final source = File(
         p.join(dbDir.path, '${AppDatabase.deviceGlobalDatabaseName}.sqlite'),
       );
-      if (!source.existsSync()) {
+      if (!await source.exists()) {
         return null;
       }
       final dest = File(p.join(backupDir.path, 'enjoy_player_$stamp.sqlite'));
@@ -176,7 +176,7 @@ Future<String?> backupLocalDatabaseFile() =>
 Future<void> wipeLocalDatabaseFiles() =>
     _guardedRethrow('wipeLocalDatabaseFiles', () async {
       final dbDir = await _localDatabaseDirectory();
-      if (!dbDir.existsSync()) {
+      if (!await dbDir.exists()) {
         return;
       }
       final candidates = <String>{
@@ -184,7 +184,7 @@ Future<void> wipeLocalDatabaseFiles() =>
         '${AppDatabase.deviceGlobalDatabaseName}.sqlite-wal',
         '${AppDatabase.deviceGlobalDatabaseName}.sqlite-shm',
       };
-      for (final entity in dbDir.listSync(followLinks: false)) {
+      for (final entity in await dbDir.list(followLinks: false).toList()) {
         if (entity is! File) continue;
         final base = p.basename(entity.path);
         if (base.endsWith('.sqlite') ||
@@ -195,7 +195,7 @@ Future<void> wipeLocalDatabaseFiles() =>
       }
       for (final name in candidates) {
         final f = File(p.join(dbDir.path, name));
-        if (f.existsSync()) {
+        if (await f.exists()) {
           await f.delete();
           _log.info('wipeLocalDatabaseFiles: deleted $name');
         }

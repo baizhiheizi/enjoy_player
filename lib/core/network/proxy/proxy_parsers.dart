@@ -1,10 +1,16 @@
 import 'resolved_proxy.dart';
 
+final RegExp _lineSplitPattern = RegExp(r'\r?\n');
+final RegExp _scutilExceptionPattern = RegExp(r'^\d+\s*:\s*(.+)$');
+final RegExp _scutilEntryPattern = RegExp(r'^(\w+)\s*:\s*(.+)$');
+final RegExp _windowsRegPattern = RegExp(r'^\s*(\w+)\s+REG_\w+\s*(.*?)\s*$');
+final RegExp _hostPortSchemePattern = RegExp(r'^([a-zA-Z][a-zA-Z0-9+.-]*)://');
+
 ResolvedProxy parseScutilProxy(String output) {
   final values = <String, String>{};
   final exceptions = <String>[];
   var inExceptions = false;
-  for (final line in output.split(RegExp(r'\r?\n'))) {
+  for (final line in output.split(_lineSplitPattern)) {
     final trimmed = line.trim();
     if (trimmed.startsWith('ExceptionsList')) {
       inExceptions = true;
@@ -15,11 +21,11 @@ ResolvedProxy parseScutilProxy(String output) {
         inExceptions = false;
         continue;
       }
-      final m = RegExp(r'^\d+\s*:\s*(.+)$').firstMatch(trimmed);
+      final m = _scutilExceptionPattern.firstMatch(trimmed);
       if (m != null) exceptions.add(m.group(1)!.trim());
       continue;
     }
-    final m = RegExp(r'^(\w+)\s*:\s*(.+)$').firstMatch(trimmed);
+    final m = _scutilEntryPattern.firstMatch(trimmed);
     if (m != null) values[m.group(1)!] = m.group(2)!.trim();
   }
   ProxyEndpoint? endpoint(String prefix) {
@@ -43,9 +49,8 @@ ResolvedProxy parseScutilProxy(String output) {
 
 ResolvedProxy parseWindowsProxy(String output) {
   final values = <String, String>{};
-  final pattern = RegExp(r'^\s*(\w+)\s+REG_\w+\s*(.*?)\s*$');
-  for (final line in output.split(RegExp(r'\r?\n'))) {
-    final m = pattern.firstMatch(line);
+  for (final line in output.split(_lineSplitPattern)) {
+    final m = _windowsRegPattern.firstMatch(line);
     if (m != null) values[m.group(1)!] = m.group(2)!;
   }
   final enabled = _parseRegDword(values['ProxyEnable']);
@@ -83,9 +88,7 @@ ResolvedProxy parseWindowsProxy(String output) {
 ProxyEndpoint? parseHostPort(String raw) {
   var value = raw.trim();
   if (value.isEmpty) return null;
-  final schemeMatch = RegExp(
-    r'^([a-zA-Z][a-zA-Z0-9+.-]*)://',
-  ).firstMatch(value);
+  final schemeMatch = _hostPortSchemePattern.firstMatch(value);
   if (schemeMatch != null) {
     final scheme = schemeMatch.group(1)!.toLowerCase();
     if (scheme != 'http' && scheme != 'https') return null;

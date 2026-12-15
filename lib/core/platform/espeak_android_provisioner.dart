@@ -69,30 +69,43 @@ Future<bool> ensureAndroidEspeakRuntime({
       _log.warning('native library dir unavailable; eSpeak stays disabled');
       return false;
     }
-    var libPath = '$nativeLibDir${Platform.pathSeparator}libespeak-ng.so';
-    if (!File(libPath).existsSync()) {
-      var listing = 'unreadable';
-      try {
-        listing = Directory(nativeLibDir).existsSync()
-            ? Directory(nativeLibDir).listSync().map((e) => e.path).join(', ')
-            : 'dir missing';
-      } on Object catch (_) {}
-      _log.warning(
-        'libespeak-ng.so not a regular file at $libPath '
-        '(listing: $listing); pinning Android soname for dlopen',
-      );
-      libPath = kEspeakAndroidSoname;
-    }
-
     final sep = Platform.pathSeparator;
     final support = await getApplicationSupportDirectory();
-    final revisionsRoot = Directory('${support.path}${sep}espeak-ng');
-    final revisionDir = Directory(
-      '${revisionsRoot.path}$sep$kEspeakDataRevision',
-    );
-    final dataDir = Directory('${revisionDir.path}$sep$_dataDirName');
+    final revisionsRootPath = '${support.path}${sep}espeak-ng';
+    final revisionDirPath = '$revisionsRootPath$sep$kEspeakDataRevision';
+    final dataDirPath = '$revisionDirPath$sep$_dataDirName';
 
-    if (!_isProvisioned(revisionDir)) {
+    final probe = await Isolate.run(() {
+      var resolvedLibPath =
+          '$nativeLibDir${Platform.pathSeparator}libespeak-ng.so';
+      String? missingLibListing;
+      if (!File(resolvedLibPath).existsSync()) {
+        missingLibListing = 'unreadable';
+        try {
+          final dir = Directory(nativeLibDir);
+          missingLibListing = dir.existsSync()
+              ? dir.listSync().map((e) => e.path).join(', ')
+              : 'dir missing';
+        } on Object catch (_) {}
+        resolvedLibPath = kEspeakAndroidSoname;
+      }
+      final provisioned = _isProvisioned(Directory(revisionDirPath));
+      return (
+        libPath: resolvedLibPath,
+        missingLibListing: missingLibListing,
+        provisioned: provisioned,
+      );
+    });
+
+    if (probe.missingLibListing != null) {
+      _log.warning(
+        'libespeak-ng.so not a regular file at '
+        '$nativeLibDir${sep}libespeak-ng.so '
+        '(listing: ${probe.missingLibListing}); pinning Android soname for dlopen',
+      );
+    }
+
+    if (!probe.provisioned) {
       final files = await (loadData ?? loadEspeakDataAssets)();
       if (!_hasRequiredRelativeFiles(files.keys)) {
         _log.warning(
@@ -102,14 +115,17 @@ Future<bool> ensureAndroidEspeakRuntime({
         return false;
       }
       await _installEspeakRevision(
-        revisionsRootPath: revisionsRoot.path,
-        revisionDirPath: revisionDir.path,
-        dataDirPath: dataDir.path,
+        revisionsRootPath: revisionsRootPath,
+        revisionDirPath: revisionDirPath,
+        dataDirPath: dataDirPath,
         files: files,
       );
     }
 
-    setEspeakNativePathOverrides(libraryPath: libPath, dataPath: dataDir.path);
+    setEspeakNativePathOverrides(
+      libraryPath: probe.libPath,
+      dataPath: dataDirPath,
+    );
     _log.info('eSpeak runtime provisioned (revision $kEspeakDataRevision)');
     return true;
   } on Object catch (e, st) {

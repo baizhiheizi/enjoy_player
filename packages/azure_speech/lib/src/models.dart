@@ -94,6 +94,30 @@ List<AzureWordAssessment> _azureJsonWordsList(Object? json) {
   ];
 }
 
+List<AzureSyllableAssessment>? _azureJsonSyllablesList(Object? json) {
+  if (json is! List) return null;
+  return [
+    for (final e in json)
+      if (_asMap(e) case final m?) AzureSyllableAssessment.fromJson(m),
+  ];
+}
+
+List<AzurePhonemeAssessment>? _azureJsonPhonemesList(Object? json) {
+  if (json is! List) return null;
+  return [
+    for (final e in json)
+      if (_asMap(e) case final m?) AzurePhonemeAssessment.fromJson(m),
+  ];
+}
+
+List<AzureNBestPhoneme>? _azureJsonNBestPhonemesList(Object? json) {
+  if (json is! List) return null;
+  return [
+    for (final e in json)
+      if (_asMap(e) case final m?) AzureNBestPhoneme.fromJson(m),
+  ];
+}
+
 AzurePronunciationAssessmentScores _azureJsonPronunciationScores(Object? json) {
   final m = _asMap(json);
   return m == null
@@ -137,6 +161,10 @@ final class AzurePronunciationAssessmentResult {
     required this.nBest,
   });
 
+  factory AzurePronunciationAssessmentResult.fromJson(
+    Map<String, dynamic> json,
+  ) => _$AzurePronunciationAssessmentResultFromJson(json);
+
   @JsonKey(name: 'RecognitionStatus', fromJson: _azureJsonString)
   final String recognitionStatus;
 
@@ -151,10 +179,6 @@ final class AzurePronunciationAssessmentResult {
 
   @JsonKey(name: 'NBest', fromJson: _azureJsonNBestList)
   final List<AzureNBestResult> nBest;
-
-  factory AzurePronunciationAssessmentResult.fromJson(
-    Map<String, dynamic> json,
-  ) => _$AzurePronunciationAssessmentResultFromJson(json);
 
   /// Convenience: first hypothesis scores (null if [nBest] empty).
   AzurePronunciationAssessmentScores? get primaryScores =>
@@ -175,6 +199,9 @@ final class AzureNBestResult {
     required this.pronunciationAssessment,
     required this.words,
   });
+
+  factory AzureNBestResult.fromJson(Map<String, dynamic> json) =>
+      _$AzureNBestResultFromJson(json);
 
   @JsonKey(name: 'Confidence', fromJson: _azureJsonDoubleScore)
   final double confidence;
@@ -199,9 +226,6 @@ final class AzureNBestResult {
 
   @JsonKey(name: 'Words', fromJson: _azureJsonWordsList)
   final List<AzureWordAssessment> words;
-
-  factory AzureNBestResult.fromJson(Map<String, dynamic> json) =>
-      _$AzureNBestResultFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
@@ -213,6 +237,10 @@ final class AzurePronunciationAssessmentScores {
     required this.pronScore,
     this.prosodyScore,
   });
+
+  factory AzurePronunciationAssessmentScores.fromJson(
+    Map<String, dynamic> json,
+  ) => _$AzurePronunciationAssessmentScoresFromJson(json);
 
   @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
   final double accuracyScore;
@@ -228,10 +256,6 @@ final class AzurePronunciationAssessmentScores {
 
   @JsonKey(name: 'ProsodyScore', fromJson: _azureJsonDoubleScoreOpt)
   final double? prosodyScore;
-
-  factory AzurePronunciationAssessmentScores.fromJson(
-    Map<String, dynamic> json,
-  ) => _$AzurePronunciationAssessmentScoresFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
@@ -244,6 +268,9 @@ final class AzureWordAssessment {
     this.syllables,
     this.phonemes,
   });
+
+  factory AzureWordAssessment.fromJson(Map<String, dynamic> json) =>
+      _$AzureWordAssessmentFromJson(json);
 
   @JsonKey(name: 'Word', fromJson: _azureJsonString)
   final String word;
@@ -260,14 +287,11 @@ final class AzureWordAssessment {
   )
   final AzureWordPronunciationAssessment pronunciationAssessment;
 
-  @JsonKey(name: 'Syllables')
+  @JsonKey(name: 'Syllables', fromJson: _azureJsonSyllablesList)
   final List<AzureSyllableAssessment>? syllables;
 
-  @JsonKey(name: 'Phonemes')
+  @JsonKey(name: 'Phonemes', fromJson: _azureJsonPhonemesList)
   final List<AzurePhonemeAssessment>? phonemes;
-
-  factory AzureWordAssessment.fromJson(Map<String, dynamic> json) =>
-      _$AzureWordAssessmentFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
@@ -277,15 +301,15 @@ final class AzureWordPronunciationAssessment {
     required this.errorType,
   });
 
+  factory AzureWordPronunciationAssessment.fromJson(
+    Map<String, dynamic> json,
+  ) => _$AzureWordPronunciationAssessmentFromJson(json);
+
   @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
   final double accuracyScore;
 
   @JsonKey(name: 'ErrorType', fromJson: _azureJsonErrorType)
   final String errorType;
-
-  factory AzureWordPronunciationAssessment.fromJson(
-    Map<String, dynamic> json,
-  ) => _$AzureWordPronunciationAssessmentFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
@@ -297,6 +321,9 @@ final class AzureSyllableAssessment {
     required this.pronunciationAssessment,
     this.phonemes,
   });
+
+  factory AzureSyllableAssessment.fromJson(Map<String, dynamic> json) =>
+      _$AzureSyllableAssessmentFromJson(json);
 
   @JsonKey(name: 'Syllable', fromJson: _azureJsonString)
   final String syllable;
@@ -313,23 +340,20 @@ final class AzureSyllableAssessment {
   )
   final AzureSyllablePronunciationAssessment pronunciationAssessment;
 
-  @JsonKey(name: 'Phonemes')
+  @JsonKey(name: 'Phonemes', fromJson: _azureJsonPhonemesList)
   final List<AzurePhonemeAssessment>? phonemes;
-
-  factory AzureSyllableAssessment.fromJson(Map<String, dynamic> json) =>
-      _$AzureSyllableAssessmentFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
 final class AzureSyllablePronunciationAssessment {
   const AzureSyllablePronunciationAssessment({required this.accuracyScore});
 
-  @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
-  final double accuracyScore;
-
   factory AzureSyllablePronunciationAssessment.fromJson(
     Map<String, dynamic> json,
   ) => _$AzureSyllablePronunciationAssessmentFromJson(json);
+
+  @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
+  final double accuracyScore;
 }
 
 @JsonSerializable(createToJson: false)
@@ -340,6 +364,9 @@ final class AzurePhonemeAssessment {
     required this.duration,
     required this.pronunciationAssessment,
   });
+
+  factory AzurePhonemeAssessment.fromJson(Map<String, dynamic> json) =>
+      _$AzurePhonemeAssessmentFromJson(json);
 
   @JsonKey(name: 'Phoneme', fromJson: _azureJsonString)
   final String phoneme;
@@ -355,9 +382,6 @@ final class AzurePhonemeAssessment {
     fromJson: _azureJsonPhonemePronunciation,
   )
   final AzurePhonemePronunciationAssessment pronunciationAssessment;
-
-  factory AzurePhonemeAssessment.fromJson(Map<String, dynamic> json) =>
-      _$AzurePhonemeAssessmentFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)
@@ -367,27 +391,27 @@ final class AzurePhonemePronunciationAssessment {
     this.nBestPhonemes,
   });
 
-  @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
-  final double accuracyScore;
-
-  @JsonKey(name: 'NBestPhonemes')
-  final List<AzureNBestPhoneme>? nBestPhonemes;
-
   factory AzurePhonemePronunciationAssessment.fromJson(
     Map<String, dynamic> json,
   ) => _$AzurePhonemePronunciationAssessmentFromJson(json);
+
+  @JsonKey(name: 'AccuracyScore', fromJson: _azureJsonDoubleScore)
+  final double accuracyScore;
+
+  @JsonKey(name: 'NBestPhonemes', fromJson: _azureJsonNBestPhonemesList)
+  final List<AzureNBestPhoneme>? nBestPhonemes;
 }
 
 @JsonSerializable(createToJson: false)
 final class AzureNBestPhoneme {
   const AzureNBestPhoneme({required this.phoneme, required this.score});
 
+  factory AzureNBestPhoneme.fromJson(Map<String, dynamic> json) =>
+      _$AzureNBestPhonemeFromJson(json);
+
   @JsonKey(name: 'Phoneme', fromJson: _azureJsonString)
   final String phoneme;
 
   @JsonKey(name: 'Score', fromJson: _azureJsonDoubleScore)
   final double score;
-
-  factory AzureNBestPhoneme.fromJson(Map<String, dynamic> json) =>
-      _$AzureNBestPhonemeFromJson(json);
 }
