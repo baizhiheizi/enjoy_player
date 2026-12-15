@@ -215,7 +215,7 @@ final class FilteredRecommendedChannelsProvider
 }
 
 String _$filteredRecommendedChannelsHash() =>
-    r'cd33834b91388167f363ed46da25fd2d02a5de79';
+    r'43e90de76e2b7962f8ef7dd1b493cad51e653af7';
 
 @ProviderFor(discoverSubscriptions)
 final discoverSubscriptionsProvider = DiscoverSubscriptionsProvider._();
@@ -656,7 +656,7 @@ final class RecommendedChannelAvatarProvider
 }
 
 String _$recommendedChannelAvatarHash() =>
-    r'04113031fb065f04a7a4e54c542aa1c63a2c6291';
+    r'40e2d87e8dba8785f76aa63fcd5516ace5abcbf2';
 
 /// Channel profile photo for recommended row: subscription avatar, bundled
 /// URL, then a one-time fetch from the public channel page.

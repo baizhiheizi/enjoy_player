@@ -42,7 +42,7 @@ final class PlayerPreferencesCtrlProvider
 }
 
 String _$playerPreferencesCtrlHash() =>
-    r'a79d639ca0fdf78108699b83b99aea5f2b322356';
+    r'bcaf13336dc9154f0c8e09938c41f690c2b8a3b1';
 
 abstract class _$PlayerPreferencesCtrl extends $Notifier<PlayerPreferences> {
   PlayerPreferences build();

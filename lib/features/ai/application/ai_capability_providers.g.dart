@@ -95,7 +95,7 @@ final class AsrCapabilityProvider
   }
 }
 
-String _$asrCapabilityHash() => r'244797222c9be672c09141ee16a9c7723b55ba50';
+String _$asrCapabilityHash() => r'98b7574ca71ff82c46215ec9681a675d451fb53b';
 
 @ProviderFor(llmCapability)
 final llmCapabilityProvider = LlmCapabilityProvider._();
@@ -136,7 +136,7 @@ final class LlmCapabilityProvider
   }
 }
 
-String _$llmCapabilityHash() => r'83e8d4269d2b238afe3ce88c86bceaa9e8e8a196';
+String _$llmCapabilityHash() => r'92aa28d32235bfda18d6d948d9c2bb46a3dafd86';
 
 @ProviderFor(translationCapability)
 final translationCapabilityProvider = TranslationCapabilityProvider._();
@@ -184,7 +184,7 @@ final class TranslationCapabilityProvider
 }
 
 String _$translationCapabilityHash() =>
-    r'36fb8d126959a92f10098f2b37bc3456b2dc2a84';
+    r'a3bd8fb206bbb30e39775c230a8e0e2059b5fe78';
 
 @ProviderFor(dictionaryCapability)
 final dictionaryCapabilityProvider = DictionaryCapabilityProvider._();
@@ -232,7 +232,7 @@ final class DictionaryCapabilityProvider
 }
 
 String _$dictionaryCapabilityHash() =>
-    r'abab887c2098a8cec4fb1285e39cde54c961e77d';
+    r'74e73c03aa83bf6046b1cfa2e3552c6849ca1646';
 
 @ProviderFor(contextualTranslationCapability)
 final contextualTranslationCapabilityProvider =
@@ -283,7 +283,7 @@ final class ContextualTranslationCapabilityProvider
 }
 
 String _$contextualTranslationCapabilityHash() =>
-    r'b765040dfc95c726897602749154e184edb339d7';
+    r'5e027f363d846e2e27985a38d029129097609b18';
 
 @ProviderFor(ttsCapability)
 final ttsCapabilityProvider = TtsCapabilityProvider._();
@@ -324,7 +324,7 @@ final class TtsCapabilityProvider
   }
 }
 
-String _$ttsCapabilityHash() => r'7a2d258c1aa7e504bc71560b390d9a475c379ac8';
+String _$ttsCapabilityHash() => r'4d285eaa156f753b4892652c14ed6fe9cf8d4893';
 
 @ProviderFor(assessmentCapability)
 final assessmentCapabilityProvider = AssessmentCapabilityProvider._();
@@ -372,4 +372,4 @@ final class AssessmentCapabilityProvider
 }
 
 String _$assessmentCapabilityHash() =>
-    r'441902eb1856f617200c44bb174e29eafd519b55';
+    r'dd532151fb6f8ab988d30bb96435f64dbda4826a';
