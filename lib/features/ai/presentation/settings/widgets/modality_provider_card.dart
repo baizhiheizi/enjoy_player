@@ -345,20 +345,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
           region: _regionController.text.trim(),
         ),
       ),
-      ModalityKind.asr => AIServiceConfig(
-        provider: AIProvider.byok,
-        speechByok: _speechKind == SpeechByokKind.azureSpeech
-            ? SpeechByokConfig(
-                kind: SpeechByokKind.azureSpeech,
-                region: _regionController.text.trim(),
-              )
-            : SpeechByokConfig(
-                kind: SpeechByokKind.openAiCompatible,
-                baseUrl: _baseUrlController.text.trim(),
-                model: _modelController.text.trim(),
-              ),
-      ),
-      ModalityKind.tts => AIServiceConfig(
+      ModalityKind.asr || ModalityKind.tts => AIServiceConfig(
         provider: AIProvider.byok,
         speechByok: _speechKind == SpeechByokKind.azureSpeech
             ? SpeechByokConfig(

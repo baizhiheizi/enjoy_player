@@ -1,9 +1,11 @@
 /// Semantic version comparison (UI-free).
 library;
 
+final RegExp _leadingVPattern = RegExp(r'^v');
+
 /// Parses `major.minor.patch` optionally prefixed with `v`.
 List<int>? parseSemver(String raw) {
-  final trimmed = raw.trim().replaceFirst(RegExp(r'^v'), '');
+  final trimmed = raw.trim().replaceFirst(_leadingVPattern, '');
   final core = trimmed.split('+').first.split('-').first;
   final parts = core.split('.');
   if (parts.length < 2 || parts.length > 3) return null;

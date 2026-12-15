@@ -15,6 +15,8 @@ const int craftShortMaxSentences = 3;
 
 const int craftMaxTextLength = 5000;
 
+final RegExp _sentenceTerminatorPattern = RegExp(r'[.!?。！？]+');
+
 bool meetsCraftMinTextLength(String input) {
   final normalized = normalizeCraftText(input);
   if (normalized.isEmpty) return false;
@@ -36,7 +38,7 @@ bool isCraftLongText(String input) {
   if (normalized.isEmpty) return false;
   if (normalized.length > craftShortMaxChars) return true;
   final sentences = normalized
-      .split(RegExp(r'[.!?。！？]+'))
+      .split(_sentenceTerminatorPattern)
       .where((s) => s.trim().isNotEmpty)
       .length;
   return sentences > craftShortMaxSentences;

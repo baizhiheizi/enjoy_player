@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_explanation_codec.dart';
@@ -48,12 +49,15 @@ String exportVocabularyToAnkiCsv({
 }
 
 /// UTF-8 bytes with leading BOM for Excel / Anki import.
-List<int> ankiCsvWithBomBytes(String csv) => [
-  0xEF,
-  0xBB,
-  0xBF,
-  ...utf8.encode(csv),
-];
+List<int> ankiCsvWithBomBytes(String csv) {
+  final bytes = utf8.encode(csv);
+  final out = Uint8List(3 + bytes.length);
+  out[0] = 0xEF;
+  out[1] = 0xBB;
+  out[2] = 0xBF;
+  out.setRange(3, out.length, bytes);
+  return out;
+}
 
 String _escapeCsvField(String field) {
   if (field.isEmpty) return '';

@@ -229,5 +229,39 @@ void main() {
       expect(contexts, isEmpty);
       expect(counter.contextSelects(), 0);
     });
+
+    test('does not re-query contexts on SRS review metadata update', () async {
+      await db.vocabularyItemDao.insertRow(itemRow('item-1', word: 'hello'));
+      await db.vocabularyContextDao.insertRow(
+        contextRow(
+          id: 'ctx-1',
+          itemId: 'item-1',
+          text: 'hello world',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      counter.statements.clear();
+
+      final container = makeContainer();
+      await awaitItems(container);
+      await awaitContexts(container);
+      expect(counter.contextSelects(), 1);
+
+      final existing = await db.vocabularyItemDao.getById('item-1');
+      await db
+          .update(db.vocabularyItems)
+          .replace(
+            existing!.copyWith(
+              nextReviewAt: DateTime.utc(2026, 2, 1),
+              interval: 6,
+              easeFactor: 2.6,
+              reviewsCount: 2,
+              updatedAt: DateTime.utc(2026, 1, 2),
+            ),
+          );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(counter.contextSelects(), 1);
+    });
   });
 }

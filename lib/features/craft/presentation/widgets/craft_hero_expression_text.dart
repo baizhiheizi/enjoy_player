@@ -59,6 +59,24 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     _recognizers.clear();
   }
 
+  TapGestureRecognizer _acquireRecognizer(int index, VoidCallback onTap) {
+    final TapGestureRecognizer recognizer;
+    if (index < _recognizers.length) {
+      recognizer = _recognizers[index];
+    } else {
+      recognizer = TapGestureRecognizer();
+      _recognizers.add(recognizer);
+    }
+    recognizer.onTap = onTap;
+    return recognizer;
+  }
+
+  void _trimUnusedRecognizers(int usedCount) {
+    while (_recognizers.length > usedCount) {
+      _recognizers.removeLast().dispose();
+    }
+  }
+
   ({double accuracy, String errorType})? _lookupWord(String token) {
     final wordsMap = widget.feedback?.wordScores;
     if (wordsMap == null || wordsMap.isEmpty) return null;
@@ -86,7 +104,6 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
 
   @override
   Widget build(BuildContext context) {
-    _disposeRecognizers();
     final t = EnjoyThemeTokens.of(context);
     final wordSize = widget.isWide ? 24.0 : 21.0;
     final azureWords = widget.feedback?.detail?.primaryNBest?.words ?? const [];
@@ -95,6 +112,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         : null;
 
     if (alignedWords != null) {
+      _trimUnusedRecognizers(0);
       final wordStyle = enjoyDisplayStyle(
         context,
         size: wordSize,
@@ -135,10 +153,12 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     );
     final wordsMap = widget.feedback?.wordScores;
     if (azureWords.isEmpty && (wordsMap == null || wordsMap.isEmpty)) {
+      _trimUnusedRecognizers(0);
       return SelectableText(widget.text, style: baseStyle);
     }
 
     final spans = <InlineSpan>[];
+    var recognizerCount = 0;
     if (azureWords.isNotEmpty) {
       final segmented = segmentCraftSurfaceForAzure(
         widget.text,
@@ -150,9 +170,10 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         final flagged =
             azureIdx != null && _isAzureWordFlagged(azureWords[azureIdx]);
         if (flagged) {
-          final recognizer = TapGestureRecognizer()
-            ..onTap = () => widget.onTapFlaggedWord(azureIdx);
-          _recognizers.add(recognizer);
+          final recognizer = _acquireRecognizer(
+            recognizerCount++,
+            () => widget.onTapFlaggedWord(azureIdx),
+          );
           spans.add(
             TextSpan(
               text: seg.text,
@@ -169,6 +190,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
           spans.add(TextSpan(text: seg.text, style: baseStyle));
         }
       }
+      _trimUnusedRecognizers(recognizerCount);
       return SelectableText.rich(TextSpan(children: spans));
     }
 
@@ -179,9 +201,10 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     for (final token in tokens) {
       final flagged = _isFlagged(_lookupWord(token));
       if (flagged) {
-        final recognizer = TapGestureRecognizer()
-          ..onTap = () => widget.onTapFlaggedWord(null);
-        _recognizers.add(recognizer);
+        final recognizer = _acquireRecognizer(
+          recognizerCount++,
+          () => widget.onTapFlaggedWord(null),
+        );
         spans.add(
           TextSpan(
             text: token,
@@ -198,6 +221,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         spans.add(TextSpan(text: token, style: baseStyle));
       }
     }
+    _trimUnusedRecognizers(recognizerCount);
     return SelectableText.rich(TextSpan(children: spans));
   }
 

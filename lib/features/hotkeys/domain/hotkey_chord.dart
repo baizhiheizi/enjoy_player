@@ -1,8 +1,21 @@
 /// Parse web-style hotkey strings and match [KeyDownEvent] (Flutter desktop).
 library;
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+final L1Store<String, ParsedHotkey> _parsedHotkeyMemo =
+    L1Store<String, ParsedHotkey>(capacity: 128);
+
+@visibleForTesting
+int debugHotkeyParseCount = 0;
+
+@visibleForTesting
+void resetParseHotkeyMemoForTest() {
+  _parsedHotkeyMemo.clear();
+  debugHotkeyParseCount = 0;
+}
 
 /// Parsed modifiers + main key token (lowercase name or single-char punctuation).
 @immutable
@@ -25,18 +38,28 @@ class ParsedHotkey {
 
   /// Canonical string for conflict detection (modifier order: alt, ctrl, meta, shift).
   String get canonical {
-    final mods = <String>[];
-    if (alt) mods.add('alt');
-    if (ctrl) mods.add('ctrl');
-    if (meta) mods.add('meta');
-    if (shift) mods.add('shift');
-    mods.sort();
+    final mods = <String>[
+      if (alt) 'alt',
+      if (ctrl) 'ctrl',
+      if (meta) 'meta',
+      if (shift) 'shift',
+    ];
     if (mods.isEmpty) return mainToken;
     return '${mods.join('+')}+$mainToken';
   }
 }
 
 ParsedHotkey parseHotkeyString(String binding) {
+  final cached = _parsedHotkeyMemo.peek(binding);
+  if (cached != null) return cached;
+  final parsed = parseHotkeyStringUncached(binding);
+  _parsedHotkeyMemo.put(binding, parsed);
+  return parsed;
+}
+
+@visibleForTesting
+ParsedHotkey parseHotkeyStringUncached(String binding) {
+  debugHotkeyParseCount++;
   final raw = binding.trim();
   if (raw.isEmpty) {
     throw const FormatException('Empty hotkey binding');
@@ -55,22 +78,23 @@ ParsedHotkey parseHotkeyString(String binding) {
   bool alt = false;
   bool meta = false;
 
-  final mod = <String, void Function()>{
-    'ctrl': () => ctrl = true,
-    'control': () => ctrl = true,
-    'shift': () => shift = true,
-    'alt': () => alt = true,
-    'meta': () => meta = true,
-    'cmd': () => meta = true,
-  };
-
   var i = 0;
+  loop:
   while (i < parts.length - 1) {
-    final m = mod[parts[i].toLowerCase()];
-    if (m == null) {
-      break;
+    switch (parts[i].toLowerCase()) {
+      case 'ctrl':
+      case 'control':
+        ctrl = true;
+      case 'shift':
+        shift = true;
+      case 'alt':
+        alt = true;
+      case 'meta':
+      case 'cmd':
+        meta = true;
+      default:
+        break loop;
     }
-    m();
     i++;
   }
 
@@ -188,6 +212,20 @@ final Map<PhysicalKeyboardKey, LogicalKeyboardKey> _physicalPunctuation = {
   PhysicalKeyboardKey.backslash: LogicalKeyboardKey.backslash,
 };
 
+final Set<LogicalKeyboardKey> _basePunctuationKeys = {
+  LogicalKeyboardKey.slash,
+  LogicalKeyboardKey.comma,
+  LogicalKeyboardKey.period,
+  LogicalKeyboardKey.bracketLeft,
+  LogicalKeyboardKey.bracketRight,
+  LogicalKeyboardKey.semicolon,
+  LogicalKeyboardKey.quoteSingle,
+  LogicalKeyboardKey.minus,
+  LogicalKeyboardKey.equal,
+  LogicalKeyboardKey.backquote,
+  LogicalKeyboardKey.backslash,
+};
+
 /// The unshifted key a binding names for [event]: shifted punctuation folds
 /// back to its base key, and unknown punctuation falls back to the physical
 /// key's US position.
@@ -195,7 +233,7 @@ LogicalKeyboardKey hotkeyBaseKey(KeyEvent event) {
   final logical = event.logicalKey;
   final base = _shiftedToBase[logical];
   if (base != null) return base;
-  if (_physicalPunctuation.containsValue(logical)) return logical;
+  if (_basePunctuationKeys.contains(logical)) return logical;
   final isPrintable =
       logical.keyId <= LogicalKeyboardKey.valueMask &&
       !(logical.keyId >= 0x61 && logical.keyId <= 0x7a) &&

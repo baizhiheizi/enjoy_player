@@ -358,17 +358,13 @@ class _OtpStep extends StatefulWidget {
 
 class _OtpStepState extends State<_OtpStep> {
   Timer? _timer;
-  int _resendRemaining = 0;
-  String _code = '';
+  final ValueNotifier<int> _resendRemaining = ValueNotifier<int>(0);
+  final ValueNotifier<String> _code = ValueNotifier<String>('');
 
   @override
   void initState() {
     super.initState();
     _syncResendRemaining();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(_syncResendRemaining);
-    });
   }
 
   @override
@@ -381,15 +377,27 @@ class _OtpStepState extends State<_OtpStep> {
   }
 
   void _syncResendRemaining() {
-    _resendRemaining = otpResendSecondsRemaining(
+    final next = otpResendSecondsRemaining(
       startedAt: widget.otp.startedAt,
       resendAfterSeconds: widget.otp.resendAfterSeconds,
     );
+    _resendRemaining.value = next;
+    if (next <= 0) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        _syncResendRemaining();
+      });
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _resendRemaining.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -441,7 +449,7 @@ class _OtpStepState extends State<_OtpStep> {
           autofocus: true,
           enabled: !widget.busy,
           hasError: widget.hasError,
-          onChanged: (value) => _code = value,
+          onChanged: (value) => _code.value = value,
           onCompleted: widget.busy ? null : widget.onVerify,
         ),
         if (widget.hasError) ...[
@@ -453,31 +461,37 @@ class _OtpStepState extends State<_OtpStep> {
           ),
         ],
         SizedBox(height: t.space24),
-        EnjoyButton.brand(
-          onPressed: (widget.busy || _code.length != 6)
-              ? null
-              : () => widget.onVerify(_code),
-          child: widget.busy
-              ? SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: cs.onPrimary,
-                  ),
-                )
-              : Text(l10n.authVerifyOtp),
+        ValueListenableBuilder<String>(
+          valueListenable: _code,
+          builder: (context, code, _) => EnjoyButton.brand(
+            onPressed: (widget.busy || code.length != 6)
+                ? null
+                : () => widget.onVerify(code),
+            child: widget.busy
+                ? SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: cs.onPrimary,
+                    ),
+                  )
+                : Text(l10n.authVerifyOtp),
+          ),
         ),
         SizedBox(height: t.space12),
         Center(
-          child: TextButton(
-            onPressed: (widget.busy || _resendRemaining > 0)
-                ? null
-                : () => widget.onResend(),
-            child: Text(
-              _resendRemaining > 0
-                  ? l10n.authOtpResendIn(_resendRemaining)
-                  : l10n.authOtpResend,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _resendRemaining,
+            builder: (context, remaining, _) => TextButton(
+              onPressed: (widget.busy || remaining > 0)
+                  ? null
+                  : () => widget.onResend(),
+              child: Text(
+                remaining > 0
+                    ? l10n.authOtpResendIn(remaining)
+                    : l10n.authOtpResend,
+              ),
             ),
           ),
         ),

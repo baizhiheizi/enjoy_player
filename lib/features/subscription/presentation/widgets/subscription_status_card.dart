@@ -154,7 +154,9 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final isPaid = status.isPaidTier;
     final ar = status.autoRenew;
-    final actionBusy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
+    final actionBusy = ref.watch(
+      subscriptionPurchaseCtrlProvider.select((s) => s.isLoading),
+    );
     final externalCheckout =
         resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
     final creditsLabel = l10n.subscriptionDailyCredits(
@@ -394,11 +396,7 @@ class _PaidMembershipCard extends StatelessWidget {
         _PlanSummaryStrip(
           plan: tierTitle,
           active: status.subscriptionActive,
-          expiration:
-              periodDate ??
-              (renewing
-                  ? l10n.subscriptionNeverExpires
-                  : l10n.subscriptionNeverExpires),
+          expiration: periodDate ?? l10n.subscriptionNeverExpires,
           creditsLabel: creditsLabel,
           trailing: EnjoyPillBadge(
             label: renewing ? l10n.subscriptionAutoRenewOn : tierBadge,

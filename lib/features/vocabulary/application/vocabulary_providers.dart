@@ -1,6 +1,8 @@
 /// Riverpod access to [VocabularyRepository] and derived vocabulary UI state.
 library;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -77,6 +79,19 @@ VocabularyDuePreview vocabularyDuePreview(Ref ref) {
   return buildVocabularyDuePreview(items: items, now: DateTime.now());
 }
 
+final class _VocabularyIdList {
+  const _VocabularyIdList(this.ids);
+
+  final List<String> ids;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _VocabularyIdList && listEquals(other.ids, ids);
+
+  @override
+  int get hashCode => Object.hashAll(ids);
+}
+
 /// Earliest saved context sentence per visible word (the word list's second
 /// line).
 ///
@@ -85,11 +100,16 @@ VocabularyDuePreview vocabularyDuePreview(Ref ref) {
 /// scrolled back into view.
 @riverpod
 Future<Map<String, String>> vocabularyFirstContexts(Ref ref) async {
-  final items =
-      ref.watch(vocabularyItemsProvider).valueOrNull ??
-      const <VocabularyItem>[];
-  if (items.isEmpty) return const {};
+  final idList = ref.watch(
+    vocabularyItemsProvider.select(
+      (asyncItems) => _VocabularyIdList([
+        for (final item in asyncItems.valueOrNull ?? const <VocabularyItem>[])
+          item.id,
+      ]),
+    ),
+  );
+  if (idList.ids.isEmpty) return const {};
   return ref
       .watch(vocabularyRepositoryProvider)
-      .firstContextTextsForItems(items.map((i) => i.id));
+      .firstContextTextsForItems(idList.ids);
 }

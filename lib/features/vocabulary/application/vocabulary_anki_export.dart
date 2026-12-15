@@ -4,8 +4,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -108,7 +108,7 @@ Future<FileShareOutcome> runVocabularyAnkiExport({
     onProgress: onProgress,
   );
   final name =
-      'enjoy-vocabulary-anki-${DateFormat('yyyyMMdd').format(DateTime.now())}.csv';
+      'enjoy-vocabulary-anki-${cachedDateFormat('yyyyMMdd').format(DateTime.now())}.csv';
   return saveOrShareBytes(
     bytes: bundle.bytes,
     fileName: name,

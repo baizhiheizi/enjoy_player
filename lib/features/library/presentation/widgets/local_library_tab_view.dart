@@ -57,7 +57,10 @@ class LocalLibraryTabView extends ConsumerWidget {
       ),
       error: (e, _) => ErrorState(
         message: '${l10n.error}: $e',
-        onRetry: () => ref.invalidate(libraryFilteredListsProvider),
+        onRetry: () {
+          ref.invalidate(libraryUnfilteredListsProvider);
+          ref.invalidate(libraryFilteredListsProvider);
+        },
       ),
     );
   }
@@ -108,15 +111,12 @@ class LocalAudioLibraryBody extends StatelessWidget {
                 );
               },
               childCount: items.isEmpty ? 0 : items.length * 2 - 1,
-              findChildIndexCallback: (key) {
-                final itemIndex = findSliverIndexByPrefixedId(
-                  items: items,
-                  key: key,
-                  prefix: _kLocalAudioKeyPrefix,
-                  idOf: (m) => m.id,
-                );
-                return itemIndex == null ? null : itemIndex * 2;
-              },
+              findChildIndexCallback: sliverPrefixedIdLookup<Media>(
+                items: items,
+                prefix: _kLocalAudioKeyPrefix,
+                idOf: (m) => m.id,
+                indexMapper: (itemIndex) => itemIndex * 2,
+              ),
             ),
           ),
         );

@@ -8,7 +8,9 @@ import 'dart:math' as math;
 
 import 'package:azure_speech/azure_speech.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
@@ -29,19 +31,28 @@ final RegExp _whitespacePattern = RegExp(r'\s+');
 /// builds re-derive on every feed rebuild, but a given entry's feedback
 /// (and therefore its word list) is the identical instance across those
 /// rebuilds, while a fresh list simply misses and re-derives.
-final Expando<Map<String, Object?>> _azureWordsMemo = Expando(
+final Expando<L1Store<Object, Object>> _azureWordsMemo = Expando(
   'craftAzureWordsMemo',
 );
 final List<AzureWordAssessment> _emptyAzureWords = [];
+const Object _nullAlignedWordsSentinel = Object();
 
-Map<String, Object?> _memoBucket(List<AzureWordAssessment> azureWords) {
+L1Store<Object, Object> _memoBucket(List<AzureWordAssessment> azureWords) {
   final key = azureWords.isEmpty ? _emptyAzureWords : azureWords;
-  return _azureWordsMemo[key] ??= <String, Object?>{};
+  return _azureWordsMemo[key] ??= L1Store<Object, Object>(capacity: 512);
 }
 
-void _memoPut(Map<String, Object?> bucket, String key, Object? value) {
-  if (bucket.length > 512) bucket.clear();
-  bucket[key] = value;
+final class _MatchTokensKey {
+  _MatchTokensKey(this.tokens) : hashCode = Object.hashAll(tokens);
+
+  final List<String> tokens;
+
+  @override
+  final int hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MatchTokensKey && listEquals(other.tokens, tokens);
 }
 
 /// Normalizes a word token across Unicode scripts by lowercasing and removing
@@ -67,11 +78,11 @@ List<int?> matchAzureAssessmentWordIndices(
   List<AzureWordAssessment> azureWords,
 ) {
   final bucket = _memoBucket(azureWords);
-  final key = 'm|${surfaceTokens.map((t) => '${t.length}:$t').join('\u{0}')}';
-  final cached = bucket[key];
+  final key = _MatchTokensKey(surfaceTokens);
+  final cached = bucket.peek(key);
   if (cached != null) return cached as List<int?>;
   final result = _matchAzureAssessmentWordIndices(surfaceTokens, azureWords);
-  _memoPut(bucket, key, result);
+  bucket.put(key, result);
   return result;
 }
 
@@ -123,15 +134,15 @@ List<CraftSurfaceSpan> segmentCraftSurfaceForAzure(
   required bool forIpaWrap,
 }) {
   final bucket = _memoBucket(azureWords);
-  final key = 's|${forIpaWrap ? 1 : 0}|${text.length}|$text';
-  final cached = bucket[key];
+  final key = (forIpaWrap, text);
+  final cached = bucket.peek(key);
   if (cached != null) return cached as List<CraftSurfaceSpan>;
   final result = _segmentCraftSurfaceForAzure(
     text,
     azureWords,
     forIpaWrap: forIpaWrap,
   );
-  _memoPut(bucket, key, result);
+  bucket.put(key, result);
   return result;
 }
 
@@ -209,18 +220,17 @@ List<CraftSurfaceSpan> _segmentCraftSurfaceForAzure(
   required int startCursor,
 }) {
   final charEntries = <({int start, int end, String normChar})>[];
-  final runes = tok.runes.toList(growable: false);
   var byteOffset = 0;
-  for (final r in runes) {
+  for (final r in tok.runes) {
     final ch = String.fromCharCode(r);
     final nextOffset = byteOffset + ch.length;
     final normChar = normalizeCraftWord(ch);
     if (normChar.isNotEmpty) {
-      for (final unitChar in normChar.split('')) {
+      for (final nr in normChar.runes) {
         charEntries.add((
           start: byteOffset,
           end: nextOffset,
-          normChar: unitChar,
+          normChar: String.fromCharCode(nr),
         ));
       }
     }
@@ -308,13 +318,15 @@ List<TranscriptWord>? craftAlignedWordsForEntry(
   final azureWords = feedback?.detail?.primaryNBest?.words ?? const [];
   final bucket = _memoBucket(azureWords);
   final alignmentJson = entry.alignmentJson ?? '';
-  final activeText = entry.activeText;
-  final key =
-      'a|${entry.activeVariant.name}|${activeText.length}|$activeText|'
-      '${alignmentJson.length}|$alignmentJson';
-  if (bucket.containsKey(key)) return bucket[key] as List<TranscriptWord>?;
+  final key = (entry.activeVariant, entry.activeText, alignmentJson);
+  final cached = bucket.peek(key);
+  if (cached != null) {
+    return identical(cached, _nullAlignedWordsSentinel)
+        ? null
+        : cached as List<TranscriptWord>;
+  }
   final result = _deriveCraftAlignedWords(entry, azureWords);
-  _memoPut(bucket, key, result);
+  bucket.put(key, result ?? _nullAlignedWordsSentinel);
   return result;
 }
 

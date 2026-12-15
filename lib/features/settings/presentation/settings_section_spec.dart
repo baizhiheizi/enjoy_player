@@ -325,6 +325,10 @@ final Map<String, SettingsSectionSpec> _specsById = {
 SettingsSectionSpec? settingsSectionSpecById(String sectionId) =>
     _specsById[sectionId];
 
+final Expando<List<SettingsSearchEntry>> _localizedRegistryCache = Expando(
+  'localizedSettingsRegistry',
+);
+
 /// Resolves `kSettingsRegistry` descriptors into localized, searchable
 /// [SettingsSearchEntry] values (section headers and rows alike) by looking
 /// each descriptor up in its section's [SettingsSectionSpec] — this replaces
@@ -332,6 +336,14 @@ SettingsSectionSpec? settingsSectionSpecById(String sectionId) =>
 /// resolves to an empty title (the drift test fails on that; the old
 /// localizer's fallback behaved the same way).
 List<SettingsSearchEntry> localizedSettingsRegistry(AppLocalizations l10n) {
+  return _localizedRegistryCache[l10n] ??= _buildLocalizedSettingsRegistry(
+    l10n,
+  );
+}
+
+List<SettingsSearchEntry> _buildLocalizedSettingsRegistry(
+  AppLocalizations l10n,
+) {
   final entries = <SettingsSearchEntry>[];
   for (final d in kSettingsRegistry) {
     final spec = _specsById[d.sectionId];

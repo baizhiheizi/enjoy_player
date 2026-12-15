@@ -51,18 +51,6 @@ class _CraftTextComposerSheetBodyState
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialText,
   );
-  String _text = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _text = widget.initialText;
-    _controller.addListener(() {
-      if (_text != _controller.text) {
-        setState(() => _text = _controller.text);
-      }
-    });
-  }
 
   @override
   void dispose() {
@@ -95,9 +83,21 @@ class _CraftTextComposerSheetBodyState
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     final mq = MediaQuery.of(context);
-    final canSubmit = meetsCraftMinTextLength(_text);
-    final isLong = isCraftLongText(_text);
-    final charCount = normalizeCraftText(_text).length;
+
+    final textField = Expanded(
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: null,
+        expands: true,
+        textAlignVertical: TextAlignVertical.top,
+        style: tt.bodyLarge?.copyWith(color: t.ink, height: 1.55),
+        decoration: InputDecoration(
+          hintText: l10n.craftInputPlaceholder,
+          border: InputBorder.none,
+        ),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
@@ -139,143 +139,153 @@ class _CraftTextComposerSheetBodyState
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.all(t.space16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        autofocus: true,
-                        maxLines: null,
-                        expands: true,
-                        textAlignVertical: TextAlignVertical.top,
-                        style: tt.bodyLarge?.copyWith(
-                          color: t.ink,
-                          height: 1.55,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: l10n.craftInputPlaceholder,
-                          border: InputBorder.none,
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                child: textField,
+                builder: (context, value, fieldChild) {
+                  final text = value.text;
+                  final canSubmit = meetsCraftMinTextLength(text);
+                  final isLong = isCraftLongText(text);
+                  final charCount = normalizeCraftText(text).length;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.all(t.space16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              fieldChild!,
+                              if (text.trim().isEmpty &&
+                                  widget.inspirationPrompts.isNotEmpty) ...[
+                                SizedBox(height: t.space12),
+                                Wrap(
+                                  spacing: t.space8,
+                                  runSpacing: t.space8,
+                                  children: [
+                                    for (final prompt
+                                        in widget.inspirationPrompts)
+                                      EnjoyPressable(
+                                        onTap: () => _fillPrompt(prompt),
+                                        borderRadius: BorderRadius.circular(
+                                          t.radiusFull,
+                                        ),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: t.space12,
+                                            vertical: t.space8,
+                                          ),
+                                          decoration: ShapeDecoration(
+                                            color: t.ground,
+                                            shape: StadiumBorder(
+                                              side: BorderSide(color: t.line),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            prompt,
+                                            style: tt.bodySmall?.copyWith(
+                                              color: t.ink2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    if (_text.trim().isEmpty &&
-                        widget.inspirationPrompts.isNotEmpty) ...[
-                      SizedBox(height: t.space12),
-                      Wrap(
-                        spacing: t.space8,
-                        runSpacing: t.space8,
-                        children: [
-                          for (final prompt in widget.inspirationPrompts)
-                            EnjoyPressable(
-                              onTap: () => _fillPrompt(prompt),
-                              borderRadius: BorderRadius.circular(t.radiusFull),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: t.space12,
-                                  vertical: t.space8,
-                                ),
-                                decoration: ShapeDecoration(
-                                  color: t.ground,
-                                  shape: StadiumBorder(
-                                    side: BorderSide(color: t.line),
+                      Container(
+                        padding: EdgeInsets.fromLTRB(
+                          t.space16,
+                          t.space12,
+                          t.space16,
+                          mq.padding.bottom + t.space16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: t.ground,
+                          border: Border(top: BorderSide(color: t.line)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: t.space12,
+                                vertical: t.space8,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: isLong ? t.originalSoft : t.paper,
+                                shape: RoundedSuperellipseBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    t.radiusControl,
+                                  ),
+                                  side: BorderSide(
+                                    color: isLong ? t.originalLine : t.line,
                                   ),
                                 ),
-                                child: Text(
-                                  prompt,
-                                  style: tt.bodySmall?.copyWith(color: t.ink2),
-                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      isLong
+                                          ? l10n.craftLongTextHint
+                                          : l10n.craftComposerShortHint,
+                                      style: tt.bodySmall?.copyWith(
+                                        color: isLong ? t.originalInk : t.ink2,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: t.space8),
+                                  Text(
+                                    '$charCount',
+                                    style: enjoyMonoStyle(
+                                      context,
+                                      size: 11.5,
+                                      weight: FontWeight.w500,
+                                      color: isLong ? t.originalInk : t.ink3,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                t.space16,
-                t.space12,
-                t.space16,
-                mq.padding.bottom + t.space16,
-              ),
-              decoration: BoxDecoration(
-                color: t.ground,
-                border: Border(top: BorderSide(color: t.line)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: t.space12,
-                      vertical: t.space8,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: isLong ? t.originalSoft : t.paper,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(t.radiusControl),
-                        side: BorderSide(
-                          color: isLong ? t.originalLine : t.line,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            isLong
-                                ? l10n.craftLongTextHint
-                                : l10n.craftComposerShortHint,
-                            style: tt.bodySmall?.copyWith(
-                              color: isLong ? t.originalInk : t.ink2,
+                            SizedBox(height: t.space12),
+                            Row(
+                              children: [
+                                EnjoyButton.secondary(
+                                  size: EnjoyButtonSize.small,
+                                  icon: EnjoyIcons.paste,
+                                  onPressed: () =>
+                                      unawaited(_pasteFromClipboard()),
+                                  child: Text(l10n.craftPasteFromClipboard),
+                                ),
+                                SizedBox(width: t.space8),
+                                EnjoyIconButton(
+                                  icon: EnjoyIcons.micFill,
+                                  tooltip: l10n.craftVoiceLabel,
+                                  variant: EnjoyButtonVariant.secondary,
+                                  size: 34,
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                                const Spacer(),
+                                EnjoyButton.brand(
+                                  size: EnjoyButtonSize.medium,
+                                  onPressed: canSubmit ? _submit : null,
+                                  child: Text(l10n.craftSendAction),
+                                ),
+                              ],
                             ),
-                          ),
+                          ],
                         ),
-                        SizedBox(width: t.space8),
-                        Text(
-                          '$charCount',
-                          style: enjoyMonoStyle(
-                            context,
-                            size: 11.5,
-                            weight: FontWeight.w500,
-                            color: isLong ? t.originalInk : t.ink3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: t.space12),
-                  Row(
-                    children: [
-                      EnjoyButton.secondary(
-                        size: EnjoyButtonSize.small,
-                        icon: EnjoyIcons.paste,
-                        onPressed: () => unawaited(_pasteFromClipboard()),
-                        child: Text(l10n.craftPasteFromClipboard),
-                      ),
-                      SizedBox(width: t.space8),
-                      EnjoyIconButton(
-                        icon: EnjoyIcons.micFill,
-                        tooltip: l10n.craftVoiceLabel,
-                        variant: EnjoyButtonVariant.secondary,
-                        size: 34,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      const Spacer(),
-                      EnjoyButton.brand(
-                        size: EnjoyButtonSize.medium,
-                        onPressed: canSubmit ? _submit : null,
-                        child: Text(l10n.craftSendAction),
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],

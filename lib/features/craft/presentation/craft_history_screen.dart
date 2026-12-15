@@ -68,7 +68,6 @@ class CraftHistoryScreen extends ConsumerWidget {
                     child: EnjoyCard(
                       padding: EdgeInsets.zero,
                       child: ListView.separated(
-                        shrinkWrap: true,
                         itemCount: items.length,
                         separatorBuilder: (_, _) =>
                             const SettingsRowDivider(insetForLeading: false),

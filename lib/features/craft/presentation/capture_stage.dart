@@ -51,13 +51,15 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
   MicCaptureSession? _micSession;
 
   DateTime? _recordingStartedAt;
-  Duration _elapsed = Duration.zero;
+  final ValueNotifier<Duration> _elapsed = ValueNotifier<Duration>(
+    Duration.zero,
+  );
   Timer? _elapsedTimer;
 
-  /// Ring-buffer for amplitude samples — avoids per-tick list allocation.
-  late final Float32List _amplitudeBuffer = Float32List(_maxAmplitudeBars);
-  int _amplitudeWriteIndex = 0;
-  int _amplitudeCount = 0;
+  /// Ring-buffer for amplitude samples — avoids per-tick list allocation and rebuilds.
+  late final CaptureAmplitudeBuffer _amplitudeBuffer = CaptureAmplitudeBuffer(
+    capacity: _maxAmplitudeBars,
+  );
   StreamSubscription? _amplitudeSub;
 
   final _textController = TextEditingController();
@@ -76,6 +78,8 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
   void dispose() {
     _stopElapsedTimer();
     _cancelAmplitudeStream();
+    _elapsed.dispose();
+    _amplitudeBuffer.dispose();
     _textController.dispose();
     _focusNode.dispose();
     if (_sessionCapturing) {
@@ -134,9 +138,8 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
 
     _recordingPending = false;
     _recordingStartedAt = DateTime.now();
-    _elapsed = Duration.zero;
-    _amplitudeWriteIndex = 0;
-    _amplitudeCount = 0;
+    _elapsed.value = Duration.zero;
+    _amplitudeBuffer.reset();
     _startElapsedTimer();
     _startAmplitudeStream();
 
@@ -156,8 +159,8 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
     _stopElapsedTimer();
     _cancelAmplitudeStream();
     _recordingStartedAt = null;
-    _amplitudeWriteIndex = 0;
-    _amplitudeCount = 0;
+    _elapsed.value = Duration.zero;
+    _amplitudeBuffer.reset();
     _recordingPending = false;
 
     if (path == null || path.isEmpty) {
@@ -194,8 +197,8 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
     _stopElapsedTimer();
     _cancelAmplitudeStream();
     _recordingStartedAt = null;
-    _amplitudeWriteIndex = 0;
-    _amplitudeCount = 0;
+    _elapsed.value = Duration.zero;
+    _amplitudeBuffer.reset();
     _recordingPending = false;
 
     await _session.cancel();
@@ -216,7 +219,7 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_recordingStartedAt == null) return;
       final elapsed = DateTime.now().difference(_recordingStartedAt!);
-      if (mounted) setState(() => _elapsed = elapsed);
+      if (mounted) _elapsed.value = elapsed;
     });
   }
 
@@ -232,12 +235,7 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
         .listen((amp) {
           final level = ((amp.current + 40) / 40).clamp(0.05, 1.0);
           if (mounted) {
-            setState(() {
-              _amplitudeBuffer[_amplitudeWriteIndex] = level;
-              _amplitudeWriteIndex =
-                  (_amplitudeWriteIndex + 1) % _maxAmplitudeBars;
-              if (_amplitudeCount < _maxAmplitudeBars) _amplitudeCount++;
-            });
+            _amplitudeBuffer.push(level);
           }
         });
   }
@@ -290,9 +288,7 @@ class _CaptureStageState extends ConsumerState<CaptureStage> {
     if (state.isCapturing) {
       return CaptureRecordingView(
         elapsed: _elapsed,
-        amplitudeBuffer: _amplitudeBuffer,
-        amplitudeCount: _amplitudeCount,
-        amplitudeWriteIndex: _amplitudeWriteIndex,
+        amplitude: _amplitudeBuffer,
         l10n: l10n,
         theme: theme,
         onStop: _stopRecording,

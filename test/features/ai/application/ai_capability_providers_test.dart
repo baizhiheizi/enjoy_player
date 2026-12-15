@@ -1,8 +1,10 @@
 import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_api.dart';
 import 'package:enjoy_player/data/api/services/ai/chat_api.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
+import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_azure_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_openai_capability.dart';
@@ -96,4 +98,87 @@ void main() {
       expect(container.read(asrCapabilityProvider).runtimeType, expected[i]);
     }
   });
+
+  test(
+    'changing one modality rebuilds only that modality capability',
+    () async {
+      final api = _NullApiClient();
+      final container = ProviderContainer(
+        overrides: [
+          aiModalityConfigCtrlProvider.overrideWith(
+            _MutableModalityConfigs.new,
+          ),
+          aiApiClientProvider.overrideWithValue(api),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      var asrRuns = 0;
+      var llmRuns = 0;
+      var translationRuns = 0;
+      var dictionaryRuns = 0;
+      var contextualRuns = 0;
+      var ttsRuns = 0;
+      var assessmentRuns = 0;
+
+      container.listen(asrCapabilityProvider, (_, _) => asrRuns++);
+      container.listen(llmCapabilityProvider, (_, _) => llmRuns++);
+      container.listen(
+        translationCapabilityProvider,
+        (_, _) => translationRuns++,
+      );
+      container.listen(
+        dictionaryCapabilityProvider,
+        (_, _) => dictionaryRuns++,
+      );
+      container.listen(
+        contextualTranslationCapabilityProvider,
+        (_, _) => contextualRuns++,
+      );
+      container.listen(ttsCapabilityProvider, (_, _) => ttsRuns++);
+      container.listen(
+        assessmentCapabilityProvider,
+        (_, _) => assessmentRuns++,
+      );
+
+      final ctrl =
+          container.read(aiModalityConfigCtrlProvider.notifier)
+              as _MutableModalityConfigs;
+      ctrl.setState(
+        AiModalityConfigs(
+          asr: const AIServiceConfig(
+            provider: AIProvider.byok,
+            speechByok: SpeechByokConfig(
+              kind: SpeechByokKind.openAiCompatible,
+              baseUrl: 'https://example.invalid/v1',
+              model: 'whisper-1',
+            ),
+          ),
+          tts: AiModalityConfigs.defaults.tts,
+          llm: AiModalityConfigs.defaults.llm,
+          translation: AiModalityConfigs.defaults.translation,
+          dictionary: AiModalityConfigs.defaults.dictionary,
+          assessment: AiModalityConfigs.defaults.assessment,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(asrRuns, 1);
+      expect(llmRuns, 0);
+      expect(translationRuns, 0);
+      expect(dictionaryRuns, 0);
+      expect(contextualRuns, 0);
+      expect(ttsRuns, 0);
+      expect(assessmentRuns, 0);
+    },
+  );
+}
+
+class _MutableModalityConfigs extends AiModalityConfigCtrl {
+  @override
+  AiModalityConfigs build() => AiModalityConfigs.defaults;
+
+  void setState(AiModalityConfigs next) {
+    state = next;
+  }
 }

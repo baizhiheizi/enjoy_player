@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -23,6 +24,7 @@ import 'package:enjoy_player/features/craft/domain/craft_transcriber.dart';
 import 'package:enjoy_player/features/craft/domain/craft_translator.dart';
 import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 import 'package:enjoy_player/features/craft/presentation/capture_stage.dart';
+import 'package:enjoy_player/features/craft/presentation/capture_stage_recording_view.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
@@ -374,4 +376,73 @@ void main() {
       await tester.pump();
     },
   );
+
+  testWidgets(
+    'CaptureRecordingView stays identical across amplitude and elapsed ticks',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync('craft_capture_iso_');
+      addTearDown(() => deleteTempDir(root));
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+
+      final ampController = StreamController<Amplitude>.broadcast();
+      addTearDown(ampController.close);
+      final recorder = _StreamAmpRecorder(ampController.stream);
+
+      final overrides = [
+        ..._baseOverrides(),
+        recordingInputDeviceCtrlProvider.overrideWith(_FakeDeviceCtrl.new),
+        micCaptureSessionFactoryProvider.overrideWithValue(
+          () => MicCaptureSession(recorderFactory: () => recorder),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _harness(overrides: overrides, child: const CaptureStage()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(EnjoyIcons.micFill));
+      for (
+        var i = 0;
+        i < 20 && find.byType(CaptureRecordingView).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.byType(CaptureRecordingView), findsOneWidget);
+
+      final viewBefore = tester.widget<CaptureRecordingView>(
+        find.byType(CaptureRecordingView),
+      );
+      for (var i = 0; i < 10; i++) {
+        ampController.add(Amplitude(current: -30.0 + i, max: 0));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        identical(
+          viewBefore,
+          tester.widget<CaptureRecordingView>(
+            find.byType(CaptureRecordingView),
+          ),
+        ),
+        isTrue,
+      );
+
+      await tester.pumpWidget(
+        _harness(overrides: overrides, child: const SizedBox()),
+      );
+      await tester.pump();
+    },
+  );
+}
+
+class _StreamAmpRecorder extends _FakeMicRecorder {
+  _StreamAmpRecorder(this._stream);
+
+  final Stream<Amplitude> _stream;
+
+  @override
+  Stream<Amplitude> onAmplitudeChanged([Duration? interval]) => _stream;
 }

@@ -15,6 +15,8 @@ import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
+import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_feed_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -31,16 +33,18 @@ class ChannelFeedScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final feedAsync = ref.watch(discoverChannelFeedItemsProvider(channelId));
-    final subscriptionsAsync = ref.watch(discoverSubscriptionsProvider);
-
-    final channelName = subscriptionsAsync.maybeWhen(
-      data: (subs) {
-        for (final s in subs) {
-          if (s.channelId == channelId) return s.displayName;
-        }
-        return channelId;
-      },
-      orElse: () => channelId,
+    final channelName = ref.watch(
+      discoverSubscriptionsProvider.select(
+        (asyncSubs) => asyncSubs.maybeWhen(
+          data: (subs) {
+            for (final s in subs) {
+              if (s.channelId == channelId) return s.displayName;
+            }
+            return channelId;
+          },
+          orElse: () => channelId,
+        ),
+      ),
     );
 
     return EnjoyPage(
@@ -79,15 +83,27 @@ class ChannelFeedScreen extends ConsumerWidget {
           );
 
           if (crossAxisCount == 1) {
-            return ListView.separated(
+            return ListView.custom(
               padding: EdgeInsets.all(gutter),
-              itemCount: entries.length,
-              separatorBuilder: (_, _) => SizedBox(height: t.space20),
-              itemBuilder: (context, index) => KeyedSubtree(
-                key: ValueKey<String>(
-                  '$_channelFeedKeyPrefix${entries[index].entry.videoId}',
-                ),
-                child: DiscoverFeedTile.fromItem(entries[index]),
+              childrenDelegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index.isOdd) return SizedBox(height: t.space20);
+                  final item = entries[index ~/ 2];
+                  return KeyedSubtree(
+                    key: ValueKey<String>(
+                      '$_channelFeedKeyPrefix${item.entry.videoId}',
+                    ),
+                    child: DiscoverFeedTile.fromItem(item),
+                  );
+                },
+                childCount: entries.isEmpty ? 0 : entries.length * 2 - 1,
+                findChildIndexCallback:
+                    sliverPrefixedIdLookup<DiscoverFeedItem>(
+                      items: entries,
+                      prefix: _channelFeedKeyPrefix,
+                      idOf: (item) => item.entry.videoId,
+                      indexMapper: (itemIndex) => itemIndex * 2,
+                    ),
               ),
             );
           }

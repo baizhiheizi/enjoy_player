@@ -3,16 +3,20 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 
 import '../application/hotkeys_ctrl.dart';
+import '../domain/hotkey_definitions.dart';
 import 'hotkey_format.dart';
 
 /// [baseLabel] plus formatted shortcut, e.g. `Previous line (A)`.
 String hotkeyTooltipLabel(WidgetRef ref, String actionId, String baseLabel) {
   if (!isDesktop) return baseLabel;
-  ref.watch(hotkeysCtrlProvider);
-  final keys = ref.read(hotkeysCtrlProvider.notifier).effectiveKeys(actionId);
+  final custom = ref.watch(
+    hotkeysCtrlProvider.select((async) => async.valueOrNull?[actionId]),
+  );
+  final keys = custom ?? (hotkeyDefinitionMap[actionId]?.defaultKeys ?? '');
   if (keys.isEmpty) return baseLabel;
   return '$baseLabel (${formatHotkeyForDisplay(keys)})';
 }
@@ -25,9 +29,15 @@ String hotkeyTooltipPair(
   String baseLabel,
 ) {
   if (!isDesktop) return baseLabel;
-  ref.watch(hotkeysCtrlProvider);
-  final ctrl = ref.read(hotkeysCtrlProvider.notifier);
-  final a = formatHotkeyForDisplay(ctrl.effectiveKeys(actionIdA));
-  final b = formatHotkeyForDisplay(ctrl.effectiveKeys(actionIdB));
+  final pair = ref.watch(
+    hotkeysCtrlProvider.select(
+      (async) =>
+          (a: async.valueOrNull?[actionIdA], b: async.valueOrNull?[actionIdB]),
+    ),
+  );
+  final keysA = pair.a ?? (hotkeyDefinitionMap[actionIdA]?.defaultKeys ?? '');
+  final keysB = pair.b ?? (hotkeyDefinitionMap[actionIdB]?.defaultKeys ?? '');
+  final a = formatHotkeyForDisplay(keysA);
+  final b = formatHotkeyForDisplay(keysB);
   return '$baseLabel ($a / $b)';
 }
