@@ -21,6 +21,7 @@ final class _EspeakBatchJob {
     this.libraryPath,
     this.dataPath,
     this.phonemesOnly = false,
+    this.progressPort,
   });
 
   final int id;
@@ -30,12 +31,20 @@ final class _EspeakBatchJob {
   final String? libraryPath;
   final String? dataPath;
   final bool phonemesOnly;
+  final SendPort? progressPort;
 }
 
 final class _EspeakCancel {
   const _EspeakCancel(this.id);
 
   final int id;
+}
+
+final class _EspeakBatchResult {
+  const _EspeakBatchResult(this.results, this.synthesizedCount);
+
+  final List<Object> results;
+  final int synthesizedCount;
 }
 
 /// One long-lived isolate owns every eSpeak-NG call.
@@ -48,12 +57,8 @@ void _espeakSynthIsolateMain(SendPort ready) {
   final inbox = ReceivePort();
   var cancelled = false;
   int? currentId;
-  inbox.listen((message) {
-    if (message is _EspeakCancel) {
-      if (currentId == message.id) cancelled = true;
-      return;
-    }
-    if (message is! _EspeakBatchJob) return;
+
+  Future<void> runBatchJob(_EspeakBatchJob message) async {
     currentId = message.id;
     cancelled = false;
     setEspeakNativePathOverrides(
@@ -61,12 +66,14 @@ void _espeakSynthIsolateMain(SendPort ready) {
       dataPath: message.dataPath,
     );
     final results = <Object>[];
+    var synthesizedCount = 0;
     final synthesizer = EspeakNgSynthesizer(
       isCancelled: () => cancelled,
       phonemesOnly: message.phonemesOnly,
     );
     try {
-      for (final text in message.texts) {
+      for (var i = 0; i < message.texts.length; i++) {
+        if (i > 0) await Future<void>.delayed(Duration.zero);
         if (cancelled) {
           results.add(
             const SpokenReferenceException(
@@ -78,8 +85,13 @@ void _espeakSynthIsolateMain(SendPort ready) {
         }
         try {
           results.add(
-            synthesizer.synthesize(text: text, language: message.language),
+            synthesizer.synthesize(
+              text: message.texts[i],
+              language: message.language,
+            ),
           );
+          synthesizedCount++;
+          message.progressPort?.send(synthesizedCount);
         } on SpokenReferenceException catch (e) {
           results.add(e);
           if (e.reason == AlignmentFailureReason.cancelled ||
@@ -91,11 +103,20 @@ void _espeakSynthIsolateMain(SendPort ready) {
           results.add(SpokenReferenceException(message: e.toString()));
         }
       }
-      message.reply.send(results);
+      message.reply.send(_EspeakBatchResult(results, synthesizedCount));
     } finally {
       currentId = null;
       cancelled = false;
     }
+  }
+
+  inbox.listen((message) {
+    if (message is _EspeakCancel) {
+      if (currentId == message.id) cancelled = true;
+      return;
+    }
+    if (message is! _EspeakBatchJob) return;
+    unawaited(runBatchJob(message));
   });
   ready.send(inbox.sendPort);
 }
@@ -107,13 +128,27 @@ final class EspeakSynthHost {
   static Future<void> _queue = Future<void>.value();
   static int _nextId = 1;
   static int _debugReceivePortCount = 0;
+  static int _debugLastBatchSynthesizedCount = 0;
 
   @visibleForTesting
   static int get debugReceivePortCount => _debugReceivePortCount;
 
   @visibleForTesting
+  static int get debugLastBatchSynthesizedCount =>
+      _debugLastBatchSynthesizedCount;
+
+  @visibleForTesting
+  static void Function(int synthesizedCount)? debugOnBatchItemSynthesized;
+
+  @visibleForTesting
   static void debugResetReceivePortCount() {
     _debugReceivePortCount = 0;
+  }
+
+  @visibleForTesting
+  static void debugResetBatchHooks() {
+    _debugLastBatchSynthesizedCount = 0;
+    debugOnBatchItemSynthesized = null;
   }
 
   static Future<void> _ensureStarted() async {
@@ -217,6 +252,11 @@ final class EspeakSynthHost {
     final id = _nextId++;
     _debugReceivePortCount++;
     final reply = ReceivePort();
+    final onItem = debugOnBatchItemSynthesized;
+    final progress = onItem == null ? null : ReceivePort();
+    final progressSub = progress?.listen((count) {
+      if (count is int) onItem?.call(count);
+    });
     _commands!.send(
       _EspeakBatchJob(
         id: id,
@@ -226,6 +266,7 @@ final class EspeakSynthHost {
         libraryPath: resolveEspeakLibraryPath(),
         dataPath: resolveEspeakDataPath(),
         phonemesOnly: phonemesOnly,
+        progressPort: progress?.sendPort,
       ),
     );
     cancel?.onCancel(() {
@@ -233,6 +274,16 @@ final class EspeakSynthHost {
     });
     try {
       final raw = await reply.first;
+      if (raw is _EspeakBatchResult) {
+        _debugLastBatchSynthesizedCount = raw.synthesizedCount;
+        if (cancel?.isCancelled ?? false) {
+          throw const SpokenReferenceException(
+            reason: AlignmentFailureReason.cancelled,
+            message: 'spoken reference cancelled',
+          );
+        }
+        return raw.results;
+      }
       if (cancel?.isCancelled ?? false) {
         throw const SpokenReferenceException(
           reason: AlignmentFailureReason.cancelled,
@@ -244,6 +295,8 @@ final class EspeakSynthHost {
         message: 'unexpected synth payload ${raw.runtimeType}',
       );
     } finally {
+      await progressSub?.cancel();
+      progress?.close();
       reply.close();
     }
   }

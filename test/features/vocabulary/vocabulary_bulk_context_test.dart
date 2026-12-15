@@ -263,5 +263,57 @@ void main() {
 
       expect(counter.contextSelects(), 1);
     });
+
+    test(
+      'refreshes contexts when contextsCount changes on an existing item',
+      () async {
+        await db.vocabularyItemDao.insertRow(
+          itemRow('item-1', word: 'hello').copyWith(contextsCount: 0),
+        );
+        counter.statements.clear();
+
+        final container = makeContainer();
+        await awaitItems(container);
+        final initial = await awaitContexts(container);
+        expect(initial, isEmpty);
+        expect(counter.contextSelects(), 1);
+
+        final refreshed = Completer<Map<String, String>>();
+        final sub = container.listen(vocabularyFirstContextsProvider, (
+          _,
+          next,
+        ) {
+          final value = next.valueOrNull;
+          if (value != null &&
+              value['item-1'] == 'hello world' &&
+              !refreshed.isCompleted) {
+            refreshed.complete(value);
+          }
+        });
+        addTearDown(sub.close);
+
+        await db.vocabularyContextDao.insertRow(
+          contextRow(
+            id: 'ctx-1',
+            itemId: 'item-1',
+            text: 'hello world',
+            createdAt: DateTime.utc(2026, 1, 1),
+          ),
+        );
+        final existing = await db.vocabularyItemDao.getById('item-1');
+        await db
+            .update(db.vocabularyItems)
+            .replace(
+              existing!.copyWith(
+                contextsCount: 1,
+                updatedAt: DateTime.utc(2026, 1, 2),
+              ),
+            );
+
+        final updated = await refreshed.future;
+        expect(updated, {'item-1': 'hello world'});
+        expect(counter.contextSelects(), 2);
+      },
+    );
   });
 }

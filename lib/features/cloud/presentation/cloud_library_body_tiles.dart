@@ -56,7 +56,7 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
       );
       if (mounted) {
         setState(() => _busy = false);
-        AppNotice.error(context, '$e');
+        AppNotice.error(context, l10n.errorGenericLoadFailed);
       }
     }
   }

@@ -432,4 +432,4 @@ final class VocabularyFirstContextsProvider
 }
 
 String _$vocabularyFirstContextsHash() =>
-    r'dbfbf5b76756de0b8e2e983ca0a0973e1ee3b294';
+    r'fd179fafb62e0064ab4b8d1290af2e1ec6456f1e';

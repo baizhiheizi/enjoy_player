@@ -79,17 +79,17 @@ VocabularyDuePreview vocabularyDuePreview(Ref ref) {
   return buildVocabularyDuePreview(items: items, now: DateTime.now());
 }
 
-final class _VocabularyIdList {
-  const _VocabularyIdList(this.ids);
+final class _VocabularyContextKeyList {
+  const _VocabularyContextKeyList(this.keys);
 
-  final List<String> ids;
+  final List<(String, int)> keys;
 
   @override
   bool operator ==(Object other) =>
-      other is _VocabularyIdList && listEquals(other.ids, ids);
+      other is _VocabularyContextKeyList && listEquals(other.keys, keys);
 
   @override
-  int get hashCode => Object.hashAll(ids);
+  int get hashCode => Object.hashAll(keys);
 }
 
 /// Earliest saved context sentence per visible word (the word list's second
@@ -100,16 +100,16 @@ final class _VocabularyIdList {
 /// scrolled back into view.
 @riverpod
 Future<Map<String, String>> vocabularyFirstContexts(Ref ref) async {
-  final idList = ref.watch(
+  final keyList = ref.watch(
     vocabularyItemsProvider.select(
-      (asyncItems) => _VocabularyIdList([
+      (asyncItems) => _VocabularyContextKeyList([
         for (final item in asyncItems.valueOrNull ?? const <VocabularyItem>[])
-          item.id,
+          (item.id, item.contextsCount),
       ]),
     ),
   );
-  if (idList.ids.isEmpty) return const {};
-  return ref
-      .watch(vocabularyRepositoryProvider)
-      .firstContextTextsForItems(idList.ids);
+  if (keyList.keys.isEmpty) return const {};
+  return ref.watch(vocabularyRepositoryProvider).firstContextTextsForItems([
+    for (final (id, _) in keyList.keys) id,
+  ]);
 }

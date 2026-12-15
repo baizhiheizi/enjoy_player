@@ -412,7 +412,11 @@ void main() {
       await tester.tap(find.byType(IconButton).first);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('add failed'), findsOneWidget);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CloudLibraryBody)),
+      )!;
+      expect(find.text(l10n.errorGenericLoadFailed), findsOneWidget);
+      expect(find.textContaining('add failed'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));

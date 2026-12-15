@@ -9,6 +9,11 @@ void main() {
   setUp(() {
     debugResetEspeakPathCache();
     EspeakSynthHost.debugResetReceivePortCount();
+    EspeakSynthHost.debugResetBatchHooks();
+  });
+
+  tearDown(() {
+    EspeakSynthHost.debugResetBatchHooks();
   });
 
   test('synthesizeBatch uses 1 path resolution and 1 ReceivePort', () async {
@@ -113,4 +118,32 @@ void main() {
       ),
     );
   });
+
+  test(
+    'synthesizeBatch stops synthesizing items after mid-batch cancel',
+    () async {
+      final cancel = AlignmentCancelToken();
+      const total = 40;
+      EspeakSynthHost.debugOnBatchItemSynthesized = (count) {
+        if (count >= 1) cancel.cancel();
+      };
+      final future = EspeakSynthHost.synthesizeBatch(
+        texts: List<String>.filled(total, 'hello world good morning'),
+        language: 'en-US',
+        cancel: cancel,
+      );
+      await expectLater(
+        future,
+        throwsA(
+          isA<SpokenReferenceException>().having(
+            (e) => e.reason,
+            'reason',
+            AlignmentFailureReason.cancelled,
+          ),
+        ),
+      );
+      expect(EspeakSynthHost.debugLastBatchSynthesizedCount, greaterThan(0));
+      expect(EspeakSynthHost.debugLastBatchSynthesizedCount, lessThan(total));
+    },
+  );
 }
