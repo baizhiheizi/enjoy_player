@@ -60,9 +60,11 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     }
     if (_useFfmpegKit) {
       try {
-        final session = await FFmpegKit.execute(
-          '-hide_banner -i "$mediaInput"',
-        );
+        final session = await FFmpegKit.executeWithArguments([
+          '-hide_banner',
+          '-i',
+          mediaInput,
+        ]);
         final logs = await session.getLogs();
         return logs.map((l) => l.getMessage()).join('\n');
       } on Object catch (e, st) {

@@ -7,7 +7,6 @@ import 'dart:io';
 
 import 'package:azure_speech/azure_speech.dart';
 import 'package:flutter/foundation.dart';
-import 'package:logging/logging.dart';
 
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -236,6 +235,4 @@ class AssessmentPlaybackController {
     karaokeWordIndex.value = null;
     mode = AssessmentTakePlayMode.idle;
   }
-
-  static Logger get log => _log;
 }

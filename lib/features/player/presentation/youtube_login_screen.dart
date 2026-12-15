@@ -20,6 +20,31 @@ import 'package:enjoy_player/features/player/presentation/widgets/youtube_unavai
 import 'package:enjoy_player/features/player/application/youtube_auth_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
+const _allowedYoutubeLoginDomains = <String>[
+  'youtube.com',
+  'google.com',
+  'googleapis.com',
+  'gstatic.com',
+];
+
+final RegExp _googleAccountsCountryHost = RegExp(
+  r'^accounts\.google\.(?:[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$',
+);
+
+@visibleForTesting
+bool isAllowedYoutubeLoginUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'https') return false;
+  final host = uri.host.toLowerCase();
+  if (host.isEmpty) return false;
+  for (final domain in _allowedYoutubeLoginDomains) {
+    if (host == domain || host.endsWith('.$domain')) {
+      return true;
+    }
+  }
+  return _googleAccountsCountryHost.hasMatch(host);
+}
+
 class YoutubeLoginScreen extends ConsumerStatefulWidget {
   const YoutubeLoginScreen({super.key});
 
@@ -198,11 +223,7 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
                     },
                     shouldOverrideUrlLoading: (controller, action) async {
                       final url = action.request.url?.toString() ?? '';
-                      if (url.contains('youtube.com') ||
-                          url.contains('google.com') ||
-                          url.contains('googleapis.com') ||
-                          url.contains('gstatic.com') ||
-                          url.contains('accounts.google')) {
+                      if (isAllowedYoutubeLoginUrl(url)) {
                         return NavigationActionPolicy.ALLOW;
                       }
                       return NavigationActionPolicy.CANCEL;

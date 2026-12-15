@@ -5,7 +5,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -53,11 +52,14 @@ class OverallScoreRing extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              LoadingIcon(
-                size: 132,
-                strokeWidth: 9,
-                color: color,
-                value: (score / 100).clamp(0.0, 1.0),
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: (score / 100).clamp(0.0, 1.0),
+                  strokeWidth: 9,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: assessmentScoreBackground(t, level),
+                  color: color,
+                ),
               ),
               Text(
                 '$score',
