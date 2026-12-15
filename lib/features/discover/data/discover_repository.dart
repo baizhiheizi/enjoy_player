@@ -81,7 +81,6 @@ class DiscoverRepository {
   /// URLs change only when the channel owner swaps their photo, which is
   /// effectively never at app-runtime. Prevents unbounded growth on a
   /// user who subscribes / unsubscribes many channels.
-  // ignore: prefer_const_constructors — L1Store is not const-constructible
   final L1Store<String, String> _avatarUrlCache = L1Store<String, String>(
     capacity: _kAvatarCacheCapacity,
     ttl: _avatarCacheTtl,
@@ -242,10 +241,10 @@ class DiscoverRepository {
     );
   }
 
-  Future<void> unsubscribe(String channelId) async {
+  Future<void> unsubscribe(String channelId) => _db.transaction(() async {
     await _db.youtubeChannelSubscriptionDao.deleteChannelId(channelId);
     await _db.youtubeFeedEntryDao.deleteForChannel(channelId);
-  }
+  });
 
   Future<bool> isVideoInLibrary(String videoId) async {
     final row = await MediaRegistry(_db).getYoutubeVideoByVid(videoId);
@@ -373,7 +372,7 @@ class DiscoverRepository {
           thumbnailUrl: result.feedResult.iconUrl ?? sub.thumbnailUrl,
           source: sub.source,
           sourceType: sub.sourceType,
-          feedUrl: sub.feedUrl,
+          feedUrl: feedUrl,
           subscribedAt: sub.subscribedAt,
           lastFetchedAt: fetchedAt,
           language: sub.language,

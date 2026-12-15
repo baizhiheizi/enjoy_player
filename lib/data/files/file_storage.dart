@@ -138,8 +138,7 @@ Future<int?> _mtimeMsForPath(String path) async {
 }
 
 class FileStorage {
-  // ignore: prefer_const_constructors
-  static final Uuid _uuid = Uuid();
+  static const Uuid _uuid = Uuid();
 
   /// Prefer lasting external link; otherwise copy into app `media/`.
   ///

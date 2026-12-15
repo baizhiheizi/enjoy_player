@@ -43,7 +43,8 @@ class CloudIndexRepository {
       md5: row.md5,
       size: row.size,
       provider: row.provider,
-      rawJson: Map<String, dynamic>.from(m),
+      rawJson: m,
+      audioRow: row,
     );
   }
 
@@ -60,7 +61,8 @@ class CloudIndexRepository {
       md5: row.md5,
       size: row.size,
       provider: row.provider,
-      rawJson: Map<String, dynamic>.from(m),
+      rawJson: m,
+      videoRow: row,
     );
   }
 }

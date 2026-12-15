@@ -25,4 +25,19 @@ void main() {
     const input = '<font size="54">JUST \'CAUSE I DON\'T</font>';
     expect(plainTextFromSubtitleMarkup(input), "JUST 'CAUSE I DON'T");
   });
+
+  test('parseSubtitleColorToArgb ignores malformed hex without throwing', () {
+    expect(parseSubtitleColorToArgb('#xyz'), isNull);
+    expect(parseSubtitleColorToArgb('#zzzzzz'), isNull);
+    expect(parseSubtitleColorToArgb('#1234567z'), isNull);
+    final segs = parseSubtitleMarkup('<font color="#xyz">Safe</font>');
+    expect(segs.single.text, 'Safe');
+    expect(segs.single.colorArgb, isNull);
+  });
+
+  test('subtitleTextHasMarkup detects markup tokens without parsing', () {
+    expect(subtitleTextHasMarkup('Plain cue text'), isFalse);
+    expect(subtitleTextHasMarkup('Hello &amp; welcome'), isTrue);
+    expect(subtitleTextHasMarkup('<b>Bold</b>'), isTrue);
+  });
 }

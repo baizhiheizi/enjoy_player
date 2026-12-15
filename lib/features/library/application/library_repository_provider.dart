@@ -3,6 +3,7 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../data/api/api_client_provider.dart';
 import '../../../data/db/app_database_provider.dart';
 import '../../../data/files/file_storage.dart';
 import '../../sync/application/sync_providers.dart';
@@ -17,5 +18,6 @@ MediaLibraryRepository mediaLibraryRepository(Ref ref) {
     db,
     FileStorage(),
     enqueueSync: ref.read(syncEnqueueProvider),
+    oembedClient: ref.watch(httpClientProvider),
   );
 }

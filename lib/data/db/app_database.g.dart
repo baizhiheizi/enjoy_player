@@ -13228,6 +13228,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_videos_updated_at',
     'CREATE INDEX idx_videos_updated_at ON videos (updated_at)',
   );
+  late final Index idxVideosCreatedAt = Index(
+    'idx_videos_created_at',
+    'CREATE INDEX idx_videos_created_at ON videos (created_at DESC)',
+  );
+  late final Index idxVideosProviderUpdatedCreated = Index(
+    'idx_videos_provider_updated_created',
+    'CREATE INDEX idx_videos_provider_updated_created ON videos (provider, updated_at DESC, created_at DESC)',
+  );
   late final Index idxAudiosLocalUri = Index(
     'idx_audios_local_uri',
     'CREATE INDEX idx_audios_local_uri ON audios (local_uri)',
@@ -13244,13 +13252,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_audios_provider',
     'CREATE INDEX idx_audios_provider ON audios (provider)',
   );
+  late final Index idxAudiosCreatedAt = Index(
+    'idx_audios_created_at',
+    'CREATE INDEX idx_audios_created_at ON audios (created_at DESC)',
+  );
+  late final Index idxAudiosProviderUpdatedCreated = Index(
+    'idx_audios_provider_updated_created',
+    'CREATE INDEX idx_audios_provider_updated_created ON audios (provider, updated_at DESC, created_at DESC)',
+  );
   late final Index idxTranscriptsTarget = Index(
     'idx_transcripts_target',
     'CREATE INDEX idx_transcripts_target ON transcripts (target_type, target_id)',
-  );
-  late final Index idxTranscriptFetchStatesTarget = Index(
-    'idx_transcript_fetch_states_target',
-    'CREATE INDEX idx_transcript_fetch_states_target ON transcript_fetch_states (target_type, target_id)',
   );
   late final Index idxEchoSessionsTargetActive = Index(
     'idx_echo_sessions_target_active',
@@ -13264,9 +13276,25 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_recordings_target',
     'CREATE INDEX idx_recordings_target ON recordings (target_type, target_id)',
   );
+  late final Index idxRecordingsTargetCreated = Index(
+    'idx_recordings_target_created',
+    'CREATE INDEX idx_recordings_target_created ON recordings (target_type, target_id, created_at, reference_start, reference_duration)',
+  );
+  late final Index idxRecordingsEchoRegion = Index(
+    'idx_recordings_echo_region',
+    'CREATE INDEX idx_recordings_echo_region ON recordings (target_type, target_id, language, reference_start)',
+  );
   late final Index idxDictationsTarget = Index(
     'idx_dictations_target',
     'CREATE INDEX idx_dictations_target ON dictations (target_type, target_id)',
+  );
+  late final Index idxDictationsTargetCreated = Index(
+    'idx_dictations_target_created',
+    'CREATE INDEX idx_dictations_target_created ON dictations (target_type, target_id, created_at, reference_start_ms, reference_duration_ms)',
+  );
+  late final Index idxDictationsEchoRegion = Index(
+    'idx_dictations_echo_region',
+    'CREATE INDEX idx_dictations_echo_region ON dictations (target_type, target_id, reference_start_ms, reference_duration_ms, created_at)',
   );
   late final Index idxSyncQueueRetryCreated = Index(
     'idx_sync_queue_retry_created',
@@ -13278,7 +13306,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index idxSyncQueueEntityAction = Index(
     'idx_sync_queue_entity_action',
-    'CREATE INDEX idx_sync_queue_entity_action ON sync_queue (entity_type, entity_id, "action")',
+    'CREATE UNIQUE INDEX idx_sync_queue_entity_action ON sync_queue (entity_type, entity_id, "action")',
   );
   late final Index idxYoutubeFeedEntriesChannelPublished = Index(
     'idx_youtube_feed_entries_channel_published',
@@ -13308,9 +13336,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_vocabulary_items_status',
     'CREATE INDEX idx_vocabulary_items_status ON vocabulary_items (status)',
   );
-  late final Index idxVocabularyContextsItemId = Index(
-    'idx_vocabulary_contexts_item_id',
-    'CREATE INDEX idx_vocabulary_contexts_item_id ON vocabulary_contexts (vocabulary_item_id)',
+  late final Index idxVocabularyItemsLanguage = Index(
+    'idx_vocabulary_items_language',
+    'CREATE INDEX idx_vocabulary_items_language ON vocabulary_items (language)',
+  );
+  late final Index idxVocabularyItemsReviewDue = Index(
+    'idx_vocabulary_items_review_due',
+    'CREATE INDEX idx_vocabulary_items_review_due ON vocabulary_items (next_review_at, last_reviewed_at)',
   );
   late final Index idxVocabularyContextsItemSource = Index(
     'idx_vocabulary_contexts_item_source',
@@ -13331,6 +13363,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxCraftEntriesDeletedAt = Index(
     'idx_craft_entries_deleted_at',
     'CREATE INDEX idx_craft_entries_deleted_at ON craft_entries (deleted_at)',
+  );
+  late final Index idxCraftEntriesDeletedCreated = Index(
+    'idx_craft_entries_deleted_created',
+    'CREATE INDEX idx_craft_entries_deleted_created ON craft_entries (deleted_at, created_at DESC)',
   );
   late final VideoDao videoDao = VideoDao(this as AppDatabase);
   late final AudioDao audioDao = AudioDao(this as AppDatabase);
@@ -13384,16 +13420,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxVideosProviderVid,
     idxVideosLocalUri,
     idxVideosUpdatedAt,
+    idxVideosCreatedAt,
+    idxVideosProviderUpdatedCreated,
     idxAudiosLocalUri,
     idxAudiosMd5,
     idxAudiosUpdatedAt,
     idxAudiosProvider,
+    idxAudiosCreatedAt,
+    idxAudiosProviderUpdatedCreated,
     idxTranscriptsTarget,
-    idxTranscriptFetchStatesTarget,
     idxEchoSessionsTargetActive,
     idxEchoSessionsLastActive,
     idxRecordingsTarget,
+    idxRecordingsTargetCreated,
+    idxRecordingsEchoRegion,
     idxDictationsTarget,
+    idxDictationsTargetCreated,
+    idxDictationsEchoRegion,
     idxSyncQueueRetryCreated,
     idxSyncQueueCreatedAt,
     idxSyncQueueEntityAction,
@@ -13404,12 +13447,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxVocabularyItemsWordLanguage,
     idxVocabularyItemsNextReviewAt,
     idxVocabularyItemsStatus,
-    idxVocabularyContextsItemId,
+    idxVocabularyItemsLanguage,
+    idxVocabularyItemsReviewDue,
     idxVocabularyContextsItemSource,
     idxVocabularyReviewsItemAt,
     idxCraftEntriesCreatedAt,
     idxCraftEntriesUpdatedAt,
     idxCraftEntriesDeletedAt,
+    idxCraftEntriesDeletedCreated,
   ];
 }
 

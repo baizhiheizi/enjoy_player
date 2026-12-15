@@ -28,9 +28,13 @@ class CloudAddToLibrary {
   Future<void> add(RemoteLibraryItem item) async {
     final registry = MediaRegistry(_db);
     if (item.isVideo) {
-      await registry.upsertVideo(videoRowFromServerJson(item.rawJson));
+      await registry.upsertVideo(
+        item.videoRow ?? videoRowFromServerJson(item.rawJson),
+      );
       return;
     }
-    await registry.upsertAudio(audioRowFromServerJson(item.rawJson));
+    await registry.upsertAudio(
+      item.audioRow ?? audioRowFromServerJson(item.rawJson),
+    );
   }
 }

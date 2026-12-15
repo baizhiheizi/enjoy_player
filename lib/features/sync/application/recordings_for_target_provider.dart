@@ -17,3 +17,15 @@ final recordingsForTargetProvider = StreamProvider.autoDispose
           .recordingDao
           .watchByTarget(key.targetType, key.targetId);
     });
+
+/// Lightweight timing projection for a media target's recordings.
+final recordingTimingsForTargetProvider = StreamProvider.autoDispose
+    .family<List<RecordingTiming>, ({String targetType, String targetId})>((
+      ref,
+      key,
+    ) {
+      return ref
+          .watch(appDatabaseProvider)
+          .recordingDao
+          .watchTimingsByTarget(key.targetType, key.targetId);
+    });

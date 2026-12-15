@@ -355,5 +355,60 @@ void main() {
 
       await sub.cancel();
     });
+
+    test(
+      'watchTimingsByTarget emits 0 times when assessment is updated',
+      () async {
+        await db.recordingDao.insertRow(
+          recording(
+            id: 'rec-1',
+            referenceStart: 100,
+            referenceDuration: 900,
+            createdAt: DateTime.utc(2024, 6, 1),
+          ),
+        );
+
+        final emissions = <List<RecordingTiming>>[];
+        final sub = db.recordingDao
+            .watchTimingsByTarget('Video', 'media-1')
+            .listen(emissions.add);
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final baseline = emissions.length;
+        expect(baseline, greaterThanOrEqualTo(1));
+        expect(emissions.last, [
+          (
+            referenceStart: 100,
+            referenceDuration: 900,
+            createdAt: DateTime.utc(2024, 6, 1).toLocal(),
+          ),
+        ]);
+
+        await db.recordingDao.updateAssessment(
+          id: 'rec-1',
+          pronunciationScore: 92,
+          assessmentJson: '{"score":92,"words":[]}',
+          updatedAt: DateTime.utc(2024, 6, 2),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(emissions.length, baseline);
+
+        await db.recordingDao.insertRow(
+          recording(
+            id: 'rec-2',
+            referenceStart: 1500,
+            referenceDuration: 700,
+            createdAt: DateTime.utc(2024, 6, 3),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(emissions.length, greaterThan(baseline));
+        expect(emissions.last, hasLength(2));
+
+        await sub.cancel();
+      },
+    );
   });
 }

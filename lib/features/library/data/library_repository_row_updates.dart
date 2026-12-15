@@ -48,7 +48,10 @@ extension _LibraryRepositoryRowUpdates on MediaLibraryRepository {
     final kind = await _registry.updateLanguage(id, canonical, probed: hit);
     if (kind == null) throw const FileFailure('Media not found.');
     if (kind == MediaKind.video) {
-      await _db.transcriptFetchStateDao.clearForTarget('video', id);
+      await _db.transcriptFetchStateDao.clearForTarget(
+        MediaKind.video.dexieTargetType,
+        id,
+      );
     }
     await _enqueueSync?.call(
       MediaRegistry.syncEntityTypeOf(kind),

@@ -80,11 +80,15 @@ String plainTextFromSubtitleMarkup(String input) {
   return segments.map((s) => s.text).join().trim();
 }
 
+/// Whether [input] contains `<` or `&` inline subtitle markup tokens.
+bool subtitleTextHasMarkup(String input) =>
+    input.contains('<') || input.contains('&');
+
 /// Parses [input] into styled segments for rich text rendering.
 List<SubtitleTextSegment> parseSubtitleMarkup(String input) {
   if (input.isEmpty) return const [];
 
-  if (!input.contains('<') && !input.contains('&')) {
+  if (!subtitleTextHasMarkup(input)) {
     return [SubtitleTextSegment(input)];
   }
 
@@ -230,10 +234,11 @@ int? parseSubtitleColorToArgb(String raw) {
       hex = hex.split('').map((c) => '$c$c').join();
     }
     if (hex.length == 8) {
-      return int.parse(hex, radix: 16);
+      return int.tryParse(hex, radix: 16);
     }
     if (hex.length == 6) {
-      return int.parse(hex, radix: 16) | 0xFF000000;
+      final rgb = int.tryParse(hex, radix: 16);
+      return rgb == null ? null : rgb | 0xFF000000;
     }
   }
 

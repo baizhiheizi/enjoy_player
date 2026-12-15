@@ -173,5 +173,7 @@ AppDatabase appDatabase(Ref ref) {
   return db;
 }
 
+final RegExp _invalidDbNameChars = RegExp(r'[^a-zA-Z0-9_-]');
+
 String _sanitizeUserIdForDbName(String id) =>
-    id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    id.replaceAll(_invalidDbNameChars, '_');

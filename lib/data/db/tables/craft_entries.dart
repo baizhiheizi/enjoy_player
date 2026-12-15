@@ -8,6 +8,13 @@ import 'sync_metadata.dart';
 @TableIndex(name: 'idx_craft_entries_created_at', columns: {#createdAt})
 @TableIndex(name: 'idx_craft_entries_updated_at', columns: {#updatedAt})
 @TableIndex(name: 'idx_craft_entries_deleted_at', columns: {#deletedAt})
+@TableIndex(
+  name: 'idx_craft_entries_deleted_created',
+  columns: {
+    #deletedAt,
+    IndexedColumn(#createdAt, orderBy: OrderingMode.desc),
+  },
+)
 @DataClassName('CraftEntryRow')
 class CraftEntries extends Table with SyncMetadataColumns {
   @override

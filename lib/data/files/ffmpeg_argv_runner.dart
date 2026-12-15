@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
@@ -301,7 +302,7 @@ Future<FfmpegRunResult> _runCliProcessStart({
     return const FfmpegRunResult(outcome: FfmpegOutcome.failed);
   }
 
-  final stderrBuffer = <List<int>>[];
+  final stderrBuffer = BytesBuilder(copy: false);
   process.stderr.listen(
     stderrBuffer.add,
     onError: (Object e) => _log.fine('ffmpeg $failLabel stderr read: $e'),
@@ -335,7 +336,7 @@ Future<FfmpegRunResult> _runCliProcessStart({
     return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
   }
 
-  final stderr = systemEncoding.decode(stderrBuffer.expand((l) => l).toList());
+  final stderr = systemEncoding.decode(stderrBuffer.takeBytes());
   if (exitCode != 0) {
     _log.fine('ffmpeg $failLabel failed (exit $exitCode): $stderr');
     return FfmpegRunResult(

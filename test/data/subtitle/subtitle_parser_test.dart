@@ -384,5 +384,21 @@ Small cue
         expect(large.last.startMs, 1599000);
       },
     );
+
+    test('VttParser normalizes CRLF, CR, and LF line endings identically', () {
+      const lf =
+          'WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nLine 1\nLine 2\n\n'
+          '00:00:03.000 --> 00:00:04.000\nLine 3\n';
+      final crlf = lf.replaceAll('\n', '\r\n');
+      final cr = lf.replaceAll('\n', '\r');
+      const parser = VttParser();
+
+      final fromLf = parser.parse(lf);
+      final fromCrlf = parser.parse('\uFEFF$crlf');
+      final fromCr = parser.parse(cr);
+
+      expect(fromCrlf, equals(fromLf));
+      expect(fromCr, equals(fromLf));
+    });
   });
 }

@@ -55,4 +55,4 @@ final class MediaLibraryRepositoryProvider
 }
 
 String _$mediaLibraryRepositoryHash() =>
-    r'ca0e4abf58a860e0b67ea0c8e00ae4837f40638e';
+    r'95de5d64f46e2939a022d15b2b579040c89cf6af';

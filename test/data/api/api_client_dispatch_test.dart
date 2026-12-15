@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
+import 'package:enjoy_player/data/api/case_conversion.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -379,5 +380,60 @@ void main() {
       await client.getJson('/me');
       expect(captured!.url.path, '/me');
     });
+  });
+
+  group('ApiClient gated isolate JSON encoding', () {
+    test('detects nested large lists/maps below shallow top-level keys', () {
+      expect(shouldEncodeJsonInIsolateForTest({'ok': true}), isFalse);
+
+      final nestedLarge = <String, dynamic>{
+        'items': List.generate(
+          400,
+          (i) => 'payload-item-$i-with-enough-bytes-to-exceed-16kb-threshold',
+        ),
+      };
+      expect(shouldEncodeJsonInIsolateForTest(nestedLarge), isTrue);
+    });
+
+    test(
+      'postSseStream sends snake-cased UTF-8 JSON for small and large bodies',
+      () async {
+        final bodies = <List<int>>[];
+        final mock = MockClient.streaming((request, bodyStream) async {
+          bodies.add(await bodyStream.toBytes());
+          return http.StreamedResponse(
+            Stream<List<int>>.value(utf8.encode('data: ok\n\n')),
+            200,
+          );
+        });
+
+        final client = _buildClient(mock);
+        final smallBody = {'userName': 'alice', 'maxTokens': 10};
+        final smallRes = await client.postSseStream('/chat', body: smallBody);
+        await smallRes.stream.drain<void>();
+
+        final largeBody = <String, dynamic>{
+          'chatId': 'c1',
+          'messageItems': List.generate(
+            400,
+            (i) => {
+              'lineText': 'segment-$i-with-padding-to-trigger-isolate-encode',
+            },
+          ),
+        };
+        final largeRes = await client.postSseStream('/chat', body: largeBody);
+        await largeRes.stream.drain<void>();
+
+        expect(bodies, hasLength(2));
+        expect(
+          bodies[0],
+          equals(utf8.encode(jsonEncode(convertKeysToSnake(smallBody)))),
+        );
+        expect(
+          bodies[1],
+          equals(utf8.encode(jsonEncode(convertKeysToSnake(largeBody)))),
+        );
+      },
+    );
   });
 }

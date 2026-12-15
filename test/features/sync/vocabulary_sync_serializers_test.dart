@@ -145,6 +145,26 @@ void main() {
       expect(m['explanation'], isA<Map<String, dynamic>>());
       expect((m['explanation'] as Map)['translation'], '你好');
     });
+
+    test('falls back to empty map when locatorJson is malformed', () {
+      final now = DateTime.utc(2026, 1, 1);
+      final row = VocabularyContextRow(
+        id: 'ctx-bad-loc',
+        vocabularyItemId: 'item-1',
+        contextText: 'Hello world.',
+        sourceType: 'Video',
+        sourceId: 'vid-1',
+        locatorJson: '{bad json',
+        explanation: null,
+        syncStatus: 'local',
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final m = prepareForSyncVocabularyContextMap(row);
+
+      expect(m['locator'], const <String, dynamic>{});
+    });
   });
 
   group('mergeVocabularyItemConflict', () {

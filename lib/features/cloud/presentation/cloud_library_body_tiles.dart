@@ -48,8 +48,16 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
       if (!mounted) return;
       setState(() => _busy = false);
       AppNotice.success(context, l10n.cloudAddedToLibrary);
-    } catch (_) {
-      if (mounted) setState(() => _busy = false);
+    } on Object catch (e, st) {
+      _log.warning(
+        'Failed to add cloud item ${cloudItem.id} to library',
+        e,
+        st,
+      );
+      if (mounted) {
+        setState(() => _busy = false);
+        AppNotice.error(context, '$e');
+      }
     }
   }
 }

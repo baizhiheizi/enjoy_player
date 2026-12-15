@@ -389,5 +389,149 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentRow().heroArtworkMediaId, 'a1');
     });
+
+    testWidgets('addToLibrary logs and surfaces AppNotice error on failure', (
+      tester,
+    ) async {
+      final stateKey = GlobalKey<CloudLibraryBodyState>();
+      await tester.pumpWidget(
+        _harness(
+          stateKey: stateKey,
+          initialTabIndex: 1,
+          overrides: signedInOverrides(
+            audios: [_audioItem(id: 'a-fail', title: 'Broken Audio')],
+            addToLibrary: _ThrowingCloudAddToLibrary(db),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(IconButton).first);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('add failed'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
+
+    testWidgets('refreshActiveTab reset overrides in-flight initial load', (
+      tester,
+    ) async {
+      final firstGate = Completer<List<RemoteLibraryItem>>();
+      final repo = _GatedCloudIndexRepository(firstGate);
+      final stateKey = GlobalKey<CloudLibraryBodyState>();
+      await tester.pumpWidget(
+        _harness(
+          stateKey: stateKey,
+          initialTabIndex: 0,
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            playerControllerProvider.overrideWith(_NullPlayerController.new),
+            cloudIndexRepositoryProvider.overrideWithValue(repo),
+            cloudAddToLibraryProvider.overrideWithValue(CloudAddToLibrary(db)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pump();
+      expect(repo.videoCalls, 1);
+
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pumpAndSettle();
+      expect(repo.videoCalls, 2);
+      expect(find.text('Fresh Video'), findsOneWidget);
+
+      firstGate.complete([_videoItem(id: 'stale', title: 'Stale Video')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Stale Video'), findsNothing);
+      expect(find.text('Fresh Video'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
+
+    testWidgets('initial fetch failure clears loading without crashing', (
+      tester,
+    ) async {
+      final stateKey = GlobalKey<CloudLibraryBodyState>();
+      await tester.pumpWidget(
+        _harness(
+          stateKey: stateKey,
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            playerControllerProvider.overrideWith(_NullPlayerController.new),
+            cloudIndexRepositoryProvider.overrideWithValue(
+              _ThrowingCloudIndexRepository(),
+            ),
+            cloudAddToLibraryProvider.overrideWithValue(CloudAddToLibrary(db)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GridView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
   });
+}
+
+class _ThrowingCloudAddToLibrary extends CloudAddToLibrary {
+  _ThrowingCloudAddToLibrary(super.db);
+
+  @override
+  Future<void> add(RemoteLibraryItem item) async {
+    throw StateError('add failed');
+  }
+}
+
+class _GatedCloudIndexRepository extends CloudIndexRepository {
+  _GatedCloudIndexRepository(this.firstVideoGate)
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  final Completer<List<RemoteLibraryItem>> firstVideoGate;
+  int videoCalls = 0;
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async =>
+      const [];
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async {
+    videoCalls++;
+    if (videoCalls == 1) return firstVideoGate.future;
+    return [_videoItem(id: 'fresh', title: 'Fresh Video')];
+  }
+}
+
+class _ThrowingCloudIndexRepository extends CloudIndexRepository {
+  _ThrowingCloudIndexRepository()
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async {
+    throw StateError('network error');
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async {
+    throw StateError('network error');
+  }
 }

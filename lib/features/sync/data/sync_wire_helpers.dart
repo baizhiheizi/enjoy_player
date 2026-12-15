@@ -7,13 +7,13 @@ import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('sync.serializers');
 
-DateTime? parseIsoDate(dynamic value) {
+DateTime? parseIsoDate(Object? value) {
   if (value == null) return null;
   if (value is DateTime) return value;
   return DateTime.tryParse(value.toString());
 }
 
-DateTime requireIsoDate(dynamic value, DateTime fallback) =>
+DateTime requireIsoDate(Object? value, DateTime fallback) =>
     parseIsoDate(value) ?? fallback;
 
 /// Newest `updatedAt` in a downloaded page, as a UTC ISO cursor value; null
@@ -37,14 +37,14 @@ String? maxUpdatedAtIso(List<Map<String, dynamic>> batch) {
 }
 
 /// Server jsonb columns arrive as objects; rows store JSON text.
-String? jsonTextFromWire(dynamic value) {
+String? jsonTextFromWire(Object? value) {
   if (value == null) return null;
   if (value is String) return value;
   return jsonEncode(value);
 }
 
 /// Decodes JSON text for a jsonb wire column; null when absent/undecodable.
-dynamic jsonValueFromText(String? text) {
+Object? jsonValueFromText(String? text) {
   if (text == null || text.isEmpty) return null;
   try {
     return jsonDecode(text);

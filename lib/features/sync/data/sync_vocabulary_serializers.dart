@@ -1,8 +1,6 @@
 /// Vocabulary sync serializers.
 library;
 
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
@@ -15,13 +13,25 @@ final _log = logNamed('sync.serializers');
 /// Upload-side [jsonValueFromText] that refuses to drop an explanation
 /// silently: undecodable local text logs the row so the omission is
 /// diagnosable from the sync log.
-dynamic _explanationValueForWire(String? text, String entity, String id) {
+Object? _explanationValueForWire(String? text, String entity, String id) {
   final value = jsonValueFromText(text);
   if (value == null && text != null && text.isNotEmpty) {
     _log.warning(
       '$entity $id: explanation text is not decodable JSON; '
       'omitted from upload payload',
     );
+  }
+  return value;
+}
+
+Object _locatorValueForWire(String text, String id) {
+  final value = jsonValueFromText(text);
+  if (value == null) {
+    _log.warning(
+      'vocabulary context $id: locator text is not decodable JSON; '
+      'falling back to empty object',
+    );
+    return const <String, dynamic>{};
   }
   return value;
 }
@@ -61,7 +71,7 @@ Map<String, dynamic> prepareForSyncVocabularyContextMap(
     'text': row.contextText,
     'sourceType': row.sourceType,
     'sourceId': row.sourceId,
-    'locator': jsonDecode(row.locatorJson),
+    'locator': _locatorValueForWire(row.locatorJson, row.id),
     if (_explanationValueForWire(row.explanation, 'vocabulary context', row.id)
         case final explanationValue?)
       'explanation': explanationValue,

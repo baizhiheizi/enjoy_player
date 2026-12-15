@@ -165,10 +165,10 @@ class VttParser {
   const VttParser();
 
   List<TranscriptLine> parse(String content) {
-    var text = content.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    if (text.startsWith('\uFEFF')) text = text.substring(1);
-
-    final lines = text.split('\n');
+    final trimmed = content.startsWith('\uFEFF')
+        ? content.substring(1)
+        : content;
+    final lines = _splitLines(trimmed);
     var i = 0;
     if (lines.isNotEmpty && lines[0].startsWith('WEBVTT')) {
       i = 1;

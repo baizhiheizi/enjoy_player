@@ -26,6 +26,33 @@ final class TranscriptTrackSummary {
   final int? trackIndex;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TranscriptTrackSummary &&
+          other.id == id &&
+          other.targetType == targetType &&
+          other.targetId == targetId &&
+          other.language == language &&
+          other.source == source &&
+          other.label == label &&
+          other.trackIndex == trackIndex &&
+          other.createdAt == createdAt &&
+          other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    targetType,
+    targetId,
+    language,
+    source,
+    label,
+    trackIndex,
+    createdAt,
+    updatedAt,
+  );
 }
 
 /// Projected transcript metadata for callers that need identity, language and
@@ -80,22 +107,25 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
         OrderingTerm.asc(transcripts.language),
         OrderingTerm.asc(transcripts.createdAt),
       ]);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          TranscriptTrackSummary(
-            id: row.read<String>(transcripts.id)!,
-            targetType: row.read<String>(transcripts.targetType)!,
-            targetId: row.read<String>(transcripts.targetId)!,
-            language: row.read<String>(transcripts.language)!,
-            source: row.read<String>(transcripts.source)!,
-            label: row.read<String>(transcripts.label)!,
-            trackIndex: row.read<int>(transcripts.trackIndex),
-            createdAt: row.read<DateTime>(transcripts.createdAt)!,
-            updatedAt: row.read<DateTime>(transcripts.updatedAt)!,
-          ),
-      ],
-    );
+    return query
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              TranscriptTrackSummary(
+                id: row.read<String>(transcripts.id)!,
+                targetType: row.read<String>(transcripts.targetType)!,
+                targetId: row.read<String>(transcripts.targetId)!,
+                language: row.read<String>(transcripts.language)!,
+                source: row.read<String>(transcripts.source)!,
+                label: row.read<String>(transcripts.label)!,
+                trackIndex: row.read<int>(transcripts.trackIndex),
+                createdAt: row.read<DateTime>(transcripts.createdAt)!,
+                updatedAt: row.read<DateTime>(transcripts.updatedAt)!,
+              ),
+          ],
+        )
+        .distinctBy(listEquals);
   }
 
   Stream<bool> watchExistsForTarget(String targetType, String targetId) {
@@ -127,7 +157,7 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
       final length = row.read(jsonLength);
       if (updatedAt == null || length == null) return null;
       return (updatedAt: updatedAt, jsonLength: length);
-    });
+    }).distinct();
   }
 
   Future<TranscriptMeta?> metaById(String id) async {
@@ -206,6 +236,13 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> deleteId(String id) =>
       (delete(transcripts)..where((t) => t.id.equals(id))).go();
+
+  Future<void> deleteForTarget(String targetType, String targetId) =>
+      (delete(transcripts)..where(
+            (t) =>
+                t.targetType.equals(targetType) & t.targetId.equals(targetId),
+          ))
+          .go();
 
   Future<DateTime?> _readUpdatedAt(String id) async {
     final query = selectOnly(transcripts)

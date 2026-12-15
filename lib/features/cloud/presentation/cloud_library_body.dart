@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
@@ -35,6 +36,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 part 'cloud_library_body_paged_list.dart';
 part 'cloud_library_body_paged_media.dart';
 part 'cloud_library_body_tiles.dart';
+
+final _log = logNamed('CloudLibraryBody');
 
 /// Paginated cloud catalog mounted inside the unified Library shell.
 class CloudLibraryBody extends ConsumerStatefulWidget {

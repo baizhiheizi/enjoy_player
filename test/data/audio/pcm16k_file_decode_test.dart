@@ -157,4 +157,69 @@ void main() {
       throwsA(isA<Pcm16kDecodeException>()),
     );
   });
+
+  test('hasRiffWaveHeaderSync sniffs only 12-byte RIFF/WAVE magic', () async {
+    final nonWav = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}'
+      'enjoy_pcm16k_large_nonwav_${DateTime.now().microsecondsSinceEpoch}.mp4',
+    );
+    final raf = nonWav.openSync(mode: FileMode.write);
+    try {
+      raf.writeFromSync(const [
+        0x00,
+        0x00,
+        0x00,
+        0x20,
+        0x66,
+        0x74,
+        0x79,
+        0x70,
+        0x69,
+        0x73,
+        0x6F,
+        0x6D,
+      ]);
+      raf.setPositionSync(50 * 1024 * 1024 - 1);
+      raf.writeByteSync(0);
+    } finally {
+      raf.closeSync();
+    }
+    addTearDown(() {
+      if (nonWav.existsSync()) nonWav.deleteSync();
+    });
+
+    expect(nonWav.lengthSync(), 50 * 1024 * 1024);
+    expect(hasRiffWaveHeaderSync(nonWav.path), isFalse);
+
+    var fullReadCalled = false;
+    final decoded = decodeWavFileForTest(
+      nonWav.path,
+      readAllBytes: (_) {
+        fullReadCalled = true;
+        throw StateError('must not read full non-WAV file');
+      },
+    );
+    expect(decoded, isNull);
+    expect(fullReadCalled, isFalse);
+
+    final wav = await File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}'
+      'enjoy_pcm16k_small_wav_${DateTime.now().microsecondsSinceEpoch}.wav',
+    ).writeAsBytes(_pcm16Wav(sampleRate: 8000, channels: 1), flush: true);
+    addTearDown(() {
+      if (wav.existsSync()) wav.deleteSync();
+    });
+    expect(hasRiffWaveHeaderSync(wav.path), isTrue);
+
+    var wavReadCalled = false;
+    final wavDecoded = decodeWavFileForTest(
+      wav.path,
+      readAllBytes: (p) {
+        wavReadCalled = true;
+        return File(p).readAsBytesSync();
+      },
+    );
+    expect(wavReadCalled, isTrue);
+    expect(wavDecoded, isNotNull);
+  });
 }

@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:media_kit/media_kit.dart' show SubtitleTrack;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -21,8 +21,49 @@ import '../files/ffmpeg_media_probe.dart';
 import 'subtitle_parser.dart';
 import 'transcript_line.dart';
 
+typedef EmbeddedSubtitleProcessRunner =
+    Future<ProcessResult> Function(String executable, List<String> arguments);
+
+typedef _ParsedSrtPayload = ({
+  bool isEmpty,
+  String timelineJson,
+  String? emptyPreview,
+});
+
+_ParsedSrtPayload _parseCleanAndEncodeSrtSync(
+  ({String srtText, bool includeEmptyPreview}) arg,
+) {
+  final cleaned = SubtitleParserFacade.stripAssTags(arg.srtText);
+  final lines = const SubtitleParserFacade().parseWithHint(
+    cleaned,
+    fileName: 'track.srt',
+  );
+  if (lines.isEmpty) {
+    final preview = !arg.includeEmptyPreview
+        ? null
+        : (cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned);
+    return (isEmpty: true, timelineJson: '', emptyPreview: preview);
+  }
+  return (
+    isEmpty: false,
+    timelineJson: encodeTimelineJson(lines),
+    emptyPreview: null,
+  );
+}
+
 class EmbeddedSubtitleService {
-  const EmbeddedSubtitleService();
+  const EmbeddedSubtitleService({
+    this.resolveFfmpegExecutable,
+    this.runFfmpegProcess,
+    this.loadIdentifyStderr,
+    this.runsFfmpegKitOverride,
+  });
+
+  final Future<String?> Function()? resolveFfmpegExecutable;
+  final EmbeddedSubtitleProcessRunner? runFfmpegProcess;
+  final Future<String?> Function(String executable, String mediaInput)?
+  loadIdentifyStderr;
+  final bool? runsFfmpegKitOverride;
 
   static final _log = logNamed('EmbeddedSubtitleService');
 
@@ -31,6 +72,8 @@ class EmbeddedSubtitleService {
     isIOS: Platform.isIOS,
     isMacOS: Platform.isMacOS,
   );
+
+  bool get _useFfmpegKit => runsFfmpegKitOverride ?? _runsFfmpegKit;
 
   /// Extracts text lines from [mediaSourceUri] for each [SubtitleTrack] that
   /// is embedded (not loaded from an external URI / data string).
@@ -57,7 +100,7 @@ class EmbeddedSubtitleService {
     final mediaInput = FfmpegMediaProbe.mediaInputForFfmpeg(mediaSourceUri);
 
     List<({String? language})>? ffmpegKitProbe;
-    if (_runsFfmpegKit) {
+    if (_useFfmpegKit) {
       ffmpegKitProbe = await _probeSubtitleStreams(mediaInput);
       if (ffmpegKitProbe.isEmpty) {
         if (tracks.isNotEmpty) {
@@ -80,10 +123,11 @@ class EmbeddedSubtitleService {
       );
     }
 
-    final ffmpegExe = _runsFfmpegKit
+    final ffmpegExe = _useFfmpegKit
         ? null
-        : await FfmpegMediaProbe.resolveFfmpegExecutable();
-    if (!_runsFfmpegKit && ffmpegExe == null) {
+        : await (resolveFfmpegExecutable ??
+              FfmpegMediaProbe.resolveFfmpegExecutable)();
+    if (!_useFfmpegKit && ffmpegExe == null) {
       _log.fine(
         'Embedded subtitle extraction skipped: '
         'no ffmpeg next to the app and no ffmpeg on PATH',
@@ -91,8 +135,8 @@ class EmbeddedSubtitleService {
       return const [];
     }
 
-    final results = <TranscriptRow>[];
-    final seenLanguages = <String>{};
+    final candidates =
+        <({int trackListIndex, int streamOrdinal, SubtitleTrack track})>[];
 
     /// `media_kit` prepends [auto] and [no] entries; `-map 0:s:N` is N-th
     /// **subtitle** stream in the file (0-based), not the list index.
@@ -101,51 +145,49 @@ class EmbeddedSubtitleService {
       final track = tracks[i];
       if (track.id == 'auto' || track.id == 'no') continue;
       if (track.uri || track.data) continue;
-      if (existingTrackIndices.contains(ffmpegSubtitleOrdinal)) {
-        ffmpegSubtitleOrdinal++;
-        continue;
+      if (!existingTrackIndices.contains(ffmpegSubtitleOrdinal)) {
+        candidates.add((
+          trackListIndex: i,
+          streamOrdinal: ffmpegSubtitleOrdinal,
+          track: track,
+        ));
       }
+      ffmpegSubtitleOrdinal++;
+    }
 
-      final srtText = _runsFfmpegKit
-          ? await _extractTrackAsSrtFfmpegKit(mediaInput, ffmpegSubtitleOrdinal)
-          : await _extractTrackAsSrtProcess(
-              ffmpegExe!,
-              mediaInput,
-              ffmpegSubtitleOrdinal,
-            );
-      if (srtText == null || srtText.trim().isEmpty) {
-        ffmpegSubtitleOrdinal++;
-        continue;
-      }
+    final extractedByOrdinal = await _extractManyAsSrt(
+      ffmpegExe: ffmpegExe,
+      mediaInput: mediaInput,
+      streamIndices: [for (final c in candidates) c.streamOrdinal],
+    );
 
-      final cleaned = SubtitleParserFacade.stripAssTags(srtText);
-      final lines = await const SubtitleParserFacade().parseWithHintGated(
-        cleaned,
-        fileName: 'track.srt',
+    final results = <TranscriptRow>[];
+    final seenLanguages = <String>{};
+    for (final c in candidates) {
+      final srtText = extractedByOrdinal[c.streamOrdinal];
+      if (srtText == null || srtText.trim().isEmpty) continue;
+
+      final parsed = await _parseCleanAndEncodeSrtGated(srtText);
+      if (parsed.isEmpty) continue;
+
+      final language = c.track.language ?? 'und';
+      if (!seenLanguages.add(language)) continue;
+
+      final label = trackLabelFromParts(
+        c.track.title,
+        c.track.language,
+        c.trackListIndex,
       );
-      if (lines.isEmpty) {
-        ffmpegSubtitleOrdinal++;
-        continue;
-      }
-
-      final language = track.language ?? 'und';
-      if (!seenLanguages.add(language)) {
-        ffmpegSubtitleOrdinal++;
-        continue;
-      }
-
-      final label = trackLabelFromParts(track.title, track.language, i);
       results.add(
-        rowForExtracted(
+        _rowFromEncoded(
           targetId: targetId,
           targetTypeDexie: targetTypeDexie,
           language: language,
           label: label,
-          trackIndex: ffmpegSubtitleOrdinal,
-          lines: lines,
+          trackIndex: c.streamOrdinal,
+          timelineJson: parsed.timelineJson,
         ),
       );
-      ffmpegSubtitleOrdinal++;
     }
 
     if (results.isEmpty) {
@@ -170,10 +212,11 @@ class EmbeddedSubtitleService {
     final probe = subtitleStreams ?? await _probeSubtitleStreams(mediaInput);
     if (probe.isEmpty) return const [];
 
-    final ffmpegExe = _runsFfmpegKit
+    final ffmpegExe = _useFfmpegKit
         ? null
-        : await FfmpegMediaProbe.resolveFfmpegExecutable();
-    if (!_runsFfmpegKit && ffmpegExe == null) {
+        : await (resolveFfmpegExecutable ??
+              FfmpegMediaProbe.resolveFfmpegExecutable)();
+    if (!_useFfmpegKit && ffmpegExe == null) {
       _log.fine(
         'Embedded subtitle probe skipped: '
         'no ffmpeg next to the app and no ffmpeg on PATH',
@@ -181,31 +224,33 @@ class EmbeddedSubtitleService {
       return const [];
     }
 
+    final streamIndices = <int>[
+      for (var i = 0; i < probe.length; i++)
+        if (!existingTrackIndices.contains(i)) i,
+    ];
+    final extractedByOrdinal = await _extractManyAsSrt(
+      ffmpegExe: ffmpegExe,
+      mediaInput: mediaInput,
+      streamIndices: streamIndices,
+    );
+
     final results = <TranscriptRow>[];
     final seenLanguages = <String>{};
 
-    for (var i = 0; i < probe.length; i++) {
-      if (existingTrackIndices.contains(i)) continue;
-
-      final srtText = _runsFfmpegKit
-          ? await _extractTrackAsSrtFfmpegKit(mediaInput, i)
-          : await _extractTrackAsSrtProcess(ffmpegExe!, mediaInput, i);
+    for (final i in streamIndices) {
+      final srtText = extractedByOrdinal[i];
       if (srtText == null || srtText.trim().isEmpty) {
         _log.warning('Embedded subtitle stream $i produced no SRT text');
         continue;
       }
 
-      final cleaned = SubtitleParserFacade.stripAssTags(srtText);
-      final lines = await const SubtitleParserFacade().parseWithHintGated(
-        cleaned,
-        fileName: 'track.srt',
+      final parsed = await _parseCleanAndEncodeSrtGated(
+        srtText,
+        includeEmptyPreview: true,
       );
-      if (lines.isEmpty) {
-        final preview = cleaned.length > 500
-            ? cleaned.substring(0, 500)
-            : cleaned;
+      if (parsed.isEmpty) {
         _log.warning(
-          'Embedded subtitle stream $i parsed to 0 cues. Preview: $preview',
+          'Embedded subtitle stream $i parsed to 0 cues. Preview: ${parsed.emptyPreview}',
         );
         continue;
       }
@@ -218,7 +263,6 @@ class EmbeddedSubtitleService {
         language == 'und' ? null : language,
         i,
       );
-      final json = await encodeTimelineJsonGated(lines);
       results.add(
         _rowFromEncoded(
           targetId: targetId,
@@ -226,17 +270,42 @@ class EmbeddedSubtitleService {
           language: language,
           label: label,
           trackIndex: i,
-          timelineJson: json,
+          timelineJson: parsed.timelineJson,
         ),
       );
     }
     return results;
   }
 
+  Future<_ParsedSrtPayload> _parseCleanAndEncodeSrtGated(
+    String srtText, {
+    bool includeEmptyPreview = false,
+  }) async {
+    if (srtText.length > kParseSubtitleComputeBytes) {
+      return compute(_parseCleanAndEncodeSrtSync, (
+        srtText: srtText,
+        includeEmptyPreview: includeEmptyPreview,
+      ), debugLabel: 'embedded-subtitle-parse-encode');
+    }
+    final cleaned = SubtitleParserFacade.stripAssTags(srtText);
+    final lines = await const SubtitleParserFacade().parseWithHintGated(
+      cleaned,
+      fileName: 'track.srt',
+    );
+    if (lines.isEmpty) {
+      final preview = !includeEmptyPreview
+          ? null
+          : (cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned);
+      return (isEmpty: true, timelineJson: '', emptyPreview: preview);
+    }
+    final timelineJson = await encodeTimelineJsonGated(lines);
+    return (isEmpty: false, timelineJson: timelineJson, emptyPreview: null);
+  }
+
   Future<List<({String? language})>> _probeSubtitleStreams(
     String mediaInput,
   ) async {
-    if (!_runsFfmpegKit) {
+    if (!_useFfmpegKit) {
       final stderr = await _loadFfmpegIdentifyStderr(mediaInput);
       if (stderr == null || stderr.isEmpty) return const [];
       final hints = FfmpegMediaProbe.subtitleLanguageHints(stderr);
@@ -297,12 +366,17 @@ class EmbeddedSubtitleService {
     return out;
   }
 
-  static Future<String?> _loadFfmpegIdentifyStderr(String mediaInput) async {
-    final ffmpegExe = await FfmpegMediaProbe.resolveFfmpegExecutable();
+  Future<String?> _loadFfmpegIdentifyStderr(String mediaInput) async {
+    final ffmpegExe =
+        await (resolveFfmpegExecutable ??
+            FfmpegMediaProbe.resolveFfmpegExecutable)();
     if (ffmpegExe != null) {
-      return FfmpegMediaProbe.loadIdentifyStderr(ffmpegExe, mediaInput);
+      return (loadIdentifyStderr ?? FfmpegMediaProbe.loadIdentifyStderr)(
+        ffmpegExe,
+        mediaInput,
+      );
     }
-    if (_runsFfmpegKit) {
+    if (_useFfmpegKit) {
       try {
         final session = await FFmpegKit.execute(
           '-hide_banner -i "$mediaInput"',
@@ -365,18 +439,187 @@ class EmbeddedSubtitleService {
     );
   }
 
+  Future<ProcessResult> _execProcess(
+    String executable,
+    List<String> arguments,
+  ) {
+    final runner = runFfmpegProcess;
+    if (runner != null) return runner(executable, arguments);
+    return Process.run(
+      executable,
+      arguments,
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
+  }
+
+  Future<Map<int, String?>> _extractManyAsSrt({
+    required String? ffmpegExe,
+    required String mediaInput,
+    required List<int> streamIndices,
+  }) async {
+    if (streamIndices.isEmpty) return const {};
+    if (streamIndices.length == 1) {
+      final idx = streamIndices.first;
+      return {
+        idx: _useFfmpegKit
+            ? await _extractTrackAsSrtFfmpegKit(mediaInput, idx)
+            : await _extractTrackAsSrtProcess(ffmpegExe!, mediaInput, idx),
+      };
+    }
+
+    final batch = _useFfmpegKit
+        ? await _extractBatchAsSrtFfmpegKit(mediaInput, streamIndices)
+        : await _extractBatchAsSrtProcess(
+            ffmpegExe!,
+            mediaInput,
+            streamIndices,
+          );
+    if (batch != null) return batch;
+
+    final fallback = <int, String?>{};
+    for (final streamIndex in streamIndices) {
+      fallback[streamIndex] = _useFfmpegKit
+          ? await _extractTrackAsSrtFfmpegKit(mediaInput, streamIndex)
+          : await _extractTrackAsSrtProcess(
+              ffmpegExe!,
+              mediaInput,
+              streamIndex,
+            );
+    }
+    return fallback;
+  }
+
+  Future<Map<int, String?>?> _extractBatchAsSrtProcess(
+    String ffmpegExecutable,
+    String filePath,
+    List<int> streamIndices,
+  ) async {
+    final tmpDir = await Directory.systemTemp.createTemp('enjoy_subs_batch_');
+    final outPaths = <int, String>{
+      for (final idx in streamIndices)
+        idx: p.join(tmpDir.path, 'stream_$idx.srt'),
+    };
+    try {
+      final args = <String>[
+        '-hide_banner',
+        '-nostdin',
+        '-y',
+        '-i',
+        filePath,
+        for (final idx in streamIndices) ...[
+          '-map',
+          '0:s:$idx',
+          '-f',
+          'srt',
+          outPaths[idx]!,
+        ],
+      ];
+      final result = await _execProcess(ffmpegExecutable, args);
+      if (result.exitCode != 0) {
+        _log.fine(
+          'ffmpeg batch subtitle extract failed (exit ${result.exitCode}): '
+          '${result.stderr}',
+        );
+        return null;
+      }
+      final out = <int, String?>{};
+      for (final idx in streamIndices) {
+        final f = File(outPaths[idx]!);
+        out[idx] = await f.exists() && await f.length() > 0
+            ? await f.readAsString(encoding: utf8)
+            : null;
+      }
+      return out;
+    } on Object catch (error, stackTrace) {
+      _log.warning(
+        'Batch embedded subtitle extraction failed',
+        error,
+        stackTrace,
+      );
+      return null;
+    } finally {
+      try {
+        if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
+      } on Object catch (_) {}
+    }
+  }
+
+  Future<Map<int, String?>?> _extractBatchAsSrtFfmpegKit(
+    String filePath,
+    List<int> streamIndices,
+  ) async {
+    final tmpRoot = await getTemporaryDirectory();
+    final batchDir = Directory(
+      p.join(
+        tmpRoot.path,
+        'enjoy_subs_batch_${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
+    await batchDir.create(recursive: true);
+    final outPaths = <int, String>{
+      for (final idx in streamIndices)
+        idx: p.join(batchDir.path, 'stream_$idx.srt'),
+    };
+    try {
+      final args = <String>[
+        '-hide_banner',
+        '-y',
+        '-i',
+        filePath,
+        for (final idx in streamIndices) ...[
+          '-map',
+          '0:s:$idx',
+          '-f',
+          'srt',
+          outPaths[idx]!,
+        ],
+      ];
+      final session = await FFmpegKit.executeWithArguments(args);
+      final code = await session.getReturnCode();
+      if (!ReturnCode.isSuccess(code)) {
+        _log.warning(
+          'ffmpeg batch subtitle extract failed: ${await session.getOutput()}',
+        );
+        return null;
+      }
+      final out = <int, String?>{};
+      for (final idx in streamIndices) {
+        final f = File(outPaths[idx]!);
+        out[idx] = await f.exists() && await f.length() > 0
+            ? await f.readAsString(encoding: utf8)
+            : null;
+      }
+      return out;
+    } on Object catch (error, stackTrace) {
+      _log.warning(
+        'Batch embedded subtitle extraction failed',
+        error,
+        stackTrace,
+      );
+      return null;
+    } finally {
+      try {
+        if (await batchDir.exists()) await batchDir.delete(recursive: true);
+      } on Object catch (_) {}
+    }
+  }
+
   Future<String?> _extractTrackAsSrtProcess(
     String ffmpegExecutable,
     String filePath,
     int streamIndex,
   ) async {
     try {
-      final result = await Process.run(
-        ffmpegExecutable,
-        ['-i', filePath, '-map', '0:s:$streamIndex', '-f', 'srt', '-'],
-        stdoutEncoding: utf8,
-        stderrEncoding: utf8,
-      );
+      final result = await _execProcess(ffmpegExecutable, [
+        '-i',
+        filePath,
+        '-map',
+        '0:s:$streamIndex',
+        '-f',
+        'srt',
+        '-',
+      ]);
       if (result.exitCode != 0) {
         _log.fine(
           'ffmpeg subtitle extract failed (stream $streamIndex, exit ${result.exitCode}): '

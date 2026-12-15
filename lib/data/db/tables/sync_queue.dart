@@ -11,6 +11,7 @@ import 'package:drift/drift.dart';
 @TableIndex(
   name: 'idx_sync_queue_entity_action',
   columns: {#entityType, #entityId, #action},
+  unique: true,
 )
 @DataClassName('SyncQueueRow')
 class SyncQueue extends Table {
