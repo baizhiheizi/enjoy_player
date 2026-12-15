@@ -918,6 +918,33 @@ void main() {
     );
   });
 
+  testWidgets('renders LoadingIcon while file frame loads without coverSeed', (
+    tester,
+  ) async {
+    final tmp = File('/tmp/empty_thumb_loading_test.png');
+    final scheme = const ColorScheme.dark();
+    await tester.pumpWidget(
+      _wrap(
+        child: SizedBox(
+          width: 120,
+          height: 80,
+          child: MediaCardThumbnail(
+            file: tmp,
+            coverSeed: null,
+            isVideo: false,
+            cs: scheme,
+            width: 120,
+          ),
+        ),
+      ),
+    );
+    final spinner = tester.widget<LoadingIcon>(find.byType(LoadingIcon));
+    expect(spinner.size, 22);
+    expect(spinner.strokeWidth, 2);
+    expect(spinner.color, scheme.onSurfaceVariant.withValues(alpha: 0.45));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   test('isMobilePlatform is read by delete-button helper', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     expect(isMobilePlatform, isTrue);
