@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_locale.dart';
@@ -113,11 +114,7 @@ class PronounceIconButton extends ConsumerWidget {
     }
 
     final icon = isLoading
-        ? SizedBox(
-            width: iconSize,
-            height: iconSize,
-            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-          )
+        ? LoadingIcon(size: iconSize, strokeWidth: 2, color: foreground)
         : Icon(
             isPlaying ? EnjoyIcons.stop : EnjoyIcons.volume,
             size: isPlaying ? iconSize + 2 : iconSize,

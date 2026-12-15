@@ -113,7 +113,7 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
             tooltip: l10n.youtubeLoginClose,
           ),
         ),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: LoadingIcon(size: 28, strokeWidth: 2.5)),
       );
     }
 
@@ -167,7 +167,9 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
             Expanded(
               child: ExcludeSemantics(
                 child: WebViewEnvironmentGate(
-                  placeholder: const Center(child: CircularProgressIndicator()),
+                  placeholder: const Center(
+                    child: LoadingIcon(size: 28, strokeWidth: 2.5),
+                  ),
                   builder: (context, environment) => InAppWebView(
                     webViewEnvironment: environment,
                     initialUrlRequest: URLRequest(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -153,11 +154,7 @@ class _DictationPanelState extends State<DictationPanel> {
           if (isTranscribing)
             Row(
               children: [
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                const LoadingIcon(size: 16, strokeWidth: 2),
                 const SizedBox(width: 8),
                 Text(
                   l10n?.playerDictationCheckingVoice ??

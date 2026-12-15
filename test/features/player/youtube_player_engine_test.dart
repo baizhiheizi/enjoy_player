@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_audible_playback_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
@@ -426,7 +427,7 @@ void main() {
         await pumpStage(tester, engine);
 
         expect(find.byType(Image), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(LoadingIcon), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -455,7 +456,7 @@ void main() {
         await pumpStage(tester, engine);
 
         expect(find.byType(Image), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(LoadingIcon), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

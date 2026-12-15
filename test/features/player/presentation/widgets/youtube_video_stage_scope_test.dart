@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
@@ -48,13 +49,13 @@ void main() {
       session.markFirstPlayingLogged();
       session.emitBuffering(false);
       await settle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LoadingIcon), findsNothing);
 
       final stageRootBefore = _stageRootStack(tester);
 
       session.emitBuffering(true);
       await settle();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoadingIcon), findsOneWidget);
       expect(
         _stageRootStack(tester),
         same(stageRootBefore),
@@ -64,7 +65,7 @@ void main() {
 
       session.emitBuffering(false);
       await settle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LoadingIcon), findsNothing);
       expect(
         _stageRootStack(tester),
         same(stageRootBefore),

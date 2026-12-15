@@ -19,7 +19,6 @@ import 'dart:async';
 
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -27,12 +26,11 @@ import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_analytics.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
+import 'package:enjoy_player/features/asr/application/asr_long_form_coordinator.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/asr/data/asr_long_form_attempt_store.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
@@ -48,7 +46,6 @@ import 'package:enjoy_player/features/transcript/application/transcript_reposito
 part 'asr_generation_controller.g.dart';
 
 final Logger _log = logNamed('asr.controller');
-const _uuid = Uuid();
 
 typedef _TranscribeInputs = ({
   Completer<void> cancel,
@@ -170,7 +167,9 @@ class AsrGenerationController extends _$AsrGenerationController {
       final isLongForm =
           durationSeconds != null &&
           durationSeconds >= kLongFormMinDurationSeconds;
-      final attempt = await _prepareAttempt(
+      final longForm = _longFormCoordinator();
+      final attempt = await longForm.prepareAttempt(
+        mediaId: mediaId,
         isLongForm: isLongForm,
         durationSeconds: durationSeconds,
         requestedLanguage: requestedLanguage,
@@ -209,28 +208,8 @@ class AsrGenerationController extends _$AsrGenerationController {
     }
   }
 
-  Future<AsrLongFormAttempt?> _prepareAttempt({
-    required bool isLongForm,
-    required double? durationSeconds,
-    required String? requestedLanguage,
-  }) async {
-    final attemptStore = ref.read(asrLongFormAttemptStoreProvider);
-    if (!isLongForm || durationSeconds == null) {
-      await attemptStore.clear(mediaId);
-      return null;
-    }
-    final attempt = await attemptStore.load(mediaId);
-    if (attempt != null) return attempt;
-    final created = AsrLongFormAttempt(
-      mediaId: mediaId,
-      idempotencyKey: _uuid.v4(),
-      language: requestedLanguage,
-      declaredDurationSeconds: durationSeconds,
-      startedAt: DateTime.now(),
-    );
-    await attemptStore.save(created);
-    return created;
-  }
+  AsrLongFormCoordinator _longFormCoordinator() =>
+      AsrLongFormCoordinator(ref.read(asrLongFormAttemptStoreProvider));
 
   Future<AsrExtractedAudio?> _extractAudio({
     required Completer<void> cancel,
@@ -267,7 +246,16 @@ class AsrGenerationController extends _$AsrGenerationController {
   Future<AsrResult?> _transcribe(_TranscribeInputs inputs) async {
     if (!inputs.isLongForm) _setPhase(AsrGenerationPhase.recognizing);
     final asrService = ref.read(asrServiceProvider);
-    final req = _buildRequest(inputs);
+    final longForm = _longFormCoordinator();
+    final req = longForm.buildRequest(
+      mediaId: mediaId,
+      audioPath: inputs.audioPath,
+      attempt: inputs.attempt,
+      durationSeconds: inputs.durationSeconds,
+      requestedLanguage: inputs.requestedLanguage,
+      isCancelled: () => inputs.cancel.isCompleted,
+      onPhase: _setPhase,
+    );
 
     final AsrResult result;
     try {
@@ -279,7 +267,7 @@ class AsrGenerationController extends _$AsrGenerationController {
       final aborted = e.category == 'cancelled' || inputs.cancel.isCompleted;
       if (await _abortIfCancelled(aborted)) return null;
       _log.info('Long-form job failed: ${e.category}');
-      await ref.read(asrLongFormAttemptStoreProvider).clear(mediaId);
+      await longForm.clearAttempt(mediaId);
       final key = asrLongFormFailureMessageKey(e);
       _setError(
         key,
@@ -300,42 +288,6 @@ class AsrGenerationController extends _$AsrGenerationController {
       return null;
     }
     return result;
-  }
-
-  AsrRequest _buildRequest(_TranscribeInputs inputs) {
-    final attemptStore = ref.read(asrLongFormAttemptStoreProvider);
-    var attempt = inputs.attempt;
-    void updateAttempt(AsrLongFormAttempt Function(AsrLongFormAttempt) update) {
-      final current = attempt;
-      if (current == null) return;
-      final next = update(current);
-      attempt = next;
-      unawaited(attemptStore.save(next));
-    }
-
-    return AsrRequest(
-      audioPath: inputs.audioPath,
-      filename: 'asr-${mediaId.hashCode}.wav',
-      language: inputs.requestedLanguage,
-      responseFormat: 'json',
-      durationSeconds: inputs.durationSeconds,
-      idempotencyKey: attempt?.idempotencyKey,
-      existingJobId: attempt?.jobId,
-      existingMediaReference: attempt?.mediaReference,
-      shouldCancel: () => inputs.cancel.isCompleted,
-      onLongFormPhase: (phase) {
-        if (inputs.cancel.isCompleted) return;
-        _setPhase(switch (phase) {
-          AsrLongFormClientPhase.uploading => AsrGenerationPhase.uploading,
-          AsrLongFormClientPhase.polling => AsrGenerationPhase.polling,
-        });
-      },
-      onLongFormUploaded: (mediaReference) =>
-          updateAttempt((a) => a.copyWith(mediaReference: mediaReference)),
-      onLongFormJobAccepted: (jobId, mediaReference) => updateAttempt(
-        (a) => a.copyWith(jobId: jobId, mediaReference: mediaReference),
-      ),
-    );
   }
 
   Future<void> _persistResult({

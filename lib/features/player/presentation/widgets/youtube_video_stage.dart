@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, defaultTargetPlatform, visibleForTesting;
@@ -323,14 +324,7 @@ class _YoutubeBufferingIndicator extends StatelessWidget {
       child: ColoredBox(
         color: Colors.black26,
         child: Center(
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              color: Colors.white70,
-            ),
-          ),
+          child: LoadingIcon(size: 44, strokeWidth: 3, color: Colors.white70),
         ),
       ),
     );

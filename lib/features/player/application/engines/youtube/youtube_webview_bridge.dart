@@ -4,69 +4,13 @@
 /// seam (issue #767).
 library;
 
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'youtube_js_channel.dart';
+import 'youtube_poll_sample.dart';
 
-/// Shared by player + login WebViews — Google/YouTube reject default WKWebView UAs.
-const String kYoutubeMobileChromeUserAgent =
-    'Mozilla/5.0 (Linux; Android 14; Pixel 8) '
-    'AppleWebKit/537.36 (KHTML, like Gecko) '
-    'Chrome/134.0.0.0 Mobile Safari/537.36';
-
-/// WebView settings for YouTube player and sign-in (keep UA aligned).
-class YoutubeWebViewSettings {
-  YoutubeWebViewSettings._();
-
-  /// Shared player settings.
-  ///
-  /// Cached: the stage re-creates its widget subtree on mount ticks, and a
-  /// fresh [InAppWebViewSettings] per build is both garbage and — because it
-  /// is passed as `initialSettings` — an unnecessary settings push on the
-  /// platform side. Nothing in the app mutates the returned instance, so the
-  /// same object is handed to every [InAppWebView] (issue #663).
-  static final InAppWebViewSettings _player = InAppWebViewSettings(
-    mediaPlaybackRequiresUserGesture: false,
-    allowsInlineMediaPlayback: true,
-    allowsPictureInPictureMediaPlayback:
-        defaultTargetPlatform == TargetPlatform.iOS ? false : null,
-    javaScriptEnabled: true,
-    transparentBackground: true,
-    useWideViewPort: true,
-    loadWithOverviewMode: true,
-    userAgent: kYoutubeMobileChromeUserAgent,
-    thirdPartyCookiesEnabled: true,
-    useShouldOverrideUrlLoading: true,
-    useOnRenderProcessGone: defaultTargetPlatform == TargetPlatform.android
-        ? true
-        : null,
-  );
-
-  /// Identical settings every call — do not mutate the returned instance.
-  static InAppWebViewSettings forPlayer() => _player;
-
-  static InAppWebViewSettings forLogin() {
-    return InAppWebViewSettings(
-      javaScriptEnabled: true,
-      thirdPartyCookiesEnabled: true,
-      userAgent: kYoutubeMobileChromeUserAgent,
-      useShouldOverrideUrlLoading: true,
-    );
-  }
-}
-
-/// One decoded DOM sample from `YoutubeWebViewBridge.pollScript`.
-///
-/// `duration` is null when the element reports no finite duration yet.
-typedef YoutubePollSample = ({
-  Duration position,
-  Duration? duration,
-  bool paused,
-  bool ended,
-});
+export 'youtube_poll_sample.dart';
+export 'youtube_webview_settings.dart';
 
 class YoutubeWebViewBridge {
   YoutubeWebViewBridge._();
@@ -417,48 +361,8 @@ class YoutubeWebViewBridge {
   /// `d` stays lenient — the page sends `0` for "no finite duration yet",
   /// so absence and zero are the same semantic and cannot fabricate
   /// transport state.
-  static YoutubePollSample? decodePollSample(Object? result) {
-    if (result == null) return null;
-    final Map<String, dynamic> json;
-    try {
-      json = jsonDecode(result.toString()) as Map<String, dynamic>;
-    } on Object {
-      return null;
-    }
-
-    final rawSeconds = json['t'];
-    final rawState = json['s'];
-    if (rawSeconds is! num || rawState is! num) return null;
-    final state = rawState.toInt();
-    const kStatePaused = 0;
-    const kStatePlaying = 1;
-    const kStateEnded = 2;
-    if (state != kStatePaused &&
-        state != kStatePlaying &&
-        state != kStateEnded) {
-      return null;
-    }
-
-    final position = Duration(
-      milliseconds: (rawSeconds.toDouble() * 1000).round(),
-    );
-    final jsPaused = state == kStatePaused;
-    final jsEnded = state == kStateEnded;
-
-    Duration? newDuration;
-    final rawDur = json['d'];
-    final dur = rawDur is num ? rawDur.toDouble() : 0;
-    if (dur > 0 && dur.isFinite) {
-      newDuration = Duration(milliseconds: (dur * 1000).round());
-    }
-
-    return (
-      position: position,
-      duration: newDuration,
-      paused: jsPaused,
-      ended: jsEnded,
-    );
-  }
+  static YoutubePollSample? decodePollSample(Object? result) =>
+      decodeYoutubePollSample(result);
 
   /// One poll tick: evaluate [pollScript] and hand the decoded sample to
   /// [onResult]. No-ops when disposed or the channel is gone; swallows
