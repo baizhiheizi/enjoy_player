@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_surface_target.dart';
@@ -114,7 +115,7 @@ void main() {
       tester.element(find.byType(VocabularyPracticeClipBody)),
     );
     expect(container.read(playerSurfaceRegistryProvider), isNull);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
   });
 
   test('echo practice phase does not claim video surface', () {

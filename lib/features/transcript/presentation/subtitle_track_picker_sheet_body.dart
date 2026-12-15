@@ -2,8 +2,6 @@
 /// track lists, loading skeletons, and error state.
 library;
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,45 +11,20 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
-import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
-import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import '../application/all_transcripts_provider.dart';
-import '../application/transcript_repository_provider.dart';
 import '../domain/auto_translate.dart';
 import '../domain/transcript_track.dart';
 import 'package:enjoy_player/data/subtitle/transcript_display_readiness.dart';
 import 'subtitle_track_picker_actions.dart';
-import 'subtitle_track_picker_primitives.dart';
-import 'transcript_actions.dart';
 import 'subtitle_track_picker_helpers.dart';
-import 'subtitle_track_picker_sections.dart';
-import 'subtitle_track_picker_sheet_action_handlers.dart';
-import 'subtitle_track_picker_tiles.dart';
+import 'subtitle_track_picker_primitives.dart';
+import 'subtitle_track_picker_sheet_sections.dart';
+import 'transcript_actions.dart';
 import 'transcript_display_settings_sheet.dart';
 
-String? _autoTranslateBlockedMessage(
-  AppLocalizations l10n,
-  AutoTranslateUiState state,
-) {
-  return switch (state.blockReason) {
-    AutoTranslateBlockReason.signedOut =>
-      l10n.subtitlesAutoTranslateBlockedSignedOut,
-    AutoTranslateBlockReason.sameLanguage =>
-      l10n.subtitlesAutoTranslateBlockedSameLanguage,
-    AutoTranslateBlockReason.noPrimary =>
-      l10n.subtitlesAutoTranslateBlockedNoPrimary,
-    AutoTranslateBlockReason.credits =>
-      state.creditsFailure != null
-          ? creditsFailureMessage(state.creditsFailure!, l10n)
-          : l10n.subtitlesAutoTranslateBlockedCredits,
-    AutoTranslateBlockReason.auth =>
-      l10n.subtitlesAutoTranslateBlockedSignedOut,
-    AutoTranslateBlockReason.stalePrimary =>
-      l10n.subtitlesAutoTranslateBlockedStalePrimary,
-    null => null,
-  };
-}
+export 'subtitle_track_picker_sheet_sections.dart'
+    show buildDialogSkeletonLoading;
 
 List<Widget> buildTrackListBody({
   required BuildContext context,
@@ -78,9 +51,6 @@ List<Widget> buildTrackListBody({
   final translationTracks = tracks
       .where((track) => track.source != 'ai')
       .toList();
-  final autoTranslateSelected =
-      autoSelectionId != null && secondaryId == autoSelectionId;
-  final blockedMessage = _autoTranslateBlockedMessage(l10n, autoTranslateState);
 
   return [
     Padding(
@@ -117,133 +87,37 @@ List<Widget> buildTrackListBody({
         ),
       )
     else
-      CollapsibleTrackSection(
-        title: l10n.subtitlesPrimary,
-        isExpanded: expandedSection == PickerSection.primary,
-        onToggle: () => onToggleSection(PickerSection.primary),
-        inlineExpandedList: inlineExpandedLists,
-        selectionLabel: () {
-          final selected = findTrack(tracks, primaryId);
-          return selected == null
-              ? l10n.subtitlesNotSelected
-              : trackLabel(selected);
-        }(),
-        selectedTrack: findTrack(tracks, primaryId),
-        child: RadioGroup<String>(
-          groupValue: primaryId,
-          onChanged: (id) {
-            if (id == null) return;
-            onCollapseSection();
-            unawaited(
-              ref
-                  .read(transcriptRepositoryProvider)
-                  .setActiveTranscript(mediaId, id),
-            );
-          },
-          child: Theme(
-            data: trackPickerRadioTheme(context),
-            child: Column(
-              children: tracks
-                  .map(
-                    (track) => TrackOptionTile<String>(
-                      value: track.id,
-                      selected: primaryId == track.id,
-                      track: track,
-                      padding: trackOptionPadding(t),
-                      onDelete: () =>
-                          confirmAndDeleteTranscriptTrack(context, ref, track),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ),
+      buildPrimaryTrackSection(
+        context: context,
+        ref: ref,
+        mediaId: mediaId,
+        t: t,
+        l10n: l10n,
+        tracks: tracks,
+        primaryId: primaryId,
+        inlineExpandedLists: inlineExpandedLists,
+        expandedSection: expandedSection,
+        onToggleSection: onToggleSection,
+        onCollapseSection: onCollapseSection,
       ),
-    CollapsibleTrackSection(
-      title: l10n.subtitlesTranslation,
-      isExpanded: expandedSection == PickerSection.secondary,
-      onToggle: () => onToggleSection(PickerSection.secondary),
-      inlineExpandedList: inlineExpandedLists,
-      selectionLabel: () {
-        if (autoTranslateSelected) {
-          return targetLanguage.isEmpty
-              ? l10n.subtitlesAutoTranslate
-              : '${l10n.subtitlesAutoTranslate} (${targetLanguage.toUpperCase()})';
-        }
-        if (secondaryId == null) return l10n.subtitlesNone;
-        final selected = findTrack(tracks, secondaryId);
-        return selected == null
-            ? l10n.subtitlesNotSelected
-            : trackLabel(selected);
-      }(),
-      selectedTrack: autoTranslateSelected
-          ? null
-          : findTrack(tracks, secondaryId),
-      child: RadioGroup<String?>(
-        groupValue: secondaryId,
-        onChanged: (id) {
-          onCollapseSection();
-          onSecondarySelected(id);
-        },
-        child: Theme(
-          data: trackPickerRadioTheme(context),
-          child: Column(
-            children: [
-              NoneOptionTile(
-                padding: trackOptionPadding(t),
-                label: l10n.subtitlesNone,
-                selected: secondaryId == null,
-              ),
-              if (autoSelectionId != null)
-                AutoTranslateOptionTile(
-                  value: autoSelectionId,
-                  selected: autoTranslateSelected,
-                  padding: trackOptionPadding(t),
-                  targetLanguage: targetLanguage,
-                  enabled: primaryId != null,
-                ),
-              if (blockedMessage != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                  child: Text(
-                    blockedMessage,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              if (autoTranslateState.blockReason ==
-                  AutoTranslateBlockReason.credits)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: CreditsCtaButton(),
-                  ),
-                ),
-              if (!signedIn &&
-                  autoTranslateState.blockReason ==
-                      AutoTranslateBlockReason.signedOut)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: AuthRequiredCallout(
-                    surface: AuthRequiredSurface.lookupTranslation,
-                  ),
-                ),
-              ...translationTracks.map(
-                (track) => TrackOptionTile<String?>(
-                  value: track.id,
-                  selected: secondaryId == track.id,
-                  track: track,
-                  padding: trackOptionPadding(t),
-                  onDelete: () =>
-                      confirmAndDeleteTranscriptTrack(context, ref, track),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    buildSecondaryTrackSection(
+      context: context,
+      ref: ref,
+      t: t,
+      l10n: l10n,
+      tracks: tracks,
+      translationTracks: translationTracks,
+      primaryId: primaryId,
+      secondaryId: secondaryId,
+      inlineExpandedLists: inlineExpandedLists,
+      autoSelectionId: autoSelectionId,
+      targetLanguage: targetLanguage,
+      autoTranslateState: autoTranslateState,
+      signedIn: signedIn,
+      expandedSection: expandedSection,
+      onToggleSection: onToggleSection,
+      onCollapseSection: onCollapseSection,
+      onSecondarySelected: onSecondarySelected,
     ),
     const SubtitlePanelDivider(),
     TranscriptDisplaySettingsSection(
@@ -404,23 +278,5 @@ Widget buildTracksContent({
         children: errorBody,
       );
     },
-  );
-}
-
-Widget buildDialogSkeletonLoading(EnjoyThemeTokens t) {
-  return SkeletonTickerHost(
-    child: Padding(
-      padding: EdgeInsets.all(sheetHorizontalPadding(t)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: List.generate(4, (i) {
-          return Padding(
-            padding: EdgeInsets.only(bottom: t.space12),
-            child: SkeletonTranscriptRow(index: i),
-          );
-        }),
-      ),
-    ),
   );
 }

@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
@@ -60,13 +61,10 @@ class MediaCardThumbnail extends StatelessWidget {
     return ColoredBox(
       color: cs.surfaceContainerHighest,
       child: Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: cs.onSurfaceVariant.withValues(alpha: 0.45),
-          ),
+        child: LoadingIcon(
+          size: 22,
+          strokeWidth: 2,
+          color: cs.onSurfaceVariant.withValues(alpha: 0.45),
         ),
       ),
     );

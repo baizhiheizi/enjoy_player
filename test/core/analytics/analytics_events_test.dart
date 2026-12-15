@@ -7,7 +7,7 @@ import 'package:enjoy_player/core/analytics/analytics_events.dart';
 void main() {
   group('event names', () {
     test('are snake_case object_verb strings, unique', () {
-      final names = AnalyticsEvents.all;
+      const names = AnalyticsEvents.all;
       expect(names, isNotEmpty);
       expect(names.toSet(), hasLength(names.length));
       final pattern = RegExp(r'^[a-z]+(_[a-z]+)+$');

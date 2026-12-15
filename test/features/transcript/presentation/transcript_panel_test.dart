@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -230,7 +231,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(LoadingIcon), findsOneWidget);
         expect(find.text('Fetching subtitles…'), findsOneWidget);
       },
     );

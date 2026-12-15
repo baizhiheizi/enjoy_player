@@ -305,7 +305,7 @@ void main() {
     test(
       'whitespace between the kind key and value still resolves as a retry',
       () async {
-        final payloadJson = '''{
+        const payloadJson = '''{
   "kind" : "youtube_upload",
   "videoId": "dQw4w9WgXcQ",
   "language": "en",

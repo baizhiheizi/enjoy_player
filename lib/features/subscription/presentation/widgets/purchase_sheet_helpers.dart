@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -54,7 +55,7 @@ class PlansLoadingPlaceholder extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: t.space24),
-      child: const Center(child: CircularProgressIndicator()),
+      child: const Center(child: LoadingIcon(size: 24)),
     );
   }
 }

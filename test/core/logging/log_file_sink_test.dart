@@ -242,7 +242,7 @@ void main() {
         final logsDir = Directory(p.join(supportDir.path, 'logs'));
         final first = File(p.join(logsDir.path, '$kLogFileBaseName.1'));
 
-        final multiByteUnitCount = kLogFileMaxBytes ~/ 2;
+        const multiByteUnitCount = kLogFileMaxBytes ~/ 2;
         final multiByteLine = '😀' * (multiByteUnitCount ~/ 2);
         expect(
           multiByteLine.codeUnits.length,

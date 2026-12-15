@@ -37,7 +37,7 @@ void main() {
 
   group('parse valid JSON Feed', () {
     test('parses full channel feed', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "TED - YouTube",
@@ -85,7 +85,7 @@ void main() {
     });
 
     test('extracts display name without YouTube suffix', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Learning English - YouTube",
@@ -98,7 +98,7 @@ void main() {
     });
 
     test('handles title without - YouTube suffix', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Plain Title",
@@ -113,7 +113,7 @@ void main() {
 
   group('parse with optional missing fields', () {
     test('missing icon', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Test - YouTube",
@@ -126,7 +126,7 @@ void main() {
     });
 
     test('missing duration in attachments', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Test - YouTube",
@@ -145,7 +145,7 @@ void main() {
     });
 
     test('missing date_published uses current time', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Test - YouTube",
@@ -168,7 +168,7 @@ void main() {
     });
 
     test('missing items array causes error', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Test - YouTube",
@@ -219,7 +219,7 @@ void main() {
     });
 
     test('skips items with empty id', () {
-      final json = '''
+      const json = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "Test - YouTube",

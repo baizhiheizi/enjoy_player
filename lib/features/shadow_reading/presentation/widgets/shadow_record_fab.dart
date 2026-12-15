@@ -61,7 +61,7 @@ class ShadowRecordFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = overTarget ? (overPulseHigh ? 1.04 : 1.0) : 1.0;
     final trackAlpha = showProgressArc ? 0.38 : 0.18;
-    final iconSize = _fabInner <= 44 ? 22.0 : (_fabInner <= 56 ? 24.0 : 28.0);
+    const iconSize = _fabInner <= 44 ? 22.0 : (_fabInner <= 56 ? 24.0 : 28.0);
     final litBase = recording ? tok.echoActive : scheme.primary;
     final trackColor = scheme.onSurface.withValues(alpha: trackAlpha * 0.4);
     final progressColor = overTarget ? scheme.error : scheme.primary;

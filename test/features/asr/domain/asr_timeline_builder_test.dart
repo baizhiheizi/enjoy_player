@@ -7,7 +7,7 @@ import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
 void main() {
   group('AsrTimelineBuilder — word-level path', () {
     test('groups consecutive words into a single readable line', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'Hello world.',
         segments: [
           AsrSegment(
@@ -34,7 +34,7 @@ void main() {
     });
 
     test('breaks on sentence terminator', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'Hi. There.',
         segments: [
           AsrSegment(
@@ -60,7 +60,7 @@ void main() {
     });
 
     test('breaks on long pause between words', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'Hello world',
         segments: [
           AsrSegment(
@@ -113,7 +113,7 @@ void main() {
     });
 
     test('output is deterministic for identical input', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'Same input',
         segments: [
           AsrSegment(
@@ -137,7 +137,7 @@ void main() {
 
   group('AsrTimelineBuilder — segment-level fallback', () {
     test('coalesces adjacent short segments with no words', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'One two three',
         segments: [
           AsrSegment(start: 0, end: 0.3, text: 'One', words: null),
@@ -158,7 +158,7 @@ void main() {
 
   group('AsrTimelineBuilder — plain-text fallback', () {
     test('distributes evenly across media duration when no segments', () {
-      final result = const AsrResult(text: 'Hello world.', segments: null);
+      const result = AsrResult(text: 'Hello world.', segments: null);
 
       final lines = buildAsrTranscriptLines(
         result: result,
@@ -172,10 +172,7 @@ void main() {
     });
 
     test('splits on terminators when no segments', () {
-      final result = const AsrResult(
-        text: 'First. Second. Third.',
-        segments: null,
-      );
+      const result = AsrResult(text: 'First. Second. Third.', segments: null);
 
       final lines = buildAsrTranscriptLines(
         result: result,
@@ -197,7 +194,7 @@ void main() {
 
   group('AsrTimelineBuilder — empty input', () {
     test('returns [] for empty text and no segments', () {
-      final result = const AsrResult(text: '', segments: null);
+      const result = AsrResult(text: '', segments: null);
       expect(
         buildAsrTranscriptLines(result: result, mediaDurationMs: 1000),
         isEmpty,
@@ -205,7 +202,7 @@ void main() {
     });
 
     test('returns [] for whitespace text', () {
-      final result = const AsrResult(text: '   \n  ', segments: null);
+      const result = AsrResult(text: '   \n  ', segments: null);
       expect(
         buildAsrTranscriptLines(result: result, mediaDurationMs: 1000),
         isEmpty,
@@ -215,7 +212,7 @@ void main() {
 
   group('AsrTimelineBuilder — round-trip', () {
     test('produces TranscriptLine with startMs / durationMs in ms', () {
-      final result = const AsrResult(
+      const result = AsrResult(
         text: 'Hi.',
         segments: [
           AsrSegment(

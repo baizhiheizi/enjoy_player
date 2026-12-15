@@ -23,7 +23,7 @@ void main() {
 
   test('BYOK + known preset id → "BYOK · preset label"', () async {
     final l10n = await _loadL10n();
-    final config = const AIServiceConfig(
+    const config = AIServiceConfig(
       provider: AIProvider.byok,
       llmByok: LlmByokConfig(
         apiSpec: LlmApiSpec.openAiCompatible,
@@ -38,7 +38,7 @@ void main() {
 
   test('BYOK + llm without preset → "BYOK · model"', () async {
     final l10n = await _loadL10n();
-    final config = const AIServiceConfig(
+    const config = AIServiceConfig(
       provider: AIProvider.byok,
       llmByok: LlmByokConfig(
         apiSpec: LlmApiSpec.openAiCompatible,
@@ -52,7 +52,7 @@ void main() {
 
   test('BYOK + speech openAiCompatible → "BYOK · OpenAI Whisper"', () async {
     final l10n = await _loadL10n();
-    final config = const AIServiceConfig(
+    const config = AIServiceConfig(
       provider: AIProvider.byok,
       speechByok: SpeechByokConfig(
         kind: SpeechByokKind.openAiCompatible,
@@ -66,7 +66,7 @@ void main() {
 
   test('BYOK + speech azureSpeech → "BYOK · Azure Speech"', () async {
     final l10n = await _loadL10n();
-    final config = const AIServiceConfig(
+    const config = AIServiceConfig(
       provider: AIProvider.byok,
       speechByok: SpeechByokConfig(
         kind: SpeechByokKind.azureSpeech,
@@ -79,7 +79,7 @@ void main() {
 
   test('BYOK with no llm/speech sub-config → "Your API key"', () async {
     final l10n = await _loadL10n();
-    final config = const AIServiceConfig(provider: AIProvider.byok);
+    const config = AIServiceConfig(provider: AIProvider.byok);
     final label = formatPlaygroundProviderLabel(l10n, config);
     expect(label, 'Your API key');
   });

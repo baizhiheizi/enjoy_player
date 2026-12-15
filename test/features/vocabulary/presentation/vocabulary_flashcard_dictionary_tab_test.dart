@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -59,7 +60,7 @@ void main() {
     await tester.pump();
 
     expect(fetchCount, 1);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
     expect(find.text('Loading…'), findsOneWidget);
     expect(find.text('Dictionary not available offline'), findsNothing);
     expect(find.text('Look up dictionary'), findsNothing);
@@ -79,7 +80,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
     expect(find.text('Look up dictionary'), findsNothing);
   });
 
@@ -99,7 +100,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Look up dictionary'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(LoadingIcon), findsNothing);
     expect(fetchCount, 0);
 
     await tester.tap(find.text('Look up dictionary'));
@@ -172,7 +173,7 @@ void main() {
     await tester.pump();
 
     expect(fetchCount, 0);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(LoadingIcon), findsNothing);
   });
 
   testWidgets('renders cached dictionary without fetching', (tester) async {

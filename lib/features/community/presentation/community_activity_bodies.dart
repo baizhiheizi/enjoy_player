@@ -34,7 +34,7 @@ class SummaryBody extends StatelessWidget {
     final subStyle = Theme.of(
       context,
     ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
-    final tabular = const [FontFeature.tabularFigures()];
+    const tabular = [FontFeature.tabularFigures()];
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     return Column(

@@ -28,7 +28,7 @@ void main() {
     });
 
     test('4 MiB file uses first+last 4 MiB (duplicate) like web', () async {
-      final n = kEnjoyHashChunkSize;
+      const n = kEnjoyHashChunkSize;
       final data = Uint8List.fromList(
         List.generate(n, (i) => (i * 7 + 11) % 256),
       );
@@ -40,8 +40,8 @@ void main() {
     });
 
     test('5 MiB file uses first and last 4 MiB', () async {
-      final n = kEnjoyHashChunkSize;
-      final size = 5 * 1024 * 1024;
+      const n = kEnjoyHashChunkSize;
+      const size = 5 * 1024 * 1024;
       final data = Uint8List(size);
       for (var i = 0; i < size; i++) {
         data[i] = (i * 13 + 5) & 0xff;
@@ -57,15 +57,15 @@ void main() {
     });
 
     test('12 MiB file uses first, middle, and last 4 MiB', () async {
-      final n = kEnjoyHashChunkSize;
-      final size = 12 * 1024 * 1024;
+      const n = kEnjoyHashChunkSize;
+      const size = 12 * 1024 * 1024;
       final data = Uint8List(size);
       for (var i = 0; i < size; i++) {
         data[i] = (i * 3 + 19) & 0xff;
       }
       final path = p.join(tmp.path, '12mb.bin');
       await File(path).writeAsBytes(data);
-      final middleOffset = (size ~/ 2) - (n ~/ 2);
+      const middleOffset = (size ~/ 2) - (n ~/ 2);
       final first = data.sublist(0, n);
       final mid = data.sublist(middleOffset, middleOffset + n);
       final last = data.sublist(size - n);
@@ -85,8 +85,8 @@ void main() {
     });
 
     test('8 MiB exact boundary uses first and last 4 MiB only', () async {
-      final n = kEnjoyHashChunkSize;
-      final size = 2 * n;
+      const n = kEnjoyHashChunkSize;
+      const size = 2 * n;
       final data = Uint8List(size);
       for (var i = 0; i < size; i++) {
         data[i] = (i * 11 + 7) & 0xff;

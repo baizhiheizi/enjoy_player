@@ -162,7 +162,7 @@ void main() {
     final container = _containerFor(db);
     addTearDown(container.dispose);
 
-    final chrome = (
+    const chrome = (
       mediaId: 'm1',
       dexieTargetType: 'Video',
       mediaType: 'video',
@@ -175,7 +175,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         container: container,
-        child: ExpandedPlayerChromeBody(mediaId: 'm1', chrome: chrome),
+        child: const ExpandedPlayerChromeBody(mediaId: 'm1', chrome: chrome),
       ),
     );
     await tester.pump();
@@ -189,7 +189,7 @@ void main() {
       final container = _containerFor(db);
       addTearDown(container.dispose);
 
-      final chrome = (
+      const chrome = (
         mediaId: 'm1',
         dexieTargetType: 'Audio',
         mediaType: 'audio',
@@ -202,7 +202,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           container: container,
-          child: ExpandedPlayerChromeBody(mediaId: 'm1', chrome: chrome),
+          child: const ExpandedPlayerChromeBody(mediaId: 'm1', chrome: chrome),
         ),
       );
       await tester.pump();
@@ -217,7 +217,7 @@ void main() {
   );
 
   test('ExpandedPlayerChromeBody constructs for both paths', () {
-    final audioChrome = (
+    const audioChrome = (
       mediaId: 'm1',
       dexieTargetType: 'Audio',
       mediaType: 'audio',
@@ -226,7 +226,7 @@ void main() {
       durationSeconds: 30.0,
       language: 'en',
     );
-    final videoChrome = (
+    const videoChrome = (
       mediaId: 'm2',
       dexieTargetType: 'Video',
       mediaType: 'video',
@@ -235,8 +235,8 @@ void main() {
       durationSeconds: 60.0,
       language: 'en',
     );
-    final audio = ExpandedPlayerChromeBody(mediaId: 'm1', chrome: audioChrome);
-    final video = ExpandedPlayerChromeBody(mediaId: 'm2', chrome: videoChrome);
+    const audio = ExpandedPlayerChromeBody(mediaId: 'm1', chrome: audioChrome);
+    const video = ExpandedPlayerChromeBody(mediaId: 'm2', chrome: videoChrome);
     expect(audio, isNotNull);
     expect(video, isNotNull);
   });

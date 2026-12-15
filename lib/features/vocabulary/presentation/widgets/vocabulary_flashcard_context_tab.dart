@@ -4,6 +4,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/lookup_markdown_style.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -169,13 +170,10 @@ class FlashcardContextTab extends ConsumerWidget {
             padding: EdgeInsets.symmetric(vertical: t.space8),
             child: Row(
               children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: cs.primary.withValues(alpha: 0.85),
-                  ),
+                LoadingIcon(
+                  size: 16,
+                  strokeWidth: 2,
+                  color: cs.primary.withValues(alpha: 0.85),
                 ),
                 SizedBox(width: t.space12),
                 Text(

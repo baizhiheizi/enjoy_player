@@ -9,7 +9,7 @@ import 'package:enjoy_player/core/audio/mic_recorder.dart';
 Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {
   const bitsPerSample = 16;
   const numChannels = 1;
-  final blockAlign = numChannels * bitsPerSample ~/ 8;
+  const blockAlign = numChannels * bitsPerSample ~/ 8;
   final byteRate = sampleRate * blockAlign;
   final dataSize = samples.length * blockAlign;
   final data = ByteData(44 + dataSize);

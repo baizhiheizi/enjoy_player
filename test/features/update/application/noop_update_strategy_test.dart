@@ -31,7 +31,7 @@ void main() {
     const strategy = NoOpUpdateStrategy();
 
     test('yields exactly one UpdateInstallProgress.completed()', () async {
-      final release = const AppRelease(
+      const release = AppRelease(
         manifest: ReleaseManifest(
           version: '1.0.0',
           build: 1,
@@ -53,7 +53,7 @@ void main() {
     });
 
     test('does not consult the release or severity', () async {
-      final mandatoryRelease = const AppRelease(
+      const mandatoryRelease = AppRelease(
         manifest: ReleaseManifest(
           version: '9.9.9',
           build: 99,

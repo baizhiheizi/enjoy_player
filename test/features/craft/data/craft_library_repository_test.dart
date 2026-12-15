@@ -736,7 +736,7 @@ void main() {
       });
 
       test('title is not truncated when text is short', () async {
-        final shortText = 'Short';
+        const shortText = 'Short';
         final id = await repo.importCraftedFromText(
           audioBytes: Uint8List.fromList([30]),
           audioFormat: 'wav',

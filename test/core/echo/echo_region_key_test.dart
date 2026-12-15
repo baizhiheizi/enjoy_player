@@ -64,7 +64,7 @@ void main() {
     });
 
     test('reference text does not change the query identity', () {
-      final other = const EchoRegionKey(
+      const other = EchoRegionKey(
         targetType: 'video',
         targetId: 'v-1',
         startMs: 1500,
@@ -81,7 +81,7 @@ void main() {
 
   group('EchoRegionKey equality', () {
     test('equal keys share hashCode', () {
-      final same = const EchoRegionKey(
+      const same = EchoRegionKey(
         targetType: 'video',
         targetId: 'v-1',
         startMs: 1500,

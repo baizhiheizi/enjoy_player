@@ -100,7 +100,7 @@ void main() {
       'watchTimeline serves the newest window only (issue #810 G)',
       () async {
         final base = DateTime.utc(2026, 1, 1);
-        final total = YoutubeFeedEntryDao.timelineWatchLimit + 5;
+        const total = YoutubeFeedEntryDao.timelineWatchLimit + 5;
         await db.youtubeFeedEntryDao.upsertEntries([
           for (var i = 0; i < total; i++)
             _feedEntry(

@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
@@ -52,13 +53,10 @@ class TransportPlayRingButton extends StatelessWidget {
             ),
             child: Center(
               child: buffering
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.onAccent,
-                      ),
+                  ? const LoadingIcon(
+                      size: 22,
+                      strokeWidth: 2,
+                      color: AppColors.onAccent,
                     )
                   : AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),

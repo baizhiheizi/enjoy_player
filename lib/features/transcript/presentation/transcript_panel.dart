@@ -1,6 +1,7 @@
 /// Scrollable transcript with tap-to-seek and echo-aware highlighting.
 library;
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
@@ -101,7 +102,7 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(),
+                  const LoadingIcon(size: 28, strokeWidth: 2.5),
                   const SizedBox(height: 16),
                   Text(
                     l10n.transcriptFetchingSubtitles,

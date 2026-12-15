@@ -17,13 +17,15 @@ import 'package:enjoy_player/features/ai/application/ai_modality_config_controll
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
-import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/byok_validation_messages.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/llm_byok_form.dart';
+import 'package:enjoy_player/features/ai/presentation/settings/widgets/modality_byok_config_builder.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/speech_byok_form.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+part 'modality_provider_card_sections.dart';
 
 class ModalityProviderCard extends ConsumerStatefulWidget {
   const ModalityProviderCard({
@@ -148,21 +150,6 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
 
     final byok = _provider == AIProvider.byok;
     final showFooter = byok || _provider != widget.config.provider;
-    final toggle = EnjoySegmentedControl<AIProvider>(
-      compact: true,
-      segments: [
-        EnjoySegment(
-          value: AIProvider.enjoy,
-          label: l10n.settingsAiProvidersEnjoyAi,
-        ),
-        EnjoySegment(
-          value: AIProvider.byok,
-          label: l10n.settingsAiProvidersByok,
-        ),
-      ],
-      value: _provider,
-      onChanged: _saving ? null : (next) => setState(() => _provider = next),
-    );
 
     return AnimatedContainer(
       duration: t.motionFast,
@@ -178,49 +165,13 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final stacked = constraints.maxWidth < _kToggleInlineMinWidth;
-                final heading = Row(
-                  children: [
-                    EnjoyIconTile(icon: _modalityIcon, size: 36),
-                    SizedBox(width: t.space12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.title,
-                            style: tt.titleSmall?.copyWith(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                              color: t.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.subtitle,
-                            style: tt.bodySmall?.copyWith(
-                              color: t.ink3,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!stacked) ...[SizedBox(width: t.space12), toggle],
-                  ],
-                );
-                if (!stacked) return heading;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    heading,
-                    SizedBox(height: t.space12),
-                    toggle,
-                  ],
-                );
-              },
+            _ModalityCardHeader(
+              icon: _modalityIcon,
+              title: widget.title,
+              subtitle: widget.subtitle,
+              provider: _provider,
+              saving: _saving,
+              onProviderChanged: (next) => setState(() => _provider = next),
             ),
             AnimatedSwitcher(
               duration: t.motionFast,
@@ -285,40 +236,12 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
             ),
             if (showFooter) ...[
               SizedBox(height: t.space16),
-              Row(
-                children: [
-                  if (byok) ...[
-                    Icon(EnjoyIcons.lock, size: 16, color: t.ink3),
-                    SizedBox(width: t.space8),
-                  ],
-                  Expanded(
-                    child: byok
-                        ? Text(
-                            l10n.settingsAiProvidersPrivacyNotice,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: t.ink3,
-                              height: 1.3,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  if (widget.config.provider == AIProvider.byok) ...[
-                    SizedBox(width: t.space12),
-                    EnjoyButton.ghost(
-                      onPressed: _saving ? null : _confirmRemove,
-                      child: Text(l10n.settingsAiProvidersRemoveByok),
-                    ),
-                  ],
-                  SizedBox(width: t.space8),
-                  EnjoyButton.brand(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const LoadingIcon(size: 18)
-                        : Text(l10n.settingsAiProvidersSave),
-                  ),
-                ],
+              _ModalityCardFooter(
+                byok: byok,
+                hasStoredByok: widget.config.provider == AIProvider.byok,
+                saving: _saving,
+                onRemove: _confirmRemove,
+                onSave: _save,
               ),
             ],
           ],
@@ -327,47 +250,21 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
     );
   }
 
-  AIServiceConfig _buildByokConfig() {
-    return switch (widget.modality) {
-      ModalityKind.llm => AIServiceConfig(
-        provider: AIProvider.byok,
-        llmByok: LlmByokConfig(
-          apiSpec: _apiSpec,
-          baseUrl: _baseUrlController.text.trim(),
-          model: _modelController.text.trim(),
-          presetId: _presetId,
-        ),
-      ),
-      ModalityKind.assessment => AIServiceConfig(
-        provider: AIProvider.byok,
-        speechByok: SpeechByokConfig(
-          kind: SpeechByokKind.azureSpeech,
-          region: _regionController.text.trim(),
-        ),
-      ),
-      ModalityKind.asr || ModalityKind.tts => AIServiceConfig(
-        provider: AIProvider.byok,
-        speechByok: _speechKind == SpeechByokKind.azureSpeech
-            ? SpeechByokConfig(
-                kind: SpeechByokKind.azureSpeech,
-                region: _regionController.text.trim(),
-              )
-            : SpeechByokConfig(
-                kind: SpeechByokKind.openAiCompatible,
-                baseUrl: _baseUrlController.text.trim(),
-                model: _modelController.text.trim(),
-              ),
-      ),
-    };
-  }
-
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     try {
       final config = _provider == AIProvider.enjoy
           ? const AIServiceConfig(provider: AIProvider.enjoy)
-          : _buildByokConfig();
+          : buildModalityByokConfig(
+              modality: widget.modality,
+              apiSpec: _apiSpec,
+              speechKind: _speechKind,
+              baseUrl: _baseUrlController.text,
+              model: _modelController.text,
+              region: _regionController.text,
+              presetId: _presetId,
+            );
 
       final apiKey = _apiKeyController.text.trim();
       final result = await ref

@@ -56,7 +56,7 @@ Widget _wrap({
               return Center(
                 child: ElevatedButton(
                   onPressed: () {
-                    final req = const LookupRequest(
+                    const req = LookupRequest(
                       selectedText: 'hello',
                       sourceLanguage: 'en',
                       targetLanguage: 'zh',

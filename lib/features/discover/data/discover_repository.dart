@@ -19,40 +19,18 @@ import '../domain/discover_channel.dart';
 import '../domain/feed_entry.dart';
 import '../domain/recommended_channel.dart';
 import '../domain/youtube_source.dart';
+import 'discover_feed_refresh.dart';
 import 'recommended_channels_loader.dart';
-import 'worker_feed_exception.dart';
 import 'youtube_url_parser.dart';
 
-final _log = logNamed('discover.repository');
+export 'discover_feed_refresh.dart'
+    show DiscoverRefreshResult, YoutubeFeedFetchException;
 
-/// Maximum number of channels refreshed in parallel.
-const int _kRefreshChannelConcurrency = 4;
+final _log = logNamed('discover.repository');
 
 /// Maximum number of distinct channel avatars to keep in memory.
 /// LinkedHashMap-based LRU; oldest unread entry is evicted on insert.
 const int _kAvatarCacheCapacity = 256;
-
-class DiscoverRefreshResult {
-  const DiscoverRefreshResult({
-    required this.refreshedChannels,
-    required this.failedChannelIds,
-  });
-
-  final int refreshedChannels;
-  final List<String> failedChannelIds;
-
-  bool get hasFailures => failedChannelIds.isNotEmpty;
-}
-
-class YoutubeFeedFetchException implements Exception {
-  YoutubeFeedFetchException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => message;
-}
 
 class DiscoverRepository {
   /// [libraryRepository] is required: "add feed entry to library" is a core
@@ -188,30 +166,7 @@ class DiscoverRepository {
       );
     }
 
-    await _upsertFeedEntries(canonicalId, feedResult.entries, now);
-  }
-
-  /// Batch-upserts [entries] as feed rows for [channelId]. One SQLite
-  /// COMMIT replaces N per-entry INSERTs; `watchTimeline` re-emits once
-  /// instead of N times.
-  Future<void> _upsertFeedEntries(
-    String channelId,
-    Iterable<FeedEntry> entries,
-    DateTime fetchedAt,
-  ) async {
-    if (entries.isEmpty) return;
-    await _db.youtubeFeedEntryDao.upsertEntries([
-      for (final entry in entries)
-        YoutubeFeedEntryRow(
-          videoId: entry.videoId,
-          channelId: channelId,
-          title: entry.title,
-          thumbnailUrl: entry.thumbnailUrl,
-          durationSeconds: entry.durationSeconds,
-          publishedAt: entry.publishedAt,
-          fetchedAt: fetchedAt,
-        ),
-    ]);
+    await upsertDiscoverFeedEntries(_db, canonicalId, feedResult.entries, now);
   }
 
   Future<void> subscribeChannel({
@@ -289,105 +244,13 @@ class DiscoverRepository {
   /// Fetches fresh video entries for all subscribed sources from the worker.
   /// Automatically skips sources that were fetched within [minRefreshInterval]
   /// unless [force] is true.
-  Future<DiscoverRefreshResult> refreshFeeds({bool force = false}) async {
-    final subs = await _db.youtubeChannelSubscriptionDao.listAll();
-    if (subs.isEmpty) {
-      return const DiscoverRefreshResult(
-        refreshedChannels: 0,
-        failedChannelIds: [],
-      );
-    }
-
-    final now = DateTime.now();
-    final work = <YoutubeChannelSubscriptionRow>[];
-    for (final sub in subs) {
-      if (!force &&
-          sub.lastFetchedAt != null &&
-          now.difference(sub.lastFetchedAt!) < minRefreshInterval) {
-        continue;
-      }
-      work.add(sub);
-    }
-    if (work.isEmpty) {
-      return const DiscoverRefreshResult(
-        refreshedChannels: 0,
-        failedChannelIds: [],
-      );
-    }
-
-    final results = <(String, bool)>[];
-    for (var i = 0; i < work.length; i += _kRefreshChannelConcurrency) {
-      final batch = work.sublist(
-        i,
-        i + _kRefreshChannelConcurrency > work.length
-            ? work.length
-            : i + _kRefreshChannelConcurrency,
-      );
-      results.addAll(
-        await Future.wait(
-          batch.map((sub) => _refreshSingleSource(sub, fetchedAt: now)),
-        ),
-      );
-    }
-
-    var refreshed = 0;
-    final failed = <String>[];
-    for (final (channelId, success) in results) {
-      if (success) {
-        refreshed++;
-      } else {
-        failed.add(channelId);
-      }
-    }
-
-    return DiscoverRefreshResult(
-      refreshedChannels: refreshed,
-      failedChannelIds: List.unmodifiable(failed),
-    );
-  }
-
-  /// Refreshes a single source by fetching its feed URL from the worker.
-  Future<(String, bool)> _refreshSingleSource(
-    YoutubeChannelSubscriptionRow sub, {
-    required DateTime fetchedAt,
-  }) async {
-    final id = sub.channelId;
-    var feedUrl = sub.feedUrl;
-    if (feedUrl == null || feedUrl.isEmpty) {
-      feedUrl =
-          '${_urlParser.workerBaseUrl}/api/v1/youtube/channel/$id?format=json';
-      _log.info('Repairing missing feed URL for subscription $id');
-      await _db.youtubeChannelSubscriptionDao.updateFeedUrl(id, feedUrl);
-    }
-
-    try {
-      final result = await _feedClient.fetchFeed(feedUrl);
-
-      await _upsertFeedEntries(id, result.feedResult.entries, fetchedAt);
-
-      await _db.youtubeChannelSubscriptionDao.upsert(
-        YoutubeChannelSubscriptionRow(
-          channelId: id,
-          displayName: result.feedResult.displayName,
-          thumbnailUrl: result.feedResult.iconUrl ?? sub.thumbnailUrl,
-          source: sub.source,
-          sourceType: sub.sourceType,
-          feedUrl: feedUrl,
-          subscribedAt: sub.subscribedAt,
-          lastFetchedAt: fetchedAt,
-          language: sub.language,
-        ),
-      );
-
-      return (id, true);
-    } on WorkerFeedException catch (e) {
-      _log.warning('Worker refresh failed for $id: ${e.message}');
-      return (id, false);
-    } catch (e, st) {
-      _log.warning('Refresh failed for $id', e, st);
-      return (id, false);
-    }
-  }
+  Future<DiscoverRefreshResult> refreshFeeds({bool force = false}) =>
+      DiscoverFeedRefresher(
+        db: _db,
+        feedClient: _feedClient,
+        urlParser: _urlParser,
+        minRefreshInterval: minRefreshInterval,
+      ).refreshFeeds(force: force);
 
   DiscoverChannel _mapSubscription(YoutubeChannelSubscriptionRow row) {
     return DiscoverChannel(

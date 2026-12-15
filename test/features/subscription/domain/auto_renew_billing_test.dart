@@ -58,7 +58,7 @@ void main() {
     });
 
     test('toJson round-trips correctly', () {
-      final original = const AutoRenewBilling(
+      const original = AutoRenewBilling(
         active: true,
         provider: 'stripe',
         status: 'active',
@@ -87,7 +87,7 @@ void main() {
     });
 
     test('toJson omits null optional fields', () {
-      final b = const AutoRenewBilling(
+      const b = AutoRenewBilling(
         active: false,
         provider: 'apple',
         status: 'ended',
@@ -107,7 +107,7 @@ void main() {
       test(
         'true when autoRenew and not cancelAtPeriodEnd and active status',
         () {
-          final b = const AutoRenewBilling(
+          const b = AutoRenewBilling(
             active: true,
             provider: 'stripe',
             status: 'active',
@@ -121,7 +121,7 @@ void main() {
       );
 
       test('false when already cancelAtPeriodEnd', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: true,
           provider: 'stripe',
           status: 'active',
@@ -134,7 +134,7 @@ void main() {
       });
 
       test('false when status is ended', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: false,
           provider: 'stripe',
           status: 'ended',
@@ -147,7 +147,7 @@ void main() {
       });
 
       test('false when status is canceled', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: false,
           provider: 'stripe',
           status: 'canceled',
@@ -160,7 +160,7 @@ void main() {
       });
 
       test('false when autoRenew is false', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: true,
           provider: 'stripe',
           status: 'active',
@@ -236,7 +236,7 @@ void main() {
 
     group('isActivelyRenewing', () {
       test('true when active + autoRenew + not canceling + active status', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: true,
           provider: 'stripe',
           status: 'active',
@@ -249,7 +249,7 @@ void main() {
       });
 
       test('false when not active', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: false,
           provider: 'stripe',
           status: 'active',
@@ -262,7 +262,7 @@ void main() {
       });
 
       test('false when cancelAtPeriodEnd', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: true,
           provider: 'stripe',
           status: 'active',
@@ -277,7 +277,7 @@ void main() {
 
     group('isIncomplete', () {
       test('true when status is incomplete', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: false,
           provider: 'stripe',
           status: 'incomplete',
@@ -290,7 +290,7 @@ void main() {
       });
 
       test('false for other statuses', () {
-        final b = const AutoRenewBilling(
+        const b = AutoRenewBilling(
           active: true,
           provider: 'stripe',
           status: 'active',

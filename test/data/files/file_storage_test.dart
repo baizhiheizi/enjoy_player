@@ -30,7 +30,7 @@ void main() {
         deleteTempDir(root);
       });
 
-      final size = 4 * 1024 * 1024;
+      const size = 4 * 1024 * 1024;
       final data = Uint8List(size);
       for (var i = 0; i < size; i++) {
         data[i] = (i * 17 + 3) & 0xff;

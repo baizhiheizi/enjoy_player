@@ -217,7 +217,7 @@ void main() {
 
   group('EchoPcmFailureReason enum coverage', () {
     test('all enum values are distinct', () {
-      final values = EchoPcmFailureReason.values;
+      const values = EchoPcmFailureReason.values;
       expect(values.length, 7);
       expect(values.toSet().length, 7);
       expect(values, contains(EchoPcmFailureReason.invalidInput));

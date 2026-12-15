@@ -19,12 +19,17 @@ import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/api/services/auth_api.dart';
 import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/data/auth_failure_mapper.dart';
+import 'package:enjoy_player/features/auth/data/auth_session_revalidator.dart';
 import 'package:enjoy_player/features/auth/domain/auth_platform_support.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/auth_token_response.dart';
 import 'package:enjoy_player/features/auth/domain/avatar_pick_constraints.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+
+export 'package:enjoy_player/features/auth/data/auth_failure_mapper.dart'
+    show authFailureCodeForApiException;
 
 part 'auth_repository.g.dart';
 
@@ -79,14 +84,20 @@ class AuthRepository {
   /// `authCtrlProvider` so the UI transitions to signed-out.
   final void Function()? onSessionLost;
 
+  late final AuthSessionRevalidator _revalidator = AuthSessionRevalidator(
+    refreshSession: refreshSession,
+    hasAccessToken: hasAccessToken,
+    readOnSessionLost: () => onSessionLost,
+    log: _log,
+  );
+
   /// In-flight session revalidation kicked by the most recent
   /// [loadInitialAuthState] that found an expired token plus a cached
   /// profile, or `null` when no revalidation is running. Tests use it to
   /// await the background refresh; production code treats revalidation as
   /// fire-and-forget.
   @visibleForTesting
-  Future<void>? get sessionRevalidation => _sessionRevalidation;
-  Future<void>? _sessionRevalidation;
+  Future<void>? get sessionRevalidation => _revalidator.inFlight;
 
   /// Single-flight guard for [refreshSession].
   ///
@@ -183,7 +194,7 @@ class AuthRepository {
       return true;
     } on ApiException catch (e) {
       _log.warning('refresh session failed', e);
-      if (_shouldRevokeSessionOnApiException(e)) {
+      if (shouldRevokeAuthSessionOnApiException(e)) {
         try {
           await clearSession();
         } catch (e2, st2) {
@@ -195,15 +206,6 @@ class AuthRepository {
       _log.warning('refresh session failed', e, st);
       return false;
     }
-  }
-
-  /// Server explicitly told us the session is no longer valid; we must
-  /// wipe local tokens. Transient 5xx / network errors keep the session
-  /// so the next request can retry.
-  static bool _shouldRevokeSessionOnApiException(ApiException e) {
-    final status = e.statusCode;
-    if (status == 401 || status == 403) return true;
-    return false;
   }
 
   /// Single mapping point for transport failures raised by the auth API.
@@ -219,7 +221,7 @@ class AuthRepository {
     try {
       return await call();
     } on ApiException catch (e) {
-      if (revokeSession && _shouldRevokeSessionOnApiException(e)) {
+      if (revokeSession && shouldRevokeAuthSessionOnApiException(e)) {
         try {
           await clearSession();
         } catch (e2, st2) {
@@ -331,7 +333,7 @@ class AuthRepository {
 
     if (cached != null) {
       if (tokenExpired) {
-        _sessionRevalidation = _revalidateSessionInBackground();
+        _revalidator.start();
       }
       return AuthSignedIn(profile: cached);
     }
@@ -368,52 +370,6 @@ class AuthRepository {
       _log.warning('loadInitialAuthState: secure storage read failed', e, st);
       return null;
     }
-  }
-
-  /// Upper bound for one background refresh attempt; matches the 15 s the
-  /// auth feature already uses for `profile_practice_stats_provider`.
-  static const _backgroundRefreshTimeout = Duration(seconds: 15);
-
-  /// Delay before the single retry of a transient background refresh
-  /// failure.
-  static const _backgroundRefreshRetryDelay = Duration(seconds: 30);
-
-  /// Refreshes the expired token behind the signed-in first frame.
-  ///
-  /// Contract:
-  /// - refresh succeeds: tokens are rotated, session stays;
-  /// - refresh refused and the stored access token was cleared (401/403):
-  ///   [onSessionLost] fires;
-  /// - transient failure — network error, timeout, or 5xx — leaves the
-  ///   stored access token intact: one delayed retry runs, then the session
-  ///   stays as-is; the 401-refresh interceptor on the next API call is the
-  ///   recovery path (see `registerOn401RefreshCallback`).
-  Future<void> _revalidateSessionInBackground({bool allowRetry = true}) async {
-    try {
-      final refreshed = await refreshSession().timeout(
-        _backgroundRefreshTimeout,
-      );
-      if (refreshed) return;
-      if (await hasAccessToken()) {
-        await _retryTransientRevalidation(allowRetry);
-        return;
-      }
-      _log.info('session revoked during background revalidation');
-      onSessionLost?.call();
-    } on TimeoutException catch (e) {
-      _log.warning('background session revalidation timed out', e);
-      await _retryTransientRevalidation(allowRetry);
-    } catch (e, st) {
-      _log.warning('background session revalidation failed', e, st);
-    }
-  }
-
-  /// Runs the single delayed retry after a transient revalidation failure;
-  /// the retried attempt itself never schedules another.
-  Future<void> _retryTransientRevalidation(bool allowRetry) async {
-    if (!allowRetry) return;
-    await Future<void>.delayed(_backgroundRefreshRetryDelay);
-    await _revalidateSessionInBackground(allowRetry: false);
   }
 
   static bool _isExpiredToken(String? expiresAtRaw) {
@@ -475,18 +431,4 @@ class AuthRepository {
   Future<void> _cacheProfile(UserProfile profile) async {
     await _tokenStore.writeCachedProfileJson(jsonEncode(profile.toJson()));
   }
-}
-
-/// Maps an [ApiException] thrown by the auth API to an [AuthFailureCode] so
-/// the UI can distinguish "you typed the wrong code" from "the server is down"
-/// from "your session expired and we logged you out".
-AuthFailureCode authFailureCodeForApiException(ApiException e) {
-  final status = e.statusCode;
-  if (status == 401 || status == 403) return AuthFailureCode.sessionRevoked;
-  if (status == 429) return AuthFailureCode.rateLimited;
-  if (status != null && status >= 500) return AuthFailureCode.serverError;
-  if (status == 400 || status == 404 || status == 422) {
-    return AuthFailureCode.invalidCredentials;
-  }
-  return AuthFailureCode.unknown;
 }

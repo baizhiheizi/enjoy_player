@@ -45,7 +45,7 @@ class _FakeMicRecorder implements MicRecorder {
 /// Minimal RIFF PCM16 mono WAV (44-byte header + samples).
 Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {
   const numChannels = 1;
-  final blockAlign = numChannels * 2;
+  const blockAlign = numChannels * 2;
   final byteRate = sampleRate * blockAlign;
   final dataSize = samples.length * blockAlign;
   final data = ByteData(44 + dataSize);

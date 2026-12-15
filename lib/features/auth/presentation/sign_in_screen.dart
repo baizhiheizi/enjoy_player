@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/auth_redirect.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -296,7 +297,7 @@ class _WebPkceWaitingPane extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            const LoadingIcon(size: 28, strokeWidth: 2.5),
             SizedBox(height: t.space24),
             Text(
               l10n.authWebSignInWaiting,

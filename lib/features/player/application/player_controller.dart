@@ -4,21 +4,17 @@ library;
 import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
-import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/completion_loop.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/engine_swap_coordinator.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/player_engine_identity.dart';
@@ -27,6 +23,7 @@ import 'package:enjoy_player/features/player/application/player_engine_test_doub
 import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
+import 'package:enjoy_player/features/player/application/warmed_youtube_coordinator.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -128,11 +125,17 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
   static Duration warmedYoutubeEvictionDelay =
       kWarmedYoutubeSurfaceEvictionDelay;
 
-  /// Idle eviction for the speculatively warmed YouTube engine (issue #810 G):
-  /// re-armed by every [warmYoutubeSurface], cancelled by any open and by
-  /// teardown. Eviction detaches the owned slot first so [PlayerSurfaceHost]
-  /// drops the stage, then disposes the engine after its WebView unmounts.
-  Timer? _warmedYoutubeEviction;
+  late final WarmedYoutubeCoordinator _warmedYoutube = WarmedYoutubeCoordinator(
+    log: _log,
+    hasTestDouble: () => ref.read(playerEngineTestDoubleProvider) != null,
+    isDisposed: () => _disposed,
+    hasSession: () => state != null,
+    isOpenInFlight: () => _engineSwap.isOpenInFlight,
+    getOwnedEngine: () => ownedEngine,
+    setOwnedEngine: (next) => engineIdentity.setOwned(next),
+    installEngine: (engine) => _engineSwap.install(engine),
+    evictionDelay: () => warmedYoutubeEvictionDelay,
+  );
 
   /// Native (mpv) teardown future, captured so an explicit caller (tests, a
   /// future logout flow) can await disposal. Riverpod's `ref.onDispose` is
@@ -252,8 +255,7 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
   Future<void> _disposeResources(PlaybackSessionPersister persister) async {
     if (_disposed) return;
     _disposed = true;
-    _warmedYoutubeEviction?.cancel();
-    _warmedYoutubeEviction = null;
+    _warmedYoutube.cancelEviction();
     _completionLoop.bump();
     persister.cancel();
     await _positionTracker.cancel();
@@ -287,8 +289,7 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
 
     final gen = _openGate.bump();
     _engineSwap.markOpenInFlight();
-    _warmedYoutubeEviction?.cancel();
-    _warmedYoutubeEviction = null;
+    _warmedYoutube.cancelEviction();
     _completionLoop.bump();
 
     try {
@@ -380,117 +381,14 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     await engine.teardownAfterClear(keepSurfaceMounted: keepVideoSurface);
   }
 
-  void warmYoutubeSurface() {
-    if (ref.read(playerEngineTestDoubleProvider) != null) return;
-    final resolved = resolvedYouTubeAvailability;
-    if (resolved != null && !resolved.canPlay) return;
-    if (_disposed || state != null || _engineSwap.isOpenInFlight) return;
-    if (defaultTargetPlatform != TargetPlatform.linux) {
-      _installWarmedYoutubeEngine(const YouTubeAvailable());
-      return;
-    }
-    unawaited(_warmYoutubeSurfaceAfterDecision());
-  }
-
-  Future<void> _warmYoutubeSurfaceAfterDecision() async {
-    final availability = await resolveYouTubeAvailability();
-    if (!availability.canPlay) return;
-    if (_disposed || state != null || _engineSwap.isOpenInFlight) return;
-    _installWarmedYoutubeEngine(availability);
-  }
-
-  void _installWarmedYoutubeEngine(YouTubeAvailability availability) {
-    final owned = ownedEngine;
-    if (owned != null && owned is YoutubePlayerEngine) {
-      owned.warmVideoSurface();
-      _scheduleWarmedYoutubeEviction(owned);
-      return;
-    }
-    if (owned != null) {
-      return;
-    }
-    final engine = YoutubePlayerEngine(availability: availability);
-    _engineSwap.install(engine);
-    engine.warmVideoSurface();
-    _scheduleWarmedYoutubeEviction(engine);
-  }
+  void warmYoutubeSurface() => _warmedYoutube.warmYoutubeSurface();
 
   /// Records the Linux webview hardware frame-export stall verdict
   /// Arms software GL for the next launch ([ADR-0098]).
   /// Once per controller; repeats are logged and dropped. Returns true when
   /// this call armed the recovery, so the caller can tell the user to relaunch.
-  Future<bool> markSoftwareGlStallVerdict() async {
-    if (defaultTargetPlatform != TargetPlatform.linux) return false;
-    if (_disposed) return false;
-    if (_softwareGlVerdictRecorded) {
-      _log.warning('frame stall verdict repeated; software GL already armed');
-      return false;
-    }
-    _softwareGlVerdictRecorded = true;
-    final persisted = await markSoftwareGlForNextLaunch();
-    _log.info(
-      'frame stall detected — software GL armed for next launch '
-      '(persisted=$persisted)',
-    );
-    return persisted;
-  }
-
-  bool _softwareGlVerdictRecorded = false;
-
-  void _scheduleWarmedYoutubeEviction(YoutubePlayerEngine engine) {
-    _warmedYoutubeEviction?.cancel();
-    _warmedYoutubeEviction = Timer(warmedYoutubeEvictionDelay, () {
-      _warmedYoutubeEviction = null;
-      unawaited(_evictWarmedYoutubeEngine(engine));
-    });
-  }
-
-  /// Tears down the warmed engine once the idle window elapsed without an
-  /// open. Guards: an open landed since (session live or open in flight), the
-  /// engine was swapped out, or the controller died — then the timer stays
-  /// cancelled and the engine's lifecycle belongs to that path instead.
-  ///
-  /// The engine leaves the identity slot before teardown starts, not after:
-  /// a concurrent open must not take the `owned != null && haveYt == wantYt`
-  /// fast path against a disposing engine (issue #774, item 1), and the
-  /// surface host drops the stage in reaction to that ownership change.
-  /// Detach and dispose failures are logged and swallowed — the slot stays
-  /// empty either way, and dispose still runs after a failed detach.
-  Future<void> _evictWarmedYoutubeEngine(YoutubePlayerEngine engine) async {
-    if (_disposed || !identical(ownedEngine, engine)) return;
-    if (state != null || _engineSwap.isOpenInFlight) return;
-
-    engineIdentity.setOwned(null);
-    try {
-      await engine.awaitSurfaceDetached().timeout(kEngineSurfaceDetachTimeout);
-    } on TimeoutException {
-      _log.warning(
-        'warmed YouTube engine surface detach timed out after '
-        '$kEngineSurfaceDetachTimeout; evicting anyway',
-      );
-    } on Object catch (error, stackTrace) {
-      _log.warning(
-        'warmed YouTube engine surface detach failed; disposing anyway',
-        error,
-        stackTrace,
-      );
-    }
-    await Future<void>.delayed(kEngineSurfaceSettleDelay);
-    try {
-      await engine.dispose();
-      _log.info(
-        'evicted warmed YouTube engine after $warmedYoutubeEvictionDelay '
-        'idle without an open',
-      );
-    } on Object catch (error, stackTrace) {
-      _log.warning(
-        'warmed YouTube engine dispose failed after eviction; '
-        'identity slot stays empty',
-        error,
-        stackTrace,
-      );
-    }
-  }
+  Future<bool> markSoftwareGlStallVerdict() =>
+      _warmedYoutube.markSoftwareGlStallVerdict();
 
   void abandonPendingOpen() {
     _openGate.bump();

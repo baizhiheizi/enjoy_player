@@ -55,7 +55,7 @@ void main() {
     });
 
     test('selectedDevice returns the matching device', () {
-      final state = const RecordingInputDeviceState(
+      const state = RecordingInputDeviceState(
         devices: [realMic, glideX],
         selectedId: 'glidex',
         persistedId: 'glidex',
@@ -64,7 +64,7 @@ void main() {
     });
 
     test('selectedDevice returns null when id is not in devices list', () {
-      final state = const RecordingInputDeviceState(
+      const state = RecordingInputDeviceState(
         devices: [realMic],
         selectedId: 'missing',
         persistedId: 'missing',
@@ -73,7 +73,7 @@ void main() {
     });
 
     test('selectedDevice returns the only device when id matches', () {
-      final state = const RecordingInputDeviceState(
+      const state = RecordingInputDeviceState(
         devices: [realMic],
         selectedId: 'real-mic',
         persistedId: null,

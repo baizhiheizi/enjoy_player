@@ -224,7 +224,7 @@ void main() {
           size: 100,
         ),
       );
-      final mockChannel = const MethodChannel(
+      const mockChannel = MethodChannel(
         'enjoy.player/security_scoped_bookmark.test_resolve_ok',
       );
       SecurityScopedBookmarkChannel.overrideChannel = mockChannel;
@@ -265,7 +265,7 @@ void main() {
             size: 100,
           ),
         );
-        final mockChannel = const MethodChannel(
+        const mockChannel = MethodChannel(
           'enjoy.player/security_scoped_bookmark.test_rebound_untrusted',
         );
         SecurityScopedBookmarkChannel.overrideChannel = mockChannel;
@@ -310,7 +310,7 @@ void main() {
             mediaUrl: 'https://x.example/a.mp4',
           ),
         );
-        final mockChannel = const MethodChannel(
+        const mockChannel = MethodChannel(
           'enjoy.player/security_scoped_bookmark.test_both_fail',
         );
         SecurityScopedBookmarkChannel.overrideChannel = mockChannel;
@@ -395,7 +395,7 @@ void main() {
           size: 100,
         ),
       );
-      final mockChannel = const MethodChannel(
+      const mockChannel = MethodChannel(
         'enjoy.player/security_scoped_bookmark.test_uri_resolve_ok',
       );
       SecurityScopedBookmarkChannel.overrideChannel = mockChannel;
@@ -435,7 +435,7 @@ void main() {
           mediaUrl: 'https://x.example/a.mp4',
         ),
       );
-      final mockChannel = const MethodChannel(
+      const mockChannel = MethodChannel(
         'enjoy.player/security_scoped_bookmark.test_uri_rebound',
       );
       SecurityScopedBookmarkChannel.overrideChannel = mockChannel;

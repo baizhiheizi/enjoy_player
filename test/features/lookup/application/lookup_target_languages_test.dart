@@ -370,7 +370,7 @@ void main() {
     });
 
     test('matches fullwidth punctuation in Chinese', () {
-      final text = '你好。今天天气真好。';
+      const text = '你好。今天天气真好。';
       final b = getSentenceBoundaries(text, 'zh-CN');
       expect(b, isNotEmpty);
     });
