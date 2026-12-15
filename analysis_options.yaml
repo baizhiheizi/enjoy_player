@@ -19,6 +19,7 @@ analyzer:
     - linux/**
   errors:
     avoid_print: error
+    unnecessary_ignore: warning
 
 linter:
   rules:
@@ -34,4 +35,7 @@ linter:
     cancel_subscriptions: true
     close_sinks: true
     depend_on_referenced_packages: true
+    throw_in_finally: true
+    test_types_in_equals: true
+    unnecessary_statements: true
     use_null_aware_elements: false
