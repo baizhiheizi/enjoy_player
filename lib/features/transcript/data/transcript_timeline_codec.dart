@@ -321,12 +321,16 @@ int indexOfActiveLine(List<TranscriptLine> lines, double t) {
   final rightmost = transcriptActiveIndex(lines, t);
   if (rightmost < 0) return -1;
   final prefixMaxEnd = indexEntry.prefixMaxEnd;
-  int? earliest;
-  for (var i = rightmost; i >= 0; i--) {
-    if (prefixMaxEnd[i] <= t) break;
-    if (t < lines[i].endSeconds) {
-      earliest = i;
+  if (rightmost == 0 || prefixMaxEnd[rightmost - 1] <= t) return rightmost;
+  var lo = 0;
+  var hi = rightmost - 1;
+  while (lo < hi) {
+    final mid = (lo + hi) ~/ 2;
+    if (prefixMaxEnd[mid] <= t) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
     }
   }
-  return earliest ?? rightmost;
+  return lo;
 }

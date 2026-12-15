@@ -3,6 +3,20 @@ import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('word scan agrees with whitespace splitting and normalization', () {
+    final text = List.generate(
+      65536,
+      (i) => 'a${String.fromCharCode(i)}b ${String.fromCharCode(i)}',
+    ).join(' ');
+    final expected = text
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((word) => dictationWordOf(word).isNotEmpty)
+        .toList();
+    expect(countDictationWords(text), expected.length);
+    expect(tokenizeDictationWords(text), expected);
+  });
+
   group('dictationWordOf', () {
     test('normalizes casing and strips apostrophes and punctuation', () {
       expect(dictationWordOf("It's"), 'its');
@@ -27,6 +41,36 @@ void main() {
   });
 
   group('computeDictationDiff', () {
+    test(
+      'long near-match keeps insertion, substitution and original spelling',
+      () {
+        final words = List.generate(10000, (i) => 'Word$i!');
+        final answer = words.map((word) => word.toLowerCase()).toList()
+          ..last = 'other'
+          ..insert(9998, 'new');
+        final result = computeDictationDiff(words.join(' '), answer.join(' '));
+        expect(result.correctWords, 9999);
+        expect(result.extraWords, 2);
+        expect(result.missedWords, 1);
+        expect(result.tokens.skip(9998).map((t) => (t.word, t.op)), [
+          ('new', DictationWordDiffOp.extra),
+          ('Word9998!', DictationWordDiffOp.correct),
+          ('Word9999!', DictationWordDiffOp.missed),
+          ('other', DictationWordDiffOp.extra),
+        ]);
+      },
+    );
+
+    test('repeated words align from the end before scoring the prefix', () {
+      final result = computeDictationDiff('One ONE! two', 'one Two');
+      expect(result.tokens.map((t) => (t.word, t.op)), [
+        ('One', DictationWordDiffOp.missed),
+        ('ONE!', DictationWordDiffOp.correct),
+        ('two', DictationWordDiffOp.correct),
+      ]);
+      expect(result.accuracy, 67);
+    });
+
     test('returns 100% accuracy and correct tokens for identical input', () {
       final res = computeDictationDiff('Hello, world!', 'hello WORLD');
       expect(res.accuracy, 100);

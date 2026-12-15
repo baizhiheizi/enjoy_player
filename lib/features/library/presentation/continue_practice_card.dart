@@ -21,20 +21,19 @@ import 'package:enjoy_player/features/library/domain/practice_resume.dart';
 import 'package:enjoy_player/features/player/application/local_thumbnail_provider.dart';
 import 'package:enjoy_player/features/player/application/youtube_warm.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 const double _kCoverWidth = 320;
 const double _kCoverMinHeight = 230;
 
-/// Index of the line holding [positionMs], or null when [lines] is empty.
+/// For cues in start order, returns the last started cue, the first cue
+/// before playback reaches it, or null for an empty track.
 int? resumeLineIndex(List<TranscriptLine> lines, int positionMs) {
   if (lines.isEmpty) return null;
-  var index = 0;
-  for (var i = 0; i < lines.length; i++) {
-    if (lines[i].startMs <= positionMs) index = i;
-  }
-  return index;
+  final index = transcriptActiveIndex(lines, positionMs / 1000);
+  return index < 0 ? 0 : index;
 }
 
 class ContinuePracticeCard extends ConsumerWidget {

@@ -42,6 +42,7 @@ class _EchoRegionDictationBandState
     extends ConsumerState<EchoRegionDictationBand> {
   late List<TranscriptLine> _selectedLines;
   late List<DictationBandWord> _bandWords;
+  late DictationWordIndex _wordIndex;
   int _latestPlaybackMs = 0;
 
   void _rebuildMemo() {
@@ -59,6 +60,7 @@ class _EchoRegionDictationBandState
       regionStartMs: widget.region.startMs,
       regionDurationMs: widget.region.durationMs,
     );
+    _wordIndex = DictationWordIndex(_bandWords);
   }
 
   @override
@@ -93,10 +95,7 @@ class _EchoRegionDictationBandState
             _ => 0,
           };
           _latestPlaybackMs = ms;
-          return findActiveDictationWordIndex(
-            words: _bandWords,
-            currentPlaybackMs: ms,
-          );
+          return _wordIndex.at(ms);
         }),
       );
     }
