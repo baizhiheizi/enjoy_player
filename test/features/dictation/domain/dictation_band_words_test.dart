@@ -1,8 +1,34 @@
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_band_words.dart';
+import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('word index matches first containment through seeks and gaps', () {
+    DictationBandWord word(int start, int end) => DictationBandWord(
+      text: 'test',
+      blockWidth: 30,
+      startMs: start,
+      endMs: end,
+    );
+    for (final words in [
+      <DictationBandWord>[],
+      [word(5, 10), word(7, 14), word(14, 14), word(18, 20)],
+      [word(5, 20), word(7, 12), word(10, 21)],
+      [word(12, 14), word(2, 17)],
+    ]) {
+      final index = DictationWordIndex(words);
+      for (var i = 0; i < 50; i++) {
+        final ms = i * 7 % 25;
+        expect(
+          index.at(ms),
+          findActiveDictationWordIndex(words: words, currentPlaybackMs: ms),
+          reason: 'time=$ms',
+        );
+      }
+    }
+  });
+
   group('buildDictationBandWords', () {
     test(
       'computes word block pixel width as max(3, letters) * 9.5 rounded',

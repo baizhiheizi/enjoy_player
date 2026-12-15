@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -78,7 +79,48 @@ Future<void> _pumpHero(WidgetTester tester, File thumbnail) async {
   await tester.pumpAndSettle();
 }
 
+class _CountingLines extends ListBase<TranscriptLine> {
+  int reads = 0;
+
+  @override
+  int get length => 10000;
+
+  @override
+  TranscriptLine operator [](int index) {
+    reads++;
+    return TranscriptLine(text: '', startMs: index * 1000, durationMs: 500);
+  }
+
+  @override
+  set length(int value) => throw UnsupportedError('read only');
+
+  @override
+  void operator []=(int index, TranscriptLine value) =>
+      throw UnsupportedError('read only');
+}
+
 void main() {
+  test('resume quote follows the last started cue across gaps and ties', () {
+    const lines = [
+      TranscriptLine(text: 'a', startMs: 100, durationMs: 3000),
+      TranscriptLine(text: 'b', startMs: 1001, durationMs: 500),
+      TranscriptLine(text: 'c', startMs: 1001, durationMs: 100),
+      TranscriptLine(text: 'd', startMs: 4000, durationMs: 100),
+    ];
+    expect(resumeLineIndex([], 0), isNull);
+    expect(resumeLineIndex(lines, 0), 0);
+    expect(resumeLineIndex(lines, 1000), 0);
+    expect(resumeLineIndex(lines, 1001), 2);
+    expect(resumeLineIndex(lines, 3500), 2);
+    expect(resumeLineIndex(lines, 5000), 3);
+  });
+
+  test('resume quote probes at most 14 of 10,000 cues', () {
+    final lines = _CountingLines();
+    expect(resumeLineIndex(lines, 8765432), 8765);
+    expect(lines.reads, lessThanOrEqualTo(14));
+  });
+
   late Directory tmp;
 
   setUp(() {

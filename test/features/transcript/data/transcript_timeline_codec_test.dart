@@ -537,6 +537,17 @@ void main() {
   });
 
   group('indexOfActiveLine (transport policy)', () {
+    test('nested long cues hand off at their exclusive ends', () {
+      final lines = List.generate(10000, (i) => cue(i * 1000, 500));
+      lines[100] = cue(100000, 8000000);
+      lines[200] = cue(200000, 9000000);
+      expect(indexOfActiveLine(lines, 8099.99), 100);
+      expect(indexOfActiveLine(lines, 8100), 200);
+      expect(indexOfActiveLine(lines, 9200), 9200);
+      expect(indexOfActiveLine(lines, 9200.75), 9200);
+      expect(indexOfActiveLine(lines, 300), 100);
+    });
+
     test('prefers the cue that strictly contains t', () {
       final lines = [cue(0, 1000), cue(1000, 1000), cue(2000, 1000)];
       expect(indexOfActiveLine(lines, 0.5), 0);

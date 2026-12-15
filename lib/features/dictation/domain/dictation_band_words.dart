@@ -91,6 +91,46 @@ List<DictationBandWord> buildDictationBandWords({
   return bandWords;
 }
 
+/// Reuse for playback ticks while the word timings are unchanged.
+class DictationWordIndex {
+  DictationWordIndex(this._words) {
+    for (var i = 1; i < _words.length; i++) {
+      if (_words[i].startMs < _words[i - 1].startMs ||
+          _words[i].endMs < _words[i - 1].endMs) {
+        _ordered = false;
+        break;
+      }
+    }
+  }
+
+  final List<DictationBandWord> _words;
+  bool _ordered = true;
+  int _cursor = 0;
+
+  int? at(int ms) {
+    if (!_ordered) {
+      return findActiveDictationWordIndex(words: _words, currentPlaybackMs: ms);
+    }
+    if (_cursor > 0 && _words[_cursor - 1].endMs > ms ||
+        _cursor < _words.length && _words[_cursor].endMs <= ms) {
+      var lo = 0;
+      var hi = _words.length;
+      while (lo < hi) {
+        final mid = (lo + hi) ~/ 2;
+        if (_words[mid].endMs <= ms) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      _cursor = lo;
+    }
+    return _cursor < _words.length && _words[_cursor].startMs <= ms
+        ? _cursor
+        : null;
+  }
+}
+
 int? findActiveDictationWordIndex({
   required List<DictationBandWord> words,
   required int currentPlaybackMs,

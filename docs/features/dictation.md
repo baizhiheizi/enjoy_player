@@ -22,6 +22,10 @@ The Dictate lens itself (shape bars, hover / hold reveal, the `H` hotkey) is doc
 
 ## Checking and scoring
 
+The live count and scorer share one word scanner. Counting skips substring allocation and normalization. The echo band indexes ordered word starts and ends once per region, reusing the current interval between playback ticks. Out-of-order timings use the first matching word in display order.
+
+Scoring works backward through matching final words before allocating the edit table. For the remaining prefixes, substituting each mismatched pair and inserting or deleting the length difference gives an upper bound on the edit cost. An optimal path cannot stray farther from the diagonal than that bound. When narrower than a full row, the table stores only that band plus two guard cells per row. This preserves the original tie order and raw spellings, including repeated words.
+
 - [`computeDictationDiff`](../../lib/features/dictation/domain/dictation_diff.dart) aligns reference and answer tokens (lower-cased, apostrophes and punctuation stripped) through an edit-distance alignment and labels every token **Correct / Missed / Extra**.
 - Accuracy is `correct / (reference words + extra)` as a rounded percentage — extra invented words cost accuracy even when every reference word was reproduced.
 - On check, the band reveals the reference words with the inline per-token diff plus the legend and stats ("{count} correct / missed / extra", "{accuracy}% accuracy"); **Try again** resets to a fresh attempt, and **Next line** advances playback to the next cue (`PlayerInteractions.nextLine`).

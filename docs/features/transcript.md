@@ -392,6 +392,8 @@ loop) never show the IPA overlay.
 
 ## Karaoke highlight
 
+Transport navigation uses a different rule from highlighting. On ordered tracks, `indexOfActiveLine` searches the running maximum of cue end times to find the earliest cue still playing, even under many overlapping cues. In a gap it uses the last cue that started.
+
 The "what is highlighted right now" question has a single owner:
 [`transcriptPlaybackHighlightProvider`](../../lib/features/transcript/application/transcript_playback_highlight_provider.dart)
 returns a record of `({int cueIndex, int? wordIndex})` per media id:
