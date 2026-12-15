@@ -15,10 +15,12 @@ native child window whose z-order is **not** fully controlled by Flutter’s
 overlay stack. SnackBars, modal bottom sheets, and dialogs can therefore still
 appear **under** the video surface even when they use the root navigator.
 
-Competing WebView routes already use `PlayerSurfaceHost(forcePark: …)` (e.g.
-`/youtube/login`), as does any route stacked over a mounted player page that
-the host would otherwise cover. The same park mechanism is the reliable
-cross-platform fix for all transient overlays.
+Every shell route outside the surface-hosting routes (`/player/:mediaId` and
+`/vocabulary/review`) uses `PlayerSurfaceHost(forcePark: …)` (including
+competing WebView routes like `/youtube/login` and pushed pages such as
+`/subscription`, `/credits`, or `/player/:mediaId/edit-transcript` stacked over
+a mounted player page). The same park mechanism is the reliable cross-platform
+fix for all transient overlays.
 
 ## Decision
 
@@ -27,10 +29,12 @@ cross-platform fix for all transient overlays.
    parks off-screen. (Amended by issue #663: the token set is watched inside
    `PlayerSurfaceHost` rather than `RootShell` — the original shell-level watch
    rebuilt the whole shell, nav and sidebar included, on every dialog / sheet /
-   notice token change. `forcePark` remains the explicit shell-route flag, set
-   whenever a shell route sits over a mounted player page the host would cover —
-   a competing WebView route (`/youtube/login`) or a `/player/` sub-route (the
-   transcript editor, #960).)
+   notice token change. `forcePark` remains the explicit shell-route flag,
+   enabled by `RootShell` via `routeHostsPlayerSurface` on every shell route
+   except `/player/:mediaId` and `/vocabulary/review` — covering competing
+   WebView routes (`/youtube/login`), `/player/` sub-routes (the transcript
+   editor, #960), and any shell page pushed over a mounted player route such
+   as `/subscription` or `/credits`.)
 2. Attach [`PlayerSurfaceOverlayNavigatorObserver`](../../lib/core/player/player_surface_overlay_navigator_observer.dart)
    to **both** the root and shell navigators so every `PopupRoute` (dialog,
    modal bottom sheet, menu) acquires/releases a token automatically — including

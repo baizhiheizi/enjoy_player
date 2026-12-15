@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/player/player_surface_overlay_coordinator.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -52,6 +54,19 @@ GoRouter _router({required String initial}) {
             builder: (_, _) => const Scaffold(body: Text('youtube-login-page')),
           ),
           GoRoute(
+            path: '/subscription',
+            builder: (_, _) => const Scaffold(body: Text('subscription-page')),
+          ),
+          GoRoute(
+            path: '/credits',
+            builder: (_, _) => const Scaffold(body: Text('credits-page')),
+          ),
+          GoRoute(
+            path: '/vocabulary/review',
+            builder: (_, _) =>
+                const Scaffold(body: Text('vocabulary-review-page')),
+          ),
+          GoRoute(
             path: '/player/:mediaId',
             builder: (_, _) => const Scaffold(body: Text('player-page')),
             routes: [
@@ -86,7 +101,7 @@ List<Override> _overrides(AppDatabase db) {
   ];
 }
 
-Future<ProviderContainer> _pump(
+Future<({ProviderContainer container, GoRouter router})> _pumpWithRouter(
   WidgetTester tester, {
   required String initial,
   required AppDatabase db,
@@ -122,7 +137,16 @@ Future<ProviderContainer> _pump(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
-  return container;
+  return (container: container, router: router);
+}
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester, {
+  required String initial,
+  required AppDatabase db,
+}) async {
+  final pumped = await _pumpWithRouter(tester, initial: initial, db: db);
+  return pumped.container;
 }
 
 void main() {
@@ -178,47 +202,129 @@ void main() {
     );
   });
 
-  testWidgets('shell parks the surface for /youtube/login', (tester) async {
-    final container = await _pump(tester, initial: '/', db: db);
-    expect(
-      tester
-          .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
-          .forcePark,
-      isFalse,
-    );
+  group('routeHostsPlayerSurface', () {
+    test('returns true only for player and vocabulary review routes', () {
+      expect(routeHostsPlayerSurface(Uri.parse('/player/m1')), isTrue);
+      expect(routeHostsPlayerSurface(Uri.parse('/player/m1?t=12')), isTrue);
+      expect(routeHostsPlayerSurface(Uri.parse('/vocabulary/review')), isTrue);
+      expect(
+        routeHostsPlayerSurface(Uri.parse('/vocabulary/review?deck=en')),
+        isTrue,
+      );
+    });
 
-    container.dispose();
-    final loginContainer = await _pump(
-      tester,
-      initial: '/youtube/login',
-      db: db,
-    );
-    addTearDown(loginContainer.dispose);
-    expect(
-      tester
-          .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
-          .forcePark,
-      isTrue,
-    );
+    test('returns false for all other routes', () {
+      for (final path in [
+        '/',
+        '/subscription',
+        '/credits',
+        '/youtube/login',
+        '/player/m1/edit-transcript',
+        '/player/',
+        '/vocabulary',
+        '/vocabulary/review/summary',
+        '/settings/keyboard',
+      ]) {
+        expect(
+          routeHostsPlayerSurface(Uri.parse(path)),
+          isFalse,
+          reason: '$path should park PlayerSurfaceHost',
+        );
+      }
+    });
   });
 
-  testWidgets('player sub-route parks the surface; player page does not', (
+  testWidgets('shell parks the surface on non-surface routes only', (
     tester,
   ) async {
-    await _pump(tester, initial: '/player/m1', db: db);
-    expect(
-      tester
-          .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
-          .forcePark,
-      isFalse,
-    );
+    for (final path in ['/player/m1', '/vocabulary/review']) {
+      await _pump(tester, initial: path, db: db);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isFalse,
+        reason: '$path hosts a PlayerSurfaceTarget',
+      );
+    }
 
-    await _pump(tester, initial: '/player/m1/edit-transcript', db: db);
-    expect(
-      tester
-          .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
-          .forcePark,
-      isTrue,
-    );
+    for (final path in [
+      '/',
+      '/youtube/login',
+      '/player/m1/edit-transcript',
+      '/subscription',
+      '/credits',
+    ]) {
+      await _pump(tester, initial: path, db: db);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isTrue,
+        reason: '$path must park PlayerSurfaceHost',
+      );
+    }
   });
+
+  testWidgets(
+    'pushing subscription and credits over player parks and restores surface',
+    (tester) async {
+      final pumped = await _pumpWithRouter(
+        tester,
+        initial: '/player/m1',
+        db: db,
+      );
+      expect(find.text('player-page'), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isFalse,
+      );
+
+      unawaited(pumped.router.push('/subscription'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('subscription-page'), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isTrue,
+      );
+
+      unawaited(pumped.router.push('/credits'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('credits-page'), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isTrue,
+      );
+
+      pumped.router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('subscription-page'), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isTrue,
+      );
+
+      pumped.router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('player-page'), findsOneWidget);
+      expect(
+        tester
+            .widget<PlayerSurfaceHost>(find.byType(PlayerSurfaceHost))
+            .forcePark,
+        isFalse,
+      );
+    },
+  );
 }

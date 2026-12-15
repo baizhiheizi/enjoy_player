@@ -22,11 +22,12 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_stage_r
 /// Watching it from the shell used to rebuild RootShell — nav, sidebar and both
 /// scaffolds — on every token change (issue #663).
 ///
-/// Set [forcePark] when a shell route sits on top of a still-mounted player page
-/// and must not be covered by this host, which stays above the shell [Stack] —
-/// either because that route owns a competing platform view (`/youtube/login`)
-/// or because the surface would otherwise overlay its Flutter UI (a
-/// `/player/` sub-route such as the transcript editor).
+/// Set [forcePark] when the active shell route does not host its own
+/// [PlayerSurfaceTarget]. `RootShell` sets `forcePark` for every shell route
+/// other than `/player/:mediaId` and `/vocabulary/review` so any route stacked
+/// over a still-mounted player page (`/subscription`, `/credits`,
+/// `/youtube/login`, `/player/:mediaId/edit-transcript`, etc.) is never covered
+/// by this host, which stays above the shell [Stack].
 class PlayerSurfaceHost extends ConsumerWidget {
   const PlayerSurfaceHost({
     super.key,
