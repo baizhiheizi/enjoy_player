@@ -313,7 +313,7 @@ class _DiscoverFeedSliver extends ConsumerWidget {
                     );
                   }
 
-                  final crossAxisSpacing = 22.0;
+                  const crossAxisSpacing = 22.0;
                   final crossAxisCount =
                       ((constraints.crossAxisExtent + crossAxisSpacing) /
                               (250 + crossAxisSpacing))

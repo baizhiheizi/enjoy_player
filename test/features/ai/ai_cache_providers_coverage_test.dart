@@ -109,7 +109,7 @@ AiModalityConfigs _configsWith({
   AIServiceConfig? dictionary,
   AIServiceConfig? assessment,
 }) {
-  final d = AiModalityConfigs.defaults;
+  const d = AiModalityConfigs.defaults;
   return AiModalityConfigs(
     asr: asr ?? d.asr,
     tts: tts ?? d.tts,

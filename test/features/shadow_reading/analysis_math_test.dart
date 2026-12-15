@@ -251,7 +251,7 @@ void main() {
   });
 
   group('EchoMergedSeriesMemo', () {
-    final ref = const EchoRegionAnalysisResult(
+    const ref = EchoRegionAnalysisResult(
       points: [
         EchoRegionSeriesPoint(t: 0, ampRef: 0.5, pitchRefHz: 100),
         EchoRegionSeriesPoint(t: 1, ampRef: 0.5, pitchRefHz: 110),
@@ -259,7 +259,7 @@ void main() {
       durationSeconds: 2,
       sampleRate: 44100,
     );
-    final user = const EchoRegionAnalysisResult(
+    const user = EchoRegionAnalysisResult(
       points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.3, pitchRefHz: 90)],
       durationSeconds: 1.5,
       sampleRate: 44100,

@@ -115,7 +115,7 @@ void main() {
 
   group('playWhenReadyScript', () {
     test('gates the play on data readiness with a bounded wait', () {
-      final script = YoutubeWebViewBridge.playWhenReadyScript;
+      const script = YoutubeWebViewBridge.playWhenReadyScript;
       expect(script, contains('v.readyState>=3'));
       expect(script, contains('ahead()>=1'));
       expect(script, contains('tries++>20'));
@@ -126,7 +126,7 @@ void main() {
 
   group('focusWindowScript', () {
     test('pins document focus and dispatches a synthetic focus event', () {
-      final script = YoutubeWebViewBridge.focusWindowScript;
+      const script = YoutubeWebViewBridge.focusWindowScript;
       expect(script, contains('document.hasFocus=function(){return true;}'));
       expect(script, contains("window.dispatchEvent(new Event('focus'))"));
     });

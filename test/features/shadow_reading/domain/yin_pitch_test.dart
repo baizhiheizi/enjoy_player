@@ -133,11 +133,11 @@ void main() {
       const sr = 44100.0;
       const hop = 128;
       final yin = makeSeries(nFrames: 5, sampleRate: sr, hopSize: hop);
-      final hopSec = hop / sr;
+      const hopSec = hop / sr;
       final envelope = [
         const WaveformPoint(t: 0.0, amp: 0.5),
-        WaveformPoint(t: hopSec * 1.1, amp: 0.6),
-        WaveformPoint(t: hopSec * 3.0, amp: 0.7),
+        const WaveformPoint(t: hopSec * 1.1, amp: 0.6),
+        const WaveformPoint(t: hopSec * 3.0, amp: 0.7),
       ];
       final result = pitchAtEnvelopeTimes(envelope: envelope, yin: yin);
       expect(result, [200.0, 250.0, 350.0]);
@@ -180,7 +180,7 @@ void main() {
         pitchHz: [200.0, -5.0, double.infinity, double.nan, 0.0],
         voicedProb: [0.9, 0.9, 0.9, 0.9, 0.9],
       );
-      final hopSec = 128 / 44100;
+      const hopSec = 128 / 44100;
       final envelope = List<WaveformPoint>.generate(
         5,
         (i) => WaveformPoint(t: i * hopSec, amp: 0.5),

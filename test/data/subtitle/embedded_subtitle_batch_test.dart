@@ -240,7 +240,7 @@ void main() {
   test(
     'batch and per-stream fallback produce identical timelineJson and metadata',
     () async {
-      final tracks = const [
+      const tracks = [
         SubtitleTrack('s0', 'English', 'eng'),
         SubtitleTrack('s1', 'Spanish', 'spa'),
       ];

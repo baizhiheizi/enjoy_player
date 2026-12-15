@@ -275,7 +275,7 @@ void main() {
     });
 
     test('null parses are cached too', () {
-      final doc = '{"NBest":[{"PronunciationAssessment":{}}],"nullCase":1}';
+      const doc = '{"NBest":[{"PronunciationAssessment":{}}],"nullCase":1}';
       pronScoreParseCount = 0;
       final row = rowWith(doc, pronunciationScore: null);
       expect(pronunciationScoreFromRecording(row), isNull);

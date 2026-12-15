@@ -116,7 +116,7 @@ class OverlappingAvatarStack extends StatelessWidget {
     final slots = shown.length + (extra > 0 ? 1 : 0);
     if (slots == 0) return const SizedBox.shrink();
 
-    final step = kSummaryAvatarSize - kSummaryAvatarOverlap;
+    const step = kSummaryAvatarSize - kSummaryAvatarOverlap;
     final width = kSummaryAvatarSize + (slots - 1) * step;
 
     return SizedBox(

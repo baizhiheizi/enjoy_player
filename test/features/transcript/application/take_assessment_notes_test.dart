@@ -113,7 +113,7 @@ void main() {
           startTimeSeconds: 0,
           endTimeSeconds: 4.2,
         );
-    final key = (
+    const key = (
       mediaId: 'm1',
       recordingId: 'rec-1',
       assessmentJson: _assessmentJson,
@@ -158,7 +158,7 @@ void main() {
           startTimeSeconds: 0,
           endTimeSeconds: 4.2,
         );
-    final key = (
+    const key = (
       mediaId: 'm1',
       recordingId: 'rec-1',
       assessmentJson: _assessmentJson,

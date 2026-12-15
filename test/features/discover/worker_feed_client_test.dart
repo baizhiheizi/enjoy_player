@@ -8,7 +8,7 @@ import 'package:enjoy_player/features/discover/data/worker_feed_exception.dart';
 void main() {
   group('fetchFeed success', () {
     test('parses valid JSON Feed response', () async {
-      final jsonBody = '''
+      const jsonBody = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "TED - YouTube",
@@ -72,7 +72,7 @@ void main() {
 
   group('handle-to-ID canonicalization', () {
     test('extracts channel ID from home_page_url', () async {
-      final jsonBody = '''
+      const jsonBody = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "TED - YouTube",
@@ -96,7 +96,7 @@ void main() {
     });
 
     test('returns null canonicalChannelId for non-handle feeds', () async {
-      final jsonBody = '''
+      const jsonBody = '''
       {
         "version": "https://jsonfeed.org/version/1.1",
         "title": "TED - YouTube",

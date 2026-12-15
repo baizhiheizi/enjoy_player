@@ -91,7 +91,7 @@ DiagnosticExportManifest defaultExportManifest({
   required String buildNumber,
   String? locale,
 }) {
-  final mode = kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug');
+  const mode = kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug');
   return DiagnosticExportManifest(
     appVersion: appVersion,
     buildNumber: buildNumber,

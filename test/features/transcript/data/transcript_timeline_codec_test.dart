@@ -64,7 +64,7 @@ void main() {
     test(
       'returns null when a list mixes valid lines with garbage (fail-closed)',
       () {
-        final json = '[{"text":"ok","startMs":0,"durationMs":100}, 42]';
+        const json = '[{"text":"ok","startMs":0,"durationMs":100}, 42]';
         expect(tryDecodeTimelineJson(json), isNull);
       },
     );
@@ -391,7 +391,7 @@ void main() {
         ),
         isFalse,
       );
-      final newestId = 'r$kTranscriptTimelineMemoCapacity';
+      const newestId = 'r$kTranscriptTimelineMemoCapacity';
       final newestJson = jsonFor(kTranscriptTimelineMemoCapacity);
       final newestRevision = revisionForIndex(kTranscriptTimelineMemoCapacity);
       final newest = cache.linesFor(

@@ -215,7 +215,7 @@ void main() {
   test('carries the CreditsFailure on the job for the launcher CTA', () async {
     final source = File('${tempDir.path}/audio.wav')
       ..writeAsBytesSync([1, 2, 3]);
-    final failure = const CreditsFailure(
+    const failure = CreditsFailure(
       'HTTP 402',
       requiredCredits: 1200,
       usedCredits: 400,

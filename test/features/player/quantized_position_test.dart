@@ -103,7 +103,7 @@ void main() {
     });
 
     test('emits nothing for an empty source', () async {
-      final source = const Stream<Duration>.empty();
+      const source = Stream<Duration>.empty();
       final result = await quantizedPositionStream(
         source,
         bucketMs: 400,

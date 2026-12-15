@@ -126,7 +126,7 @@ void main() {
           ),
         );
 
-        final tid = 'tr-1';
+        const tid = 'tr-1';
         final timelineJson = jsonEncode([
           const TranscriptLine(text: 'x', startMs: 0, durationMs: 100).toJson(),
         ]);

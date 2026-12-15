@@ -63,7 +63,7 @@ void main() {
     });
 
     test('handles multi-line stack-like strings', () {
-      final raw = 'Error: bad\n  at foo()\n  at bar()';
+      const raw = 'Error: bad\n  at foo()\n  at bar()';
       final out = shortSaveErrorForTest(raw);
       expect(out, contains('Error: bad'));
       expect(out.contains('\n'), isFalse);

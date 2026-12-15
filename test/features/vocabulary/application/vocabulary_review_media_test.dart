@@ -22,21 +22,21 @@ VocabularyContext _context({
 void main() {
   group('mediaLocatorWindow', () {
     test('converts milliseconds to seconds', () {
-      final locator = const MediaLocator(start: 5000, duration: 3000);
+      const locator = MediaLocator(start: 5000, duration: 3000);
       final window = mediaLocatorWindow(locator);
       expect(window.startSec, closeTo(5.0, 1e-9));
       expect(window.endSec, closeTo(8.0, 1e-9));
     });
 
     test('handles zero start', () {
-      final locator = const MediaLocator(start: 0, duration: 1500);
+      const locator = MediaLocator(start: 0, duration: 1500);
       final window = mediaLocatorWindow(locator);
       expect(window.startSec, 0.0);
       expect(window.endSec, closeTo(1.5, 1e-9));
     });
 
     test('handles large values', () {
-      final locator = const MediaLocator(start: 3600000, duration: 60000);
+      const locator = MediaLocator(start: 3600000, duration: 60000);
       final window = mediaLocatorWindow(locator);
       expect(window.startSec, closeTo(3600.0, 1e-9));
       expect(window.endSec, closeTo(3660.0, 1e-9));

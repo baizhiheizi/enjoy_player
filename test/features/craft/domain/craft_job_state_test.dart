@@ -207,7 +207,7 @@ void main() {
           TtsWordBoundary(text: 'a', audioOffsetMs: 0, durationMs: 10),
         ],
       );
-      final next = const TtsWordBoundary(
+      const next = TtsWordBoundary(
         text: 'b',
         audioOffsetMs: 20,
         durationMs: 30,

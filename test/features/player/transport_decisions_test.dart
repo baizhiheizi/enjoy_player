@@ -75,12 +75,12 @@ void main() {
   });
 
   group('decidePollTransition', () {
-    final playing = true;
-    final notPlaying = false;
-    final jsEnded = true;
-    final jsNotEnded = false;
-    final jsPaused = true;
-    final jsNotPaused = false;
+    const playing = true;
+    const notPlaying = false;
+    const jsEnded = true;
+    const jsNotEnded = false;
+    const jsPaused = true;
+    const jsNotPaused = false;
     const threshold = 3;
 
     test('media ended', () {

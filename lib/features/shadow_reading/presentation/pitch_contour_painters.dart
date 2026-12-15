@@ -177,7 +177,7 @@ class PitchProgressPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final prog = progressListenable?.value ?? progress;
     if (prog == null || prog < 0 || prog > 1) return;
-    final chartTop = 10.0;
+    const chartTop = 10.0;
     final chartBottom = size.height - 10.0;
     if (chartBottom <= chartTop) return;
     final px = prog * size.width;

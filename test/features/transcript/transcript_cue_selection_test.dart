@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('transcriptActiveIndexForEchoUi', () {
     test('filters to echo window', () {
-      final echo = const EchoState(
+      const echo = EchoState(
         active: true,
         startLineIndex: 1,
         endLineIndex: 2,

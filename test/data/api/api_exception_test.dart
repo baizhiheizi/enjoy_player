@@ -8,8 +8,7 @@ void main() {
       statusCode: 422,
       body: {
         'errors': [
-          'PG::UniqueViolation: ERROR: duplicate key value violates unique constraint '
-              '"videos_pkey"\nDETAIL: Key (id)=(5fb39bd1-8b7b-5fda-9d5f-8850dfca1042) already exists.',
+          'PG::UniqueViolation: ERROR: duplicate key value violates unique constraint "videos_pkey"\nDETAIL: Key (id)=(5fb39bd1-8b7b-5fda-9d5f-8850dfca1042) already exists.',
         ],
       },
     );

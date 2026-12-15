@@ -77,8 +77,8 @@ void main() {
 
   group('SyncResult.merge', () {
     test('success is true only when both succeed', () {
-      final ok = const SyncResult(success: true, synced: 1, failed: 0);
-      final fail = const SyncResult(success: false, synced: 0, failed: 1);
+      const ok = SyncResult(success: true, synced: 1, failed: 0);
+      const fail = SyncResult(success: false, synced: 0, failed: 1);
 
       expect(ok.merge(ok).success, isTrue);
       expect(ok.merge(fail).success, isFalse);
@@ -87,8 +87,8 @@ void main() {
     });
 
     test('synced and failed counts add', () {
-      final a = const SyncResult(success: true, synced: 3, failed: 1);
-      final b = const SyncResult(success: true, synced: 2, failed: 4);
+      const a = SyncResult(success: true, synced: 3, failed: 1);
+      const b = SyncResult(success: true, synced: 2, failed: 4);
 
       final merged = a.merge(b);
       expect(merged.synced, 5);
@@ -96,13 +96,13 @@ void main() {
     });
 
     test('errors list concatenates when both sides present', () {
-      final a = const SyncResult(
+      const a = SyncResult(
         success: false,
         synced: 0,
         failed: 1,
         errors: ['audio: 404'],
       );
-      final b = const SyncResult(
+      const b = SyncResult(
         success: false,
         synced: 0,
         failed: 1,
@@ -114,8 +114,8 @@ void main() {
     });
 
     test('merge of two null-errors results yields an empty list', () {
-      final a = const SyncResult(success: true, synced: 1, failed: 0);
-      final b = const SyncResult(success: true, synced: 1, failed: 0);
+      const a = SyncResult(success: true, synced: 1, failed: 0);
+      const b = SyncResult(success: true, synced: 1, failed: 0);
 
       final merged = a.merge(b);
       expect(merged.errors, isNotNull);
@@ -123,20 +123,20 @@ void main() {
     });
 
     test('merge propagates the left errors list when right is null', () {
-      final a = const SyncResult(
+      const a = SyncResult(
         success: false,
         synced: 0,
         failed: 1,
         errors: ['recording: timeout'],
       );
-      final b = const SyncResult(success: true, synced: 1, failed: 0);
+      const b = SyncResult(success: true, synced: 1, failed: 0);
 
       expect(a.merge(b).errors, ['recording: timeout']);
     });
 
     test('merge propagates the right errors list when left is null', () {
-      final a = const SyncResult(success: true, synced: 1, failed: 0);
-      final b = const SyncResult(
+      const a = SyncResult(success: true, synced: 1, failed: 0);
+      const b = SyncResult(
         success: false,
         synced: 0,
         failed: 1,
@@ -147,18 +147,8 @@ void main() {
     });
 
     test('merge with one empty errors list still concatenates', () {
-      final a = const SyncResult(
-        success: false,
-        synced: 0,
-        failed: 1,
-        errors: ['a'],
-      );
-      final b = const SyncResult(
-        success: true,
-        synced: 1,
-        failed: 0,
-        errors: [],
-      );
+      const a = SyncResult(success: false, synced: 0, failed: 1, errors: ['a']);
+      const b = SyncResult(success: true, synced: 1, failed: 0, errors: []);
 
       expect(a.merge(b).errors, ['a']);
     });

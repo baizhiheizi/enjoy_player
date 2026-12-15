@@ -376,7 +376,7 @@ void main() {
       final h = await _mountHarness(tester, initialLocation: '/player/abc');
       expect(find.text('player'), findsOneWidget);
       final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
-      final command = const ModalCloseHotkeyCommand();
+      const command = ModalCloseHotkeyCommand();
       expect(command.canExecute(ctx), isTrue);
       command.execute(ctx);
       await tester.pumpAndSettle();

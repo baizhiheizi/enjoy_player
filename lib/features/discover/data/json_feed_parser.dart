@@ -145,7 +145,7 @@ JsonFeedResult parseJsonFeed(String jsonBody) {
       }
     }
 
-    final channelId = '';
+    const channelId = '';
 
     entries.add(
       FeedEntry(

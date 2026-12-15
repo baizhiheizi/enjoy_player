@@ -294,14 +294,12 @@ void main() {
 
   group('CraftFailure subclasses', () {
     test('CraftOfflineFailure has retry action', () {
-      final failure = const CraftOfflineFailure();
+      const failure = CraftOfflineFailure();
       expect(failure.action, CraftFailureAction.retry);
     });
 
     test('CraftVendorUnsupportedLanguageFailure stores language', () {
-      final failure = const CraftVendorUnsupportedLanguageFailure(
-        language: 'xx',
-      );
+      const failure = CraftVendorUnsupportedLanguageFailure(language: 'xx');
       expect(failure.language, 'xx');
       expect(failure.action, CraftFailureAction.retry);
     });
@@ -309,7 +307,7 @@ void main() {
 
   group('TtsWordBoundary', () {
     test('stores fields', () {
-      final wb = const TtsWordBoundary(
+      const wb = TtsWordBoundary(
         text: 'hello',
         audioOffsetMs: 100,
         durationMs: 500,

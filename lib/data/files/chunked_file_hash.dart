@@ -33,7 +33,7 @@ String chunkedContentSha256HexFromFileSync(String filePath) {
   final raf = file.openSync(mode: FileMode.read);
   try {
     final size = raf.lengthSync();
-    final chunk = kEnjoyHashChunkSize;
+    const chunk = kEnjoyHashChunkSize;
     final digestSink = _DigestSink();
     final inputSink = sha256.startChunkedConversion(digestSink);
     _feedPartialHashChunks(raf, size, chunk, inputSink);

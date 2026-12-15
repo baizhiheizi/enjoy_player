@@ -195,7 +195,7 @@ void main() {
   test('auto-translate skeleton read reflects the rebuilt skeleton', () async {
     final repo = TranscriptRepository(db);
     await db.audioDao.insertRow(_audio(id: 'auto-1'));
-    final primaryId = 'primary-auto-1';
+    const primaryId = 'primary-auto-1';
     await db.transcriptDao.upsert(
       buildTranscriptRow(
         id: primaryId,

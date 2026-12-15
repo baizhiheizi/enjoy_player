@@ -34,7 +34,7 @@ void main() {
     });
 
     test('keeps the slices in payload order', () {
-      final script = kYoutubeMobileWatchInjectScript;
+      const script = kYoutubeMobileWatchInjectScript;
       final markers = <String>[
         '(function(){',
         'function installInlineGuards(){',
@@ -132,7 +132,7 @@ void main() {
   });
 
   group('kYoutubeMobileWatchInjectScript enforcement cadence', () {
-    final script = kYoutubeMobileWatchInjectScript;
+    const script = kYoutubeMobileWatchInjectScript;
 
     test('does not rewrite the layout on a 300 ms interval', () {
       expect(script, isNot(contains('setInterval(enforce,300)')));

@@ -262,7 +262,7 @@ void main() {
     });
 
     test('returns ref.points directly when user is null', () {
-      final ref = const EchoRegionAnalysisResult(
+      const ref = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.5, pitchRefHz: 100)],
         durationSeconds: 2,
         sampleRate: 44100,
@@ -278,12 +278,12 @@ void main() {
     });
 
     test('returns ref.points when userDurationSec is zero', () {
-      final ref = const EchoRegionAnalysisResult(
+      const ref = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.5, pitchRefHz: 100)],
         durationSeconds: 2,
         sampleRate: 44100,
       );
-      final user = const EchoRegionAnalysisResult(
+      const user = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.3, pitchRefHz: 90)],
         durationSeconds: 1,
         sampleRate: 44100,
@@ -299,12 +299,12 @@ void main() {
     });
 
     test('recomputes when durations change but results stay same identity', () {
-      final ref = const EchoRegionAnalysisResult(
+      const ref = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.5, pitchRefHz: 100)],
         durationSeconds: 2,
         sampleRate: 44100,
       );
-      final user = const EchoRegionAnalysisResult(
+      const user = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.3, pitchRefHz: 90)],
         durationSeconds: 1,
         sampleRate: 44100,
@@ -326,12 +326,12 @@ void main() {
     });
 
     test('invalidate resets cache so next resolve recomputes', () {
-      final ref = const EchoRegionAnalysisResult(
+      const ref = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.5, pitchRefHz: 100)],
         durationSeconds: 2,
         sampleRate: 44100,
       );
-      final user = const EchoRegionAnalysisResult(
+      const user = EchoRegionAnalysisResult(
         points: [EchoRegionSeriesPoint(t: 0, ampRef: 0.3, pitchRefHz: 90)],
         durationSeconds: 1,
         sampleRate: 44100,

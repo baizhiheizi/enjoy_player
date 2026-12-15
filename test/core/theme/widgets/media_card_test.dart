@@ -922,7 +922,7 @@ void main() {
     tester,
   ) async {
     final tmp = File('/tmp/empty_thumb_loading_test.png');
-    final scheme = const ColorScheme.dark();
+    const scheme = ColorScheme.dark();
     await tester.pumpWidget(
       _wrap(
         child: SizedBox(

@@ -106,7 +106,7 @@ void main() {
   });
 
   test('8 kHz stereo PCM WAV resamples to 16 kHz mono', () {
-    final frames = 800;
+    const frames = 800;
     final samples = Int16List(frames * 2);
     for (var i = 0; i < frames; i++) {
       samples[i * 2] = 1000;
@@ -120,7 +120,7 @@ void main() {
   });
 
   test('16 kHz stereo PCM32 WAV averages channels scaled by 2^31', () {
-    final frames = 800;
+    const frames = 800;
     final samples = Int32List(frames * 2);
     for (var i = 0; i < frames; i++) {
       samples[i * 2] = 1073741824;
@@ -135,7 +135,7 @@ void main() {
   });
 
   test('16 kHz stereo float32 WAV averages channels at full scale 1', () {
-    final frames = 800;
+    const frames = 800;
     final samples = Float32List(frames * 2);
     for (var i = 0; i < frames; i++) {
       samples[i * 2] = 0.5;

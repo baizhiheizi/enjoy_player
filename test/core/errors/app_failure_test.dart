@@ -10,11 +10,11 @@ void main() {
     });
 
     test('sealed failure subclasses are recognized as AppFailure', () {
-      final f = const FileFailure('x');
-      final n = const NetworkFailure('q', statusCode: 503);
-      final c = const CreditsFailure('r');
-      final s = const SubscriptionConflictFailure('s');
-      final a = const AuthFailure('t', code: AuthFailureCode.rateLimited);
+      const f = FileFailure('x');
+      const n = NetworkFailure('q', statusCode: 503);
+      const c = CreditsFailure('r');
+      const s = SubscriptionConflictFailure('s');
+      const a = AuthFailure('t', code: AuthFailureCode.rateLimited);
 
       expect(f, isA<AppFailure>());
       expect(n, isA<AppFailure>());

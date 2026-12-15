@@ -55,7 +55,7 @@ void main() {
 
   group('AsrGenerationJob.terminal phases', () {
     test('success carries trackId and creditsCharged', () {
-      final job = const AsrGenerationJob(
+      const job = AsrGenerationJob(
         mediaId: 'media-2',
         language: 'ja-JP',
         phase: AsrGenerationPhase.success,
@@ -69,7 +69,7 @@ void main() {
     });
 
     test('error carries localized errorMessage', () {
-      final job = const AsrGenerationJob(
+      const job = AsrGenerationJob(
         mediaId: 'media-3',
         language: 'zh-CN',
         phase: AsrGenerationPhase.error,
@@ -80,7 +80,7 @@ void main() {
     });
 
     test('cancelled is terminal and never persists', () {
-      final job = const AsrGenerationJob(
+      const job = AsrGenerationJob(
         mediaId: 'media-4',
         language: 'fr-FR',
         phase: AsrGenerationPhase.cancelled,

@@ -227,7 +227,7 @@ void main() {
 
   group('exportVocabularyToAnkiCsv — examples and multiple contexts', () {
     test('includes examples from dictionary senses', () {
-      final dictJson =
+      const dictJson =
           '{"word":"run","sourceLanguage":"en","targetLanguage":"zh",'
           '"senses":[{"definition":"to move quickly","translation":"跑",'
           '"partOfSpeech":"verb","examples":['

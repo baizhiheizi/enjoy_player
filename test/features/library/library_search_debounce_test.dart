@@ -114,7 +114,7 @@ void main() {
         enqueueSync: enqueue.call,
       );
 
-      final id = 'v1';
+      const id = 'v1';
       await db.videoDao.insertRow(_videoRow(id, 'V1', 'hash-1'));
       await repo.deleteMedia(id);
 
@@ -142,7 +142,7 @@ void main() {
         FileStorage(),
         enqueueSync: throwingEnqueue,
       );
-      final id = 'a1';
+      const id = 'a1';
       await db.audioDao.insertRow(_audioRow(id, 'A1', 'hash-a'));
 
       await expectLater(repo.deleteMedia(id), throwsA(isA<StateError>()));
