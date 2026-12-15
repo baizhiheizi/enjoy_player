@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_purchase_provider.dart';
@@ -338,7 +339,7 @@ void main() {
       await tester.tap(find.text('Open Sheet'));
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(LoadingIcon), findsWidgets);
 
       expect(tester.takeException(), isNull);
       _resetPlatform();

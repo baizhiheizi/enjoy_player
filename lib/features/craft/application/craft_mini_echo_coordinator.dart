@@ -1,10 +1,6 @@
 /// Mini-Echo capture and assessment: recording a take, retaining it through
 /// [CraftTakeStore], scoring it, and discarding stale, deleted, or
 /// reference-changed results.
-///
-/// A PORO over a narrow scope seam — closures over live state reads/writes
-/// and lazy provider reads, never a raw `Ref`. Mounted-gating stays
-/// controller policy inside those closures.
 library;
 
 import 'dart:async';
@@ -16,92 +12,21 @@ import 'package:uuid/uuid.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
+import 'package:enjoy_player/features/craft/application/craft_capture_guard.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
+import 'package:enjoy_player/features/craft/application/craft_mini_echo_scope.dart';
 import 'package:enjoy_player/features/craft/application/craft_take_store.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
+export 'package:enjoy_player/features/craft/application/craft_mini_echo_scope.dart';
+
 final _echoLog = logNamed('craft.miniEcho');
-
-/// The state + dependency seam between [CraftMiniEchoCoordinator] and the
-/// owning controller: closures the controller binds to its own live state
-/// and provider reads — never a raw `Ref`.
-final class CraftMiniEchoScope {
-  CraftMiniEchoScope({
-    required this.isMounted,
-    required this.readCurrentUserId,
-    required this.readState,
-    required this.updateState,
-    required this.syncCaptureActive,
-    required this.newCaptureChannel,
-    required this.stopPlayback,
-    required this.stopTakePreview,
-    required this.retainTake,
-    required this.readAssessmentService,
-    required this.readDatabase,
-    required this.enqueueSync,
-    required this.focusEntry,
-    required this.readKnownEntry,
-    required this.updateKnownEntry,
-    required this.isStoppingVoice,
-  });
-
-  /// Whether the controller is still mounted; the coordinator skips
-  /// non-state side effects when it is not.
-  final bool Function() isMounted;
-
-  final String? Function() readCurrentUserId;
-
-  final CraftEntriesState Function() readState;
-
-  /// Applies [patch] to the live state; mounted-gating is controller policy.
-  final void Function(
-    CraftEntriesState Function(CraftEntriesState current) patch,
-  )
-  updateState;
-
-  /// Republishes the global capture-active flag from live state; publishes
-  /// false while unmounted.
-  final void Function() syncCaptureActive;
-
-  /// Creates a fresh capture channel bound to the user's input device.
-  final CraftCaptureSession Function() newCaptureChannel;
-
-  final Future<void> Function() stopPlayback;
-
-  final Future<void> Function() stopTakePreview;
-
-  /// Retains the recorded temp take for [entryId] under [userId].
-  final Future<String?> Function(
-    String entryId,
-    String tempPath, {
-    required String userId,
-  })
-  retainTake;
-
-  final AssessmentService Function() readAssessmentService;
-
-  final AppDatabase Function() readDatabase;
-
-  final Future<void> Function(SyncEntityType type, String id, SyncAction action)
-  enqueueSync;
-
-  final void Function(String entryId) focusEntry;
-
-  final CraftEntryModel? Function(String entryId) readKnownEntry;
-
-  final void Function(CraftEntryModel entry) updateKnownEntry;
-
-  /// Whether a voice stop is currently in flight.
-  final bool Function() isStoppingVoice;
-}
 
 final class CraftMiniEchoCoordinator {
   CraftMiniEchoCoordinator({required this.scope});
@@ -110,10 +35,9 @@ final class CraftMiniEchoCoordinator {
 
   static const _uuid = Uuid();
 
+  final _guard = CraftCaptureGuard();
   CraftCaptureSession? _capture;
-  int _startGeneration = 0;
   bool _isStopping = false;
-  String? _captureUserId;
   String? _referenceEntryId;
   CraftVariant? _referenceVariant;
   String? _referenceText;
@@ -128,19 +52,16 @@ final class CraftMiniEchoCoordinator {
 
   Future<void> start(CraftEntryModel entry) async {
     final state = scope.readState();
-    if (state.recordingEchoEntryId != null ||
-        state.startingEchoEntryId != null ||
-        state.assessingEchoEntryId != null ||
-        _isStopping ||
-        state.isCapturing ||
-        state.isStartingCapture ||
-        scope.isStoppingVoice()) {
+    if (craftIsEchoCaptureBusy(
+      state,
+      isStoppingEcho: _isStopping,
+      isStoppingVoice: scope.isStoppingVoice(),
+    )) {
       return;
     }
     scope.focusEntry(entry.id);
-    final generation = ++_startGeneration;
+    final generation = _guard.begin(userId: scope.readCurrentUserId());
     final channel = _channel;
-    _captureUserId = scope.readCurrentUserId();
     _referenceEntryId = entry.id;
     _referenceVariant = entry.activeVariant;
     _referenceText = entry.activeText;
@@ -151,7 +72,9 @@ final class CraftMiniEchoCoordinator {
     scope.syncCaptureActive();
     await scope.stopPlayback();
     await scope.stopTakePreview();
-    if (!scope.isMounted() || generation != _startGeneration) return;
+    if (!_guard.isGenerationCurrent(generation, isMounted: scope.isMounted)) {
+      return;
+    }
     final MicCaptureSession mic;
     try {
       mic = await channel.start(
@@ -159,7 +82,9 @@ final class CraftMiniEchoCoordinator {
             'craft_echo_${CraftTakeStore.safeComponent(entry.id)}_${_uuid.v4()}.wav',
       );
     } on Object catch (e, st) {
-      if (!scope.isMounted() || generation != _startGeneration) return;
+      if (!_guard.isGenerationCurrent(generation, isMounted: scope.isMounted)) {
+        return;
+      }
       _echoLog.warning('startMiniEcho failed: $e', e, st);
       _update(
         (state) => state.copyWith(
@@ -175,7 +100,7 @@ final class CraftMiniEchoCoordinator {
       await mic.dispose();
       return;
     }
-    if (generation != _startGeneration ||
+    if (generation != _guard.generation ||
         scope.readState().startingEchoEntryId != entry.id) {
       await channel.cancelMic(mic);
       return;
@@ -191,14 +116,14 @@ final class CraftMiniEchoCoordinator {
 
   Future<void> cancel(String entryId) async {
     if (scope.readState().startingEchoEntryId == entryId) {
-      _startGeneration++;
-      _captureUserId = null;
+      _guard.bumpGeneration();
+      _guard.clearUser();
       _update((state) => state.copyWith(clearStartingEchoEntryId: true));
       scope.syncCaptureActive();
       return;
     }
     if (scope.readState().recordingEchoEntryId != entryId) return;
-    _captureUserId = null;
+    _guard.clearUser();
     _isStopping = true;
     _update((state) => state.copyWith(clearRecordingEchoEntryId: true));
     scope.syncCaptureActive();
@@ -215,8 +140,8 @@ final class CraftMiniEchoCoordinator {
     if (state.recordingEchoEntryId != entry.id) return null;
     if (state.assessingEchoEntryId != null || _isStopping) return null;
     scope.focusEntry(entry.id);
-    final originatingUserId = _captureUserId ?? scope.readCurrentUserId();
-    _captureUserId = null;
+    final originatingUserId = _guard.captureUserId ?? scope.readCurrentUserId();
+    _guard.clearUser();
     final referenceVariant = _referenceEntryId == entry.id
         ? (_referenceVariant ?? entry.activeVariant)
         : entry.activeVariant;
@@ -298,13 +223,11 @@ final class CraftMiniEchoCoordinator {
       return null;
     }
     final state = scope.readState();
-    if (state.assessingEchoEntryId != null ||
-        state.recordingEchoEntryId != null ||
-        state.startingEchoEntryId != null ||
-        _isStopping ||
-        state.isCapturing ||
-        state.isStartingCapture ||
-        scope.isStoppingVoice()) {
+    if (craftIsEchoCaptureBusy(
+      state,
+      isStoppingEcho: _isStopping,
+      isStoppingVoice: scope.isStoppingVoice(),
+    )) {
       return null;
     }
     final takePath =

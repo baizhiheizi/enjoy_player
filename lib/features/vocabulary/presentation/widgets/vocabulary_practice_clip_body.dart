@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
@@ -79,7 +80,7 @@ class VocabularyPracticeClipBody extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             poster,
-            const Center(child: CircularProgressIndicator()),
+            const Center(child: LoadingIcon(size: 28, strokeWidth: 2.5)),
           ],
         ),
       );

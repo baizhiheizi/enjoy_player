@@ -86,7 +86,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
           content = const [
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: LoadingIcon(size: 28, strokeWidth: 2.5)),
             ),
           ];
         } else if (stats.total == 0) {

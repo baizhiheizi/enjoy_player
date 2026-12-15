@@ -194,13 +194,10 @@ class _PracticePosterPreviewSheetState
               else if (data == null)
                 Expanded(
                   child: Center(
-                    child: SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: cs.primary,
-                      ),
+                    child: LoadingIcon(
+                      size: 28,
+                      strokeWidth: 2.5,
+                      color: cs.primary,
                     ),
                   ),
                 )
