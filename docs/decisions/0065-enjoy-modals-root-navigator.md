@@ -28,9 +28,11 @@ regressed whenever a new Enjoy modal opened from the player without the flag.
    `showModalBottomSheet` on player paths so the default applies.
 4. Keep distinct patterns for non-modal chrome:
    - In-stage controls → `PlayerSurfaceTarget.overlayBuilder`
-   - Route stacked over a mounted player page → `PlayerSurfaceHost(forcePark: …)`
-     (competing WebView routes like `/youtube/login`, and player sub-routes like
-     the transcript editor that the surface would otherwise cover)
+   - Route stacked over a mounted player page → `PlayerSurfaceHost(forcePark: …)`.
+     `RootShell` parks on every shell route except the surface-hosting routes
+     (`/player/:mediaId` and `/vocabulary/review`), protecting pushed routes
+     such as `/subscription`, `/credits`, `/youtube/login`, and
+     `/player/:mediaId/edit-transcript`.
 5. On platforms where native surfaces punch through Flutter overlays (notably
    Windows WebView2), [ADR-0066](0066-park-player-surface-for-overlays.md)
    additionally parks the host for the lifetime of popup routes and

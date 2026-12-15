@@ -26,6 +26,19 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'widgets/app_sidebar.dart';
 import 'widgets/player_surface_host.dart';
 
+/// Whether the shell route at [uri] hosts its own [PlayerSurfaceTarget].
+///
+/// Every other shell route parks [PlayerSurfaceHost] so a still-mounted
+/// player page underneath cannot paint above the foreground route.
+bool routeHostsPlayerSurface(Uri uri) {
+  final segments = uri.pathSegments;
+  if (segments.length != 2) return false;
+  final first = segments[0];
+  final second = segments[1];
+  return (first == 'player' && second.isNotEmpty) ||
+      (first == 'vocabulary' && second == 'review');
+}
+
 class RootShell extends ConsumerStatefulWidget {
   const RootShell({required this.child, super.key});
 
@@ -85,7 +98,8 @@ class _RootShellState extends ConsumerState<RootShell> {
     final sessionActive = chrome != null;
     final updateBadge = ref.watch(updateAvailableBadgeProvider);
     final l10n = AppLocalizations.of(context)!;
-    final path = GoRouterState.of(context).uri.path;
+    final uri = GoRouterState.of(context).uri;
+    final path = uri.path;
     final onPlayer = path.startsWith('/player/');
     final onReview = path.startsWith('/vocabulary/review');
     final onCraft = path == '/craft' || path.startsWith('/craft/');
@@ -239,10 +253,7 @@ class _RootShellState extends ConsumerState<RootShell> {
                         child: AppBackground(child: mobileShellScaffold()),
                       );
 
-                final parkSurface =
-                    path.startsWith('/youtube/login') ||
-                    (onPlayer &&
-                        GoRouterState.of(context).uri.pathSegments.length > 2);
+                final parkSurface = !routeHostsPlayerSurface(uri);
                 return Stack(
                   fit: StackFit.expand,
                   children: [
