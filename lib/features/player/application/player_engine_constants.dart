@@ -18,6 +18,10 @@ const double kVideoTextureKickMinViewportDelta = 32;
 /// Temporary inset applied for one frame to force a Texture present.
 const double kVideoTextureKickInset = 1;
 
+/// Upper bound for waiting on a mounted, armed `MediaKitVideoStage` to
+/// construct [VideoController] before `Player.open` begins.
+const Duration kVideoControllerAttachTimeout = Duration(milliseconds: 250);
+
 /// Ceiling for [PlayerEngine.open] before the open fails with a timeout.
 ///
 /// `media_kit`'s `open` completes on the mpv `loadlist` command ACK (not on

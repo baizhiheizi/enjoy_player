@@ -24,6 +24,7 @@ class _CountingRegistry extends PlayerSurfaceRegistry {
   @override
   void update({
     required String id,
+    required Object owner,
     Offset? offset,
     Size? size,
     PlayerSurfaceOverlayBuilder? overlayBuilder,
@@ -32,6 +33,7 @@ class _CountingRegistry extends PlayerSurfaceRegistry {
     updateCalls++;
     super.update(
       id: id,
+      owner: owner,
       offset: offset,
       size: size,
       overlayBuilder: overlayBuilder,

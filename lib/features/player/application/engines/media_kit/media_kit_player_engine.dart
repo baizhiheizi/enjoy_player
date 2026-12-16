@@ -1,10 +1,12 @@
 /// media_kit playback engine for local files and generic HTTP(S) (ADR-0003).
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
+import 'package:flutter/foundation.dart'
+    show Listenable, VoidCallback, visibleForTesting;
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -50,7 +52,12 @@ class MediaKitPlayerEngine
   /// always legal here, because the gate has no dispose protocol at all.
   Listenable get nativeBackendAllowedListenable => _nativeBackendGate;
 
-  final _NativeBackendGate _nativeBackendGate = _NativeBackendGate();
+  late final _NativeBackendGate _nativeBackendGate = _NativeBackendGate(
+    onListenersDrained: _completePendingStageWait,
+  );
+
+  final Completer<void> _videoControllerAttached = Completer<void>();
+  Completer<void>? _pendingStageWait;
 
   mk.Player get _player => __player ??= mk.Player();
 
@@ -76,10 +83,55 @@ class MediaKitPlayerEngine
   }
 
   VideoController get videoController {
-    return _videoController ??= VideoController(
+    final existing = _videoController;
+    if (existing != null) return existing;
+    final created = VideoController(
       _player,
       configuration: _videoControllerConfiguration,
     );
+    _videoController = created;
+    _noteVideoControllerAttached();
+    return created;
+  }
+
+  void _completePendingStageWait() {
+    final pending = _pendingStageWait;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete();
+    }
+  }
+
+  void _noteVideoControllerAttached() {
+    if (!_videoControllerAttached.isCompleted) {
+      _videoControllerAttached.complete();
+    }
+    _completePendingStageWait();
+  }
+
+  @visibleForTesting
+  void noteVideoControllerAttachedForTest() => _noteVideoControllerAttached();
+
+  @visibleForTesting
+  Future<void> awaitMountedStageVideoController({
+    Duration timeout = kVideoControllerAttachTimeout,
+  }) async {
+    if (_videoController != null ||
+        _videoControllerAttached.isCompleted ||
+        !_nativeBackendAllowed ||
+        !_nativeBackendGate.hasListeners) {
+      return;
+    }
+    final wait = _pendingStageWait ??= Completer<void>();
+    try {
+      await Future.any<void>([
+        _videoControllerAttached.future,
+        wait.future,
+      ]).timeout(timeout, onTimeout: () {});
+    } finally {
+      if (identical(_pendingStageWait, wait)) {
+        _pendingStageWait = null;
+      }
+    }
   }
 
   @override
@@ -180,6 +232,7 @@ class MediaKitPlayerEngine
     if (source is LocalFilePlayableSource) {
       _scopeToken = source.scopeToken;
     }
+    await awaitMountedStageVideoController();
     await _player.open(mk.Media(uri));
   }
 
@@ -218,6 +271,7 @@ class MediaKitPlayerEngine
 
   @override
   Future<void> dispose() async {
+    _completePendingStageWait();
     final token = _scopeToken;
     if (token != null) {
       _scopeToken = null;
@@ -236,13 +290,23 @@ class MediaKitPlayerEngine
 /// protocol to run — [arm] (the engine-facing entry point, issue #751)
 /// simply notifies the current listeners.
 class _NativeBackendGate implements Listenable {
+  _NativeBackendGate({this.onListenersDrained});
+
+  final VoidCallback? onListenersDrained;
   final Set<VoidCallback> _listeners = <VoidCallback>{};
+
+  bool get hasListeners => _listeners.isNotEmpty;
 
   @override
   void addListener(VoidCallback listener) => _listeners.add(listener);
 
   @override
-  void removeListener(VoidCallback listener) => _listeners.remove(listener);
+  void removeListener(VoidCallback listener) {
+    _listeners.remove(listener);
+    if (_listeners.isEmpty) {
+      onListenersDrained?.call();
+    }
+  }
 
   void arm() => _notify();
 

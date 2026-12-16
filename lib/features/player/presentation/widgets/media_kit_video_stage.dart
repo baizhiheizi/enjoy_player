@@ -113,12 +113,18 @@ class _MediaKitVideoStage extends StatefulWidget {
 class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
   var _nudge = false;
   var _kicked = false;
+  int? _videoWidth;
+  int? _videoHeight;
+  StreamSubscription<int?>? _widthSub;
+  StreamSubscription<int?>? _heightSub;
+
+  bool get _hasVideoDimensions =>
+      (_videoWidth ?? 0) > 0 && (_videoHeight ?? 0) > 0;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.id.addListener(_onTexture);
-    widget.controller.rect.addListener(_onTexture);
+    _attachController(widget.controller);
     _onTexture();
     unawaited(_kickAfterFirstFrame());
   }
@@ -126,20 +132,59 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
   @override
   void didUpdateWidget(covariant _MediaKitVideoStage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, widget.controller)) {
+      _detachController(oldWidget.controller);
+      _attachController(widget.controller);
+      _kicked = false;
+      _onTexture();
+      unawaited(_kickAfterFirstFrame());
+    }
     final dw = (oldWidget.maxWidth - widget.maxWidth).abs();
     final dh = (oldWidget.maxHeight - widget.maxHeight).abs();
     if (dw > kVideoTextureKickMinViewportDelta ||
         dh > kVideoTextureKickMinViewportDelta) {
       _kicked = false;
-      _scheduleKick();
+      _onTexture();
     }
   }
 
   @override
   void dispose() {
-    widget.controller.id.removeListener(_onTexture);
-    widget.controller.rect.removeListener(_onTexture);
+    _detachController(widget.controller);
     super.dispose();
+  }
+
+  void _attachController(VideoController controller) {
+    controller.id.addListener(_onTexture);
+    controller.rect.addListener(_onTexture);
+    _videoWidth = controller.player.state.width;
+    _videoHeight = controller.player.state.height;
+    _widthSub = controller.player.stream.width.listen((value) {
+      _videoWidth = value;
+      _onDimensionsChanged();
+    });
+    _heightSub = controller.player.stream.height.listen((value) {
+      _videoHeight = value;
+      _onDimensionsChanged();
+    });
+  }
+
+  void _detachController(VideoController controller) {
+    controller.id.removeListener(_onTexture);
+    controller.rect.removeListener(_onTexture);
+    unawaited(_widthSub?.cancel());
+    unawaited(_heightSub?.cancel());
+    _widthSub = null;
+    _heightSub = null;
+  }
+
+  void _onDimensionsChanged() {
+    if (!mounted) return;
+    if (!_hasVideoDimensions) {
+      _kicked = false;
+      return;
+    }
+    _onTexture();
   }
 
   Future<void> _kickAfterFirstFrame() async {
@@ -148,11 +193,12 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
     } on Object {
       return;
     }
-    if (!mounted) return;
-    _scheduleKick();
+    if (!mounted || !_hasVideoDimensions) return;
+    _onTexture();
   }
 
   void _onTexture() {
+    if (!_hasVideoDimensions) return;
     final id = widget.controller.id.value;
     final rect = widget.controller.rect.value;
     if (id == null || rect == null || rect.width <= 1 || rect.height <= 1) {
@@ -164,6 +210,7 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
   void _scheduleKick() {
     if (_kicked) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _kick());
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _kick() {

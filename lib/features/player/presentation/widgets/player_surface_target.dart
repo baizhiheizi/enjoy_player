@@ -59,6 +59,8 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
         oldWidget.enabled != widget.enabled ||
         oldWidget.overlayBuilder != widget.overlayBuilder) {
       if (oldWidget.id != widget.id || !widget.enabled) {
+        _lastOffset = null;
+        _lastSize = null;
         final oldId = oldWidget.id;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           try {
@@ -93,12 +95,19 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     if (size.width <= 0 || size.height <= 0) return;
     final offset = box.localToGlobal(Offset.zero);
 
-    if (_lastOffset == offset && _lastSize == size) return;
+    final cur = ref.read(playerSurfaceRegistryProvider);
+    final isOwnedByMe =
+        cur != null && cur.id == widget.id && identical(cur.owner, _owner);
+    if (isOwnedByMe &&
+        _lastOffset == offset &&
+        _lastSize == size &&
+        identical(cur.overlayBuilder, widget.overlayBuilder)) {
+      return;
+    }
     _lastOffset = offset;
     _lastSize = size;
 
-    final cur = ref.read(playerSurfaceRegistryProvider);
-    if (cur?.id != widget.id) {
+    if (!isOwnedByMe) {
       _registry.attach(
         PlayerSurfaceAttachment(
           id: widget.id,
@@ -111,9 +120,11 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     } else {
       _registry.update(
         id: widget.id,
+        owner: _owner,
         offset: offset,
         size: size,
         overlayBuilder: widget.overlayBuilder,
+        clearOverlay: widget.overlayBuilder == null,
       );
     }
   }
