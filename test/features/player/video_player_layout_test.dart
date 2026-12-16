@@ -492,4 +492,83 @@ void main() {
       expect(rectShown, rectHidden);
     },
   );
+
+  testWidgets(
+    'switching landscape Row to portrait Column keeps parkless surface mounted',
+    (tester) async {
+      final engine = _ParklessFakeEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      final stageKey = GlobalKey();
+      final viewportSize = ValueNotifier<Size>(const Size(900, 600));
+      addTearDown(viewportSize.dispose);
+
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF003366));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ValueListenableBuilder<Size>(
+                    valueListenable: viewportSize,
+                    builder: (context, size, _) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: size.width,
+                          height: size.height,
+                          child: VideoPlayerLayout(
+                            engine: engine,
+                            transcript: const Text('TR_STUB'),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(
+                    stageBuilder:
+                        (
+                          _, {
+                          required double maxWidth,
+                          required double maxHeight,
+                        }) => ColoredBox(key: stageKey, color: Colors.black),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(stageKey.currentContext, isNotNull);
+
+      viewportSize.value = const Size(500, 700);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+
+      expect(stageKey.currentContext, isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _ParklessFakeEngine extends FakePlayerEngine {
+  @override
+  bool get keepSurfaceWhenParked => false;
 }

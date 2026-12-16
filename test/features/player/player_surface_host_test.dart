@@ -581,4 +581,392 @@ void main() {
       expect(identical(staged, provided), isTrue);
     },
   );
+
+  testWidgets(
+    'cross-subtree same-id replacement hands off ownership without unmounting parkless surface',
+    (tester) async {
+      final engine = _ParklessSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      Widget loadingOverlay(BuildContext context) => const SizedBox.shrink();
+      Widget chromeOverlay(BuildContext context) =>
+          const Text('CHROME_OVERLAY');
+      final showChrome = ValueNotifier<bool>(false);
+      addTearDown(showChrome.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: showChrome,
+                    builder: (context, chrome, _) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: 390,
+                          height: 220,
+                          child: chrome
+                              ? _ChromeTargetShell(
+                                  overlayBuilder: chromeOverlay,
+                                )
+                              : _LoadingTargetShell(
+                                  overlayBuilder: loadingOverlay,
+                                ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final initialAttachment = container.read(playerSurfaceRegistryProvider);
+      expect(initialAttachment, isNotNull);
+      expect(initialAttachment!.id, PlayerSurfaceIds.expandedPlayer);
+      final originalElement = engine.surfaceKey.currentContext;
+      expect(originalElement, isNotNull);
+
+      showChrome.value = true;
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+
+      final nextAttachment = container.read(playerSurfaceRegistryProvider);
+      expect(nextAttachment, isNotNull);
+      expect(nextAttachment!.id, PlayerSurfaceIds.expandedPlayer);
+      expect(identical(nextAttachment.owner, initialAttachment.owner), isFalse);
+      expect(identical(nextAttachment.overlayBuilder, chromeOverlay), isTrue);
+      expect(engine.surfaceKey.currentContext, same(originalElement));
+      expect(find.text('CHROME_OVERLAY'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'enabled true -> false -> true at unchanged geometry re-attaches parkless surface',
+    (tester) async {
+      final engine = _ParklessSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+      final enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: enabled,
+                    builder: (context, value, _) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: 320,
+                          height: 180,
+                          child: PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.expandedPlayer,
+                            enabled: value,
+                            child: const ColoredBox(color: Colors.grey),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(container.read(playerSurfaceRegistryProvider), isNotNull);
+      expect(engine.surfaceKey.currentContext, isNotNull);
+
+      enabled.value = false;
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+      expect(engine.surfaceKey.currentContext, isNull);
+
+      enabled.value = true;
+      await tester.pump();
+      await tester.pump();
+
+      expect(container.read(playerSurfaceRegistryProvider), isNotNull);
+      expect(engine.surfaceKey.currentContext, isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'updating overlayBuilder without geometry change updates registry',
+    (tester) async {
+      final engine = _ParklessSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      Widget overlayA(BuildContext context) => const Text('OVERLAY_A');
+      Widget overlayB(BuildContext context) => const Text('OVERLAY_B');
+      final useB = ValueNotifier<bool>(false);
+      addTearDown(useB.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: useB,
+                    builder: (context, value, _) {
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: 320,
+                          height: 180,
+                          child: PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.expandedPlayer,
+                            overlayBuilder: value ? overlayB : overlayA,
+                            child: const ColoredBox(color: Colors.grey),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        identical(
+          container.read(playerSurfaceRegistryProvider)?.overlayBuilder,
+          overlayA,
+        ),
+        isTrue,
+      );
+
+      useB.value = true;
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        identical(
+          container.read(playerSurfaceRegistryProvider)?.overlayBuilder,
+          overlayB,
+        ),
+        isTrue,
+      );
+      expect(find.text('OVERLAY_B'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('PlayerSurfaceRegistry.update ignores calls from non-owner', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final registry = container.read(playerSurfaceRegistryProvider.notifier);
+    final ownerA = Object();
+    final ownerB = Object();
+
+    registry.attach(
+      PlayerSurfaceAttachment(
+        id: PlayerSurfaceIds.expandedPlayer,
+        owner: ownerA,
+        offset: Offset.zero,
+        size: const Size(320, 180),
+      ),
+    );
+    final before = container.read(playerSurfaceRegistryProvider);
+
+    registry.update(
+      id: PlayerSurfaceIds.expandedPlayer,
+      owner: ownerB,
+      size: const Size(999, 999),
+    );
+
+    expect(container.read(playerSurfaceRegistryProvider), same(before));
+  });
+
+  testWidgets(
+    'stale co-mounted target with a different id does not steal ownership at unchanged geometry',
+    (tester) async {
+      final engine = _KeyedSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      final showClip = ValueNotifier<bool>(false);
+      final expandedKey = GlobalKey();
+      addTearDown(showClip.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      key: expandedKey,
+                      width: 320,
+                      height: 180,
+                      child: const PlayerSurfaceTarget(
+                        id: PlayerSurfaceIds.expandedPlayer,
+                        child: ColoredBox(color: Colors.grey),
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: showClip,
+                    builder: (context, visible, _) {
+                      if (!visible) return const SizedBox.shrink();
+                      return const Align(
+                        alignment: Alignment.bottomRight,
+                        child: SizedBox(
+                          width: 240,
+                          height: 135,
+                          child: PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.vocabularyClip,
+                            child: ColoredBox(color: Colors.blue),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.id,
+        PlayerSurfaceIds.expandedPlayer,
+      );
+
+      showClip.value = true;
+      await tester.pump();
+      await tester.pump();
+
+      final clipAttachment = container.read(playerSurfaceRegistryProvider);
+      expect(clipAttachment, isNotNull);
+      expect(clipAttachment!.id, PlayerSurfaceIds.vocabularyClip);
+
+      tester
+          .renderObject(
+            find.descendant(
+              of: find.byKey(expandedKey),
+              matching: find.byType(PlayerSurfaceTarget),
+            ),
+          )
+          .markNeedsLayout();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+
+      final afterRelayout = container.read(playerSurfaceRegistryProvider);
+      expect(afterRelayout, isNotNull);
+      expect(afterRelayout!.id, PlayerSurfaceIds.vocabularyClip);
+      expect(identical(afterRelayout.owner, clipAttachment.owner), isTrue);
+
+      showClip.value = false;
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+      tester
+          .renderObject(
+            find.descendant(
+              of: find.byKey(expandedKey),
+              matching: find.byType(PlayerSurfaceTarget),
+            ),
+          )
+          .markNeedsLayout();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.id,
+        PlayerSurfaceIds.expandedPlayer,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _LoadingTargetShell extends StatelessWidget {
+  const _LoadingTargetShell({required this.overlayBuilder});
+
+  final PlayerSurfaceOverlayBuilder overlayBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return PlayerSurfaceTarget(
+      id: PlayerSurfaceIds.expandedPlayer,
+      overlayBuilder: overlayBuilder,
+      child: const ColoredBox(color: Colors.black),
+    );
+  }
+}
+
+class _ChromeTargetShell extends StatelessWidget {
+  const _ChromeTargetShell({required this.overlayBuilder});
+
+  final PlayerSurfaceOverlayBuilder overlayBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return PlayerSurfaceTarget(
+      id: PlayerSurfaceIds.expandedPlayer,
+      overlayBuilder: overlayBuilder,
+      child: const ColoredBox(color: Colors.black),
+    );
+  }
 }

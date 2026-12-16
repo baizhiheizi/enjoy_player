@@ -41,11 +41,15 @@ kill_build_daemons() {
   pkill -f "${dir}/.dart_tool/build/entrypoint/" 2>/dev/null || true
 }
 
+# Unset PUB_HOSTED_URL and pass --offline so `dart run` never re-resolves
+# pubspec.lock against a configured mirror (e.g. ci.yml's PUB_HOSTED_URL).
+# pub_get.sh has already populated .dart_tool/package_config.json against
+# the lockfile's hosted source.
 run_build_runner_once() {
   if command -v timeout >/dev/null 2>&1; then
-    timeout --kill-after=10 "$codegen_timeout" dart run build_runner build </dev/null
+    timeout --kill-after=10 "$codegen_timeout" env -u PUB_HOSTED_URL dart run --offline build_runner build </dev/null
   else
-    dart run build_runner build </dev/null
+    env -u PUB_HOSTED_URL dart run --offline build_runner build </dev/null
   fi
 }
 
@@ -77,7 +81,7 @@ for pkg in packages/*/; do
 done
 
 echo "check_codegen_drift: flutter gen-l10n (root)..."
-flutter gen-l10n
+env -u PUB_HOSTED_URL flutter gen-l10n
 
 if [[ "$fix" -eq 1 ]]; then
   if ! git diff --quiet HEAD -- "${generated_pathspecs[@]}" \

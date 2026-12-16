@@ -22,6 +22,7 @@ class _GateProbeEngine extends MediaKitPlayerEngine {
   @override
   VideoController get videoController {
     videoControllerReads++;
+    noteVideoControllerAttachedForTest();
     return _StubVideoController();
   }
 }
@@ -173,5 +174,103 @@ void main() {
         await engine.dispose();
       },
     );
+
+    testWidgets(
+      'awaitMountedStageVideoController returns immediately when unmounted and waits for armed stage build',
+      (tester) async {
+        final unmounted = MediaKitPlayerEngine()..prepareNativeBackend();
+        await unmounted.awaitMountedStageVideoController();
+        await unmounted.dispose();
+
+        final engine = _GateProbeEngine();
+        final showStage = ValueNotifier<bool>(true);
+        addTearDown(showStage.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showStage,
+                builder: (context, visible, _) {
+                  if (!visible) return const SizedBox.shrink();
+                  return MediaKitVideoStage(
+                    engine: engine,
+                    maxWidth: 320,
+                    maxHeight: 180,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        await engine.awaitMountedStageVideoController();
+        expect(engine.videoControllerReads, 0);
+
+        engine.prepareNativeBackend();
+        var completed = false;
+        final wait = engine.awaitMountedStageVideoController().then(
+          (_) => completed = true,
+        );
+        await Future<void>.microtask(() {});
+        expect(completed, isFalse);
+
+        await tester.pump();
+        await wait;
+        expect(completed, isTrue);
+        expect(engine.videoControllerReads, 1);
+
+        await engine.dispose();
+      },
+    );
+
+    testWidgets(
+      'awaitMountedStageVideoController unblocks when mounted stage unmounts before attach',
+      (tester) async {
+        final engine = _NoAttachGateEngine();
+        final showStage = ValueNotifier<bool>(true);
+        addTearDown(showStage.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showStage,
+                builder: (context, visible, _) {
+                  if (!visible) return const SizedBox.shrink();
+                  return MediaKitVideoStage(
+                    engine: engine,
+                    maxWidth: 320,
+                    maxHeight: 180,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        engine.prepareNativeBackend();
+        var completed = false;
+        final wait = engine
+            .awaitMountedStageVideoController(
+              timeout: const Duration(seconds: 5),
+            )
+            .then((_) => completed = true);
+        await Future<void>.microtask(() {});
+        expect(completed, isFalse);
+
+        showStage.value = false;
+        await tester.pump();
+        await wait;
+        expect(completed, isTrue);
+
+        await engine.dispose();
+      },
+    );
   });
+}
+
+class _NoAttachGateEngine extends MediaKitPlayerEngine {
+  @override
+  VideoController get videoController => _StubVideoController();
 }
