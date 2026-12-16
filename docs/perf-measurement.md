@@ -187,3 +187,16 @@ A/B benches compare an old and a new implementation through the same harness. Th
 | [`network_proxy_settings_perf_test.dart`](../test/core/network/proxy/network_proxy_settings_perf_test.dart) | `NetworkProxySettings.build` reads settings in one batched query |
 | [`settings_dao_test.dart`](../test/data/db/daos/settings_dao_test.dart) | `SettingsDao.writeSettings` writes in one batch |
 | [`mfcc_extractor_test.dart`](../packages/forced_alignment/test/mfcc_extractor_test.dart), [`mfcc_extractor_perf_test.dart`](../packages/forced_alignment/test/mfcc_extractor_perf_test.dart) | Forced-alignment MFCC extractor against its boxed oracle |
+| [`json_bytes_decode_perf_test.dart`](../test/data/api/json_bytes_decode_perf_test.dart) | Sync JSON UTF-8 bytes decode and camelCase conversion A/B bench (`JSON_DECODE_BENCH_MODE`) |
+| [`pcm16k_wav_stream_perf_test.dart`](../test/data/audio/pcm16k_wav_stream_perf_test.dart) | Chunked streaming WAV decode vs `readAsBytesSync` (`PCM16K_WAV_BENCH_MODE`) |
+| [`file_storage_dedupe_perf_test.dart`](../test/data/files/file_storage_dedupe_perf_test.dart) | Duplicate 16MB ephemeral file import deduplication ceiling |
+| [`subtitle_markup_parser_perf_test.dart`](../test/data/subtitle/subtitle_markup_parser_perf_test.dart) | Subtitle markup plain-text fast path and rich parse bench (`MARKUP_BENCH_MODE`) |
+| [`playback_session_persister_perf_test.dart`](../test/features/player/playback_session_persister_perf_test.dart) | `PlaybackSessionPersister` no-op snapshot dedupe, `transcriptId` preservation, and reset |
+| [`yin_pitch_perf_test.dart`](../test/features/shadow_reading/yin_pitch_perf_test.dart) | FFT YIN pitch parity against naive YIN and 5s envelope timing |
+| [`transcript_tile_perf_test.dart`](../test/features/transcript/transcript_tile_perf_test.dart) | Non-blur `TranscriptLineTile`, `TranscriptAlignedWords`, `TranscriptPanel` scoping, and 2k-line fling |
+| [`worker_and_resample_perf_test.dart`](../packages/forced_alignment/test/worker_and_resample_perf_test.dart) | Pooled alignment worker reuse, eSpeak batch voice cache, and 30s resample bench |
+| [`core_ui_perf_test.dart`](../test/core/theme/core_ui_perf_test.dart) | Resting `MediaCardTile` / `EnjoyPressable` / `Skeleton` / `EnjoyLogoMark` painter isolation and `buildLookupMarkdownStyleSheet` memo |
+| [`craft_day_header_grouping_perf_test.dart`](../test/features/craft/presentation/craft_day_header_grouping_perf_test.dart) | `CraftDayGroupedFeed` memoized day headers and local-day counting (`CRAFT_DAY_BENCH_MODE`) |
+| [`hotkey_dispatch_perf_test.dart`](../test/features/hotkeys/application/hotkey_dispatch_perf_test.dart) | Key-indexed hotkey dispatch parity, revision invalidation, and 10k-event A/B bench (`HOTKEY_DISPATCH_BENCH_MODE`) |
+| [`lookup_l1_fast_path_perf_test.dart`](../test/features/lookup/presentation/lookup_l1_fast_path_perf_test.dart) | Lookup synchronous L1 peek fast path, credits-banner isolation, and L1 vs L2 bench (`LOOKUP_L1_BENCH_MODE`) |
+| [`update_io_batch_perf_test.dart`](../test/features/update/application/update_io_batch_perf_test.dart) | Atomic snooze `writeSettings` transaction and sequential vs batched bench (`UPDATE_IO_BENCH_MODE`) |
