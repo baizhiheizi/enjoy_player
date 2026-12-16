@@ -117,12 +117,13 @@ When a user subscribes via @handle (e.g., `https://youtube.com/@TED`):
 
 This prevents duplicate subscriptions (handle + channel ID pointing to the same source) and avoids redundant handle resolution on every refresh.
 
-### YT source language removal
+### YT source language handling
 
-Subscription rows may still store a catalog `language` column (schema v10) for recommended-channel bookkeeping, but the **DiscoverChannel** domain model and UI no longer expose a per-subscription language:
+Subscription rows store a canonical `language` column (schema v10) and expose it on `DiscoverChannel`:
 
 - There is no **Language scope** toggle on the filter strip and no language label / editor on subscription rows.
-- **Add to library** does not infer media content language from a subscription; callers pass an explicit `contentLanguage` or default to `und` (`kUnknownMediaLanguageTag`).
+- Recommended-catalog subscriptions (`subscribeRecommended`) persist the channel's catalog `language` on the subscription row; user URL/handle subscriptions still default to `und` (`kUnknownMediaLanguageTag`).
+- **Add to library** (`addFeedEntryToLibrary`) uses an explicit `contentLanguage` when passed, otherwise inherits a known `language` from the entry's subscription row, and falls back to `und` (`kUnknownMediaLanguageTag`). When a video lands with `und`, opening it in the player still queries the worker's language-agnostic cache list and backfills `videos.language` from the resolved primary track.
 - Recommended-catalog filtering by the learner's focus language remains (catalog tags on bundled channels only).
 
 ### Scheduler gating
@@ -186,7 +187,7 @@ The join sits strictly above the append-only feed cache, so ADR-0046 is untouche
 
 ## Add to library
 
-Uses the same path as **Import → From YouTube URL**: oEmbed metadata, `videos` row with `provider: youtube`, optional sync enqueue when signed in. Duplicate video ids show **In library** instead of add. Media content language comes from an explicit import choice (or `und`), not from the subscription row.
+Uses the same path as **Import → From YouTube URL**: oEmbed metadata, `videos` row with `provider: youtube`, optional sync enqueue when signed in. Duplicate video ids show **In library** instead of add. Media content language comes from an explicit import choice, a known subscription `language`, or `und`.
 
 `DiscoverRepository` takes `libraryRepository` as a **required constructor argument**; the old `bindLibraryRepository` setter is gone, so a half-wired repository (one where "add to library" throws until something binds it) can no longer be constructed.
 

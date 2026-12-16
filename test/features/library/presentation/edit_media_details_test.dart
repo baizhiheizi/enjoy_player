@@ -8,14 +8,21 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/presentation/edit_media_details.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -64,6 +71,46 @@ class _SessionPlayerController extends PlayerController {
 class _FakePrefsCtrl extends AppPreferencesCtrl {
   @override
   Future<AppPreferencesState> build() async => AppPreferencesState.initial;
+}
+
+class _SignedInAuthCtrl extends AuthCtrl {
+  @override
+  Future<AuthState> build() async => const AuthSignedIn(
+    profile: UserProfile(id: 'u1', email: 't@example.com', name: 'Test'),
+  );
+}
+
+class _RecordingTranscriptRepo extends TranscriptRepository {
+  _RecordingTranscriptRepo(super.db);
+
+  final List<
+    ({
+      String mediaId,
+      bool forceCloud,
+      bool bypassCache,
+      bool preferVideoLanguagePrimary,
+    })
+  >
+  calls = [];
+
+  @override
+  Future<TranscriptResolveResult> resolveOnOpen(
+    String mediaId, {
+    bool forceCloud = false,
+    bool fetchCloud = true,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) async {
+    calls.add((
+      mediaId: mediaId,
+      forceCloud: forceCloud,
+      bypassCache: bypassCache,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
+    ));
+    return const TranscriptResolveResult(hasTracks: false);
+  }
 }
 
 class _CountingLibraryRepository implements MediaLibraryRepository {
@@ -138,6 +185,7 @@ Future<ProviderContainer> _pump(
   AppDatabase? db,
   PlaybackSession? session,
   String mediaId = 'media-1',
+  List<Override> extraOverrides = const [],
 }) async {
   final overrides = <Override>[
     mediaLibraryRepositoryProvider.overrideWithValue(repo),
@@ -149,6 +197,7 @@ Future<ProviderContainer> _pump(
     }),
     appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
     if (db != null) mediaRegistryProvider.overrideWithValue(MediaRegistry(db)),
+    ...extraOverrides,
   ];
 
   final scheme = ColorScheme.fromSeed(
@@ -424,4 +473,56 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
   });
+
+  testWidgets(
+    'updating language on open video with active fetch controller triggers '
+    'resolveOnOpen',
+    (tester) async {
+      final repo = _CountingLibraryRepository();
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final transcriptRepo = _RecordingTranscriptRepo(db);
+      final session = PlaybackSession(
+        mediaId: 'media-1',
+        dexieTargetType: 'Video',
+        mediaType: 'video',
+        mediaTitle: 'Sample',
+        durationSeconds: 10,
+        currentTimeSeconds: 0,
+        currentSegmentIndex: 0,
+        language: 'und',
+        startedAt: DateTime.utc(2024, 1, 1),
+        lastActiveAt: DateTime.utc(2024, 1, 1),
+      );
+      final container = await _pump(
+        tester,
+        entryKind: _EntryKind.forMedia,
+        repo: repo,
+        media: _mediaWithLanguage('und'),
+        session: session,
+        extraOverrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+          transcriptRepositoryProvider.overrideWithValue(transcriptRepo),
+        ],
+      );
+      await container.read(authCtrlProvider.future);
+      container.read(transcriptFetchCtrlProvider('media-1'));
+      await tester.pumpAndSettle();
+
+      await _openDialogFromMedia(tester);
+      await tester.tap(find.text('Unknown'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(transcriptRepo.calls, hasLength(1));
+      expect(transcriptRepo.calls.single.mediaId, 'media-1');
+      expect(transcriptRepo.calls.single.forceCloud, isTrue);
+      expect(transcriptRepo.calls.single.bypassCache, isFalse);
+      expect(transcriptRepo.calls.single.preferVideoLanguagePrimary, isTrue);
+    },
+  );
 }

@@ -139,6 +139,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '別の字幕トラックを選択するか、ファイルをインポートしてみてください。';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      'この動画の字幕を読み込めませんでした。接続を確認して再試行してください（字幕がない動画もあります）。';
+
+  @override
   String get transcriptFetchingSubtitles => '字幕を取得中…';
 
   @override
@@ -2474,6 +2478,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mediaEditLanguage => '言語を編集する';
+
+  @override
+  String get mediaSetLanguageAction => '言語を設定';
 
   @override
   String get mediaLanguageUpdated => '言語が更新されました。';
@@ -5148,6 +5155,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
       '別の字幕トラックを選択するか、ファイルをインポートしてみてください。';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      'この動画の字幕を読み込めませんでした。接続を確認して再試行してください（字幕がない動画もあります）。';
+
+  @override
   String get transcriptFetchingSubtitles => '字幕を取得中…';
 
   @override
@@ -7483,6 +7494,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get mediaEditLanguage => '言語を編集する';
+
+  @override
+  String get mediaSetLanguageAction => '言語を設定';
 
   @override
   String get mediaLanguageUpdated => '言語が更新されました。';

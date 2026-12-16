@@ -109,6 +109,7 @@ class DiscoverRepository {
       sourceType: YoutubeSourceType.channel,
       feedUrl:
           '${_urlParser.workerBaseUrl}/api/v1/youtube/channel/${channel.channelId}?format=json',
+      language: channel.language,
     );
   }
 
@@ -176,11 +177,16 @@ class DiscoverRepository {
     String? thumbnailUrl,
     YoutubeSourceType sourceType = YoutubeSourceType.channel,
     String? feedUrl,
+    String? language,
   }) async {
     final existing = await _db.youtubeChannelSubscriptionDao.getByChannelId(
       channelId,
     );
     final now = DateTime.now();
+    final resolvedLanguage =
+        language != null && !isUnknownMediaLanguageTag(language)
+        ? canonicalMediaLanguageTag(language)
+        : (existing?.language ?? kUnknownMediaLanguageTag);
     await _db.youtubeChannelSubscriptionDao.upsert(
       YoutubeChannelSubscriptionRow(
         channelId: channelId,
@@ -191,7 +197,7 @@ class DiscoverRepository {
         feedUrl: feedUrl ?? existing?.feedUrl,
         subscribedAt: existing?.subscribedAt ?? now,
         lastFetchedAt: existing?.lastFetchedAt,
-        language: existing?.language ?? 'und',
+        language: resolvedLanguage,
       ),
     );
   }
@@ -233,11 +239,23 @@ class DiscoverRepository {
     FeedEntry entry, {
     String? contentLanguage,
   }) async {
+    var resolvedLanguage = kUnknownMediaLanguageTag;
+    if (contentLanguage != null &&
+        !isUnknownMediaLanguageTag(contentLanguage)) {
+      resolvedLanguage = contentLanguage;
+    } else if (entry.channelId.isNotEmpty) {
+      final sub = await _db.youtubeChannelSubscriptionDao.getByChannelId(
+        entry.channelId,
+      );
+      if (sub != null && !isUnknownMediaLanguageTag(sub.language)) {
+        resolvedLanguage = sub.language;
+      }
+    }
     return _libraryRepository.importYoutubeVideo(
       entry.videoId,
       prefetchedTitle: entry.title,
       prefetchedThumbnailUrl: entry.thumbnailUrl,
-      contentLanguage: contentLanguage ?? kUnknownMediaLanguageTag,
+      contentLanguage: resolvedLanguage,
     );
   }
 
@@ -262,6 +280,7 @@ class DiscoverRepository {
       feedUrl: row.feedUrl,
       subscribedAt: row.subscribedAt,
       lastFetchedAt: row.lastFetchedAt,
+      language: row.language,
     );
   }
 

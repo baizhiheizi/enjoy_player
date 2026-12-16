@@ -1,6 +1,7 @@
 /// Domain model for a subscribed or recommended YouTube source.
 library;
 
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 
 class DiscoverChannel {
@@ -13,6 +14,7 @@ class DiscoverChannel {
     this.feedUrl,
     required this.subscribedAt,
     this.lastFetchedAt,
+    this.language = kUnknownMediaLanguageTag,
   });
 
   final String channelId;
@@ -23,6 +25,7 @@ class DiscoverChannel {
   final String? feedUrl;
   final DateTime subscribedAt;
   final DateTime? lastFetchedAt;
+  final String language;
 
   bool get isSubscribed => true;
 
@@ -37,7 +40,8 @@ class DiscoverChannel {
         other.sourceType == sourceType &&
         other.feedUrl == feedUrl &&
         other.subscribedAt == subscribedAt &&
-        other.lastFetchedAt == lastFetchedAt;
+        other.lastFetchedAt == lastFetchedAt &&
+        other.language == language;
   }
 
   @override
@@ -50,5 +54,6 @@ class DiscoverChannel {
     feedUrl,
     subscribedAt,
     lastFetchedAt,
+    language,
   );
 }

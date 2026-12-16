@@ -157,6 +157,11 @@ mixin MediaRegistryWrites {
     return null;
   }
 
+  /// Conditionally sets [language] on the video row holding [id] only when the
+  /// stored language is still unknown.
+  Future<bool> patchVideoLanguageIfUnknown(String id, String language) =>
+      _db.videoDao.setLanguageIfUnknown(id, language);
+
   /// Writes a captured poster thumbnail onto a video row (video-only write —
   /// poster capture has no audio counterpart). Bumps `updatedAt`.
   Future<void> updateVideoThumbnail(String id, String absoluteThumbPath) =>

@@ -13,12 +13,15 @@ import '../../../core/application/single_flight_gate.dart';
 import '../../../core/riverpod/async_value_x.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
+import 'video_row_for_media_provider.dart';
 
 part 'transcript_fetch_controller.g.dart';
 
 @Riverpod(keepAlive: true)
 class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   final SingleFlightGate _gate = SingleFlightGate();
+  bool _pendingLanguageReload = false;
+  bool _pendingLanguageReloadSignedIn = false;
 
   @override
   TranscriptFetchUiState build(String mediaId) {
@@ -53,6 +56,52 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     await _gate.run(_resolveOnOpen(signedIn: signedIn));
   }
 
+  /// Re-resolves transcripts after an explicit content-language change,
+  /// coalescing behind any in-flight fetch instead of dropping the reload.
+  Future<void> resolveAfterLanguageChange({required bool signedIn}) async {
+    _pendingLanguageReload = true;
+    _pendingLanguageReloadSignedIn = signedIn;
+    final pending = _gate.pending;
+    if (pending != null) {
+      await pending;
+      if (!ref.mounted) return;
+    }
+    await _drainPendingLanguageReload();
+  }
+
+  Future<void> _drainPendingLanguageReload() async {
+    while (_pendingLanguageReload && ref.mounted) {
+      final existing = _gate.pending;
+      if (existing != null) {
+        await existing;
+        continue;
+      }
+      final signedIn = _pendingLanguageReloadSignedIn;
+      _pendingLanguageReload = false;
+      await _gate.run(_reloadAfterLanguageChange(signedIn: signedIn));
+    }
+    final trailing = _gate.pending;
+    if (trailing != null) {
+      await trailing;
+    }
+  }
+
+  Future<void> _reloadAfterLanguageChange({required bool signedIn}) async {
+    if (signedIn && ref.mounted) {
+      state = state.copyWith(
+        status: TranscriptFetchStatus.loading,
+        clearError: true,
+      );
+    }
+
+    await _runResolve(
+      signedIn: signedIn,
+      forceCloud: true,
+      bypassCache: false,
+      preferVideoLanguagePrimary: true,
+    );
+  }
+
   Future<void> _resolveOnOpen({required bool signedIn}) async {
     final shouldShowLoading = signedIn && !await _alreadyCloudFetched();
     if (shouldShowLoading && ref.mounted) {
@@ -66,17 +115,25 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   }
 
   /// Forces a cloud refresh from the subtitle picker or error retry.
-  Future<void> refreshFromCloud({required bool signedIn}) async {
+  Future<void> refreshFromCloud({
+    required bool signedIn,
+    bool bypassCache = false,
+  }) async {
     final pending = _gate.pending;
     if (pending != null) {
       await pending;
       return;
     }
 
-    await _gate.run(_refreshFromCloud(signedIn: signedIn));
+    await _gate.run(
+      _refreshFromCloud(signedIn: signedIn, bypassCache: bypassCache),
+    );
   }
 
-  Future<void> _refreshFromCloud({required bool signedIn}) async {
+  Future<void> _refreshFromCloud({
+    required bool signedIn,
+    bool bypassCache = false,
+  }) async {
     if (signedIn && ref.mounted) {
       state = state.copyWith(
         status: TranscriptFetchStatus.loading,
@@ -87,6 +144,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     await _runResolve(
       signedIn: signedIn,
       forceCloud: true,
+      bypassCache: bypassCache,
       analyticsSource: AnalyticsEvents.sourceYoutube,
     );
   }
@@ -94,6 +152,8 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   Future<void> _runResolve({
     required bool signedIn,
     required bool forceCloud,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
 
     /// When set, the transcript-acquisition journey is captured under this
     /// catalog `source` (spec 046). Only deliberate user actions set it —
@@ -120,14 +180,20 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
         mediaId,
         forceCloud: forceCloud,
         fetchCloud: signedIn,
+        bypassCache: bypassCache,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );
 
       if (!ref.mounted) return;
+      if (result.detectedLanguage != null) {
+        ref.invalidate(videoRowForMediaProvider(mediaId));
+      }
       state = TranscriptFetchUiState(
         status: result.uiStatus,
         errorMessage: result.errorMessage,
+        detectedLanguage: result.detectedLanguage,
       );
       if (analyticsSource != null &&
           result.uiStatus != TranscriptFetchStatus.error) {

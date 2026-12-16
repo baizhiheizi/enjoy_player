@@ -37,6 +37,7 @@ class MediaCardTile extends StatelessWidget {
     this.language,
     this.languagePlacement = MediaCardLanguagePlacement.cover,
     this.onLanguageTap,
+    this.languageTooltip,
     this.heroArtworkMediaId,
     this.adding = false,
     this.inLibrary = false,
@@ -89,6 +90,7 @@ class MediaCardTile extends StatelessWidget {
   final String? language;
   final MediaCardLanguagePlacement languagePlacement;
   final VoidCallback? onLanguageTap;
+  final String? languageTooltip;
 
   /// Discover feed: while an "add to library" import is in flight, dim the
   /// artwork behind a spinner ([MediaCardAddingScrim]) and hide the hover
@@ -206,6 +208,7 @@ class MediaCardTile extends StatelessWidget {
                     child: MediaCardCoverLanguageChip(
                       label: language!,
                       onTap: onLanguageTap,
+                      tooltip: languageTooltip,
                     ),
                   ),
                 if (durationLabel != null && durationLabel!.isNotEmpty)
@@ -270,6 +273,7 @@ class MediaCardTile extends StatelessWidget {
                               MediaCardTitleLanguage(
                                 label: language!,
                                 onTap: onLanguageTap,
+                                tooltip: languageTooltip,
                               ),
                             ],
                           ],

@@ -35,6 +35,7 @@ class MediaCardRow extends StatelessWidget {
     this.onDelete,
     this.deleteTooltip,
     this.onLanguageTap,
+    this.languageTooltip,
     this.heroArtworkMediaId,
     this.maxTitleLines = 1,
   });
@@ -52,6 +53,7 @@ class MediaCardRow extends StatelessWidget {
   /// Short language code chip (`EN`) before the duration.
   final String? language;
   final VoidCallback? onLanguageTap;
+  final String? languageTooltip;
 
   /// Mono duration at the trailing edge (`0:56`).
   final String? durationLabel;
@@ -91,6 +93,7 @@ class MediaCardRow extends StatelessWidget {
           fillColor: t.sunk,
           textColor: t.ink2,
           onTap: onLanguageTap,
+          tooltip: languageTooltip,
         ),
       if (duration != null)
         isMobilePlatform

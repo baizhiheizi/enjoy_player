@@ -41,6 +41,7 @@ import '../domain/transcript_content.dart';
 import '../domain/transcript_fetch_status.dart';
 import '../domain/transcript_track.dart';
 import '../../sync/domain/sync_queue_job.dart';
+import '../../sync/domain/sync_types.dart';
 import 'sidecar_subtitle_discovery.dart';
 import 'transcript_timeline_codec.dart';
 import 'transcript_timeline_parse.dart';
@@ -155,12 +156,16 @@ class TranscriptRepository {
     String mediaId, {
     bool forceCloud = false,
     bool fetchCloud = true,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) => _resolveOnOpen(
     mediaId,
     forceCloud: forceCloud,
     fetchCloud: fetchCloud,
+    bypassCache: bypassCache,
+    preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     nativeLanguage: nativeLanguage,
     learningLanguage: learningLanguage,
   );
@@ -173,11 +178,15 @@ class TranscriptRepository {
   Future<TranscriptCloudFetchResult> fetchCloudTranscripts(
     String mediaId, {
     bool force = false,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) => _fetchCloudTranscripts(
     mediaId,
     force: force,
+    bypassCache: bypassCache,
+    preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     nativeLanguage: nativeLanguage,
     learningLanguage: learningLanguage,
   );

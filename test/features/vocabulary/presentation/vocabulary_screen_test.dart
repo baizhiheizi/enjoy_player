@@ -54,6 +54,11 @@ class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
   }) async => null;
 
   @override
+  Future<List<Map<String, dynamic>>> listCachedTranscripts({
+    required String videoId,
+  }) async => const <Map<String, dynamic>>[];
+
+  @override
   Future<bool> uploadTranscript({
     required String videoId,
     required String language,

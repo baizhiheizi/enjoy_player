@@ -26,6 +26,15 @@ class _GatedRepo extends TranscriptRepository {
   _GatedRepo(super.db);
 
   final List<Completer<void>> gates = [];
+  final List<
+    ({
+      bool forceCloud,
+      bool fetchCloud,
+      bool bypassCache,
+      bool preferVideoLanguagePrimary,
+    })
+  >
+  calls = [];
 
   int get callCount => gates.length;
 
@@ -34,9 +43,17 @@ class _GatedRepo extends TranscriptRepository {
     String mediaId, {
     bool forceCloud = false,
     bool fetchCloud = true,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
+    calls.add((
+      forceCloud: forceCloud,
+      fetchCloud: fetchCloud,
+      bypassCache: bypassCache,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
+    ));
     final gate = Completer<void>();
     gates.add(gate);
     await gate.future;
@@ -144,4 +161,32 @@ void main() {
       expect(repo.callCount, 1);
     },
   );
+
+  test('resolveAfterLanguageChange during an in-flight resolve queues one '
+      'follow-up forceCloud resolve', () async {
+    final ctrl = container.read(
+      transcriptFetchCtrlProvider('media-1').notifier,
+    );
+
+    final openFuture = ctrl.resolveOnOpen(signedIn: true);
+    await pumpEventQueue();
+    expect(repo.callCount, 1);
+
+    final reloadA = ctrl.resolveAfterLanguageChange(signedIn: true);
+    final reloadB = ctrl.resolveAfterLanguageChange(signedIn: true);
+    await pumpEventQueue();
+    expect(repo.callCount, 1);
+
+    repo.gates.first.complete();
+    await openFuture;
+    await pumpEventQueue();
+    expect(repo.callCount, 2);
+    expect(repo.calls[1].forceCloud, isTrue);
+    expect(repo.calls[1].bypassCache, isFalse);
+    expect(repo.calls[1].preferVideoLanguagePrimary, isTrue);
+
+    repo.gates[1].complete();
+    await Future.wait([reloadA, reloadB]);
+    expect(repo.callCount, 2);
+  });
 }

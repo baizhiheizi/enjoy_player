@@ -26,6 +26,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
+import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
@@ -33,6 +34,10 @@ import 'package:enjoy_player/features/library/application/library_repository_pro
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/application/video_row_for_media_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Runs [import] behind the shared blocking-progress scaffold: shows the
@@ -307,12 +312,6 @@ Future<void> importYoutubeFromDialog(
   if (submitted == null || submitted.isEmpty) return;
   if (!context.mounted) return;
 
-  final contentLanguage = await showContentLanguagePicker(
-    context: context,
-    ref: ref,
-  );
-  if (contentLanguage == null || !context.mounted) return;
-
   final repository = ref.read(mediaLibraryRepositoryProvider);
   final container = ProviderScope.containerOf(context, listen: false);
   await _runBlockingImport(
@@ -322,7 +321,7 @@ Future<void> importYoutubeFromDialog(
     import: (userId) async {
       final id = await repository.importYoutubeVideo(
         submitted,
-        contentLanguage: contentLanguage,
+        contentLanguage: kUnknownMediaLanguageTag,
       );
       container.invalidate(libraryHomeRecentsProvider);
       return id;
@@ -330,6 +329,75 @@ Future<void> importYoutubeFromDialog(
     importFailureLabel: (l10n) => l10n.youtubeImportInvalid,
     unsupportedFileLabel: AppLocalizations.of(context)!.youtubeImportInvalid,
   );
+}
+
+bool _openMediaHasTranscripts(ProviderContainer container, String mediaId) {
+  if (container.read(transcriptLinesForMediaProvider(mediaId).exists)) {
+    final lines = container
+        .read(transcriptLinesForMediaProvider(mediaId))
+        .valueOrNull;
+    if (lines != null && lines.isNotEmpty) return true;
+  }
+  if (container.read(allTranscriptsForMediaProvider(mediaId).exists)) {
+    final tracks = container
+        .read(allTranscriptsForMediaProvider(mediaId))
+        .valueOrNull;
+    if (tracks != null && tracks.isNotEmpty) return true;
+  }
+  if (container.read(transcriptHasLinesForMediaProvider(mediaId).exists)) {
+    return container
+            .read(transcriptHasLinesForMediaProvider(mediaId))
+            .valueOrNull ??
+        false;
+  }
+  return false;
+}
+
+/// Invalidates cached metadata and triggers a fresh transcript resolve when
+/// an open video's language changes while it still has no transcripts.
+void notifyOpenPlayerLanguageUpdated(
+  ProviderContainer container, {
+  required String mediaId,
+  required MediaKind kind,
+  required String language,
+  String? updatedTitle,
+}) {
+  if (container.read(videoRowForMediaProvider(mediaId).exists)) {
+    container.invalidate(videoRowForMediaProvider(mediaId));
+  }
+  final session = container.read(playerControllerProvider);
+  if (session?.mediaId != mediaId) return;
+
+  container
+      .read(playerControllerProvider.notifier)
+      .applySessionPatch(
+        session!.copyWith(mediaTitle: updatedTitle, language: language),
+      );
+  if (kind == MediaKind.video &&
+      container.read(transcriptFetchCtrlProvider(mediaId).exists) &&
+      container.read(authCtrlProvider).valueOrNull is AuthSignedIn &&
+      !_openMediaHasTranscripts(container, mediaId)) {
+    unawaited(
+      container
+          .read(transcriptFetchCtrlProvider(mediaId).notifier)
+          .resolveAfterLanguageChange(signedIn: true),
+    );
+  }
+}
+
+Future<void> editMediaLanguageForId(
+  BuildContext context,
+  WidgetRef ref,
+  String mediaId,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final media = await ref.read(mediaRegistryProvider).getById(mediaId);
+  if (!context.mounted) return;
+  if (media == null) {
+    AppNotice.error(context, l10n.mediaDetailsMissing);
+    return;
+  }
+  await editMediaLanguage(context, ref, media);
 }
 
 Future<void> editMediaLanguage(
@@ -351,12 +419,12 @@ Future<void> editMediaLanguage(
 
   try {
     await repository.updateMediaLanguage(media.id, picked);
-    final session = container.read(playerControllerProvider);
-    if (session?.mediaId == media.id) {
-      container
-          .read(playerControllerProvider.notifier)
-          .applySessionPatch(session!.copyWith(language: picked));
-    }
+    notifyOpenPlayerLanguageUpdated(
+      container,
+      mediaId: media.id,
+      kind: media.kind,
+      language: picked,
+    );
     if (!context.mounted) return;
     AppNotice.success(context, l10n.mediaLanguageUpdated);
   } catch (_) {

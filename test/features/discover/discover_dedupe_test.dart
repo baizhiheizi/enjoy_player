@@ -80,10 +80,20 @@ void main() {
         subscribedAt: subscribedAt,
         lastFetchedAt: fetchedAt,
       );
+      final relanguaged = DiscoverChannel(
+        channelId: 'c1',
+        displayName: 'Channel',
+        thumbnailUrl: 'http://example.com/a.jpg',
+        source: YoutubeSubscriptionSource.recommended,
+        subscribedAt: subscribedAt,
+        lastFetchedAt: fetchedAt,
+        language: 'en-US',
+      );
 
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
       expect(a, isNot(equals(renamed)));
+      expect(a, isNot(equals(relanguaged)));
     });
   });
 

@@ -333,6 +333,12 @@ abstract class AppLocalizations {
   /// **'Try choosing another subtitle track or importing a file.'**
   String get transcriptErrorFriendlyHint;
 
+  /// No description provided for @transcriptErrorYoutubeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load captions for this video. Check your connection and try again—some videos may not have captions.'**
+  String get transcriptErrorYoutubeHint;
+
   /// No description provided for @transcriptFetchingSubtitles.
   ///
   /// In en, this message translates to:
@@ -4730,6 +4736,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit language'**
   String get mediaEditLanguage;
+
+  /// No description provided for @mediaSetLanguageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set language'**
+  String get mediaSetLanguageAction;
 
   /// No description provided for @mediaLanguageUpdated.
   ///

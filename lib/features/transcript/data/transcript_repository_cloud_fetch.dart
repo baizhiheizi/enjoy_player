@@ -11,7 +11,9 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
   /// errored" — both let the next open retry.
   Future<bool> _isCloudFetchSkippable(String mediaId) async {
     final state = await _readCloudFetchState(mediaId);
-    return state != null && state.lastStatus != 'error';
+    return state != null &&
+        state.lastStatus != 'error' &&
+        state.lastStatus != 'fallback';
   }
 
   /// Reads the persisted fetch-state row, resolving the target type once.
@@ -26,6 +28,8 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
   Future<TranscriptCloudFetchResult> _fetchCloudTranscripts(
     String mediaId, {
     bool force = false,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -56,7 +60,8 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
             return await _fetchYoutubeTranscriptsWithFallback(
               mediaId: mediaId,
               video: video,
-              force: force,
+              bypassCache: bypassCache,
+              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
               learningLanguage: learningLanguage,
             );
           } on Object catch (e, st) {

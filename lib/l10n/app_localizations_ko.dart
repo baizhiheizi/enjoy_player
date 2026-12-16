@@ -138,6 +138,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get transcriptErrorFriendlyHint => '다른 자막 트랙을 선택하거나 파일을 가져와 보세요.';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      '이 동영상의 자막을 불러올 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요(자막이 없는 동영상일 수도 있습니다).';
+
+  @override
   String get transcriptFetchingSubtitles => '자막을 가져오는 중…';
 
   @override
@@ -2468,6 +2472,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mediaEditLanguage => '언어 편집';
+
+  @override
+  String get mediaSetLanguageAction => '언어 설정';
 
   @override
   String get mediaLanguageUpdated => '언어가 업데이트되었습니다.';
@@ -5141,6 +5148,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get transcriptErrorFriendlyHint => '다른 자막 트랙을 선택하거나 파일을 가져와 보세요.';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      '이 동영상의 자막을 불러올 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요(자막이 없는 동영상일 수도 있습니다).';
+
+  @override
   String get transcriptFetchingSubtitles => '자막을 가져오는 중…';
 
   @override
@@ -7471,6 +7482,9 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get mediaEditLanguage => '언어 편집';
+
+  @override
+  String get mediaSetLanguageAction => '언어 설정';
 
   @override
   String get mediaLanguageUpdated => '언어가 업데이트되었습니다.';

@@ -10,7 +10,8 @@ extension _TranscriptRepositoryYoutubeWorkerCache on TranscriptRepository {
     required Map<String, dynamic> response,
     required DateTime fallbackNow,
   }) async {
-    final language = response['language'] as String? ?? 'en';
+    final rawLanguage = (response['language'] as String?)?.trim() ?? '';
+    final language = rawLanguage.isEmpty ? 'en' : rawLanguage;
     final rawSource = response['source'] as String? ?? 'official';
     final source = _normalizeSource(rawSource);
     final lines = transcriptLinesFromApiTimeline(response['timeline']);
@@ -42,6 +43,24 @@ extension _TranscriptRepositoryYoutubeWorkerCache on TranscriptRepository {
     return true;
   }
 
+  /// Stores all valid transcript tracks from a worker list GET response.
+  Future<int> _upsertWorkerCachedTranscriptList({
+    required String mediaId,
+    required List<Map<String, dynamic>> responses,
+    required DateTime fallbackNow,
+  }) async {
+    var stored = 0;
+    for (final item in responses) {
+      final ok = await _upsertWorkerCachedTranscript(
+        mediaId: mediaId,
+        response: item,
+        fallbackNow: fallbackNow,
+      );
+      if (ok) stored++;
+    }
+    return stored;
+  }
+
   /// Tries to fetch a cached transcript from the worker's GET endpoint.
   ///
   /// Returns the transcript map on success, null on cache miss or error.
@@ -58,6 +77,19 @@ extension _TranscriptRepositoryYoutubeWorkerCache on TranscriptRepository {
       );
     } on Object catch (_) {
       return null;
+    }
+  }
+
+  /// Lists all cached transcripts for [videoId] from the worker's GET endpoint.
+  Future<List<Map<String, dynamic>>> _listWorkerCachedTranscripts({
+    required String videoId,
+  }) async {
+    final client = _youtubeTranscripts;
+    if (client == null) return const <Map<String, dynamic>>[];
+    try {
+      return await client.listCachedTranscripts(videoId: videoId);
+    } on Object catch (_) {
+      return const <Map<String, dynamic>>[];
     }
   }
 

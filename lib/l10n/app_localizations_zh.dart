@@ -139,6 +139,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcriptErrorFriendlyHint => '请尝试选择其他字幕轨道或导入字幕文件。';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      '暂时无法加载该视频的字幕，请检查网络连接后重试（部分视频可能未提供字幕）。';
+
+  @override
   String get transcriptFetchingSubtitles => '正在获取字幕…';
 
   @override
@@ -2449,6 +2453,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaEditLanguage => '编辑语言';
+
+  @override
+  String get mediaSetLanguageAction => '设置视频语言';
 
   @override
   String get mediaLanguageUpdated => '语言已更新。';
@@ -5087,6 +5094,10 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get transcriptErrorFriendlyHint => '请选择其他字幕轨道或导入字幕文件。';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      '暂时无法加载该视频的字幕，请检查网络连接后重试（部分视频可能未提供字幕）。';
+
+  @override
   String get transcriptFetchingSubtitles => '正在获取字幕…';
 
   @override
@@ -6932,6 +6943,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get mediaEditLanguage => '编辑语言';
+
+  @override
+  String get mediaSetLanguageAction => '设置视频语言';
 
   @override
   String get mediaLanguageUpdated => '语言已更新。';

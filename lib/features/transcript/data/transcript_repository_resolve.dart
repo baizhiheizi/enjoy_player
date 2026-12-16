@@ -8,6 +8,8 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
     String mediaId, {
     bool forceCloud = false,
     bool fetchCloud = true,
+    bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -31,6 +33,8 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       cloud = await fetchCloudTranscripts(
         mediaId,
         force: forceCloud,
+        bypassCache: bypassCache,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );
@@ -47,6 +51,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       errorMessage: cloud.status == TranscriptCloudFetchStatus.error
           ? cloud.errorMessage
           : null,
+      detectedLanguage: cloud.detectedLanguage,
     );
 
     if (fetchCloud && cloud.status != TranscriptCloudFetchStatus.skipped) {
@@ -98,11 +103,14 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       return;
     }
 
+    final lastStatus = result.cloud.isPartialFallback
+        ? 'fallback'
+        : TranscriptFetchUiState.toPersisted(status);
     await _db.transcriptFetchStateDao.upsertOutcome(
       targetType: targetType,
       targetId: mediaId,
       lastFetchedAt: now,
-      lastStatus: TranscriptFetchUiState.toPersisted(status),
+      lastStatus: lastStatus,
       lastError: result.errorMessage,
     );
   }

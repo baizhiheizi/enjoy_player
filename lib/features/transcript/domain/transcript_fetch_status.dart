@@ -8,10 +8,12 @@ class TranscriptFetchUiState {
   const TranscriptFetchUiState({
     this.status = TranscriptFetchStatus.idle,
     this.errorMessage,
+    this.detectedLanguage,
   });
 
   final TranscriptFetchStatus status;
   final String? errorMessage;
+  final String? detectedLanguage;
 
   bool get isLoading => status == TranscriptFetchStatus.loading;
 
@@ -19,16 +21,22 @@ class TranscriptFetchUiState {
     TranscriptFetchStatus? status,
     String? errorMessage,
     bool clearError = false,
+    String? detectedLanguage,
+    bool clearDetectedLanguage = false,
   }) {
     return TranscriptFetchUiState(
       status: status ?? this.status,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      detectedLanguage: clearDetectedLanguage
+          ? null
+          : (detectedLanguage ?? this.detectedLanguage),
     );
   }
 
   static TranscriptFetchStatus fromPersisted(String? raw) {
     switch (raw) {
       case 'success':
+      case 'fallback':
         return TranscriptFetchStatus.success;
       case 'empty':
         return TranscriptFetchStatus.empty;
@@ -62,11 +70,15 @@ class TranscriptCloudFetchResult {
     required this.status,
     this.storedCount = 0,
     this.errorMessage,
+    this.detectedLanguage,
+    this.isPartialFallback = false,
   });
 
   final TranscriptCloudFetchStatus status;
   final int storedCount;
   final String? errorMessage;
+  final String? detectedLanguage;
+  final bool isPartialFallback;
 }
 
 /// Combined result of [TranscriptRepository.resolveOnOpen].
@@ -77,11 +89,13 @@ class TranscriptResolveResult {
       status: TranscriptCloudFetchStatus.skipped,
     ),
     this.errorMessage,
+    this.detectedLanguage,
   });
 
   final bool hasTracks;
   final TranscriptCloudFetchResult cloud;
   final String? errorMessage;
+  final String? detectedLanguage;
 
   TranscriptFetchStatus get uiStatus {
     if (errorMessage != null) return TranscriptFetchStatus.error;
