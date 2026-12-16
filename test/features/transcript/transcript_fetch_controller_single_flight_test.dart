@@ -26,7 +26,15 @@ class _GatedRepo extends TranscriptRepository {
   _GatedRepo(super.db);
 
   final List<Completer<void>> gates = [];
-  final List<({bool forceCloud, bool fetchCloud, bool bypassCache})> calls = [];
+  final List<
+    ({
+      bool forceCloud,
+      bool fetchCloud,
+      bool bypassCache,
+      bool preferVideoLanguagePrimary,
+    })
+  >
+  calls = [];
 
   int get callCount => gates.length;
 
@@ -36,6 +44,7 @@ class _GatedRepo extends TranscriptRepository {
     bool forceCloud = false,
     bool fetchCloud = true,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -43,6 +52,7 @@ class _GatedRepo extends TranscriptRepository {
       forceCloud: forceCloud,
       fetchCloud: fetchCloud,
       bypassCache: bypassCache,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     ));
     final gate = Completer<void>();
     gates.add(gate);
@@ -173,6 +183,7 @@ void main() {
     expect(repo.callCount, 2);
     expect(repo.calls[1].forceCloud, isTrue);
     expect(repo.calls[1].bypassCache, isFalse);
+    expect(repo.calls[1].preferVideoLanguagePrimary, isTrue);
 
     repo.gates[1].complete();
     await Future.wait([reloadA, reloadB]);

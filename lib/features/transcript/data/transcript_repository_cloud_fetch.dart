@@ -29,6 +29,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
     String mediaId, {
     bool force = false,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -60,6 +61,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
               mediaId: mediaId,
               video: video,
               bypassCache: bypassCache,
+              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
               learningLanguage: learningLanguage,
             );
           } on Object catch (e, st) {

@@ -83,7 +83,15 @@ class _SignedInAuthCtrl extends AuthCtrl {
 class _RecordingTranscriptRepo extends TranscriptRepository {
   _RecordingTranscriptRepo(super.db);
 
-  final List<({String mediaId, bool forceCloud, bool bypassCache})> calls = [];
+  final List<
+    ({
+      String mediaId,
+      bool forceCloud,
+      bool bypassCache,
+      bool preferVideoLanguagePrimary,
+    })
+  >
+  calls = [];
 
   @override
   Future<TranscriptResolveResult> resolveOnOpen(
@@ -91,6 +99,7 @@ class _RecordingTranscriptRepo extends TranscriptRepository {
     bool forceCloud = false,
     bool fetchCloud = true,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -98,6 +107,7 @@ class _RecordingTranscriptRepo extends TranscriptRepository {
       mediaId: mediaId,
       forceCloud: forceCloud,
       bypassCache: bypassCache,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     ));
     return const TranscriptResolveResult(hasTracks: false);
   }
@@ -512,6 +522,7 @@ void main() {
       expect(transcriptRepo.calls.single.mediaId, 'media-1');
       expect(transcriptRepo.calls.single.forceCloud, isTrue);
       expect(transcriptRepo.calls.single.bypassCache, isFalse);
+      expect(transcriptRepo.calls.single.preferVideoLanguagePrimary, isTrue);
     },
   );
 }

@@ -157,6 +157,7 @@ class TranscriptRepository {
     bool forceCloud = false,
     bool fetchCloud = true,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) => _resolveOnOpen(
@@ -164,6 +165,7 @@ class TranscriptRepository {
     forceCloud: forceCloud,
     fetchCloud: fetchCloud,
     bypassCache: bypassCache,
+    preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     nativeLanguage: nativeLanguage,
     learningLanguage: learningLanguage,
   );
@@ -177,12 +179,14 @@ class TranscriptRepository {
     String mediaId, {
     bool force = false,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) => _fetchCloudTranscripts(
     mediaId,
     force: force,
     bypassCache: bypassCache,
+    preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     nativeLanguage: nativeLanguage,
     learningLanguage: learningLanguage,
   );

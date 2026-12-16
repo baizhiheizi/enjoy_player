@@ -37,13 +37,12 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     required String mediaId,
     required VideoRow video,
     required bool bypassCache,
+    bool preferVideoLanguagePrimary = false,
     String? learningLanguage,
   }) async {
     final workerVideoId = _workerYoutubeVideoId(video);
     final videoLanguage = video.language.trim();
     final workerLanguage = _workerCaptionLanguage(video);
-    final priorState = await _readCloudFetchState(mediaId);
-    final replaceFallbackPrimary = priorState?.lastStatus == 'fallback';
     var fallbackCachedTracks = const <Map<String, dynamic>>[];
 
     if (!bypassCache) {
@@ -74,7 +73,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
               mediaId: mediaId,
               videoLanguage: freshLang.isEmpty ? null : freshLang,
               learningLanguage: learningLanguage,
-              replaceFallbackPrimary: replaceFallbackPrimary,
+              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
             );
             return const TranscriptCloudFetchResult(
               status: TranscriptCloudFetchStatus.success,
@@ -114,7 +113,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
                 mediaId: mediaId,
                 videoLanguage: freshLang.isEmpty ? null : freshLang,
                 learningLanguage: learningLanguage,
-                replaceFallbackPrimary: replaceFallbackPrimary,
+                preferVideoLanguagePrimary: preferVideoLanguagePrimary,
               );
               return TranscriptCloudFetchResult(
                 status: TranscriptCloudFetchStatus.success,
@@ -160,7 +159,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
               mediaId: mediaId,
               videoLanguage: freshLang.isEmpty ? null : freshLang,
               learningLanguage: learningLanguage,
-              replaceFallbackPrimary: replaceFallbackPrimary,
+              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
             );
             final detectedLanguage = await _maybeBackfillVideoLanguage(
               mediaId: mediaId,
@@ -289,7 +288,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       mediaId: mediaId,
       videoLanguage: freshLang.isEmpty ? null : freshLang,
       learningLanguage: learningLanguage,
-      replaceFallbackPrimary: replaceFallbackPrimary,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     );
     final detectedLanguage = await _maybeBackfillVideoLanguage(
       mediaId: mediaId,
@@ -345,7 +344,10 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
   }) async {
     if (picked == null || !isValidLanguageTag(picked.language)) return null;
     final canonical = canonicalMediaLanguageTag(picked.language);
-    if (isUnknownMediaLanguageTag(canonical)) return null;
+    if (isUnknownMediaLanguageTag(canonical) ||
+        !kSupportedMediaLanguageTags.contains(canonical)) {
+      return null;
+    }
 
     final updated = await MediaRegistry(
       _db,
@@ -384,13 +386,14 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
   ///
   /// Honors an existing user-picked primary: when the session already
   /// references a row that still exists, it is preserved unless
-  /// [replaceFallbackPrimary] is true and a track matching [videoLanguage] is
-  /// now available.
+  /// [preferVideoLanguagePrimary] is true (explicit language-change reload) or
+  /// the live persisted fetch state at pick time is still `'fallback'`, and a
+  /// track matching [videoLanguage] is now available.
   Future<TranscriptRow?> _pickYoutubePrimary({
     required String mediaId,
     required String? videoLanguage,
     required String? learningLanguage,
-    bool replaceFallbackPrimary = false,
+    bool preferVideoLanguagePrimary = false,
   }) async {
     final rows = await _db.transcriptDao.listForTarget('Video', mediaId);
     if (rows.isEmpty) return null;
@@ -401,7 +404,11 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     );
     final videoMatch = _bestByLanguage(rows, videoLanguage);
     if (_primaryTranscriptStillResolved(session?.transcriptId, rows)) {
-      if (replaceFallbackPrimary &&
+      final currentFetchState = await _readCloudFetchState(mediaId);
+      final canUpgradePrimary =
+          preferVideoLanguagePrimary ||
+          currentFetchState?.lastStatus == 'fallback';
+      if (canUpgradePrimary &&
           videoMatch != null &&
           videoMatch.id != session!.transcriptId) {
         await _db.echoSessionDao.updatePrimaryTranscriptForTarget(

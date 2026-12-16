@@ -36,12 +36,14 @@ class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
     Map<String, Map<String, dynamic>>? cacheHits,
     Map<String, List<Map<String, dynamic>>>? listedTracks,
     this.uploadShouldFail = false,
+    this.onGetCached,
   }) : cacheHits = cacheHits ?? <String, Map<String, dynamic>>{},
        listedTracks = listedTracks ?? <String, List<Map<String, dynamic>>>{};
 
   final Map<String, Map<String, dynamic>> cacheHits;
   final Map<String, List<Map<String, dynamic>>> listedTracks;
   bool uploadShouldFail;
+  final Future<void> Function(String videoId, String language)? onGetCached;
 
   final List<({String videoId, String language})> getCalls = [];
   final List<String> listCalls = [];
@@ -61,6 +63,9 @@ class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
     required String language,
   }) async {
     getCalls.add((videoId: videoId, language: language));
+    if (onGetCached != null) {
+      await onGetCached!(videoId, language);
+    }
     final key = '$videoId/$language';
     return cacheHits[key];
   }
@@ -919,6 +924,161 @@ void main() {
           'success',
         );
         expect(await repo.isCloudFetchSkippable(mediaId), isTrue);
+      },
+    );
+
+    test(
+      'en exact-hit in flight edited to es followed by reload upgrades primary '
+      'to es',
+      () async {
+        const mediaId = 'v-edit-during-en-hit';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
+        final enStarted = Completer<void>();
+        final enRelease = Completer<void>();
+        final api = _FakeTranscriptsApi(
+          cacheHits: {
+            'tIgO_Sjh3tQ/en': {
+              'language': 'en',
+              'source': 'official',
+              'timeline': [
+                {'text': 'english', 'start': 0, 'duration': 1000},
+              ],
+            },
+            'tIgO_Sjh3tQ/es': {
+              'language': 'es',
+              'source': 'official',
+              'timeline': [
+                {'text': 'espanol', 'start': 0, 'duration': 1000},
+              ],
+            },
+          },
+          onGetCached: (videoId, language) async {
+            if (language == 'en') {
+              if (!enStarted.isCompleted) enStarted.complete();
+              await enRelease.future;
+            }
+          },
+        );
+        final repo = TranscriptRepository(db, youtubeTranscripts: api);
+
+        final staleFuture = repo.resolveOnOpen(mediaId);
+        await enStarted.future;
+
+        await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
+        await db.transcriptFetchStateDao.clearForTarget('Video', mediaId);
+
+        enRelease.complete();
+        await staleFuture;
+
+        expect(
+          (await repo.readCloudFetchState(mediaId))?.lastStatus,
+          'success',
+        );
+
+        await repo.resolveOnOpen(
+          mediaId,
+          forceCloud: true,
+          bypassCache: false,
+          preferVideoLanguagePrimary: true,
+        );
+
+        final session = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          mediaId,
+        );
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+        expect(picked.language, 'es');
+      },
+    );
+
+    test(
+      'explicit CC pick during fallback-retry Tier 2 fetch is preserved',
+      () async {
+        const mediaId = 'v-explicit-pick-mid-retry';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'fallback en', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        late final TranscriptRepository repo;
+        final fetcher = _DynamicYoutubeCaptionFetcher((attempt) async {
+          if (attempt == 1) {
+            return const AllCaptionsResult(error: 'transient failure');
+          }
+          final existingRows = await db.transcriptDao.listForTarget(
+            'Video',
+            mediaId,
+          );
+          final enRow = existingRows.firstWhere((r) => r.language == 'en');
+          await repo.setActiveTranscript(mediaId, enRow.id);
+          return AllCaptionsResult(
+            results: [
+              _track(language: 'en', text: 'english'),
+              _track(language: 'es', text: 'espanol'),
+            ],
+          );
+        });
+        repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        await repo.resolveOnOpen(mediaId);
+        expect(
+          (await repo.readCloudFetchState(mediaId))?.lastStatus,
+          'fallback',
+        );
+
+        await repo.resolveOnOpen(mediaId);
+        expect(fetcher.calls, 2);
+
+        final session = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          mediaId,
+        );
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+        expect(picked.language, 'en');
+      },
+    );
+
+    test(
+      'unsupported worker caption language tag is not backfilled onto video',
+      () async {
+        const mediaId = 'v-unsupported-tag';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'xx-ZZ',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'mystery', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final repo = TranscriptRepository(db, youtubeTranscripts: api);
+
+        final result = await repo.fetchCloudTranscripts(mediaId);
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.detectedLanguage, isNull);
+
+        final updated = await MediaRegistry(db).getVideoById(mediaId);
+        expect(updated?.language, 'und');
       },
     );
   });

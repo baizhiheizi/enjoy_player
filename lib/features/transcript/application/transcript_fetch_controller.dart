@@ -94,7 +94,12 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       );
     }
 
-    await _runResolve(signedIn: signedIn, forceCloud: true, bypassCache: false);
+    await _runResolve(
+      signedIn: signedIn,
+      forceCloud: true,
+      bypassCache: false,
+      preferVideoLanguagePrimary: true,
+    );
   }
 
   Future<void> _resolveOnOpen({required bool signedIn}) async {
@@ -148,6 +153,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     required bool signedIn,
     required bool forceCloud,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
 
     /// When set, the transcript-acquisition journey is captured under this
     /// catalog `source` (spec 046). Only deliberate user actions set it —
@@ -175,6 +181,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
         forceCloud: forceCloud,
         fetchCloud: signedIn,
         bypassCache: bypassCache,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );

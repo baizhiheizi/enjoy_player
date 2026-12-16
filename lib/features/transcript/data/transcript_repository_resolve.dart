@@ -9,6 +9,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
     bool forceCloud = false,
     bool fetchCloud = true,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -33,6 +34,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
         mediaId,
         force: forceCloud,
         bypassCache: bypassCache,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );

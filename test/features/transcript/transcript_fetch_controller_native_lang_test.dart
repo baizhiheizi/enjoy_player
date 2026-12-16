@@ -39,6 +39,7 @@ class _RecordingRepo extends TranscriptRepository {
     bool forceCloud = false,
     bool fetchCloud = true,
     bool bypassCache = false,
+    bool preferVideoLanguagePrimary = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
