@@ -51,11 +51,10 @@ class UpdateCtrl extends _$UpdateCtrl {
   Future<void> snoozeOptionalUpdate(AppRelease release) async {
     final until = DateTime.now().toUtc().add(kUpdateSnoozeDuration);
     final db = ref.read(deviceGlobalAppDatabaseProvider);
-    await db.settingsDao.writeSetting(SettingsKeys.updateSnoozeUntil, until);
-    await db.settingsDao.writeSetting(
-      SettingsKeys.updateSnoozeVersion,
-      release.manifest.version,
-    );
+    await db.settingsDao.writeSettings({
+      SettingsKeys.updateSnoozeUntil: until,
+      SettingsKeys.updateSnoozeVersion: release.manifest.version,
+    });
     state = UpdateCheckResult(
       availability: UpdateAvailability.upToDate,
       release: release,
@@ -106,8 +105,10 @@ class UpdateCtrl extends _$UpdateCtrl {
     bool force = false,
   }) async {
     try {
-      final info = await PackageInfo.fromPlatform();
-      final snooze = await _readSnooze();
+      final (info, snooze) = await (
+        PackageInfo.fromPlatform(),
+        _readSnooze(),
+      ).wait;
       final strategy = ref.read(updateStrategyProvider);
       final result = await strategy.checkForUpdate(
         currentVersion: info.version,
@@ -140,12 +141,10 @@ class UpdateCtrl extends _$UpdateCtrl {
 
   Future<({String? version, DateTime? until})> _readSnooze() async {
     final db = ref.read(deviceGlobalAppDatabaseProvider);
-    final version = await db.settingsDao.readSetting(
-      SettingsKeys.updateSnoozeVersion,
-    );
-    final until = await db.settingsDao.readSetting(
-      SettingsKeys.updateSnoozeUntil,
-    );
+    final (version, until) = await (
+      db.settingsDao.readSetting(SettingsKeys.updateSnoozeVersion),
+      db.settingsDao.readSetting(SettingsKeys.updateSnoozeUntil),
+    ).wait;
     return (version: version, until: until);
   }
 

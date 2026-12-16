@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -80,6 +81,34 @@ Path roundedExpandedTrianglePath(List<Offset> points, double strokeRadius) {
   return path;
 }
 
+final L1Store<(double, double), List<(Path, double)>> _logoPlanePathsCache =
+    L1Store<(double, double), List<(Path, double)>>(capacity: 64);
+
+List<(Path, double)> _logoPlanePathsForSize(double width, double height) {
+  final key = (width, height);
+  final cached = _logoPlanePathsCache.peek(key);
+  if (cached != null) return cached;
+
+  final scale = width / kLogoMarkViewBox.width;
+  final dy = (height - kLogoMarkViewBox.height * scale) / 2;
+  final strokeRadius = 2.5 * scale;
+  final planes = <(Path, double)>[
+    for (final (points, layerOpacity) in kLogoMarkPlanes)
+      (
+        roundedExpandedTrianglePath([
+          for (final p in points)
+            Offset(
+              (p.dx - kLogoMarkViewBox.left) * scale,
+              (p.dy - kLogoMarkViewBox.top) * scale + dy,
+            ),
+        ], strokeRadius),
+        layerOpacity,
+      ),
+  ];
+  _logoPlanePathsCache.put(key, planes);
+  return planes;
+}
+
 /// Paints the three logo planes into [destination], faded by [markOpacity],
 /// with [shader] as fill and outline (round joins, 5-unit stroke). The
 /// planes are cropped by whatever clip is active — tiles offset and scale
@@ -89,25 +118,17 @@ void paintLogoMarkPlanes(
   required Rect destination,
   required Shader shader,
   double markOpacity = 1,
+  Paint? paint,
 }) {
-  final scale = destination.width / kLogoMarkViewBox.width;
-  final dy = (destination.height - kLogoMarkViewBox.height * scale) / 2;
-  final strokeRadius = 2.5 * scale;
-  final paint = Paint()..shader = shader;
+  if (markOpacity <= 0) return;
+  final planes = _logoPlanePathsForSize(destination.width, destination.height);
+  final activePaint = (paint ?? Paint())..shader = shader;
 
-  for (final (points, layerOpacity) in kLogoMarkPlanes) {
+  for (final (path, layerOpacity) in planes) {
     final alpha = (markOpacity * layerOpacity).clamp(0.0, 1.0);
     if (alpha <= 0) continue;
-    final scaled = <Offset>[
-      for (final p in points)
-        Offset(
-          (p.dx - kLogoMarkViewBox.left) * scale,
-          (p.dy - kLogoMarkViewBox.top) * scale + dy,
-        ),
-    ];
-    final path = roundedExpandedTrianglePath(scaled, strokeRadius);
-    paint.color = Colors.white.withValues(alpha: alpha);
-    canvas.drawPath(path, paint);
+    activePaint.color = Colors.white.withValues(alpha: alpha);
+    canvas.drawPath(path, activePaint);
   }
 }
 
@@ -124,30 +145,44 @@ class EnjoyLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: opacity,
-      child: CustomPaint(size: Size.square(size), painter: _LogoMarkPainter()),
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _LogoMarkPainter(opacity: opacity),
     );
   }
 }
 
 class _LogoMarkPainter extends CustomPainter {
+  _LogoMarkPainter({required this.opacity});
+
+  final double opacity;
+  final Paint _paint = Paint();
+  Size? _cachedSize;
+  Shader? _cachedShader;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final gradient = const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [AppColors.logoStart, AppColors.logoEnd],
-    ).createShader(Offset.zero & size);
+    if (opacity <= 0) return;
+    if (_cachedSize != size || _cachedShader == null) {
+      _cachedSize = size;
+      _cachedShader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.logoStart, AppColors.logoEnd],
+      ).createShader(Offset.zero & size);
+    }
     paintLogoMarkPlanes(
       canvas,
       destination: Offset.zero & size,
-      shader: gradient,
+      shader: _cachedShader!,
+      markOpacity: opacity,
+      paint: _paint,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _LogoMarkPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LogoMarkPainter oldDelegate) =>
+      oldDelegate.opacity != opacity;
 }
 
 /// Resolves the painting shader for the cover painters.

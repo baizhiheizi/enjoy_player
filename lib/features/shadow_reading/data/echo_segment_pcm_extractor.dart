@@ -98,8 +98,11 @@ class EchoPcmCancelToken implements FfmpegCancellation {
 /// a worker isolate next to the analysis (no port crossing of the PCM buffer).
 Float32List decodeF32leBytes(Uint8List bytes) {
   if (bytes.lengthInBytes < 4) return Float32List(0);
+  final nFloat = bytes.lengthInBytes ~/ 4;
+  if (Endian.host == Endian.little && bytes.offsetInBytes % 4 == 0) {
+    return bytes.buffer.asFloat32List(bytes.offsetInBytes, nFloat);
+  }
   final bd = ByteData.sublistView(bytes);
-  final nFloat = bd.lengthInBytes ~/ 4;
   final samples = Float32List(nFloat);
   for (var i = 0; i < nFloat; i++) {
     samples[i] = bd.getFloat32(i * 4, Endian.little);

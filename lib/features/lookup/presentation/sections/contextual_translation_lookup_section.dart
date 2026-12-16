@@ -102,11 +102,12 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
   Object? _lastError;
 
   bool _retryInFlight = false;
+  bool _isL1Immediate = false;
 
   @override
   void initState() {
     super.initState();
-    _beginFetch(forceRefresh: false, notifyPostFrameOnly: true);
+    _beginFetch(forceRefresh: false, notify: false);
   }
 
   @override
@@ -137,19 +138,20 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
       _staleSuccess = null;
       _lastError = null;
       _retryInFlight = false;
-      _beginFetch(forceRefresh: false, notifyPostFrameOnly: false);
+      _isL1Immediate = false;
+      _beginFetch(forceRefresh: false, notify: true);
     }
   }
 
-  void _beginFetch({
-    required bool forceRefresh,
-    bool notifyPostFrameOnly = false,
-  }) {
+  void _beginFetch({required bool forceRefresh, bool notify = true}) {
     _silenceDetachedFuture(_future);
 
     final p = widget.params;
     final cache = ref.read(aiContextualTranslationCacheProvider);
     final key = lookupContextualTranslationCacheKey(p);
+    final l1Hit = !forceRefresh
+        ? cache.peek(kind: AiKind.contextualTranslation, key: key)
+        : null;
 
     _log.info(
       'contextual translation request '
@@ -164,13 +166,23 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
           AnalyticsEvents.translationRequested,
           properties: AnalyticsEvents.translationRequestedProps(
             kind: AnalyticsEvents.kindContextual,
-            cacheHit:
-                !forceRefresh &&
-                cache.peek(kind: AiKind.contextualTranslation, key: key) !=
-                    null,
+            cacheHit: l1Hit != null,
           ),
         );
 
+    if (l1Hit != null) {
+      _staleSuccess = l1Hit;
+      _isL1Immediate = true;
+      _retryInFlight = false;
+      _lastError = null;
+      _future = Future<ContextualTranslationResult>.value(l1Hit);
+      if (notify && mounted) {
+        setState(() {});
+      }
+      return;
+    }
+
+    _isL1Immediate = false;
     _future = () async {
       try {
         final r = await cache.lookup(
@@ -208,22 +220,14 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
         rethrow;
       }
     }();
-    if (notifyPostFrameOnly) {
-      _deferSetState();
-    } else if (mounted) {
+    if (notify && mounted) {
       setState(() {});
     }
   }
 
-  void _deferSetState() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
   void _retryAfterError() {
     setState(() => _retryInFlight = true);
-    _beginFetch(forceRefresh: true, notifyPostFrameOnly: false);
+    _beginFetch(forceRefresh: true, notify: true);
   }
 
   Widget _resultStack({
@@ -264,8 +268,16 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
         if (snapshot.connectionState != ConnectionState.done) {
           if (_staleSuccess != null) {
             final d = _staleSuccess!;
+            if (_isL1Immediate) {
+              scheduleLookupCreditsClear(
+                context,
+                ref,
+                LookupSectionId.contextualTranslation,
+                resultToken: d,
+              );
+            }
             return _resultStack(
-              isRefreshing: true,
+              isRefreshing: !_isL1Immediate,
               onRefresh: () => _beginFetch(forceRefresh: true),
               body: d.translatedText.trim().isEmpty
                   ? Text(
@@ -310,6 +322,7 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
         }
         final d = snapshot.data!;
         _staleSuccess = d;
+        _isL1Immediate = false;
         _retryInFlight = false;
         _lastError = null;
         scheduleLookupCreditsClear(
@@ -320,8 +333,7 @@ class _ContextualFetchBodyState extends ConsumerState<_ContextualFetchBody> {
         );
         return _resultStack(
           isRefreshing: false,
-          onRefresh: () =>
-              _beginFetch(forceRefresh: true, notifyPostFrameOnly: false),
+          onRefresh: () => _beginFetch(forceRefresh: true, notify: true),
           body: d.translatedText.trim().isEmpty
               ? Text(
                   widget.l10n.lookupEmpty,

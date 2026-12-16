@@ -1,7 +1,14 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/domain/practice_resume.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Media _media({
@@ -193,4 +200,106 @@ void main() {
       expect(first, equals(second));
     });
   });
+
+  group('continuePracticeMediaProvider', () {
+    test(
+      'does not re-subscribe to MediaRegistry.watchByIds on playback position updates',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final ts = DateTime.utc(2026, 6, 1);
+        await db.videoDao.insertRow(
+          VideoRow(
+            id: 'v1',
+            vid: 'v1',
+            provider: 'user',
+            title: 'Lesson 1',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 120,
+            language: 'en',
+            source: null,
+            localUri: 'file:///v1.mp4',
+            bookmarkData: null,
+            md5: null,
+            size: 100,
+            localMtimeMs: null,
+            mediaUrl: null,
+            syncStatus: null,
+            serverUpdatedAt: null,
+            createdAt: ts,
+            updatedAt: ts,
+          ),
+        );
+        final spyRegistry = _CountingMediaRegistry(db);
+
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            mediaRegistryProvider.overrideWithValue(spyRegistry),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final mediaSub = container.listen(
+          continuePracticeMediaProvider,
+          (_, _) {},
+          fireImmediately: true,
+        );
+        final resumeSub = container.listen(
+          continuePracticeResumeProvider,
+          (_, _) {},
+          fireImmediately: true,
+        );
+        addTearDown(mediaSub.close);
+        addTearDown(resumeSub.close);
+
+        await db.echoSessionDao.upsert(
+          _session(
+            id: 's1',
+            targetId: 'v1',
+            currentTimeMs: 1000,
+            lastActiveAt: ts,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(spyRegistry.watchByIdsCalls, 1);
+        expect(
+          container.read(continuePracticeResumeProvider)?.positionMs,
+          1000,
+        );
+
+        for (var tick = 2; tick <= 5; tick++) {
+          await db.echoSessionDao.upsert(
+            _session(
+              id: 's1',
+              targetId: 'v1',
+              currentTimeMs: tick * 2000,
+              lastActiveAt: ts.add(Duration(seconds: tick * 2)),
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+
+        expect(spyRegistry.watchByIdsCalls, 1);
+        expect(
+          container.read(continuePracticeResumeProvider)?.positionMs,
+          10000,
+        );
+      },
+    );
+  });
+}
+
+final class _CountingMediaRegistry extends MediaRegistry {
+  _CountingMediaRegistry(super.db);
+
+  int watchByIdsCalls = 0;
+
+  @override
+  Stream<List<Media>> watchByIds(Set<String> ids) {
+    watchByIdsCalls++;
+    return super.watchByIds(ids);
+  }
 }

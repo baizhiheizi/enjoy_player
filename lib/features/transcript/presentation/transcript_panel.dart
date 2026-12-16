@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
@@ -73,10 +72,13 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
     final linesAsync = ref.watch(transcriptLinesForMediaProvider(mediaId));
     final fetchState = ref.watch(transcriptFetchStatusProvider(mediaId));
 
-    final videoRowAsync = ref.watch(videoRowForMediaProvider(mediaId));
-    final isYoutube = videoRowAsync.maybeWhen(
-      data: (row) => row?.provider == 'youtube',
-      orElse: () => false,
+    final isYoutube = ref.watch(
+      videoRowForMediaProvider(mediaId).select(
+        (a) => a.maybeWhen(
+          data: (row) => row?.provider == 'youtube',
+          orElse: () => false,
+        ),
+      ),
     );
     final showLocalActions = !isYoutube;
     final dexieTargetType = ref.watch(
@@ -136,10 +138,15 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
             );
           }
           if (fetchState.status == TranscriptFetchStatus.error) {
-            final videoRow = videoRowAsync.valueOrNull;
-            final isUnknownLanguage =
-                videoRow != null &&
-                isUnknownMediaLanguageTag(videoRow.language);
+            final isUnknownLanguage = ref.watch(
+              videoRowForMediaProvider(mediaId).select(
+                (a) => a.maybeWhen(
+                  data: (row) =>
+                      row != null && isUnknownMediaLanguageTag(row.language),
+                  orElse: () => false,
+                ),
+              ),
+            );
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),

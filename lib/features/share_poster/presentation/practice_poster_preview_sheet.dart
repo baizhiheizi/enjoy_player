@@ -75,19 +75,23 @@ class _PracticePosterPreviewSheetState
         PosterCapture posterCapture => posterCapture,
         _ => null,
       };
-      final echoCoverBytes = await capturePracticePosterEchoFrame(
-        capture: capture,
-        echo: echo,
-        session: session,
-        mediaId: widget.mediaId,
-      );
-      final data = await buildPracticePosterData(
-        db: ref.read(appDatabaseProvider),
-        transcriptRepo: ref.read(transcriptRepositoryProvider),
-        mediaId: widget.mediaId,
-        echo: echo,
-        echoCoverBytes: echoCoverBytes,
-      );
+      final (echoCoverBytes, rawData) = await (
+        capturePracticePosterEchoFrame(
+          capture: capture,
+          echo: echo,
+          session: session,
+          mediaId: widget.mediaId,
+        ),
+        buildPracticePosterData(
+          db: ref.read(appDatabaseProvider),
+          transcriptRepo: ref.read(transcriptRepositoryProvider),
+          mediaId: widget.mediaId,
+          echo: echo,
+        ),
+      ).wait;
+      final data = rawData != null && echoCoverBytes != null
+          ? rawData.copyWith(echoCoverBytes: echoCoverBytes)
+          : rawData;
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -121,7 +125,10 @@ class _PracticePosterPreviewSheetState
       await WidgetsBinding.instance.endOfFrame;
       await Future<void>.delayed(const Duration(milliseconds: 120));
 
-      final bytes = await captureRepaintBoundaryPng(_captureKey);
+      final bytes = await captureRepaintBoundaryPng(
+        _captureKey,
+        settleFrame: false,
+      );
       if (!mounted) return;
       if (bytes == null) {
         AppNotice.error(context, l10n.practicePosterExportError);

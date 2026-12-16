@@ -32,6 +32,7 @@ import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/auth_deep_link_listener.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -86,6 +87,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
   /// Keeps locale/prefs visible while [appPreferencesCtrlProvider] reloads after
   /// auth-scoped DB switches (signed-in), avoiding a full-app loading flash.
   AppPreferencesState? _lastResolvedPrefs;
+  bool _lastResolvedSignedIn = false;
 
   /// Logger for app-lifecycle shutdown.
   static final Logger _log = logNamed('app-shutdown');
@@ -274,19 +276,32 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
 
   @override
   Widget build(BuildContext context) {
+    final authProj = ref.watch(
+      authCtrlProvider.select(
+        (auth) => (
+          bootstrapping: auth.isLoading && !auth.hasValue,
+          signedIn: auth.valueOrNull is AuthSignedIn,
+        ),
+      ),
+    );
+
     ref.listen<AsyncValue<AppPreferencesState>>(appPreferencesCtrlProvider, (
       prev,
       next,
     ) {
       final nextPrefs = next.valueOrNull;
       if (nextPrefs == null) return;
+      final signedInNow =
+          ref.read(authCtrlProvider).valueOrNull is AuthSignedIn;
       if (_lastResolvedPrefs != null &&
+          _lastResolvedSignedIn == signedInNow &&
           _lastResolvedPrefs!.locale == nextPrefs.locale &&
           _lastResolvedPrefs!.themeMode == nextPrefs.themeMode) {
         return;
       }
       setState(() {
         _lastResolvedPrefs = nextPrefs;
+        _lastResolvedSignedIn = signedInNow;
       });
     });
 
@@ -303,12 +318,13 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         );
       }),
     );
-    final effectiveLocale = prefsProj.locale ?? _lastResolvedPrefs?.locale;
+    final fallbackPrefs = authProj.signedIn == _lastResolvedSignedIn
+        ? _lastResolvedPrefs
+        : null;
+    final effectiveLocale = prefsProj.locale ?? fallbackPrefs?.locale;
     final themeMode =
-        prefsProj.themeMode ??
-        _lastResolvedPrefs?.themeMode ??
-        ThemeMode.system;
-    final hasResolved = prefsProj.hasValue || _lastResolvedPrefs != null;
+        prefsProj.themeMode ?? fallbackPrefs?.themeMode ?? ThemeMode.system;
+    final hasResolved = prefsProj.hasValue || fallbackPrefs != null;
 
     final overrideTheme = widget.themeBuilder?.call();
     final lightTheme = overrideTheme ?? buildAppTheme(Brightness.light);
@@ -331,10 +347,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
       return _loadingBranch(lightTheme, darkTheme, themeMode);
     }
 
-    final authBootstrapping = ref.watch(
-      authCtrlProvider.select((auth) => auth.isLoading && !auth.hasValue),
-    );
-    if (authBootstrapping) {
+    if (authProj.bootstrapping) {
       return _loadingBranch(lightTheme, darkTheme, themeMode);
     }
 

@@ -132,10 +132,9 @@ class YoutubeFeedClient {
       throw _mapHttpError(response.statusCode);
     }
 
-    final body = response.body;
     final JsonFeedResult feedResult;
     try {
-      feedResult = await parser.parseGated(body);
+      feedResult = await parser.parseBytesGated(response.bodyBytes);
     } catch (e) {
       _log.warning('Worker feed parse error: $e');
       throw WorkerFeedException.parseError();

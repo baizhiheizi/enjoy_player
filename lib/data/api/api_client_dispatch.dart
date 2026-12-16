@@ -3,8 +3,10 @@ part of 'api_client.dart';
 const int _kIsolateJsonEncodeByteEstimateThreshold = 16 * 1024;
 const int _kIsolateJsonEstimateMaxDepth = 16;
 
+final JsonUtf8Encoder _jsonUtf8Encoder = JsonUtf8Encoder();
+
 List<int> _encodeSnakeJsonBody(Object? body) =>
-    utf8.encode(jsonEncode(convertKeysToSnake(body)));
+    _jsonUtf8Encoder.convert(convertKeysToSnake(body));
 
 int _estimateJsonBytes(Object? value, int budget, {int depth = 0}) {
   if (budget <= 0) return 0;

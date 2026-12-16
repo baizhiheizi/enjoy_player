@@ -67,8 +67,21 @@ void main() {
       expect(identical(first, second), isTrue);
     });
 
+    test('retains up to 256 distinct entries without eviction', () {
+      final first = decodeCraftHighlightsJson(
+        '[{"phrase":"retain-me","note":""}]',
+      );
+      for (var i = 0; i < 256; i++) {
+        decodeCraftHighlightsJson('[{"phrase":"retain filler $i","note":""}]');
+      }
+      final retained = decodeCraftHighlightsJson(
+        '[{"phrase":"retain-me","note":""}]',
+      );
+      expect(identical(first, retained), isTrue);
+    });
+
     test('lru eviction re-derives an equal value beyond capacity', () {
-      const capacity = 128;
+      const capacity = 512;
       final first = decodeCraftHighlightsJson(
         '[{"phrase":"evict-me","note":""}]',
       );

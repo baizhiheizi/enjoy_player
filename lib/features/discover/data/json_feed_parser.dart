@@ -59,6 +59,10 @@ String _stripYouTubeSuffix(String title) {
   return title;
 }
 
+final Converter<List<int>, Object?> _utf8JsonDecoder = utf8.decoder.fuse(
+  json.decoder,
+);
+
 /// Parses a JSON Feed v1.1 response body into a [JsonFeedResult].
 ///
 /// Throws [FormatException] if the JSON structure is invalid or
@@ -75,6 +79,17 @@ class JsonFeedParser {
     }
     return compute(parseJsonFeed, jsonBody, debugLabel: 'json-feed-parse');
   }
+
+  Future<JsonFeedResult> parseBytesGated(Uint8List bytes) {
+    if (bytes.length <= kGatedJsonDecodeChars) {
+      return Future<JsonFeedResult>.value(parseJsonFeedBytes(bytes));
+    }
+    return compute(
+      parseJsonFeedBytes,
+      bytes,
+      debugLabel: 'json-feed-bytes-parse',
+    );
+  }
 }
 
 JsonFeedResult parseJsonFeed(String jsonBody) {
@@ -84,7 +99,20 @@ JsonFeedResult parseJsonFeed(String jsonBody) {
   } catch (e) {
     throw FormatException('Invalid JSON: $e');
   }
+  return _parseJsonFeedDecoded(decoded);
+}
 
+JsonFeedResult parseJsonFeedBytes(Uint8List bytes) {
+  final Object? decoded;
+  try {
+    decoded = _utf8JsonDecoder.convert(bytes);
+  } catch (e) {
+    throw FormatException('Invalid JSON: $e');
+  }
+  return _parseJsonFeedDecoded(decoded);
+}
+
+JsonFeedResult _parseJsonFeedDecoded(Object? decoded) {
   if (decoded is! Map<String, dynamic>) {
     throw const FormatException('JSON Feed must be a JSON object');
   }

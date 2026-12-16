@@ -18,6 +18,18 @@ final class MediaVocabularyContext {
   final VocabularySourceType sourceType;
   final String sourceId;
   final MediaLocator locator;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MediaVocabularyContext &&
+          text == other.text &&
+          sourceType == other.sourceType &&
+          sourceId == other.sourceId &&
+          locator == other.locator;
+
+  @override
+  int get hashCode => Object.hash(text, sourceType, sourceId, locator);
 }
 
 /// Maps a resolved [VocabularyContextSpan] onto text + media locator (ms).

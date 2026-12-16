@@ -58,11 +58,13 @@ void main() {
       final syncRow = await db.customSelect('PRAGMA synchronous').getSingle();
       final busyRow = await db.customSelect('PRAGMA busy_timeout').getSingle();
       final tempRow = await db.customSelect('PRAGMA temp_store').getSingle();
+      final cacheRow = await db.customSelect('PRAGMA cache_size').getSingle();
 
       expect(journalRow.read<String>('journal_mode').toLowerCase(), 'wal');
       expect(syncRow.read<int>('synchronous'), 1);
       expect(busyRow.read<int>('timeout'), 5000);
       expect(tempRow.read<int>('temp_store'), 2);
+      expect(cacheRow.read<int>('cache_size'), -16000);
     },
   );
 }

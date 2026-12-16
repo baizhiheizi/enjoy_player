@@ -42,14 +42,14 @@ class DiscoverFeedItem {
   @override
   bool operator ==(Object other) =>
       other is DiscoverFeedItem &&
-      other.entry.videoId == entry.videoId &&
+      other.entry == entry &&
       other.inLibrary == inLibrary &&
       other.channelName == channelName &&
       other.channelAvatarUrl == channelAvatarUrl;
 
   @override
   int get hashCode =>
-      Object.hash(entry.videoId, inLibrary, channelName, channelAvatarUrl);
+      Object.hash(entry, inLibrary, channelName, channelAvatarUrl);
 }
 
 /// Joins [sources] into a projection over their latest values, emitting only

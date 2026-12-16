@@ -82,7 +82,7 @@ class TranscriptTileChrome extends StatelessWidget {
     Color? bg;
     List<BoxShadow>? cardShadow;
     if (groupedInEcho || inLens) {
-      bg = Colors.transparent;
+      bg = null;
     } else if (isActive) {
       bg = tok.paper;
       cardShadow = tok.shadowLift;
@@ -167,14 +167,19 @@ class TranscriptTileChrome extends StatelessWidget {
     );
 
     final lineRadius = BorderRadius.circular(metrics.lineRadius);
-    Widget decorate(Widget contentChild) => DecoratedBox(
-      decoration: ShapeDecoration(
-        color: bg ?? Colors.transparent,
-        shadows: cardShadow,
-        shape: RoundedSuperellipseBorder(borderRadius: lineRadius),
-      ),
-      child: ClipRSuperellipse(borderRadius: lineRadius, child: contentChild),
-    );
+    final hasSurface =
+        bg != null || (cardShadow != null && cardShadow.isNotEmpty);
+    Widget decorate(Widget contentChild) {
+      if (!hasSurface) return contentChild;
+      return DecoratedBox(
+        decoration: ShapeDecoration(
+          color: bg ?? Colors.transparent,
+          shadows: cardShadow,
+          shape: RoundedSuperellipseBorder(borderRadius: lineRadius),
+        ),
+        child: contentChild,
+      );
+    }
 
     if (selectable) {
       return _lensFade(
@@ -187,7 +192,7 @@ class TranscriptTileChrome extends StatelessWidget {
             onEnter: (_) => onHoverChanged(true),
             onExit: (_) => onHoverChanged(false),
             child: groupedInEcho
-                ? ColoredBox(color: bg ?? Colors.transparent, child: content)
+                ? (bg == null ? content : ColoredBox(color: bg, child: content))
                 : decorate(content),
           ),
         ),
@@ -205,7 +210,7 @@ class TranscriptTileChrome extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             borderRadius: lineRadius,
-            child: ColoredBox(color: bg ?? Colors.transparent, child: content),
+            child: bg == null ? content : ColoredBox(color: bg, child: content),
           ),
         ),
       );

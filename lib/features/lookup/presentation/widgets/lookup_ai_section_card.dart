@@ -67,6 +67,7 @@ class LookupAiSectionCard<T> extends ConsumerWidget {
     required this.provider,
     required this.onRetry,
     required this.bodyBuilder,
+    this.peekInitialData,
     super.key,
   });
 
@@ -81,6 +82,8 @@ class LookupAiSectionCard<T> extends ConsumerWidget {
 
   /// Re-attempts the section's fetch.
   final VoidCallback onRetry;
+
+  final T? Function()? peekInitialData;
 
   final Widget Function(BuildContext context, T data, AsyncValue<T> value)
   bodyBuilder;
@@ -107,7 +110,19 @@ class LookupAiSectionCard<T> extends ConsumerWidget {
               );
               return bodyBuilder(context, data, async);
             },
-            loading: () => const LookupSectionShimmer(),
+            loading: () {
+              final hit = peekInitialData?.call();
+              if (hit != null) {
+                scheduleLookupCreditsClear(
+                  context,
+                  ref,
+                  section,
+                  resultToken: hit,
+                );
+                return bodyBuilder(context, hit, async);
+              }
+              return const LookupSectionShimmer();
+            },
             error: (Object e, StackTrace st) => lookupSectionErrorWidget(
               context: context,
               ref: ref,

@@ -256,22 +256,23 @@ void main() {
       expect(cursor, '2026-03-15T10:00:00.000Z');
     });
 
-    test('paginates when batch is full (50 items)', () async {
-      final page1 = List.generate(
-        50,
-        (i) => _audioJson(
+    test('paginates when batch is full (200 items)', () async {
+      final page1 = List.generate(200, (i) {
+        final minute = (i ~/ 60).toString().padLeft(2, '0');
+        final second = (i % 60).toString().padLeft(2, '0');
+        return _audioJson(
           'a$i',
-          updatedAt: '2026-01-01T00:00:${i.toString().padLeft(2, '0')}.000Z',
-        ),
-      );
-      final page2 = [_audioJson('a50', updatedAt: '2026-01-02T00:00:00.000Z')];
+          updatedAt: '2026-01-01T00:$minute:$second.000Z',
+        );
+      });
+      final page2 = [_audioJson('a200', updatedAt: '2026-01-02T00:00:00.000Z')];
 
       final service = buildService(audioApi: _FakeAudioApi([page1, page2]));
 
       final result = await service.downloadAudios();
 
       expect(result.success, isTrue);
-      expect(result.synced, 51);
+      expect(result.synced, 201);
     });
 
     test('returns failure on network error', () async {
@@ -623,7 +624,7 @@ void main() {
     test('stops paging when a full page had failures', () async {
       final api = _FakeVocabularyApi(
         itemPages: [
-          List.generate(50, (i) {
+          List.generate(200, (i) {
             final row = _vocabItemJson('vi-bad-$i');
             row['interval'] = 'soon';
             return row;

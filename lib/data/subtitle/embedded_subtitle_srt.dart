@@ -27,6 +27,40 @@ _ParsedSrtPayload _parseCleanAndEncodeSrtSync(
   );
 }
 
+Future<List<_ParsedSrtPayload>> _parseCleanAndEncodeBatch(
+  List<String> srtTexts, {
+  bool includeEmptyPreview = false,
+}) async {
+  if (srtTexts.isEmpty) return const [];
+  if (srtTexts.length == 1) {
+    return [
+      await _parseCleanAndEncodeSrtGated(
+        srtTexts.first,
+        includeEmptyPreview: includeEmptyPreview,
+      ),
+    ];
+  }
+  const maxConcurrency = 4;
+  final out = List<_ParsedSrtPayload?>.filled(srtTexts.length, null);
+  var next = 0;
+
+  Future<void> worker() async {
+    while (next < srtTexts.length) {
+      final index = next++;
+      out[index] = await _parseCleanAndEncodeSrtGated(
+        srtTexts[index],
+        includeEmptyPreview: includeEmptyPreview,
+      );
+    }
+  }
+
+  final workerCount = srtTexts.length < maxConcurrency
+      ? srtTexts.length
+      : maxConcurrency;
+  await Future.wait([for (var i = 0; i < workerCount; i++) worker()]);
+  return [for (final item in out) item!];
+}
+
 Future<_ParsedSrtPayload> _parseCleanAndEncodeSrtGated(
   String srtText, {
   bool includeEmptyPreview = false,

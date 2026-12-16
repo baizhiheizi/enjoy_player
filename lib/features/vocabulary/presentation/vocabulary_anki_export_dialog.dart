@@ -1,6 +1,8 @@
 /// Export to Anki dialog: filters, Pro gate, progress, save/share.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,51 @@ class _VocabularyAnkiExportDialogState
   VocabularyAnkiExportFilters _filters = const VocabularyAnkiExportFilters();
   var _exporting = false;
   double _progress = 0;
+  Timer? _queryDebounce;
+  String _pendingQuery = '';
+  List<VocabularyItem>? _lastLanguagesItems;
+  List<String> _cachedLanguages = const [];
+  List<VocabularyItem>? _lastFilteredItems;
+  VocabularyAnkiExportFilters? _lastFilteredSpec;
+  List<VocabularyItem> _cachedFiltered = const [];
+
+  @override
+  void dispose() {
+    _queryDebounce?.cancel();
+    _queryDebounce = null;
+    super.dispose();
+  }
+
+  List<String> _languagesFor(List<VocabularyItem> items) {
+    if (identical(_lastLanguagesItems, items)) {
+      return _cachedLanguages;
+    }
+    _lastLanguagesItems = items;
+    _cachedLanguages = items.map((i) => i.language).toSet().toList()..sort();
+    return _cachedLanguages;
+  }
+
+  List<VocabularyItem> _filteredFor(
+    List<VocabularyItem> items,
+    VocabularyAnkiExportFilters filters,
+  ) {
+    if (identical(_lastFilteredItems, items) && _lastFilteredSpec == filters) {
+      return _cachedFiltered;
+    }
+    _lastFilteredItems = items;
+    _lastFilteredSpec = filters;
+    _cachedFiltered = filterVocabularyItems(items, filters);
+    return _cachedFiltered;
+  }
+
+  void _onQueryChanged(String value) {
+    _pendingQuery = value;
+    _queryDebounce?.cancel();
+    _queryDebounce = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() => _filters = _filters.copyWith(query: _pendingQuery));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,9 +132,8 @@ class _VocabularyAnkiExportDialogState
               );
             }
 
-            final languages = items.map((i) => i.language).toSet().toList()
-              ..sort();
-            final filtered = filterVocabularyItems(items, _filters);
+            final languages = _languagesFor(items);
+            final filtered = _filteredFor(items, _filters);
 
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -103,8 +149,7 @@ class _VocabularyAnkiExportDialogState
                     hintText: l10n.vocabularySearchPlaceholder,
                     isDense: true,
                   ),
-                  onChanged: (v) =>
-                      setState(() => _filters = _filters.copyWith(query: v)),
+                  onChanged: _onQueryChanged,
                 ),
                 SizedBox(height: t.space12),
                 Wrap(
@@ -180,6 +225,11 @@ class _VocabularyAnkiExportDialogState
   }
 
   Future<void> _export(BuildContext context, AppLocalizations l10n) async {
+    if (_queryDebounce?.isActive ?? false) {
+      _queryDebounce?.cancel();
+      _queryDebounce = null;
+      _filters = _filters.copyWith(query: _pendingQuery);
+    }
     setState(() {
       _exporting = true;
       _progress = 0;

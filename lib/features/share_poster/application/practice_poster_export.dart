@@ -16,6 +16,18 @@ final _log = logNamed('PracticePosterExport');
 /// Capture scale — 360×640 logical → 1080×1920 PNG.
 const double practicePosterExportPixelRatio = 3;
 
+Future<Uint8List?> encodeUiImageToPng(
+  Future<ui.Image> Function() rasterize,
+) async {
+  final image = await rasterize();
+  try {
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    return byteData?.buffer.asUint8List();
+  } finally {
+    image.dispose();
+  }
+}
+
 /// Rasterize a [RepaintBoundary] keyed by [boundaryKey] to PNG bytes.
 ///
 /// Do **not** read [RenderObject.debugNeedsPaint] here: on Flutter versions
@@ -27,17 +39,20 @@ Future<Uint8List?> captureRepaintBoundaryPng(
   GlobalKey boundaryKey, {
   double pixelRatio = practicePosterExportPixelRatio,
   int maxAttempts = 3,
+  bool settleFrame = true,
 }) async {
   for (var attempt = 0; attempt < maxAttempts; attempt++) {
     final renderObject = boundaryKey.currentContext?.findRenderObject();
     if (renderObject is! RenderRepaintBoundary) return null;
 
-    await Future<void>.delayed(Duration.zero);
+    if (settleFrame || attempt > 0) {
+      await Future<void>.delayed(Duration.zero);
+    }
 
     try {
-      final image = await renderObject.toImage(pixelRatio: pixelRatio);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      return byteData?.buffer.asUint8List();
+      return await encodeUiImageToPng(
+        () => renderObject.toImage(pixelRatio: pixelRatio),
+      );
     } on Object catch (e, st) {
       if (attempt == maxAttempts - 1) {
         _log.warning('Practice poster capture failed', e, st);

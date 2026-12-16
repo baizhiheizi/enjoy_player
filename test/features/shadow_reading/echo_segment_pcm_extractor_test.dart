@@ -224,16 +224,89 @@ void main() {
   });
 
   group('decodeF32leBytes', () {
-    test('decodes little-endian f32 bytes without extra copy', () {
+    test('decodes little-endian f32 bytes without extra copy when aligned', () {
       final bd = ByteData(8);
       bd.setFloat32(0, 0.5, Endian.little);
       bd.setFloat32(4, -0.25, Endian.little);
-      final samples = decodeF32leBytes(bd.buffer.asUint8List());
+      final bytes = bd.buffer.asUint8List();
+      final samples = decodeF32leBytes(bytes);
       expect(samples, [0.5, -0.25]);
+      if (Endian.host == Endian.little) {
+        bd.setFloat32(0, 1.25, Endian.little);
+        expect(samples[0], 1.25);
+      }
+    });
+
+    test('falls back cleanly for unaligned sublist views', () {
+      final raw = Uint8List(13);
+      final bd = ByteData.sublistView(raw, 1, 9);
+      bd.setFloat32(0, 0.75, Endian.little);
+      bd.setFloat32(4, -0.5, Endian.little);
+      final unaligned = Uint8List.sublistView(raw, 1, 9);
+      expect(decodeF32leBytes(unaligned), [0.75, -0.5]);
     });
 
     test('returns empty for too-short input', () {
       expect(decodeF32leBytes(Uint8List(2)), isEmpty);
     });
+
+    test(
+      'bench (local only): zero-copy vs ByteData loop on 5s 44.1kHz f32le',
+      () {
+        const sampleCount = 44100 * 5;
+        final bd = ByteData(sampleCount * 4);
+        for (var i = 0; i < sampleCount; i++) {
+          bd.setFloat32(
+            i * 4,
+            math.sin(2 * math.pi * 220 * i / 44100),
+            Endian.little,
+          );
+        }
+        final bytes = bd.buffer.asUint8List();
+
+        Float32List legacyDecode(Uint8List src) {
+          final view = ByteData.sublistView(src);
+          final n = view.lengthInBytes ~/ 4;
+          final out = Float32List(n);
+          for (var i = 0; i < n; i++) {
+            out[i] = view.getFloat32(i * 4, Endian.little);
+          }
+          return out;
+        }
+
+        legacyDecode(bytes);
+        decodeF32leBytes(bytes);
+
+        const passes = 50;
+        final swLegacy = Stopwatch()..start();
+        var legacySink = 0.0;
+        for (var p = 0; p < passes; p++) {
+          final out = legacyDecode(bytes);
+          legacySink += out[p] + out[sampleCount - 1];
+        }
+        swLegacy.stop();
+
+        final swFast = Stopwatch()..start();
+        var fastSink = 0.0;
+        for (var p = 0; p < passes; p++) {
+          final out = decodeF32leBytes(bytes);
+          fastSink += out[p] + out[sampleCount - 1];
+        }
+        swFast.stop();
+
+        final legacyMs = swLegacy.elapsedMicroseconds / passes / 1000.0;
+        final fastMs = swFast.elapsedMicroseconds / passes / 1000.0;
+        // ignore: avoid_print
+        print(
+          'decodeF32leBytes (220.5k floats): '
+          'legacy=${legacyMs.toStringAsFixed(4)} ms/pass, '
+          'fast=${fastMs.toStringAsFixed(6)} ms/pass '
+          '(sinks=${legacySink.toStringAsFixed(2)}/${fastSink.toStringAsFixed(2)})',
+        );
+        expect(fastSink, closeTo(legacySink, 1e-4));
+        expect(fastMs, lessThan(1.0));
+      },
+      skip: 'Local-only microbenchmark; run with --run-skipped.',
+    );
   });
 }

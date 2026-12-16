@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import 'alignment_pipeline.dart';
 import 'cue_window.dart';
@@ -91,192 +92,268 @@ bool _isCriticalCueFailure(AlignmentFailureReason reason) =>
     reason == AlignmentFailureReason.audioUnavailable ||
     reason == AlignmentFailureReason.spokenReferenceUnavailable;
 
-/// DSP entry used by [Isolate.spawn]. Top-level so it is sendable.
-void _alignIsolateMain(_AlignIsolateBox box) {
-  final cancelIn = ReceivePort();
-  cancelIn.listen((_) {});
-  box.reply.send(cancelIn.sendPort);
-  try {
-    final job = box.job;
-    final result = runAlignPipeline(
-      sourcePcm: job.sourcePcm,
-      transcript: job.transcript,
-      language: job.language,
-      timeOffset: job.timeOffset,
-      reference: job.reference,
-    );
-    box.reply.send(result);
-  } catch (e, st) {
-    _log.warning('alignment isolate failed', e, st);
-    box.reply.send(
-      AlignmentFailure(
-        reason: AlignmentFailureReason.internal,
-        message: e.toString(),
-      ),
-    );
-  } finally {
-    cancelIn.close();
-  }
+final class _AlignWorkerCancel {
+  const _AlignWorkerCancel(this.id);
+
+  final int id;
 }
 
-void _alignSegmentsIsolateMain(_AlignSegmentsIsolateBox box) {
-  final cancelIn = ReceivePort();
-  var cancelled = false;
-  cancelIn.listen((_) {
-    cancelled = true;
+final class _AlignWorkerRequest {
+  const _AlignWorkerRequest({
+    required this.id,
+    required this.reply,
+    this.wholeJob,
+    this.segmentsJob,
   });
-  box.reply.send(cancelIn.sendPort);
-  try {
-    final job = box.job;
-    final successes = <TimelineEntry>[];
-    AlignmentFailureReason? lastCueFailure;
-    for (final cue in job.cues) {
-      if (cancelled) {
-        box.reply.send(
-          const AlignSegmentsIsolateResult(
-            timeline: [],
-            criticalFailure: AlignmentFailure(
-              reason: AlignmentFailureReason.cancelled,
-            ),
-          ),
-        );
-        return;
-      }
-      final slice = Float32List.sublistView(
-        job.sourcePcm,
-        cue.startSample,
-        cue.endSample,
-      );
-      final outcome = runAlignPipeline(
-        sourcePcm: slice,
-        transcript: cue.transcript,
+
+  final int id;
+  final SendPort reply;
+  final AlignIsolateJob? wholeJob;
+  final AlignSegmentsIsolateJob? segmentsJob;
+}
+
+@pragma('vm:entry-point')
+void _alignWorkerMain(SendPort ready) {
+  final inbox = ReceivePort();
+  var cancelled = false;
+  int? currentId;
+
+  void handleWhole(int id, SendPort reply, AlignIsolateJob job) {
+    currentId = id;
+    cancelled = false;
+    try {
+      final result = runAlignPipeline(
+        sourcePcm: job.sourcePcm,
+        transcript: job.transcript,
         language: job.language,
-        timeOffset: cue.startTime,
-        reference: cue.reference,
+        timeOffset: job.timeOffset,
+        reference: job.reference,
       );
-      if (outcome is AlignmentResult) {
-        for (final entry in outcome.timeline) {
-          successes.add(
-            withSegmentId(
-              clampTimelineToCueWindow(
-                entry,
-                startTime: cue.startTime,
-                endTime: cue.endTime,
+      reply.send(result);
+    } catch (e, st) {
+      _log.warning('alignment isolate failed', e, st);
+      reply.send(
+        AlignmentFailure(
+          reason: AlignmentFailureReason.internal,
+          message: e.toString(),
+        ),
+      );
+    } finally {
+      currentId = null;
+      cancelled = false;
+    }
+  }
+
+  void handleSegments(int id, SendPort reply, AlignSegmentsIsolateJob job) {
+    currentId = id;
+    cancelled = false;
+    try {
+      final successes = <TimelineEntry>[];
+      AlignmentFailureReason? lastCueFailure;
+      for (final cue in job.cues) {
+        if (cancelled) {
+          reply.send(
+            const AlignSegmentsIsolateResult(
+              timeline: [],
+              criticalFailure: AlignmentFailure(
+                reason: AlignmentFailureReason.cancelled,
               ),
-              cue.id,
-            ),
-          );
-        }
-      } else if (outcome is AlignmentFailure) {
-        if (_isCriticalCueFailure(outcome.reason)) {
-          box.reply.send(
-            AlignSegmentsIsolateResult(
-              timeline: const [],
-              criticalFailure: outcome,
             ),
           );
           return;
         }
-        lastCueFailure = outcome.reason;
+        final slice = Float32List.sublistView(
+          job.sourcePcm,
+          cue.startSample,
+          cue.endSample,
+        );
+        final outcome = runAlignPipeline(
+          sourcePcm: slice,
+          transcript: cue.transcript,
+          language: job.language,
+          timeOffset: cue.startTime,
+          reference: cue.reference,
+        );
+        if (outcome is AlignmentResult) {
+          for (final entry in outcome.timeline) {
+            successes.add(
+              withSegmentId(
+                clampTimelineToCueWindow(
+                  entry,
+                  startTime: cue.startTime,
+                  endTime: cue.endTime,
+                ),
+                cue.id,
+              ),
+            );
+          }
+        } else if (outcome is AlignmentFailure) {
+          if (_isCriticalCueFailure(outcome.reason)) {
+            reply.send(
+              AlignSegmentsIsolateResult(
+                timeline: const [],
+                criticalFailure: outcome,
+              ),
+            );
+            return;
+          }
+          lastCueFailure = outcome.reason;
+        }
       }
-    }
-    box.reply.send(
-      AlignSegmentsIsolateResult(
-        timeline: successes,
-        lastCueFailure: lastCueFailure,
-      ),
-    );
-  } catch (e, st) {
-    _log.warning('alignment segments isolate failed', e, st);
-    box.reply.send(
-      AlignSegmentsIsolateResult(
-        timeline: const [],
-        criticalFailure: AlignmentFailure(
-          reason: AlignmentFailureReason.internal,
-          message: e.toString(),
+      reply.send(
+        AlignSegmentsIsolateResult(
+          timeline: successes,
+          lastCueFailure: lastCueFailure,
         ),
-      ),
-    );
-  } finally {
-    cancelIn.close();
-  }
-}
-
-final class _AlignIsolateBox {
-  const _AlignIsolateBox(this.reply, this.job);
-
-  final SendPort reply;
-  final AlignIsolateJob job;
-}
-
-final class _AlignSegmentsIsolateBox {
-  const _AlignSegmentsIsolateBox(this.reply, this.job);
-
-  final SendPort reply;
-  final AlignSegmentsIsolateJob job;
-}
-
-Future<Object> _spawnWithCancel<T>({
-  required void Function(T) entry,
-  required T Function(SendPort reply) buildMessage,
-  required String debugName,
-  AlignmentCancelToken? cancel,
-  required Duration timeout,
-}) async {
-  if (cancel?.isCancelled ?? false) {
-    throw const IsolateCancelled();
-  }
-  final receive = ReceivePort();
-  late Isolate isolate;
-  try {
-    isolate = await Isolate.spawn(
-      entry,
-      buildMessage(receive.sendPort),
-      debugName: debugName,
-    );
-  } catch (e, st) {
-    receive.close();
-    _log.warning('failed to spawn alignment isolate', e, st);
-    rethrow;
+      );
+    } catch (e, st) {
+      _log.warning('alignment segments isolate failed', e, st);
+      reply.send(
+        AlignSegmentsIsolateResult(
+          timeline: const [],
+          criticalFailure: AlignmentFailure(
+            reason: AlignmentFailureReason.internal,
+            message: e.toString(),
+          ),
+        ),
+      );
+    } finally {
+      currentId = null;
+      cancelled = false;
+    }
   }
 
-  var killed = false;
-  void kill() {
-    if (killed) return;
-    killed = true;
-    isolate.kill(priority: Isolate.immediate);
-  }
-
-  final done = Completer<Object>();
-  SendPort? cancelToChild;
-  receive.listen((message) {
-    if (message is SendPort) {
-      cancelToChild = message;
+  inbox.listen((message) {
+    if (message is _AlignWorkerCancel) {
+      if (currentId == message.id) cancelled = true;
       return;
     }
-    if (!done.isCompleted) done.complete(message as Object);
-  });
-
-  cancel?.onCancel(() {
-    cancelToChild?.send(true);
-    kill();
-    if (!done.isCompleted) {
-      done.completeError(const IsolateCancelled());
+    if (message is! _AlignWorkerRequest) return;
+    if (message.wholeJob != null) {
+      handleWhole(message.id, message.reply, message.wholeJob!);
+    } else if (message.segmentsJob != null) {
+      handleSegments(message.id, message.reply, message.segmentsJob!);
     }
   });
+  ready.send(inbox.sendPort);
+}
 
-  try {
-    return await done.future.timeout(timeout);
-  } on TimeoutException {
-    cancelToChild?.send(true);
-    kill();
-    if (cancel?.isCancelled ?? false) {
-      throw const IsolateCancelled();
+final class _AlignWorkerHost {
+  static Isolate? _isolate;
+  static SendPort? _commands;
+  static Future<void>? _starting;
+  static Future<void> _queue = Future<void>.value();
+  static int _nextId = 1;
+  static int _debugSpawnCount = 0;
+
+  static Future<void> _ensureStarted() async {
+    if (_commands != null) return;
+    _starting ??= () async {
+      final ready = ReceivePort();
+      try {
+        _debugSpawnCount++;
+        final isolate = await Isolate.spawn(
+          _alignWorkerMain,
+          ready.sendPort,
+          debugName: 'forced_alignment_worker',
+        );
+        _isolate = isolate;
+        _commands = await ready.first as SendPort;
+      } finally {
+        ready.close();
+      }
+    }();
+    try {
+      await _starting;
+    } catch (e, st) {
+      _starting = null;
+      _isolate = null;
+      _commands = null;
+      _log.warning('failed to spawn alignment isolate', e, st);
+      rethrow;
     }
-    throw const IsolateTimeout();
-  } finally {
-    receive.close();
   }
+
+  static void _killWorker() {
+    final isolate = _isolate;
+    _isolate = null;
+    _commands = null;
+    _starting = null;
+    isolate?.kill(priority: Isolate.immediate);
+  }
+
+  static Future<Object> run({
+    AlignIsolateJob? wholeJob,
+    AlignSegmentsIsolateJob? segmentsJob,
+    AlignmentCancelToken? cancel,
+    required Duration timeout,
+  }) {
+    if (cancel?.isCancelled ?? false) {
+      return Future<Object>.error(const IsolateCancelled());
+    }
+    final previous = _queue;
+    final released = Completer<void>();
+    _queue = released.future;
+    return () async {
+      try {
+        await previous;
+      } catch (_) {}
+      try {
+        if (cancel?.isCancelled ?? false) {
+          throw const IsolateCancelled();
+        }
+        await _ensureStarted();
+        if (cancel?.isCancelled ?? false) {
+          throw const IsolateCancelled();
+        }
+        final id = _nextId++;
+        final receive = ReceivePort();
+        final done = Completer<Object>();
+        final sub = receive.listen((message) {
+          if (!done.isCompleted) done.complete(message as Object);
+        });
+        _commands!.send(
+          _AlignWorkerRequest(
+            id: id,
+            reply: receive.sendPort,
+            wholeJob: wholeJob,
+            segmentsJob: segmentsJob,
+          ),
+        );
+        cancel?.onCancel(() {
+          if (done.isCompleted) return;
+          _commands?.send(_AlignWorkerCancel(id));
+          _killWorker();
+          if (!done.isCompleted) {
+            done.completeError(const IsolateCancelled());
+          }
+        });
+        try {
+          return await done.future.timeout(timeout);
+        } on TimeoutException {
+          _commands?.send(_AlignWorkerCancel(id));
+          _killWorker();
+          if (cancel?.isCancelled ?? false) {
+            throw const IsolateCancelled();
+          }
+          throw const IsolateTimeout();
+        } finally {
+          await sub.cancel();
+          receive.close();
+        }
+      } finally {
+        released.complete();
+      }
+    }();
+  }
+}
+
+@visibleForTesting
+int get debugAlignWorkerSpawnCount => _AlignWorkerHost._debugSpawnCount;
+
+@visibleForTesting
+void debugResetAlignWorkerStats() {
+  _AlignWorkerHost._debugSpawnCount = 0;
 }
 
 /// Runs [runAlignPipeline] off the calling isolate. Kills the worker on
@@ -285,13 +362,7 @@ Future<Object> runAlignJobInIsolate({
   required AlignIsolateJob job,
   AlignmentCancelToken? cancel,
   required Duration timeout,
-}) => _spawnWithCancel(
-  entry: _alignIsolateMain,
-  buildMessage: (reply) => _AlignIsolateBox(reply, job),
-  debugName: 'forced_alignment',
-  cancel: cancel,
-  timeout: timeout,
-);
+}) => _AlignWorkerHost.run(wholeJob: job, cancel: cancel, timeout: timeout);
 
 /// Runs all cue DTW alignments for a multi-cue transcript inside one worker
 /// isolate so `sourcePcm` crosses the isolate boundary only once.
@@ -299,10 +370,4 @@ Future<Object> runAlignSegmentsJobInIsolate({
   required AlignSegmentsIsolateJob job,
   AlignmentCancelToken? cancel,
   required Duration timeout,
-}) => _spawnWithCancel(
-  entry: _alignSegmentsIsolateMain,
-  buildMessage: (reply) => _AlignSegmentsIsolateBox(reply, job),
-  debugName: 'forced_alignment_segments',
-  cancel: cancel,
-  timeout: timeout,
-);
+}) => _AlignWorkerHost.run(segmentsJob: job, cancel: cancel, timeout: timeout);

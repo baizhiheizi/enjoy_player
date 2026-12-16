@@ -11,6 +11,7 @@ void main() {
   const channel = MethodChannel('azure_speech');
 
   tearDown(() {
+    debugResetAzureIsolateParseCount();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });
@@ -351,4 +352,89 @@ void main() {
       },
     );
   }
+
+  test(
+    'small payloads decode inline while large payloads offload to isolate',
+    () async {
+      debugResetAzureIsolateParseCount();
+      const smallJson = '{"RecognitionStatus":"Success","NBest":[]}';
+      final words = List.generate(
+        400,
+        (i) => {
+          'Word': 'word$i',
+          'Offset': i * 10000,
+          'Duration': 10000,
+          'PronunciationAssessment': {'AccuracyScore': 95, 'ErrorType': 'None'},
+        },
+      );
+      final largeAssessJson = jsonEncode({
+        'RecognitionStatus': 'Success',
+        'DisplayText': 'Many words.',
+        'NBest': [
+          {
+            'Confidence': 0.9,
+            'Lexical': 'many words',
+            'ITN': 'many words',
+            'MaskedITN': 'many words',
+            'Display': 'Many words.',
+            'PronunciationAssessment': {
+              'AccuracyScore': 92,
+              'FluencyScore': 90,
+              'CompletenessScore': 100,
+              'PronScore': 93,
+            },
+            'Words': words,
+          },
+        ],
+      });
+      expect(largeAssessJson.length, greaterThan(kAzureIsolateDecodeThreshold));
+
+      final largeAudio = Uint8List.fromList(
+        List<int>.generate(24 * 1024, (i) => i & 0xff),
+      );
+      final largeSynthJson = jsonEncode({
+        'audio': base64Encode(largeAudio),
+        'wordBoundaries': const [
+          {'text': 'hello', 'audioOffset': 10000, 'duration': 20000},
+        ],
+      });
+      expect(largeSynthJson.length, greaterThan(kAzureIsolateDecodeThreshold));
+
+      var assessCount = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'assess') {
+              assessCount++;
+              return assessCount == 1 ? smallJson : largeAssessJson;
+            }
+            return largeSynthJson;
+          });
+
+      const assessParams = AzurePronunciationAssessmentParams(
+        audioPath: '/tmp/x.wav',
+        referenceText: 'hello',
+        language: 'en-US',
+        token: 'tok',
+        region: 'eastus',
+      );
+      await AzureSpeech.instance.assess(assessParams);
+      expect(debugAzureIsolateParseCount, 0);
+
+      final largeOutcome = await AzureSpeech.instance.assess(assessParams);
+      expect(debugAzureIsolateParseCount, 1);
+      expect(largeOutcome.detail.nBest.first.words, hasLength(400));
+
+      final synthOutcome = await AzureSpeech.instance.synthesize(
+        const AzureSpeechSynthesisParams(
+          text: 'hello',
+          language: 'en-US',
+          token: 'tok',
+          region: 'eastus',
+        ),
+      );
+      expect(debugAzureIsolateParseCount, 2);
+      expect(synthOutcome.audioBytes, largeAudio);
+      expect(synthOutcome.wordBoundaries.single.text, 'hello');
+    },
+  );
 }

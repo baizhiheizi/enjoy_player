@@ -4,6 +4,7 @@
 /// desktop sidebar no longer mounts one.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -14,6 +15,32 @@ import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/domain/practice_resume.dart';
 
 const kContinueSessionLookback = 20;
+
+final class _SessionTargetIdSet {
+  const _SessionTargetIdSet(this.ids);
+
+  factory _SessionTargetIdSet.fromAsync(
+    AsyncValue<List<EchoSessionRow>> asyncSessions,
+  ) {
+    final sessions = asyncSessions.valueOrNull;
+    if (sessions == null || sessions.isEmpty) return empty;
+    return _SessionTargetIdSet({
+      for (final session in sessions) session.targetId,
+    });
+  }
+
+  static const _SessionTargetIdSet empty = _SessionTargetIdSet(<String>{});
+
+  final Set<String> ids;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _SessionTargetIdSet && setEquals(other.ids, ids);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(ids);
+}
 
 final echoRecentSessionsProvider = StreamProvider<List<EchoSessionRow>>((ref) {
   return ref
@@ -42,9 +69,10 @@ PracticeResume? resolvePracticeResume({
 }
 
 final continuePracticeMediaProvider = StreamProvider<Map<String, Media>>((ref) {
-  final sessions = ref.watch(echoRecentSessionsProvider).valueOrNull;
-  if (sessions == null || sessions.isEmpty) return Stream.value(const {});
-  final ids = {for (final session in sessions) session.targetId};
+  final ids = ref
+      .watch(echoRecentSessionsProvider.select(_SessionTargetIdSet.fromAsync))
+      .ids;
+  if (ids.isEmpty) return Stream.value(const {});
   return ref
       .watch(mediaRegistryProvider)
       .watchByIds(ids)

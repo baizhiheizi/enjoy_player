@@ -5,7 +5,9 @@
 /// sits below on the page (no container), like a poster wall.
 library;
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show lerpDouble;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,38 +157,17 @@ class MediaCardTile extends StatelessWidget {
               hover: hover,
               underHairlineOverlays: [
                 IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: hover ? 1 : 0.7,
+                  child: _MediaCardGradientScrim(
+                    hover: hover,
                     duration: t.motionFast,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: [0, 0.28, 0.62, 1],
-                          colors: [
-                            Color(0x1E000000),
-                            Color(0x00000000),
-                            Color(0x00000000),
-                            Color(0x38000000),
-                          ],
-                        ),
-                      ),
-                    ),
                   ),
                 ),
                 IgnorePointer(
-                  child: Center(
-                    child: AnimatedOpacity(
-                      opacity: hover && !adding ? 1 : 0,
-                      duration: t.motionFast,
-                      child: AnimatedScale(
-                        scale: hover && !adding ? 1 : 0.85,
-                        duration: t.motionStandard,
-                        curve: EnjoyThemeTokens.ease,
-                        child: const MediaCardPlayGlyph(),
-                      ),
-                    ),
+                  child: _MediaCardHoverPlayGlyph(
+                    hover: hover,
+                    adding: adding,
+                    fadeDuration: t.motionFast,
+                    scaleDuration: t.motionStandard,
                   ),
                 ),
                 if (adding) const MediaCardAddingScrim(),
@@ -301,6 +282,200 @@ class MediaCardTile extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _MediaCardGradientScrim extends StatefulWidget {
+  const _MediaCardGradientScrim({required this.hover, required this.duration});
+
+  final bool hover;
+  final Duration duration;
+
+  @override
+  State<_MediaCardGradientScrim> createState() =>
+      _MediaCardGradientScrimState();
+}
+
+class _MediaCardGradientScrimState extends State<_MediaCardGradientScrim>
+    with SingleTickerProviderStateMixin {
+  static const _stops = <double>[0, 0.28, 0.62, 1];
+  static const _restingDecoration = BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: _stops,
+      colors: <Color>[
+        Color(0x15000000),
+        Color(0x00000000),
+        Color(0x00000000),
+        Color(0x27000000),
+      ],
+    ),
+  );
+  static const _hoverDecoration = BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: _stops,
+      colors: <Color>[
+        Color(0x1E000000),
+        Color(0x00000000),
+        Color(0x00000000),
+        Color(0x38000000),
+      ],
+    ),
+  );
+
+  AnimationController? _controller;
+  double _factor = 0.0;
+  double _from = 0.0;
+  double _to = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _factor = widget.hover ? 1.0 : 0.0;
+    _from = _factor;
+    _to = _factor;
+  }
+
+  @override
+  void didUpdateWidget(covariant _MediaCardGradientScrim oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hover == widget.hover) return;
+    final target = widget.hover ? 1.0 : 0.0;
+    final instant = MediaQuery.disableAnimationsOf(context);
+    if (instant || widget.duration == Duration.zero) {
+      _controller?.stop();
+      _factor = target;
+      _from = target;
+      _to = target;
+      return;
+    }
+    final ctrl = _controller ??=
+        AnimationController(vsync: this, duration: widget.duration)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) {
+              _factor = _to;
+              if (!widget.hover && mounted) setState(() {});
+            }
+          });
+    ctrl.duration = widget.duration;
+    _from = ctrl.isAnimating ? lerpDouble(_from, _to, ctrl.value)! : _factor;
+    _to = target;
+    ctrl.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = _controller;
+    if (ctrl == null || !ctrl.isAnimating) {
+      return DecoratedBox(
+        decoration: widget.hover ? _hoverDecoration : _restingDecoration,
+      );
+    }
+    return AnimatedBuilder(
+      animation: ctrl,
+      builder: (context, _) {
+        final t = lerpDouble(_from, _to, ctrl.value)!;
+        final topAlpha = lerpDouble(0x15 / 255, 0x1E / 255, t)!;
+        final bottomAlpha = lerpDouble(0x27 / 255, 0x38 / 255, t)!;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: _stops,
+              colors: <Color>[
+                Color.fromRGBO(0, 0, 0, topAlpha),
+                const Color(0x00000000),
+                const Color(0x00000000),
+                Color.fromRGBO(0, 0, 0, bottomAlpha),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MediaCardHoverPlayGlyph extends StatefulWidget {
+  const _MediaCardHoverPlayGlyph({
+    required this.hover,
+    required this.adding,
+    required this.fadeDuration,
+    required this.scaleDuration,
+  });
+
+  final bool hover;
+  final bool adding;
+  final Duration fadeDuration;
+  final Duration scaleDuration;
+
+  @override
+  State<_MediaCardHoverPlayGlyph> createState() =>
+      _MediaCardHoverPlayGlyphState();
+}
+
+class _MediaCardHoverPlayGlyphState extends State<_MediaCardHoverPlayGlyph> {
+  bool _engaged = false;
+  Timer? _unmountTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _engaged = widget.hover;
+  }
+
+  @override
+  void didUpdateWidget(covariant _MediaCardHoverPlayGlyph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.hover) {
+      _unmountTimer?.cancel();
+      _unmountTimer = null;
+      _engaged = true;
+    } else if (_engaged && _unmountTimer == null) {
+      final delay = widget.fadeDuration > widget.scaleDuration
+          ? widget.fadeDuration
+          : widget.scaleDuration;
+      _unmountTimer = Timer(delay, () {
+        _unmountTimer = null;
+        if (!widget.hover && mounted) {
+          setState(() => _engaged = false);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _unmountTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_engaged) return const SizedBox.shrink();
+    final visible = widget.hover && !widget.adding;
+    return Center(
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: widget.fadeDuration,
+        child: AnimatedScale(
+          scale: visible ? 1 : 0.85,
+          duration: widget.scaleDuration,
+          curve: EnjoyThemeTokens.ease,
+          child: const MediaCardPlayGlyph(),
+        ),
+      ),
     );
   }
 }

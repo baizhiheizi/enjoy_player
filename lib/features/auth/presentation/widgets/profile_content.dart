@@ -57,7 +57,6 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     ref.invalidate(profilePracticeStatsProvider);
     ref.invalidate(learningStatisticsProvider);
     ref.invalidate(todaysCreditsUsedProvider);
-    ref.invalidate(vocabularyStatsProvider);
     await ref.read(authCtrlProvider.notifier).refreshProfile();
   }
 
@@ -95,17 +94,6 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         }
         final p = state.profile;
 
-        final tier = ref.watch(currentTierProvider);
-        final dailyLimit = ref.watch(dailyCreditsLimitProvider);
-
-        final creditsUsedAsync = ref.watch(todaysCreditsUsedProvider);
-        final creditsUsed = creditsUsedAsync.valueOrNull;
-        final dueCount = ref.watch(vocabularyStatsProvider).due;
-
-        final permanent = ref
-            .watch(creditsSummaryProvider)
-            .valueOrNull
-            ?.permanentAvailable;
         final learning = p.learningLanguage;
         final prefsValue = [
           if (p.goal != null) '${p.goal} ${l10n.profileMinutesUnit}',
@@ -116,40 +104,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         final children = <Widget>[
           ProfileHeroCard(profile: p),
           const SizedBox(height: 20),
-          _ProfileTopCards(
-            practice: ProfilePracticeCard(
-              stats: ref.watch(profilePracticeStatsProvider).valueOrNull,
-            ),
-            credits: ProfileCreditsCard(
-              used: creditsUsed,
-              limit: dailyLimit,
-              permanent: permanent,
-              tier: tier,
-            ),
+          const _ProfileTopCards(
+            practice: _ProfilePracticeCardSlot(),
+            credits: _ProfileCreditsCardSlot(),
           ),
           const SizedBox(height: 20),
           _ProfileNavSection(
             rows: [
-              SettingsRow(
-                leadingIcon: EnjoyIcons.book,
-                leadingIconTone: EnjoyIconTileTone.brand,
-                title: l10n.vocabularyProfileEntry,
-                subtitle: l10n.vocabularyProfileEntryHint,
-                valueBadge: dueCount > 0
-                    ? _RowValue(l10n.vocabularyReviewDueValue(dueCount))
-                    : null,
-                onTap: () => context.push('/vocabulary'),
-                responsive: false,
-              ),
-              SettingsRow(
-                leadingIcon: EnjoyIcons.crown,
-                leadingIconTone: EnjoyIconTileTone.brand,
-                title: l10n.profileSubscriptionTile,
-                subtitle: l10n.profileSubscriptionSubtitle,
-                valueBadge: _RowValue(subscriptionTierLabel(l10n, tier)),
-                onTap: () => context.push(kSubscriptionRoutePath),
-                responsive: false,
-              ),
+              const _ProfileVocabNavRow(),
+              const _ProfileSubscriptionNavRow(),
               SettingsRow(
                 leadingIcon: EnjoyIcons.receipt,
                 title: l10n.profileCreditsUsageTile,
@@ -172,18 +135,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 onTap: () => context.push('/profile/edit'),
                 responsive: false,
               ),
-              SettingsRow(
-                leadingIcon: EnjoyIcons.settings,
-                title: l10n.settingsTitle,
-                subtitle: l10n.profileSettingsHint,
-                valueBadge: ref.watch(updateAvailableBadgeProvider)
-                    ? UpdateNotificationDot(
-                        semanticsLabel: l10n.updateAvailableBadgeSemantics,
-                      )
-                    : null,
-                onTap: () => context.push('/settings'),
-                responsive: false,
-              ),
+              const _ProfileSettingsNavRow(),
             ],
           ),
           const SizedBox(height: 20),
@@ -276,7 +228,7 @@ class _RowValue extends StatelessWidget {
 class _ProfileNavSection extends StatelessWidget {
   const _ProfileNavSection({required this.rows});
 
-  final List<SettingsRow> rows;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +240,100 @@ class _ProfileNavSection extends StatelessWidget {
     return EnjoyCard(
       padding: EdgeInsets.zero,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
+class _ProfilePracticeCardSlot extends ConsumerWidget {
+  const _ProfilePracticeCardSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ProfilePracticeCard(
+      stats: ref.watch(profilePracticeStatsProvider).valueOrNull,
+    );
+  }
+}
+
+class _ProfileCreditsCardSlot extends ConsumerWidget {
+  const _ProfileCreditsCardSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tier = ref.watch(currentTierProvider);
+    final dailyLimit = ref.watch(dailyCreditsLimitProvider);
+    final creditsUsed = ref.watch(todaysCreditsUsedProvider).valueOrNull;
+    final permanent = ref
+        .watch(creditsSummaryProvider)
+        .valueOrNull
+        ?.permanentAvailable;
+    return ProfileCreditsCard(
+      used: creditsUsed,
+      limit: dailyLimit,
+      permanent: permanent,
+      tier: tier,
+    );
+  }
+}
+
+class _ProfileVocabNavRow extends ConsumerWidget {
+  const _ProfileVocabNavRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final dueCount = ref.watch(vocabularyStatsProvider.select((s) => s.due));
+    return SettingsRow(
+      leadingIcon: EnjoyIcons.book,
+      leadingIconTone: EnjoyIconTileTone.brand,
+      title: l10n.vocabularyProfileEntry,
+      subtitle: l10n.vocabularyProfileEntryHint,
+      valueBadge: dueCount > 0
+          ? _RowValue(l10n.vocabularyReviewDueValue(dueCount))
+          : null,
+      onTap: () => context.push('/vocabulary'),
+      responsive: false,
+    );
+  }
+}
+
+class _ProfileSubscriptionNavRow extends ConsumerWidget {
+  const _ProfileSubscriptionNavRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final tier = ref.watch(currentTierProvider);
+    return SettingsRow(
+      leadingIcon: EnjoyIcons.crown,
+      leadingIconTone: EnjoyIconTileTone.brand,
+      title: l10n.profileSubscriptionTile,
+      subtitle: l10n.profileSubscriptionSubtitle,
+      valueBadge: _RowValue(subscriptionTierLabel(l10n, tier)),
+      onTap: () => context.push(kSubscriptionRoutePath),
+      responsive: false,
+    );
+  }
+}
+
+class _ProfileSettingsNavRow extends ConsumerWidget {
+  const _ProfileSettingsNavRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasUpdate = ref.watch(updateAvailableBadgeProvider);
+    return SettingsRow(
+      leadingIcon: EnjoyIcons.settings,
+      title: l10n.settingsTitle,
+      subtitle: l10n.profileSettingsHint,
+      valueBadge: hasUpdate
+          ? UpdateNotificationDot(
+              semanticsLabel: l10n.updateAvailableBadgeSemantics,
+            )
+          : null,
+      onTap: () => context.push('/settings'),
+      responsive: false,
     );
   }
 }

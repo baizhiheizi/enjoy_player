@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -148,19 +149,13 @@ class Skeleton extends StatelessWidget {
     Color base,
     Color hi,
   ) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) => child!,
-      child: ClipRRect(
+    return CustomPaint(
+      size: Size(width, height),
+      painter: _ShimmerPainter(
+        progress: animation,
+        baseColor: base,
+        highlightColor: hi,
         borderRadius: br,
-        child: CustomPaint(
-          size: Size(width, height),
-          painter: _ShimmerPainter(
-            progress: animation,
-            baseColor: base,
-            highlightColor: hi,
-          ),
-        ),
       ),
     );
   }
@@ -171,32 +166,52 @@ class _ShimmerPainter extends CustomPainter {
     required this.progress,
     required this.baseColor,
     required this.highlightColor,
-  }) : super(repaint: progress);
+    required this.borderRadius,
+  }) : _colors = <Color>[baseColor, highlightColor, baseColor],
+       super(repaint: progress);
+
+  static const _stops = <double>[0.25, 0.5, 0.75];
 
   final Animation<double> progress;
   final Color baseColor;
   final Color highlightColor;
+  final BorderRadius borderRadius;
+  final List<Color> _colors;
   final Paint _paint = Paint();
+  Size? _cachedSize;
+  RRect? _cachedRRect;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final dx = (progress.value * 2 - 0.5) * size.width;
-    final gradient = LinearGradient(
-      begin: Alignment(dx - size.width * 0.6, 0),
-      end: Alignment(dx + size.width * 0.4, 0),
-      colors: [baseColor, highlightColor, baseColor],
-      stops: const [0.25, 0.5, 0.75],
+    final beginX = dx - size.width * 0.6;
+    final endX = dx + size.width * 0.4;
+    final halfW = size.width * 0.5;
+    final centerY = size.height * 0.5;
+    _paint.shader = ui.Gradient.linear(
+      Offset(halfW * (1 + beginX), centerY),
+      Offset(halfW * (1 + endX), centerY),
+      _colors,
+      _stops,
     );
-    _paint.shader = gradient.createShader(rect);
-    canvas.drawRect(rect, _paint);
+    if (borderRadius == BorderRadius.zero) {
+      canvas.drawRect(rect, _paint);
+      return;
+    }
+    if (_cachedSize != size || _cachedRRect == null) {
+      _cachedSize = size;
+      _cachedRRect = borderRadius.toRRect(rect);
+    }
+    canvas.drawRRect(_cachedRRect!, _paint);
   }
 
   @override
   bool shouldRepaint(covariant _ShimmerPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.baseColor != baseColor ||
-      oldDelegate.highlightColor != highlightColor;
+      oldDelegate.highlightColor != highlightColor ||
+      oldDelegate.borderRadius != borderRadius;
 }
 
 @visibleForTesting

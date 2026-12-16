@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <exception>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -247,11 +248,13 @@ Outcome RunSynthesize(const Args& args) {
   auto audio_config = AudioConfig::FromStreamOutput(output_stream);
   auto synthesizer = SpeechSynthesizer::FromConfig(config, audio_config);
 
+  std::mutex boundaries_mutex;
   std::vector<WordBoundary> boundaries;
   synthesizer->WordBoundary.Connect(
-      [&boundaries](const SpeechSynthesisWordBoundaryEventArgs& e) {
+      [&boundaries, &boundaries_mutex](const SpeechSynthesisWordBoundaryEventArgs& e) {
         const auto duration_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(e.Duration);
+        std::lock_guard<std::mutex> lock(boundaries_mutex);
         boundaries.push_back({e.Text, static_cast<int64_t>(e.AudioOffset),
                               duration_ms.count() * 10000});
       });
@@ -262,6 +265,7 @@ Outcome RunSynthesize(const Args& args) {
     if (!audio || audio->empty()) {
       return Failure("azure_speech_error", "Empty synthesis audio");
     }
+    std::lock_guard<std::mutex> lock(boundaries_mutex);
     std::string json = "{\"audio\":\"" + Base64Encode(*audio) +
                        "\",\"wordBoundaries\":[";
     for (size_t i = 0; i < boundaries.size(); i++) {

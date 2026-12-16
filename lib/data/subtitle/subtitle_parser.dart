@@ -28,6 +28,37 @@ List<String> _splitLines(String content) {
 List<String> _splitLegacyLines(String content) =>
     content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
 
+/// True when [line] is empty or contains only whitespace.
+bool _isBlank(String line) {
+  for (var i = 0; i < line.length; i++) {
+    final unit = line.codeUnitAt(i);
+    if (unit > 0x7F) return line.trim().isEmpty;
+    if (unit > 0x20) return false;
+  }
+  return true;
+}
+
+/// True when trimmed [line] is non-empty and holds only ASCII digits.
+bool _isTrimmedAllDigits(String line) {
+  var start = 0;
+  var end = line.length;
+  while (start < end && line.codeUnitAt(start) <= 0x20) {
+    start++;
+  }
+  while (end > start && line.codeUnitAt(end - 1) <= 0x20) {
+    end--;
+  }
+  if (start == end) return false;
+  if (line.codeUnitAt(start) > 0x7F || line.codeUnitAt(end - 1) > 0x7F) {
+    return _isAllDigits(line.trim());
+  }
+  for (var i = start; i < end; i++) {
+    final unit = line.codeUnitAt(i);
+    if (unit < 48 || unit > 57) return false;
+  }
+  return true;
+}
+
 /// True when [line] is non-empty and holds only ASCII digits.
 bool _isAllDigits(String line) {
   if (line.isEmpty) return false;
@@ -38,6 +69,8 @@ bool _isAllDigits(String line) {
   return true;
 }
 
+bool _isDigit(int unit) => unit >= 48 && unit <= 57;
+
 /// Reads the digits of `source[start, end)` as a decimal integer.
 int _digitsToInt(String source, int start, int end) {
   var value = 0;
@@ -45,6 +78,54 @@ int _digitsToInt(String source, int start, int end) {
     value = value * 10 + (source.codeUnitAt(i) - 48);
   }
   return value;
+}
+
+int? _tryParseSrtTsSpan(String s, int start, int end) {
+  final len = end - start;
+  if (len != 11 && len != 12) return null;
+  final sep = len == 12 ? start + 8 : start + 7;
+  final c1 = len == 12 ? start + 2 : start + 1;
+  final c2 = c1 + 3;
+  if (s.codeUnitAt(c1) != 0x3A || s.codeUnitAt(c2) != 0x3A) return null;
+  final sepUnit = s.codeUnitAt(sep);
+  if (sepUnit != 0x2C && sepUnit != 0x2E) return null;
+  for (var i = start; i < end; i++) {
+    if (i == c1 || i == c2 || i == sep) continue;
+    if (!_isDigit(s.codeUnitAt(i))) return null;
+  }
+  final hours = _digitsToInt(s, start, c1);
+  final minutes = _digitsToInt(s, c1 + 1, c2);
+  final seconds = _digitsToInt(s, c2 + 1, sep);
+  final millis = _digitsToInt(s, sep + 1, end);
+  if (minutes > 59 || seconds > 59) return 0;
+  return hours * 3600000 + minutes * 60000 + seconds * 1000 + millis;
+}
+
+({int start, int end})? _tryParseSrtArrowFast(String line) {
+  final arrow = line.indexOf('-->');
+  if (arrow < 0) return null;
+  var leftEnd = arrow;
+  while (leftEnd > 0 && line.codeUnitAt(leftEnd - 1) <= 0x20) {
+    leftEnd--;
+  }
+  var leftStart = 0;
+  while (leftStart < leftEnd && line.codeUnitAt(leftStart) <= 0x20) {
+    leftStart++;
+  }
+  final startMs = _tryParseSrtTsSpan(line, leftStart, leftEnd);
+  if (startMs == null) return null;
+
+  var rightStart = arrow + 3;
+  while (rightStart < line.length && line.codeUnitAt(rightStart) <= 0x20) {
+    rightStart++;
+  }
+  var rightEnd = rightStart;
+  while (rightEnd < line.length && line.codeUnitAt(rightEnd) > 0x20) {
+    rightEnd++;
+  }
+  final endMs = _tryParseSrtTsSpan(line, rightStart, rightEnd);
+  if (endMs == null) return null;
+  return (start: startMs, end: endMs);
 }
 
 /// Matches an SRT timestamp arrow line (HH:MM:SS,mmm --> HH:MM:SS,mmm).
@@ -68,8 +149,9 @@ class SubtitleParserFacade {
   static final RegExp _assTagRegExp = RegExp(r'\{[^}]*\}');
 
   /// Strips ASS/SSA override tags like {\an8}, {\pos(...)}, {\c&H...&}, etc.
-  static String stripAssTags(String text) =>
-      text.replaceAll(_assTagRegExp, '').trim();
+  static String stripAssTags(String text) => text.contains('{')
+      ? text.replaceAll(_assTagRegExp, '').trim()
+      : text.trim();
 
   static List<TranscriptLine> _parseWithHintArg(
     ({String content, String? fileName}) arg,
@@ -111,40 +193,71 @@ class SrtParser {
     final lines = _splitLines(content);
     final cues = <TranscriptLine>[];
     var i = 0;
+    var sorted = true;
+    var lastStartMs = -1;
+
     while (i < lines.length) {
-      while (i < lines.length && lines[i].trim().isEmpty) {
+      while (i < lines.length && _isBlank(lines[i])) {
         i++;
       }
       if (i >= lines.length) break;
 
-      if (_isAllDigits(lines[i].trim())) {
+      if (_isTrimmedAllDigits(lines[i])) {
         i++;
       }
       if (i >= lines.length) break;
 
       final timeLine = lines[i];
-      final arrowMatch = _kSrtArrow.firstMatch(timeLine);
-      if (arrowMatch == null) {
-        i++;
-        continue;
+      var parsed = _tryParseSrtArrowFast(timeLine);
+      if (parsed == null) {
+        if (!timeLine.contains('-->')) {
+          i++;
+          continue;
+        }
+        final arrowMatch = _kSrtArrow.firstMatch(timeLine);
+        if (arrowMatch == null) {
+          i++;
+          continue;
+        }
+        parsed = (
+          start: _parseTs(arrowMatch.group(1)!),
+          end: _parseTs(arrowMatch.group(2)!),
+        );
       }
-      final start = _parseTs(arrowMatch.group(1)!);
-      final end = _parseTs(arrowMatch.group(2)!);
+      final start = parsed.start;
+      final end = parsed.end;
       i++;
-      final textBuf = StringBuffer();
-      while (i < lines.length && lines[i].trim().isNotEmpty) {
-        if (textBuf.isNotEmpty) textBuf.writeln();
-        textBuf.write(lines[i]);
+
+      String text;
+      if (i >= lines.length || _isBlank(lines[i])) {
+        text = '';
+      } else {
+        final firstLine = lines[i];
         i++;
+        if (i >= lines.length || _isBlank(lines[i])) {
+          text = firstLine.trim();
+        } else {
+          final textBuf = StringBuffer(firstLine);
+          while (i < lines.length && !_isBlank(lines[i])) {
+            textBuf.writeln();
+            textBuf.write(lines[i]);
+            i++;
+          }
+          text = textBuf.toString().trim();
+        }
       }
-      final text = textBuf.toString().trim();
+
       if (text.isNotEmpty && end > start) {
+        if (start < lastStartMs) sorted = false;
+        lastStartMs = start;
         cues.add(
           TranscriptLine(text: text, startMs: start, durationMs: end - start),
         );
       }
     }
-    cues.sort((a, b) => a.startMs.compareTo(b.startMs));
+    if (!sorted) {
+      cues.sort((a, b) => a.startMs.compareTo(b.startMs));
+    }
     return cues;
   }
 
@@ -172,17 +285,20 @@ class VttParser {
     var i = 0;
     if (lines.isNotEmpty && lines[0].startsWith('WEBVTT')) {
       i = 1;
-      while (i < lines.length && lines[i].trim().isNotEmpty) {
+      while (i < lines.length && !_isBlank(lines[i])) {
         i++;
       }
-      while (i < lines.length && lines[i].trim().isEmpty) {
+      while (i < lines.length && _isBlank(lines[i])) {
         i++;
       }
     }
 
     final cues = <TranscriptLine>[];
+    var sorted = true;
+    var lastStartMs = -1;
+
     while (i < lines.length) {
-      while (i < lines.length && lines[i].trim().isEmpty) {
+      while (i < lines.length && _isBlank(lines[i])) {
         i++;
       }
       if (i >= lines.length) break;
@@ -192,7 +308,7 @@ class VttParser {
           line.startsWith('STYLE') ||
           line.startsWith('REGION')) {
         i++;
-        while (i < lines.length && lines[i].trim().isNotEmpty) {
+        while (i < lines.length && !_isBlank(lines[i])) {
           i++;
         }
         continue;
@@ -225,13 +341,15 @@ class VttParser {
 
       i++;
       final textBuf = StringBuffer();
-      while (i < lines.length && lines[i].trim().isNotEmpty) {
+      while (i < lines.length && !_isBlank(lines[i])) {
         if (textBuf.isNotEmpty) textBuf.writeln();
         textBuf.write(_stripTags(lines[i]));
         i++;
       }
       final cueText = textBuf.toString().trim();
       if (cueText.isNotEmpty && end > start) {
+        if (start < lastStartMs) sorted = false;
+        lastStartMs = start;
         cues.add(
           TranscriptLine(
             text: cueText,
@@ -241,11 +359,14 @@ class VttParser {
         );
       }
     }
-    cues.sort((a, b) => a.startMs.compareTo(b.startMs));
+    if (!sorted) {
+      cues.sort((a, b) => a.startMs.compareTo(b.startMs));
+    }
     return cues;
   }
 
-  static String _stripTags(String l) => l.replaceAll(tagStripRegExp, '').trim();
+  static String _stripTags(String l) =>
+      l.contains('<') ? l.replaceAll(tagStripRegExp, '').trim() : l.trim();
 
   static int _parseVttTs(String? hOpt, String mm, String ss, String ms) {
     final hours = hOpt != null ? _digitsToInt(hOpt, 0, hOpt.length - 1) : 0;

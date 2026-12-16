@@ -32,6 +32,7 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
   static DynamicLibrary? _lib;
   static EspeakNgBindings? _bindings;
   static bool _initialized = false;
+  static String? _activeVoice;
   static int _nativeSampleRate = 22050;
   static NativeCallable<EspeakCallbackNative>? _callable;
   static Int16List _pcm = Int16List(0);
@@ -146,7 +147,12 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
     if (data == null) {
       throw const SpokenReferenceException(message: 'eSpeak-NG data missing');
     }
-    final espeakDataParentPath = Directory(data).parent.path;
+    var espeakDataParentPath = Directory(data).parent.path;
+    final cwdPrefix = '${Directory.current.path}${Platform.pathSeparator}';
+    if (espeakDataParentPath.length >= 120 &&
+        espeakDataParentPath.startsWith(cwdPrefix)) {
+      espeakDataParentPath = espeakDataParentPath.substring(cwdPrefix.length);
+    }
     final dataPtr = espeakDataParentPath.toNativeUtf8();
     try {
       final rate = bindings.initialize(
@@ -202,14 +208,22 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
     _words.clear();
     _phones.clear();
 
-    final voicePtr = voice.toNativeUtf8();
     final textPtr = text.toNativeUtf8();
     try {
-      final voiceStatus = bindings.setVoiceByName(voicePtr);
-      if (voiceStatus != espeakOk) {
-        throw SpokenReferenceException(
-          message: 'espeak_SetVoiceByName($voice) failed',
-        );
+      if (_activeVoice != voice) {
+        final voicePtr = voice.toNativeUtf8();
+        try {
+          final voiceStatus = bindings.setVoiceByName(voicePtr);
+          if (voiceStatus != espeakOk) {
+            _activeVoice = null;
+            throw SpokenReferenceException(
+              message: 'espeak_SetVoiceByName($voice) failed',
+            );
+          }
+          _activeVoice = voice;
+        } finally {
+          malloc.free(voicePtr);
+        }
       }
       final status = bindings.synth(
         textPtr,
@@ -226,7 +240,6 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
       }
       bindings.synchronize();
     } finally {
-      malloc.free(voicePtr);
       malloc.free(textPtr);
       _cancelHook = null;
     }

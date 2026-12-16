@@ -199,4 +199,41 @@ void main() {
     expect(managed.existsSync(), isFalse);
     expect(external.existsSync(), isTrue);
   });
+
+  test(
+    'importOrLinkPickedFile skips copy when duplicate ephemeral file already exists',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync(
+        'enjoy_file_storage_dedupe',
+      );
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+
+      addTearDown(() {
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
+
+      final tmpDir = Directory(p.join(root.path, '.os_tmp'))
+        ..createSync(recursive: true);
+      final data = Uint8List.fromList(List.generate(4096, (i) => i & 0xff));
+      final srcPath = p.join(tmpDir.path, 'dup.bin');
+      await File(srcPath).writeAsBytes(data, flush: true);
+
+      final storage = FileStorage();
+      final first = await storage.importOrLinkPickedFile(
+        XFile(srcPath, name: 'dup.bin'),
+      );
+      final destFile = File(first.localPath);
+      final sentinelTime = DateTime.utc(2020, 1, 1);
+      await destFile.setLastModified(sentinelTime);
+
+      final second = await storage.importOrLinkPickedFile(
+        XFile(srcPath, name: 'dup.bin'),
+      );
+      expect(second.localPath, first.localPath);
+      expect(second.contentHashHex, first.contentHashHex);
+      expect((await destFile.lastModified()).toUtc(), sentinelTime);
+    },
+  );
 }

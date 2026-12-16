@@ -123,6 +123,7 @@ class TranscriptAlignedWords extends StatelessWidget {
             activeWordIndexListenable: activeWordIndexListenable,
             activeUnderlineColor: activeColor,
             wavy: wavyWordIndexes?.contains(i) ?? false,
+            selectable: selectable,
             onIpaTap: onIpaTap,
           ),
       ],
@@ -146,6 +147,7 @@ class _AlignedWordColumn extends StatelessWidget {
     required this.activeWordIndex,
     required this.activeWordIndexListenable,
     required this.activeUnderlineColor,
+    required this.selectable,
     this.onIpaTap,
     this.wavy = false,
     super.key,
@@ -159,6 +161,7 @@ class _AlignedWordColumn extends StatelessWidget {
   final int? activeWordIndex;
   final ValueListenable<int?>? activeWordIndexListenable;
   final Color activeUnderlineColor;
+  final bool selectable;
   final bool wavy;
   final ValueChanged<int>? onIpaTap;
 
@@ -191,8 +194,8 @@ class _AlignedWordColumn extends StatelessWidget {
             child: orthography,
           ),
         if (ipa != null && ipa!.isNotEmpty)
-          SelectionContainer.disabled(
-            child: GestureDetector(
+          () {
+            final ipaWidget = GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onIpaTap == null ? null : () => onIpaTap!(wordIndex),
               child: Padding(
@@ -201,8 +204,11 @@ class _AlignedWordColumn extends StatelessWidget {
                   child: Text(ipa!, style: ipaStyle, maxLines: 1),
                 ),
               ),
-            ),
-          ),
+            );
+            return selectable
+                ? SelectionContainer.disabled(child: ipaWidget)
+                : ipaWidget;
+          }(),
       ],
     );
   }

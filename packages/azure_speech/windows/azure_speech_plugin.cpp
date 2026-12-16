@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -134,10 +135,11 @@ flutter::EncodableValue RunSynthesize(const flutter::EncodableMap& args) {
     int64_t audioOffset;
     int64_t duration;
   };
+  std::mutex boundary_mutex;
   std::vector<WordBoundaryInfo> word_boundaries;
 
   auto boundary_sink =
-      [&word_boundaries](
+      [&word_boundaries, &boundary_mutex](
           const Microsoft::CognitiveServices::Speech::
               SpeechSynthesisWordBoundaryEventArgs& args) {
         // AudioOffset is in 100-nanosecond ticks (uint64_t).
@@ -146,6 +148,7 @@ flutter::EncodableValue RunSynthesize(const flutter::EncodableMap& args) {
         const auto duration_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(
                 args.Duration);
+        std::lock_guard<std::mutex> lock(boundary_mutex);
         word_boundaries.push_back(
             {args.Text,
              static_cast<int64_t>(args.AudioOffset),
@@ -160,6 +163,7 @@ flutter::EncodableValue RunSynthesize(const flutter::EncodableMap& args) {
     if (!audio || audio->empty()) {
       return ErrorValue("azure_speech_error", "Empty synthesis audio");
     }
+    std::lock_guard<std::mutex> lock(boundary_mutex);
     // Build JSON manually: {"audio":"<base64>","wordBoundaries":[...]}
     std::string json = "{\"audio\":\"";
     json += Base64Encode(*audio);

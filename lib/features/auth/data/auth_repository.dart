@@ -420,12 +420,14 @@ class AuthRepository {
   }
 
   Future<void> _persistTokens(AuthTokenResponse tokens) async {
-    await _tokenStore.writeAccessToken(tokens.accessToken);
-    await _tokenStore.writeRefreshToken(tokens.refreshToken);
     final expiresAt = DateTime.now()
         .add(Duration(seconds: tokens.expiresIn))
         .toUtc();
-    await _tokenStore.writeTokenExpiresAt(expiresAt.toIso8601String());
+    await Future.wait([
+      _tokenStore.writeAccessToken(tokens.accessToken),
+      _tokenStore.writeRefreshToken(tokens.refreshToken),
+      _tokenStore.writeTokenExpiresAt(expiresAt.toIso8601String()),
+    ]);
   }
 
   Future<void> _cacheProfile(UserProfile profile) async {

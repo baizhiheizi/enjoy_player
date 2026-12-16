@@ -43,6 +43,27 @@ final class LookupRequest {
           mediaVocabularyContext ?? this.mediaVocabularyContext,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LookupRequest &&
+          selectedText == other.selectedText &&
+          sourceLanguage == other.sourceLanguage &&
+          targetLanguage == other.targetLanguage &&
+          contextualContext == other.contextualContext &&
+          mediaVocabularyContext == other.mediaVocabularyContext &&
+          sourceContext == other.sourceContext;
+
+  @override
+  int get hashCode => Object.hash(
+    selectedText,
+    sourceLanguage,
+    targetLanguage,
+    contextualContext,
+    mediaVocabularyContext,
+    sourceContext,
+  );
 }
 
 /// Display-only context for the lookup sheet's "In this audio" block.
@@ -56,4 +77,15 @@ final class LookupSourceContext {
   final bool isVideo;
   final int startMs;
   final String lineText;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LookupSourceContext &&
+          isVideo == other.isVideo &&
+          startMs == other.startMs &&
+          lineText == other.lineText;
+
+  @override
+  int get hashCode => Object.hash(isVideo, startMs, lineText);
 }

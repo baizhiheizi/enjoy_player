@@ -73,7 +73,7 @@ final class LookupSheetTranslationProvider
 }
 
 String _$lookupSheetTranslationHash() =>
-    r'2d65408fdeaa5be7dbf1c00f9e202fba3895984c';
+    r'b0a67dd521694bc4b21b54cc0e580628a04777da';
 
 final class LookupSheetTranslationFamily extends $Family
     with
@@ -163,7 +163,7 @@ final class LookupSheetDictionaryProvider
 }
 
 String _$lookupSheetDictionaryHash() =>
-    r'7b398adb3e6a3270a6dc03974b70888da8950080';
+    r'0b553a6ff787f1d2dc2870fe8635c1a089926d92';
 
 final class LookupSheetDictionaryFamily extends $Family
     with

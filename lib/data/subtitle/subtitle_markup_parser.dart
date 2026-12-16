@@ -72,6 +72,7 @@ final _parseCache = L1Store<String, List<SubtitleTextSegment>>(
 
 /// Plain text with markup tags removed (preserves inner text and `<br>` breaks).
 String plainTextFromSubtitleMarkup(String input) {
+  if (!subtitleTextHasMarkup(input)) return input.trim();
   final segments = parseSubtitleMarkup(input);
   if (segments.isEmpty) {
     final plain = input.replaceAll(tagStripRegExp, '').trim();
@@ -126,26 +127,32 @@ List<SubtitleTextSegment> parseSubtitleMarkup(String input) {
 
   var i = 0;
   while (i < input.length) {
-    if (input[i] == '&') {
+    final code = input.codeUnitAt(i);
+    if (code == 0x26) {
       final semi = input.indexOf(';', i);
       if (semi > i) {
         buf.write(decodeHtmlEntity(input.substring(i, semi + 1)));
         i = semi + 1;
         continue;
       }
-      buf.write('&');
+      buf.writeCharCode(0x26);
       i++;
       continue;
     }
-    if (input[i] != '<') {
-      buf.write(input[i]);
-      i++;
+    if (code != 0x3C) {
+      final lt = input.indexOf('<', i);
+      final amp = input.indexOf('&', i);
+      final next = lt == -1
+          ? (amp == -1 ? input.length : amp)
+          : (amp == -1 ? lt : (lt < amp ? lt : amp));
+      buf.write(input.substring(i, next));
+      i = next;
       continue;
     }
 
     final close = input.indexOf('>', i);
     if (close == -1) {
-      buf.write('<');
+      buf.writeCharCode(0x3C);
       i++;
       continue;
     }

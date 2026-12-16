@@ -108,6 +108,25 @@ void main() {
       expect(a, isNot(equals(b)));
       expect(a, equals(c));
     });
+
+    test('FeedEntry metadata changes participate in equality', () {
+      final subs = [channel('channel-1', 'TED')];
+      final a = projectDiscoverFeedItems([entry('a')], const {}, subs);
+      final updated = projectDiscoverFeedItems(
+        [
+          FeedEntry(
+            videoId: 'a',
+            channelId: 'channel-1',
+            title: 'Renamed Video',
+            durationSeconds: 120,
+            publishedAt: DateTime.utc(2024, 1, 1),
+          ),
+        ],
+        const {},
+        subs,
+      );
+      expect(a, isNot(equals(updated)));
+    });
   });
 
   group('joinLatest3', () {

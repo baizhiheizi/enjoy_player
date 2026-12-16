@@ -68,21 +68,7 @@ typedef _ImportIsolateResult = ({
   String title,
 });
 
-/// Copy bytes from source to temp; no hashing (hash computed separately).
-Future<void> _streamCopyFile(String sourcePath, String destPath) async {
-  final source = File(sourcePath);
-  final dest = File(destPath);
-  final sink = dest.openWrite();
-  await for (final chunk in source.openRead()) {
-    sink.add(chunk);
-  }
-  await sink.flush();
-  await sink.close();
-}
-
-Future<_ImportIsolateResult> _importMediaFileInIsolate(
-  _ImportIsolateArgs args,
-) async {
+_ImportIsolateResult _importMediaFileInIsolate(_ImportIsolateArgs args) {
   final contentHashHex = chunkedContentSha256HexFromFileSync(args.sourcePath);
 
   final expected = args.expectedHashHex;
@@ -90,42 +76,63 @@ Future<_ImportIsolateResult> _importMediaFileInIsolate(
     throw 'HASH_MISMATCH';
   }
 
+  final sourceFile = File(args.sourcePath);
+  final sourceLength = sourceFile.lengthSync();
+
   if (args.linkExternally) {
-    final length = await File(args.sourcePath).length();
     return (
       localPath: args.sourcePath,
       contentHashHex: contentHashHex,
-      fileSize: length,
+      fileSize: sourceLength,
       title: args.title,
     );
+  }
+
+  final destPath = p.join(args.mediaDirPath, '$contentHashHex${args.ext}');
+  final destFile = File(destPath);
+  if (destFile.existsSync()) {
+    final existingLength = destFile.lengthSync();
+    if (existingLength == sourceLength) {
+      return (
+        localPath: destPath,
+        contentHashHex: contentHashHex,
+        fileSize: existingLength,
+        title: args.title,
+      );
+    }
   }
 
   final tempPath = p.join(args.mediaDirPath, args.tempFileName);
   final tempFile = File(tempPath);
+  try {
+    sourceFile.copySync(tempPath);
+    final writtenLength = tempFile.lengthSync();
 
-  await _streamCopyFile(args.sourcePath, tempPath);
-  final writtenLength = await tempFile.length();
+    if (destFile.existsSync() && destFile.lengthSync() > 0) {
+      tempFile.deleteSync();
+      return (
+        localPath: destPath,
+        contentHashHex: contentHashHex,
+        fileSize: destFile.lengthSync(),
+        title: args.title,
+      );
+    }
 
-  final destPath = p.join(args.mediaDirPath, '$contentHashHex${args.ext}');
-  final destFile = File(destPath);
-  if (await destFile.exists()) {
-    await tempFile.delete();
+    tempFile.renameSync(destPath);
     return (
       localPath: destPath,
       contentHashHex: contentHashHex,
-      fileSize: await destFile.length(),
+      fileSize: writtenLength,
       title: args.title,
     );
+  } catch (_) {
+    if (tempFile.existsSync()) {
+      try {
+        tempFile.deleteSync();
+      } on Object catch (_) {}
+    }
+    rethrow;
   }
-
-  await tempFile.rename(destPath);
-
-  return (
-    localPath: destPath,
-    contentHashHex: contentHashHex,
-    fileSize: writtenLength,
-    title: args.title,
-  );
 }
 
 Future<int?> _mtimeMsForPath(String path) async {

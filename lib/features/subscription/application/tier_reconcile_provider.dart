@@ -43,6 +43,7 @@ enum PendingPurchaseKind { subscription, creditsPackage }
 class TierReconcileCtrl extends _$TierReconcileCtrl {
   DateTime? _lastReconciledAt;
   bool _reconciling = false;
+  Completer<void>? _reconcileDone;
   PendingPurchaseKind? _pendingKind;
 
   /// Package id of the in-flight credits purchase — for the analytics
@@ -110,11 +111,12 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
         _log.fine('reconcile already in progress; skipping');
         return null;
       }
-      final waitDeadline = DateTime.now().add(
-        _eagerPollTimeout + const Duration(seconds: 5),
-      );
-      while (_reconciling && DateTime.now().isBefore(waitDeadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+      final pendingDone = _reconcileDone;
+      if (pendingDone != null) {
+        await pendingDone.future.timeout(
+          _eagerPollTimeout + const Duration(seconds: 5),
+          onTimeout: () {},
+        );
       }
       if (_reconciling || _pendingKind == null) {
         _log.fine('eager reconcile skipped after wait (busy or already done)');
@@ -131,6 +133,8 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
 
     _reconciling = true;
+    final doneCompleter = Completer<void>();
+    _reconcileDone = doneCompleter;
     try {
       var confirmed = false;
       if (eager) {
@@ -150,6 +154,12 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       return confirmed;
     } finally {
       _reconciling = false;
+      if (identical(_reconcileDone, doneCompleter)) {
+        _reconcileDone = null;
+      }
+      if (!doneCompleter.isCompleted) {
+        doneCompleter.complete();
+      }
     }
   }
 

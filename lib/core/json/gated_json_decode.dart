@@ -14,6 +14,13 @@ import 'package:flutter/foundation.dart';
 /// 3x this size in bytes.
 const int kGatedJsonDecodeChars = 8 * 1024;
 
+final Converter<List<int>, Object?> _utf8JsonDecoder = utf8.decoder.fuse(
+  json.decoder,
+);
+
+Object? _decodeUtf8JsonBytes(Uint8List bytes) =>
+    _utf8JsonDecoder.convert(bytes);
+
 /// Decodes [body] with [decode] (plain [jsonDecode] by default), hopping to a
 /// background isolate via [compute] when the payload exceeds
 /// [kGatedJsonDecodeChars]. Decoder exceptions propagate unchanged on both
@@ -27,4 +34,17 @@ Future<Object?> decodeJsonGated(
     return Future<Object?>.value(decoder(body));
   }
   return compute(decoder, body, debugLabel: 'gated-json-decode');
+}
+
+/// Decodes UTF-8 JSON [bytes] with [decode], hopping to a background isolate via
+/// [compute] when `bytes.length` exceeds [kGatedJsonDecodeChars].
+Future<Object?> decodeJsonBytesGated(
+  Uint8List bytes, {
+  Object? Function(Uint8List bytes)? decode,
+}) {
+  final decoder = decode ?? _decodeUtf8JsonBytes;
+  if (bytes.length <= kGatedJsonDecodeChars) {
+    return Future<Object?>.value(decoder(bytes));
+  }
+  return compute(decoder, bytes, debugLabel: 'gated-json-bytes-decode');
 }

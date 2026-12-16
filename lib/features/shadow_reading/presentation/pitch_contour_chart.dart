@@ -86,24 +86,37 @@ class PitchContourChart extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final h = math.max(120.0, c.maxHeight.isFinite ? c.maxHeight : 180.0);
+        final hasCursor = progress != null || progressListenable != null;
+        final staticChart = RepaintBoundary(
+          child: CustomPaint(
+            painter: StaticPitchContourPainter(
+              points: points,
+              referenceColor: referenceColor,
+              userColor: userColor,
+              visibility: visibility,
+            ),
+          ),
+        );
         return SizedBox(
           height: h,
           width: double.infinity,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: StaticPitchContourPainter(
-                points: points,
-                referenceColor: referenceColor,
-                userColor: userColor,
-                visibility: visibility,
-              ),
-              foregroundPainter: PitchProgressPainter(
-                progress: progress,
-                progressListenable: progressListenable,
-                progressColor: resolvedProgressColor,
-              ),
-            ),
-          ),
+          child: hasCursor
+              ? Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    staticChart,
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: PitchProgressPainter(
+                          progress: progress,
+                          progressListenable: progressListenable,
+                          progressColor: resolvedProgressColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : staticChart,
         );
       },
     );

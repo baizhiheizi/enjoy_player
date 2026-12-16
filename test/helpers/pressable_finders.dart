@@ -6,14 +6,19 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 /// The focus-ring side [EnjoyPressable] paints for the first pressable under
 /// [of] (`BorderSide.none` when the ring is hidden).
 BorderSide pressableFocusRingSide(WidgetTester tester, Finder of) {
-  final container = tester.widget<AnimatedContainer>(
-    find
-        .descendant(
-          of: find.descendant(of: of, matching: find.byType(EnjoyPressable)),
-          matching: find.byType(AnimatedContainer),
-        )
-        .first,
+  final pressable = find.descendant(
+    of: of,
+    matching: find.byType(EnjoyPressable),
   );
-  final decoration = container.foregroundDecoration! as ShapeDecoration;
-  return (decoration.shape as OutlinedBorder).side;
+  final boxes = tester.widgetList<DecoratedBox>(
+    find.descendant(of: pressable, matching: find.byType(DecoratedBox)),
+  );
+  for (final box in boxes) {
+    if (box.position == DecorationPosition.foreground &&
+        box.decoration is ShapeDecoration) {
+      final shape = (box.decoration as ShapeDecoration).shape;
+      if (shape is OutlinedBorder) return shape.side;
+    }
+  }
+  return BorderSide.none;
 }
