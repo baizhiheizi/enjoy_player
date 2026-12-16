@@ -17,11 +17,26 @@ import 'position_buckets.dart';
 
 final _persisterLog = logNamed('PlaybackSessionPersister');
 
+typedef _PersistedSnapshot = ({
+  String dexieTargetType,
+  String mediaId,
+  int currentTimeMs,
+  int currentSegmentIndex,
+  bool echoActive,
+  int echoStartLine,
+  int echoEndLine,
+  int? echoStartMs,
+  int? echoEndMs,
+  bool blurActive,
+});
+
 class PlaybackSessionPersister {
   PlaybackSessionPersister(this._ref);
 
   final Ref _ref;
   Timer? _debounce;
+  _PersistedSnapshot? _lastPersisted;
+  AppDatabase? _lastDb;
 
   /// When the current run of pending (unflushed) updates started, or `null`
   /// when nothing is pending. Drives the max-age forced flush.
@@ -142,6 +157,31 @@ class PlaybackSessionPersister {
     final echo = _ref.read(echoModeProvider);
     final blurActive = _ref.read(transcriptBlurModeProvider);
     final db = _ref.read(appDatabaseProvider);
+    if (!identical(_lastDb, db)) {
+      _lastDb = db;
+      _lastPersisted = null;
+    }
+    final nextTimeMs = msFromSeconds(session.currentTimeSeconds);
+    final nextEchoStartMs = echo.active
+        ? msFromSeconds(echo.startTimeSeconds)
+        : null;
+    final nextEchoEndMs = echo.active
+        ? msFromSeconds(echo.endTimeSeconds)
+        : null;
+    final snapshot = (
+      dexieTargetType: dexieTargetType,
+      mediaId: mediaId,
+      currentTimeMs: nextTimeMs,
+      currentSegmentIndex: session.currentSegmentIndex,
+      echoActive: echo.active,
+      echoStartLine: echo.startLineIndex,
+      echoEndLine: echo.endLineIndex,
+      echoStartMs: nextEchoStartMs,
+      echoEndMs: nextEchoEndMs,
+      blurActive: blurActive,
+    );
+    if (_lastPersisted == snapshot) return;
+
     final existing = await db.echoSessionDao.getOrCreateLatestForTarget(
       dexieTargetType,
       mediaId,
@@ -149,17 +189,13 @@ class PlaybackSessionPersister {
     final now = DateTime.now();
     await db.echoSessionDao.upsert(
       existing.copyWith(
-        currentTimeMs: msFromSeconds(session.currentTimeSeconds),
+        currentTimeMs: nextTimeMs,
         currentSegmentIndex: session.currentSegmentIndex,
         echoActive: echo.active,
         echoStartLine: echo.startLineIndex,
         echoEndLine: echo.endLineIndex,
-        echoStartMs: echo.active
-            ? Value(msFromSeconds(echo.startTimeSeconds))
-            : const Value(null),
-        echoEndMs: echo.active
-            ? Value(msFromSeconds(echo.endTimeSeconds))
-            : const Value(null),
+        echoStartMs: Value(nextEchoStartMs),
+        echoEndMs: Value(nextEchoEndMs),
         blurActive: blurActive,
         lastActiveAt: now,
         updatedAt: now,
@@ -167,12 +203,14 @@ class PlaybackSessionPersister {
         secondaryTranscriptId: const Value.absent(),
       ),
     );
+    _lastPersisted = snapshot;
   }
 
   void cancel() {
     _debounce?.cancel();
     _debounce = null;
     _pendingSince = null;
+    _lastPersisted = null;
   }
 
   void dispose() => cancel();

@@ -73,10 +73,13 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
     final linesAsync = ref.watch(transcriptLinesForMediaProvider(mediaId));
     final fetchState = ref.watch(transcriptFetchStatusProvider(mediaId));
 
-    final videoRowAsync = ref.watch(videoRowForMediaProvider(mediaId));
-    final isYoutube = videoRowAsync.maybeWhen(
-      data: (row) => row?.provider == 'youtube',
-      orElse: () => false,
+    final isYoutube = ref.watch(
+      videoRowForMediaProvider(mediaId).select(
+        (a) => a.maybeWhen(
+          data: (row) => row?.provider == 'youtube',
+          orElse: () => false,
+        ),
+      ),
     );
     final showLocalActions = !isYoutube;
     final dexieTargetType = ref.watch(

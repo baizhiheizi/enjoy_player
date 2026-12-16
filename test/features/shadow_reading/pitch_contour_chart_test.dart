@@ -247,7 +247,7 @@ void main() {
           of: find.byType(PitchContourChart),
           matching: find.byType(CustomPaint),
         ),
-        findsOneWidget,
+        findsNWidgets(2),
       );
     });
 
@@ -349,5 +349,61 @@ void main() {
       await tester.pump();
       expect(pitchContourRunsDerivationCount, before + 2);
     });
+
+    testWidgets(
+      'progressListenable tick only dirties the cursor RepaintBoundary layer',
+      (tester) async {
+        final points = <EchoRegionSeriesPoint>[
+          for (var i = 0; i < 20; i++)
+            EchoRegionSeriesPoint(
+              t: i * 0.05,
+              ampRef: 0.4,
+              pitchRefHz: 200.0 + i,
+            ),
+        ];
+        final progress = ValueNotifier<double?>(0.1);
+        addTearDown(progress.dispose);
+
+        await tester.pumpWidget(
+          chartHost(
+            PitchContourChart(
+              points: points,
+              referenceColor: Colors.red,
+              userColor: Colors.blue,
+              progressListenable: progress,
+            ),
+          ),
+        );
+
+        final customPaints = tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byType(PitchContourChart),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .toList();
+        expect(customPaints, hasLength(2));
+
+        final boundaries = tester
+            .renderObjectList<RenderObject>(
+              find.descendant(
+                of: find.byType(PitchContourChart),
+                matching: find.byType(RepaintBoundary),
+              ),
+            )
+            .toList();
+        expect(boundaries, hasLength(2));
+        final staticLayer = boundaries[0].debugLayer;
+        final cursorLayer = boundaries[1].debugLayer;
+
+        progress.value = 0.5;
+        await tester.pump();
+
+        expect(identical(boundaries[0].debugLayer, staticLayer), isTrue);
+        expect(boundaries[1].debugLayer, isNotNull);
+        expect(cursorLayer, isNotNull);
+      },
+    );
   });
 }
