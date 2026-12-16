@@ -33,7 +33,7 @@ final class HotkeysCtrlProvider
   HotkeysCtrl create() => HotkeysCtrl();
 }
 
-String _$hotkeysCtrlHash() => r'e08884e4036665111cb094b95d04ad9fb57feb97';
+String _$hotkeysCtrlHash() => r'e1311a474cfa358e00ffb9e845d4ab41aee0dba4';
 
 abstract class _$HotkeysCtrl extends $AsyncNotifier<Map<String, String>> {
   FutureOr<Map<String, String>> build();
