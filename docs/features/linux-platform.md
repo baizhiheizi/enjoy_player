@@ -99,6 +99,22 @@ bash .github/scripts/release.sh --platform linux
 
 The AppImage is published at `dl.enjoy.bot/player/v<version>/enjoy-player-<version>-x86_64.AppImage` and listed in the release manifest `dl.enjoy.bot/player/latest.json` under the `"linux"` key.
 
+## Omarchy & Hyprland integration
+
+On Omarchy and other tiling Wayland compositors (`HYPRLAND_INSTANCE_SIGNATURE` or `XDG_CURRENT_DESKTOP` matching `Hyprland`, `sway`, `niri`, `river`, `wlroots`), Enjoy Player adapts natively ([ADR-0116](../decisions/0116-omarchy-linux-desktop-integration.md)):
+
+- **Frameless tiling windowing & minimum size:** The GTK runner drops CSD titlebars (`gtk_window_set_decorated(window, FALSE)`) on tiling Wayland sessions and lowers the minimum window size from `880×560` to `360×480` so narrow Hyprland splits stay tiled cleanly without overflowing.
+- **Live Omarchy theme & Hyprland corner rounding:** When Settings → Appearance → Theme is set to `System`, the app watches `~/.local/state/omarchy/current/theme/colors.toml` (and `light.mode`) and listens to Hyprland's `.socket2.sock` `configreloaded>>` events (`hyprctl getoption decoration:rounding -j`), re-skinning surfaces, accent contrast, and card/dialog/button corners live without polling timers. Explicit `Light` or `Dark` keeps the stock Duet theme. At startup, the native runner also seeds the GTK `FlView` background from `colors.toml` to avoid a black flash.
+- **Desktop language:** First-run locale resolution prepends `~/.config/omarchy/language` ahead of system locales.
+- **Media keys (MPRIS2) & idle inhibition:** `RootShell` publishes playback metadata/status over `org.mpris.MediaPlayer2.enjoy_player` (Play, Pause, PlayPause, Stop, Next/Previous sentence, Raise) and inhibits `org.freedesktop.ScreenSaver` only during active video playback (audio-only playback allows idle/lock).
+- **Local Omarchy launcher install:** After building (`flutter build linux --release`), run:
+
+```bash
+bash linux/packaging/install_omarchy.sh
+```
+
+This installs the bundle to `~/.local/opt/enjoy-player`, symlinks `~/.local/bin/enjoy-player`, installs the scalable SVG icon and localized `.desktop` entry (`StartupWMClass=ai.enjoy.player.enjoy_player`, `x-scheme-handler/enjoyplayer`), and refreshes desktop caches. Pass `--uninstall` to remove it cleanly.
+
 ## Performance
 
 | Metric | Target | Measured (v0.5.0, Ubuntu 22.04 LTS) |

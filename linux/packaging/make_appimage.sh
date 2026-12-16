@@ -181,14 +181,19 @@ Icon=enjoy_player
 Categories=AudioVideo;Player;Education;
 MimeType=x-scheme-handler/enjoyplayer;
 Terminal=false
+StartupNotify=true
+StartupWMClass=ai.enjoy.player.enjoy_player
 EOF
 cp "$APPDIR"/enjoy-player.desktop "$APPDIR"/usr/share/applications/enjoy-player.desktop
 
 # Icon (use the app's logo; a minimal placeholder if not found)
 mkdir -p "$APPDIR"/usr/share/icons/hicolor/256x256/apps
+mkdir -p "$APPDIR"/usr/share/icons/hicolor/scalable/apps
 if [[ -f "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" ]]; then
   cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" \
      "$APPDIR"/usr/share/icons/hicolor/256x256/apps/enjoy_player.svg
+  cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" \
+     "$APPDIR"/usr/share/icons/hicolor/scalable/apps/enjoy_player.svg
   # Also put a copy in the AppDir root for appimagetool
   cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" "$APPDIR"/enjoy_player.svg
 else

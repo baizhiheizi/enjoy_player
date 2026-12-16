@@ -6,13 +6,163 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "linux_desktop_bridge.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlView* view;
   FlMethodChannel* gtk_application_channel;
+  LinuxDesktopBridge* desktop_bridge;
 };
+
+static gboolean contains_ascii_case_insensitive(const gchar* haystack,
+                                                const gchar* needle) {
+  if (haystack == nullptr || needle == nullptr || needle[0] == '\0') {
+    return FALSE;
+  }
+  g_autofree gchar* lower_haystack = g_ascii_strdown(haystack, -1);
+  g_autofree gchar* lower_needle = g_ascii_strdown(needle, -1);
+  return g_strstr_len(lower_haystack, -1, lower_needle) != nullptr;
+}
+
+static gboolean is_tiling_wayland_desktop() {
+  const gchar* hypr = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
+  if (hypr != nullptr && hypr[0] != '\0') {
+    return TRUE;
+  }
+  const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+  if (desktop == nullptr || desktop[0] == '\0') {
+    return FALSE;
+  }
+  const gchar* const tiling_names[] = {"hyprland", "sway", "niri", "river",
+                                       "wlroots"};
+  for (gsize i = 0; i < G_N_ELEMENTS(tiling_names); ++i) {
+    if (contains_ascii_case_insensitive(desktop, tiling_names[i])) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+static gboolean should_use_header_bar(GtkWindow* window) {
+#ifdef GDK_WINDOWING_X11
+  GdkScreen* screen = gtk_window_get_screen(window);
+  if (GDK_IS_X11_SCREEN(screen)) {
+    const gchar* wm_name = gdk_x11_screen_get_window_manager_name(screen);
+    return g_strcmp0(wm_name, "GNOME Shell") == 0;
+  }
+#endif
+  if (is_tiling_wayland_desktop()) {
+    return FALSE;
+  }
+  const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+  return contains_ascii_case_insensitive(desktop, "gnome");
+}
+
+static gchar* extract_toml_color_value(const gchar* raw) {
+  if (raw == nullptr) {
+    return nullptr;
+  }
+  g_autofree gchar* work = g_strdup(raw);
+  g_strstrip(work);
+  if (work[0] == '"' || work[0] == '\'') {
+    gchar quote = work[0];
+    const gchar* end = strchr(work + 1, quote);
+    if (end == nullptr) {
+      return nullptr;
+    }
+    return g_strndup(work + 1, static_cast<gsize>(end - (work + 1)));
+  }
+  for (gsize i = 0; work[i] != '\0'; ++i) {
+    if (i > 0 && g_ascii_isspace(work[i])) {
+      work[i] = '\0';
+      break;
+    }
+  }
+  g_strstrip(work);
+  return work[0] != '\0' ? g_strdup(work) : nullptr;
+}
+
+static gboolean parse_omarchy_background_hex(const gchar* contents,
+                                             gchar** out_hex) {
+  if (contents == nullptr || out_hex == nullptr) {
+    return FALSE;
+  }
+  g_autofree gchar* bg_primary = nullptr;
+  g_autofree gchar* bg_alt = nullptr;
+  g_autofree gchar* color0 = nullptr;
+
+  g_auto(GStrv) lines = g_strsplit(contents, "\n", -1);
+  for (gint i = 0; lines[i] != nullptr; ++i) {
+    g_autofree gchar* line = g_strdup(lines[i]);
+    g_strstrip(line);
+    if (line[0] == '\0' || line[0] == '#') {
+      continue;
+    }
+    gchar* eq = strchr(line, '=');
+    if (eq == nullptr) {
+      continue;
+    }
+    *eq = '\0';
+    g_autofree gchar* key = g_strdup(line);
+    g_strstrip(key);
+    gchar* val = extract_toml_color_value(eq + 1);
+    if (val == nullptr) {
+      continue;
+    }
+    if (g_strcmp0(key, "background") == 0 && bg_primary == nullptr) {
+      bg_primary = val;
+    } else if (g_strcmp0(key, "bg") == 0 && bg_alt == nullptr) {
+      bg_alt = val;
+    } else if (g_strcmp0(key, "color0") == 0 && color0 == nullptr) {
+      color0 = val;
+    } else {
+      g_free(val);
+    }
+  }
+
+  const gchar* chosen =
+      bg_primary != nullptr ? bg_primary
+                            : (bg_alt != nullptr ? bg_alt : color0);
+  if (chosen == nullptr) {
+    return FALSE;
+  }
+  *out_hex = g_strdup(chosen);
+  return TRUE;
+}
+
+static void resolve_startup_background_color(GdkRGBA* out) {
+  gdk_rgba_parse(out, "#0E1014");
+
+  const gchar* state_home = g_getenv("XDG_STATE_HOME");
+  g_autofree gchar* fallback_state = nullptr;
+  if (state_home == nullptr || state_home[0] == '\0') {
+    const gchar* home = g_get_home_dir();
+    if (home == nullptr || home[0] == '\0') {
+      return;
+    }
+    fallback_state = g_build_filename(home, ".local", "state", nullptr);
+    state_home = fallback_state;
+  }
+
+  g_autofree gchar* colors_path = g_build_filename(
+      state_home, "omarchy", "current", "theme", "colors.toml", nullptr);
+  g_autofree gchar* contents = nullptr;
+  if (!g_file_get_contents(colors_path, &contents, nullptr, nullptr)) {
+    return;
+  }
+
+  g_autofree gchar* hex = nullptr;
+  if (!parse_omarchy_background_hex(contents, &hex)) {
+    return;
+  }
+
+  GdkRGBA parsed;
+  if (gdk_rgba_parse(&parsed, hex)) {
+    *out = parsed;
+  }
+}
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
@@ -36,23 +186,7 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  // Use a header bar when running in GNOME as this is the common style used
-  // by applications and is the setup most users will be using (e.g. Ubuntu
-  // desktop).
-  // If running on X and not using GNOME then just use a traditional title bar
-  // in case the window manager does more exotic layout, e.g. tiling.
-  // If running on Wayland assume the header bar will work (may need changing
-  // if future cases occur).
-  gboolean use_header_bar = TRUE;
-#ifdef GDK_WINDOWING_X11
-  GdkScreen* screen = gtk_window_get_screen(window);
-  if (GDK_IS_X11_SCREEN(screen)) {
-    const gchar* wm_name = gdk_x11_screen_get_window_manager_name(screen);
-    if (g_strcmp0(wm_name, "GNOME Shell") != 0) {
-      use_header_bar = FALSE;
-    }
-  }
-#endif
+  gboolean use_header_bar = should_use_header_bar(window);
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
@@ -61,6 +195,9 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
     gtk_window_set_title(window, "Enjoy Player");
+    if (is_tiling_wayland_desktop()) {
+      gtk_window_set_decorated(window, FALSE);
+    }
   }
 
   gtk_window_set_default_size(window, 1280, 720);
@@ -71,9 +208,7 @@ static void my_application_activate(GApplication* application) {
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
-  // Background defaults to black, override it here if necessary, e.g. #00000000
-  // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
+  resolve_startup_background_color(&background_color);
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
@@ -85,6 +220,10 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  g_clear_pointer(&self->desktop_bridge, linux_desktop_bridge_dispose);
+  self->desktop_bridge = linux_desktop_bridge_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)), window);
 
   // Channel used by the `gtk` / `app_links` Dart packages: remote
   // command-line arguments (e.g. `enjoyplayer://auth/callback?...` from the
@@ -180,9 +319,8 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
+  MyApplication* self = MY_APPLICATION(application);
+  g_clear_pointer(&self->desktop_bridge, linux_desktop_bridge_dispose);
 
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
@@ -191,6 +329,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_pointer(&self->desktop_bridge, linux_desktop_bridge_dispose);
   g_clear_object(&self->gtk_application_channel);
   self->view = nullptr;
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);

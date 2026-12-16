@@ -24,9 +24,12 @@ mixin _AppThemeControls on _AppThemeBase {
     thumbIcon: const WidgetStatePropertyAll(Icon(null)),
     thumbColor: WidgetStateProperty.resolveWith((s) {
       if (s.contains(WidgetState.disabled)) {
-        return light ? const Color(0xFFF4F4F6) : const Color(0xFF5A5A64);
+        return t.ink3;
       }
-      return Colors.white;
+      if (s.contains(WidgetState.selected)) {
+        return cs.onPrimary;
+      }
+      return light ? Colors.white : t.ink;
     }),
     trackColor: WidgetStateProperty.resolveWith((s) {
       if (s.contains(WidgetState.selected)) {
@@ -34,7 +37,7 @@ mixin _AppThemeControls on _AppThemeBase {
             ? cs.primary.withValues(alpha: 0.4)
             : cs.primary;
       }
-      return light ? const Color(0xFFDCDCE3) : const Color(0xFF34343D);
+      return t.line;
     }),
     trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     trackOutlineWidth: const WidgetStatePropertyAll(0),
@@ -54,7 +57,7 @@ mixin _AppThemeControls on _AppThemeBase {
     fillColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.selected) ? cs.primary : Colors.transparent,
     ),
-    checkColor: const WidgetStatePropertyAll(Colors.white),
+    checkColor: WidgetStatePropertyAll(cs.onPrimary),
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     splashRadius: 0,
   );

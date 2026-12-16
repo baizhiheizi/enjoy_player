@@ -16,6 +16,8 @@ import 'package:flutter/services.dart';
 
 import 'colors.dart';
 import 'enjoy_tokens.dart';
+import 'omarchy_palette.dart';
+import 'omarchy_theme_builder.dart';
 import 'page_transitions.dart';
 import 'typography.dart';
 
@@ -26,6 +28,8 @@ part 'app_theme_surfaces.dart';
 
 ThemeData? _cachedLight;
 ThemeData? _cachedDark;
+OmarchyPalette? _cachedOmarchyPalette;
+ThemeData? _cachedOmarchyTheme;
 
 /// Continuous-corner shape used across Aurora surfaces.
 RoundedSuperellipseBorder enjoyShape(double radius, {BorderSide? side}) {
@@ -46,9 +50,34 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.dark]) {
   return _cachedDark ??= _buildAppThemeImpl(Brightness.dark);
 }
 
+/// Builds and caches a [ThemeData] adapted to an Omarchy desktop [palette].
+ThemeData buildOmarchyAppTheme(OmarchyPalette palette) {
+  final cached = _cachedOmarchyTheme;
+  if (cached != null && _cachedOmarchyPalette == palette) {
+    return cached;
+  }
+  final built = buildOmarchySchemeAndTokens(palette);
+  final theme = _buildThemeFromSchemeAndTokens(
+    brightness: palette.brightness,
+    cs: built.colorScheme,
+    t: built.tokens,
+  );
+  _cachedOmarchyPalette = palette;
+  _cachedOmarchyTheme = theme;
+  return theme;
+}
+
 ThemeData _buildAppThemeImpl(Brightness brightness) {
   final cs = AppColors.colorScheme(brightness);
   final t = EnjoyThemeTokens.build(cs);
+  return _buildThemeFromSchemeAndTokens(brightness: brightness, cs: cs, t: t);
+}
+
+ThemeData _buildThemeFromSchemeAndTokens({
+  required Brightness brightness,
+  required ColorScheme cs,
+  required EnjoyThemeTokens t,
+}) {
   final baseTheme = ThemeData(
     colorScheme: cs,
     useMaterial3: true,

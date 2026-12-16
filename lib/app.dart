@@ -28,6 +28,7 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/omarchy_theme_watcher.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -327,10 +328,18 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
     final hasResolved = prefsProj.hasValue || fallbackPrefs != null;
 
     final overrideTheme = widget.themeBuilder?.call();
-    final lightTheme = overrideTheme ?? buildAppTheme(Brightness.light);
+    final omarchyPalette =
+        overrideTheme == null && themeMode == ThemeMode.system
+        ? ref.watch(omarchyPaletteProvider).valueOrNull
+        : null;
+    final omarchyTheme = omarchyPalette != null
+        ? buildOmarchyAppTheme(omarchyPalette)
+        : null;
+    final lightTheme =
+        overrideTheme ?? omarchyTheme ?? buildAppTheme(Brightness.light);
     final darkTheme = themeMode == ThemeMode.light
         ? lightTheme
-        : (overrideTheme ?? buildAppTheme(Brightness.dark));
+        : (overrideTheme ?? omarchyTheme ?? buildAppTheme(Brightness.dark));
 
     if (prefsProj.hasError && !hasResolved) {
       final prefsAsync = ref.read(appPreferencesCtrlProvider);
