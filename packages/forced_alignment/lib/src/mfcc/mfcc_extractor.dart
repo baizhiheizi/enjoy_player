@@ -83,12 +83,21 @@ final class MfccFrames {
 }
 
 final class _SparseMelFilterbank {
-  _SparseMelFilterbank({
+  _SparseMelFilterbank._({
+    required this.starts,
+    required this.weightOffsets,
+    required this.weightLengths,
+    required this.flatWeights,
+  });
+
+  factory _SparseMelFilterbank({
     required int sampleRate,
     required int numFilters,
     required int binCount,
-  }) : starts = Int32List(numFilters),
-       weights = List<Float64List>.generate(numFilters, (_) => Float64List(0)) {
+  }) {
+    final starts = Int32List(numFilters);
+    final weightOffsets = Int32List(numFilters);
+    final weightLengths = Int32List(numFilters);
     final interval = 1127 * math.log(1 + sampleRate / 700) / (numFilters + 1);
     final gridIndexes = Int32List(numFilters + 2);
     for (var i = 0; i < gridIndexes.length; i++) {
@@ -96,6 +105,7 @@ final class _SparseMelFilterbank {
       final hertz = 700 * (math.exp(mel / 1127) - 1);
       gridIndexes[i] = (hertz * binCount / sampleRate).floor();
     }
+    var totalWeights = 0;
     for (var i = 0; i < numFilters; i++) {
       final leftLength = gridIndexes[i + 1] - gridIndexes[i];
       final rightLength = gridIndexes[i + 2] - gridIndexes[i + 1];
@@ -103,28 +113,45 @@ final class _SparseMelFilterbank {
         gridIndexes[i] + leftLength + 1 + rightLength,
         binCount,
       );
-      final weightCount = supportEnd - gridIndexes[i];
-      final filterWeights = Float64List(weightCount);
+      final weightCount = math.max(0, supportEnd - gridIndexes[i]);
+      starts[i] = gridIndexes[i];
+      weightOffsets[i] = totalWeights;
+      weightLengths[i] = weightCount;
+      totalWeights += weightCount;
+    }
+    final flatWeights = Float64List(totalWeights);
+    for (var i = 0; i < numFilters; i++) {
+      final leftLength = gridIndexes[i + 1] - gridIndexes[i];
+      final rightLength = gridIndexes[i + 2] - gridIndexes[i + 1];
+      final weightCount = weightLengths[i];
+      final offset = weightOffsets[i];
       for (var v = 0; v < leftLength && v < weightCount; v++) {
-        filterWeights[v] = v / leftLength;
+        flatWeights[offset + v] = v / leftLength;
       }
       if (leftLength < weightCount) {
-        filterWeights[leftLength] = 1.0;
+        flatWeights[offset + leftLength] = 1.0;
       }
       for (
         var v = 0;
         leftLength + 1 + v < weightCount && v < rightLength;
         v++
       ) {
-        filterWeights[leftLength + 1 + v] = (rightLength - 1 - v) / rightLength;
+        flatWeights[offset + leftLength + 1 + v] =
+            (rightLength - 1 - v) / rightLength;
       }
-      starts[i] = gridIndexes[i];
-      weights[i] = filterWeights;
     }
+    return _SparseMelFilterbank._(
+      starts: starts,
+      weightOffsets: weightOffsets,
+      weightLengths: weightLengths,
+      flatWeights: flatWeights,
+    );
   }
 
   final Int32List starts;
-  final List<Float64List> weights;
+  final Int32List weightOffsets;
+  final Int32List weightLengths;
+  final Float64List flatWeights;
 }
 
 final class _MfccImmutableTables {
@@ -139,7 +166,11 @@ final class _MfccImmutableTables {
         (kCepstralCoefficientCount - 1) * kMelFilterCount,
       ),
       dctScalingFactor = math.sqrt(1 / (2 * kMelFilterCount)),
-      fft = Radix2FftPlan(fftSize) {
+      fft = Radix2FftPlan(fftSize),
+      scratchFrame = Float64List(fftSize),
+      scratchImag = Float64List(fftSize),
+      scratchSpectrum = Float64List((fftSize ~/ 2) + 1),
+      scratchMel = Float64List(kMelFilterCount) {
     for (var k = 1; k < kCepstralCoefficientCount; k++) {
       for (var n = 0; n < kMelFilterCount; n++) {
         dctCosines[(k - 1) * kMelFilterCount + n] = math.cos(
@@ -156,6 +187,10 @@ final class _MfccImmutableTables {
   final Float64List dctCosines;
   final double dctScalingFactor;
   final Radix2FftPlan fft;
+  final Float64List scratchFrame;
+  final Float64List scratchImag;
+  final Float64List scratchSpectrum;
+  final Float64List scratchMel;
 }
 
 final Map<(int, int), _MfccImmutableTables> _mfccTablesCache = {};
@@ -201,14 +236,20 @@ MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
   final rawCount = ((samples.length - window) ~/ stride) + 1;
   final frameCount = rawCount < 1 ? 1 : rawCount;
   final flat = Float64List(frameCount * numCoefs);
-  final frame = Float64List(fftSize);
-  final imag = Float64List(fftSize);
-  final spectrum = Float64List(tables.binCount);
-  final mel = Float64List(kMelFilterCount);
+  final frame = tables.scratchFrame;
+  final imag = tables.scratchImag;
+  final spectrum = tables.scratchSpectrum;
+  final mel = tables.scratchMel;
   final dctScalingFactor = tables.dctScalingFactor;
   final filterbank = tables.filterbank;
+  final filterStarts = filterbank.starts;
+  final filterOffsets = filterbank.weightOffsets;
+  final filterLengths = filterbank.weightLengths;
+  final flatWeights = filterbank.flatWeights;
   final dctCosines = tables.dctCosines;
   final binCount = tables.binCount;
+  final invFftSize = 1.0 / fftSize;
+  final dctGain = 2 * dctScalingFactor;
   var outOffset = 0;
   for (var i = 0; i + window <= samples.length; i += stride) {
     var previous = 0.0;
@@ -225,23 +266,23 @@ MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
     }
     imag.fillRange(0, fftSize, 0.0);
     tables.fft.transform(frame, imag);
+    var energy = 0.0;
     for (var j = 0; j < binCount; j++) {
       final re = frame[j];
       final im = imag[j];
-      spectrum[j] = (re * re + im * im) / fftSize;
+      final power = (re * re + im * im) * invFftSize;
+      spectrum[j] = power;
+      energy += power;
     }
     for (var f = 0; f < kMelFilterCount; f++) {
-      final start = filterbank.starts[f];
-      final weights = filterbank.weights[f];
+      final start = filterStarts[f];
+      final wOffset = filterOffsets[f];
+      final wLen = filterLengths[f];
       var sum = 0.0;
-      for (var j = 0; j < weights.length; j++) {
-        sum += spectrum[start + j] * weights[j];
+      for (var j = 0; j < wLen; j++) {
+        sum += spectrum[start + j] * flatWeights[wOffset + j];
       }
       mel[f] = _safeLog(sum);
-    }
-    var energy = 0.0;
-    for (var j = 0; j < binCount; j++) {
-      energy += spectrum[j];
     }
     flat[outOffset] = _safeLog(energy);
     for (var k = 1; k < numCoefs; k++) {
@@ -250,7 +291,7 @@ MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
       for (var n = 0; n < kMelFilterCount; n++) {
         sum += mel[n] * dctCosines[row + n];
       }
-      flat[outOffset + k] = sum * 2 * dctScalingFactor;
+      flat[outOffset + k] = sum * dctGain;
     }
     outOffset += numCoefs;
   }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../constants.dart';
@@ -47,7 +48,19 @@ Float32List int16ToAlignmentFloat32(Int16List samples, int inputRate) {
   final out = Float32List(outLength);
   final last = samples.length - 1;
   const invScale = 1.0 / 32768.0;
-  for (var i = 0; i < outLength; i++) {
+  final interiorEnd = math.min(
+    outLength,
+    ((last * kAlignmentSampleRate) / inputRate).floor(),
+  );
+  for (var i = 0; i < interiorEnd; i++) {
+    final src = i * inputRate / kAlignmentSampleRate;
+    final i0 = src.floor();
+    final t = src - i0;
+    final s0 = samples[i0] * invScale;
+    final s1 = samples[i0 + 1] * invScale;
+    out[i] = s0 * (1 - t) + s1 * t;
+  }
+  for (var i = interiorEnd; i < outLength; i++) {
     final src = i * inputRate / kAlignmentSampleRate;
     final i0 = src.floor().clamp(0, last);
     final i1 = (i0 + 1).clamp(0, last);

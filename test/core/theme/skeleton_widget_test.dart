@@ -83,21 +83,22 @@ void main() {
     );
   });
 
-  testWidgets('Normal motion → uses AnimatedBuilder + CustomPaint shimmer', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(const Skeleton(width: 80, height: 12)));
-    await tester.pump(const Duration(milliseconds: 16));
-    final skeleton = find.byType(Skeleton);
-    expect(
-      find.descendant(of: skeleton, matching: find.byType(AnimatedBuilder)),
-      findsWidgets,
-    );
-    expect(
-      find.descendant(of: skeleton, matching: find.byType(CustomPaint)),
-      findsWidgets,
-    );
-  });
+  testWidgets(
+    'Normal motion → uses CustomPaint shimmer without per-frame AnimatedBuilder',
+    (tester) async {
+      await tester.pumpWidget(_wrap(const Skeleton(width: 80, height: 12)));
+      await tester.pump(const Duration(milliseconds: 16));
+      final skeleton = find.byType(Skeleton);
+      expect(
+        find.descendant(of: skeleton, matching: find.byType(AnimatedBuilder)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: skeleton, matching: find.byType(CustomPaint)),
+        findsWidgets,
+      );
+    },
+  );
 
   testWidgets(
     'Equal width/height forces a circular borderRadius (square box)',
@@ -141,7 +142,13 @@ void main() {
       await tester.pumpWidget(_wrap(const Skeleton(width: 80, height: 12)));
       await tester.pumpWidget(_wrap(const Skeleton(width: 80, height: 12)));
       await tester.pump();
-      expect(find.byType(AnimatedBuilder), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(Skeleton),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
+      );
     },
   );
 

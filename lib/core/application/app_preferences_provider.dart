@@ -93,7 +93,14 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       normalization[SettingsKeys.prefsLocale] = canonicalLocaleTag;
     }
     if (normalization.isNotEmpty) {
-      await db.settingsDao.writeSettings(normalization);
+      unawaited(
+        db.settingsDao.writeSettings(normalization).catchError((
+          Object error,
+          StackTrace st,
+        ) {
+          _prefsLog.warning('prefs: normalization write failed', error, st);
+        }),
+      );
     }
 
     final out = AppPreferencesState(

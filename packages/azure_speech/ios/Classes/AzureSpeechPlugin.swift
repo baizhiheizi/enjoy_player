@@ -235,25 +235,21 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
       speechConfig.speechSynthesisVoiceName = voice
     }
 
-    // Collect word boundary events for transcript timing. The Azure Speech
-    // SDK fires these on a background thread during speakText; append to the
-    // captured array and emit them in the JSON response so the Dart side can
-    // build a timed transcript (mirrors the Android/Windows plugins).
+    let boundaryLock = NSLock()
     var wordBoundaries: [[String: Any]] = []
 
     let synthesizer = try SPXSpeechSynthesizer(
       speechConfiguration: speechConfig, audioConfiguration: nil)
 
-    // Register before speakText so events during synthesis are captured.
-    // `duration` is an NSTimeInterval in seconds on the ObjC binding (unlike
-    // Java/C++ which report ticks/ms), so convert to 100-ns ticks here to
-    // match the method-channel contract the Dart parser expects.
     synthesizer.addSynthesisWordBoundaryEventHandler { _, eventArgs in
-      wordBoundaries.append([
+      let entry: [String: Any] = [
         "text": eventArgs.text,
         "audioOffset": eventArgs.audioOffset,
         "duration": Int(eventArgs.duration * 10_000_000),
-      ])
+      ]
+      boundaryLock.lock()
+      wordBoundaries.append(entry)
+      boundaryLock.unlock()
     }
 
     let result = try synthesizer.speakText(text)
@@ -264,10 +260,12 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
           userInfo: [NSLocalizedDescriptionKey: "Empty synthesis audio"])
       }
       let audioB64 = audio.base64EncodedString()
-      // Return JSON with audio + word boundaries.
+      boundaryLock.lock()
+      let capturedBoundaries = wordBoundaries
+      boundaryLock.unlock()
       let jsonResponse: [String: Any] = [
         "audio": audioB64,
-        "wordBoundaries": wordBoundaries,
+        "wordBoundaries": capturedBoundaries,
       ]
       let jsonData = try JSONSerialization.data(withJSONObject: jsonResponse)
       return String(data: jsonData, encoding: .utf8) ?? audioB64

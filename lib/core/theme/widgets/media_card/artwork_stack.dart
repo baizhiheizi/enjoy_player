@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -84,11 +85,10 @@ class MediaCardArtworkStack extends StatelessWidget {
         width: thumbnailWidth,
       ),
     );
-    if (zoomOnHover) {
-      artwork = AnimatedScale(
-        scale: hover && !instant ? 1.035 : 1,
+    if (zoomOnHover && !instant) {
+      artwork = _HoverZoomArtwork(
+        hover: hover,
         duration: t.motionStandard,
-        curve: EnjoyThemeTokens.ease,
         child: artwork,
       );
     }
@@ -131,6 +131,96 @@ class MediaCardArtworkStack extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HoverZoomArtwork extends StatefulWidget {
+  const _HoverZoomArtwork({
+    required this.hover,
+    required this.duration,
+    required this.child,
+  });
+
+  final bool hover;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  State<_HoverZoomArtwork> createState() => _HoverZoomArtworkState();
+}
+
+class _HoverZoomArtworkState extends State<_HoverZoomArtwork>
+    with SingleTickerProviderStateMixin {
+  static const _hoverScale = 1.035;
+
+  AnimationController? _controller;
+  double _currentScale = 1.0;
+  double _fromScale = 1.0;
+  double _toScale = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentScale = widget.hover ? _hoverScale : 1.0;
+    _fromScale = _currentScale;
+    _toScale = _currentScale;
+  }
+
+  @override
+  void didUpdateWidget(covariant _HoverZoomArtwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hover == widget.hover) return;
+    final target = widget.hover ? _hoverScale : 1.0;
+    final ctrl = _controller ??=
+        AnimationController(vsync: this, duration: widget.duration)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) {
+              _currentScale = _toScale;
+              if (!widget.hover && mounted) setState(() {});
+            }
+          });
+    ctrl.duration = widget.duration;
+    _fromScale = ctrl.isAnimating
+        ? lerpDouble(
+            _fromScale,
+            _toScale,
+            EnjoyThemeTokens.ease.transform(ctrl.value),
+          )!
+        : _currentScale;
+    _toScale = target;
+    ctrl.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = _controller;
+    final animating = ctrl != null && ctrl.isAnimating;
+    if (!animating && _currentScale == 1.0 && !widget.hover) {
+      return widget.child;
+    }
+    if (animating) {
+      return AnimatedBuilder(
+        animation: ctrl,
+        child: widget.child,
+        builder: (context, child) {
+          final t = EnjoyThemeTokens.ease.transform(ctrl.value);
+          return Transform.scale(
+            scale: lerpDouble(_fromScale, _toScale, t)!,
+            child: child,
+          );
+        },
+      );
+    }
+    return Transform.scale(
+      scale: widget.hover ? _hoverScale : _currentScale,
+      child: widget.child,
     );
   }
 }

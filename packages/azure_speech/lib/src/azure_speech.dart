@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import 'azure_speech_assessment_outcome.dart';
@@ -11,6 +13,66 @@ import 'azure_speech_synthesis_params.dart';
 import 'azure_speech_transcription_outcome.dart';
 import 'azure_speech_transcription_params.dart';
 import 'models.dart';
+
+const int kAzureIsolateDecodeThreshold = 16 * 1024;
+
+int _debugAzureIsolateParseCount = 0;
+
+@visibleForTesting
+int get debugAzureIsolateParseCount => _debugAzureIsolateParseCount;
+
+@visibleForTesting
+void debugResetAzureIsolateParseCount() {
+  _debugAzureIsolateParseCount = 0;
+}
+
+AzureSpeechAssessmentOutcome _parseAssessmentPayload(String raw) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) {
+    throw AzureSpeechException(
+      code: 'parse_error',
+      message: 'Assessment JSON root was not an object.',
+      details: raw,
+    );
+  }
+  final root = decoded is Map<String, dynamic>
+      ? decoded
+      : Map<String, dynamic>.from(decoded);
+  final detail = AzurePronunciationAssessmentResult.fromJson(root);
+  return AzureSpeechAssessmentOutcome(detail: detail, rawJson: root);
+}
+
+AzureSpeechSynthesisOutcome _parseSynthesisPayload(String raw) {
+  if (raw.startsWith('{')) {
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    final audioB64 = decoded['audio'] as String? ?? '';
+    if (audioB64.isEmpty) {
+      throw const AzureSpeechException(
+        code: 'empty_result',
+        message: 'Native layer returned no synthesis audio.',
+      );
+    }
+    final bytes = base64Decode(audioB64);
+    final wbList = decoded['wordBoundaries'] as List? ?? [];
+    final wordBoundaries = wbList.map((w) {
+      final m = w as Map<String, dynamic>;
+      final audioOffsetTicks = (m['audioOffset'] as num?)?.toInt() ?? 0;
+      final durationTicks = (m['duration'] as num?)?.toInt() ?? 0;
+      return AzureWordBoundary(
+        text: m['text'] as String? ?? '',
+        audioOffsetMs: (audioOffsetTicks / 10000).round(),
+        durationMs: (durationTicks / 10000).round(),
+      );
+    }).toList();
+    return AzureSpeechSynthesisOutcome(
+      audioBytes: bytes,
+      wordBoundaries: wordBoundaries,
+    );
+  }
+
+  final bytes = base64Decode(raw);
+  return AzureSpeechSynthesisOutcome(audioBytes: bytes);
+}
 
 /// Entry point for Azure Speech operations from Dart.
 ///
@@ -37,19 +99,11 @@ final class AzureSpeech {
         message: 'Native layer returned no JSON.',
       );
     }
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map) {
-      throw AzureSpeechException(
-        code: 'parse_error',
-        message: 'Assessment JSON root was not an object.',
-        details: raw,
-      );
+    if (raw.length > kAzureIsolateDecodeThreshold) {
+      _debugAzureIsolateParseCount++;
+      return Isolate.run(() => _parseAssessmentPayload(raw));
     }
-    final root = decoded is Map<String, dynamic>
-        ? decoded
-        : Map<String, dynamic>.from(decoded);
-    final detail = AzurePronunciationAssessmentResult.fromJson(root);
-    return AzureSpeechAssessmentOutcome(detail: detail, rawJson: root);
+    return _parseAssessmentPayload(raw);
   });
 
   /// One-shot speech recognition from a WAV file (subscription key).
@@ -83,36 +137,11 @@ final class AzureSpeech {
         message: 'Native layer returned no synthesis audio.',
       );
     }
-
-    if (raw.startsWith('{')) {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final audioB64 = decoded['audio'] as String? ?? '';
-      if (audioB64.isEmpty) {
-        throw const AzureSpeechException(
-          code: 'empty_result',
-          message: 'Native layer returned no synthesis audio.',
-        );
-      }
-      final bytes = base64Decode(audioB64);
-      final wbList = decoded['wordBoundaries'] as List? ?? [];
-      final wordBoundaries = wbList.map((w) {
-        final m = w as Map<String, dynamic>;
-        final audioOffsetTicks = (m['audioOffset'] as num?)?.toInt() ?? 0;
-        final durationTicks = (m['duration'] as num?)?.toInt() ?? 0;
-        return AzureWordBoundary(
-          text: m['text'] as String? ?? '',
-          audioOffsetMs: (audioOffsetTicks / 10000).round(),
-          durationMs: (durationTicks / 10000).round(),
-        );
-      }).toList();
-      return AzureSpeechSynthesisOutcome(
-        audioBytes: bytes,
-        wordBoundaries: wordBoundaries,
-      );
+    if (raw.length > kAzureIsolateDecodeThreshold) {
+      _debugAzureIsolateParseCount++;
+      return Isolate.run(() => _parseSynthesisPayload(raw));
     }
-
-    final bytes = base64Decode(raw);
-    return AzureSpeechSynthesisOutcome(audioBytes: bytes);
+    return _parseSynthesisPayload(raw);
   });
 
   /// Maps platform errors onto [AzureSpeechException] with the original

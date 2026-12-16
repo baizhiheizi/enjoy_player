@@ -6,6 +6,8 @@
 /// mobile. See ADR-0018 (shared primitives) and ADR-0089 (Aurora).
 library;
 
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
@@ -80,24 +82,135 @@ class EnjoyPressable extends StatefulWidget {
   State<EnjoyPressable> createState() => _EnjoyPressableState();
 }
 
-class _EnjoyPressableState extends State<EnjoyPressable> {
+class _EnjoyPressableState extends State<EnjoyPressable>
+    with TickerProviderStateMixin {
   bool _hover = false;
   bool _pressed = false;
   bool _focused = false;
 
+  AnimationController? _controller;
+  double _currentScale = 1.0;
+  double _currentWashAlpha = 0.0;
+  double _scaleFrom = 1.0;
+  double _scaleTo = 1.0;
+  double _washFrom = 0.0;
+  double _washTo = 0.0;
+  Curve _activeCurve = Curves.easeOutCubic;
+
   bool get _enabled => widget.onTap != null || widget.onLongPress != null;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  double _targetScale(bool instant) {
+    if (instant || !_enabled) return 1.0;
+    if (_pressed) return widget.pressedScale;
+    if (_hover) return widget.hoverScale;
+    return 1.0;
+  }
+
+  double _targetWashAlpha(bool light) {
+    if (!widget.showHoverWash || !_enabled) return 0.0;
+    if (_pressed) return light ? 0.07 : 0.09;
+    if (_hover) return light ? 0.04 : 0.055;
+    return 0.0;
+  }
+
+  double _sampledScale() {
+    final ctrl = _controller;
+    if (ctrl == null || !ctrl.isAnimating) return _currentScale;
+    final t = _activeCurve.transform(ctrl.value);
+    return lerpDouble(_scaleFrom, _scaleTo, t)!;
+  }
+
+  double _sampledWashAlpha() {
+    final ctrl = _controller;
+    if (ctrl == null || !ctrl.isAnimating) return _currentWashAlpha;
+    final t = _activeCurve.transform(ctrl.value);
+    return lerpDouble(_washFrom, _washTo, t)!;
+  }
+
+  void _onAnimationStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _currentScale = _scaleTo;
+    _currentWashAlpha = _washTo;
+    if (!_hover && !_pressed && !_focused && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _transitionVisuals() {
+    if (!mounted) return;
+    final instant = MediaQuery.disableAnimationsOf(context);
+    final light = Theme.of(context).brightness == Brightness.light;
+    final targetScale = _targetScale(instant);
+    final targetWash = _targetWashAlpha(light);
+    final fromScale = _sampledScale();
+    final fromWash = _sampledWashAlpha();
+
+    if (instant || (targetScale == fromScale && targetWash == fromWash)) {
+      _controller?.stop();
+      _currentScale = targetScale;
+      _currentWashAlpha = targetWash;
+      _scaleFrom = targetScale;
+      _scaleTo = targetScale;
+      _washFrom = targetWash;
+      _washTo = targetWash;
+      setState(() {});
+      return;
+    }
+
+    final t = EnjoyThemeTokens.of(context);
+    final ctrl = _controller ??= AnimationController(vsync: this)
+      ..addStatusListener(_onAnimationStatus);
+    _scaleFrom = fromScale;
+    _scaleTo = targetScale;
+    _washFrom = fromWash;
+    _washTo = targetWash;
+    if (_pressed) {
+      ctrl.duration = const Duration(milliseconds: 90);
+      _activeCurve = Curves.easeOut;
+    } else {
+      ctrl.duration = t.motionFast;
+      _activeCurve = EnjoyThemeTokens.ease;
+    }
+    setState(() {});
+    ctrl.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(covariant EnjoyPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.onTap != widget.onTap ||
+        oldWidget.onLongPress != widget.onLongPress ||
+        oldWidget.pressedScale != widget.pressedScale ||
+        oldWidget.hoverScale != widget.hoverScale ||
+        oldWidget.showHoverWash != widget.showHoverWash) {
+      if (_hover ||
+          _pressed ||
+          _focused ||
+          (_controller?.isAnimating ?? false)) {
+        _transitionVisuals();
+      }
+    }
+  }
 
   void _setHover(bool value) {
     runOutsideMouseTrackerIfMounted(() => mounted, () {
       if (_hover == value) return;
-      setState(() => _hover = value);
+      _hover = value;
+      _transitionVisuals();
       widget.onHoverChanged?.call(value);
     });
   }
 
   void _setPressed(bool value) {
     if (_pressed == value || !mounted) return;
-    setState(() => _pressed = value);
+    _pressed = value;
+    _transitionVisuals();
   }
 
   void _activate() {
@@ -115,59 +228,76 @@ class _EnjoyPressableState extends State<EnjoyPressable> {
     );
   }
 
+  Widget _buildDecoratedCore(
+    EnjoyThemeTokens t,
+    Color wash,
+    BorderRadius radius,
+    double scale,
+    double washAlpha,
+  ) {
+    final showRing = _focused && widget.showFocusRing;
+    Widget result = widget.child;
+    if (washAlpha > 0 || showRing) {
+      final shape =
+          widget.shape?.copyWith(side: _ringSide(t)) ??
+          RoundedSuperellipseBorder(borderRadius: radius, side: _ringSide(t));
+      result = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: ShapeDecoration(
+          color: wash.withValues(alpha: washAlpha),
+          shape: shape,
+        ),
+        child: result,
+      );
+    }
+    if (scale != 1.0) {
+      result = Transform.scale(scale: scale, child: result);
+    }
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final instant = MediaQuery.disableAnimationsOf(context);
-    final radius = widget.borderRadius ?? BorderRadius.circular(t.radiusMd);
-    final wash = widget.washColor ?? cs.onSurface;
-    final light = Theme.of(context).brightness == Brightness.light;
+    final ctrl = _controller;
+    final animating = ctrl != null && ctrl.isAnimating;
+    final hasActiveVisual =
+        animating ||
+        _currentScale != 1.0 ||
+        _currentWashAlpha > 0.0 ||
+        (_focused && widget.showFocusRing);
 
-    final double scale;
-    if (instant || !_enabled) {
-      scale = 1;
-    } else if (_pressed) {
-      scale = widget.pressedScale;
-    } else if (_hover) {
-      scale = widget.hoverScale;
+    final Widget decoratedCore;
+    if (!hasActiveVisual) {
+      decoratedCore = widget.child;
     } else {
-      scale = 1;
+      final t = EnjoyThemeTokens.of(context);
+      final cs = Theme.of(context).colorScheme;
+      final radius = widget.borderRadius ?? BorderRadius.circular(t.radiusMd);
+      final wash = widget.washColor ?? cs.onSurface;
+
+      if (animating) {
+        decoratedCore = AnimatedBuilder(
+          animation: ctrl,
+          builder: (context, _) => _buildDecoratedCore(
+            t,
+            wash,
+            radius,
+            _sampledScale(),
+            _sampledWashAlpha(),
+          ),
+        );
+      } else {
+        decoratedCore = _buildDecoratedCore(
+          t,
+          wash,
+          radius,
+          _currentScale,
+          _currentWashAlpha,
+        );
+      }
     }
 
-    final double washAlpha;
-    if (!widget.showHoverWash || !_enabled) {
-      washAlpha = 0;
-    } else if (_pressed) {
-      washAlpha = light ? 0.07 : 0.09;
-    } else if (_hover) {
-      washAlpha = light ? 0.04 : 0.055;
-    } else {
-      washAlpha = 0;
-    }
-
-    final shape =
-        widget.shape?.copyWith(side: _ringSide(t)) ??
-        RoundedSuperellipseBorder(borderRadius: radius, side: _ringSide(t));
-
-    Widget core = AnimatedContainer(
-      duration: t.motionFast,
-      curve: Curves.easeOutCubic,
-      foregroundDecoration: ShapeDecoration(
-        color: wash.withValues(alpha: washAlpha),
-        shape: shape,
-      ),
-      child: widget.child,
-    );
-
-    core = AnimatedScale(
-      scale: scale,
-      duration: _pressed ? const Duration(milliseconds: 90) : t.motionFast,
-      curve: _pressed ? Curves.easeOut : EnjoyThemeTokens.ease,
-      child: core,
-    );
-
-    core = GestureDetector(
+    Widget core = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: _enabled ? (_) => _setPressed(true) : null,
       onTapUp: _enabled ? (_) => _setPressed(false) : null,
@@ -180,7 +310,7 @@ class _EnjoyPressableState extends State<EnjoyPressable> {
               if (widget.haptic) Haptics.impactMedium(context);
               widget.onLongPress!();
             },
-      child: core,
+      child: decoratedCore,
     );
 
     core = FocusableActionDetector(

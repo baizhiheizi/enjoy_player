@@ -195,16 +195,16 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
       // (default behavior auto-plays through the device speaker).
       val synthesizer = SpeechSynthesizer(config, null as AudioConfig?)
       try {
-        // Collect word boundary events for transcript timing.
-        // Android SDK: getAudioOffset() and getDuration() return long
-        // (100-ns ticks) directly — no .ticks extension needed.
+        val boundaryLock = Any()
         val wordBoundaries = org.json.JSONArray()
         synthesizer.WordBoundary.addEventListener { _, e ->
           val wb = org.json.JSONObject()
           wb.put("text", e.text)
           wb.put("audioOffset", e.audioOffset)
           wb.put("duration", e.duration)
-          wordBoundaries.put(wb)
+          synchronized(boundaryLock) {
+            wordBoundaries.put(wb)
+          }
         }
 
         val speechResult = synthesizer.SpeakTextAsync(text).get()
@@ -215,10 +215,11 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
               throw IllegalStateException("Azure returned empty synthesis audio")
             }
             val audioB64 = Base64.encodeToString(audio, Base64.NO_WRAP)
-            // Return JSON with audio + word boundaries.
             val result = org.json.JSONObject()
             result.put("audio", audioB64)
-            result.put("wordBoundaries", wordBoundaries)
+            synchronized(boundaryLock) {
+              result.put("wordBoundaries", wordBoundaries)
+            }
             return result.toString()
           }
           else -> {

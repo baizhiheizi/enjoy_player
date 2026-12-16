@@ -68,6 +68,7 @@ String buildSchemeHandlerDesktopEntry({required String exec}) =>
 Future<void> ensureEnjoyplayerSchemeHandler({
   Directory? applicationsDirOverride,
   bool runDesktopIntegrationCommands = true,
+  bool forceDesktopIntegrationCommands = false,
 }) async {
   try {
     if (!Platform.isLinux) return;
@@ -82,12 +83,14 @@ Future<void> ensureEnjoyplayerSchemeHandler({
       ),
     );
     final existing = await file.exists() ? await file.readAsString() : null;
-    if (existing != entry) {
+    final changed = existing != entry;
+    if (changed) {
       await file.writeAsString(entry, flush: true);
       _log.info('wrote $kEnjoyPlayerUrlScheme handler entry: ${file.path}');
     }
 
     if (!runDesktopIntegrationCommands) return;
+    if (!changed && !forceDesktopIntegrationCommands) return;
     await _runQuietly('update-desktop-database', [appsDir.path]);
     await _runQuietly('xdg-mime', [
       'default',

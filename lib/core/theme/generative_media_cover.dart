@@ -89,6 +89,9 @@ class _GeneratedCoverPainter extends CustomPainter {
   final String seed;
   final CoverPalette spec;
   final Paint _backgroundPaint;
+  final Paint _planePaint = Paint();
+  Size? _cachedSize;
+  Shader? _cachedShader;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -104,16 +107,20 @@ class _GeneratedCoverPainter extends CustomPainter {
     final offsetY =
         ((h >> 16) % 100) / 100 * math.max(0, size.height - markSize * 0.55);
 
-    final shader = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [spec.gradientStart, spec.gradientEnd],
-    ).createShader(rect);
+    if (_cachedSize != size || _cachedShader == null) {
+      _cachedSize = size;
+      _cachedShader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [spec.gradientStart, spec.gradientEnd],
+      ).createShader(rect);
+    }
 
     paintLogoMarkPlanes(
       canvas,
       destination: Rect.fromLTWH(offsetX, offsetY, markSize, markSize),
-      shader: shader,
+      shader: _cachedShader!,
+      paint: _planePaint,
     );
   }
 
