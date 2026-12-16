@@ -54,6 +54,7 @@ class HotkeysCtrl extends _$HotkeysCtrl {
       _bindingsRevision++;
       return decoded == null ? {} : _validatedBindings(decoded);
     } catch (_) {
+      _bindingsRevision++;
       return {};
     }
   }

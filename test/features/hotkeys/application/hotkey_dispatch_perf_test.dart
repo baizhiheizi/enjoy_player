@@ -105,6 +105,80 @@ void main() {
   });
 
   test(
+    'HotkeysCtrl build catch path bumps bindingsRevision and invalidates dispatch index',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      var closed = false;
+      addTearDown(() async {
+        if (!closed) {
+          await db.close();
+        }
+      });
+
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(hotkeysCtrlProvider.future);
+      final ctrl = container.read(hotkeysCtrlProvider.notifier);
+      expect(await ctrl.setBinding('player.togglePlay', 'k'), isTrue);
+      final revBeforeError = ctrl.bindingsRevision;
+
+      final ctx = HotkeyCtx(read: container.read);
+      final cmd = _TestCommand('player.togglePlay', gate: true);
+      final commands = [cmd];
+
+      expect(
+        dispatchHotkey(
+          event: _keyDown(LogicalKeyboardKey.keyK),
+          ctrl: ctrl,
+          ctx: ctx,
+          commands: commands,
+        ),
+        isTrue,
+      );
+      expect(cmd.executed, 1);
+      expect(
+        dispatchHotkey(
+          event: _keyDown(LogicalKeyboardKey.space),
+          ctrl: ctrl,
+          ctx: ctx,
+          commands: commands,
+        ),
+        isFalse,
+      );
+
+      closed = true;
+      await db.close();
+      container.invalidate(hotkeysCtrlProvider);
+      final fallback = await container.read(hotkeysCtrlProvider.future);
+      expect(fallback, isEmpty);
+      expect(ctrl.bindingsRevision, greaterThan(revBeforeError));
+
+      expect(
+        dispatchHotkey(
+          event: _keyDown(LogicalKeyboardKey.keyK),
+          ctrl: ctrl,
+          ctx: ctx,
+          commands: commands,
+        ),
+        isFalse,
+      );
+      expect(
+        dispatchHotkey(
+          event: _keyDown(LogicalKeyboardKey.space),
+          ctrl: ctrl,
+          ctx: ctx,
+          commands: commands,
+        ),
+        isTrue,
+      );
+      expect(cmd.executed, 2);
+    },
+  );
+
+  test(
     'indexed dispatchHotkey matches linear scan across bindings, collisions, and macOS aliasing',
     () async {
       final container = ProviderContainer();
