@@ -1081,6 +1081,120 @@ void main() {
         expect(updated?.language, 'und');
       },
     );
+
+    test(
+      'non-focus catalog caption languages backfill onto "und" video',
+      () async {
+        const deMediaId = 'v-backfill-de';
+        const zhMediaId = 'v-backfill-zh';
+        await db.videoDao.insertRow(_video(id: deMediaId, language: 'und'));
+        await db.videoDao.insertRow(_video(id: zhMediaId, language: 'und'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'de',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'hallo', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final repo = TranscriptRepository(db, youtubeTranscripts: api);
+
+        final deResult = await repo.fetchCloudTranscripts(deMediaId);
+        expect(deResult.status, TranscriptCloudFetchStatus.success);
+        expect(deResult.detectedLanguage, 'de-DE');
+        expect(
+          (await MediaRegistry(db).getVideoById(deMediaId))?.language,
+          'de-DE',
+        );
+
+        final zhApi = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'zh-CN',
+                'source': 'official',
+                'timeline': [
+                  {'text': '你好', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final zhRepo = TranscriptRepository(db, youtubeTranscripts: zhApi);
+
+        final zhResult = await zhRepo.fetchCloudTranscripts(zhMediaId);
+        expect(zhResult.status, TranscriptCloudFetchStatus.success);
+        expect(zhResult.detectedLanguage, 'zh-CN');
+        expect(
+          (await MediaRegistry(db).getVideoById(zhMediaId))?.language,
+          'zh-CN',
+        );
+      },
+    );
+
+    test(
+      'fallback cached tracks forward preferVideoLanguagePrimary on reload',
+      () async {
+        const mediaId = 'v-fallback-prefer-primary';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'fr-FR'));
+        final api = _FakeTranscriptsApi(
+          cacheHits: {
+            'tIgO_Sjh3tQ/fr': {
+              'language': 'fr',
+              'source': 'official',
+              'timeline': [
+                {'text': 'bonjour', 'start': 0, 'duration': 1000},
+              ],
+            },
+          },
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'english fallback', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final fetcher = _DynamicYoutubeCaptionFetcher((_) async {
+          await MediaRegistry(db).updateLanguage(mediaId, 'en-US');
+          return const AllCaptionsResult(error: 'network timeout');
+        });
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        await repo.resolveOnOpen(mediaId);
+        await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
+        await db.transcriptFetchStateDao.clearForTarget('Video', mediaId);
+
+        final reload = await repo.resolveOnOpen(
+          mediaId,
+          forceCloud: true,
+          bypassCache: false,
+          preferVideoLanguagePrimary: true,
+        );
+        expect(reload.cloud.isPartialFallback, isTrue);
+
+        final session = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          mediaId,
+        );
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+        expect(picked.language, 'en');
+      },
+    );
   });
 
   group('YoutubeCaptionFetcher timedtext UA', () {

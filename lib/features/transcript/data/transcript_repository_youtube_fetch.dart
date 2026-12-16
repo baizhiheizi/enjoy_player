@@ -186,6 +186,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
         video: video,
         tracks: fallbackCachedTracks,
         learningLanguage: learningLanguage,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
       );
       if (fallbackResult != null) return fallbackResult;
       _log.warning(
@@ -213,6 +214,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
         video: video,
         tracks: fallbackCachedTracks,
         learningLanguage: learningLanguage,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
       );
       if (fallbackResult != null) return fallbackResult;
       _log.warning(
@@ -265,6 +267,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
         video: video,
         tracks: fallbackCachedTracks,
         learningLanguage: learningLanguage,
+        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
       );
       if (fallbackResult != null) return fallbackResult;
       _log.info(
@@ -307,6 +310,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     required VideoRow video,
     required List<Map<String, dynamic>> tracks,
     required String? learningLanguage,
+    bool preferVideoLanguagePrimary = false,
   }) async {
     if (tracks.isEmpty) return null;
     final storedCount = await _upsertWorkerCachedTranscriptList(
@@ -321,6 +325,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       mediaId: mediaId,
       videoLanguage: freshLang.isEmpty ? null : freshLang,
       learningLanguage: learningLanguage,
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
     );
     final detectedLanguage = await _maybeBackfillVideoLanguage(
       mediaId: mediaId,
@@ -344,14 +349,13 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
   }) async {
     if (picked == null || !isValidLanguageTag(picked.language)) return null;
     final canonical = canonicalMediaLanguageTag(picked.language);
-    if (isUnknownMediaLanguageTag(canonical) ||
-        !kSupportedMediaLanguageTags.contains(canonical)) {
-      return null;
-    }
+    if (isUnknownMediaLanguageTag(canonical)) return null;
+    final resolved = matchSupportedTag(kKnownLanguageTags, canonical);
+    if (resolved == null) return null;
 
     final updated = await MediaRegistry(
       _db,
-    ).patchVideoLanguageIfUnknown(mediaId, canonical);
+    ).patchVideoLanguageIfUnknown(mediaId, resolved);
     if (!updated) return null;
 
     final fresh = await MediaRegistry(_db).getVideoById(mediaId);
@@ -377,7 +381,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
         );
       }
     }
-    return canonical;
+    return resolved;
   }
 
   /// Chooses a primary transcript for a YouTube media row based on the

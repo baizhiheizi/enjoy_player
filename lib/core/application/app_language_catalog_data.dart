@@ -46,6 +46,9 @@ final List<String> kSupportedMediaLanguageTags = <String>[
   ...kSupportedFocusLanguageTags,
 ];
 
+/// All canonical BCP-47 tags declared in [kLanguageDescriptorRows].
+final List<String> kKnownLanguageTags = _tagsWhere((_) => true);
+
 /// Azure Speech pronunciation assessment locales (Microsoft
 /// language-support table) — descriptor rows with `azureAssessment: true`.
 final Set<String> kAzurePronunciationAssessmentLocales = <String>{
