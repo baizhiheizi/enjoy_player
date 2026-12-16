@@ -11,7 +11,9 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
   /// errored" — both let the next open retry.
   Future<bool> _isCloudFetchSkippable(String mediaId) async {
     final state = await _readCloudFetchState(mediaId);
-    return state != null && state.lastStatus != 'error';
+    return state != null &&
+        state.lastStatus != 'error' &&
+        state.lastStatus != 'fallback';
   }
 
   /// Reads the persisted fetch-state row, resolving the target type once.

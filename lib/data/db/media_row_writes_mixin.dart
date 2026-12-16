@@ -5,6 +5,7 @@
 library;
 
 import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/application/app_language_catalog_data.dart';
 
 /// Provides the single-row read/write methods the two media DAOs share.
 ///
@@ -92,6 +93,24 @@ mixin MediaRowWritesMixin<DB extends GeneratedDatabase, R extends Insertable<R>>
             .write(
               RawValuesInsertable({
                 _durationSeconds.name: Variable<int>(durationSeconds),
+                _updatedAt.name: Variable<DateTime>(DateTime.now()),
+              }),
+            );
+    return affected == 1;
+  }
+
+  /// Conditionally writes [language] (bumping `updated_at`) **only when the
+  /// stored value is still unknown** (`kInvalidLanguageTags`).
+  Future<bool> setLanguageIfUnknown(String id, String language) async {
+    final affected =
+        await (update(mediaRowTable)..where(
+              (_) =>
+                  mediaRowId.equals(id) &
+                  _language.trim().lower().isIn(kInvalidLanguageTags),
+            ))
+            .write(
+              RawValuesInsertable({
+                _language.name: Variable<String>(language),
                 _updatedAt.name: Variable<DateTime>(DateTime.now()),
               }),
             );

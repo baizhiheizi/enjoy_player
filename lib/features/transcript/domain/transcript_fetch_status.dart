@@ -36,6 +36,7 @@ class TranscriptFetchUiState {
   static TranscriptFetchStatus fromPersisted(String? raw) {
     switch (raw) {
       case 'success':
+      case 'fallback':
         return TranscriptFetchStatus.success;
       case 'empty':
         return TranscriptFetchStatus.empty;
@@ -70,12 +71,14 @@ class TranscriptCloudFetchResult {
     this.storedCount = 0,
     this.errorMessage,
     this.detectedLanguage,
+    this.isPartialFallback = false,
   });
 
   final TranscriptCloudFetchStatus status;
   final int storedCount;
   final String? errorMessage;
   final String? detectedLanguage;
+  final bool isPartialFallback;
 }
 
 /// Combined result of [TranscriptRepository.resolveOnOpen].

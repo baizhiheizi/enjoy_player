@@ -20,6 +20,8 @@ part 'transcript_fetch_controller.g.dart';
 @Riverpod(keepAlive: true)
 class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   final SingleFlightGate _gate = SingleFlightGate();
+  bool _pendingLanguageReload = false;
+  bool _pendingLanguageReloadSignedIn = false;
 
   @override
   TranscriptFetchUiState build(String mediaId) {
@@ -52,6 +54,47 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     }
 
     await _gate.run(_resolveOnOpen(signedIn: signedIn));
+  }
+
+  /// Re-resolves transcripts after an explicit content-language change,
+  /// coalescing behind any in-flight fetch instead of dropping the reload.
+  Future<void> resolveAfterLanguageChange({required bool signedIn}) async {
+    _pendingLanguageReload = true;
+    _pendingLanguageReloadSignedIn = signedIn;
+    final pending = _gate.pending;
+    if (pending != null) {
+      await pending;
+      if (!ref.mounted) return;
+    }
+    await _drainPendingLanguageReload();
+  }
+
+  Future<void> _drainPendingLanguageReload() async {
+    while (_pendingLanguageReload && ref.mounted) {
+      final existing = _gate.pending;
+      if (existing != null) {
+        await existing;
+        continue;
+      }
+      final signedIn = _pendingLanguageReloadSignedIn;
+      _pendingLanguageReload = false;
+      await _gate.run(_reloadAfterLanguageChange(signedIn: signedIn));
+    }
+    final trailing = _gate.pending;
+    if (trailing != null) {
+      await trailing;
+    }
+  }
+
+  Future<void> _reloadAfterLanguageChange({required bool signedIn}) async {
+    if (signedIn && ref.mounted) {
+      state = state.copyWith(
+        status: TranscriptFetchStatus.loading,
+        clearError: true,
+      );
+    }
+
+    await _runResolve(signedIn: signedIn, forceCloud: true, bypassCache: false);
   }
 
   Future<void> _resolveOnOpen({required bool signedIn}) async {

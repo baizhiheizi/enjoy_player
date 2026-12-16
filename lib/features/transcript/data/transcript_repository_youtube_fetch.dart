@@ -42,6 +42,8 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     final workerVideoId = _workerYoutubeVideoId(video);
     final videoLanguage = video.language.trim();
     final workerLanguage = _workerCaptionLanguage(video);
+    final priorState = await _readCloudFetchState(mediaId);
+    final replaceFallbackPrimary = priorState?.lastStatus == 'fallback';
     var fallbackCachedTracks = const <Map<String, dynamic>>[];
 
     if (!bypassCache) {
@@ -65,10 +67,14 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
               'YouTube Tier 1 hit for $workerVideoId/$workerLanguage — '
               'using cached transcript (skipping InnerTube)',
             );
+            final freshVideo =
+                await MediaRegistry(_db).getVideoById(mediaId) ?? video;
+            final freshLang = freshVideo.language.trim();
             await _pickYoutubePrimary(
               mediaId: mediaId,
-              videoLanguage: videoLanguage.isEmpty ? null : videoLanguage,
+              videoLanguage: freshLang.isEmpty ? null : freshLang,
               learningLanguage: learningLanguage,
+              replaceFallbackPrimary: replaceFallbackPrimary,
             );
             return const TranscriptCloudFetchResult(
               status: TranscriptCloudFetchStatus.success,
@@ -101,10 +107,14 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
                 'YouTube Tier 1 list hit for $workerVideoId/$videoLanguage — '
                 'stored $storedCount track(s) (skipping InnerTube)',
               );
+              final freshVideo =
+                  await MediaRegistry(_db).getVideoById(mediaId) ?? video;
+              final freshLang = freshVideo.language.trim();
               await _pickYoutubePrimary(
                 mediaId: mediaId,
-                videoLanguage: videoLanguage.isEmpty ? null : videoLanguage,
+                videoLanguage: freshLang.isEmpty ? null : freshLang,
                 learningLanguage: learningLanguage,
+                replaceFallbackPrimary: replaceFallbackPrimary,
               );
               return TranscriptCloudFetchResult(
                 status: TranscriptCloudFetchStatus.success,
@@ -143,14 +153,17 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
               'YouTube Tier 1 list hit for $workerVideoId — '
               'stored $storedCount track(s) (skipping InnerTube)',
             );
+            final freshVideo =
+                await MediaRegistry(_db).getVideoById(mediaId) ?? video;
+            final freshLang = freshVideo.language.trim();
             final picked = await _pickYoutubePrimary(
               mediaId: mediaId,
-              videoLanguage: null,
+              videoLanguage: freshLang.isEmpty ? null : freshLang,
               learningLanguage: learningLanguage,
+              replaceFallbackPrimary: replaceFallbackPrimary,
             );
             final detectedLanguage = await _maybeBackfillVideoLanguage(
               mediaId: mediaId,
-              video: video,
               picked: picked,
             );
             return TranscriptCloudFetchResult(
@@ -270,14 +283,16 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       'uploads dispatched to worker',
     );
 
+    final freshVideo = await MediaRegistry(_db).getVideoById(mediaId) ?? video;
+    final freshLang = freshVideo.language.trim();
     final picked = await _pickYoutubePrimary(
       mediaId: mediaId,
-      videoLanguage: videoLanguage.isEmpty ? null : videoLanguage,
+      videoLanguage: freshLang.isEmpty ? null : freshLang,
       learningLanguage: learningLanguage,
+      replaceFallbackPrimary: replaceFallbackPrimary,
     );
     final detectedLanguage = await _maybeBackfillVideoLanguage(
       mediaId: mediaId,
-      video: video,
       picked: picked,
     );
 
@@ -301,16 +316,15 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       fallbackNow: DateTime.now(),
     );
     if (storedCount == 0) return null;
+    final freshVideo = await MediaRegistry(_db).getVideoById(mediaId) ?? video;
+    final freshLang = freshVideo.language.trim();
     final picked = await _pickYoutubePrimary(
       mediaId: mediaId,
-      videoLanguage: video.language.trim().isEmpty
-          ? null
-          : video.language.trim(),
+      videoLanguage: freshLang.isEmpty ? null : freshLang,
       learningLanguage: learningLanguage,
     );
     final detectedLanguage = await _maybeBackfillVideoLanguage(
       mediaId: mediaId,
-      video: video,
       picked: picked,
     );
     _log.info(
@@ -321,23 +335,28 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       status: TranscriptCloudFetchStatus.success,
       storedCount: storedCount,
       detectedLanguage: detectedLanguage,
+      isPartialFallback: true,
     );
   }
 
   Future<String?> _maybeBackfillVideoLanguage({
     required String mediaId,
-    required VideoRow video,
     required TranscriptRow? picked,
   }) async {
-    if (!isUnknownMediaLanguageTag(video.language)) return null;
     if (picked == null || !isValidLanguageTag(picked.language)) return null;
     final canonical = canonicalMediaLanguageTag(picked.language);
     if (isUnknownMediaLanguageTag(canonical)) return null;
 
-    await MediaRegistry(_db).updateLanguage(mediaId, canonical);
+    final updated = await MediaRegistry(
+      _db,
+    ).patchVideoLanguageIfUnknown(mediaId, canonical);
+    if (!updated) return null;
+
+    final fresh = await MediaRegistry(_db).getVideoById(mediaId);
     if (_enqueueSyncJob != null &&
-        video.syncStatus != null &&
-        video.syncStatus!.trim().isNotEmpty) {
+        fresh != null &&
+        fresh.syncStatus != null &&
+        fresh.syncStatus!.trim().isNotEmpty) {
       try {
         final job = await SyncQueueJob.snapshotUpsert(
           _db,
@@ -364,12 +383,14 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
   /// language, then to source priority.
   ///
   /// Honors an existing user-picked primary: when the session already
-  /// references a row that still exists, it is preserved (mirrors the
-  /// guard in [_ensurePrimaryTranscript]).
+  /// references a row that still exists, it is preserved unless
+  /// [replaceFallbackPrimary] is true and a track matching [videoLanguage] is
+  /// now available.
   Future<TranscriptRow?> _pickYoutubePrimary({
     required String mediaId,
     required String? videoLanguage,
     required String? learningLanguage,
+    bool replaceFallbackPrimary = false,
   }) async {
     final rows = await _db.transcriptDao.listForTarget('Video', mediaId);
     if (rows.isEmpty) return null;
@@ -378,11 +399,21 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       'Video',
       mediaId,
     );
+    final videoMatch = _bestByLanguage(rows, videoLanguage);
     if (_primaryTranscriptStillResolved(session?.transcriptId, rows)) {
+      if (replaceFallbackPrimary &&
+          videoMatch != null &&
+          videoMatch.id != session!.transcriptId) {
+        await _db.echoSessionDao.updatePrimaryTranscriptForTarget(
+          'Video',
+          mediaId,
+          videoMatch.id,
+        );
+        return videoMatch;
+      }
       return rows.firstWhere((r) => r.id == session!.transcriptId);
     }
 
-    final videoMatch = _bestByLanguage(rows, videoLanguage);
     final learningMatch = videoMatch == null
         ? _bestByLanguage(rows, learningLanguage)
         : null;

@@ -101,11 +101,14 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       return;
     }
 
+    final lastStatus = result.cloud.isPartialFallback
+        ? 'fallback'
+        : TranscriptFetchUiState.toPersisted(status);
     await _db.transcriptFetchStateDao.upsertOutcome(
       targetType: targetType,
       targetId: mediaId,
       lastFetchedAt: now,
-      lastStatus: TranscriptFetchUiState.toPersisted(status),
+      lastStatus: lastStatus,
       lastError: result.errorMessage,
     );
   }

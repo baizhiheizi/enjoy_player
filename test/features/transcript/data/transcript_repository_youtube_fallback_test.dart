@@ -121,6 +121,23 @@ class _StubYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
   }
 }
 
+class _DynamicYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
+  _DynamicYoutubeCaptionFetcher(this._onFetch)
+    : super(httpClient: http.Client(), profiles: kBuiltInClientProfiles);
+
+  final Future<AllCaptionsResult> Function(int callIndex) _onFetch;
+  int calls = 0;
+
+  @override
+  Future<AllCaptionsResult> fetchAllSubtitles({
+    required String videoId,
+    String preferredLang = 'en',
+  }) async {
+    calls++;
+    return _onFetch(calls);
+  }
+}
+
 VideoRow _video({
   required String id,
   String language = 'en-US',
@@ -747,6 +764,161 @@ void main() {
         );
         expect(refreshResult.status, TranscriptCloudFetchStatus.success);
         expect(fetcher.calls, 1);
+      },
+    );
+
+    test(
+      'concurrent language edit during Tier 2 prevents stale backfill overwrite '
+      'and guides primary selection',
+      () async {
+        const mediaId = 'v-concurrent-edit';
+        await db.videoDao.insertRow(
+          _video(id: mediaId, language: 'und', syncStatus: 'synced'),
+        );
+        final api = _FakeTranscriptsApi();
+        final fetcher = _DynamicYoutubeCaptionFetcher((_) async {
+          await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
+          return AllCaptionsResult(
+            results: [
+              _track(language: 'en', text: 'english'),
+              _track(language: 'es', text: 'espanol'),
+            ],
+          );
+        });
+        final queue = SyncQueueRepository(db);
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+          enqueueJob: (job) => queue.addJob(job),
+        );
+
+        final result = await repo.fetchCloudTranscripts(mediaId);
+
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.detectedLanguage, isNull);
+
+        final updated = await MediaRegistry(db).getVideoById(mediaId);
+        expect(updated?.language, 'es-ES');
+
+        final queued = await db.syncQueueDao.peekBatch(limit: 20);
+        expect(
+          queued.where((q) => q.entityType == 'video' && q.entityId == mediaId),
+          isEmpty,
+        );
+
+        final session = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          mediaId,
+        );
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+        expect(picked.language, 'es');
+      },
+    );
+
+    test('partial fallback persists "fallback" state, stays retryable, and '
+        'upgrades primary once requested language arrives', () async {
+      const mediaId = 'v-partial-fallback-upgrade';
+      await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
+      final api = _FakeTranscriptsApi(
+        listedTracks: {
+          'tIgO_Sjh3tQ': [
+            {
+              'language': 'en',
+              'source': 'official',
+              'timeline': [
+                {'text': 'fallback en', 'start': 0, 'duration': 1000},
+              ],
+            },
+          ],
+        },
+      );
+      final fetcher = _DynamicYoutubeCaptionFetcher((attempt) async {
+        if (attempt == 1) {
+          return const AllCaptionsResult(error: 'transient failure');
+        }
+        return AllCaptionsResult(
+          results: [
+            _track(language: 'en', text: 'english'),
+            _track(language: 'es', text: 'espanol'),
+          ],
+        );
+      });
+      final repo = TranscriptRepository(
+        db,
+        youtubeTranscripts: api,
+        youtubeFetcher: fetcher,
+      );
+
+      final first = await repo.resolveOnOpen(mediaId);
+      expect(first.hasTracks, isTrue);
+      expect(first.uiStatus, TranscriptFetchStatus.success);
+      expect(first.cloud.isPartialFallback, isTrue);
+      expect(await repo.isCloudFetchSkippable(mediaId), isFalse);
+
+      final fetchRowAfterFirst = await repo.readCloudFetchState(mediaId);
+      expect(fetchRowAfterFirst?.lastStatus, 'fallback');
+
+      final second = await repo.resolveOnOpen(mediaId);
+      expect(fetcher.calls, 2);
+      expect(second.cloud.isPartialFallback, isFalse);
+      expect(await repo.isCloudFetchSkippable(mediaId), isTrue);
+
+      final fetchRowAfterSecond = await repo.readCloudFetchState(mediaId);
+      expect(fetchRowAfterSecond?.lastStatus, 'success');
+
+      final session = await db.echoSessionDao.getLatestForTarget(
+        'Video',
+        mediaId,
+      );
+      final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+      final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+      expect(picked.language, 'es');
+    });
+
+    test(
+      'explicit user primary selection clears "fallback" state so future opens '
+      'preserve the chosen track',
+      () async {
+        const mediaId = 'v-fallback-user-pick';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'fallback en', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: const AllCaptionsResult(error: 'transient failure'),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        await repo.resolveOnOpen(mediaId);
+        expect(
+          (await repo.readCloudFetchState(mediaId))?.lastStatus,
+          'fallback',
+        );
+
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        await repo.setActiveTranscript(mediaId, rows.single.id);
+
+        expect(
+          (await repo.readCloudFetchState(mediaId))?.lastStatus,
+          'success',
+        );
+        expect(await repo.isCloudFetchSkippable(mediaId), isTrue);
       },
     );
   });

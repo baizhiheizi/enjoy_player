@@ -380,7 +380,7 @@ void notifyOpenPlayerLanguageUpdated(
     unawaited(
       container
           .read(transcriptFetchCtrlProvider(mediaId).notifier)
-          .resolveOnOpen(signedIn: true),
+          .resolveAfterLanguageChange(signedIn: true),
     );
   }
 }

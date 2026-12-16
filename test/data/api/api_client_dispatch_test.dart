@@ -233,6 +233,75 @@ void main() {
         );
       },
     );
+
+    test(
+      'retries once after 401 refresh succeeds and returns the decoded array',
+      () async {
+        var attempts = 0;
+        final mock = MockClient((request) async {
+          attempts++;
+          if (attempts == 1) {
+            return http.Response(jsonEncode({'error': 'expired'}), 401);
+          }
+          return http.Response(
+            jsonEncode([
+              {'id': 1, 'title': 'refreshed'},
+            ]),
+            200,
+          );
+        });
+
+        var refreshCalls = 0;
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => 'token-after-refresh',
+          refreshAccessToken: () async {
+            refreshCalls++;
+            return true;
+          },
+        );
+
+        final body = await client.getJsonList('/audios');
+        expect(attempts, 2);
+        expect(refreshCalls, 1);
+        expect(body, hasLength(1));
+        expect(body.single['title'], 'refreshed');
+      },
+    );
+
+    test(
+      'does not loop forever: surfaces 401 ApiException when refresh fails',
+      () async {
+        var refreshCalls = 0;
+        var httpCalls = 0;
+        final mock = MockClient((_) async {
+          httpCalls++;
+          return http.Response('{}', 401);
+        });
+
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => 'token',
+          refreshAccessToken: () async {
+            refreshCalls++;
+            return false;
+          },
+        );
+
+        Object? caught;
+        try {
+          await client.getJsonList('/audios');
+        } catch (e) {
+          caught = e;
+        }
+        expect(caught, isA<ApiException>());
+        expect((caught as ApiException).statusCode, 401);
+        expect(refreshCalls, 1);
+        expect(httpCalls, 1);
+      },
+    );
   });
 
   group('ApiClient putBytesAbsolute', () {

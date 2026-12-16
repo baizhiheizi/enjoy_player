@@ -103,6 +103,19 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
       mediaId,
       transcriptId,
     );
+    final fetchState = await _db.transcriptFetchStateDao.getForTarget(
+      tt,
+      mediaId,
+    );
+    if (fetchState?.lastStatus == 'fallback') {
+      await _db.transcriptFetchStateDao.upsertOutcome(
+        targetType: tt,
+        targetId: mediaId,
+        lastFetchedAt: fetchState!.lastFetchedAt,
+        lastStatus: 'success',
+        lastError: null,
+      );
+    }
   }
 
   Future<void> _setSecondaryTranscript(

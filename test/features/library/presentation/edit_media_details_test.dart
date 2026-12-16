@@ -510,7 +510,7 @@ void main() {
 
       expect(transcriptRepo.calls, hasLength(1));
       expect(transcriptRepo.calls.single.mediaId, 'media-1');
-      expect(transcriptRepo.calls.single.forceCloud, isFalse);
+      expect(transcriptRepo.calls.single.forceCloud, isTrue);
       expect(transcriptRepo.calls.single.bypassCache, isFalse);
     },
   );
