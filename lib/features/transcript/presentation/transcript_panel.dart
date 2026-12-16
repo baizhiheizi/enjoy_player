@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
@@ -139,10 +138,15 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
             );
           }
           if (fetchState.status == TranscriptFetchStatus.error) {
-            final videoRow = videoRowAsync.valueOrNull;
-            final isUnknownLanguage =
-                videoRow != null &&
-                isUnknownMediaLanguageTag(videoRow.language);
+            final isUnknownLanguage = ref.watch(
+              videoRowForMediaProvider(mediaId).select(
+                (a) => a.maybeWhen(
+                  data: (row) =>
+                      row != null && isUnknownMediaLanguageTag(row.language),
+                  orElse: () => false,
+                ),
+              ),
+            );
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
