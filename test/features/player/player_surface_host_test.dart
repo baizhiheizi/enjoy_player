@@ -823,6 +823,122 @@ void main() {
 
     expect(container.read(playerSurfaceRegistryProvider), same(before));
   });
+
+  testWidgets(
+    'stale co-mounted target with a different id does not steal ownership at unchanged geometry',
+    (tester) async {
+      final engine = _KeyedSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      final showClip = ValueNotifier<bool>(false);
+      final expandedKey = GlobalKey();
+      addTearDown(showClip.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      key: expandedKey,
+                      width: 320,
+                      height: 180,
+                      child: const PlayerSurfaceTarget(
+                        id: PlayerSurfaceIds.expandedPlayer,
+                        child: ColoredBox(color: Colors.grey),
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: showClip,
+                    builder: (context, visible, _) {
+                      if (!visible) return const SizedBox.shrink();
+                      return const Align(
+                        alignment: Alignment.bottomRight,
+                        child: SizedBox(
+                          width: 240,
+                          height: 135,
+                          child: PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.vocabularyClip,
+                            child: ColoredBox(color: Colors.blue),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.id,
+        PlayerSurfaceIds.expandedPlayer,
+      );
+
+      showClip.value = true;
+      await tester.pump();
+      await tester.pump();
+
+      final clipAttachment = container.read(playerSurfaceRegistryProvider);
+      expect(clipAttachment, isNotNull);
+      expect(clipAttachment!.id, PlayerSurfaceIds.vocabularyClip);
+
+      tester
+          .renderObject(
+            find.descendant(
+              of: find.byKey(expandedKey),
+              matching: find.byType(PlayerSurfaceTarget),
+            ),
+          )
+          .markNeedsLayout();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+
+      final afterRelayout = container.read(playerSurfaceRegistryProvider);
+      expect(afterRelayout, isNotNull);
+      expect(afterRelayout!.id, PlayerSurfaceIds.vocabularyClip);
+      expect(identical(afterRelayout.owner, clipAttachment.owner), isTrue);
+
+      showClip.value = false;
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+      tester
+          .renderObject(
+            find.descendant(
+              of: find.byKey(expandedKey),
+              matching: find.byType(PlayerSurfaceTarget),
+            ),
+          )
+          .markNeedsLayout();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.id,
+        PlayerSurfaceIds.expandedPlayer,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _LoadingTargetShell extends StatelessWidget {

@@ -98,10 +98,14 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     final cur = ref.read(playerSurfaceRegistryProvider);
     final isOwnedByMe =
         cur != null && cur.id == widget.id && identical(cur.owner, _owner);
-    if (isOwnedByMe &&
-        _lastOffset == offset &&
-        _lastSize == size &&
-        identical(cur.overlayBuilder, widget.overlayBuilder)) {
+    final geometryUnchanged = _lastOffset == offset && _lastSize == size;
+
+    if (isOwnedByMe) {
+      if (geometryUnchanged &&
+          identical(cur.overlayBuilder, widget.overlayBuilder)) {
+        return;
+      }
+    } else if (cur != null && cur.id != widget.id && geometryUnchanged) {
       return;
     }
     _lastOffset = offset;

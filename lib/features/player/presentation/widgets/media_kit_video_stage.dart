@@ -214,7 +214,7 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
   }
 
   void _kick() {
-    if (!mounted || _kicked) return;
+    if (!mounted || _kicked || !_hasVideoDimensions) return;
     _kicked = true;
     setState(() => _nudge = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {

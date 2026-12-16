@@ -170,4 +170,62 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'MediaKitVideoStage does not latch kick when dimensions reset before post-frame callback',
+    (tester) async {
+      final player = _FakePlayer();
+      final controller = _FakeVideoController(player);
+      final engine = _TestMediaKitEngine(controller)..prepareNativeBackend();
+      addTearDown(() async {
+        controller.disposeNotifiers();
+        await player.closeControllers();
+        await engine.dispose();
+      });
+
+      controller.id.value = 1;
+      controller.rect.value = const Rect.fromLTWH(0, 0, 1920, 1080);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MediaKitVideoStage(
+              engine: engine,
+              maxWidth: 320,
+              maxHeight: 180,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      player.emitDimensions(1280, 720);
+      await Future<void>.microtask(() {});
+      player.emitDimensions(null, null);
+      await Future<void>.microtask(() {});
+
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+        final video = tester.widget<Video>(find.byType(Video));
+        expect(video.width, 320);
+        expect(video.height, 180);
+      }
+
+      player.emitDimensions(1920, 1080);
+      await Future<void>.microtask(() {});
+      await tester.pump();
+      await tester.pump();
+
+      var video = tester.widget<Video>(find.byType(Video));
+      expect(video.width, 320 - kVideoTextureKickInset);
+      expect(video.height, 180 - kVideoTextureKickInset);
+
+      await tester.pump();
+      video = tester.widget<Video>(find.byType(Video));
+      expect(video.width, 320);
+      expect(video.height, 180);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
