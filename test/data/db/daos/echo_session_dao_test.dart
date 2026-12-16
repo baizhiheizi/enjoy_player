@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,5 +257,40 @@ void main() {
           .first;
       expect(rows.map((s) => s.id).toList(), ['b', 'a']);
     });
+
+    test(
+      'upsert updates existing row in place without changing rowid',
+      () async {
+        final first = await db.echoSessionDao.getOrCreateLatestForTarget(
+          'Video',
+          'm-inplace',
+        );
+        final beforeRowid =
+            (await db
+                    .customSelect(
+                      'SELECT rowid FROM echo_sessions WHERE id = ?',
+                      variables: [Variable.withString(first.id)],
+                    )
+                    .getSingle())
+                .read<int>('rowid');
+
+        await db.echoSessionDao.upsert(first.copyWith(currentTimeMs: 12000));
+
+        final afterRowid =
+            (await db
+                    .customSelect(
+                      'SELECT rowid FROM echo_sessions WHERE id = ?',
+                      variables: [Variable.withString(first.id)],
+                    )
+                    .getSingle())
+                .read<int>('rowid');
+        expect(afterRowid, beforeRowid);
+        final updated = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          'm-inplace',
+        );
+        expect(updated?.currentTimeMs, 12000);
+      },
+    );
   });
 }

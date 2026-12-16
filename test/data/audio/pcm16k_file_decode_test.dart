@@ -222,4 +222,113 @@ void main() {
     expect(wavReadCalled, isTrue);
     expect(wavDecoded, isNotNull);
   });
+
+  test(
+    'streaming WAV file decode matches in-memory decode across rates, float32, and extra chunks',
+    () async {
+      Uint8List buildWav({
+        required int audioFormat,
+        required int channels,
+        required int sampleRate,
+        required int bitsPerSample,
+        required int frames,
+        bool withExtraChunk = false,
+      }) {
+        final align = channels * (bitsPerSample ~/ 8);
+        final dataLen = frames * align;
+        final extraLen = withExtraChunk ? 18 : 0;
+        final bytes = Uint8List(44 + extraLen + dataLen);
+        final bd = ByteData.sublistView(bytes);
+        void ascii(int o, String s) {
+          for (var i = 0; i < s.length; i++) {
+            bytes[o + i] = s.codeUnitAt(i);
+          }
+        }
+
+        ascii(0, 'RIFF');
+        bd.setUint32(4, 36 + extraLen + dataLen, Endian.little);
+        ascii(8, 'WAVE');
+        ascii(12, 'fmt ');
+        bd.setUint32(16, 16, Endian.little);
+        bd.setUint16(20, audioFormat, Endian.little);
+        bd.setUint16(22, channels, Endian.little);
+        bd.setUint32(24, sampleRate, Endian.little);
+        bd.setUint32(28, sampleRate * align, Endian.little);
+        bd.setUint16(32, align, Endian.little);
+        bd.setUint16(34, bitsPerSample, Endian.little);
+        var cursor = 36;
+        if (withExtraChunk) {
+          ascii(cursor, 'LIST');
+          bd.setUint32(cursor + 4, 10, Endian.little);
+          cursor += 18;
+        }
+        ascii(cursor, 'data');
+        bd.setUint32(cursor + 4, dataLen, Endian.little);
+        cursor += 8;
+        for (var f = 0; f < frames; f++) {
+          for (var c = 0; c < channels; c++) {
+            final sampleIndex = f * channels + c;
+            if (audioFormat == 3) {
+              bd.setFloat32(
+                cursor + sampleIndex * 4,
+                ((f % 100) - 50) / 100.0,
+                Endian.little,
+              );
+            } else if (bitsPerSample == 16) {
+              bd.setInt16(
+                cursor + sampleIndex * 2,
+                ((f * 37 + c * 500) % 16000) - 8000,
+                Endian.little,
+              );
+            }
+          }
+        }
+        return bytes;
+      }
+
+      final cases = <Uint8List>[
+        buildWav(
+          audioFormat: 1,
+          channels: 1,
+          sampleRate: 16000,
+          bitsPerSample: 16,
+          frames: 4000,
+        ),
+        buildWav(
+          audioFormat: 1,
+          channels: 2,
+          sampleRate: 44100,
+          bitsPerSample: 16,
+          frames: 200000,
+          withExtraChunk: true,
+        ),
+        buildWav(
+          audioFormat: 3,
+          channels: 2,
+          sampleRate: 48000,
+          bitsPerSample: 32,
+          frames: 150000,
+        ),
+      ];
+
+      for (var i = 0; i < cases.length; i++) {
+        final wavBytes = cases[i];
+        final expected = decodePcmWavTo16kMono(wavBytes)!;
+        final file = File(
+          '${Directory.systemTemp.path}${Platform.pathSeparator}'
+          'enjoy_pcm16k_parity_${i}_${DateTime.now().microsecondsSinceEpoch}.wav',
+        );
+        await file.writeAsBytes(wavBytes, flush: true);
+        addTearDown(() {
+          if (file.existsSync()) file.deleteSync();
+        });
+
+        final actual = await decodeFileToPcm16kMono(file.path);
+        expect(actual.length, expected.length);
+        for (var j = 0; j < actual.length; j++) {
+          expect(actual[j], closeTo(expected[j], 1e-6));
+        }
+      }
+    },
+  );
 }

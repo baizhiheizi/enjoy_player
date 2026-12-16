@@ -27,20 +27,30 @@ String camelToSnakeToken(String input) {
 }
 
 String _snakeToCamelToken(String input) {
-  if (!input.contains('_')) return input;
-  final parts = input.split('_');
-  if (parts.isEmpty) return input;
-  final b = StringBuffer(parts.first);
-  for (var i = 1; i < parts.length; i++) {
-    final p = parts[i];
-    if (p.isEmpty) continue;
-    final firstCode = p.codeUnitAt(0);
-    b.writeCharCode(
-      firstCode >= 0x61 && firstCode <= 0x7A ? firstCode - 0x20 : firstCode,
-    );
-    if (p.length > 1) {
-      b.write(p.substring(1));
+  final firstUnderscore = input.indexOf('_');
+  if (firstUnderscore < 0) return input;
+  final b = StringBuffer();
+  if (firstUnderscore > 0) {
+    b.write(input.substring(0, firstUnderscore));
+  }
+  var capitalizeNext = true;
+  for (var i = firstUnderscore + 1; i < input.length; i++) {
+    final code = input.codeUnitAt(i);
+    if (code == 0x5F) {
+      capitalizeNext = true;
+      continue;
     }
+    if (capitalizeNext) {
+      b.writeCharCode(code >= 0x61 && code <= 0x7A ? code - 0x20 : code);
+      capitalizeNext = false;
+      continue;
+    }
+    var end = i + 1;
+    while (end < input.length && input.codeUnitAt(end) != 0x5F) {
+      end++;
+    }
+    b.write(input.substring(i, end));
+    i = end - 1;
   }
   return b.toString();
 }
@@ -48,12 +58,15 @@ String _snakeToCamelToken(String input) {
 dynamic _convertKeysRecursive(
   Object? value,
   String Function(String) transform,
+  Map<String, String> keyCache,
 ) {
   if (value is Map<String, dynamic>) {
     final out = <String, dynamic>{};
-    value.forEach((k, v) {
-      out[transform(k)] = _convertKeysRecursive(v, transform);
-    });
+    for (final entry in value.entries) {
+      final k = entry.key;
+      final converted = keyCache[k] ??= transform(k);
+      out[converted] = _convertKeysRecursive(entry.value, transform, keyCache);
+    }
     return out;
   }
   if (value is Map) {
@@ -66,25 +79,35 @@ dynamic _convertKeysRecursive(
     }
     if (allStrings) {
       final out = <String, dynamic>{};
-      value.forEach((k, v) {
-        out[transform(k as String)] = _convertKeysRecursive(v, transform);
-      });
+      for (final entry in value.entries) {
+        final k = entry.key as String;
+        final converted = keyCache[k] ??= transform(k);
+        out[converted] = _convertKeysRecursive(
+          entry.value,
+          transform,
+          keyCache,
+        );
+      }
       return out;
     }
     final out = <dynamic, dynamic>{};
-    value.forEach((k, v) {
-      out[k is String ? transform(k) : k] = _convertKeysRecursive(v, transform);
-    });
+    for (final entry in value.entries) {
+      final k = entry.key;
+      final converted = k is String ? (keyCache[k] ??= transform(k)) : k;
+      out[converted] = _convertKeysRecursive(entry.value, transform, keyCache);
+    }
     return out;
   }
   if (value is List) {
-    return [for (final e in value) _convertKeysRecursive(e, transform)];
+    return [
+      for (final e in value) _convertKeysRecursive(e, transform, keyCache),
+    ];
   }
   return value;
 }
 
 dynamic convertKeysToSnake(Object? value) =>
-    _convertKeysRecursive(value, camelToSnakeToken);
+    _convertKeysRecursive(value, camelToSnakeToken, <String, String>{});
 
 dynamic convertKeysToCamel(Object? value) =>
-    _convertKeysRecursive(value, _snakeToCamelToken);
+    _convertKeysRecursive(value, _snakeToCamelToken, <String, String>{});

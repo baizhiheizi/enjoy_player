@@ -21,6 +21,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -145,6 +146,9 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
   }
 }
 
+const _kCloudVideoKeyPrefix = 'cloud-video-';
+const _kCloudAudioKeyPrefix = 'cloud-audio-';
+
 Widget _cloudVideoPageContent(
   BuildContext context,
   ScrollController scroll,
@@ -162,6 +166,12 @@ Widget _cloudVideoPageContent(
           crossAxisExtent: crossAxisExtent,
         ),
         itemCount: page.items.length + (page.loading && !page.done ? 1 : 0),
+        findChildIndexCallback: (key) => findSliverIndexByPrefixedId(
+          items: page.items,
+          key: key,
+          prefix: _kCloudVideoKeyPrefix,
+          idOf: (item) => item.id,
+        ),
         itemBuilder: (context, index) {
           if (index >= page.items.length) {
             return Center(
@@ -171,9 +181,11 @@ Widget _cloudVideoPageContent(
               ),
             );
           }
+          final item = page.items[index];
           return Align(
+            key: ValueKey<String>('$_kCloudVideoKeyPrefix${item.id}'),
             alignment: Alignment.topCenter,
-            child: _CloudVideoTile(item: page.items[index]),
+            child: _CloudVideoTile(item: item),
           );
         },
       );
@@ -187,23 +199,35 @@ Widget _cloudAudioPageContent(
   _CloudPagedList page,
 ) {
   final t = EnjoyThemeTokens.of(context);
-  return ListView.separated(
+  return ListView.custom(
     controller: scroll,
     physics: const AlwaysScrollableScrollPhysics(),
     padding: EdgeInsets.fromLTRB(t.space16, t.space8, t.space16, t.space24),
-    itemCount: page.items.length + 1,
-    separatorBuilder: (_, _) => SizedBox(height: t.space8),
-    itemBuilder: (context, index) {
-      if (index == page.items.length) {
-        if (page.loading) {
-          return Padding(
-            padding: EdgeInsets.all(t.space16),
-            child: Center(child: Skeleton.circle(diameter: 28)),
-          );
+    childrenDelegate: SliverChildBuilderDelegate(
+      (context, index) {
+        if (index == page.items.length * 2) {
+          if (page.loading) {
+            return Padding(
+              padding: EdgeInsets.all(t.space16),
+              child: Center(child: Skeleton.circle(diameter: 28)),
+            );
+          }
+          return const SizedBox.shrink();
         }
-        return const SizedBox.shrink();
-      }
-      return _CloudAudioRow(item: page.items[index]);
-    },
+        if (index.isOdd) return SizedBox(height: t.space8);
+        final item = page.items[index ~/ 2];
+        return _CloudAudioRow(
+          key: ValueKey<String>('$_kCloudAudioKeyPrefix${item.id}'),
+          item: item,
+        );
+      },
+      childCount: page.items.length * 2 + 1,
+      findChildIndexCallback: sliverPrefixedIdLookup<RemoteLibraryItem>(
+        items: page.items,
+        prefix: _kCloudAudioKeyPrefix,
+        idOf: (item) => item.id,
+        indexMapper: (itemIndex) => itemIndex * 2,
+      ),
+    ),
   );
 }

@@ -12,7 +12,7 @@ class CloudIndexRepository {
   final AudioApi _audioApi;
   final VideoApi _videoApi;
 
-  static const pageSize = 50;
+  static const pageSize = 200;
 
   Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async {
     final raw = await _audioApi.audios(

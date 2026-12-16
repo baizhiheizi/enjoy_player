@@ -75,7 +75,21 @@ class SyncUploadService {
   final CraftAudioCloudUploader? _craftAudioCloudUploader;
   final CraftEntriesApi? _craftEntriesApi;
 
-  Future<void> uploadAudio(AudioRow row) async {
+  Future<void> _persistSynced({
+    required int? completeQueueRowId,
+    required Future<void> Function() write,
+  }) async {
+    if (completeQueueRowId == null) {
+      await write();
+      return;
+    }
+    await _db.transaction(() async {
+      await write();
+      await _db.syncQueueDao.deleteId(completeQueueRowId);
+    });
+  }
+
+  Future<void> uploadAudio(AudioRow row, {int? completeQueueRowId}) async {
     String? signedId;
     if (row.provider == 'craft' && _craftAudioCloudUploader != null) {
       signedId = await _craftAudioCloudUploader.uploadIfNeeded(row);
@@ -110,19 +124,38 @@ class SyncUploadService {
       entity: 'audio',
       id: row.id,
     );
-    await _db.audioDao.insertRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        mediaUrl: Value(serverMediaUrl),
-        updatedAt: serverUpdated,
-      ),
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () async {
+        final updated = await _db.audioDao.markSyncedFields(
+          row.id,
+          serverUpdated,
+          extraColumns: {
+            if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
+              'media_url': Variable<String>(serverMediaUrl),
+          },
+        );
+        if (!updated) {
+          await _db.audioDao.insertRow(
+            row.copyWith(
+              syncStatus: const Value('synced'),
+              serverUpdatedAt: Value(serverUpdated),
+              mediaUrl: Value(serverMediaUrl),
+              updatedAt: serverUpdated,
+            ),
+          );
+        }
+      },
     );
   }
 
-  Future<void> uploadVideo(VideoRow row) async {
+  Future<void> uploadVideo(VideoRow row, {int? completeQueueRowId}) async {
     final inner = await _uploadVideoPayload(row);
-    await _persistSyncedVideo(row, inner);
+    await _persistSyncedVideo(
+      row,
+      inner,
+      completeQueueRowId: completeQueueRowId,
+    );
   }
 
   Future<Map<String, dynamic>> _uploadVideoPayload(VideoRow row) {
@@ -137,24 +170,44 @@ class SyncUploadService {
 
   Future<void> _persistSyncedVideo(
     VideoRow row,
-    Map<String, dynamic> inner,
-  ) async {
+    Map<String, dynamic> inner, {
+    int? completeQueueRowId,
+  }) async {
     final serverUpdated = _requireServerUpdated(
       inner,
       entity: 'video',
       id: row.id,
     );
-    await _db.videoDao.insertRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        mediaUrl: Value(inner['mediaUrl'] as String? ?? row.mediaUrl),
-        updatedAt: serverUpdated,
-      ),
+    final serverMediaUrl = inner['mediaUrl'] as String? ?? row.mediaUrl;
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () async {
+        final updated = await _db.videoDao.markSyncedFields(
+          row.id,
+          serverUpdated,
+          extraColumns: {
+            if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
+              'media_url': Variable<String>(serverMediaUrl),
+          },
+        );
+        if (!updated) {
+          await _db.videoDao.insertRow(
+            row.copyWith(
+              syncStatus: const Value('synced'),
+              serverUpdatedAt: Value(serverUpdated),
+              mediaUrl: Value(serverMediaUrl),
+              updatedAt: serverUpdated,
+            ),
+          );
+        }
+      },
     );
   }
 
-  Future<void> uploadRecording(RecordingRow row) async {
+  Future<void> uploadRecording(
+    RecordingRow row, {
+    int? completeQueueRowId,
+  }) async {
     final inner = await _uploadOrRecover(
       upload: () =>
           _recordingApi.uploadRecording(prepareForSyncRecordingMap(row)),
@@ -169,17 +222,36 @@ class SyncUploadService {
       entity: 'recording',
       id: row.id,
     );
-    await _db.recordingDao.insertRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        audioUrl: Value(inner['audioUrl'] as String? ?? row.audioUrl),
-        updatedAt: serverUpdated,
-      ),
+    final serverAudioUrl = inner['audioUrl'] as String? ?? row.audioUrl;
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () async {
+        final updated = await _db.recordingDao.markSyncedFields(
+          row.id,
+          serverUpdated,
+          extraColumns: {
+            if (serverAudioUrl != row.audioUrl && serverAudioUrl != null)
+              'audio_url': Variable<String>(serverAudioUrl),
+          },
+        );
+        if (!updated) {
+          await _db.recordingDao.insertRow(
+            row.copyWith(
+              syncStatus: const Value('synced'),
+              serverUpdatedAt: Value(serverUpdated),
+              audioUrl: Value(serverAudioUrl),
+              updatedAt: serverUpdated,
+            ),
+          );
+        }
+      },
     );
   }
 
-  Future<void> uploadVocabularyItem(VocabularyItemRow row) async {
+  Future<void> uploadVocabularyItem(
+    VocabularyItemRow row, {
+    int? completeQueueRowId,
+  }) async {
     final inner = await _uploadOrRecover(
       upload: () => _vocabularyApi.uploadVocabularyItem(
         prepareForSyncVocabularyItemMap(row),
@@ -195,16 +267,30 @@ class SyncUploadService {
       entity: 'vocabulary_item',
       id: row.id,
     );
-    await _db.vocabularyItemDao.updateRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        updatedAt: serverUpdated,
-      ),
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () async {
+        final updated = await _db.vocabularyItemDao.markSyncedFields(
+          row.id,
+          serverUpdated,
+        );
+        if (!updated) {
+          await _db.vocabularyItemDao.updateRow(
+            row.copyWith(
+              syncStatus: const Value('synced'),
+              serverUpdatedAt: Value(serverUpdated),
+              updatedAt: serverUpdated,
+            ),
+          );
+        }
+      },
     );
   }
 
-  Future<void> uploadVocabularyContext(VocabularyContextRow row) async {
+  Future<void> uploadVocabularyContext(
+    VocabularyContextRow row, {
+    int? completeQueueRowId,
+  }) async {
     final inner = await _uploadOrRecover(
       upload: () => _vocabularyApi.uploadVocabularyContext(
         prepareForSyncVocabularyContextMap(row),
@@ -220,12 +306,23 @@ class SyncUploadService {
       entity: 'vocabulary_context',
       id: row.id,
     );
-    await _db.vocabularyContextDao.updateRow(
-      row.copyWith(
-        syncStatus: const Value('synced'),
-        serverUpdatedAt: Value(serverUpdated),
-        updatedAt: serverUpdated,
-      ),
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () async {
+        final updated = await _db.vocabularyContextDao.markSyncedFields(
+          row.id,
+          serverUpdated,
+        );
+        if (!updated) {
+          await _db.vocabularyContextDao.updateRow(
+            row.copyWith(
+              syncStatus: const Value('synced'),
+              serverUpdatedAt: Value(serverUpdated),
+              updatedAt: serverUpdated,
+            ),
+          );
+        }
+      },
     );
   }
 
@@ -325,16 +422,27 @@ class SyncUploadService {
   Future<void> deleteVocabularyContext(String id) =>
       _deleteWith404Guard(() => _vocabularyApi.deleteVocabularyContext(id));
 
-  Future<void> uploadCraftEntry(CraftEntryRow row) async {
+  Future<void> uploadCraftEntry(
+    CraftEntryRow row, {
+    int? completeQueueRowId,
+  }) async {
     final api = _craftEntriesApi;
-    if (api == null) return;
+    if (api == null) {
+      if (completeQueueRowId != null) {
+        await _db.syncQueueDao.deleteId(completeQueueRowId);
+      }
+      return;
+    }
     final inner = await api.update(row.id, prepareForSyncCraftEntryMap(row));
     final serverUpdated = _requireServerUpdated(
       inner,
       entity: 'craft_entry',
       id: row.id,
     );
-    await _db.craftEntryDao.markSynced(row.id, serverUpdated);
+    await _persistSynced(
+      completeQueueRowId: completeQueueRowId,
+      write: () => _db.craftEntryDao.markSynced(row.id, serverUpdated),
+    );
   }
 
   Future<void> deleteCraftEntry(String id) async {

@@ -1,10 +1,23 @@
 part of 'api_client.dart';
 
+bool _isUtf8OrDefaultResponse(http.Response response) {
+  final contentType = response.headers['content-type'];
+  if (contentType == null) return true;
+  final lower = contentType.toLowerCase();
+  final idx = lower.indexOf('charset=');
+  if (idx < 0) return true;
+  final rest = lower.substring(idx + 8).trimLeft();
+  return rest.startsWith('utf-8') || rest.startsWith('utf8');
+}
+
 mixin _ApiClientDecoding {
   Future<Object?> _decodeResponseBody(http.Response response) async {
-    final raw = response.body;
-    if (raw.isEmpty) return null;
-    return decodeJsonGated(raw, decode: decodeJsonToCamel);
+    final bytes = response.bodyBytes;
+    if (bytes.isEmpty) return null;
+    if (_isUtf8OrDefaultResponse(response)) {
+      return decodeJsonBytesGated(bytes, decode: decodeJsonBytesToCamel);
+    }
+    return decodeJsonGated(response.body, decode: decodeJsonToCamel);
   }
 
   /// The JSON-object envelope contract: a 2xx body must decode to a JSON
@@ -16,7 +29,7 @@ mixin _ApiClientDecoding {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       return await _failResponse(response);
     }
-    if (response.body.isEmpty && allowEmptyBody) {
+    if (response.bodyBytes.isEmpty && allowEmptyBody) {
       return const <String, dynamic>{};
     }
     final decoded = await _decodeResponseBody(response);
@@ -69,9 +82,7 @@ mixin _ApiClientDecoding {
   Future<void> _throwApiError(http.Response response) async {
     Object? errBody;
     try {
-      errBody = response.body.isEmpty
-          ? null
-          : await decodeJsonGated(response.body, decode: decodeJsonToCamel);
+      errBody = await _decodeResponseBody(response);
     } catch (_) {
       errBody = response.body;
     }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,4 +40,35 @@ void main() {
     );
     expect((big as Map<String, dynamic>)['decoded'], isA<List>());
   });
+
+  test(
+    'decodeJsonBytesGated decodes UTF-8 bytes inline and in isolate',
+    () async {
+      final smallBytes = Uint8List.fromList(
+        utf8.encode(jsonEncode({'k': '中文'})),
+      );
+      expect(await decodeJsonBytesGated(smallBytes), {'k': '中文'});
+
+      final largeBytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'padding': List<String>.filled(kGatedJsonDecodeChars + 1, 'y'),
+          }),
+        ),
+      );
+      expect(largeBytes.length, greaterThan(kGatedJsonDecodeChars));
+      final largeDecoded = await decodeJsonBytesGated(largeBytes);
+      expect((largeDecoded as Map<String, dynamic>)['padding'], isNotEmpty);
+    },
+  );
+
+  test(
+    'decodeJsonBytesGated propagates FormatException from isolate',
+    () async {
+      final badBytes = Uint8List.fromList(
+        utf8.encode('${' ' * (kGatedJsonDecodeChars + 1)}not json'),
+      );
+      await expectLater(decodeJsonBytesGated(badBytes), throwsFormatException);
+    },
+  );
 }

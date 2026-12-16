@@ -101,8 +101,8 @@ void main() {
       expect(await repo.fetchAudios(), isEmpty);
     });
 
-    test('pageSize is 50', () {
-      expect(CloudIndexRepository.pageSize, 50);
+    test('pageSize is 200', () {
+      expect(CloudIndexRepository.pageSize, 200);
     });
   });
 

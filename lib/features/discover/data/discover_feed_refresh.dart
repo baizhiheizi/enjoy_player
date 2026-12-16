@@ -145,26 +145,28 @@ class DiscoverFeedRefresher {
     try {
       final result = await feedClient.fetchFeed(feedUrl);
 
-      await upsertDiscoverFeedEntries(
-        db,
-        id,
-        result.feedResult.entries,
-        fetchedAt,
-      );
+      await db.transaction(() async {
+        await upsertDiscoverFeedEntries(
+          db,
+          id,
+          result.feedResult.entries,
+          fetchedAt,
+        );
 
-      await db.youtubeChannelSubscriptionDao.upsert(
-        YoutubeChannelSubscriptionRow(
-          channelId: id,
-          displayName: result.feedResult.displayName,
-          thumbnailUrl: result.feedResult.iconUrl ?? sub.thumbnailUrl,
-          source: sub.source,
-          sourceType: sub.sourceType,
-          feedUrl: feedUrl,
-          subscribedAt: sub.subscribedAt,
-          lastFetchedAt: fetchedAt,
-          language: sub.language,
-        ),
-      );
+        await db.youtubeChannelSubscriptionDao.upsert(
+          YoutubeChannelSubscriptionRow(
+            channelId: id,
+            displayName: result.feedResult.displayName,
+            thumbnailUrl: result.feedResult.iconUrl ?? sub.thumbnailUrl,
+            source: sub.source,
+            sourceType: sub.sourceType,
+            feedUrl: feedUrl,
+            subscribedAt: sub.subscribedAt,
+            lastFetchedAt: fetchedAt,
+            language: sub.language,
+          ),
+        );
+      });
 
       return (id, true);
     } on WorkerFeedException catch (e) {

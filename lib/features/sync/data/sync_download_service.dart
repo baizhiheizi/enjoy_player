@@ -53,7 +53,7 @@ class SyncDownloadService {
       Expando<({bool fresh, Future<SyncResult> result})>();
 
   bool _vocabCursorRepairDone = false;
-  static const _pageSize = 50;
+  static const _pageSize = 200;
 
   Future<SyncResult> downloadAudios() =>
       _downloadAudiosInternal(resetCursor: false);

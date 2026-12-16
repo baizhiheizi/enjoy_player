@@ -204,7 +204,7 @@ class SyncEngine {
     required SyncQueueRow item,
     required String label,
     required Future<T?> Function() readRow,
-    required Future<void> Function(T row) upload,
+    required Future<void> Function(T row, int completeQueueRowId) upload,
   }) async {
     final row = await readRow();
     if (row == null) {
@@ -212,8 +212,8 @@ class SyncEngine {
       await _dropQueueRow(item);
       return true;
     }
-    await upload(row);
-    return await _completeQueueRow(item);
+    await upload(row, item.id);
+    return true;
   }
 
   Future<bool> _processOne(SyncQueueRow item) async {
@@ -249,7 +249,8 @@ class SyncEngine {
             item: item,
             label: 'audio $id',
             readRow: () => MediaRegistry(_db).getAudioById(id),
-            upload: _upload.uploadAudio,
+            upload: (row, queueId) =>
+                _upload.uploadAudio(row, completeQueueRowId: queueId),
           );
         case SyncVideoUpsert(:final id):
           final retry = await SyncQueueJob.decodeYoutubeUploadRetry(
@@ -262,35 +263,42 @@ class SyncEngine {
             item: item,
             label: 'video $id',
             readRow: () => MediaRegistry(_db).getVideoById(id),
-            upload: _upload.uploadVideo,
+            upload: (row, queueId) =>
+                _upload.uploadVideo(row, completeQueueRowId: queueId),
           );
         case SyncRecordingUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'recording $id',
             readRow: () => _db.recordingDao.getById(id),
-            upload: _upload.uploadRecording,
+            upload: (row, queueId) =>
+                _upload.uploadRecording(row, completeQueueRowId: queueId),
           );
         case SyncVocabularyItemUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'vocabulary item $id',
             readRow: () => _db.vocabularyItemDao.getById(id),
-            upload: _upload.uploadVocabularyItem,
+            upload: (row, queueId) =>
+                _upload.uploadVocabularyItem(row, completeQueueRowId: queueId),
           );
         case SyncVocabularyContextUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'vocabulary context $id',
             readRow: () => _db.vocabularyContextDao.getById(id),
-            upload: _upload.uploadVocabularyContext,
+            upload: (row, queueId) => _upload.uploadVocabularyContext(
+              row,
+              completeQueueRowId: queueId,
+            ),
           );
         case SyncCraftEntryUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'craft entry $id',
             readRow: () => _db.craftEntryDao.getById(id),
-            upload: _upload.uploadCraftEntry,
+            upload: (row, queueId) =>
+                _upload.uploadCraftEntry(row, completeQueueRowId: queueId),
           );
         case SyncYoutubeSubscriptionUpsert():
           break;

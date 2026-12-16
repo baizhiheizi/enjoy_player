@@ -137,15 +137,31 @@ class EmbeddedSubtitleService {
       streamIndices: [for (final c in candidates) c.streamOrdinal],
     );
 
-    final results = <TranscriptRow>[];
-    final seenLanguages = <String>{};
+    final nonEmpty =
+        <
+          ({
+            ({int trackListIndex, int streamOrdinal, SubtitleTrack track})
+            candidate,
+            String srtText,
+          })
+        >[];
     for (final c in candidates) {
       final srtText = extractedByOrdinal[c.streamOrdinal];
       if (srtText == null || srtText.trim().isEmpty) continue;
+      nonEmpty.add((candidate: c, srtText: srtText));
+    }
 
-      final parsed = await _parseCleanAndEncodeSrtGated(srtText);
+    final parsedPayloads = await _parseCleanAndEncodeBatch([
+      for (final item in nonEmpty) item.srtText,
+    ]);
+
+    final results = <TranscriptRow>[];
+    final seenLanguages = <String>{};
+    for (var i = 0; i < nonEmpty.length; i++) {
+      final parsed = parsedPayloads[i];
       if (parsed.isEmpty) continue;
 
+      final c = nonEmpty[i].candidate;
       final language = c.track.language ?? 'und';
       if (!seenLanguages.add(language)) continue;
 
@@ -210,20 +226,26 @@ class EmbeddedSubtitleService {
       streamIndices: streamIndices,
     );
 
-    final results = <TranscriptRow>[];
-    final seenLanguages = <String>{};
-
+    final nonEmpty = <({int streamIndex, String srtText})>[];
     for (final i in streamIndices) {
       final srtText = extractedByOrdinal[i];
       if (srtText == null || srtText.trim().isEmpty) {
         _log.warning('Embedded subtitle stream $i produced no SRT text');
         continue;
       }
+      nonEmpty.add((streamIndex: i, srtText: srtText));
+    }
 
-      final parsed = await _parseCleanAndEncodeSrtGated(
-        srtText,
-        includeEmptyPreview: true,
-      );
+    final parsedPayloads = await _parseCleanAndEncodeBatch([
+      for (final item in nonEmpty) item.srtText,
+    ], includeEmptyPreview: true);
+
+    final results = <TranscriptRow>[];
+    final seenLanguages = <String>{};
+
+    for (var j = 0; j < nonEmpty.length; j++) {
+      final i = nonEmpty[j].streamIndex;
+      final parsed = parsedPayloads[j];
       if (parsed.isEmpty) {
         _log.warning(
           'Embedded subtitle stream $i parsed to 0 cues. Preview: ${parsed.emptyPreview}',

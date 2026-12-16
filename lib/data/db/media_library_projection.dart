@@ -13,10 +13,14 @@ library;
 
 import 'package:drift/drift.dart';
 
+import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
+
 import 'media_library_row.dart';
 
 mixin MediaLibraryProjection<DB extends GeneratedDatabase>
     on DatabaseAccessor<DB> {
+  static const int _maxIdsPerQuery = 900;
+
   /// Table projected by [watchAll] / [watchRecentByUpdatedAt].
   TableInfo<Table, dynamic> get mediaLibraryTable;
 
@@ -57,9 +61,32 @@ mixin MediaLibraryProjection<DB extends GeneratedDatabase>
   /// Rows for [ids], newest `updated_at` first.
   Stream<List<MediaLibraryRow>> watchByIds(Set<String> ids) {
     if (ids.isEmpty) return Stream.value(const <MediaLibraryRow>[]);
+    final values = ids.toList();
+    if (values.length <= _maxIdsPerQuery) {
+      return _watchByIdsChunk(values);
+    }
+    var combined = _watchByIdsChunk(values.sublist(0, _maxIdsPerQuery));
+    for (var i = _maxIdsPerQuery; i < values.length; i += _maxIdsPerQuery) {
+      final end = (i + _maxIdsPerQuery) > values.length
+          ? values.length
+          : i + _maxIdsPerQuery;
+      final next = _watchByIdsChunk(values.sublist(i, end));
+      combined = combineLatest2(combined, next, (a, b) => [...a, ...b]);
+    }
+    return combined.map((rows) {
+      rows.sort((a, b) {
+        final byUpdated = b.updatedAt.compareTo(a.updatedAt);
+        if (byUpdated != 0) return byUpdated;
+        return b.createdAt.compareTo(a.createdAt);
+      });
+      return rows;
+    });
+  }
+
+  Stream<List<MediaLibraryRow>> _watchByIdsChunk(List<String> chunk) {
     return (selectOnly(mediaLibraryTable)
           ..addColumns(_projected.all)
-          ..where(_projected.id.isIn(ids))
+          ..where(_projected.id.isIn(chunk))
           ..orderBy([
             OrderingTerm.desc(_projected.updatedAt),
             OrderingTerm.desc(_projected.createdAt),
@@ -96,9 +123,10 @@ mixin MediaLibraryProjection<DB extends GeneratedDatabase>
   /// Row count without materializing rows.
   Stream<int> watchCount() {
     final count = countAll();
-    return (selectOnly(
-      mediaLibraryTable,
-    )..addColumns([count])).watchSingle().map((row) => row.read(count)!);
+    return (selectOnly(mediaLibraryTable)..addColumns([count]))
+        .watchSingle()
+        .map((row) => row.read(count)!)
+        .distinct();
   }
 
   /// All row primary keys (`id`) in [mediaLibraryTable], without materializing rows.

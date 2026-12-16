@@ -63,7 +63,7 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
 }
 
 class _CloudAudioRow extends ConsumerStatefulWidget {
-  const _CloudAudioRow({required this.item});
+  const _CloudAudioRow({required this.item, super.key});
 
   final RemoteLibraryItem item;
 

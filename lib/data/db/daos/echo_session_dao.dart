@@ -109,7 +109,7 @@ class EchoSessionDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<void> upsert(EchoSessionRow row) =>
-      into(echoSessions).insert(row, mode: InsertMode.insertOrReplace);
+      into(echoSessions).insert(row, onConflict: DoUpdate((_) => row));
 
   Future<void> updatePrimaryTranscriptForTarget(
     String targetType,

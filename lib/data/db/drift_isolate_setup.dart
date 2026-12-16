@@ -31,7 +31,8 @@ void configureSqlitePragmas(CommonDatabase db) {
     ..execute('PRAGMA journal_mode = WAL;')
     ..execute('PRAGMA synchronous = NORMAL;')
     ..execute('PRAGMA busy_timeout = 5000;')
-    ..execute('PRAGMA temp_store = MEMORY;');
+    ..execute('PRAGMA temp_store = MEMORY;')
+    ..execute('PRAGMA cache_size = -16000;');
 }
 
 /// Native executor options that give the Drift background isolate its

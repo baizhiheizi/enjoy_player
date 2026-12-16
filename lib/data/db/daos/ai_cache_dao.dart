@@ -62,15 +62,16 @@ class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {
   Future<int> evictOldestExcept(String kind, int keep) async {
     if (keep < 0) return 0;
     try {
-      final total = await _countWhere(aiCache.kind.equals(kind));
-      if (total <= keep) return 0;
-      final toDelete = total - keep;
-      await customStatement(
-        'DELETE FROM ai_cache WHERE kind = ? AND key IN '
-        '(SELECT key FROM ai_cache WHERE kind = ? ORDER BY updated_at ASC LIMIT ?)',
-        [kind, kind, toDelete],
+      return await customUpdate(
+        'DELETE FROM ai_cache WHERE kind = ? AND key NOT IN '
+        '(SELECT key FROM ai_cache WHERE kind = ? ORDER BY updated_at DESC LIMIT ?)',
+        variables: [
+          Variable.withString(kind),
+          Variable.withString(kind),
+          Variable.withInt(keep),
+        ],
+        updates: {aiCache},
       );
-      return toDelete;
     } on Object catch (e, st) {
       _log.warning('ai_cache evictOldestExcept failed kind=$kind', e, st);
       return -1;
@@ -79,17 +80,12 @@ class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {
 
   Future<int> pruneOlderThan(String kind, DateTime cutoff) async {
     try {
-      final before = await _countWhere(
-        aiCache.kind.equals(kind) &
-            aiCache.updatedAt.isSmallerThanValue(cutoff.millisecondsSinceEpoch),
-      );
-      await (delete(aiCache)..where(
+      return await (delete(aiCache)..where(
             (t) =>
                 t.kind.equals(kind) &
                 t.updatedAt.isSmallerThanValue(cutoff.millisecondsSinceEpoch),
           ))
           .go();
-      return before;
     } on Object catch (e, st) {
       _log.warning('ai_cache pruneOlderThan failed kind=$kind', e, st);
       return -1;
