@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _workflowPath = '.github/workflows/ci.yml';
 const _fanoutScriptPath = '.github/scripts/run_ci_fanout.sh';
 const _codegenLegPath = '.github/scripts/run_codegen_leg.sh';
+const _codegenDriftPath = '.github/scripts/check_codegen_drift.sh';
 const _pubGetPath = '.github/scripts/pub_get.sh';
 
 const _hostLaneBudget = 12;
@@ -193,6 +194,46 @@ void main() {
           'the mirror re-resolves, so it has to stay the last resort behind a '
           'pub.dev attempt that honours the lock',
     );
+  });
+
+  test('check_codegen_drift keeps dart run offline and off the mirror', () {
+    final drift = File(_codegenDriftPath).readAsStringSync();
+    expect(
+      drift,
+      contains('env -u PUB_HOSTED_URL dart run --offline build_runner build'),
+      reason:
+          'with PUB_HOSTED_URL pointing at a mirror, bare `dart run` sees a '
+          'source mismatch against pubspec.lock, silently re-resolves '
+          'packages, and can pull broken analyzer/builder versions.',
+    );
+    expect(
+      drift,
+      contains('env -u PUB_HOSTED_URL flutter gen-l10n'),
+      reason:
+          'gen-l10n must stay off the mirror so pub never re-resolves '
+          'pubspec.lock when CI exports PUB_HOSTED_URL.',
+    );
+    final dartRunLines = drift
+        .split('\n')
+        .where((line) => !line.trimLeft().startsWith('#'))
+        .where((line) => line.contains('dart run'));
+    expect(dartRunLines, isNotEmpty);
+    for (final line in dartRunLines) {
+      expect(
+        line,
+        contains('env -u PUB_HOSTED_URL'),
+        reason:
+            '$line\nEvery dart run invocation in check_codegen_drift.sh must '
+            'unset PUB_HOSTED_URL so it honours pubspec.lock.',
+      );
+      expect(
+        line,
+        contains('--offline'),
+        reason:
+            '$line\nEvery dart run invocation in check_codegen_drift.sh must '
+            'pass --offline instead of re-resolving against the network.',
+      );
+    }
   });
 
   test('every CI script the job runs is reachable from the relevance gate', () {

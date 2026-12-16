@@ -33,22 +33,24 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
     state = attachment;
   }
 
-  /// Refreshes [id]'s attachment in place.
+  /// Refreshes [id]'s attachment in place when [owner] matches the active one.
   ///
-  /// Geometry and overlay arguments default to "keep what is stored", so
-  /// passing `overlayBuilder: null` does **not** clear the chrome — a target
-  /// that no longer draws an overlay must call [detach] (or pass
-  /// [clearOverlay]) instead. Same-id targets are re-attached by
-  /// [PlayerSurfaceTarget._sync], which always supplies its current builder.
+  /// Only the current [owner] may update in place; a replacement target must
+  /// call [attach] to take ownership. Geometry and overlay arguments default to
+  /// "keep what is stored", so passing `overlayBuilder: null` does **not**
+  /// clear the chrome — a target that no longer draws an overlay must call
+  /// [detach] (or pass [clearOverlay]) instead. Same-id targets are re-attached
+  /// by [PlayerSurfaceTarget._sync], which always supplies its current builder.
   void update({
     required String id,
+    required Object owner,
     Offset? offset,
     Size? size,
     PlayerSurfaceOverlayBuilder? overlayBuilder,
     bool clearOverlay = false,
   }) {
     final cur = state;
-    if (cur == null || cur.id != id) return;
+    if (cur == null || cur.id != id || !identical(cur.owner, owner)) return;
     final nextOffset = offset ?? cur.offset;
     final nextSize = size ?? cur.size;
     final nextOverlay = clearOverlay
