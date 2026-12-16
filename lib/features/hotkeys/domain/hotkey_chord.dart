@@ -20,13 +20,13 @@ void resetParseHotkeyMemoForTest() {
 /// Parsed modifiers + main key token (lowercase name or single-char punctuation).
 @immutable
 class ParsedHotkey {
-  const ParsedHotkey({
+  ParsedHotkey({
     required this.ctrl,
     required this.shift,
     required this.alt,
     required this.meta,
     required this.mainToken,
-  });
+  }) : targetKey = _logicalKeyForMainToken(mainToken);
 
   final bool ctrl;
   final bool shift;
@@ -35,6 +35,9 @@ class ParsedHotkey {
 
   /// Lowercase named key (`a`, `space`, `comma`, `[`, etc.).
   final String mainToken;
+
+  /// Pre-resolved [LogicalKeyboardKey] for [mainToken], or null if unknown.
+  final LogicalKeyboardKey? targetKey;
 
   /// Canonical string for conflict detection (modifier order: alt, ctrl, meta, shift).
   String get canonical {
@@ -47,6 +50,21 @@ class ParsedHotkey {
     if (mods.isEmpty) return mainToken;
     return '${mods.join('+')}+$mainToken';
   }
+}
+
+final class HotkeyEventSnapshot {
+  HotkeyEventSnapshot.fromEvent(KeyDownEvent event)
+    : baseKey = hotkeyBaseKey(event),
+      ctrl = HardwareKeyboard.instance.isControlPressed,
+      shift = HardwareKeyboard.instance.isShiftPressed,
+      alt = HardwareKeyboard.instance.isAltPressed,
+      meta = HardwareKeyboard.instance.isMetaPressed;
+
+  final LogicalKeyboardKey baseKey;
+  final bool ctrl;
+  final bool shift;
+  final bool alt;
+  final bool meta;
 }
 
 ParsedHotkey parseHotkeyString(String binding) {
@@ -133,20 +151,16 @@ String _normalizeMainToken(String raw) {
   return t.toLowerCase();
 }
 
-bool _modifiersMatch(ParsedHotkey p) {
-  final hk = HardwareKeyboard.instance;
+bool _modifiersMatchSnapshot(HotkeyEventSnapshot s, ParsedHotkey p) {
   if (p.ctrl && !p.meta && defaultTargetPlatform == TargetPlatform.macOS) {
-    return (hk.isControlPressed || hk.isMetaPressed) &&
-        p.shift == hk.isShiftPressed &&
-        p.alt == hk.isAltPressed;
+    return (s.ctrl || s.meta) && p.shift == s.shift && p.alt == s.alt;
   }
-  return p.ctrl == hk.isControlPressed &&
-      p.shift == hk.isShiftPressed &&
-      p.alt == hk.isAltPressed &&
-      p.meta == hk.isMetaPressed;
+  return p.ctrl == s.ctrl &&
+      p.shift == s.shift &&
+      p.alt == s.alt &&
+      p.meta == s.meta;
 }
 
-/// Single-letter a–z without modifiers in [pattern] — do not match if Ctrl/Meta/Alt held.
 bool _isBareLetterPattern(ParsedHotkey p) {
   if (p.ctrl || p.shift || p.alt || p.meta) return false;
   if (p.mainToken.length != 1) return false;
@@ -154,21 +168,18 @@ bool _isBareLetterPattern(ParsedHotkey p) {
   return c >= 0x61 && c <= 0x7a;
 }
 
+bool hotkeyMatchesParsedSnapshot(HotkeyEventSnapshot s, ParsedHotkey p) {
+  if (!_modifiersMatchSnapshot(s, p)) return false;
+  if (_isBareLetterPattern(p)) {
+    if (s.ctrl || s.meta || s.alt || s.shift) return false;
+  }
+  final target = p.targetKey;
+  return target != null && s.baseKey == target;
+}
+
 bool hotkeyMatchesParsed(KeyEvent event, ParsedHotkey p) {
   if (event is! KeyDownEvent) return false;
-  if (!_modifiersMatch(p)) return false;
-
-  if (_isBareLetterPattern(p)) {
-    final hk = HardwareKeyboard.instance;
-    if (hk.isControlPressed || hk.isMetaPressed || hk.isAltPressed) {
-      return false;
-    }
-    if (hk.isShiftPressed) {
-      return false;
-    }
-  }
-
-  return _mainKeyMatches(event, p.mainToken, p);
+  return hotkeyMatchesParsedSnapshot(HotkeyEventSnapshot.fromEvent(event), p);
 }
 
 bool hotkeyMatchesBinding(KeyEvent event, String binding) {
@@ -289,92 +300,91 @@ const _functionKeyBases = <LogicalKeyboardKey>[
   LogicalKeyboardKey.f12,
 ];
 
-bool _mainKeyMatches(KeyDownEvent e, String main, ParsedHotkey full) {
-  final key = hotkeyBaseKey(e);
+LogicalKeyboardKey? _logicalKeyForMainToken(String main) {
   switch (main) {
     case 'space':
-      return key == LogicalKeyboardKey.space;
+      return LogicalKeyboardKey.space;
     case 'escape':
-      return key == LogicalKeyboardKey.escape;
+      return LogicalKeyboardKey.escape;
     case 'enter':
     case 'return':
-      return key == LogicalKeyboardKey.enter;
+      return LogicalKeyboardKey.enter;
     case 'tab':
-      return key == LogicalKeyboardKey.tab;
+      return LogicalKeyboardKey.tab;
     case 'backspace':
-      return key == LogicalKeyboardKey.backspace;
+      return LogicalKeyboardKey.backspace;
     case 'delete':
-      return key == LogicalKeyboardKey.delete;
+      return LogicalKeyboardKey.delete;
     case 'comma':
-      return key == LogicalKeyboardKey.comma;
+      return LogicalKeyboardKey.comma;
     case 'period':
-      return key == LogicalKeyboardKey.period;
+      return LogicalKeyboardKey.period;
     case 'slash':
-      return key == LogicalKeyboardKey.slash;
+      return LogicalKeyboardKey.slash;
     case 'backslash':
-      return key == LogicalKeyboardKey.backslash;
+      return LogicalKeyboardKey.backslash;
     case 'minus':
-      return key == LogicalKeyboardKey.minus;
+      return LogicalKeyboardKey.minus;
     case 'equal':
-      return key == LogicalKeyboardKey.equal;
+      return LogicalKeyboardKey.equal;
     case 'semicolon':
-      return key == LogicalKeyboardKey.semicolon;
+      return LogicalKeyboardKey.semicolon;
     case 'quote':
     case 'apostrophe':
-      return key == LogicalKeyboardKey.quoteSingle;
+      return LogicalKeyboardKey.quoteSingle;
     case 'bracketleft':
     case '[':
-      return key == LogicalKeyboardKey.bracketLeft;
+      return LogicalKeyboardKey.bracketLeft;
     case 'bracketright':
     case ']':
-      return key == LogicalKeyboardKey.bracketRight;
+      return LogicalKeyboardKey.bracketRight;
     case 'arrowleft':
-      return key == LogicalKeyboardKey.arrowLeft;
+      return LogicalKeyboardKey.arrowLeft;
     case 'arrowright':
-      return key == LogicalKeyboardKey.arrowRight;
+      return LogicalKeyboardKey.arrowRight;
     case 'arrowup':
-      return key == LogicalKeyboardKey.arrowUp;
+      return LogicalKeyboardKey.arrowUp;
     case 'arrowdown':
-      return key == LogicalKeyboardKey.arrowDown;
+      return LogicalKeyboardKey.arrowDown;
   }
 
   if (main.length == 1) {
     final code = main.codeUnitAt(0);
     if (code >= 0x61 && code <= 0x7a) {
-      return key == _letterKeys[code - 0x61];
+      return _letterKeys[code - 0x61];
     }
     switch (main) {
       case '/':
-        return key == LogicalKeyboardKey.slash;
+        return LogicalKeyboardKey.slash;
       case '`':
-        return key == LogicalKeyboardKey.backquote;
+        return LogicalKeyboardKey.backquote;
       case '[':
-        return key == LogicalKeyboardKey.bracketLeft;
+        return LogicalKeyboardKey.bracketLeft;
       case ']':
-        return key == LogicalKeyboardKey.bracketRight;
+        return LogicalKeyboardKey.bracketRight;
       case ',':
-        return key == LogicalKeyboardKey.comma;
+        return LogicalKeyboardKey.comma;
       case '.':
-        return key == LogicalKeyboardKey.period;
+        return LogicalKeyboardKey.period;
       case ';':
-        return key == LogicalKeyboardKey.semicolon;
+        return LogicalKeyboardKey.semicolon;
       case '\'':
-        return key == LogicalKeyboardKey.quoteSingle;
+        return LogicalKeyboardKey.quoteSingle;
       case '-':
-        return key == LogicalKeyboardKey.minus;
+        return LogicalKeyboardKey.minus;
       case '=':
-        return key == LogicalKeyboardKey.equal;
+        return LogicalKeyboardKey.equal;
     }
   }
 
   if (main.startsWith('f')) {
     final n = int.tryParse(main.substring(1));
-    if (n != null && n >= 1 && n <= 24) {
-      if (n <= 12) return key == _functionKeyBases[n - 1];
+    if (n != null && n >= 1 && n <= 12) {
+      return _functionKeyBases[n - 1];
     }
   }
 
-  return false;
+  return null;
 }
 
 /// Whether [candidate] conflicts with [existing] (same canonical chord).

@@ -65,6 +65,21 @@ class PracticePosterData {
   final int spokenDurationMs;
 
   bool get hasPractice => takes > 0;
+
+  PracticePosterData copyWith({Uint8List? echoCoverBytes}) {
+    return PracticePosterData(
+      title: title,
+      coverSeed: coverSeed,
+      isVideo: isVideo,
+      echoCoverBytes: echoCoverBytes ?? this.echoCoverBytes,
+      localThumbnailPath: localThumbnailPath,
+      networkThumbnailUrl: networkThumbnailUrl,
+      quote: quote,
+      takes: takes,
+      sentencesPracticed: sentencesPracticed,
+      spokenDurationMs: spokenDurationMs,
+    );
+  }
 }
 
 /// Computes poster stats from local recordings and transcript lines.

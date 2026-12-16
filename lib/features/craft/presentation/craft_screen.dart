@@ -41,6 +41,46 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
   bool _isStartingCapture = false;
   String? _recordingEchoEntryId;
   String? _startingEchoEntryId;
+  List<CraftEntryModel>? _lastTodayPersisted;
+  int? _lastTodayKey;
+  int _cachedTodayCount = 0;
+  List<CraftEntryModel>? _lastFeedPersisted;
+  CraftEntryModel? _lastStreamingEntry;
+  List<CraftEntryModel> _cachedFeed = const [];
+
+  int _resolveTodayCount(List<CraftEntryModel> persisted) {
+    final todayKey = craftLocalDayKey(DateTime.now());
+    if (identical(_lastTodayPersisted, persisted) &&
+        _lastTodayKey == todayKey) {
+      return _cachedTodayCount;
+    }
+    _lastTodayPersisted = persisted;
+    _lastTodayKey = todayKey;
+    _cachedTodayCount = countCraftEntriesOnLocalDay(persisted);
+    return _cachedTodayCount;
+  }
+
+  List<CraftEntryModel> _resolveFeed(
+    List<CraftEntryModel> persisted,
+    CraftEntryModel? streamingEntry,
+  ) {
+    if (identical(_lastFeedPersisted, persisted) &&
+        identical(_lastStreamingEntry, streamingEntry)) {
+      return _cachedFeed;
+    }
+    _lastFeedPersisted = persisted;
+    _lastStreamingEntry = streamingEntry;
+    if (streamingEntry == null) {
+      _cachedFeed = persisted;
+    } else {
+      _cachedFeed = <CraftEntryModel>[
+        streamingEntry,
+        for (final e in persisted)
+          if (e.id != streamingEntry.id) e,
+      ];
+    }
+    return _cachedFeed;
+  }
 
   @override
   void didChangeDependencies() {
@@ -119,15 +159,8 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     _startingEchoEntryId = state.startingEchoEntryId;
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
-    final now = DateTime.now();
-    final todayCount = persisted
-        .where((e) => craftIsSameLocalDay(e.createdAt, now))
-        .length;
-
-    final feed = <CraftEntryModel>[
-      if (state.streamingEntry != null) state.streamingEntry!,
-      ...persisted.where((e) => e.id != state.streamingEntry?.id),
-    ];
+    final todayCount = _resolveTodayCount(persisted);
+    final feed = _resolveFeed(persisted, state.streamingEntry);
 
     final prompts = [
       l10n.craftEmptyChip1,

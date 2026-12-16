@@ -32,8 +32,22 @@ Future<List<TranscriptLine>> primaryTranscriptLinesForMedia({
   required String targetType,
   required String mediaId,
 }) async {
-  final echo = await db.echoSessionDao.getLatestForTarget(targetType, mediaId);
-  final rows = await db.transcriptDao.listForTarget(targetType, mediaId);
+  final (echo, rows) = await (
+    db.echoSessionDao.getLatestForTarget(targetType, mediaId),
+    db.transcriptDao.listForTarget(targetType, mediaId),
+  ).wait;
+  return _decodeActiveTranscriptLines(
+    transcriptRepo: transcriptRepo,
+    echo: echo,
+    rows: rows,
+  );
+}
+
+Future<List<TranscriptLine>> _decodeActiveTranscriptLines({
+  required TranscriptRepository transcriptRepo,
+  required EchoSessionRow? echo,
+  required List<TranscriptRow> rows,
+}) async {
   final activeId = echo?.transcriptId;
   if (activeId == null) return const [];
   for (final r in rows) {
@@ -56,18 +70,17 @@ Future<PracticePosterData?> buildPracticePosterData({
   if (media == null) return null;
 
   final targetType = media.dexieTargetType;
-  final recordings = await listRecordingsForTarget(
-    db,
-    targetType: targetType,
-    targetId: mediaId,
-  );
+  final (recordings, echoRow, transcriptRows) = await (
+    listRecordingsForTarget(db, targetType: targetType, targetId: mediaId),
+    db.echoSessionDao.getLatestForTarget(targetType, mediaId),
+    db.transcriptDao.listForTarget(targetType, mediaId),
+  ).wait;
   if (recordings.isEmpty) return null;
 
-  final lines = await primaryTranscriptLinesForMedia(
-    db: db,
+  final lines = await _decodeActiveTranscriptLines(
     transcriptRepo: transcriptRepo,
-    targetType: targetType,
-    mediaId: mediaId,
+    echo: echoRow,
+    rows: transcriptRows,
   );
 
   final stats = computePracticePosterStats(

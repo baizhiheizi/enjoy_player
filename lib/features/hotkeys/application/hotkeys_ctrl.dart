@@ -40,6 +40,10 @@ bool isValidHotkeyBindingString(String s) {
 
 @Riverpod(keepAlive: true)
 class HotkeysCtrl extends _$HotkeysCtrl {
+  int _bindingsRevision = 0;
+
+  int get bindingsRevision => _bindingsRevision;
+
   @override
   Future<Map<String, String>> build() async {
     final db = ref.watch(appDatabaseProvider);
@@ -47,6 +51,7 @@ class HotkeysCtrl extends _$HotkeysCtrl {
       final decoded = await db.settingsDao.readSetting(
         SettingsKeys.hotkeysCustomBindings,
       );
+      _bindingsRevision++;
       return decoded == null ? {} : _validatedBindings(decoded);
     } catch (_) {
       return {};
@@ -98,6 +103,7 @@ class HotkeysCtrl extends _$HotkeysCtrl {
     final next = Map<String, String>.from(current);
     next[actionId] = binding;
     await _persist(next);
+    _bindingsRevision++;
     state = AsyncData(next);
     return true;
   }
@@ -109,11 +115,13 @@ class HotkeysCtrl extends _$HotkeysCtrl {
     if (!current.containsKey(actionId)) return;
     final next = Map<String, String>.from(current)..remove(actionId);
     await _persist(next);
+    _bindingsRevision++;
     state = AsyncData(next);
   }
 
   Future<void> resetAllBindings() async {
     await _persist({});
+    _bindingsRevision++;
     state = const AsyncData({});
   }
 }

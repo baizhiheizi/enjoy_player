@@ -48,6 +48,12 @@ class TranslationLookupSection extends ConsumerWidget {
       surface: AuthRequiredSurface.lookupTranslation,
       section: LookupSectionId.translation,
       provider: lookupSheetTranslationProvider(params),
+      peekInitialData: () => ref
+          .read(aiTranslationCacheProvider)
+          .peek(
+            kind: AiKind.translation,
+            key: lookupTranslationCacheKey(params),
+          ),
       onRetry: forceRefresh,
       bodyBuilder: (context, d, async) {
         if (d.translatedText.trim().isEmpty) {

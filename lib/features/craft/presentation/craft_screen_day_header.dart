@@ -4,12 +4,51 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/format/cached_date_format.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-bool craftIsSameLocalDay(DateTime a, DateTime b) {
-  final la = a.toLocal();
-  final lb = b.toLocal();
-  return la.year == lb.year && la.month == lb.month && la.day == lb.day;
+int craftLocalDayKey(DateTime dt) {
+  final local = dt.toLocal();
+  return local.year * 10000 + local.month * 100 + local.day;
+}
+
+bool craftIsSameLocalDay(DateTime a, DateTime b) =>
+    craftLocalDayKey(a) == craftLocalDayKey(b);
+
+int countCraftEntriesOnLocalDay(
+  List<CraftEntryModel> entries, {
+  DateTime? reference,
+}) {
+  final targetKey = craftLocalDayKey(reference ?? DateTime.now());
+  var count = 0;
+  for (final entry in entries) {
+    if (craftLocalDayKey(entry.createdAt) == targetKey) {
+      count++;
+    }
+  }
+  return count;
+}
+
+String craftDayHeaderForLocal(
+  BuildContext context,
+  DateTime localCreatedAt,
+  AppLocalizations l10n, {
+  int? todayDayKey,
+  int? yesterdayDayKey,
+  String? localeTag,
+}) {
+  final entryKey =
+      localCreatedAt.year * 10000 +
+      localCreatedAt.month * 100 +
+      localCreatedAt.day;
+  final todayKey = todayDayKey ?? craftLocalDayKey(DateTime.now());
+  if (entryKey == todayKey) return l10n.craftTodayLabel;
+  final yestKey =
+      yesterdayDayKey ??
+      craftLocalDayKey(DateTime.now().subtract(const Duration(days: 1)));
+  if (entryKey == yestKey) return l10n.craftYesterdayLabel;
+  final tag = localeTag ?? Localizations.localeOf(context).toLanguageTag();
+  return cachedDateFormat('yMMMd', tag).format(localCreatedAt);
 }
 
 String craftDayHeaderFor(
@@ -17,15 +56,5 @@ String craftDayHeaderFor(
   DateTime createdAt,
   AppLocalizations l10n,
 ) {
-  final now = DateTime.now();
-  if (craftIsSameLocalDay(createdAt, now)) return l10n.craftTodayLabel;
-  final yesterday = now.subtract(const Duration(days: 1));
-  if (craftIsSameLocalDay(createdAt, yesterday)) {
-    return l10n.craftYesterdayLabel;
-  }
-  final fmt = cachedDateFormat(
-    'yMMMd',
-    Localizations.localeOf(context).toLanguageTag(),
-  );
-  return fmt.format(createdAt.toLocal());
+  return craftDayHeaderForLocal(context, createdAt.toLocal(), l10n);
 }

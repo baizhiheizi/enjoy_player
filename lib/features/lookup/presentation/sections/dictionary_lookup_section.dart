@@ -51,6 +51,9 @@ class DictionaryLookupSection extends ConsumerWidget {
       surface: AuthRequiredSurface.lookupDictionary,
       section: LookupSectionId.dictionary,
       provider: lookupSheetDictionaryProvider(params),
+      peekInitialData: () => ref
+          .read(aiDictionaryCacheProvider)
+          .peek(kind: AiKind.dictionary, key: lookupDictionaryCacheKey(params)),
       onRetry: forceRefresh,
       bodyBuilder: (context, d, async) => _DictionaryBody(
         d: d,

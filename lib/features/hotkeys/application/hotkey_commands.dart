@@ -30,6 +30,46 @@ final List<HotkeyCommand> hotkeyCommands = [
   ...playerHotkeyCommands,
 ];
 
+typedef _CompiledBinding = ({HotkeyCommand command, ParsedHotkey parsed});
+
+final Expando<
+  ({
+    int revision,
+    List<HotkeyCommand> commands,
+    Map<LogicalKeyboardKey, List<_CompiledBinding>> byKey,
+  })
+>
+_dispatchIndexCache = Expando('hotkeyDispatchIndex');
+
+Map<LogicalKeyboardKey, List<_CompiledBinding>> _resolveDispatchIndex({
+  required HotkeysCtrl ctrl,
+  required List<HotkeyCommand> commands,
+}) {
+  final rev = ctrl.bindingsRevision;
+  final cached = _dispatchIndexCache[ctrl];
+  if (cached != null &&
+      cached.revision == rev &&
+      identical(cached.commands, commands)) {
+    return cached.byKey;
+  }
+  final byKey = <LogicalKeyboardKey, List<_CompiledBinding>>{};
+  for (final command in commands) {
+    final binding = ctrl.effectiveKeys(command.actionId);
+    if (binding.isEmpty) continue;
+    final ParsedHotkey parsed;
+    try {
+      parsed = parseHotkeyString(binding);
+    } on FormatException {
+      continue;
+    }
+    final targetKey = parsed.targetKey;
+    if (targetKey == null) continue;
+    (byKey[targetKey] ??= []).add((command: command, parsed: parsed));
+  }
+  _dispatchIndexCache[ctrl] = (revision: rev, commands: commands, byKey: byKey);
+  return byKey;
+}
+
 /// Resolve [event] against [ctrl]'s effective bindings and run the first
 /// command (in [commands] order, defaulting to [hotkeyCommands]) whose action
 /// matches and passes its gate.
@@ -43,12 +83,18 @@ bool dispatchHotkey({
   required HotkeyCtx ctx,
   List<HotkeyCommand>? commands,
 }) {
-  for (final command in commands ?? hotkeyCommands) {
-    final binding = ctrl.effectiveKeys(command.actionId);
-    if (binding.isEmpty) continue;
-    if (!hotkeyMatchesBinding(event, binding)) continue;
-    if (!command.canExecute(ctx)) continue;
-    command.execute(ctx);
+  if (event is! KeyDownEvent) return false;
+  final byKey = _resolveDispatchIndex(
+    ctrl: ctrl,
+    commands: commands ?? hotkeyCommands,
+  );
+  final snapshot = HotkeyEventSnapshot.fromEvent(event);
+  final candidates = byKey[snapshot.baseKey];
+  if (candidates == null) return false;
+  for (final entry in candidates) {
+    if (!hotkeyMatchesParsedSnapshot(snapshot, entry.parsed)) continue;
+    if (!entry.command.canExecute(ctx)) continue;
+    entry.command.execute(ctx);
     return true;
   }
   return false;

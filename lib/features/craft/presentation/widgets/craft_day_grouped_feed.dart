@@ -43,7 +43,7 @@ final class _CraftEntryItem extends _CraftFeedItem {
   final CraftEntryModel entry;
 }
 
-class CraftDayGroupedFeed extends ConsumerWidget {
+class CraftDayGroupedFeed extends ConsumerStatefulWidget {
   const CraftDayGroupedFeed({
     required this.feed,
     required this.state,
@@ -60,11 +60,93 @@ class CraftDayGroupedFeed extends ConsumerWidget {
   final VoidCallback? onEchoToday;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CraftDayGroupedFeed> createState() =>
+      _CraftDayGroupedFeedState();
+}
+
+class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
+  List<CraftEntryModel>? _lastFeed;
+  int? _lastTodayCount;
+  bool? _lastAllowDailyEchoPill;
+  String? _lastLocaleTag;
+  int? _lastTodayKey;
+  List<_CraftFeedItem> _cachedItems = const [];
+
+  List<_CraftFeedItem> _resolveItems(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final now = DateTime.now();
+    final todayKey = craftLocalDayKey(now);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final allowDailyEchoPill =
+        !widget.isWide &&
+        widget.onEchoToday != null &&
+        !widget.state.isDailyEchoActive;
+
+    if (identical(_lastFeed, widget.feed) &&
+        _lastTodayCount == widget.todayCount &&
+        _lastAllowDailyEchoPill == allowDailyEchoPill &&
+        _lastLocaleTag == localeTag &&
+        _lastTodayKey == todayKey) {
+      return _cachedItems;
+    }
+
+    final yesterdayKey = craftLocalDayKey(
+      now.subtract(const Duration(days: 1)),
+    );
+    final items = <_CraftFeedItem>[];
+    int? lastDayKey;
+    String? lastDayHeader;
+    final headerByDayKey = <int, String>{};
+
+    for (final entry in widget.feed) {
+      final local = entry.createdAt.toLocal();
+      final dayKey = local.year * 10000 + local.month * 100 + local.day;
+      if (dayKey != lastDayKey) {
+        lastDayKey = dayKey;
+        final header = headerByDayKey[dayKey] ??= craftDayHeaderForLocal(
+          context,
+          local,
+          l10n,
+          todayDayKey: todayKey,
+          yesterdayDayKey: yesterdayKey,
+          localeTag: localeTag,
+        );
+        if (header != lastDayHeader) {
+          lastDayHeader = header;
+          final isTodayHeader = dayKey == todayKey;
+          final headerText = isTodayHeader && widget.todayCount > 0
+              ? l10n.craftDayCountLabel(header, widget.todayCount)
+              : header;
+          items.add(
+            _CraftDayHeaderItem(
+              dayKey: header,
+              headerText: headerText,
+              isFirst: items.isEmpty,
+              showDailyEchoPill: isTodayHeader && allowDailyEchoPill,
+            ),
+          );
+        }
+      }
+      items.add(_CraftEntryItem(entry));
+    }
+
+    _lastFeed = widget.feed;
+    _lastTodayCount = widget.todayCount;
+    _lastAllowDailyEchoPill = allowDailyEchoPill;
+    _lastLocaleTag = localeTag;
+    _lastTodayKey = todayKey;
+    _cachedItems = items;
+    return items;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final ctrl = ref.read(craftEntriesControllerProvider.notifier);
-    final now = DateTime.now();
+    final state = widget.state;
 
     final playTooltip = hotkeyTooltipLabel(
       ref,
@@ -87,31 +169,7 @@ class CraftDayGroupedFeed extends ConsumerWidget {
       l10n.assessmentView,
     );
 
-    final items = <_CraftFeedItem>[];
-    String? lastDayHeader;
-    for (final entry in feed) {
-      final header = craftDayHeaderFor(context, entry.createdAt, l10n);
-      if (header != lastDayHeader) {
-        lastDayHeader = header;
-        final isTodayHeader = craftIsSameLocalDay(entry.createdAt, now);
-        final headerText = isTodayHeader && todayCount > 0
-            ? l10n.craftDayCountLabel(header, todayCount)
-            : header;
-        items.add(
-          _CraftDayHeaderItem(
-            dayKey: header,
-            headerText: headerText,
-            isFirst: items.isEmpty,
-            showDailyEchoPill:
-                isTodayHeader &&
-                !isWide &&
-                onEchoToday != null &&
-                !state.isDailyEchoActive,
-          ),
-        );
-      }
-      items.add(_CraftEntryItem(entry));
-    }
+    final items = _resolveItems(context, l10n);
 
     return SliverList(
       delegate: SliverChildBuilderDelegate(
@@ -139,8 +197,8 @@ class CraftDayGroupedFeed extends ConsumerWidget {
                     ),
                     if (item.showDailyEchoPill)
                       CraftDailyEchoPill(
-                        label: l10n.craftEchoToday(todayCount),
-                        onTap: onEchoToday!,
+                        label: l10n.craftEchoToday(widget.todayCount),
+                        onTap: widget.onEchoToday!,
                       ),
                   ],
                 ),
@@ -180,7 +238,7 @@ class CraftDayGroupedFeed extends ConsumerWidget {
                     isDailyEchoFocused: isDailyFocused,
                     isFocused: isFocused,
                     isPlayingTake: state.playingTakeEntryId == entry.id,
-                    isWide: isWide,
+                    isWide: widget.isWide,
                     showIpa: state.showIpa,
                     streamingStatus: entry.isStreaming
                         ? state.streamingStatus

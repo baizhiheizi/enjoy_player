@@ -8,14 +8,14 @@ import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry_types.dart';
 
 final _highlightsDecodeMemo = L1Store<String, List<CraftHighlight>>(
-  capacity: 128,
+  capacity: 512,
 );
 
 final _audioVariantsDecodeMemo =
-    L1Store<String, Map<String, CraftAudioVariantMeta>>(capacity: 128);
+    L1Store<String, Map<String, CraftAudioVariantMeta>>(capacity: 512);
 
 final _contextRefDecodeMemo = L1Store<String, Map<String, dynamic>>(
-  capacity: 128,
+  capacity: 512,
 );
 
 List<CraftHighlight> decodeCraftHighlightsJson(String raw) {

@@ -164,7 +164,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
     final t = EnjoyThemeTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final creditsExhausted = ref.watch(lookupCreditsExhaustedProvider);
+    final effectiveRequest = _effectiveRequest;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -205,7 +205,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                       localeTag: _sourceLanguage,
                       surfaceId: PronounceSurfaceId.lookup,
                     ),
-                    AddToVocabularyControl(request: _effectiveRequest),
+                    AddToVocabularyControl(request: effectiveRequest),
                     IconButton(
                       style: IconButton.styleFrom(
                         minimumSize: const Size(44, 44),
@@ -284,25 +284,13 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (creditsExhausted.isNotEmpty) ...[
-                            LookupCreditsBanner(
-                              message:
-                                  creditsExhausted[LookupSectionId
-                                      .translation] ??
-                                  creditsExhausted[LookupSectionId
-                                      .dictionary] ??
-                                  creditsExhausted[LookupSectionId
-                                      .contextualTranslation] ??
-                                  '',
-                            ),
-                            SizedBox(height: t.space8),
-                          ],
-                          TranslationLookupSection(request: _effectiveRequest),
+                          _LookupCreditsBannerSlot(bottomSpace: t.space8),
+                          TranslationLookupSection(request: effectiveRequest),
                           SizedBox(height: t.space8),
-                          DictionaryLookupSection(request: _effectiveRequest),
+                          DictionaryLookupSection(request: effectiveRequest),
                           SizedBox(height: t.space8),
                           ContextualTranslationLookupSection(
-                            request: _effectiveRequest,
+                            request: effectiveRequest,
                           ),
                         ],
                       ),
@@ -330,6 +318,31 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
       maxChildSize: 0.92,
       expand: false,
       builder: (ctx, scrollCtrl) => _mainColumn(scrollCtrl),
+    );
+  }
+}
+
+class _LookupCreditsBannerSlot extends ConsumerWidget {
+  const _LookupCreditsBannerSlot({required this.bottomSpace});
+
+  final double bottomSpace;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final creditsExhausted = ref.watch(lookupCreditsExhaustedProvider);
+    if (creditsExhausted.isEmpty) return const SizedBox.shrink();
+    final message =
+        creditsExhausted[LookupSectionId.translation] ??
+        creditsExhausted[LookupSectionId.dictionary] ??
+        creditsExhausted[LookupSectionId.contextualTranslation] ??
+        '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LookupCreditsBanner(message: message),
+        SizedBox(height: bottomSpace),
+      ],
     );
   }
 }
