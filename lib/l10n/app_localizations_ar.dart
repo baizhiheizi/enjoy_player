@@ -144,6 +144,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'جرّب اختيار مسار ترجمة آخر أو استيراد ملف.';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      'تعذّر تحميل ترجمة هذا الفيديو. تحقّق من الاتصال وأعد المحاولة (قد لا تتوفر ترجمة لبعض الفيديوهات).';
+
+  @override
   String get transcriptFetchingSubtitles => 'جارٍ جلب الترجمات…';
 
   @override
@@ -2537,6 +2541,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaEditLanguage => 'تحرير اللغة';
+
+  @override
+  String get mediaSetLanguageAction => 'تعيين اللغة';
 
   @override
   String get mediaLanguageUpdated => 'تم تحديث اللغة.';
@@ -5289,6 +5296,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'جرّب اختيار مسار ترجمة آخر أو استيراد ملف.';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      'تعذّر تحميل ترجمة هذا الفيديو. تحقّق من الاتصال وأعد المحاولة (قد لا تتوفر ترجمة لبعض الفيديوهات).';
+
+  @override
   String get transcriptFetchingSubtitles => 'جارٍ جلب الترجمات…';
 
   @override
@@ -7682,6 +7693,9 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get mediaEditLanguage => 'تحرير اللغة';
+
+  @override
+  String get mediaSetLanguageAction => 'تعيين اللغة';
 
   @override
   String get mediaLanguageUpdated => 'تم تحديث اللغة.';

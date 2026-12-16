@@ -26,6 +26,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
   Future<TranscriptCloudFetchResult> _fetchCloudTranscripts(
     String mediaId, {
     bool force = false,
+    bool bypassCache = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -56,7 +57,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
             return await _fetchYoutubeTranscriptsWithFallback(
               mediaId: mediaId,
               video: video,
-              force: force,
+              bypassCache: bypassCache,
               learningLanguage: learningLanguage,
             );
           } on Object catch (e, st) {

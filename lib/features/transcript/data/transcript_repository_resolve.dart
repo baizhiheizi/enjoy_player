@@ -8,6 +8,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
     String mediaId, {
     bool forceCloud = false,
     bool fetchCloud = true,
+    bool bypassCache = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
@@ -31,6 +32,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       cloud = await fetchCloudTranscripts(
         mediaId,
         force: forceCloud,
+        bypassCache: bypassCache,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );
@@ -47,6 +49,7 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       errorMessage: cloud.status == TranscriptCloudFetchStatus.error
           ? cloud.errorMessage
           : null,
+      detectedLanguage: cloud.detectedLanguage,
     );
 
     if (fetchCloud && cloud.status != TranscriptCloudFetchStatus.skipped) {

@@ -340,5 +340,101 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'YouTube error state shows tailored hint and Set language when unknown',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            transcriptLinesForMediaProvider(
+              'm-yt-und',
+            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptFetchStatusProvider('m-yt-und').overrideWith(
+              (ref) => const TranscriptFetchUiState(
+                status: TranscriptFetchStatus.error,
+                errorMessage: 'failed',
+              ),
+            ),
+            videoRowForMediaProvider('m-yt-und').overrideWith(
+              (ref) async => VideoRow(
+                createdAt: _epoch,
+                updatedAt: _epoch,
+                id: 'm-yt-und',
+                vid: 'v1',
+                provider: 'youtube',
+                title: 'T',
+                durationSeconds: 60,
+                language: 'und',
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          _wrap(
+            container: container,
+            child: const TranscriptPanel(mediaId: 'm-yt-und'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            "Couldn't load captions for this video. Check your connection and try again—some videos may not have captions.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Set language'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'YouTube error state hides Set language when content language is known',
+      (tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            transcriptLinesForMediaProvider(
+              'm-yt-en',
+            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptFetchStatusProvider('m-yt-en').overrideWith(
+              (ref) => const TranscriptFetchUiState(
+                status: TranscriptFetchStatus.error,
+                errorMessage: 'failed',
+              ),
+            ),
+            videoRowForMediaProvider('m-yt-en').overrideWith(
+              (ref) async => VideoRow(
+                createdAt: _epoch,
+                updatedAt: _epoch,
+                id: 'm-yt-en',
+                vid: 'v1',
+                provider: 'youtube',
+                title: 'T',
+                durationSeconds: 60,
+                language: 'en-US',
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          _wrap(
+            container: container,
+            child: const TranscriptPanel(mediaId: 'm-yt-en'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Set language'), findsNothing);
+      },
+    );
   });
 }

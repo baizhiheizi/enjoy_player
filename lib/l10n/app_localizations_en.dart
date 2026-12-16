@@ -143,6 +143,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Try choosing another subtitle track or importing a file.';
 
   @override
+  String get transcriptErrorYoutubeHint =>
+      'Couldn\'t load captions for this video. Check your connection and try again—some videos may not have captions.';
+
+  @override
   String get transcriptFetchingSubtitles => 'Fetching subtitles…';
 
   @override
@@ -2556,6 +2560,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaEditLanguage => 'Edit language';
+
+  @override
+  String get mediaSetLanguageAction => 'Set language';
 
   @override
   String get mediaLanguageUpdated => 'Language updated.';

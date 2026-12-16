@@ -34,6 +34,7 @@ class _GatedRepo extends TranscriptRepository {
     String mediaId, {
     bool forceCloud = false,
     bool fetchCloud = true,
+    bool bypassCache = false,
     String? nativeLanguage,
     String? learningLanguage,
   }) async {

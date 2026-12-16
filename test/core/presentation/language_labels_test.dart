@@ -132,4 +132,17 @@ void main() {
       expect(languageEndonymLabel('xx-YY'), isNull);
     });
   });
+
+  group('mediaLanguageChipLabel', () {
+    test(
+      'uses localized Unknown for unknown tags and primary tag otherwise',
+      () {
+        expect(mediaLanguageChipLabel(l10n, 'und'), l10n.mediaLanguageUnknown);
+        expect(mediaLanguageChipLabel(l10n, ''), l10n.mediaLanguageUnknown);
+        expect(mediaLanguageChipLabel(l10n, 'mul'), l10n.mediaLanguageUnknown);
+        expect(mediaLanguageChipLabel(l10n, 'en-US'), 'EN');
+        expect(mediaLanguageChipLabel(l10n, 'ja'), 'JA');
+      },
+    );
+  });
 }

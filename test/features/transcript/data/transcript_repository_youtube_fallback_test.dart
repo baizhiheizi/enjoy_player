@@ -20,6 +20,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
 import 'package:enjoy_player/features/transcript/data/client_profile.dart';
@@ -33,11 +34,17 @@ import 'package:http/testing.dart';
 class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
   _FakeTranscriptsApi({
     Map<String, Map<String, dynamic>>? cacheHits,
+    Map<String, List<Map<String, dynamic>>>? listedTracks,
     this.uploadShouldFail = false,
-  }) : cacheHits = cacheHits ?? <String, Map<String, dynamic>>{};
+  }) : cacheHits = cacheHits ?? <String, Map<String, dynamic>>{},
+       listedTracks = listedTracks ?? <String, List<Map<String, dynamic>>>{};
 
   final Map<String, Map<String, dynamic>> cacheHits;
+  final Map<String, List<Map<String, dynamic>>> listedTracks;
   bool uploadShouldFail;
+
+  final List<({String videoId, String language})> getCalls = [];
+  final List<String> listCalls = [];
 
   final List<({String videoId, String language, String source, int lineCount})>
   uploads = [];
@@ -53,8 +60,22 @@ class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
     required String videoId,
     required String language,
   }) async {
+    getCalls.add((videoId: videoId, language: language));
     final key = '$videoId/$language';
     return cacheHits[key];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listCachedTranscripts({
+    required String videoId,
+  }) async {
+    listCalls.add(videoId);
+    final explicit = listedTracks[videoId];
+    if (explicit != null) return explicit;
+    return [
+      for (final entry in cacheHits.entries)
+        if (entry.key.startsWith('$videoId/')) entry.value,
+    ];
   }
 
   @override
@@ -100,7 +121,11 @@ class _StubYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
   }
 }
 
-VideoRow _video({required String id, String language = 'en-US'}) {
+VideoRow _video({
+  required String id,
+  String language = 'en-US',
+  String? syncStatus,
+}) {
   final now = DateTime.utc(2026, 7, 14);
   return VideoRow(
     id: id,
@@ -116,7 +141,7 @@ VideoRow _video({required String id, String language = 'en-US'}) {
     md5: null,
     size: 0,
     mediaUrl: 'https://www.youtube.com/watch?v=tIgO_Sjh3tQ',
-    syncStatus: null,
+    syncStatus: syncStatus,
     serverUpdatedAt: null,
     createdAt: now,
     updatedAt: now,
@@ -507,6 +532,221 @@ void main() {
             .toList();
         expect(queued, isEmpty);
         expect(api.uploads, isEmpty);
+      },
+    );
+
+    test(
+      'videos.language "und" hits Tier 1 list cache, picks learning language, '
+      'and backfills video language without calling Tier 2',
+      () async {
+        const mediaId = 'v-und-list-hit';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'es',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'hola', 'start': 0, 'duration': 1000},
+                ],
+              },
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'hello', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: const AllCaptionsResult(results: []),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        final result = await repo.fetchCloudTranscripts(
+          mediaId,
+          learningLanguage: 'en-US',
+        );
+
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.storedCount, 2);
+        expect(result.detectedLanguage, 'en-US');
+        expect(api.getCalls, isEmpty);
+        expect(api.listCalls, ['tIgO_Sjh3tQ']);
+        expect(fetcher.calls, 0);
+
+        final updated = await MediaRegistry(db).getVideoById(mediaId);
+        expect(updated?.language, 'en-US');
+      },
+    );
+
+    test(
+      'videos.language "und" falls back to Tier 2 on list miss and backfills '
+      'video language',
+      () async {
+        const mediaId = 'v-und-t2-backfill';
+        await db.videoDao.insertRow(
+          _video(id: mediaId, language: 'und', syncStatus: 'synced'),
+        );
+        final api = _FakeTranscriptsApi();
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: AllCaptionsResult(
+            results: [_track(language: 'ja', text: 'こんにちは')],
+          ),
+        );
+        final queue = SyncQueueRepository(db);
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+          enqueueJob: (job) => queue.addJob(job),
+        );
+
+        final result = await repo.fetchCloudTranscripts(mediaId);
+
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.detectedLanguage, 'ja-JP');
+        expect(fetcher.calls, 1);
+
+        final updated = await MediaRegistry(db).getVideoById(mediaId);
+        expect(updated?.language, 'ja-JP');
+
+        final queued = await db.syncQueueDao.peekBatch(limit: 20);
+        expect(
+          queued.any((q) => q.entityType == 'video' && q.entityId == mediaId),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'known video language falls back to Tier 1 list cache on exact miss for '
+      'broad subtag match',
+      () async {
+        const mediaId = 'v-broad-list-hit';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en-GB',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'cheerio', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: const AllCaptionsResult(results: []),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        final result = await repo.fetchCloudTranscripts(mediaId);
+
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.detectedLanguage, isNull);
+        expect(api.getCalls, hasLength(1));
+        expect(api.listCalls, ['tIgO_Sjh3tQ']);
+        expect(fetcher.calls, 0);
+
+        final updated = await MediaRegistry(db).getVideoById(mediaId);
+        expect(updated?.language, 'en-US');
+      },
+    );
+
+    test(
+      'known video language serves non-matching cached track when Tier 2 fails',
+      () async {
+        const mediaId = 'v-fallback-cache';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
+        final api = _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'fallback hello', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
+          },
+        );
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: const AllCaptionsResult(error: 'network timeout'),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        final result = await repo.fetchCloudTranscripts(mediaId);
+
+        expect(result.status, TranscriptCloudFetchStatus.success);
+        expect(result.storedCount, 1);
+        expect(fetcher.calls, 1);
+        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+        expect(rows.single.language, 'en');
+      },
+    );
+
+    test(
+      'force with bypassCache=false hits Tier 1 cache while bypassCache=true '
+      'skips Tier 1 and runs Tier 2',
+      () async {
+        const mediaId = 'v-bypass-cache';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
+        final api = _FakeTranscriptsApi(
+          cacheHits: {
+            'tIgO_Sjh3tQ/en': {
+              'language': 'en',
+              'source': 'official',
+              'timeline': [
+                {'text': 'from cache', 'start': 0, 'duration': 1000},
+              ],
+            },
+          },
+        );
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: AllCaptionsResult(
+            results: [_track(language: 'en', text: 'from innertube')],
+          ),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+        );
+
+        final retryResult = await repo.fetchCloudTranscripts(
+          mediaId,
+          force: true,
+          bypassCache: false,
+        );
+        expect(retryResult.status, TranscriptCloudFetchStatus.success);
+        expect(fetcher.calls, 0);
+
+        final refreshResult = await repo.fetchCloudTranscripts(
+          mediaId,
+          force: true,
+          bypassCache: true,
+        );
+        expect(refreshResult.status, TranscriptCloudFetchStatus.success);
+        expect(fetcher.calls, 1);
       },
     );
   });

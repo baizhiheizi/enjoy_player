@@ -1,7 +1,11 @@
 /// Scrollable transcript with tap-to-seek and echo-aware highlighting.
 library;
 
+import 'dart:async';
+
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
@@ -10,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
@@ -81,6 +86,22 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
 
     final signedIn = ref.watch(authIsSignedInProvider);
 
+    ref.listen<TranscriptFetchUiState>(transcriptFetchStatusProvider(mediaId), (
+      prev,
+      next,
+    ) {
+      final detected = next.detectedLanguage;
+      if (detected == null || detected == prev?.detectedLanguage) return;
+      final session = ref.read(playerControllerProvider);
+      if (session != null &&
+          session.mediaId == mediaId &&
+          isUnknownMediaLanguageTag(session.language)) {
+        ref
+            .read(playerControllerProvider.notifier)
+            .applySessionPatch(session.copyWith(language: detected));
+      }
+    });
+
     ref.listen(transcriptLinesForMediaProvider(mediaId), (prev, next) {
       final lines = next.asData?.value;
       if (lines != null && lines.isNotEmpty) {
@@ -115,6 +136,10 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
             );
           }
           if (fetchState.status == TranscriptFetchStatus.error) {
+            final videoRow = videoRowAsync.valueOrNull;
+            final isUnknownLanguage =
+                videoRow != null &&
+                isUnknownMediaLanguageTag(videoRow.language);
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -134,18 +159,36 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      l10n.transcriptErrorFriendlyHint,
+                      isYoutube
+                          ? l10n.transcriptErrorYoutubeHint
+                          : l10n.transcriptErrorFriendlyHint,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    EnjoyButton.tonal(
-                      onPressed: () => ref
-                          .read(transcriptFetchCtrlProvider(mediaId).notifier)
-                          .refreshFromCloud(signedIn: signedIn),
-                      child: Text(l10n.retry),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        EnjoyButton.tonal(
+                          onPressed: () => ref
+                              .read(
+                                transcriptFetchCtrlProvider(mediaId).notifier,
+                              )
+                              .refreshFromCloud(signedIn: signedIn),
+                          child: Text(l10n.retry),
+                        ),
+                        if (isYoutube && isUnknownLanguage)
+                          EnjoyButton.secondary(
+                            onPressed: () => unawaited(
+                              editMediaLanguageForId(context, ref, mediaId),
+                            ),
+                            child: Text(l10n.mediaSetLanguageAction),
+                          ),
+                      ],
                     ),
                   ],
                 ),

@@ -34,6 +34,14 @@ abstract class YoutubeTranscriptsClient {
     required String language,
   });
 
+  /// Lists all cached transcripts for [videoId] from the worker's GET
+  /// endpoint without filtering by language.
+  ///
+  /// Returns an empty list on cache miss or error.
+  Future<List<Map<String, dynamic>>> listCachedTranscripts({
+    required String videoId,
+  });
+
   /// Uploads a client-fetched transcript to the worker for caching.
   ///
   /// Sends the full wire body the worker validates as required
@@ -89,6 +97,18 @@ class YoutubeTranscriptsApi extends RestApi
       queryParameters: {'videoId': videoId, 'language': language},
     ),
     fallback: null,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> listCachedTranscripts({
+    required String videoId,
+  }) => _swallow(
+    'worker cache list GET failed for $videoId',
+    () => client.getJsonList(
+      _transcriptsPath,
+      queryParameters: {'videoId': videoId},
+    ),
+    fallback: const <Map<String, dynamic>>[],
   );
 
   @override

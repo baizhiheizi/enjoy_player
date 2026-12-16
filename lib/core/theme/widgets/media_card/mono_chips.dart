@@ -23,10 +23,16 @@ enum MediaCardLanguagePlacement { cover, title }
 
 /// Mono ink3 language code beside a tile title (Library).
 class MediaCardTitleLanguage extends StatelessWidget {
-  const MediaCardTitleLanguage({super.key, required this.label, this.onTap});
+  const MediaCardTitleLanguage({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.tooltip,
+  });
 
   final String label;
   final VoidCallback? onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +48,7 @@ class MediaCardTitleLanguage extends StatelessWidget {
         ),
       ),
     );
-    return mediaCardTappableChip(onTap, text);
+    return mediaCardTappableChip(onTap, text, tooltip: tooltip);
   }
 }
 
@@ -52,14 +58,16 @@ class MediaCardCoverLanguageChip extends StatelessWidget {
     super.key,
     required this.label,
     this.onTap,
+    this.tooltip,
   });
 
   final String label;
   final VoidCallback? onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return MediaCardMonoChip(label: label, onTap: onTap);
+    return MediaCardMonoChip(label: label, onTap: onTap, tooltip: tooltip);
   }
 }
 
@@ -73,6 +81,7 @@ class MediaCardMonoChip extends StatelessWidget {
     this.fillColor = const Color(0x8C0C0E12),
     this.textColor = Colors.white,
     this.onTap,
+    this.tooltip,
   });
 
   final String label;
@@ -81,6 +90,7 @@ class MediaCardMonoChip extends StatelessWidget {
   final Color fillColor;
   final Color textColor;
   final VoidCallback? onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -105,15 +115,19 @@ class MediaCardMonoChip extends StatelessWidget {
         ),
       ),
     );
-    return mediaCardTappableChip(onTap, chip);
+    return mediaCardTappableChip(onTap, chip, tooltip: tooltip);
   }
 }
 
 /// Adds button semantics, an opaque hit target, and a click cursor when
 /// [onTap] is set; returns [child] unchanged otherwise.
-Widget mediaCardTappableChip(VoidCallback? onTap, Widget child) {
+Widget mediaCardTappableChip(
+  VoidCallback? onTap,
+  Widget child, {
+  String? tooltip,
+}) {
   if (onTap == null) return child;
-  return Semantics(
+  final tappable = Semantics(
     button: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -121,4 +135,6 @@ Widget mediaCardTappableChip(VoidCallback? onTap, Widget child) {
       child: MouseRegion(cursor: SystemMouseCursors.click, child: child),
     ),
   );
+  if (tooltip == null || tooltip.isEmpty) return tappable;
+  return Tooltip(message: tooltip, child: tappable);
 }

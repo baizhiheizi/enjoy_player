@@ -118,6 +118,15 @@ String languageCodeLabel(String tag) {
   return primary.isEmpty ? tag.toUpperCase() : primary.toUpperCase();
 }
 
+/// User-facing chip label for media cards: localized Unknown for unknown tags
+/// (`und`, empty, `mul`, …) and compact primary subtag (`EN`) otherwise.
+String mediaLanguageChipLabel(AppLocalizations l10n, String tag) {
+  if (isUnknownMediaLanguageTag(tag)) {
+    return l10n.mediaLanguageUnknown;
+  }
+  return languageCodeLabel(tag);
+}
+
 /// Short endonym for [tag] (`en` → `English`, `zh-CN` → `中文`): the exact
 /// lookup row first, then the first lookup row sharing its primary subtag.
 /// `null` for invalid or unknown tags.

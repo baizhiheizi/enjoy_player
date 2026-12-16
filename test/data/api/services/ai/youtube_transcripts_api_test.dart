@@ -87,6 +87,76 @@ void main() {
       });
     });
 
+    group('listCachedTranscripts', () {
+      test(
+        'sends GET with video_id only and returns decoded track list',
+        () async {
+          http.Request? captured;
+          final mock = MockClient((request) async {
+            captured = request;
+            return http.Response(
+              jsonEncode([
+                {
+                  'videoId': 'abc12345678',
+                  'language': 'en',
+                  'source': 'official',
+                  'timeline': [
+                    {'text': 'Hello', 'start': 0, 'duration': 3000},
+                  ],
+                },
+                {
+                  'videoId': 'abc12345678',
+                  'language': 'ja',
+                  'source': 'auto',
+                  'timeline': [
+                    {'text': 'こんにちは', 'start': 0, 'duration': 2000},
+                  ],
+                },
+              ]),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          });
+
+          final api = YoutubeTranscriptsApi(apiClient(mock));
+          final result = await api.listCachedTranscripts(
+            videoId: 'abc12345678',
+          );
+
+          expect(captured, isNotNull);
+          expect(captured!.method, 'GET');
+          expect(captured!.url.path, '/api/v1/youtube/transcripts');
+          expect(captured!.url.queryParameters['video_id'], 'abc12345678');
+          expect(
+            captured!.url.queryParameters.containsKey('language'),
+            isFalse,
+          );
+          expect(result, hasLength(2));
+          expect(result[0]['language'], 'en');
+          expect(result[1]['language'], 'ja');
+        },
+      );
+
+      test('returns empty list and logs warning on error', () async {
+        final logs = captureLogs('YouTubeTranscripts');
+
+        final mock = MockClient((request) async {
+          return http.Response('server error', 500);
+        });
+
+        final api = YoutubeTranscriptsApi(apiClient(mock));
+        final result = await api.listCachedTranscripts(videoId: 'abc12345678');
+
+        expect(result, isEmpty);
+        expect(
+          logs.any(
+            (r) => r.level == Level.WARNING && r.message.contains('list GET'),
+          ),
+          isTrue,
+        );
+      });
+    });
+
     group('uploadTranscript', () {
       test('sends POST with full worker-validated body (format, '
           'caption_fetch, generated_at, video_id, language, source, '

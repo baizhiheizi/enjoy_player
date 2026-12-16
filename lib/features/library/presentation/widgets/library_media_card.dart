@@ -47,6 +47,7 @@ class LibraryMediaTile extends ConsumerWidget {
       language: card.language,
       languagePlacement: languagePlacement,
       onLanguageTap: card.editLanguage,
+      languageTooltip: card.languageTooltip,
       durationLabel: card.durationLabel,
       thumbnailFile: card.thumbnailFile,
       providerBadge: card.providerBadge,
@@ -83,6 +84,7 @@ class LibraryMediaRow extends ConsumerWidget {
       subtitle: subtitle,
       language: card.language,
       onLanguageTap: card.editLanguage,
+      languageTooltip: card.languageTooltip,
       durationLabel: card.durationLabel,
       thumbnailFile: card.thumbnailFile,
       providerBadge: card.providerBadge,
@@ -111,6 +113,7 @@ class _LibraryMediaCard {
     required this.onDelete,
     required this.onTap,
     required this.editLanguage,
+    required this.languageTooltip,
   });
 
   factory _LibraryMediaCard.resolve(
@@ -123,7 +126,7 @@ class _LibraryMediaCard {
         .watch(localThumbnailFileProvider(localThumbnailPathForMedia(media)))
         .value;
     return _LibraryMediaCard(
-      language: languageCodeLabel(media.language),
+      language: mediaLanguageChipLabel(l10n, media.language),
       durationLabel: media.durationMs > 0
           ? formatDurationHmsMs(media.durationMs)
           : null,
@@ -143,6 +146,7 @@ class _LibraryMediaCard {
         openPlayerRoute(context, media.id);
       },
       editLanguage: () => editMediaLanguage(context, ref, media),
+      languageTooltip: l10n.mediaEditLanguage,
     );
   }
 
@@ -157,4 +161,5 @@ class _LibraryMediaCard {
   final VoidCallback onDelete;
   final VoidCallback onTap;
   final VoidCallback editLanguage;
+  final String languageTooltip;
 }

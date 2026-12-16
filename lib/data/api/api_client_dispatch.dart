@@ -127,6 +127,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     required bool requireAuth,
+    bool allowRefreshRetry = true,
   }) async {
     final response = await _dispatch(
       method: method,
@@ -135,6 +136,23 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       body: body,
       requireAuth: requireAuth,
     );
+
+    if (response.statusCode == 401 &&
+        requireAuth &&
+        allowRefreshRetry &&
+        refreshAccessToken != null) {
+      final refreshed = await refreshAccessToken!();
+      if (refreshed) {
+        return _sendList(
+          method: method,
+          path: path,
+          queryParameters: queryParameters,
+          body: body,
+          requireAuth: requireAuth,
+          allowRefreshRetry: false,
+        );
+      }
+    }
 
     return _decodeListResponse(response);
   }

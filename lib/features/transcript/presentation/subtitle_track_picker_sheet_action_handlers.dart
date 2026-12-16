@@ -15,6 +15,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import '../application/all_transcripts_provider.dart';
 import '../application/transcript_fetch_controller.dart';
 import '../application/transcript_repository_provider.dart';
 import '../domain/transcript_fetch_status.dart';
@@ -29,9 +30,13 @@ Future<void> refreshCloudTranscripts(
 ) async {
   final l10n = AppLocalizations.of(context)!;
   final signedIn = ref.read(authCtrlProvider).valueOrNull is AuthSignedIn;
+  final hasTracks =
+      (ref.read(allTranscriptsForMediaProvider(mediaId)).valueOrNull ??
+              const [])
+          .isNotEmpty;
   await ref
       .read(transcriptFetchCtrlProvider(mediaId).notifier)
-      .refreshFromCloud(signedIn: signedIn);
+      .refreshFromCloud(signedIn: signedIn, bypassCache: hasTracks);
   if (context.mounted) {
     final status = ref.read(transcriptFetchStatusProvider(mediaId));
     if (status.status != TranscriptFetchStatus.error) {

@@ -237,6 +237,7 @@ void main() {
           expect(row!.displayName, 'TED');
           expect(row.source, YoutubeSubscriptionSource.recommended);
           expect(row.sourceType, YoutubeSourceType.channel);
+          expect(row.language, 'en-US');
           expect(
             row.feedUrl,
             '$_workerBase/api/v1/youtube/channel/$_channelId?format=json',
@@ -414,6 +415,54 @@ void main() {
         await repo.addFeedEntryToLibrary(entry, contentLanguage: 'en');
         expect(fakeLib.importedVideos['dQw4w9WgXcQ'], 'en');
       });
+
+      test(
+        'inherits subscribed channel language when contentLanguage omitted',
+        () async {
+          final fakeLib = _FakeLibraryRepository(db, FileStorage());
+          final repo = DiscoverRepository(db, libraryRepository: fakeLib);
+          await repo.subscribeChannel(
+            channelId: _channelId,
+            displayName: 'TED',
+            source: YoutubeSubscriptionSource.recommended,
+            language: 'en',
+          );
+
+          final entry = FeedEntry(
+            videoId: 'dQw4w9WgXcQ',
+            channelId: _channelId,
+            title: 'Test Video',
+            publishedAt: DateTime.utc(2024, 1, 1),
+          );
+
+          await repo.addFeedEntryToLibrary(entry);
+          expect(fakeLib.importedVideos['dQw4w9WgXcQ'], 'en-US');
+        },
+      );
+
+      test(
+        'explicit contentLanguage overrides subscribed channel language',
+        () async {
+          final fakeLib = _FakeLibraryRepository(db, FileStorage());
+          final repo = DiscoverRepository(db, libraryRepository: fakeLib);
+          await repo.subscribeChannel(
+            channelId: _channelId,
+            displayName: 'TED',
+            source: YoutubeSubscriptionSource.recommended,
+            language: 'en',
+          );
+
+          final entry = FeedEntry(
+            videoId: 'dQw4w9WgXcQ',
+            channelId: _channelId,
+            title: 'Test Video',
+            publishedAt: DateTime.utc(2024, 1, 1),
+          );
+
+          await repo.addFeedEntryToLibrary(entry, contentLanguage: 'ja-JP');
+          expect(fakeLib.importedVideos['dQw4w9WgXcQ'], 'ja-JP');
+        },
+      );
     });
 
     group('subscribeFromUserInput', () {
