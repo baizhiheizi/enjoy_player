@@ -1,9 +1,15 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/audio/mic_recorder.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -12,6 +18,11 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_dock_re
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_volume_button.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
+import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
+import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
+import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -27,7 +38,75 @@ import 'package:enjoy_player/features/player/domain/player_settings.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../helpers/fake_mic_recorder.dart';
+import '../../../../helpers/temp_dir_cleanup.dart';
 import '../../../../support/fake_player_engine.dart';
+
+class _FakePreviewPlayer implements RecordingPreviewPlayback {
+  @override
+  String? get loadedPath => null;
+
+  @override
+  Stream<bool> get playing => const Stream<bool>.empty();
+
+  @override
+  Stream<Duration> get position => const Stream<Duration>.empty();
+
+  @override
+  Stream<Duration> get duration => const Stream<Duration>.empty();
+
+  @override
+  Future<void> play(String path) async {}
+
+  @override
+  Future<void> seek(Duration position) async {}
+
+  @override
+  Future<void> playClip(String path, Duration start, Duration end) async {}
+
+  @override
+  Future<void> playOrPauseTake(String path) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _NoopInputDeviceCtrl extends RecordingInputDeviceCtrl {
+  @override
+  Future<RecordingInputDeviceState> build() async =>
+      const RecordingInputDeviceState(
+        devices: [],
+        selectedId: null,
+        persistedId: null,
+      );
+
+  @override
+  Future<void> refresh() async {}
+}
+
+class _TestTakeStoreFactory extends ShadowTakeStoreFactory {
+  _TestTakeStoreFactory({
+    required super.db,
+    required super.enqueueSync,
+    required this.recorderFactory,
+    required this.takeDirectory,
+  });
+
+  final MicRecorder Function() recorderFactory;
+  final Directory takeDirectory;
+
+  @override
+  ShadowTakeStore call({
+    MicRecorder Function()? recorderFactory,
+    Directory? takeDirectory,
+  }) => super.call(
+    recorderFactory: this.recorderFactory,
+    takeDirectory: this.takeDirectory,
+  );
+}
 
 class _RecordingEchoSession extends EchoPracticeSession {
   @override
@@ -378,4 +457,144 @@ void main() {
     expect(find.textContaining('of 3'), findsOneWidget);
     expect(find.text('No lines practised yet'), findsOneWidget);
   });
+
+  testWidgets(
+    'PlayerDock surfaces micDenied notice when loop panel is unmounted and renders once when mounted',
+    (tester) async {
+      final tempDir = Directory.systemTemp.createTempSync('dock_notice');
+      addTearDown(() => deleteTempDir(tempDir));
+      final recorder = FakeMicRecorder()..permissionGranted = false;
+      final preview = _FakePreviewPlayer();
+      final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          playerEngineTestDoubleProvider.overrideWithValue(engine),
+          playerControllerProvider.overrideWith(_SessionController.new),
+          recordingPreviewPlayerProvider.overrideWithValue(preview),
+          recordingInputDeviceCtrlProvider.overrideWith(
+            _NoopInputDeviceCtrl.new,
+          ),
+          mediaAnalysisInputProvider('m1').overrideWith((ref) => null),
+          shadowTakeStoreFactoryProvider.overrideWithValue(
+            _TestTakeStoreFactory(
+              db: db,
+              enqueueSync: (SyncEntityType _, String _, SyncAction _) async {},
+              recorderFactory: () => recorder,
+              takeDirectory: tempDir,
+            ),
+          ),
+          transcriptLinesForMediaProvider('m1').overrideWith(
+            (ref) => Stream.value(const [
+              TranscriptLine(text: 'one', startMs: 0, durationMs: 4000),
+            ]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(echoModeProvider.notifier)
+          .activate(
+            startLineIndex: 0,
+            endLineIndex: 0,
+            startTimeSeconds: 0,
+            endTimeSeconds: 4,
+          );
+
+      Widget buildTree({required bool mountPanel}) {
+        return UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (context, ref, _) {
+              final chrome = playbackChromeOf(
+                ref.watch(playerControllerProvider),
+              )!;
+              return MaterialApp.router(
+                theme: ThemeData(
+                  colorScheme: scheme,
+                  useMaterial3: true,
+                  extensions: [EnjoyThemeTokens.build(scheme)],
+                ),
+                locale: const Locale('en', 'US'),
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                supportedLocales: AppLocalizations.supportedLocales,
+                routerConfig: GoRouter(
+                  initialLocation: '/player/m1',
+                  routes: [
+                    GoRoute(
+                      path: '/player/:id',
+                      builder: (_, _) => Scaffold(
+                        body: mountPanel
+                            ? const ShadowReadingPanel(
+                                mediaId: 'm1',
+                                targetType: 'Audio',
+                                language: 'en',
+                                startSec: 0,
+                                endSec: 4,
+                                referenceText: 'one',
+                                echoActive: true,
+                                takesRowInLoop: true,
+                              )
+                            : const SizedBox.shrink(),
+                        bottomNavigationBar: PlayerDock(chrome: chrome),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      }
+
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(buildTree(mountPanel: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.pumpWidget(buildTree(mountPanel: false));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ShadowReadingPanel), findsNothing);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(PlayerDock)),
+      )!;
+
+      await tester.tap(find.byType(DockRecordButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(l10n.shadowRecordingMicDenied), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(PlayerDock)),
+      ).clearSnackBars();
+      await tester.pump();
+
+      await tester.pumpWidget(buildTree(mountPanel: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.tap(find.byType(DockRecordButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(l10n.shadowRecordingMicDenied), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+    },
+  );
 }

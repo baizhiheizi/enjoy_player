@@ -158,6 +158,8 @@ class EchoPracticeSession extends _$EchoPracticeSession {
   bool _keepAliveWithPlayerEcho = false;
   int _recordingOpGen = 0;
   int _noticeSeq = 0;
+  int _consumedAssessmentTick = 0;
+  int _consumedFeedbackSeq = 0;
 
   ({
     EchoRegionKey region,
@@ -193,6 +195,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
         unawaited(store.dispose());
       }
     });
+    _consumedAssessmentTick = 0;
     return const EchoPracticeSessionState();
   }
 
@@ -523,5 +526,49 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     state = state.copyWith(
       assessmentRequestTick: state.assessmentRequestTick + 1,
     );
+  }
+
+  bool _canConsumeSignal(
+    int seq,
+    int current,
+    int lastConsumed,
+    Object? token,
+  ) {
+    if (!ref.mounted) return false;
+    if (seq <= 0 || seq != current || seq <= lastConsumed) return false;
+    if (token != null &&
+        _boundToken != null &&
+        !identical(_boundToken, token)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Claims [tick] once for the active target (or any consumer when [token] is omitted).
+  bool consumeAssessmentTick(int tick, {Object? token}) {
+    if (!_canConsumeSignal(
+      tick,
+      state.assessmentRequestTick,
+      _consumedAssessmentTick,
+      token,
+    )) {
+      return false;
+    }
+    _consumedAssessmentTick = tick;
+    return true;
+  }
+
+  /// Claims notice [seq] once for the active target (or fallback consumer when [token] is omitted).
+  bool consumeFeedback(int seq, {Object? token}) {
+    if (!_canConsumeSignal(
+      seq,
+      state.feedback?.seq ?? 0,
+      _consumedFeedbackSeq,
+      token,
+    )) {
+      return false;
+    }
+    _consumedFeedbackSeq = seq;
+    return true;
   }
 }

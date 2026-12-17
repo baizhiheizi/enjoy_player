@@ -586,4 +586,78 @@ void main() {
     );
     expect(container.read(echoPracticeSessionProvider).activeRegion, isNull);
   });
+
+  test(
+    'consumeAssessmentTick and consumeFeedback allow one claim per signal and respect active token',
+    () async {
+      final container = makeContainer();
+      final session = container.read(echoPracticeSessionProvider.notifier);
+      final tokenA = Object();
+      final tokenB = Object();
+
+      expect(session.consumeAssessmentTick(0), isFalse);
+      expect(session.consumeFeedback(0), isFalse);
+
+      session.bindTarget(
+        token: tokenA,
+        region: _region(text: 'one'),
+        dictate: false,
+        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+        keepAliveWithPlayerEcho: true,
+      );
+      session.bindTarget(
+        token: tokenB,
+        region: _region(text: 'two'),
+        dictate: false,
+        analyticsSurface: AnalyticsEvents.surfaceFlashcard,
+        keepAliveWithPlayerEcho: false,
+      );
+
+      session.requestAssessment();
+      final tick = container
+          .read(echoPracticeSessionProvider)
+          .assessmentRequestTick;
+      expect(tick, 1);
+      expect(session.consumeAssessmentTick(tick, token: tokenA), isFalse);
+      expect(session.consumeAssessmentTick(tick, token: tokenB), isTrue);
+      expect(session.consumeAssessmentTick(tick, token: tokenB), isFalse);
+      expect(session.consumeAssessmentTick(tick), isFalse);
+
+      recorder.permissionGranted = false;
+      await session.toggleRecording();
+      final seq = container.read(echoPracticeSessionProvider).feedback!.seq;
+      expect(session.consumeFeedback(seq, token: tokenA), isFalse);
+      expect(session.consumeFeedback(seq, token: tokenB), isTrue);
+      expect(session.consumeFeedback(seq, token: tokenB), isFalse);
+      expect(session.consumeFeedback(seq), isFalse);
+
+      await session.releaseTarget(tokenB);
+      container.read(playerControllerProvider);
+      playerCtrl.setSession(_audioSession());
+      container
+          .read(echoModeProvider.notifier)
+          .activate(
+            startLineIndex: 0,
+            endLineIndex: 0,
+            startTimeSeconds: 0,
+            endTimeSeconds: 2,
+          );
+      session.bindTarget(
+        token: tokenA,
+        region: _region(text: 'one'),
+        dictate: false,
+        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+        keepAliveWithPlayerEcho: true,
+      );
+      await session.releaseTarget(tokenA);
+      await session.toggleRecording();
+      final fallbackSeq = container
+          .read(echoPracticeSessionProvider)
+          .feedback!
+          .seq;
+      expect(fallbackSeq, greaterThan(seq));
+      expect(session.consumeFeedback(fallbackSeq), isTrue);
+      expect(session.consumeFeedback(fallbackSeq), isFalse);
+    },
+  );
 }

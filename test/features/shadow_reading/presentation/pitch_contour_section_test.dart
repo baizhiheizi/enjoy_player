@@ -404,5 +404,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PitchContourSection), findsOneWidget);
     });
+
+    testWidgets(
+      'didUpdateWidget reloads when session-driven pitchContourVisible is true',
+      (tester) async {
+        final pipeline = _FakePipeline();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container
+            .read(echoPracticeSessionProvider.notifier)
+            .togglePitchContour();
+
+        var path = '/tmp/a.wav';
+        String? userPath;
+        late StateSetter setter;
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: _wrap(
+              pipeline: pipeline,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  setter = setState;
+                  return PitchContourSection(
+                    mediaPath: path,
+                    startSec: 0,
+                    endSec: 5,
+                    selectedRecordingPath: userPath,
+                    selectedRecordingDurationMs: userPath == null ? null : 1000,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(PitchContourChart), findsOneWidget);
+
+        setter(() {
+          path = '/tmp/b.wav';
+          userPath = '/tmp/user.wav';
+        });
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PitchContourChart), findsOneWidget);
+        expect(find.byIcon(EnjoyIcons.chevronUp), findsOneWidget);
+      },
+    );
   });
 }

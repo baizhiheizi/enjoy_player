@@ -75,11 +75,9 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
   final _mergedMemo = EchoMergedSeriesMemo();
   final ValueNotifier<double?> _progressNotifier = ValueNotifier<double?>(null);
 
-  bool get _effectiveExpanded =>
+  bool _readExpanded() =>
       widget.expanded ??
-      ref.watch(
-        echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
-      );
+      ref.read(echoPracticeSessionProvider).pitchContourVisible;
 
   void _syncProgressFromListenable() {
     final rel = widget.currentTimeRelativeSecListenable?.value;
@@ -98,10 +96,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
       _syncProgressFromListenable,
     );
     _syncProgressFromListenable();
-    final initialExpanded =
-        widget.expanded ??
-        ref.read(echoPracticeSessionProvider).pitchContourVisible;
-    if (initialExpanded) {
+    if (_readExpanded()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         unawaited(_syncExpandLoads());
@@ -133,7 +128,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
       _reference = null;
       _user = null;
       _error = null;
-      if (_effectiveExpanded) {
+      if (_readExpanded()) {
         unawaited(_loadReference());
       }
     }
@@ -142,7 +137,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
             widget.selectedRecordingDurationMs) {
       _userRequestGen++;
       _user = null;
-      if (_effectiveExpanded && widget.selectedRecordingPath != null) {
+      if (_readExpanded() && widget.selectedRecordingPath != null) {
         unawaited(_loadUser());
       }
     }
@@ -162,11 +157,12 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
   }
 
   Future<void> _syncExpandLoads() async {
-    if (!_effectiveExpanded) return;
+    if (!_readExpanded()) return;
     if (_reference == null) {
       await _loadReference();
     }
-    if (_effectiveExpanded &&
+    if (!mounted) return;
+    if (_readExpanded() &&
         widget.selectedRecordingPath != null &&
         _user == null &&
         _reference != null) {
@@ -279,6 +275,12 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
       );
     }
 
+    final bool effectiveExpanded =
+        widget.expanded ??
+        ref.watch(
+          echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
+        );
+
     final l10n = AppLocalizations.of(context)!;
     final pitchTooltip = hotkeyTooltipLabel(
       ref,
@@ -298,7 +300,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
       progress = (rel / refDur).clamp(0.0, 1.0);
     }
 
-    final body = _effectiveExpanded
+    final body = effectiveExpanded
         ? [
             if (_loading) ...[
               const PitchContourChartSkeleton(),
@@ -379,7 +381,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
                 child: Row(
                   children: [
                     Icon(
-                      _effectiveExpanded
+                      effectiveExpanded
                           ? EnjoyIcons.chevronUp
                           : EnjoyIcons.chevronDown,
                       color: scheme.onSurfaceVariant,

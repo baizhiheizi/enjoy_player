@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
-import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -18,6 +17,7 @@ import 'package:enjoy_player/features/player/application/player_margin_provider.
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_notice_presenter.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_idle_panel_column.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_recording_live.dart';
@@ -130,28 +130,6 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
     });
   }
 
-  void _showNotice(
-    BuildContext context,
-    AppLocalizations l10n,
-    EchoPracticeNotice notice,
-  ) {
-    switch (notice.kind) {
-      case EchoPracticeNoticeKind.micDenied:
-        AppNotice.warning(context, l10n.shadowRecordingMicDenied);
-      case EchoPracticeNoticeKind.silentTake:
-        AppNotice.warning(context, l10n.shadowRecordingSilentWarning);
-      case EchoPracticeNoticeKind.fileNotFound:
-        AppNotice.error(context, l10n.shadowRecordingFileNotFound);
-      case EchoPracticeNoticeKind.saveFailed:
-        AppNotice.error(
-          context,
-          l10n.shadowRecordingSaveFailed(notice.detail ?? ''),
-        );
-      case EchoPracticeNoticeKind.playbackFailed:
-        AppNotice.error(context, l10n.shadowRecordingPlaybackFailed);
-    }
-  }
-
   Future<void> _onAssessmentRequested(AppLocalizations l10n) async {
     if (!mounted || !widget.echoActive) return;
     final sel = await _session.fetchSelectedTake();
@@ -207,13 +185,17 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
       echoPracticeSessionProvider.select((s) => s.feedback),
       (prev, next) {
         if (next == null || next.seq == prev?.seq) return;
-        _showNotice(context, l10n, next.notice);
+        if (!_session.consumeFeedback(next.seq, token: _targetToken)) return;
+        showEchoPracticeNotice(context, l10n, next.notice);
       },
     );
     ref.listen<int>(
       echoPracticeSessionProvider.select((s) => s.assessmentRequestTick),
       (prev, next) {
-        if (prev == next) return;
+        if (prev == next || !widget.echoActive) return;
+        if (!_session.consumeAssessmentTick(next, token: _targetToken)) {
+          return;
+        }
         unawaited(_onAssessmentRequested(l10n));
       },
     );

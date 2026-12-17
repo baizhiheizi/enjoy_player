@@ -19,12 +19,14 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_notice_presenter.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_echo_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_listen_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_recording_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_playback_rate_sheet.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// The Duet dock. Mounted by [RootShell] on `/player/:id` while a session is
 /// active.
@@ -52,6 +54,20 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    ref.listen<({int seq, EchoPracticeNotice notice})?>(
+      echoPracticeSessionProvider.select((s) => s.feedback),
+      (prev, next) {
+        if (next == null || next.seq == prev?.seq) return;
+        if (!ref
+            .read(echoPracticeSessionProvider.notifier)
+            .consumeFeedback(next.seq)) {
+          return;
+        }
+        showEchoPracticeNotice(context, l10n, next.notice);
+      },
+    );
+
     final t = EnjoyThemeTokens.of(context);
     final chrome = widget.chrome;
     final echoActive = ref.watch(echoModeProvider.select((e) => e.active));
