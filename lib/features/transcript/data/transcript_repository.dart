@@ -40,6 +40,7 @@ import '../domain/auto_translate.dart';
 import '../domain/transcript_content.dart';
 import '../domain/transcript_fetch_status.dart';
 import '../domain/transcript_track.dart';
+import '../../sync/data/sync_queue_snapshot.dart';
 import '../../sync/domain/sync_queue_job.dart';
 import '../../sync/domain/sync_types.dart';
 import 'sidecar_subtitle_discovery.dart';

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
@@ -43,7 +42,6 @@ class SyncEngine {
     required this._queue,
     required this._upload,
     required this._download,
-    required this._youtubeTranscripts,
     SyncRetryPolicy? retryPolicy,
   }) : _retryPolicy = retryPolicy ?? SyncRetryPolicy();
 
@@ -51,7 +49,6 @@ class SyncEngine {
   final SyncQueueRepository _queue;
   final SyncUploadService _upload;
   final SyncDownloadService _download;
-  final YoutubeTranscriptsClient _youtubeTranscripts;
 
   /// Threshold, backoff, and clock for every retry decision in the drain
   /// (issue #752). Injectable so tests can pin wall time.
@@ -166,11 +163,9 @@ class SyncEngine {
     SyncYoutubeUploadRetry retry,
     SyncQueueRow item,
   ) async {
-    await retry.processRetry(
-      rowId: item.id,
-      storedPayloadJson: item.payloadJson,
-      upload: retry.toUploadCall(_youtubeTranscripts),
-      removeByIdIfPayload: _queue.removeByIdIfPayload,
+    await _upload.uploadYoutubeTranscriptRetry(
+      retry,
+      beforeAck: () => _queue.removeByIdIfWatermark(item.id, item.createdAt),
     );
     _log.info(
       'youtube_upload retry accepted for ${retry.videoId}/${retry.language} '
@@ -179,32 +174,22 @@ class SyncEngine {
     return true;
   }
 
-  Future<void> _dropQueueRow(SyncQueueRow item) async {
-    if (item.payloadJson == null) {
-      await _queue.removeById(item.id);
-    } else {
-      await _queue.removeByIdIfPayload(item.id, item.payloadJson!);
-    }
-  }
+  Future<void> _dropQueueRow(SyncQueueRow item) =>
+      _queue.removeByIdIfWatermark(item.id, item.createdAt);
 
-  /// Removes the queue row after its job succeeded.
+  /// Removes the queue row after its job succeeded when its watermark still matches.
   Future<bool> _completeQueueRow(SyncQueueRow item) async {
-    await _queue.removeById(item.id);
+    await _queue.removeByIdIfWatermark(item.id, item.createdAt);
     return true;
   }
 
   /// Uploads the live local row for an upsert job.
-  ///
-  /// The queue row is dropped when the local row is gone — the payload-aware
-  /// guard keeps a row whose payload a producer refreshed while the drain was
-  /// reading it.
-  ///
-  /// [label] names the entity in the missing-row log line.
   Future<bool> _uploadLiveRow<T>({
     required SyncQueueRow item,
     required String label,
     required Future<T?> Function() readRow,
-    required Future<void> Function(T row, int completeQueueRowId) upload,
+    required Future<void> Function(T row, Future<bool> Function() beforeAck)
+    upload,
   }) async {
     final row = await readRow();
     if (row == null) {
@@ -212,12 +197,20 @@ class SyncEngine {
       await _dropQueueRow(item);
       return true;
     }
-    await upload(row, item.id);
+    await upload(
+      row,
+      () => _queue.removeByIdIfWatermark(item.id, item.createdAt),
+    );
     return true;
   }
 
   Future<bool> _processOne(SyncQueueRow item) async {
-    final job = SyncQueueJob.decode(item);
+    final job = SyncQueueJob.decode(
+      entityType: item.entityType,
+      entityId: item.entityId,
+      action: item.action,
+      payloadJson: item.payloadJson,
+    );
     if (job == null) {
       _log.warning(
         'sync ${item.entityType}:${item.entityId} ${item.action}: '
@@ -249,8 +242,8 @@ class SyncEngine {
             item: item,
             label: 'audio $id',
             readRow: () => MediaRegistry(_db).getAudioById(id),
-            upload: (row, queueId) =>
-                _upload.uploadAudio(row, completeQueueRowId: queueId),
+            upload: (row, beforeAck) =>
+                _upload.uploadAudio(row, beforeAck: beforeAck),
           );
         case SyncVideoUpsert(:final id):
           final retry = await SyncQueueJob.decodeYoutubeUploadRetry(
@@ -263,42 +256,40 @@ class SyncEngine {
             item: item,
             label: 'video $id',
             readRow: () => MediaRegistry(_db).getVideoById(id),
-            upload: (row, queueId) =>
-                _upload.uploadVideo(row, completeQueueRowId: queueId),
+            upload: (row, beforeAck) =>
+                _upload.uploadVideo(row, beforeAck: beforeAck),
           );
         case SyncRecordingUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'recording $id',
             readRow: () => _db.recordingDao.getById(id),
-            upload: (row, queueId) =>
-                _upload.uploadRecording(row, completeQueueRowId: queueId),
+            upload: (row, beforeAck) =>
+                _upload.uploadRecording(row, beforeAck: beforeAck),
           );
         case SyncVocabularyItemUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'vocabulary item $id',
             readRow: () => _db.vocabularyItemDao.getById(id),
-            upload: (row, queueId) =>
-                _upload.uploadVocabularyItem(row, completeQueueRowId: queueId),
+            upload: (row, beforeAck) =>
+                _upload.uploadVocabularyItem(row, beforeAck: beforeAck),
           );
         case SyncVocabularyContextUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'vocabulary context $id',
             readRow: () => _db.vocabularyContextDao.getById(id),
-            upload: (row, queueId) => _upload.uploadVocabularyContext(
-              row,
-              completeQueueRowId: queueId,
-            ),
+            upload: (row, beforeAck) =>
+                _upload.uploadVocabularyContext(row, beforeAck: beforeAck),
           );
         case SyncCraftEntryUpsert(:final id):
           return await _uploadLiveRow(
             item: item,
             label: 'craft entry $id',
             readRow: () => _db.craftEntryDao.getById(id),
-            upload: (row, queueId) =>
-                _upload.uploadCraftEntry(row, completeQueueRowId: queueId),
+            upload: (row, beforeAck) =>
+                _upload.uploadCraftEntry(row, beforeAck: beforeAck),
           );
         case SyncYoutubeSubscriptionUpsert():
           break;

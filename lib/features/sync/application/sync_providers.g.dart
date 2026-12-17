@@ -225,7 +225,7 @@ final class SyncUploadServiceProvider
   }
 }
 
-String _$syncUploadServiceHash() => r'2789a996dc6a0c6c016fbe2cd9063fb51c359a1a';
+String _$syncUploadServiceHash() => r'96743a8e64fd9d9b45b06576024a49ecd596c4ad';
 
 @ProviderFor(syncDownloadService)
 final syncDownloadServiceProvider = SyncDownloadServiceProvider._();
@@ -363,7 +363,7 @@ final class SyncEngineProvider
   }
 }
 
-String _$syncEngineHash() => r'2aababc79ad5f7e095bd26398a984c2c616cc8c2';
+String _$syncEngineHash() => r'70bd781209e364951120a0af7c86c112d5f02f24';
 
 @ProviderFor(syncEnqueue)
 final syncEnqueueProvider = SyncEnqueueProvider._();

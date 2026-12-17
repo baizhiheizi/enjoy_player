@@ -56,6 +56,7 @@ SyncUploadService syncUploadService(Ref ref) => SyncUploadService(
   vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
   craftAudioCloudUploader: ref.watch(craftAudioCloudUploaderProvider),
   craftEntriesApi: ref.watch(craftEntriesApiProvider),
+  youtubeTranscripts: ref.watch(youtubeTranscriptsClientProvider),
 );
 
 @Riverpod(keepAlive: true)
@@ -81,7 +82,6 @@ SyncEngine syncEngine(Ref ref) => SyncEngine(
   queue: ref.watch(syncQueueRepositoryProvider),
   upload: ref.watch(syncUploadServiceProvider),
   download: ref.watch(syncDownloadServiceProvider),
-  youtubeTranscripts: ref.watch(youtubeTranscriptsClientProvider),
 );
 
 @Riverpod(keepAlive: true)
