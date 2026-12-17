@@ -37,10 +37,6 @@ class CraftScreen extends ConsumerStatefulWidget {
 class _CraftScreenState extends ConsumerState<CraftScreen> {
   final TextEditingController _inputController = TextEditingController();
   CraftEntriesController? _craftEntries;
-  bool _isCapturing = false;
-  bool _isStartingCapture = false;
-  String? _recordingEchoEntryId;
-  String? _startingEchoEntryId;
   List<CraftEntryModel>? _lastTodayPersisted;
   int? _lastTodayKey;
   int _cachedTodayCount = 0;
@@ -93,20 +89,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     _inputController.dispose();
     final craft = _craftEntries;
     if (craft != null) {
-      final hasCapture = _isCapturing || _isStartingCapture;
-      final recordingEchoId = _recordingEchoEntryId;
-      final startingEchoId = _startingEchoEntryId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(craft.stopAllPlayback());
-        if (hasCapture) {
-          unawaited(craft.cancelCapture());
-        }
-        if (recordingEchoId != null) {
-          unawaited(craft.cancelMiniEcho(recordingEchoId));
-        }
-        if (startingEchoId != null) {
-          unawaited(craft.cancelMiniEcho(startingEchoId));
-        }
+        unawaited(craft.cancelActiveCapture());
       });
     }
     super.dispose();
@@ -153,10 +138,6 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final state = ref.watch(craftEntriesControllerProvider);
-    _isCapturing = state.isCapturing;
-    _isStartingCapture = state.isStartingCapture;
-    _recordingEchoEntryId = state.recordingEchoEntryId;
-    _startingEchoEntryId = state.startingEchoEntryId;
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
     final todayCount = _resolveTodayCount(persisted);
@@ -176,18 +157,11 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
           state.startingEchoEntryId == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final ctrl = ref.read(craftEntriesControllerProvider.notifier);
-        if (state.isCapturing || state.isStartingCapture) {
-          unawaited(ctrl.cancelCapture());
-        }
-        final recordingId = state.recordingEchoEntryId;
-        if (recordingId != null) {
-          unawaited(ctrl.cancelMiniEcho(recordingId));
-        }
-        final startingId = state.startingEchoEntryId;
-        if (startingId != null) {
-          unawaited(ctrl.cancelMiniEcho(startingId));
-        }
+        unawaited(
+          ref
+              .read(craftEntriesControllerProvider.notifier)
+              .cancelActiveCapture(),
+        );
       },
       child: EnjoyPage(
         kind: EnjoyPageKind.hub,
