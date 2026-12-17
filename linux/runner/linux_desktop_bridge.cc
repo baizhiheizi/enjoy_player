@@ -54,7 +54,7 @@ struct _LinuxDesktopBridge {
   gint ref_count;
   gboolean disposed;
   FlMethodChannel* channel;
-  GtkWindow* window;
+  GWeakRef window_ref;
   GDBusConnection* connection;
   GDBusNodeInfo* introspection_data;
   guint root_registration_id;
@@ -88,6 +88,7 @@ static void bridge_unref(LinuxDesktopBridge* bridge) {
   g_clear_object(&bridge->channel);
   g_clear_object(&bridge->connection);
   g_clear_pointer(&bridge->introspection_data, g_dbus_node_info_unref);
+  g_weak_ref_clear(&bridge->window_ref);
   g_free(bridge->status);
   g_free(bridge->title);
   g_free(bridge->media_id);
@@ -287,10 +288,12 @@ static void on_mpris_root_method_call(GDBusConnection* connection,
                                       gpointer user_data) {
   LinuxDesktopBridge* bridge = static_cast<LinuxDesktopBridge*>(user_data);
   if (g_strcmp0(method_name, "Raise") == 0) {
-    if (!bridge->disposed && bridge->window != nullptr &&
-        GTK_IS_WINDOW(bridge->window)) {
-      gtk_window_present(bridge->window);
+    GtkWindow* win =
+        static_cast<GtkWindow*>(g_weak_ref_get(&bridge->window_ref));
+    if (!bridge->disposed && win != nullptr && GTK_IS_WINDOW(win)) {
+      gtk_window_present(win);
     }
+    g_clear_object(&win);
     g_dbus_method_invocation_return_value(invocation, nullptr);
     return;
   }
@@ -547,7 +550,7 @@ LinuxDesktopBridge* linux_desktop_bridge_new(FlBinaryMessenger* messenger,
   LinuxDesktopBridge* bridge = g_new0(LinuxDesktopBridge, 1);
   bridge->ref_count = 1;
   bridge->disposed = FALSE;
-  bridge->window = window;
+  g_weak_ref_init(&bridge->window_ref, window);
   bridge->status = g_strdup("Stopped");
   bridge->title = g_strdup("");
   bridge->media_id = g_strdup("");
@@ -569,7 +572,7 @@ void linux_desktop_bridge_dispose(LinuxDesktopBridge* bridge) {
   }
   bridge->disposed = TRUE;
   bridge->desired_inhibit = FALSE;
-  bridge->window = nullptr;
+  g_weak_ref_set(&bridge->window_ref, nullptr);
 
   if (bridge->channel != nullptr) {
     fl_method_channel_set_method_call_handler(bridge->channel, nullptr, nullptr,
