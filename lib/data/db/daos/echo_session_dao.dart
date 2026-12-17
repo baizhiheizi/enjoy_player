@@ -179,6 +179,13 @@ class EchoSessionDao extends DatabaseAccessor<AppDatabase>
         .distinctBy(listEquals);
   }
 
+  Future<void> deleteForTarget(String targetType, String targetId) =>
+      (delete(echoSessions)..where(
+            (t) =>
+                t.targetType.equals(targetType) & t.targetId.equals(targetId),
+          ))
+          .go();
+
   Future<({int sessionCount, int recordingsDurationMs})> practiceTotals() {
     return customSelect(
           'SELECT COUNT(*) AS c, COALESCE(SUM(recordings_duration_ms), 0) AS d '

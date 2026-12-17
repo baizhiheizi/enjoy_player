@@ -10,6 +10,8 @@ import 'dart:isolate';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import 'package:enjoy_player/features/library/domain/media.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 /// Fills `duration_seconds` when still zero after import, using `ffmpeg -i`.
 ///
@@ -21,12 +23,15 @@ import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 ///
 /// The persist step crosses [MediaRegistry.patchDurationIfZero] — the
 /// shared write-after-read that also serves the engine duration listener —
-/// so the caller no longer needs to know which table holds [mediaId].
+/// so the caller no longer needs to know which table holds [mediaId]. When
+/// [enqueueSync] is provided and the patched row is already tracked for sync,
+/// a `SyncAction.update` is enqueued.
 Future<void> probeAndPatchMediaDuration(
   AppDatabase db,
   String mediaId,
-  String fileUri,
-) async {
+  String fileUri, {
+  SyncEnqueueFn? enqueueSync,
+}) async {
   final ffmpeg = await FfmpegMediaProbe.resolveFfmpegExecutable();
   if (ffmpeg == null) return;
   final input = FfmpegMediaProbe.mediaInputForFfmpeg(fileUri);
@@ -42,7 +47,18 @@ Future<void> probeAndPatchMediaDuration(
   }
   if (sec == null) return;
 
-  await MediaRegistry(db).patchDurationIfZero(mediaId, sec.inSeconds);
+  final registry = MediaRegistry(db);
+  final kind = await registry.patchDurationIfZero(mediaId, sec.inSeconds);
+  if (kind == null || enqueueSync == null) return;
+  final syncStatus = kind == MediaKind.video
+      ? (await registry.getVideoById(mediaId))?.syncStatus
+      : (await registry.getAudioById(mediaId))?.syncStatus;
+  if (syncStatus == null || syncStatus.trim().isEmpty) return;
+  await enqueueSync(
+    MediaRegistry.syncEntityTypeOf(kind),
+    mediaId,
+    SyncAction.update,
+  );
 }
 
 /// Top-level so it can be sent to a worker isolate via [Isolate.run].

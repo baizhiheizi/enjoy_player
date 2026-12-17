@@ -16,7 +16,7 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/files/app_managed_media_gc.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
-import 'package:enjoy_player/data/files/media_duration_probe.dart';
+import 'package:enjoy_player/data/files/local_media_post_write.dart';
 import 'package:enjoy_player/data/files/media_resolver.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/data/youtube_oembed_api.dart';
@@ -96,9 +96,22 @@ class MediaLibraryRepository {
 
   Future<void> deleteMedia(String id) => _deleteMedia(id);
 
+  /// Updates [title] and/or content [language] on an existing audio or video
+  /// row in a single probe, write, and sync enqueue.
+  ///
+  /// When [title] is provided, it is trimmed and a blank value throws
+  /// [FileFailure]. When [language] is provided, it is canonicalized. Unchanged
+  /// fields are skipped; video `transcript_fetch_states` are cleared only when
+  /// the stored language actually changes.
+  Future<void> updateMediaDetails(
+    String id, {
+    String? title,
+    String? language,
+  }) => _updateMediaDetails(id, title: title, language: language);
+
   /// Updates content language on an existing audio or video row.
   Future<void> updateMediaLanguage(String id, String language) =>
-      _updateMediaLanguage(id, language);
+      updateMediaDetails(id, language: language);
 
   /// Renames an existing audio or video row.
   ///
@@ -108,7 +121,20 @@ class MediaLibraryRepository {
   /// touch transcript fetch state (unlike [updateMediaLanguage]) — only the
   /// sync queue is notified so other devices pick the new title up.
   Future<void> updateMediaTitle(String id, String title) =>
-      _updateMediaTitle(id, title);
+      updateMediaDetails(id, title: title);
+
+  /// Conditionally sets [language] on a video row when its stored tag is
+  /// still unknown (`und` / invalid), returning the canonical tag written or
+  /// `null` when skipped. Enqueues a cloud sync update if the row is synced.
+  Future<String?> patchVideoLanguageIfUnknown(
+    String mediaId,
+    String language,
+  ) => _patchVideoLanguageIfUnknown(mediaId, language);
+
+  /// Backfills `duration_seconds` when still zero and enqueues a cloud sync
+  /// update if the row is already tracked for sync.
+  Future<void> patchMediaDurationIfZero(String mediaId, int durationSeconds) =>
+      _patchMediaDurationIfZero(mediaId, durationSeconds);
 
   /// Link or copy a user-picked file when its chunked SHA-256 matches the
   /// row's `md5` field, then set [localUri] for playback on this device.

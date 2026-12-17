@@ -34,10 +34,7 @@ import 'package:enjoy_player/features/library/application/library_repository_pro
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/features/transcript/application/video_row_for_media_provider.dart';
+import 'package:enjoy_player/features/player/application/player_metadata_notifier.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Runs [import] behind the shared blocking-progress scaffold: shows the
@@ -331,60 +328,6 @@ Future<void> importYoutubeFromDialog(
   );
 }
 
-bool _openMediaHasTranscripts(ProviderContainer container, String mediaId) {
-  if (container.read(transcriptLinesForMediaProvider(mediaId).exists)) {
-    final lines = container
-        .read(transcriptLinesForMediaProvider(mediaId))
-        .valueOrNull;
-    if (lines != null && lines.isNotEmpty) return true;
-  }
-  if (container.read(allTranscriptsForMediaProvider(mediaId).exists)) {
-    final tracks = container
-        .read(allTranscriptsForMediaProvider(mediaId))
-        .valueOrNull;
-    if (tracks != null && tracks.isNotEmpty) return true;
-  }
-  if (container.read(transcriptHasLinesForMediaProvider(mediaId).exists)) {
-    return container
-            .read(transcriptHasLinesForMediaProvider(mediaId))
-            .valueOrNull ??
-        false;
-  }
-  return false;
-}
-
-/// Invalidates cached metadata and triggers a fresh transcript resolve when
-/// an open video's language changes while it still has no transcripts.
-void notifyOpenPlayerLanguageUpdated(
-  ProviderContainer container, {
-  required String mediaId,
-  required MediaKind kind,
-  required String language,
-  String? updatedTitle,
-}) {
-  if (container.read(videoRowForMediaProvider(mediaId).exists)) {
-    container.invalidate(videoRowForMediaProvider(mediaId));
-  }
-  final session = container.read(playerControllerProvider);
-  if (session?.mediaId != mediaId) return;
-
-  container
-      .read(playerControllerProvider.notifier)
-      .applySessionPatch(
-        session!.copyWith(mediaTitle: updatedTitle, language: language),
-      );
-  if (kind == MediaKind.video &&
-      container.read(transcriptFetchCtrlProvider(mediaId).exists) &&
-      container.read(authCtrlProvider).valueOrNull is AuthSignedIn &&
-      !_openMediaHasTranscripts(container, mediaId)) {
-    unawaited(
-      container
-          .read(transcriptFetchCtrlProvider(mediaId).notifier)
-          .resolveAfterLanguageChange(signedIn: true),
-    );
-  }
-}
-
 Future<void> editMediaLanguageForId(
   BuildContext context,
   WidgetRef ref,
@@ -407,7 +350,7 @@ Future<void> editMediaLanguage(
 ) async {
   final l10n = AppLocalizations.of(context)!;
   final repository = ref.read(mediaLibraryRepositoryProvider);
-  final container = ProviderScope.containerOf(context, listen: false);
+  final metadata = ref.read(playerMetadataProvider);
   final picked = await showContentLanguagePicker(
     context: context,
     ref: ref,
@@ -419,8 +362,7 @@ Future<void> editMediaLanguage(
 
   try {
     await repository.updateMediaLanguage(media.id, picked);
-    notifyOpenPlayerLanguageUpdated(
-      container,
+    metadata.applyMediaDetailsUpdate(
       mediaId: media.id,
       kind: media.kind,
       language: picked,

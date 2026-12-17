@@ -120,31 +120,16 @@ extension _LibraryRepositoryLocalImport on MediaLibraryRepository {
       );
     }
 
-    return _finalizeLocalImport(
+    return finalizeLocalMediaWrite(
+      db: _db,
+      storage: _storage,
       id: id,
-      previousUri: previousUri,
-      fileUri: result.fileUri,
       entityType: MediaRegistry.syncEntityTypeOf(kind),
+      previousUri: previousUri,
+      currentUri: result.fileUri,
+      durationProbeInput: result.fileUri,
       isUpdate: isUpdate,
+      enqueueSync: _enqueueSync,
     );
-  }
-
-  Future<String> _finalizeLocalImport({
-    required String id,
-    required String? previousUri,
-    required String fileUri,
-    required SyncEntityType entityType,
-    required bool isUpdate,
-  }) async {
-    if (previousUri != null && previousUri != fileUri) {
-      await _maybeDeleteAppManagedMedia(previousUri);
-    }
-    unawaited(probeAndPatchMediaDuration(_db, id, fileUri));
-    await _enqueueSync?.call(
-      entityType,
-      id,
-      isUpdate ? SyncAction.update : SyncAction.create,
-    );
-    return id;
   }
 }
