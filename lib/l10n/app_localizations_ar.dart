@@ -3452,78 +3452,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeCraftAction => 'Craft';
 
   @override
-  String get craftHistoryTooltip => 'السجل';
-
-  @override
-  String get craftHistoryTitle => 'سجل Craft';
-
-  @override
-  String get craftHistoryEmptyTitle => 'لا عناصر Craft بعد';
-
-  @override
-  String get craftHistoryEmptyHint => 'أنشئ صوتًا في Craft وسيظهر هنا.';
-
-  @override
-  String get craftHistoryEmptyAction => 'ابدأ الصياغة';
-
-  @override
-  String get craftHistoryRemoveTooltip => 'إزالة سجل Craft';
-
-  @override
-  String get craftHistoryRemoveTitle => 'إزالة سجل Craft؟';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return 'إزالة سجل Craft لـ \"$title\". يبقى صوت التدريب في مكتبتك.';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => 'إزالة';
-
-  @override
-  String get craftHistoryRemoved => 'تمت إزالة سجل Craft';
-
-  @override
-  String get craftHistoryRemoveFailed => 'تعذّرت إزالة سجل Craft هذا.';
-
-  @override
-  String get craftEditUnavailable => 'عنصر Craft هذا لم يعد متاحًا.';
-
-  @override
-  String get craftSheetTitle => 'صياغة صوت من نص';
-
-  @override
-  String get craftModeTranslateThenSpeak => 'ترجمة ثم نطق';
-
-  @override
-  String get craftModeSpeakDirectly => 'نطق مباشر';
-
-  @override
-  String get craftSourceLanguageLabel => 'لغة المصدر';
-
-  @override
   String get craftTargetLanguageLabel => 'لغة التعلم';
-
-  @override
-  String get craftTextInputHint => 'الصق أو اكتب نصًا…';
 
   @override
   String get craftPasteFromClipboard => 'لصق من الحافظة';
 
   @override
-  String get craftAction => 'Craft';
-
-  @override
   String get craftCraftingProgress => 'جارٍ صياغة صوتك…';
 
   @override
-  String get craftEmptyTextHint => 'أدخل جملة واحدة على الأقل للصياغة.';
-
-  @override
   String get craftSameLanguageHint => 'يبدو أن هذا بلغة تعلّمك مسبقًا.';
-
-  @override
-  String get craftSameLanguageSwitch => 'نطق مباشر';
 
   @override
   String get craftOfflineBanner =>
@@ -3548,41 +3486,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم إنشاء الصوت لكن تعذّر حفظه. حرّر مساحة وحاول مرة أخرى.';
 
   @override
-  String get craftAlreadyInLibrary => 'موجود مسبقًا في مكتبتك';
-
-  @override
-  String get craftOpenExisting => 'فتح';
-
-  @override
-  String get craftRetry => 'إعادة المحاولة';
-
-  @override
   String get craftOpenAiSettings => 'فتح إعدادات الذكاء الاصطناعي';
-
-  @override
-  String get craftLengthCapNotice =>
-      'تمت صياغة أول 5000 حرف؛ الباقي لم يُركَّب.';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => 'يستخدم Craft مزوّد TTS أدناه.';
-
-  @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftOverline => 'صوت تدريب من كلماتك';
-
-  @override
-  String get craftTranslateTool => 'ترجمة';
-
-  @override
-  String get craftSynthesizeTool => 'تركيب';
-
-  @override
-  String get craftStyleLabel => 'الأسلوب';
 
   @override
   String get craftStyleLiteral => 'حرفي';
@@ -3606,139 +3516,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftStyleCustom => 'مخصص';
 
   @override
-  String get craftCustomPromptHint => 'أدخل مطالبة الترجمة المخصصة…';
-
-  @override
-  String get craftSwapLanguages => 'تبديل اللغات';
-
-  @override
-  String get craftTranslateButton => 'ترجمة';
-
-  @override
-  String get craftReTranslateButton => 'إعادة الترجمة';
-
-  @override
-  String get craftCopyTranslation => 'نسخ';
-
-  @override
   String get craftCopiedToClipboard => 'تم النسخ إلى الحافظة';
 
   @override
-  String get craftTranslatedText => 'النص المترجم';
-
-  @override
-  String get craftUseTranslatedText => 'استخدام النص المترجم';
-
-  @override
   String get craftVoiceLabel => 'الصوت';
-
-  @override
-  String get craftNoVoicesForLanguage => 'لا أصوات متاحة لهذه اللغة.';
-
-  @override
-  String get craftSynthesizeButton => 'تركيب';
-
-  @override
-  String get craftReSynthesizeButton => 'إعادة التركيب';
-
-  @override
-  String get craftSaveToLibrary => 'حفظ في المكتبة';
-
-  @override
-  String get craftSavingProgress => 'جارٍ الحفظ في المكتبة…';
-
-  @override
-  String get craftPreviewLabel => 'معاينة';
-
-  @override
-  String get craftSourceText => 'النص المصدر';
-
-  @override
-  String get craftSynthText => 'النص المراد تركيبه';
-
-  @override
-  String get craftModeExpress => 'Express';
-
-  @override
-  String get craftModeAdvanced => 'متقدم';
-
-  @override
-  String get craftStageCapture => 'التقاط';
-
-  @override
-  String get craftStageRewrite => 'إعادة صياغة';
-
-  @override
-  String get craftStageAudio => 'صوت';
-
-  @override
-  String get craftCaptureTitle => 'قل ما يدور في ذهنك';
-
-  @override
-  String get craftCaptureSubtitle => 'انقر للتسجيل. تحدّث بطبيعية بلغتك.';
 
   @override
   String get craftCaptureStop => 'إيقاف';
 
   @override
   String get craftCaptureCancel => 'إلغاء';
-
-  @override
-  String get craftCaptureTypeInstead => 'اكتب بدلًا من ذلك';
-
-  @override
-  String get craftLoadingTranscribing => 'جارٍ النسخ النصي…';
-
-  @override
-  String get craftLoadingRewriting => 'جارٍ الصياغة…';
-
-  @override
-  String get craftLoadingSynthesizing => 'جارٍ إنشاء الصوت…';
-
-  @override
-  String get craftRewriteYourWords => 'كلماتك';
-
-  @override
-  String get craftRewriteTargetLabel => 'بلغة هدفك';
-
-  @override
-  String get craftRewriteRegenerate => 'إعادة الإنشاء';
-
-  @override
-  String get craftRewriteReRecord => 'إعادة التسجيل';
-
-  @override
-  String get craftRewriteGenerateAudio => 'إنشاء الصوت';
-
-  @override
-  String get craftAudioPreview => 'معاينة';
-
-  @override
-  String get craftAudioSaySomethingElse => 'حفظ وقول آخر';
-
-  @override
-  String get craftAudioPracticeNow => 'حفظ وتدريب';
-
-  @override
-  String get craftAudioUnsavedHint =>
-      'لم يُحفظ بعد. المغادرة الآن ستتخلّص من هذا الصوت — لن يظهر في السجل.';
-
-  @override
-  String get craftAudioDiscardTitle => 'التخلّص من هذا الصوت؟';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      'يُحتفظ بالصوت المنشأ فقط بعد الحفظ. المغادرة الآن تتخلّص منه، والرصيد المستخدم لهذه المعاينة لن يُسترد.';
-
-  @override
-  String get craftAudioDiscardConfirm => 'تخلّص';
-
-  @override
-  String get craftSavedToLibrary => 'تم الحفظ في المكتبة';
-
-  @override
-  String get craftSolidTranscriptSttHint =>
-      'إذا بدت توقيتات الأسطر غير صحيحة، أعد إنشاءها بالتعرف على الكلام من لوحة النص.';
 
   @override
   String get craftStyleAuto => '✨ تلقائي';
@@ -3749,10 +3536,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get craftFailureEmptyTranscript =>
       'كان ذلك قصيرًا جدًا. جرّب التحدث أطول قليلًا.';
-
-  @override
-  String get craftRecordingMicDenied =>
-      'تم رفض الوصول إلى الميكروفون. فعّله في الإعدادات.';
 
   @override
   String get errorGenericLoadFailed => 'حدث خطأ ما. حاول مرة أخرى.';
@@ -4851,9 +4634,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft يعمل أصليًا على Enjoy Cloud (لا مفاتيح API مخصصة مطلوبة).';
-
-  @override
-  String get craftV2Subtitle => 'قل أو اكتب ما تريد قوله — تعبير أصلي فوري';
 
   @override
   String craftEchoToday(int count) {
@@ -8604,78 +8384,16 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get homeCraftAction => 'Craft';
 
   @override
-  String get craftHistoryTooltip => 'السجل';
-
-  @override
-  String get craftHistoryTitle => 'سجل Craft';
-
-  @override
-  String get craftHistoryEmptyTitle => 'لا عناصر Craft بعد';
-
-  @override
-  String get craftHistoryEmptyHint => 'أنشئ صوتًا في Craft وسيظهر هنا.';
-
-  @override
-  String get craftHistoryEmptyAction => 'ابدأ الصياغة';
-
-  @override
-  String get craftHistoryRemoveTooltip => 'إزالة سجل Craft';
-
-  @override
-  String get craftHistoryRemoveTitle => 'إزالة سجل Craft؟';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return 'إزالة سجل Craft لـ \"$title\". يبقى صوت التدريب في مكتبتك.';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => 'إزالة';
-
-  @override
-  String get craftHistoryRemoved => 'تمت إزالة سجل Craft';
-
-  @override
-  String get craftHistoryRemoveFailed => 'تعذّرت إزالة سجل Craft هذا.';
-
-  @override
-  String get craftEditUnavailable => 'عنصر Craft هذا لم يعد متاحًا.';
-
-  @override
-  String get craftSheetTitle => 'صياغة صوت من نص';
-
-  @override
-  String get craftModeTranslateThenSpeak => 'ترجمة ثم نطق';
-
-  @override
-  String get craftModeSpeakDirectly => 'نطق مباشر';
-
-  @override
-  String get craftSourceLanguageLabel => 'لغة المصدر';
-
-  @override
   String get craftTargetLanguageLabel => 'لغة التعلم';
-
-  @override
-  String get craftTextInputHint => 'الصق أو اكتب نصًا…';
 
   @override
   String get craftPasteFromClipboard => 'لصق من الحافظة';
 
   @override
-  String get craftAction => 'Craft';
-
-  @override
   String get craftCraftingProgress => 'جارٍ صياغة صوتك…';
 
   @override
-  String get craftEmptyTextHint => 'أدخل جملة واحدة على الأقل للصياغة.';
-
-  @override
   String get craftSameLanguageHint => 'يبدو أن هذا بلغة تعلّمك مسبقًا.';
-
-  @override
-  String get craftSameLanguageSwitch => 'نطق مباشر';
 
   @override
   String get craftOfflineBanner =>
@@ -8700,41 +8418,13 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'تم إنشاء الصوت لكن تعذّر حفظه. حرّر مساحة وحاول مرة أخرى.';
 
   @override
-  String get craftAlreadyInLibrary => 'موجود مسبقًا في مكتبتك';
-
-  @override
-  String get craftOpenExisting => 'فتح';
-
-  @override
-  String get craftRetry => 'إعادة المحاولة';
-
-  @override
   String get craftOpenAiSettings => 'فتح إعدادات الذكاء الاصطناعي';
-
-  @override
-  String get craftLengthCapNotice =>
-      'تمت صياغة أول 5000 حرف؛ الباقي لم يُركَّب.';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => 'يستخدم Craft مزوّد TTS أدناه.';
-
-  @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftOverline => 'صوت تدريب من كلماتك';
-
-  @override
-  String get craftTranslateTool => 'ترجمة';
-
-  @override
-  String get craftSynthesizeTool => 'تركيب';
-
-  @override
-  String get craftStyleLabel => 'الأسلوب';
 
   @override
   String get craftStyleLiteral => 'حرفي';
@@ -8758,139 +8448,16 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get craftStyleCustom => 'مخصص';
 
   @override
-  String get craftCustomPromptHint => 'أدخل مطالبة الترجمة المخصصة…';
-
-  @override
-  String get craftSwapLanguages => 'تبديل اللغات';
-
-  @override
-  String get craftTranslateButton => 'ترجمة';
-
-  @override
-  String get craftReTranslateButton => 'إعادة الترجمة';
-
-  @override
-  String get craftCopyTranslation => 'نسخ';
-
-  @override
   String get craftCopiedToClipboard => 'تم النسخ إلى الحافظة';
 
   @override
-  String get craftTranslatedText => 'النص المترجم';
-
-  @override
-  String get craftUseTranslatedText => 'استخدام النص المترجم';
-
-  @override
   String get craftVoiceLabel => 'الصوت';
-
-  @override
-  String get craftNoVoicesForLanguage => 'لا أصوات متاحة لهذه اللغة.';
-
-  @override
-  String get craftSynthesizeButton => 'تركيب';
-
-  @override
-  String get craftReSynthesizeButton => 'إعادة التركيب';
-
-  @override
-  String get craftSaveToLibrary => 'حفظ في المكتبة';
-
-  @override
-  String get craftSavingProgress => 'جارٍ الحفظ في المكتبة…';
-
-  @override
-  String get craftPreviewLabel => 'معاينة';
-
-  @override
-  String get craftSourceText => 'النص المصدر';
-
-  @override
-  String get craftSynthText => 'النص المراد تركيبه';
-
-  @override
-  String get craftModeExpress => 'Express';
-
-  @override
-  String get craftModeAdvanced => 'متقدم';
-
-  @override
-  String get craftStageCapture => 'التقاط';
-
-  @override
-  String get craftStageRewrite => 'إعادة صياغة';
-
-  @override
-  String get craftStageAudio => 'صوت';
-
-  @override
-  String get craftCaptureTitle => 'قل ما يدور في ذهنك';
-
-  @override
-  String get craftCaptureSubtitle => 'انقر للتسجيل. تحدّث بطبيعية بلغتك.';
 
   @override
   String get craftCaptureStop => 'إيقاف';
 
   @override
   String get craftCaptureCancel => 'إلغاء';
-
-  @override
-  String get craftCaptureTypeInstead => 'اكتب بدلًا من ذلك';
-
-  @override
-  String get craftLoadingTranscribing => 'جارٍ النسخ النصي…';
-
-  @override
-  String get craftLoadingRewriting => 'جارٍ الصياغة…';
-
-  @override
-  String get craftLoadingSynthesizing => 'جارٍ إنشاء الصوت…';
-
-  @override
-  String get craftRewriteYourWords => 'كلماتك';
-
-  @override
-  String get craftRewriteTargetLabel => 'بلغة هدفك';
-
-  @override
-  String get craftRewriteRegenerate => 'إعادة الإنشاء';
-
-  @override
-  String get craftRewriteReRecord => 'إعادة التسجيل';
-
-  @override
-  String get craftRewriteGenerateAudio => 'إنشاء الصوت';
-
-  @override
-  String get craftAudioPreview => 'معاينة';
-
-  @override
-  String get craftAudioSaySomethingElse => 'حفظ وقول آخر';
-
-  @override
-  String get craftAudioPracticeNow => 'حفظ وتدريب';
-
-  @override
-  String get craftAudioUnsavedHint =>
-      'لم يُحفظ بعد. المغادرة الآن ستتخلّص من هذا الصوت — لن يظهر في السجل.';
-
-  @override
-  String get craftAudioDiscardTitle => 'التخلّص من هذا الصوت؟';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      'يُحتفظ بالصوت المنشأ فقط بعد الحفظ. المغادرة الآن تتخلّص منه، والرصيد المستخدم لهذه المعاينة لن يُسترد.';
-
-  @override
-  String get craftAudioDiscardConfirm => 'تخلّص';
-
-  @override
-  String get craftSavedToLibrary => 'تم الحفظ في المكتبة';
-
-  @override
-  String get craftSolidTranscriptSttHint =>
-      'إذا بدت توقيتات الأسطر غير صحيحة، أعد إنشاءها بالتعرف على الكلام من لوحة النص.';
 
   @override
   String get craftStyleAuto => '✨ تلقائي';
@@ -8901,10 +8468,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get craftFailureEmptyTranscript =>
       'كان ذلك قصيرًا جدًا. جرّب التحدث أطول قليلًا.';
-
-  @override
-  String get craftRecordingMicDenied =>
-      'تم رفض الوصول إلى الميكروفون. فعّله في الإعدادات.';
 
   @override
   String get errorGenericLoadFailed => 'حدث خطأ ما. حاول مرة أخرى.';
@@ -10003,9 +9566,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft يعمل أصليًا على Enjoy Cloud (لا مفاتيح API مخصصة مطلوبة).';
-
-  @override
-  String get craftV2Subtitle => 'قل أو اكتب ما تريد قوله — تعبير أصلي فوري';
 
   @override
   String craftEchoToday(int count) {

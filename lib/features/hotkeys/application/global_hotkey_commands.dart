@@ -74,7 +74,7 @@ class GlobalCraftHotkeyCommand extends HotkeyCommand {
   void execute(HotkeyCtx ctx) {
     final path = ctx.path;
     if (_onWebViewRoute(path)) return;
-    if (path == '/craft' || path.startsWith('/craft/')) return;
+    if (path == '/craft') return;
     ctx.router.go('/craft');
   }
 }

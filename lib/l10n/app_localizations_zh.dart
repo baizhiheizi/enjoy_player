@@ -3332,78 +3332,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeCraftAction => '随口练';
 
   @override
-  String get craftHistoryTooltip => '历史';
-
-  @override
-  String get craftHistoryTitle => '随口练历史';
-
-  @override
-  String get craftHistoryEmptyTitle => '还没有 Craft';
-
-  @override
-  String get craftHistoryEmptyHint => '在 Craft 里创建音频后会显示在这里。';
-
-  @override
-  String get craftHistoryEmptyAction => '开始创建';
-
-  @override
-  String get craftHistoryRemoveTooltip => '移除 Craft 记录';
-
-  @override
-  String get craftHistoryRemoveTitle => '移除 Craft 记录？';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return '移除「$title」的 Craft 记录。练习音频仍保留在资料库中。';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => '移除';
-
-  @override
-  String get craftHistoryRemoved => '已移除 Craft 记录';
-
-  @override
-  String get craftHistoryRemoveFailed => '无法移除此 Craft 记录。';
-
-  @override
-  String get craftEditUnavailable => '该 Craft 已不存在。';
-
-  @override
-  String get craftSheetTitle => '从文本合成音频';
-
-  @override
-  String get craftModeTranslateThenSpeak => '先翻译再朗读';
-
-  @override
-  String get craftModeSpeakDirectly => '直接朗读';
-
-  @override
-  String get craftSourceLanguageLabel => '原文语言';
-
-  @override
   String get craftTargetLanguageLabel => '学习语言';
-
-  @override
-  String get craftTextInputHint => '粘贴或输入文本…';
 
   @override
   String get craftPasteFromClipboard => '从剪贴板粘贴';
 
   @override
-  String get craftAction => '合成';
-
-  @override
   String get craftCraftingProgress => '正在合成音频…';
 
   @override
-  String get craftEmptyTextHint => '请至少输入一句话以开始合成。';
-
-  @override
   String get craftSameLanguageHint => '这段文字已经是学习语言了。';
-
-  @override
-  String get craftSameLanguageSwitch => '直接朗读';
 
   @override
   String get craftOfflineBanner => '当前离线，合成需要联网。';
@@ -3424,40 +3362,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftFailureSave => '音频已生成但保存失败。请释放空间后重试。';
 
   @override
-  String get craftAlreadyInLibrary => '已在你的资料库中';
-
-  @override
-  String get craftOpenExisting => '打开';
-
-  @override
-  String get craftRetry => '重试';
-
-  @override
   String get craftOpenAiSettings => '打开 AI 设置';
-
-  @override
-  String get craftLengthCapNotice => '仅合成了前 5000 个字符，其余部分未合成。';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => '合成使用下方的 TTS 提供商。';
-
-  @override
   String get craftScreenTitle => '随口练';
-
-  @override
-  String get craftOverline => '用你自己的话生成练习音频';
-
-  @override
-  String get craftTranslateTool => '翻译';
-
-  @override
-  String get craftSynthesizeTool => '合成';
-
-  @override
-  String get craftStyleLabel => '风格';
 
   @override
   String get craftStyleLiteral => '直译';
@@ -3481,137 +3392,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftStyleCustom => '自定义';
 
   @override
-  String get craftCustomPromptHint => '输入自定义翻译提示…';
-
-  @override
-  String get craftSwapLanguages => '交换语言';
-
-  @override
-  String get craftTranslateButton => '翻译';
-
-  @override
-  String get craftReTranslateButton => '重新翻译';
-
-  @override
-  String get craftCopyTranslation => '复制';
-
-  @override
   String get craftCopiedToClipboard => '已复制到剪贴板';
 
   @override
-  String get craftTranslatedText => '翻译结果';
-
-  @override
-  String get craftUseTranslatedText => '用于合成';
-
-  @override
   String get craftVoiceLabel => '语音';
-
-  @override
-  String get craftNoVoicesForLanguage => '该语言暂无可用语音。';
-
-  @override
-  String get craftSynthesizeButton => '合成';
-
-  @override
-  String get craftReSynthesizeButton => '重新合成';
-
-  @override
-  String get craftSaveToLibrary => '保存到资料库';
-
-  @override
-  String get craftSavingProgress => '正在保存…';
-
-  @override
-  String get craftPreviewLabel => '预览';
-
-  @override
-  String get craftSourceText => '原文';
-
-  @override
-  String get craftSynthText => '合成文本';
-
-  @override
-  String get craftModeExpress => '快速';
-
-  @override
-  String get craftModeAdvanced => '高级';
-
-  @override
-  String get craftStageCapture => '录制';
-
-  @override
-  String get craftStageRewrite => '改写';
-
-  @override
-  String get craftStageAudio => '音频';
-
-  @override
-  String get craftCaptureTitle => '说出你的想法';
-
-  @override
-  String get craftCaptureSubtitle => '点击录音，用你的母语自然地表达。';
 
   @override
   String get craftCaptureStop => '停止';
 
   @override
   String get craftCaptureCancel => '取消';
-
-  @override
-  String get craftCaptureTypeInstead => '改为输入文字';
-
-  @override
-  String get craftLoadingTranscribing => '正在听写…';
-
-  @override
-  String get craftLoadingRewriting => '正在改写…';
-
-  @override
-  String get craftLoadingSynthesizing => '正在生成音频…';
-
-  @override
-  String get craftRewriteYourWords => '你说的话';
-
-  @override
-  String get craftRewriteTargetLabel => '目标语言';
-
-  @override
-  String get craftRewriteRegenerate => '重新生成';
-
-  @override
-  String get craftRewriteReRecord => '重新录制';
-
-  @override
-  String get craftRewriteGenerateAudio => '生成音频';
-
-  @override
-  String get craftAudioPreview => '预览';
-
-  @override
-  String get craftAudioSaySomethingElse => '保存再说一条';
-
-  @override
-  String get craftAudioPracticeNow => '保存并练习';
-
-  @override
-  String get craftAudioUnsavedHint => '尚未保存。现在离开会丢弃这段音频，历史记录里也找不到。';
-
-  @override
-  String get craftAudioDiscardTitle => '丢弃这段音频？';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      '生成的音频只有保存后才会保留。现在离开会丢弃它，本次预览已消耗的额度不会退回。';
-
-  @override
-  String get craftAudioDiscardConfirm => '丢弃';
-
-  @override
-  String get craftSavedToLibrary => '已保存到资料库';
-
-  @override
-  String get craftSolidTranscriptSttHint => '如果练习行时间轴不准确，可在字幕面板用语音识别重新生成。';
 
   @override
   String get craftStyleAuto => '✨ 自动';
@@ -3621,9 +3411,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftFailureEmptyTranscript => '录音太短了，请再多说一些。';
-
-  @override
-  String get craftRecordingMicDenied => '麦克风权限被拒绝，请在设置中开启。';
 
   @override
   String get errorGenericLoadFailed => '加载失败，请重试。';
@@ -4659,9 +4446,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
-
-  @override
-  String get craftV2Subtitle => '随口说或输入想表达的话，秒出地道表达并跟读';
 
   @override
   String craftEchoToday(int count) {
@@ -7819,78 +7603,16 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get homeCraftAction => '随口练';
 
   @override
-  String get craftHistoryTooltip => '历史';
-
-  @override
-  String get craftHistoryTitle => '随口练历史';
-
-  @override
-  String get craftHistoryEmptyTitle => '还没有 Craft';
-
-  @override
-  String get craftHistoryEmptyHint => '在 Craft 里创建音频后会显示在这里。';
-
-  @override
-  String get craftHistoryEmptyAction => '开始创建';
-
-  @override
-  String get craftHistoryRemoveTooltip => '移除 Craft 记录';
-
-  @override
-  String get craftHistoryRemoveTitle => '移除 Craft 记录？';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return '移除「$title」的 Craft 记录。练习音频仍保留在资料库中。';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => '移除';
-
-  @override
-  String get craftHistoryRemoved => '已移除 Craft 记录';
-
-  @override
-  String get craftHistoryRemoveFailed => '无法移除此 Craft 记录。';
-
-  @override
-  String get craftEditUnavailable => '该 Craft 已不存在。';
-
-  @override
-  String get craftSheetTitle => '从文本合成音频';
-
-  @override
-  String get craftModeTranslateThenSpeak => '先翻译再朗读';
-
-  @override
-  String get craftModeSpeakDirectly => '直接朗读';
-
-  @override
-  String get craftSourceLanguageLabel => '原文语言';
-
-  @override
   String get craftTargetLanguageLabel => '学习语言';
-
-  @override
-  String get craftTextInputHint => '粘贴或输入文本…';
 
   @override
   String get craftPasteFromClipboard => '从剪贴板粘贴';
 
   @override
-  String get craftAction => '合成';
-
-  @override
   String get craftCraftingProgress => '正在合成音频…';
 
   @override
-  String get craftEmptyTextHint => '请至少输入一句话以开始合成。';
-
-  @override
   String get craftSameLanguageHint => '这段文字已经是学习语言了。';
-
-  @override
-  String get craftSameLanguageSwitch => '直接朗读';
 
   @override
   String get craftOfflineBanner => '当前离线，合成需要联网';
@@ -7911,40 +7633,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftFailureSave => '音频已生成但保存失败。请释放空间后重试。';
 
   @override
-  String get craftAlreadyInLibrary => '已在你的资料库中';
-
-  @override
-  String get craftOpenExisting => '打开';
-
-  @override
-  String get craftRetry => '重试';
-
-  @override
   String get craftOpenAiSettings => '打开 AI 设置';
-
-  @override
-  String get craftLengthCapNotice => '仅合成了前 5000 个字符，其余部分未合成。';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => '合成使用下方的 TTS 提供商。';
-
-  @override
   String get craftScreenTitle => '随口练';
-
-  @override
-  String get craftOverline => '用你自己的话生成练习音频';
-
-  @override
-  String get craftTranslateTool => '翻译';
-
-  @override
-  String get craftSynthesizeTool => '合成';
-
-  @override
-  String get craftStyleLabel => '风格';
 
   @override
   String get craftStyleLiteral => '直译';
@@ -7968,58 +7663,10 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftStyleCustom => '自定义';
 
   @override
-  String get craftCustomPromptHint => '输入自定义翻译提示…';
-
-  @override
-  String get craftSwapLanguages => '交换语言';
-
-  @override
-  String get craftTranslateButton => '翻译';
-
-  @override
-  String get craftReTranslateButton => '重新翻译';
-
-  @override
-  String get craftCopyTranslation => '复制';
-
-  @override
   String get craftCopiedToClipboard => '已复制到剪贴板';
 
   @override
-  String get craftTranslatedText => '翻译结果';
-
-  @override
-  String get craftUseTranslatedText => '用于合成';
-
-  @override
   String get craftVoiceLabel => '语音';
-
-  @override
-  String get craftNoVoicesForLanguage => '该语言暂无可用语音。';
-
-  @override
-  String get craftSynthesizeButton => '合成';
-
-  @override
-  String get craftReSynthesizeButton => '重新合成';
-
-  @override
-  String get craftSaveToLibrary => '保存到资料库';
-
-  @override
-  String get craftSavingProgress => '正在保存…';
-
-  @override
-  String get craftPreviewLabel => '预览';
-
-  @override
-  String get craftSourceText => '原文';
-
-  @override
-  String get craftSynthText => '合成文本';
-
-  @override
-  String get craftSolidTranscriptSttHint => '如果练习行时间轴不准确，可在字幕面板用语音识别重新生成。';
 
   @override
   String get errorGenericLoadFailed => '加载失败，请重试。';
@@ -8863,9 +8510,6 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
-
-  @override
-  String get craftV2Subtitle => '随口说或输入想表达的话，秒出地道表达并跟读';
 
   @override
   String craftEchoToday(int count) {

@@ -3360,78 +3360,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeCraftAction => 'Craft';
 
   @override
-  String get craftHistoryTooltip => '기록';
-
-  @override
-  String get craftHistoryTitle => 'Craft 기록';
-
-  @override
-  String get craftHistoryEmptyTitle => '아직 Craft 항목이 없습니다';
-
-  @override
-  String get craftHistoryEmptyHint => 'Craft에서 오디오를 만들면 여기에 표시됩니다.';
-
-  @override
-  String get craftHistoryEmptyAction => '만들기 시작';
-
-  @override
-  String get craftHistoryRemoveTooltip => 'Craft 기록 제거';
-
-  @override
-  String get craftHistoryRemoveTitle => 'Craft 기록을 제거할까요?';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return '\"$title\"의 Craft 기록을 제거합니다. 연습 오디오는 라이브러리에 남습니다.';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => '제거';
-
-  @override
-  String get craftHistoryRemoved => 'Craft 기록이 제거되었습니다';
-
-  @override
-  String get craftHistoryRemoveFailed => '이 Craft 기록을 제거할 수 없습니다.';
-
-  @override
-  String get craftEditUnavailable => '이 Craft 항목은 더 이상 사용할 수 없습니다.';
-
-  @override
-  String get craftSheetTitle => '텍스트로 Craft 오디오 만들기';
-
-  @override
-  String get craftModeTranslateThenSpeak => '번역 후 말하기';
-
-  @override
-  String get craftModeSpeakDirectly => '바로 말하기';
-
-  @override
-  String get craftSourceLanguageLabel => '원본 언어';
-
-  @override
   String get craftTargetLanguageLabel => '학습 언어';
-
-  @override
-  String get craftTextInputHint => '텍스트를 붙여넣거나 입력하세요…';
 
   @override
   String get craftPasteFromClipboard => '클립보드에서 붙여넣기';
 
   @override
-  String get craftAction => 'Craft';
-
-  @override
   String get craftCraftingProgress => '오디오를 만드는 중…';
 
   @override
-  String get craftEmptyTextHint => '만들려면 최소 한 문장을 입력하세요.';
-
-  @override
   String get craftSameLanguageHint => '이미 학습 언어로 보입니다.';
-
-  @override
-  String get craftSameLanguageSwitch => '바로 말하기';
 
   @override
   String get craftOfflineBanner => '오프라인 상태입니다. Craft에는 인터넷 연결이 필요합니다.';
@@ -3454,40 +3392,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftFailureSave => '오디오가 생성되었지만 저장할 수 없습니다. 공간을 확보하고 다시 시도하세요.';
 
   @override
-  String get craftAlreadyInLibrary => '이미 라이브러리에 있음';
-
-  @override
-  String get craftOpenExisting => '열기';
-
-  @override
-  String get craftRetry => '다시 시도';
-
-  @override
   String get craftOpenAiSettings => 'AI 설정 열기';
-
-  @override
-  String get craftLengthCapNotice => '처음 5000자만 Craft했습니다. 나머지는 합성되지 않았습니다.';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => 'Craft는 아래 TTS 제공자를 사용합니다.';
-
-  @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftOverline => '내 말로 만드는 연습 오디오';
-
-  @override
-  String get craftTranslateTool => '번역';
-
-  @override
-  String get craftSynthesizeTool => '합성';
-
-  @override
-  String get craftStyleLabel => '스타일';
 
   @override
   String get craftStyleLiteral => '직역';
@@ -3511,139 +3422,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftStyleCustom => '사용자 지정';
 
   @override
-  String get craftCustomPromptHint => '사용자 지정 번역 프롬프트를 입력하세요…';
-
-  @override
-  String get craftSwapLanguages => '언어 교환';
-
-  @override
-  String get craftTranslateButton => '번역';
-
-  @override
-  String get craftReTranslateButton => '다시 번역';
-
-  @override
-  String get craftCopyTranslation => '복사';
-
-  @override
   String get craftCopiedToClipboard => '클립보드에 복사했습니다';
 
   @override
-  String get craftTranslatedText => '번역된 텍스트';
-
-  @override
-  String get craftUseTranslatedText => '번역된 텍스트 사용';
-
-  @override
   String get craftVoiceLabel => '목소리';
-
-  @override
-  String get craftNoVoicesForLanguage => '이 언어에서 사용할 수 있는 목소리가 없습니다.';
-
-  @override
-  String get craftSynthesizeButton => '합성';
-
-  @override
-  String get craftReSynthesizeButton => '다시 합성';
-
-  @override
-  String get craftSaveToLibrary => '라이브러리에 저장';
-
-  @override
-  String get craftSavingProgress => '라이브러리에 저장 중…';
-
-  @override
-  String get craftPreviewLabel => '미리보기';
-
-  @override
-  String get craftSourceText => '원본 텍스트';
-
-  @override
-  String get craftSynthText => '합성할 텍스트';
-
-  @override
-  String get craftModeExpress => 'Express';
-
-  @override
-  String get craftModeAdvanced => '고급';
-
-  @override
-  String get craftStageCapture => '캡처';
-
-  @override
-  String get craftStageRewrite => '다시 쓰기';
-
-  @override
-  String get craftStageAudio => '오디오';
-
-  @override
-  String get craftCaptureTitle => '마음속 말을 해 보세요';
-
-  @override
-  String get craftCaptureSubtitle => '탭하여 녹음하세요. 내 언어로 자연스럽게 말하세요.';
 
   @override
   String get craftCaptureStop => '중지';
 
   @override
   String get craftCaptureCancel => '취소';
-
-  @override
-  String get craftCaptureTypeInstead => '직접 입력하기';
-
-  @override
-  String get craftLoadingTranscribing => '전사 중…';
-
-  @override
-  String get craftLoadingRewriting => '만드는 중…';
-
-  @override
-  String get craftLoadingSynthesizing => '오디오 생성 중…';
-
-  @override
-  String get craftRewriteYourWords => '내 말';
-
-  @override
-  String get craftRewriteTargetLabel => '대상 언어로';
-
-  @override
-  String get craftRewriteRegenerate => '다시 생성';
-
-  @override
-  String get craftRewriteReRecord => '다시 녹음';
-
-  @override
-  String get craftRewriteGenerateAudio => '오디오 생성';
-
-  @override
-  String get craftAudioPreview => '미리보기';
-
-  @override
-  String get craftAudioSaySomethingElse => '저장하고 다른 말하기';
-
-  @override
-  String get craftAudioPracticeNow => '저장하고 연습하기';
-
-  @override
-  String get craftAudioUnsavedHint =>
-      '아직 저장되지 않았습니다. 지금 나가면 이 오디오가 버려집니다. 기록에 나타나지 않습니다.';
-
-  @override
-  String get craftAudioDiscardTitle => '이 오디오를 버릴까요?';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      '생성된 오디오는 저장한 뒤에만 보관됩니다. 지금 나가면 버려지며, 이 미리보기에 이미 사용된 크레딧은 환불되지 않습니다.';
-
-  @override
-  String get craftAudioDiscardConfirm => '버리기';
-
-  @override
-  String get craftSavedToLibrary => '라이브러리에 저장됨';
-
-  @override
-  String get craftSolidTranscriptSttHint =>
-      '줄 타이밍이 어색해 보이면 스크립트 패널에서 음성 인식으로 다시 생성하세요.';
 
   @override
   String get craftStyleAuto => '✨ 자동';
@@ -3653,9 +3441,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftFailureEmptyTranscript => '너무 짧았습니다. 조금 더 길게 말해 보세요.';
-
-  @override
-  String get craftRecordingMicDenied => '마이크 접근이 거부되었습니다. 설정에서 활성화하세요.';
 
   @override
   String get errorGenericLoadFailed => '문제가 발생했습니다. 다시 시도하세요.';
@@ -4714,9 +4499,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft는 Enjoy Cloud에서 네이티브로 실행됩니다 (사용자 지정 API 키 불필요).';
-
-  @override
-  String get craftV2Subtitle => '하고 싶은 말을 말하거나 입력하세요 — 원어민 표현으로 즉시 변환';
 
   @override
   String craftEchoToday(int count) {
@@ -8370,78 +8152,16 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get homeCraftAction => 'Craft';
 
   @override
-  String get craftHistoryTooltip => '기록';
-
-  @override
-  String get craftHistoryTitle => 'Craft 기록';
-
-  @override
-  String get craftHistoryEmptyTitle => '아직 Craft 항목이 없습니다';
-
-  @override
-  String get craftHistoryEmptyHint => 'Craft에서 오디오를 만들면 여기에 표시됩니다.';
-
-  @override
-  String get craftHistoryEmptyAction => '만들기 시작';
-
-  @override
-  String get craftHistoryRemoveTooltip => 'Craft 기록 제거';
-
-  @override
-  String get craftHistoryRemoveTitle => 'Craft 기록을 제거할까요?';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return '\"$title\"의 Craft 기록을 제거합니다. 연습 오디오는 라이브러리에 남습니다.';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => '제거';
-
-  @override
-  String get craftHistoryRemoved => 'Craft 기록이 제거되었습니다';
-
-  @override
-  String get craftHistoryRemoveFailed => '이 Craft 기록을 제거할 수 없습니다.';
-
-  @override
-  String get craftEditUnavailable => '이 Craft 항목은 더 이상 사용할 수 없습니다.';
-
-  @override
-  String get craftSheetTitle => '텍스트로 Craft 오디오 만들기';
-
-  @override
-  String get craftModeTranslateThenSpeak => '번역 후 말하기';
-
-  @override
-  String get craftModeSpeakDirectly => '바로 말하기';
-
-  @override
-  String get craftSourceLanguageLabel => '원본 언어';
-
-  @override
   String get craftTargetLanguageLabel => '학습 언어';
-
-  @override
-  String get craftTextInputHint => '텍스트를 붙여넣거나 입력하세요…';
 
   @override
   String get craftPasteFromClipboard => '클립보드에서 붙여넣기';
 
   @override
-  String get craftAction => 'Craft';
-
-  @override
   String get craftCraftingProgress => '오디오를 만드는 중…';
 
   @override
-  String get craftEmptyTextHint => '만들려면 최소 한 문장을 입력하세요.';
-
-  @override
   String get craftSameLanguageHint => '이미 학습 언어로 보입니다.';
-
-  @override
-  String get craftSameLanguageSwitch => '바로 말하기';
 
   @override
   String get craftOfflineBanner => '오프라인 상태입니다. Craft에는 인터넷 연결이 필요합니다.';
@@ -8464,40 +8184,13 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get craftFailureSave => '오디오가 생성되었지만 저장할 수 없습니다. 공간을 확보하고 다시 시도하세요.';
 
   @override
-  String get craftAlreadyInLibrary => '이미 라이브러리에 있음';
-
-  @override
-  String get craftOpenExisting => '열기';
-
-  @override
-  String get craftRetry => '다시 시도';
-
-  @override
   String get craftOpenAiSettings => 'AI 설정 열기';
-
-  @override
-  String get craftLengthCapNotice => '처음 5000자만 Craft했습니다. 나머지는 합성되지 않았습니다.';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => 'Craft는 아래 TTS 제공자를 사용합니다.';
-
-  @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftOverline => '내 말로 만드는 연습 오디오';
-
-  @override
-  String get craftTranslateTool => '번역';
-
-  @override
-  String get craftSynthesizeTool => '합성';
-
-  @override
-  String get craftStyleLabel => '스타일';
 
   @override
   String get craftStyleLiteral => '직역';
@@ -8521,139 +8214,16 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get craftStyleCustom => '사용자 지정';
 
   @override
-  String get craftCustomPromptHint => '사용자 지정 번역 프롬프트를 입력하세요…';
-
-  @override
-  String get craftSwapLanguages => '언어 교환';
-
-  @override
-  String get craftTranslateButton => '번역';
-
-  @override
-  String get craftReTranslateButton => '다시 번역';
-
-  @override
-  String get craftCopyTranslation => '복사';
-
-  @override
   String get craftCopiedToClipboard => '클립보드에 복사했습니다';
 
   @override
-  String get craftTranslatedText => '번역된 텍스트';
-
-  @override
-  String get craftUseTranslatedText => '번역된 텍스트 사용';
-
-  @override
   String get craftVoiceLabel => '목소리';
-
-  @override
-  String get craftNoVoicesForLanguage => '이 언어에서 사용할 수 있는 목소리가 없습니다.';
-
-  @override
-  String get craftSynthesizeButton => '합성';
-
-  @override
-  String get craftReSynthesizeButton => '다시 합성';
-
-  @override
-  String get craftSaveToLibrary => '라이브러리에 저장';
-
-  @override
-  String get craftSavingProgress => '라이브러리에 저장 중…';
-
-  @override
-  String get craftPreviewLabel => '미리보기';
-
-  @override
-  String get craftSourceText => '원본 텍스트';
-
-  @override
-  String get craftSynthText => '합성할 텍스트';
-
-  @override
-  String get craftModeExpress => 'Express';
-
-  @override
-  String get craftModeAdvanced => '고급';
-
-  @override
-  String get craftStageCapture => '캡처';
-
-  @override
-  String get craftStageRewrite => '다시 쓰기';
-
-  @override
-  String get craftStageAudio => '오디오';
-
-  @override
-  String get craftCaptureTitle => '마음속 말을 해 보세요';
-
-  @override
-  String get craftCaptureSubtitle => '탭하여 녹음하세요. 내 언어로 자연스럽게 말하세요.';
 
   @override
   String get craftCaptureStop => '중지';
 
   @override
   String get craftCaptureCancel => '취소';
-
-  @override
-  String get craftCaptureTypeInstead => '직접 입력하기';
-
-  @override
-  String get craftLoadingTranscribing => '전사 중…';
-
-  @override
-  String get craftLoadingRewriting => '만드는 중…';
-
-  @override
-  String get craftLoadingSynthesizing => '오디오 생성 중…';
-
-  @override
-  String get craftRewriteYourWords => '내 말';
-
-  @override
-  String get craftRewriteTargetLabel => '대상 언어로';
-
-  @override
-  String get craftRewriteRegenerate => '다시 생성';
-
-  @override
-  String get craftRewriteReRecord => '다시 녹음';
-
-  @override
-  String get craftRewriteGenerateAudio => '오디오 생성';
-
-  @override
-  String get craftAudioPreview => '미리보기';
-
-  @override
-  String get craftAudioSaySomethingElse => '저장하고 다른 말하기';
-
-  @override
-  String get craftAudioPracticeNow => '저장하고 연습하기';
-
-  @override
-  String get craftAudioUnsavedHint =>
-      '아직 저장되지 않았습니다. 지금 나가면 이 오디오가 버려집니다. 기록에 나타나지 않습니다.';
-
-  @override
-  String get craftAudioDiscardTitle => '이 오디오를 버릴까요?';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      '생성된 오디오는 저장한 뒤에만 보관됩니다. 지금 나가면 버려지며, 이 미리보기에 이미 사용된 크레딧은 환불되지 않습니다.';
-
-  @override
-  String get craftAudioDiscardConfirm => '버리기';
-
-  @override
-  String get craftSavedToLibrary => '라이브러리에 저장됨';
-
-  @override
-  String get craftSolidTranscriptSttHint =>
-      '줄 타이밍이 어색해 보이면 스크립트 패널에서 음성 인식으로 다시 생성하세요.';
 
   @override
   String get craftStyleAuto => '✨ 자동';
@@ -8663,9 +8233,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftFailureEmptyTranscript => '너무 짧았습니다. 조금 더 길게 말해 보세요.';
-
-  @override
-  String get craftRecordingMicDenied => '마이크 접근이 거부되었습니다. 설정에서 활성화하세요.';
 
   @override
   String get errorGenericLoadFailed => '문제가 발생했습니다. 다시 시도하세요.';
@@ -9724,9 +9291,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft는 Enjoy Cloud에서 네이티브로 실행됩니다 (사용자 지정 API 키 불필요).';
-
-  @override
-  String get craftV2Subtitle => '하고 싶은 말을 말하거나 입력하세요 — 원어민 표현으로 즉시 변환';
 
   @override
   String craftEchoToday(int count) {

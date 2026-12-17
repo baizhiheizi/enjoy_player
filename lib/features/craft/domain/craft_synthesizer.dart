@@ -18,7 +18,7 @@ class CraftSynthesisResult {
   final List<TtsWordBoundary> wordBoundaries;
 }
 
-/// Abstract synthesis interface consumed by [CraftController].
+/// Abstract synthesis interface for Craft TTS.
 abstract interface class CraftSynthesizer {
   Future<CraftSynthesisResult> synthesize({
     required String text,

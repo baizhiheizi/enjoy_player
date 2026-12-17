@@ -6,7 +6,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
@@ -49,9 +48,6 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
                 .cancelActiveCapture(),
           );
         }
-        if (ctx.read(craftControllerProvider).isCapturing) {
-          ctx.read(craftControllerProvider.notifier).cancelCapture();
-        }
         if (ctx.read(echoPracticeSessionProvider).isRecordingActive) {
           unawaited(
             ctx.read(echoPracticeSessionProvider.notifier).cancelRecording(),
@@ -83,8 +79,7 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         windowFullscreen: ctx.read(windowFullscreenProvider),
         isRecordingActive:
             ctx.read(echoPracticeSessionProvider).isRecordingActive ||
-            craftCaptureActive.value ||
-            ctx.read(craftControllerProvider).isCapturing,
+            craftCaptureActive.value,
         shellHasPopupRoute: navigatorHasTopPopupRoute(ctx.shellNavigatorState),
         rootHasPopupRoute: navigatorHasTopPopupRoute(ctx.rootNavigatorState),
         vocabularyPracticeOpen: ctx

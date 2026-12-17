@@ -26,10 +26,6 @@ Future<({GoRouter router, ProviderContainer container})> _mountHarness(
         builder: (_, _) => const Scaffold(body: Text('craft')),
       ),
       GoRoute(
-        path: '/craft/history',
-        builder: (_, _) => const Scaffold(body: Text('craft-history')),
-      ),
-      GoRoute(
         path: '/youtube/login',
         builder: (_, _) => const Scaffold(body: Text('youtube-login')),
       ),
@@ -129,15 +125,6 @@ void main() {
       command.execute(HotkeyCtx(read: h.container.read, listenerContext: null));
       await tester.pumpAndSettle();
       expect(h.router.state.uri.path, '/craft');
-    });
-
-    testWidgets('consumed but no-ops on a /craft sub-route', (tester) async {
-      final h = await _mountHarness(tester, initialLocation: '/craft/history');
-      const GlobalCraftHotkeyCommand().execute(
-        HotkeyCtx(read: h.container.read, listenerContext: null),
-      );
-      await tester.pumpAndSettle();
-      expect(h.router.state.uri.path, '/craft/history');
     });
 
     testWidgets('blocked on the player route so bare c reaches text entry', (

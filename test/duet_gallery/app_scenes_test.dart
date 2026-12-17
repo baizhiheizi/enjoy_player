@@ -12,7 +12,6 @@ import 'package:enjoy_player/features/auth/presentation/profile_screen.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/sign_in_screen.dart';
-import 'package:enjoy_player/features/craft/presentation/craft_history_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_screen.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_screen.dart';
@@ -212,10 +211,6 @@ GoRouter _router(String initial) => GoRouter(
           ),
         ),
         GoRoute(path: '/craft', builder: (_, _) => const CraftScreen()),
-        GoRoute(
-          path: '/craft/history',
-          builder: (_, _) => const CraftHistoryScreen(),
-        ),
       ],
     ),
   ],
@@ -277,13 +272,6 @@ final _scenes = <(String, String, String?, GalleryFrame, Brightness)>[
     'Subscription',
     '/profile',
     '/subscription',
-    GalleryFrame.desktop,
-    Brightness.light,
-  ),
-  (
-    'CraftHistory',
-    '/',
-    '/craft/history',
     GalleryFrame.desktop,
     Brightness.light,
   ),
