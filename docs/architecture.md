@@ -8,7 +8,7 @@ The app is [feature-first](decisions/0004-feature-first-architecture.md). Within
 | --- | --- |
 | Startup, routing, and shell | [`main.dart`](../lib/main.dart) → [`EnjoyApp`](../lib/app.dart) → [`GoRouter`](../lib/core/routing/app_router.dart) → [`RootShell`](../lib/features/player/presentation/root_shell.dart) |
 | Library imports, edits, and recents | [`MediaLibraryRepository`](../lib/features/library/data/library_repository.dart), [`MediaRegistry`](../lib/data/db/media_registry.dart), [Library guide](features/library.md) |
-| Open, play, seek, and restore | [`PlayerController`](../lib/features/player/application/player_controller.dart), [`runPlayerOpen`](../lib/features/player/application/player_open_coordinator.dart), [Player guide](features/player.md) |
+| Open, play, seek, and restore | [`PlayerController`](../lib/features/player/application/player_controller.dart), [`PlayerOpenCoordinator`](../lib/features/player/application/player_open_coordinator.dart), [Player guide](features/player.md) |
 | Transcript tracks and cue data | [`TranscriptRepository`](../lib/features/transcript/data/transcript_repository.dart), [Transcript guide](features/transcript.md) |
 | Account, API, and cross-device data | [`AuthRepository`](../lib/features/auth/data/auth_repository.dart), [`ApiClient` providers](../lib/data/api/api_client_provider.dart), [`SyncEngine`](../lib/features/sync/application/sync_engine.dart) |
 
