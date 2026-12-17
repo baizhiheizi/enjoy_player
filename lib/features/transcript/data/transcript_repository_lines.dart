@@ -8,7 +8,7 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
   List<TranscriptLine> _linesForRow(
     TranscriptRow row,
     TranscriptTimelineRevision revision,
-  ) => _overlayPendingAutoTranslateLines(
+  ) => _autoTranslateBuffer.overlayPending(
     row.id,
     _linesCache.linesFor(
       rowId: row.id,
@@ -35,7 +35,7 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
   List<TranscriptLine> _cachedLinesFor({
     required String rowId,
     required TranscriptTimelineRevision revision,
-  }) => _overlayPendingAutoTranslateLines(
+  }) => _autoTranslateBuffer.overlayPending(
     rowId,
     _linesCache.linesFor(rowId: rowId, revision: revision),
   );
@@ -153,7 +153,7 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
             .watchSummariesForTarget(tt, mediaId)
             .map((summaries) {
               final sorted = [...summaries];
-              _sortTranscriptSummaries(sorted);
+              sortTranscriptSummaries(sorted);
               return sorted.map(_trackFromSummary).toList();
             })
             .distinctBy(listEquals);

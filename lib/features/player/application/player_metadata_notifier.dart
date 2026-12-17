@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -52,6 +53,21 @@ class PlayerMetadataService {
         language: language,
       ),
     );
+  }
+
+  /// Updates the open session's language to [language] when [mediaId] matches
+  /// and the session's current language is still unknown (`und` / invalid).
+  void patchLanguageIfUnknown({
+    required String mediaId,
+    required String language,
+  }) {
+    final session = ref.read(playerControllerProvider);
+    if (session == null ||
+        session.mediaId != mediaId ||
+        !isUnknownMediaLanguageTag(session.language)) {
+      return;
+    }
+    patchIfCurrent(mediaId: mediaId, language: language);
   }
 
   /// Patches the open player session after media details change and, when an

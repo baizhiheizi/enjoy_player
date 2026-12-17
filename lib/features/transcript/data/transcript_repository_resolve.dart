@@ -18,13 +18,21 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       return const TranscriptResolveResult(hasTracks: false);
     }
 
-    await _ensurePrimaryTranscript(mediaId, targetType: tt);
+    await selectAndAssignPrimaryTranscript(
+      _db,
+      targetType: tt,
+      mediaId: mediaId,
+    );
     try {
       await _importSidecarSubtitles(mediaId);
     } on Object catch (e, st) {
       _log.warning('sidecar subtitle import failed for $mediaId', e, st);
     }
-    await _ensurePrimaryTranscript(mediaId, targetType: tt);
+    await selectAndAssignPrimaryTranscript(
+      _db,
+      targetType: tt,
+      mediaId: mediaId,
+    );
 
     TranscriptCloudFetchResult cloud = const TranscriptCloudFetchResult(
       status: TranscriptCloudFetchStatus.skipped,
@@ -38,7 +46,11 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
       );
-      await _ensurePrimaryTranscript(mediaId, targetType: tt);
+      await selectAndAssignPrimaryTranscript(
+        _db,
+        targetType: tt,
+        mediaId: mediaId,
+      );
     }
 
     final hasTracks = (await _db.transcriptDao.listForTarget(
@@ -59,36 +71,6 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
     }
 
     return result;
-  }
-
-  /// Internal step of [resolveOnOpen]: assigns the primary transcript when
-  /// tracks exist but the session has none.
-  ///
-  /// When [targetType] is provided, skips the `dexieTargetTypeForId`
-  /// lookup (issue #481 — avoids redundant queries when the caller
-  /// already resolved the type).
-  Future<bool> _ensurePrimaryTranscript(
-    String mediaId, {
-    String? targetType,
-  }) async {
-    final tt = targetType ?? await dexieTargetTypeForId(_db, mediaId);
-    if (tt == null) return false;
-
-    final session = await _db.echoSessionDao.getLatestForTarget(tt, mediaId);
-    final rows = await _db.transcriptDao.listForTarget(tt, mediaId);
-    _sortTranscriptRows(rows);
-    if (rows.isEmpty) return false;
-
-    if (_primaryTranscriptStillResolved(session?.transcriptId, rows)) {
-      return false;
-    }
-
-    await _db.echoSessionDao.updatePrimaryTranscriptForTarget(
-      tt,
-      mediaId,
-      rows.first.id,
-    );
-    return true;
   }
 
   Future<void> _persistFetchOutcome(

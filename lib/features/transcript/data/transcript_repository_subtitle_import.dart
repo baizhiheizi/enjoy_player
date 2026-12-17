@@ -73,7 +73,12 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
       label: label ?? p.basenameWithoutExtension(file.name),
       createdAt: now,
     );
-    await _assignPrimaryTranscriptIfAbsent(_db, tt, mediaId, id);
+    await selectAndAssignPrimaryTranscript(
+      _db,
+      targetType: tt,
+      mediaId: mediaId,
+      preferredTrackId: id,
+    );
   }
 
   Future<int> _extractEmbeddedTracks({
@@ -104,11 +109,11 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
       await _db.transcriptDao.upsert(row);
     }
 
-    await _assignPrimaryTranscriptIfAbsent(
+    await selectAndAssignPrimaryTranscript(
       _db,
-      tt,
-      mediaId,
-      extracted.first.id,
+      targetType: tt,
+      mediaId: mediaId,
+      preferredTrackId: extracted.first.id,
     );
 
     return extracted.length;

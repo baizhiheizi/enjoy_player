@@ -1615,6 +1615,80 @@ void main() {
 
       expect(fake.calls, isNot(contains('Line 50')));
     });
+
+    test(
+      'starts requestTranslateLine beyond viewport window when a slot is free',
+      () async {
+        container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+            translationCapabilityProvider.overrideWithValue(fake),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+            transcriptPlaybackHighlightProvider(
+              mediaId,
+            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+          ],
+        );
+        await container.read(authCtrlProvider.future);
+        await container.read(appPreferencesCtrlProvider.future);
+        container.listen(autoTranslateCtrlProvider(mediaId), (_, _) {});
+
+        final ctrl = container.read(
+          autoTranslateCtrlProvider(mediaId).notifier,
+        );
+        await ctrl.selectAutoTranslate();
+
+        ctrl.requestTranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(fake.calls, contains('Line 50'));
+        final state = container.read(autoTranslateCtrlProvider(mediaId));
+        final aiRow = await repo.transcriptRowById(state.aiTranscriptId!);
+        expect(repo.linesForRow(aiRow!)[50].text, 'ZH:Line 50');
+      },
+    );
+
+    test(
+      'starts retranslateLine beyond viewport window when a slot is free',
+      () async {
+        container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+            translationCapabilityProvider.overrideWithValue(fake),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+            transcriptPlaybackHighlightProvider(
+              mediaId,
+            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+          ],
+        );
+        await container.read(authCtrlProvider.future);
+        await container.read(appPreferencesCtrlProvider.future);
+        container.listen(autoTranslateCtrlProvider(mediaId), (_, _) {});
+
+        final ctrl = container.read(
+          autoTranslateCtrlProvider(mediaId).notifier,
+        );
+        await ctrl.selectAutoTranslate();
+
+        ctrl.requestTranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(fake.calls, ['Line 50']);
+
+        await ctrl.retranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(fake.calls, ['Line 50', 'Line 50']);
+        final state = container.read(autoTranslateCtrlProvider(mediaId));
+        final aiRow = await repo.transcriptRowById(state.aiTranscriptId!);
+        expect(repo.linesForRow(aiRow!)[50].text, 'ZH:Line 50');
+      },
+    );
   });
 
   group('AutoTranslateCtrl disposal flushes pending writes (#810 D1)', () {
@@ -1836,24 +1910,26 @@ void main() {
         () async {
           final dbA = AppDatabase(executor: NativeDatabase.memory());
           final dbB = AppDatabase(executor: NativeDatabase.memory());
-          final repoA = TranscriptRepository(dbA);
-          final repoB = TranscriptRepository(dbB);
           final fake = _FakeTranslation();
           await seedMedia(dbA);
           await seedMedia(dbB);
           addTearDown(dbA.close);
           addTearDown(dbB.close);
 
-          List<Override> overridesFor(TranscriptRepository repo) => [
-            appDatabaseProvider.overrideWithValue(dbA),
-            deviceGlobalAppDatabaseProvider.overrideWithValue(dbA),
-            transcriptRepositoryProvider.overrideWithValue(repo),
+          List<Override> overridesFor(AppDatabase db) => [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWith((ref) {
+              final repo = TranscriptRepository(ref.watch(appDatabaseProvider));
+              ref.onDispose(repo.dispose);
+              return repo;
+            }),
             translationCapabilityProvider.overrideWithValue(fake),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
             appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
           ];
 
-          final container = ProviderContainer(overrides: overridesFor(repoA));
+          final container = ProviderContainer(overrides: overridesFor(dbA));
           await container.read(authCtrlProvider.future);
           await container.read(appPreferencesCtrlProvider.future);
           container.listen(autoTranslateCtrlProvider(mediaId), (_, _) {});
@@ -1875,7 +1951,7 @@ void main() {
             '',
           );
 
-          container.updateOverrides(overridesFor(repoB));
+          container.updateOverrides(overridesFor(dbB));
           ctrl.requestTranslateLine(1);
           await Future<void>.delayed(const Duration(milliseconds: 100));
           final bufferedB = await dbB.transcriptDao.getById(aiId);

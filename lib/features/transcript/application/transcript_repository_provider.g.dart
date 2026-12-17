@@ -55,4 +55,4 @@ final class TranscriptRepositoryProvider
 }
 
 String _$transcriptRepositoryHash() =>
-    r'3578a3a16e64cd5f6eb92806e7f923858cfa589b';
+    r'94f9e781d14d2ff7d13825869b650d2c4670baae';

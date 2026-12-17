@@ -1,13 +1,26 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
+import 'package:enjoy_player/data/api/services/api_providers.dart';
+import 'package:enjoy_player/data/api/services/transcript_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
+import 'package:enjoy_player/features/sync/application/sync_providers.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/data/client_profile.dart';
+import 'package:enjoy_player/features/transcript/data/youtube_profiles_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 Future<String> insertPrimaryInto(
   AppDatabase db, {
@@ -430,6 +443,62 @@ void main() {
         expect(spyDb.transcriptUpsertIds, isEmpty);
       },
     );
+
+    test('dispose cancels timer and guards closed DB on sign-out', () async {
+      const mediaId = 'media-dispose-signout';
+      const lines = [
+        TranscriptLine(text: 'Hello', startMs: 0, durationMs: 900),
+      ];
+      final aiId = await seedAiTrack(mediaId: mediaId, lines: lines);
+      spyDb.transcriptUpsertIds.clear();
+
+      final dummyClient = ApiClient(
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+        getBaseUrl: () async => 'https://example.invalid',
+        getAccessToken: () async => null,
+      );
+      final errors = <Object>[];
+      await runZonedGuarded(
+        () async {
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(spyDb),
+              deviceGlobalAppDatabaseProvider.overrideWithValue(spyDb),
+              transcriptApiProvider.overrideWithValue(
+                TranscriptApi(dummyClient),
+              ),
+              youtubeTranscriptsClientProvider.overrideWithValue(
+                YoutubeTranscriptsApi(dummyClient),
+              ),
+              youtubeProfilesProvider.overrideWith(
+                (ref) async => resolveCaptionClientProfiles(const []),
+              ),
+              syncEnqueueJobProvider.overrideWithValue((_) async {}),
+            ],
+          );
+          final providedRepo = container.read(transcriptRepositoryProvider);
+
+          await providedRepo.updateAutoTranslateLineText(
+            aiTranscriptId: aiId,
+            lineIndex: 0,
+            text: '你好',
+          );
+
+          await spyDb.close();
+          container.dispose();
+
+          await Future<void>.delayed(
+            kAutoTranslateFlushInterval + const Duration(milliseconds: 200),
+          );
+        },
+        (error, _) {
+          errors.add(error);
+        },
+      );
+
+      expect(errors, isEmpty);
+      expect(spyDb.transcriptUpsertIds, isEmpty);
+    });
   });
 }
 
@@ -439,9 +508,9 @@ class _CountingTranscriptDao extends TranscriptDao {
   final List<String> upsertedIds = <String>[];
 
   @override
-  Future<void> upsert(TranscriptRow row) {
+  Future<void> upsert(TranscriptRow row) async {
+    await super.upsert(row);
     upsertedIds.add(row.id);
-    return super.upsert(row);
   }
 }
 

@@ -17,39 +17,6 @@ TranscriptTrack _trackFromSummary(TranscriptTrackSummary summary) {
   );
 }
 
-int _sourcePriority(String source) {
-  switch (source) {
-    case 'official':
-      return 0;
-    case 'auto':
-      return 1;
-    case 'ai':
-      return 2;
-    case 'user':
-      return 3;
-    default:
-      return 4;
-  }
-}
-
-void _sortTranscriptRows(List<TranscriptRow> rows) {
-  rows.sort((a, b) {
-    final pa = _sourcePriority(a.source);
-    final pb = _sourcePriority(b.source);
-    if (pa != pb) return pa.compareTo(pb);
-    return a.createdAt.compareTo(b.createdAt);
-  });
-}
-
-void _sortTranscriptSummaries(List<TranscriptTrackSummary> summaries) {
-  summaries.sort((a, b) {
-    final pa = _sourcePriority(a.source);
-    final pb = _sourcePriority(b.source);
-    if (pa != pb) return pa.compareTo(pb);
-    return a.createdAt.compareTo(b.createdAt);
-  });
-}
-
 TranscriptTimelineRevision _revisionOf(TranscriptRow row) => (
   updatedAt: row.updatedAt,
   jsonLength: timelineJsonCharacterCount(row.timelineJson),
@@ -72,31 +39,6 @@ DateTime _parseServerDate(dynamic v, DateTime fallback) {
     return DateTime.tryParse(v) ?? fallback;
   }
   return fallback;
-}
-
-Future<void> _assignPrimaryTranscriptIfAbsent(
-  AppDatabase db,
-  String targetType,
-  String targetId,
-  String transcriptId,
-) async {
-  final session = await db.echoSessionDao.getLatestForTarget(
-    targetType,
-    targetId,
-  );
-  if (session?.transcriptId != null) return;
-  await db.echoSessionDao.updatePrimaryTranscriptForTarget(
-    targetType,
-    targetId,
-    transcriptId,
-  );
-}
-
-bool _primaryTranscriptStillResolved(
-  String? transcriptId,
-  List<TranscriptRow> rows,
-) {
-  return transcriptId != null && rows.any((r) => r.id == transcriptId);
 }
 
 final Logger _log = logNamed('TranscriptRepository');
