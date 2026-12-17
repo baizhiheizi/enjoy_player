@@ -1,7 +1,6 @@
 /// Editable snapshot of an existing `provider = 'craft'` media item.
 ///
-/// Loaded by `CraftLibraryRepository.getCraftEditSource` and consumed by
-/// `CraftController.loadForEdit` to prefill the Craft screen for editing.
+/// Loaded by `CraftLibraryRepository.getCraftEditSource`.
 library;
 
 import 'package:flutter/foundation.dart';

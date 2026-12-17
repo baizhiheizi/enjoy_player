@@ -1910,58 +1910,19 @@
   "transcriptBlurSemanticsOff": "Blur practice off.",
   "importCraftFromText": "Craft…",
   "homeCraftAction": "Craft",
-  "craftHistoryTooltip": "History",
-  "craftHistoryTitle": "Craft history",
-  "craftHistoryEmptyTitle": "No Craft items yet",
-  "craftHistoryEmptyHint": "Create audio in Craft and it will show up here.",
-  "craftHistoryEmptyAction": "Start crafting",
-  "craftHistoryRemoveTooltip": "Remove Craft record",
-  "craftHistoryRemoveTitle": "Remove Craft record?",
-  "craftHistoryRemoveMessage": "Remove the Craft record for \"{title}\". The practice audio stays in your library.",
-  "@craftHistoryRemoveMessage": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "craftHistoryRemoveConfirm": "Remove",
-  "craftHistoryRemoved": "Craft record removed",
-  "craftHistoryRemoveFailed": "Could not remove this Craft record.",
-  "craftEditUnavailable": "This Craft item is no longer available.",
-  "craftSheetTitle": "Craft audio from text",
-  "craftModeTranslateThenSpeak": "Translate then speak",
-  "craftModeSpeakDirectly": "Speak directly",
-  "craftSourceLanguageLabel": "Source language",
   "craftTargetLanguageLabel": "Learning language",
-  "craftTextInputHint": "Paste or type text…",
   "craftPasteFromClipboard": "Paste from clipboard",
-  "craftAction": "Craft",
   "craftCraftingProgress": "Crafting your audio…",
-  "craftEmptyTextHint": "Enter at least a sentence to craft.",
   "craftSameLanguageHint": "Looks like this is already in your learning language.",
-  "craftSameLanguageSwitch": "Speak directly",
   "craftOfflineBanner": "You're offline. Craft needs an internet connection.",
   "craftSignInRequired": "Sign in to use Craft",
   "craftSignInCta": "Sign in",
   "craftFailureTts": "We couldn't turn the text into audio. Check your TTS provider settings or try again.",
   "craftFailureTranslate": "We couldn't translate the text. Try again or switch to Speak directly.",
   "craftFailureSave": "The audio was generated but couldn't be saved. Free up space and try again.",
-  "craftAlreadyInLibrary": "Already in your library",
-  "craftOpenExisting": "Open",
-  "craftRetry": "Retry",
   "craftOpenAiSettings": "Open AI settings",
-  "craftLengthCapNotice": "Crafted the first 5000 characters; the rest was not synthesized.",
   "libraryProviderCraftBadge": "Craft",
-  "craftTtsSettingsHint": "Craft uses the TTS provider below.",
   "craftScreenTitle": "Craft",
-  "craftOverline": "Practice audio from your own words",
-  "@craftOverline": {
-    "description": "Overline above the Craft page title."
-  },
-  "craftTranslateTool": "Translate",
-  "craftSynthesizeTool": "Synthesize",
-  "craftStyleLabel": "Style",
   "craftStyleLiteral": "Literal",
   "craftStyleNatural": "Natural",
   "craftStyleCasual": "Casual",
@@ -1969,84 +1930,13 @@
   "craftStyleSimplified": "Simplified",
   "craftStyleDetailed": "Detailed",
   "craftStyleCustom": "Custom",
-  "craftCustomPromptHint": "Enter your custom translation prompt…",
-  "craftSwapLanguages": "Swap languages",
-  "craftTranslateButton": "Translate",
-  "craftReTranslateButton": "Re-translate",
-  "craftCopyTranslation": "Copy",
   "craftCopiedToClipboard": "Copied to clipboard",
-  "craftTranslatedText": "Translated text",
-  "craftUseTranslatedText": "Use translated text",
   "craftVoiceLabel": "Voice",
-  "craftNoVoicesForLanguage": "No voices available for this language.",
-  "craftSynthesizeButton": "Synthesize",
-  "craftReSynthesizeButton": "Re-synthesize",
-  "craftSaveToLibrary": "Save to library",
-  "craftSavingProgress": "Saving to library…",
-  "craftPreviewLabel": "Preview",
-  "craftSourceText": "Source text",
-  "craftSynthText": "Text to synthesize",
-  "craftModeExpress": "Express",
-  "craftModeAdvanced": "Advanced",
-  "craftStageCapture": "Capture",
-  "craftStageRewrite": "Rewrite",
-  "craftStageAudio": "Audio",
-  "craftCaptureTitle": "Say what's on your mind",
-  "craftCaptureSubtitle": "Tap to record. Speak naturally in your language.",
   "craftCaptureStop": "Stop",
   "craftCaptureCancel": "Cancel",
-  "craftCaptureTypeInstead": "Type instead",
-  "craftLoadingTranscribing": "Transcribing…",
-  "@craftLoadingTranscribing": {
-    "description": "Loading hint under the spinner while ASR runs after capture."
-  },
-  "craftLoadingRewriting": "Crafting…",
-  "@craftLoadingRewriting": {
-    "description": "Loading hint under the spinner while the LLM rewrite runs."
-  },
-  "craftLoadingSynthesizing": "Generating audio…",
-  "@craftLoadingSynthesizing": {
-    "description": "Loading hint under the spinner while TTS synthesizes audio."
-  },
-  "craftRewriteYourWords": "Your words",
-  "craftRewriteTargetLabel": "In your target language",
-  "craftRewriteRegenerate": "Regenerate",
-  "craftRewriteReRecord": "Re-record",
-  "craftRewriteGenerateAudio": "Generate audio",
-  "craftAudioPreview": "Preview",
-  "craftAudioSaySomethingElse": "Save & say another",
-  "@craftAudioSaySomethingElse": {
-    "description": "Express audio-stage secondary CTA: save the preview to the library, then return to capture."
-  },
-  "craftAudioPracticeNow": "Save & practice",
-  "@craftAudioPracticeNow": {
-    "description": "Express audio-stage primary CTA: save the preview to the library and open the player."
-  },
-  "craftAudioUnsavedHint": "Not saved yet. Leave now and this audio is discarded — it won’t appear in history.",
-  "@craftAudioUnsavedHint": {
-    "description": "Inline reminder on the Express audio stage that TTS preview is in-memory until a save CTA is used."
-  },
-  "craftAudioDiscardTitle": "Discard this audio?",
-  "@craftAudioDiscardTitle": {
-    "description": "Title for the leave/mode-switch confirm when Craft has an unsaved TTS preview."
-  },
-  "craftAudioDiscardMessage": "Generated audio is only kept after you save. Leaving now discards it, and credits already used for this preview are not refunded.",
-  "@craftAudioDiscardMessage": {
-    "description": "Body for the leave/mode-switch confirm when Craft has an unsaved TTS preview."
-  },
-  "craftAudioDiscardConfirm": "Discard",
-  "@craftAudioDiscardConfirm": {
-    "description": "Confirm action that drops the unsaved Craft TTS preview and continues navigation."
-  },
-  "craftSavedToLibrary": "Saved to library",
-  "craftSolidTranscriptSttHint": "If line timings look off, regenerate them with speech-to-text from the transcript panel.",
-  "@craftSolidTranscriptSttHint": {
-    "description": "Once-per-session snackbar after Craft save that wrote solid synthesis cues; points to STT replace, not re-TTS."
-  },
   "craftStyleAuto": "✨ Auto",
   "craftFailureAsr": "We couldn't hear you clearly. Try recording again.",
   "craftFailureEmptyTranscript": "That was too short. Try speaking a bit longer.",
-  "craftRecordingMicDenied": "Microphone access denied. Please enable it in settings.",
   "errorGenericLoadFailed": "Something went wrong. Please try again.",
   "@errorGenericLoadFailed": {
     "description": "Generic fallback message when loading data fails in an unexpected way."
@@ -3187,7 +3077,6 @@
   "playerDictationHeaderChecked": "DICTATION — CHECKED",
   "playerDictationNoSpeechDetected": "No speech detected",
   "settingsAiProvidersCraftCloudNotice": "Craft runs natively on Enjoy Cloud (no custom API keys required).",
-  "craftV2Subtitle": "Speak or type what you want to say — instant native expression",
   "craftEchoToday": "Echo today ({count})",
   "@craftEchoToday": {
     "placeholders": {

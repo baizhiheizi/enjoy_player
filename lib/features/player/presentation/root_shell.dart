@@ -104,7 +104,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final path = uri.path;
     final onPlayer = path.startsWith('/player/');
     final onReview = path.startsWith('/vocabulary/review');
-    final onCraft = path == '/craft' || path.startsWith('/craft/');
+    final onCraft = path == '/craft';
 
     return OnboardingShowcaseHost(
       child: TierReconcileHost(

@@ -4,7 +4,6 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_history_provider.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
@@ -259,19 +258,18 @@ void main() {
         _audio(id: 'user-1', updatedAt: DateTime.utc(2026, 3, 1)),
       );
 
-      final sub = container.listen(
-        craftHistoryProvider,
-        (_, _) {},
-        fireImmediately: true,
-      );
-      addTearDown(sub.close);
+      List<Media>? latest;
+      final sub = registry.watchByProvider('craft').listen((items) {
+        latest = items;
+      });
+      addTearDown(sub.cancel);
 
       await _pumpUntil(() {
-        final items = container.read(craftHistoryProvider).valueOrNull;
+        final items = latest;
         return items != null && items.length == 2;
       });
 
-      final items = container.read(craftHistoryProvider).requireValue;
+      final items = latest!;
       expect(items.map((m) => m.id).toList(), ['craft-2', 'craft-1']);
       expect(registry.watchAllCalls, 0);
       expect(registry.watchByProviderCalls, contains('craft'));

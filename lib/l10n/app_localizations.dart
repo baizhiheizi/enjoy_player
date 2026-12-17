@@ -6405,113 +6405,11 @@ abstract class AppLocalizations {
   /// **'Craft'**
   String get homeCraftAction;
 
-  /// No description provided for @craftHistoryTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get craftHistoryTooltip;
-
-  /// No description provided for @craftHistoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft history'**
-  String get craftHistoryTitle;
-
-  /// No description provided for @craftHistoryEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No Craft items yet'**
-  String get craftHistoryEmptyTitle;
-
-  /// No description provided for @craftHistoryEmptyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Create audio in Craft and it will show up here.'**
-  String get craftHistoryEmptyHint;
-
-  /// No description provided for @craftHistoryEmptyAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Start crafting'**
-  String get craftHistoryEmptyAction;
-
-  /// No description provided for @craftHistoryRemoveTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove Craft record'**
-  String get craftHistoryRemoveTooltip;
-
-  /// No description provided for @craftHistoryRemoveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove Craft record?'**
-  String get craftHistoryRemoveTitle;
-
-  /// No description provided for @craftHistoryRemoveMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the Craft record for \"{title}\". The practice audio stays in your library.'**
-  String craftHistoryRemoveMessage(String title);
-
-  /// No description provided for @craftHistoryRemoveConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get craftHistoryRemoveConfirm;
-
-  /// No description provided for @craftHistoryRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft record removed'**
-  String get craftHistoryRemoved;
-
-  /// No description provided for @craftHistoryRemoveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not remove this Craft record.'**
-  String get craftHistoryRemoveFailed;
-
-  /// No description provided for @craftEditUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This Craft item is no longer available.'**
-  String get craftEditUnavailable;
-
-  /// No description provided for @craftSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft audio from text'**
-  String get craftSheetTitle;
-
-  /// No description provided for @craftModeTranslateThenSpeak.
-  ///
-  /// In en, this message translates to:
-  /// **'Translate then speak'**
-  String get craftModeTranslateThenSpeak;
-
-  /// No description provided for @craftModeSpeakDirectly.
-  ///
-  /// In en, this message translates to:
-  /// **'Speak directly'**
-  String get craftModeSpeakDirectly;
-
-  /// No description provided for @craftSourceLanguageLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Source language'**
-  String get craftSourceLanguageLabel;
-
   /// No description provided for @craftTargetLanguageLabel.
   ///
   /// In en, this message translates to:
   /// **'Learning language'**
   String get craftTargetLanguageLabel;
-
-  /// No description provided for @craftTextInputHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste or type text…'**
-  String get craftTextInputHint;
 
   /// No description provided for @craftPasteFromClipboard.
   ///
@@ -6519,35 +6417,17 @@ abstract class AppLocalizations {
   /// **'Paste from clipboard'**
   String get craftPasteFromClipboard;
 
-  /// No description provided for @craftAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft'**
-  String get craftAction;
-
   /// No description provided for @craftCraftingProgress.
   ///
   /// In en, this message translates to:
   /// **'Crafting your audio…'**
   String get craftCraftingProgress;
 
-  /// No description provided for @craftEmptyTextHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter at least a sentence to craft.'**
-  String get craftEmptyTextHint;
-
   /// No description provided for @craftSameLanguageHint.
   ///
   /// In en, this message translates to:
   /// **'Looks like this is already in your learning language.'**
   String get craftSameLanguageHint;
-
-  /// No description provided for @craftSameLanguageSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Speak directly'**
-  String get craftSameLanguageSwitch;
 
   /// No description provided for @craftOfflineBanner.
   ///
@@ -6585,35 +6465,11 @@ abstract class AppLocalizations {
   /// **'The audio was generated but couldn\'t be saved. Free up space and try again.'**
   String get craftFailureSave;
 
-  /// No description provided for @craftAlreadyInLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Already in your library'**
-  String get craftAlreadyInLibrary;
-
-  /// No description provided for @craftOpenExisting.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get craftOpenExisting;
-
-  /// No description provided for @craftRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get craftRetry;
-
   /// No description provided for @craftOpenAiSettings.
   ///
   /// In en, this message translates to:
   /// **'Open AI settings'**
   String get craftOpenAiSettings;
-
-  /// No description provided for @craftLengthCapNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Crafted the first 5000 characters; the rest was not synthesized.'**
-  String get craftLengthCapNotice;
 
   /// No description provided for @libraryProviderCraftBadge.
   ///
@@ -6621,41 +6477,11 @@ abstract class AppLocalizations {
   /// **'Craft'**
   String get libraryProviderCraftBadge;
 
-  /// No description provided for @craftTtsSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft uses the TTS provider below.'**
-  String get craftTtsSettingsHint;
-
   /// No description provided for @craftScreenTitle.
   ///
   /// In en, this message translates to:
   /// **'Craft'**
   String get craftScreenTitle;
-
-  /// Overline above the Craft page title.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice audio from your own words'**
-  String get craftOverline;
-
-  /// No description provided for @craftTranslateTool.
-  ///
-  /// In en, this message translates to:
-  /// **'Translate'**
-  String get craftTranslateTool;
-
-  /// No description provided for @craftSynthesizeTool.
-  ///
-  /// In en, this message translates to:
-  /// **'Synthesize'**
-  String get craftSynthesizeTool;
-
-  /// No description provided for @craftStyleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Style'**
-  String get craftStyleLabel;
 
   /// No description provided for @craftStyleLiteral.
   ///
@@ -6699,149 +6525,17 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get craftStyleCustom;
 
-  /// No description provided for @craftCustomPromptHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your custom translation prompt…'**
-  String get craftCustomPromptHint;
-
-  /// No description provided for @craftSwapLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Swap languages'**
-  String get craftSwapLanguages;
-
-  /// No description provided for @craftTranslateButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Translate'**
-  String get craftTranslateButton;
-
-  /// No description provided for @craftReTranslateButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-translate'**
-  String get craftReTranslateButton;
-
-  /// No description provided for @craftCopyTranslation.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy'**
-  String get craftCopyTranslation;
-
   /// No description provided for @craftCopiedToClipboard.
   ///
   /// In en, this message translates to:
   /// **'Copied to clipboard'**
   String get craftCopiedToClipboard;
 
-  /// No description provided for @craftTranslatedText.
-  ///
-  /// In en, this message translates to:
-  /// **'Translated text'**
-  String get craftTranslatedText;
-
-  /// No description provided for @craftUseTranslatedText.
-  ///
-  /// In en, this message translates to:
-  /// **'Use translated text'**
-  String get craftUseTranslatedText;
-
   /// No description provided for @craftVoiceLabel.
   ///
   /// In en, this message translates to:
   /// **'Voice'**
   String get craftVoiceLabel;
-
-  /// No description provided for @craftNoVoicesForLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'No voices available for this language.'**
-  String get craftNoVoicesForLanguage;
-
-  /// No description provided for @craftSynthesizeButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Synthesize'**
-  String get craftSynthesizeButton;
-
-  /// No description provided for @craftReSynthesizeButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-synthesize'**
-  String get craftReSynthesizeButton;
-
-  /// No description provided for @craftSaveToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to library'**
-  String get craftSaveToLibrary;
-
-  /// No description provided for @craftSavingProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving to library…'**
-  String get craftSavingProgress;
-
-  /// No description provided for @craftPreviewLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get craftPreviewLabel;
-
-  /// No description provided for @craftSourceText.
-  ///
-  /// In en, this message translates to:
-  /// **'Source text'**
-  String get craftSourceText;
-
-  /// No description provided for @craftSynthText.
-  ///
-  /// In en, this message translates to:
-  /// **'Text to synthesize'**
-  String get craftSynthText;
-
-  /// No description provided for @craftModeExpress.
-  ///
-  /// In en, this message translates to:
-  /// **'Express'**
-  String get craftModeExpress;
-
-  /// No description provided for @craftModeAdvanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced'**
-  String get craftModeAdvanced;
-
-  /// No description provided for @craftStageCapture.
-  ///
-  /// In en, this message translates to:
-  /// **'Capture'**
-  String get craftStageCapture;
-
-  /// No description provided for @craftStageRewrite.
-  ///
-  /// In en, this message translates to:
-  /// **'Rewrite'**
-  String get craftStageRewrite;
-
-  /// No description provided for @craftStageAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio'**
-  String get craftStageAudio;
-
-  /// No description provided for @craftCaptureTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Say what\'s on your mind'**
-  String get craftCaptureTitle;
-
-  /// No description provided for @craftCaptureSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to record. Speak naturally in your language.'**
-  String get craftCaptureSubtitle;
 
   /// No description provided for @craftCaptureStop.
   ///
@@ -6854,114 +6548,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get craftCaptureCancel;
-
-  /// No description provided for @craftCaptureTypeInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Type instead'**
-  String get craftCaptureTypeInstead;
-
-  /// Loading hint under the spinner while ASR runs after capture.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcribing…'**
-  String get craftLoadingTranscribing;
-
-  /// Loading hint under the spinner while the LLM rewrite runs.
-  ///
-  /// In en, this message translates to:
-  /// **'Crafting…'**
-  String get craftLoadingRewriting;
-
-  /// Loading hint under the spinner while TTS synthesizes audio.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating audio…'**
-  String get craftLoadingSynthesizing;
-
-  /// No description provided for @craftRewriteYourWords.
-  ///
-  /// In en, this message translates to:
-  /// **'Your words'**
-  String get craftRewriteYourWords;
-
-  /// No description provided for @craftRewriteTargetLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'In your target language'**
-  String get craftRewriteTargetLabel;
-
-  /// No description provided for @craftRewriteRegenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Regenerate'**
-  String get craftRewriteRegenerate;
-
-  /// No description provided for @craftRewriteReRecord.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-record'**
-  String get craftRewriteReRecord;
-
-  /// No description provided for @craftRewriteGenerateAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate audio'**
-  String get craftRewriteGenerateAudio;
-
-  /// No description provided for @craftAudioPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get craftAudioPreview;
-
-  /// Express audio-stage secondary CTA: save the preview to the library, then return to capture.
-  ///
-  /// In en, this message translates to:
-  /// **'Save & say another'**
-  String get craftAudioSaySomethingElse;
-
-  /// Express audio-stage primary CTA: save the preview to the library and open the player.
-  ///
-  /// In en, this message translates to:
-  /// **'Save & practice'**
-  String get craftAudioPracticeNow;
-
-  /// Inline reminder on the Express audio stage that TTS preview is in-memory until a save CTA is used.
-  ///
-  /// In en, this message translates to:
-  /// **'Not saved yet. Leave now and this audio is discarded — it won’t appear in history.'**
-  String get craftAudioUnsavedHint;
-
-  /// Title for the leave/mode-switch confirm when Craft has an unsaved TTS preview.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard this audio?'**
-  String get craftAudioDiscardTitle;
-
-  /// Body for the leave/mode-switch confirm when Craft has an unsaved TTS preview.
-  ///
-  /// In en, this message translates to:
-  /// **'Generated audio is only kept after you save. Leaving now discards it, and credits already used for this preview are not refunded.'**
-  String get craftAudioDiscardMessage;
-
-  /// Confirm action that drops the unsaved Craft TTS preview and continues navigation.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard'**
-  String get craftAudioDiscardConfirm;
-
-  /// No description provided for @craftSavedToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to library'**
-  String get craftSavedToLibrary;
-
-  /// Once-per-session snackbar after Craft save that wrote solid synthesis cues; points to STT replace, not re-TTS.
-  ///
-  /// In en, this message translates to:
-  /// **'If line timings look off, regenerate them with speech-to-text from the transcript panel.'**
-  String get craftSolidTranscriptSttHint;
 
   /// No description provided for @craftStyleAuto.
   ///
@@ -6980,12 +6566,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That was too short. Try speaking a bit longer.'**
   String get craftFailureEmptyTranscript;
-
-  /// No description provided for @craftRecordingMicDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Microphone access denied. Please enable it in settings.'**
-  String get craftRecordingMicDenied;
 
   /// Generic fallback message when loading data fails in an unexpected way.
   ///
@@ -8771,12 +8351,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Craft runs natively on Enjoy Cloud (no custom API keys required).'**
   String get settingsAiProvidersCraftCloudNotice;
-
-  /// No description provided for @craftV2Subtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Speak or type what you want to say — instant native expression'**
-  String get craftV2Subtitle;
 
   /// No description provided for @craftEchoToday.
   ///

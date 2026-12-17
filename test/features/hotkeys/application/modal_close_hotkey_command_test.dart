@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
-import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
@@ -61,29 +59,6 @@ class _FakeShadowReadingHotkeyBus extends ShadowReadingHotkeyBus {
     if (state.isRecordingActive == active) return;
     state = state.copyWith(isRecordingActive: active);
   }
-}
-
-class _FakeCraftController extends CraftController {
-  var cancelCaptureCalls = 0;
-
-  @override
-  CraftJobState build() => const CraftJobState();
-
-  @override
-  void cancelCapture() {
-    cancelCaptureCalls++;
-    state = state.copyWith(
-      isCapturing: false,
-      captureCancelTick: state.captureCancelTick + 1,
-    );
-  }
-
-  @override
-  void startCapture() {
-    state = state.copyWith(isCapturing: true);
-  }
-
-  bool get isCapturing => state.isCapturing;
 }
 
 class _FakeVocabularyReviewSession extends VocabularyReviewSession {
@@ -196,7 +171,6 @@ Future<
   ({
     ProviderContainer container,
     _FakeShadowReadingHotkeyBus shadowBus,
-    _FakeCraftController craftCtrl,
     _FakeVocabularyReviewSession vocabSession,
     _FakeWindowFullscreen fullscreen,
   })
@@ -215,7 +189,6 @@ _mountHarness(
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: fullscreen);
   final fakeShadow = _FakeShadowReadingHotkeyBus();
-  final fakeCraft = _FakeCraftController();
   final fakeVocab = _FakeVocabularyReviewSession(initial: vocabState);
 
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'test-root');
@@ -247,7 +220,6 @@ _mountHarness(
       hotkeysCtrlProvider.overrideWith(() => _EscapeHotkeysCtrl()),
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
       shadowReadingHotkeyBusProvider.overrideWith(() => fakeShadow),
-      craftControllerProvider.overrideWith(() => fakeCraft),
       if (craftEntries != null)
         craftEntriesControllerProvider.overrideWith(() => craftEntries),
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
@@ -266,7 +238,6 @@ _mountHarness(
   container.read(hotkeysCtrlProvider.notifier);
   container.read(windowFullscreenProvider.notifier);
   container.read(shadowReadingHotkeyBusProvider.notifier);
-  container.read(craftControllerProvider.notifier);
   container.read(vocabularyReviewSessionProvider.notifier);
   container.read(playerControllerProvider.notifier);
   container.read(playerInteractionsProvider);
@@ -283,7 +254,6 @@ _mountHarness(
   return (
     container: container,
     shadowBus: fakeShadow,
-    craftCtrl: fakeCraft,
     vocabSession: fakeVocab,
     fullscreen: fakeFullscreen,
   );
@@ -319,17 +289,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(h.fullscreen.setFullscreenCalls, contains(false));
-  });
-
-  testWidgets('craft recording active → cancelCapture', (tester) async {
-    final h = await _mountHarness(tester);
-    h.craftCtrl.startCapture();
-    expect(h.craftCtrl.isCapturing, isTrue);
-    const ModalCloseHotkeyCommand().execute(
-      HotkeyCtx(read: h.container.read, listenerContext: null),
-    );
-    await tester.pump();
-    expect(h.craftCtrl.cancelCaptureCalls, 1);
   });
 
   testWidgets('shadow-reading recording active → pulseRecordingCancel', (

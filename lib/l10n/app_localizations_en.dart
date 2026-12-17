@@ -3478,80 +3478,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCraftAction => 'Craft';
 
   @override
-  String get craftHistoryTooltip => 'History';
-
-  @override
-  String get craftHistoryTitle => 'Craft history';
-
-  @override
-  String get craftHistoryEmptyTitle => 'No Craft items yet';
-
-  @override
-  String get craftHistoryEmptyHint =>
-      'Create audio in Craft and it will show up here.';
-
-  @override
-  String get craftHistoryEmptyAction => 'Start crafting';
-
-  @override
-  String get craftHistoryRemoveTooltip => 'Remove Craft record';
-
-  @override
-  String get craftHistoryRemoveTitle => 'Remove Craft record?';
-
-  @override
-  String craftHistoryRemoveMessage(String title) {
-    return 'Remove the Craft record for \"$title\". The practice audio stays in your library.';
-  }
-
-  @override
-  String get craftHistoryRemoveConfirm => 'Remove';
-
-  @override
-  String get craftHistoryRemoved => 'Craft record removed';
-
-  @override
-  String get craftHistoryRemoveFailed => 'Could not remove this Craft record.';
-
-  @override
-  String get craftEditUnavailable => 'This Craft item is no longer available.';
-
-  @override
-  String get craftSheetTitle => 'Craft audio from text';
-
-  @override
-  String get craftModeTranslateThenSpeak => 'Translate then speak';
-
-  @override
-  String get craftModeSpeakDirectly => 'Speak directly';
-
-  @override
-  String get craftSourceLanguageLabel => 'Source language';
-
-  @override
   String get craftTargetLanguageLabel => 'Learning language';
-
-  @override
-  String get craftTextInputHint => 'Paste or type text…';
 
   @override
   String get craftPasteFromClipboard => 'Paste from clipboard';
 
   @override
-  String get craftAction => 'Craft';
-
-  @override
   String get craftCraftingProgress => 'Crafting your audio…';
-
-  @override
-  String get craftEmptyTextHint => 'Enter at least a sentence to craft.';
 
   @override
   String get craftSameLanguageHint =>
       'Looks like this is already in your learning language.';
-
-  @override
-  String get craftSameLanguageSwitch => 'Speak directly';
 
   @override
   String get craftOfflineBanner =>
@@ -3576,41 +3513,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The audio was generated but couldn\'t be saved. Free up space and try again.';
 
   @override
-  String get craftAlreadyInLibrary => 'Already in your library';
-
-  @override
-  String get craftOpenExisting => 'Open';
-
-  @override
-  String get craftRetry => 'Retry';
-
-  @override
   String get craftOpenAiSettings => 'Open AI settings';
-
-  @override
-  String get craftLengthCapNotice =>
-      'Crafted the first 5000 characters; the rest was not synthesized.';
 
   @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
-  String get craftTtsSettingsHint => 'Craft uses the TTS provider below.';
-
-  @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftOverline => 'Practice audio from your own words';
-
-  @override
-  String get craftTranslateTool => 'Translate';
-
-  @override
-  String get craftSynthesizeTool => 'Synthesize';
-
-  @override
-  String get craftStyleLabel => 'Style';
 
   @override
   String get craftStyleLiteral => 'Literal';
@@ -3634,141 +3543,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftStyleCustom => 'Custom';
 
   @override
-  String get craftCustomPromptHint => 'Enter your custom translation prompt…';
-
-  @override
-  String get craftSwapLanguages => 'Swap languages';
-
-  @override
-  String get craftTranslateButton => 'Translate';
-
-  @override
-  String get craftReTranslateButton => 'Re-translate';
-
-  @override
-  String get craftCopyTranslation => 'Copy';
-
-  @override
   String get craftCopiedToClipboard => 'Copied to clipboard';
 
   @override
-  String get craftTranslatedText => 'Translated text';
-
-  @override
-  String get craftUseTranslatedText => 'Use translated text';
-
-  @override
   String get craftVoiceLabel => 'Voice';
-
-  @override
-  String get craftNoVoicesForLanguage =>
-      'No voices available for this language.';
-
-  @override
-  String get craftSynthesizeButton => 'Synthesize';
-
-  @override
-  String get craftReSynthesizeButton => 'Re-synthesize';
-
-  @override
-  String get craftSaveToLibrary => 'Save to library';
-
-  @override
-  String get craftSavingProgress => 'Saving to library…';
-
-  @override
-  String get craftPreviewLabel => 'Preview';
-
-  @override
-  String get craftSourceText => 'Source text';
-
-  @override
-  String get craftSynthText => 'Text to synthesize';
-
-  @override
-  String get craftModeExpress => 'Express';
-
-  @override
-  String get craftModeAdvanced => 'Advanced';
-
-  @override
-  String get craftStageCapture => 'Capture';
-
-  @override
-  String get craftStageRewrite => 'Rewrite';
-
-  @override
-  String get craftStageAudio => 'Audio';
-
-  @override
-  String get craftCaptureTitle => 'Say what\'s on your mind';
-
-  @override
-  String get craftCaptureSubtitle =>
-      'Tap to record. Speak naturally in your language.';
 
   @override
   String get craftCaptureStop => 'Stop';
 
   @override
   String get craftCaptureCancel => 'Cancel';
-
-  @override
-  String get craftCaptureTypeInstead => 'Type instead';
-
-  @override
-  String get craftLoadingTranscribing => 'Transcribing…';
-
-  @override
-  String get craftLoadingRewriting => 'Crafting…';
-
-  @override
-  String get craftLoadingSynthesizing => 'Generating audio…';
-
-  @override
-  String get craftRewriteYourWords => 'Your words';
-
-  @override
-  String get craftRewriteTargetLabel => 'In your target language';
-
-  @override
-  String get craftRewriteRegenerate => 'Regenerate';
-
-  @override
-  String get craftRewriteReRecord => 'Re-record';
-
-  @override
-  String get craftRewriteGenerateAudio => 'Generate audio';
-
-  @override
-  String get craftAudioPreview => 'Preview';
-
-  @override
-  String get craftAudioSaySomethingElse => 'Save & say another';
-
-  @override
-  String get craftAudioPracticeNow => 'Save & practice';
-
-  @override
-  String get craftAudioUnsavedHint =>
-      'Not saved yet. Leave now and this audio is discarded — it won’t appear in history.';
-
-  @override
-  String get craftAudioDiscardTitle => 'Discard this audio?';
-
-  @override
-  String get craftAudioDiscardMessage =>
-      'Generated audio is only kept after you save. Leaving now discards it, and credits already used for this preview are not refunded.';
-
-  @override
-  String get craftAudioDiscardConfirm => 'Discard';
-
-  @override
-  String get craftSavedToLibrary => 'Saved to library';
-
-  @override
-  String get craftSolidTranscriptSttHint =>
-      'If line timings look off, regenerate them with speech-to-text from the transcript panel.';
 
   @override
   String get craftStyleAuto => '✨ Auto';
@@ -3780,10 +3564,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get craftFailureEmptyTranscript =>
       'That was too short. Try speaking a bit longer.';
-
-  @override
-  String get craftRecordingMicDenied =>
-      'Microphone access denied. Please enable it in settings.';
 
   @override
   String get errorGenericLoadFailed =>
@@ -4873,10 +4653,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAiProvidersCraftCloudNotice =>
       'Craft runs natively on Enjoy Cloud (no custom API keys required).';
-
-  @override
-  String get craftV2Subtitle =>
-      'Speak or type what you want to say — instant native expression';
 
   @override
   String craftEchoToday(int count) {

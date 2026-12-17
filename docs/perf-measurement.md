@@ -175,7 +175,6 @@ A/B benches compare an old and a new implementation through the same harness. Th
 | [`vocabulary_item_dao_test.dart`](../test/data/db/daos/vocabulary_item_dao_test.dart), [`vocabulary_item_dao_perf_test.dart`](../test/data/db/daos/vocabulary_item_dao_perf_test.dart) | `watchDueCount` as a SQL aggregate instead of a full-table scan |
 | [`vocabulary_normalize_perf_test.dart`](../test/features/vocabulary/vocabulary_normalize_perf_test.dart) | `normalizeWord` with a hoisted `RegExp` |
 | [`lookup_credits_reporting_test.dart`](../test/features/lookup/presentation/lookup_credits_reporting_test.dart) | Credits-summary fetch count per result or error token |
-| [`craft_text_gate_perf_test.dart`](../test/features/craft/domain/craft_text_gate_perf_test.dart) | Craft per-rebuild text gates against scan-based equivalents |
 | [`craft_entry_decode_memo_test.dart`](../test/features/craft/domain/craft_entry_decode_memo_test.dart), [`craft_rebuild_perf_test.dart`](../test/features/craft/domain/craft_rebuild_perf_test.dart) | Craft row decode memos and the A/B rebuild benches |
 | [`youtube_upload_retry_payload_perf_test.dart`](../test/features/sync/domain/youtube_upload_retry_payload_perf_test.dart) | `SyncYoutubeUploadRetry.processRetry` passes the stored payload through |
 | [`cached_date_format_test.dart`](../test/core/format/cached_date_format_test.dart), [`cached_number_format_test.dart`](../test/core/format/cached_number_format_test.dart) | Instance identity per cache key and byte-identical output |

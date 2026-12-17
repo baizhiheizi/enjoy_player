@@ -1,8 +1,6 @@
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_controller.dart';
-import 'package:enjoy_player/features/craft/domain/craft_job_state.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_focus_policy.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
@@ -146,33 +144,6 @@ class _FakeShadowReadingHotkeyBus extends ShadowReadingHotkeyBus {
 
   // ignore: override_on_non_overriding_member
   bool get isRecordingActive => _isRecordingActive;
-}
-
-class _FakeCraftController extends CraftController {
-  bool _isCapturing = false;
-  var cancelCaptureCalls = 0;
-
-  @override
-  CraftJobState build() => const CraftJobState();
-
-  // ignore: override_on_non_overriding_member
-  bool get isCapturing => _isCapturing;
-
-  @override
-  void startCapture() {
-    _isCapturing = true;
-    state = state.copyWith(isCapturing: true);
-  }
-
-  @override
-  void cancelCapture() {
-    _isCapturing = false;
-    cancelCaptureCalls++;
-    state = state.copyWith(
-      isCapturing: false,
-      captureCancelTick: state.captureCancelTick + 1,
-    );
-  }
 }
 
 class _FakeVocabularyReviewSession extends VocabularyReviewSession {
@@ -332,7 +303,6 @@ class _Harness {
     required this.hotkeysCtrl,
     required this.fullscreen,
     required this.shadowBus,
-    required this.craftCtrl,
     required this.vocabSession,
     required this.playerCtrl,
     required this.playerInteractions,
@@ -346,7 +316,6 @@ class _Harness {
   final _RecordingHotkeysCtrl hotkeysCtrl;
   final _FakeWindowFullscreen fullscreen;
   final _FakeShadowReadingHotkeyBus shadowBus;
-  final _FakeCraftController craftCtrl;
   final _FakeVocabularyReviewSession vocabSession;
   final _FakePlayerController playerCtrl;
   final _FakePlayerInteractions playerInteractions;
@@ -373,7 +342,6 @@ Future<_Harness> _mountHarness(
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: false);
   final fakeShadow = _FakeShadowReadingHotkeyBus();
-  final fakeCraft = _FakeCraftController();
   final fakeVocab = _FakeVocabularyReviewSession();
   final fakePlayer = _FakePlayerController(sessionOverride: session);
   late _FakePlayerInteractions fakeInteractions;
@@ -403,10 +371,6 @@ Future<_Harness> _mountHarness(
             builder: (_, _) => const Scaffold(body: Text('craft')),
           ),
           GoRoute(
-            path: '/craft/history',
-            builder: (_, _) => const Scaffold(body: Text('craft-history')),
-          ),
-          GoRoute(
             path: '/settings',
             builder: (_, _) => const Scaffold(body: Text('settings')),
           ),
@@ -429,7 +393,6 @@ Future<_Harness> _mountHarness(
       hotkeysCtrlProvider.overrideWith(() => hotkeys),
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
       shadowReadingHotkeyBusProvider.overrideWith(() => fakeShadow),
-      craftControllerProvider.overrideWith(() => fakeCraft),
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
       playerControllerProvider.overrideWith(() => fakePlayer),
       playerInteractionsProvider.overrideWith(
@@ -444,7 +407,6 @@ Future<_Harness> _mountHarness(
   container.read(hotkeysCtrlProvider.notifier);
   container.read(windowFullscreenProvider.notifier);
   container.read(shadowReadingHotkeyBusProvider.notifier);
-  container.read(craftControllerProvider.notifier);
   container.read(vocabularyReviewSessionProvider.notifier);
   container.read(playerControllerProvider.notifier);
   container.read(playerInteractionsProvider);
@@ -474,7 +436,6 @@ Future<_Harness> _mountHarness(
     hotkeysCtrl: hotkeys,
     fullscreen: fakeFullscreen,
     shadowBus: fakeShadow,
-    craftCtrl: fakeCraft,
     vocabSession: fakeVocab,
     playerCtrl: fakePlayer,
     playerInteractions: fakeInteractions,

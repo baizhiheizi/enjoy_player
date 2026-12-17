@@ -86,8 +86,8 @@ Trade-offs, follow-up work, risks.
 | [0057](0057-permanent-player-surface-host.md) | Permanent RootShell player surface host (clip portal + launch pipeline) |
 | [0058](0058-enjoy-deepgram-long-form-asr.md) | Enjoy long-form ASR via Worker Deepgram jobs (≥900s upload/submit/poll) |
 | [0059](0059-phone-tablet-orientation-and-player-aspect-layout.md) | Phone portrait lock / tablet rotate; player stack vs side-by-side by window aspect |
-| [0060](0060-craft-voice-express-dual-mode.md) | Craft Voice-Express dual-mode redesign — voice-first Express (default) + Advanced two-tool layout |
-| [0061](0061-craft-first-class-history.md) | Craft first-class Home entry, global hotkey, history list, edit-in-place |
+| [0060](0060-craft-voice-express-dual-mode.md) | Craft Voice-Express dual-mode redesign — voice-first Express (default) + Advanced two-tool layout (**superseded by 0118**) |
+| [0061](0061-craft-first-class-history.md) | Craft first-class Home entry, global hotkey, history list, edit-in-place (§3–5 **superseded by 0118**; §1–2 preserved) |
 | [0062](0062-craft-history-remove-keeps-audio.md) | Remove Craft history record keeps practice audio (`provider` → `user`) |
 | [0063](0063-craft-blank-transcript-without-solid-timings.md) | Craft blank transcript without solid word timings (no duration estimates) |
 | [0064](0064-word-pronounce-client.md) | Word pronounce client — Worker `/pronounce` + shared tap-to-play control (lookup / flashcard / assessment) |
@@ -144,3 +144,4 @@ Trade-offs, follow-up work, risks.
 | [0115](0115-display-locales-ja-ko-ar.md) | Japanese, Korean, and Arabic display locales — `display` descriptor flag derives `kAppDisplayLocales`, first-run device-locale resolution, bundled Arabic fonts, RTL layout migration with physical-media exceptions (amends 0090) |
 | [0116](0116-linux-runner-link-libgcc-s-first.md) | Link `libgcc_s` ahead of `libflutter_linux_gtk.so` in the Linux runner so all `_Unwind_*` symbols (including `libmpv`/`libluajit` and `libstdc++`) bind consistently to one unwinder (complements 0110) |
 | [0117](0117-omarchy-linux-desktop-integration.md) | Omarchy and Hyprland Linux desktop integration — frameless tiling windowing, live `colors.toml` + corner rounding under `ThemeMode.system`, Omarchy language sync, MPRIS2, video ScreenSaver inhibit, and launcher install script |
+| [0118](0118-retire-craft-v1.md) | Retire unmounted Craft 1.0 UI, controller, and `/craft/history` route (supersedes 0060 and 0061 §3–5; preserves 0061 §1–2, 0062, and 0081) |
