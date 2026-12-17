@@ -125,15 +125,6 @@ class CraftEntryDao extends DatabaseAccessor<AppDatabase>
     updates: {craftEntries},
   );
 
-  Future<void> markSynced(String id, DateTime serverUpdatedAt) =>
-      (update(craftEntries)..where((t) => t.id.equals(id))).write(
-        CraftEntriesCompanion(
-          syncStatus: const Value('synced'),
-          serverUpdatedAt: Value(serverUpdatedAt),
-          updatedAt: Value(serverUpdatedAt),
-        ),
-      );
-
   Future<List<CraftEntryRow>> listPendingTombstones() =>
       (select(craftEntries)..where(
             (t) =>

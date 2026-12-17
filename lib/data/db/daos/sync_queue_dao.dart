@@ -79,6 +79,48 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Inserts or refreshes a queue row on `(entity_type, entity_id, action)`,
+  /// monotonically advancing `created_at` even within the same second.
+  Future<SyncQueueRow> upsertQueueRow({
+    required String entityType,
+    required String entityId,
+    required String action,
+    String? payloadJson,
+    DateTime? createdAt,
+  }) => into(syncQueue).insertReturning(
+    SyncQueueCompanion.insert(
+      entityType: entityType,
+      entityId: entityId,
+      action: action,
+      payloadJson: Value(payloadJson),
+      createdAt: createdAt ?? DateTime.now(),
+    ),
+    onConflict: DoUpdate(
+      (_) => SyncQueueCompanion.custom(
+        payloadJson: Variable<String>(payloadJson),
+        createdAt: const CustomExpression<DateTime>(
+          'CASE WHEN sync_queue.created_at >= excluded.created_at '
+          'THEN sync_queue.created_at + 1 ELSE excluded.created_at END',
+        ),
+      ),
+      target: [syncQueue.entityType, syncQueue.entityId, syncQueue.action],
+    ),
+  );
+
+  /// Deletes the queue row [id] only if its `created_at` watermark still
+  /// equals [expectedCreatedAt]. Returns `true` when deleted.
+  Future<bool> deleteIfWatermark(
+    int id, {
+    required DateTime expectedCreatedAt,
+  }) async {
+    final deleted =
+        await (delete(syncQueue)..where(
+              (t) => t.id.equals(id) & t.createdAt.equals(expectedCreatedAt),
+            ))
+            .go();
+    return deleted > 0;
+  }
+
   Future<void> deleteId(int id) =>
       (delete(syncQueue)..where((t) => t.id.equals(id))).go();
 }

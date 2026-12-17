@@ -74,50 +74,24 @@ class SyncQueueRepository {
     );
   }
 
-  /// Adds or refreshes a queue row for `(entityType, entityId, action)` —
-  /// mirrors web [addSyncQueueItem].
-  ///
-  /// On an existing row, only [payloadJson] is overwritten. The
-  /// `retryCount`, `lastAttempt`, and `error` columns are **preserved**
-  /// so a permanently failed row stays failed even if the entity is
-  /// edited locally — editing the entity should not silently re-arm
-  /// a row that was rejected by the server. To re-arm failed rows
-  /// use [resetFailed].
-  ///
-  /// The read+write pair runs inside a single Drift transaction so two
-  /// concurrent enqueues for the same composite key cannot both observe
-  /// "no row" and insert duplicates (issue #717 review followup). The
-  /// earlier pre-#726 producer was insert-only; legacy installs may
-  /// still carry those duplicates — the schema-version-18 migration in
-  /// `AppDatabase._runMigrations` consolidates them so this `getSingleOrNull`
-  /// never sees >1 row.
-  ///
-  /// Internal to the sync feature (issue #718): feature code must call
-  /// [addJob] with a typed [SyncQueueJob] instead. The string API stays
-  /// visible only because the seam test and the [addJob] shim need it.
+  /// Adds or refreshes a queue row for `(entityType, entityId, action)` via
+  /// [SyncQueueDao.upsertQueueRow], advancing `createdAt` monotonically and
+  /// preserving `retryCount`, `lastAttempt`, and `error`.
   @visibleForTesting
   Future<int> addOrUpsert({
     required String entityType,
     required String entityId,
     required String action,
     String? payloadJson,
+    DateTime? createdAt,
   }) async {
-    final q = _db.syncQueue;
-    final row = await _db
-        .into(q)
-        .insertReturning(
-          SyncQueueCompanion.insert(
-            entityType: entityType,
-            entityId: entityId,
-            action: action,
-            payloadJson: Value(payloadJson),
-            createdAt: DateTime.now(),
-          ),
-          onConflict: DoUpdate(
-            (_) => SyncQueueCompanion(payloadJson: Value(payloadJson)),
-            target: [q.entityType, q.entityId, q.action],
-          ),
-        );
+    final row = await _db.syncQueueDao.upsertQueueRow(
+      entityType: entityType,
+      entityId: entityId,
+      action: action,
+      payloadJson: payloadJson,
+      createdAt: createdAt,
+    );
     return row.id;
   }
 
@@ -200,30 +174,27 @@ class SyncQueueRepository {
 
   Future<void> removeById(int id) => _db.syncQueueDao.deleteId(id);
 
-  /// Removes the row with [id] only if its stored `payload_json` still
-  /// equals [expectedPayloadJson]. Returns the deleted row, or `null` when
-  /// the row is missing or its payload has been refreshed since [item] was
-  /// snapshotted (issue #717 review followup, race in `_processOne`).
-  ///
-  /// Used by `SyncYoutubeUploadRetry.processRetry` (and the decode-null
-  /// drop path) so a successful upload of an older payload does not delete
-  /// a newer payload that the producer wrote while the upload was in
-  /// flight. Comparison is string equality — the retry path hands the
-  /// queue row's stored payload snapshot through as
-  /// [expectedPayloadJson] (the bytes this job was decoded from); the
-  /// encode stability contract (documented and tested on
-  /// `SyncQueueJob.encode`, issue #749) guarantees a decode→encode round
-  /// trip reproduces exactly those bytes, so a different JSON string means
-  /// a different timeline.
+  /// Removes [id] only when its `createdAt` watermark still equals
+  /// [expectedCreatedAt]. Returns `true` when deleted.
+  Future<bool> removeByIdIfWatermark(int id, DateTime expectedCreatedAt) => _db
+      .syncQueueDao
+      .deleteIfWatermark(id, expectedCreatedAt: expectedCreatedAt);
+
+  /// Removes the row with [id] only if its stored `payload_json` (and optional
+  /// [expectedCreatedAt] watermark) still match.
   Future<SyncQueueRow?> removeByIdIfPayload(
     int id,
-    String expectedPayloadJson,
-  ) => _db.transaction(() async {
+    String expectedPayloadJson, {
+    DateTime? expectedCreatedAt,
+  }) => _db.transaction(() async {
     final row = await (_db.select(
       _db.syncQueue,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) return null;
     if (row.payloadJson != expectedPayloadJson) return null;
+    if (expectedCreatedAt != null && row.createdAt != expectedCreatedAt) {
+      return null;
+    }
     await _db.syncQueueDao.deleteId(id);
     return row;
   });
