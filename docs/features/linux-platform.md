@@ -101,7 +101,7 @@ The AppImage is published at `dl.enjoy.bot/player/v<version>/enjoy-player-<versi
 
 ## Omarchy & Hyprland integration
 
-On Omarchy and other tiling Wayland compositors (`HYPRLAND_INSTANCE_SIGNATURE` or `XDG_CURRENT_DESKTOP` matching `Hyprland`, `sway`, `niri`, `river`, `wlroots`), Enjoy Player adapts natively ([ADR-0116](../decisions/0116-omarchy-linux-desktop-integration.md)):
+On Omarchy and other tiling Wayland compositors (`HYPRLAND_INSTANCE_SIGNATURE` or `XDG_CURRENT_DESKTOP` matching `Hyprland`, `sway`, `niri`, `river`, `wlroots`), Enjoy Player adapts natively ([ADR-0117](../decisions/0117-omarchy-linux-desktop-integration.md)):
 
 - **Frameless tiling windowing & minimum size:** The GTK runner drops CSD titlebars (`gtk_window_set_decorated(window, FALSE)`) on tiling Wayland sessions and lowers the minimum window size from `880×560` to `360×480` so narrow Hyprland splits stay tiled cleanly without overflowing.
 - **Live Omarchy theme & Hyprland corner rounding:** When Settings → Appearance → Theme is set to `System`, the app watches `~/.local/state/omarchy/current/theme/colors.toml` (and `light.mode`) and listens to Hyprland's `.socket2.sock` `configreloaded>>` events (`hyprctl getoption decoration:rounding -j`), re-skinning surfaces, accent contrast, and card/dialog/button corners live without polling timers. Explicit `Light` or `Dark` keeps the stock Duet theme. At startup, the native runner also seeds the GTK `FlView` background from `colors.toml` to avoid a black flash.
@@ -231,6 +231,7 @@ The recovery surface works on Linux — it uses `xdg-open` to reveal the databas
 
 - [ADR-0048: Linux as a first-class supported desktop platform](../decisions/0048-linux-platform-support.md)
 - [ADR-0084: Linux Google Sign-In off + PKCE deep-link plumbing](../decisions/0084-linux-google-signin-off-and-pkce-deeplink.md)
+- [ADR-0116: Link `libgcc_s` ahead of `libflutter_linux_gtk.so` on Linux](../decisions/0116-linux-runner-link-libgcc-s-first.md)
 - [Auth — Deep links (PKCE callback)](auth.md#deep-links-pkce-callback)
 - [Packaging — Linux AppImage](../packaging.md#linux-appimage)
 - [CI — build_linux.yml and the self-hosted Linux runner](../ci-self-hosted-runners.md)

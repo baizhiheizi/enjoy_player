@@ -1,4 +1,4 @@
-# ADR-0116: Omarchy and Hyprland Linux Desktop Integration
+# ADR-0117: Omarchy and Hyprland Linux Desktop Integration
 
 ## Status
 Accepted

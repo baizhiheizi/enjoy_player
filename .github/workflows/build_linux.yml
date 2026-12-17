@@ -13,6 +13,7 @@ on:
       - "linux/**"
       - "mise.toml"
       - ".github/actions/setup-flutter/**"
+      - ".github/scripts/check_linux_unwind_order.sh"
       - ".github/scripts/ensure_linux_tooling.sh"
       - ".github/scripts/retry_command.sh"
       - "tool/prefetch_sqlite3_libs.sh"
@@ -28,6 +29,7 @@ on:
       - "linux/**"
       - "mise.toml"
       - ".github/actions/setup-flutter/**"
+      - ".github/scripts/check_linux_unwind_order.sh"
       - ".github/scripts/ensure_linux_tooling.sh"
       - ".github/scripts/retry_command.sh"
       - "tool/prefetch_sqlite3_libs.sh"
@@ -127,6 +129,9 @@ jobs:
       - name: Flutter build linux (debug)
         run: flutter build linux --debug
 
+      - name: Verify debug binary DT_NEEDED unwind order
+        run: bash .github/scripts/check_linux_unwind_order.sh build/linux/x64/debug/bundle/enjoy_player
+
       # A command-level failure — the compile process killed, a flaky configure
       # step — leaves the job alive, so the expensive release compile gets
       # three attempts with escalating backoff. A runner that loses contact
@@ -143,6 +148,9 @@ jobs:
           bash .github/scripts/retry_command.sh
           --clean "rm -rf build/linux/*/release"
           3 30 flutter build linux --release
+
+      - name: Verify release binary DT_NEEDED unwind order
+        run: bash .github/scripts/check_linux_unwind_order.sh build/linux/x64/release/bundle/enjoy_player
 
       - name: Upload debug bundle
         if: always()

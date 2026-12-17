@@ -21,6 +21,14 @@ apply_standard_settings(${BINARY_NAME})
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
 # Add dependency libraries. Add any application-specific dependencies here.
+# Force libgcc_s.so.1 ahead of libflutter_linux_gtk.so in DT_NEEDED so
+# glibc's global symbol scope binds every _Unwind_* symbol (libluajit/mpv,
+# libstdc++, system libs, and the engine itself) to one unwinder instead of
+# splitting across libflutter_linux_gtk.so's partial LLVM libunwind subset
+# and libgcc_s.so.1 (ADR-0116, ADR-0110).
+target_link_options(${BINARY_NAME} PRIVATE
+  -Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state
+)
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
