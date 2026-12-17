@@ -5,8 +5,8 @@ import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_takes_ui_state.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_list_panel.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -217,7 +217,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ShadowTakesListPanel)),
     );
-    expect(container.read(selectedTakeProvider), 't1');
+    expect(container.read(echoPracticeSessionProvider).selectedTakeId, 't1');
   });
 
   testWidgets('delete asks first, then deletes the take (R2)', (tester) async {
@@ -239,11 +239,17 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ShadowTakesListPanel)),
     );
-    expect(container.read(loopPitchVisibleProvider), isFalse);
+    expect(
+      container.read(echoPracticeSessionProvider).pitchContourVisible,
+      isFalse,
+    );
 
     await tester.tap(find.byKey(const ValueKey('takes-pitch-toggle')));
     await tester.pump();
-    expect(container.read(loopPitchVisibleProvider), isTrue);
+    expect(
+      container.read(echoPracticeSessionProvider).pitchContourVisible,
+      isTrue,
+    );
   });
 
   testWidgets(

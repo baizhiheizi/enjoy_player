@@ -16,23 +16,14 @@ import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 
+export 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart'
+    show resolveSelectedTake;
+
 /// Takes arrive newest first; Take 1 is the oldest.
 int takeNumberOf(List<RecordingRow> takes, RecordingRow row) {
   final i = takes.indexWhere((e) => e.id == row.id);
   if (i < 0) return takes.length;
   return takes.length - i;
-}
-
-/// The row [selectedId] names, or the latest take when it names none.
-RecordingRow? resolveSelectedTake(
-  List<RecordingRow> takes,
-  String? selectedId,
-) {
-  if (takes.isEmpty) return null;
-  for (final row in takes) {
-    if (row.id == selectedId) return row;
-  }
-  return takes.first;
 }
 
 bool takeIsPlayable(RecordingRow row) {

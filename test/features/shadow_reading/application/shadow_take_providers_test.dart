@@ -261,6 +261,28 @@ void main() {
         expect(emissions.last.map((r) => r.id), contains('relevant'));
       },
     );
+
+    test(
+      'echoRegionRecordingsOnceProvider does not cache stale empty results across writes',
+      () async {
+        final before = await container.read(
+          echoRegionRecordingsOnceProvider(query).future,
+        );
+        expect(before, isEmpty);
+
+        await insert(
+          id: 'fresh-take',
+          referenceStart: 1200,
+          referenceDuration: 500,
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        final after = await container.read(
+          echoRegionRecordingsOnceProvider(query).future,
+        );
+        expect(after.map((r) => r.id), ['fresh-take']);
+      },
+    );
   });
 
   test('query equality compares all five fields', () {

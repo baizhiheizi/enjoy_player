@@ -2,7 +2,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:async';
 
 import 'package:enjoy_player/features/shadow_reading/application/echo_pitch_analysis_service.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/data/echo_segment_pcm_extractor.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_chart.dart';
@@ -243,11 +243,11 @@ void main() {
       );
     });
 
-    testWidgets('hotkey bus pulsePitchContour toggles section', (tester) async {
+    testWidgets('session togglePitchContour toggles section', (tester) async {
       final pipeline = _FakePipeline();
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final bus = container.read(shadowReadingHotkeyBusProvider.notifier);
+      final session = container.read(echoPracticeSessionProvider.notifier);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -266,7 +266,7 @@ void main() {
 
       expect(find.byIcon(EnjoyIcons.chevronDown), findsOneWidget);
 
-      bus.pulsePitchContour();
+      session.togglePitchContour();
       await tester.pumpAndSettle();
 
       expect(find.byIcon(EnjoyIcons.chevronUp), findsOneWidget);
@@ -404,5 +404,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PitchContourSection), findsOneWidget);
     });
+
+    testWidgets(
+      'didUpdateWidget reloads when session-driven pitchContourVisible is true',
+      (tester) async {
+        final pipeline = _FakePipeline();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container
+            .read(echoPracticeSessionProvider.notifier)
+            .togglePitchContour();
+
+        var path = '/tmp/a.wav';
+        String? userPath;
+        late StateSetter setter;
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: _wrap(
+              pipeline: pipeline,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  setter = setState;
+                  return PitchContourSection(
+                    mediaPath: path,
+                    startSec: 0,
+                    endSec: 5,
+                    selectedRecordingPath: userPath,
+                    selectedRecordingDurationMs: userPath == null ? null : 1000,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(PitchContourChart), findsOneWidget);
+
+        setter(() {
+          path = '/tmp/b.wav';
+          userPath = '/tmp/user.wav';
+        });
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PitchContourChart), findsOneWidget);
+        expect(find.byIcon(EnjoyIcons.chevronUp), findsOneWidget);
+      },
+    );
   });
 }
