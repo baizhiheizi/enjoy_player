@@ -10,6 +10,8 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -36,5 +38,33 @@ Future<bool> markSoftwareGlForNextLaunch({Directory? supportDirectory}) async {
   } on Object catch (e, st) {
     _log.warning('failed to persist software GL marker for next launch', e, st);
     return false;
+  }
+}
+
+/// One-shot Linux stall-verdict latch that arms software GL for the next launch.
+class SoftwareGlStallVerdictLatch {
+  bool _recorded = false;
+
+  /// Records the Linux webview hardware frame-export stall verdict once per
+  /// instance, returning true when this call armed the recovery marker.
+  Future<bool> recordOnce({
+    required bool Function() isDisposed,
+    Directory? supportDirectory,
+  }) async {
+    if (defaultTargetPlatform != TargetPlatform.linux) return false;
+    if (isDisposed()) return false;
+    if (_recorded) {
+      _log.warning('frame stall verdict repeated; software GL already armed');
+      return false;
+    }
+    _recorded = true;
+    final persisted = await markSoftwareGlForNextLaunch(
+      supportDirectory: supportDirectory,
+    );
+    _log.info(
+      'frame stall detected — software GL armed for next launch '
+      '(persisted=$persisted)',
+    );
+    return persisted;
   }
 }

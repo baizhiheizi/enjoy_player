@@ -8,37 +8,29 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
-import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/completion_loop.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
-import 'package:enjoy_player/features/player/application/engine_swap_coordinator.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
-import 'package:enjoy_player/features/player/application/player_engine_identity.dart';
 import 'package:enjoy_player/features/player/application/player_engine_rev.dart';
+import 'package:enjoy_player/features/player/application/player_engine_slot.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
-import 'package:enjoy_player/features/player/application/warmed_youtube_coordinator.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'open_media_provider.dart';
 import 'playback_session_persister.dart';
-import 'player_open_side_effects.dart';
-import 'video_poster_capture_service.dart';
 
 part 'player_controller.g.dart';
-
-final _log = logNamed('PlayerController');
 
 /// Deterministic end-of-media completion loop (ADR-0044).
 ///
@@ -48,28 +40,24 @@ final _log = logNamed('PlayerController');
 /// captures a generation id so a stale completion from a previous media (or a
 /// duplicate `completed` event from mpv) is a no-op.
 @Riverpod(keepAlive: true)
-class PlayerController extends _$PlayerController implements PlayerOpenScope {
-  /// The owned engine — a thin view onto [engineIdentity]'s own slot
-  /// (issue #751): the module owns the field so precedence is resolved and
-  /// stored in one object, and which engine is live overall still resolves
-  /// through [engineIdentity] (including a test double — never this getter).
-  /// The raw setter is the `n.ownedEngine = fake` test seam and bypasses the
-  /// rev change signal on purpose; production installs publish through
-  /// [PlayerEngineIdentity.setOwned].
-  PlayerEngine? get ownedEngine => engineIdentity.owned;
-  set ownedEngine(PlayerEngine? next) => engineIdentity.owned = next;
+class PlayerController extends _$PlayerController {
+  /// Thin view onto [engineSlot]'s owned engine; raw writes bypass the rev
+  /// bump for test seams while production installs use [PlayerEngineSlot.setOwned].
+  PlayerEngine? get ownedEngine => engineSlot.owned;
+  set ownedEngine(PlayerEngine? next) => engineSlot.owned = next;
 
-  /// The one engine-identity resolver (issue #751): precedence
-  /// **test double · owned · lazy default**, documented once on
-  /// [PlayerEngineIdentity] — which also owns the slot behind [ownedEngine]
-  /// and is the sole owner of [playerEngineRevProvider] bumps. It notifies
-  /// as the side effect of the owned slot actually changing, so no caller
-  /// hand-bumps the rev anymore.
-  late final PlayerEngineIdentity engineIdentity = PlayerEngineIdentity(
+  /// Backwards-compatible alias for [engineSlot] consumed by surface hosts.
+  PlayerEngineSlot get engineIdentity => engineSlot;
+
+  late final PlayerEngineSlot engineSlot = PlayerEngineSlot(
     bumpRev: () => ref.read(playerEngineRevProvider.notifier).bump(),
     testDouble: () => ref.read(playerEngineTestDoubleProvider),
     allocateDefault: MediaKitPlayerEngine.new,
     isDisposed: () => _disposed,
+    currentOpenGeneration: () => _openGate.generation,
+    abandonPendingOpen: abandonPendingOpen,
+    hasSession: () => state != null,
+    evictionDelay: () => warmedYoutubeEvictionDelay,
   );
 
   late final PlayerPositionTracker _positionTracker = PlayerPositionTracker(
@@ -80,32 +68,17 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     currentOpenGeneration: () => _openGate.generation,
   );
 
-  /// The open generation: bumped by [openMedia], [clear] and
-  /// [abandonPendingOpen]; every async step of an open captures it at entry
-  /// ([openGeneration] / [isOpenStale]) and bails when it has moved on. The
-  /// single-flight slot is unused here — see [EngineSwapCoordinator] for the
-  /// swap-in-flight latch (issue #720).
   final SingleFlightGate _openGate = SingleFlightGate();
 
-  /// Sole owner of engine-swap choreography (issue #720): install,
-  /// surface-detach wait, wedged-engine replacement, open retry ladder, and
-  /// the swap-in-flight latch. Mechanics — what every caller agrees on — live
-  /// here; *policy* (clear, abandon, default MediaKit allocation, warm-only
-  /// when idle) stays in the controller. Installs publish through
-  /// [engineIdentity.setOwned], which bumps the rev as the change side
-  /// effect (issue #751) — the coordinator never bumps it itself.
-  late final EngineSwapCoordinator _engineSwap = EngineSwapCoordinator(
+  late final PlayerOpenCoordinator openCoordinator = PlayerOpenCoordinator(
     ref: ref,
-    getOwnedEngine: () => ownedEngine,
-    setOwnedEngine: engineIdentity.setOwned,
-    getActiveEngine: () => activeEngine,
-    currentOpenGeneration: () => _openGate.generation,
-    abandonPendingOpen: abandonPendingOpen,
+    engineSlot: engineSlot,
+    positionTracker: _positionTracker,
+    openGate: _openGate,
+    getSession: () => state,
+    setSession: (next) => state = next,
   );
 
-  /// Deterministic end-of-media loop (ADR-0044). Owns the playback
-  /// generation counter, the cancelable `completed` await, and the repeat
-  /// decision — see [CompletionLoop].
   late final CompletionLoop _completionLoop = CompletionLoop(
     engine: () => activeEngine,
     activeMediaId: () => state?.mediaId,
@@ -117,125 +90,30 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     },
   );
 
+  final SoftwareGlStallVerdictLatch _softwareGlStallLatch =
+      SoftwareGlStallVerdictLatch();
+
   bool _disposed = false;
 
-  /// Test seam for the warmed-engine idle window — production always uses
-  /// [kWarmedYoutubeSurfaceEvictionDelay].
+  /// Test seam for the warmed YouTube idle eviction window.
   @visibleForTesting
   static Duration warmedYoutubeEvictionDelay =
       kWarmedYoutubeSurfaceEvictionDelay;
 
-  late final WarmedYoutubeCoordinator _warmedYoutube = WarmedYoutubeCoordinator(
-    log: _log,
-    hasTestDouble: () => ref.read(playerEngineTestDoubleProvider) != null,
-    isDisposed: () => _disposed,
-    hasSession: () => state != null,
-    isOpenInFlight: () => _engineSwap.isOpenInFlight,
-    getOwnedEngine: () => ownedEngine,
-    setOwnedEngine: (next) => engineIdentity.setOwned(next),
-    installEngine: (engine) => _engineSwap.install(engine),
-    evictionDelay: () => warmedYoutubeEvictionDelay,
-  );
-
-  /// Native (mpv) teardown future, captured so an explicit caller (tests, a
-  /// future logout flow) can await disposal. Riverpod's `ref.onDispose` is
-  /// synchronous and does NOT await it, so the keepAlive provider must not be
-  /// invalidated without coordinating teardown (ADR-0003 / ADR-0015).
   Future<void> _teardown = Future<void>.value();
 
   Future<void> get teardown => _teardown;
 
-  @override
   int get openGeneration => _openGate.generation;
 
-  @override
   bool isOpenStale(int gen) => _openGate.isStale(gen);
 
-  @override
   PlaybackSession? get session => state;
 
-  @override
   void publishSession(PlaybackSession? next) => state = next;
 
-  @override
-  PlayerPositionTracker get positionTracker => _positionTracker;
-
-  /// The single dependency channel of the open scope (issue #750): every
-  /// member is a resolver read at open time (lazily built so headless tests
-  /// never touch providers they do not use) — nothing here can pin a stale
-  /// provider instance across a session switch or a scope change. The two
-  /// scheduler closures bind this controller's own `Ref`, which is what
-  /// keeps raw `Ref` out of the choreography body.
-  @override
-  late final PlayerOpenDeps deps = PlayerOpenDeps(
-    persister: () => ref.read(playbackSessionPersisterProvider),
-    db: () => ref.read(appDatabaseProvider),
-    preferences: () => ref.read(playerPreferencesCtrlProvider.notifier),
-    echoMode: () => ref.read(echoModeProvider.notifier),
-    blurMode: () => ref.read(transcriptBlurModeProvider.notifier),
-    posterService: () => ref.read(videoPosterCaptureServiceProvider),
-    scheduleOpenSideEffects:
-        ({
-          required int openGeneration,
-          required String mediaId,
-          required String dexieTargetType,
-        }) => schedulePlayerOpenSideEffects(
-          ref,
-          openGeneration: openGeneration,
-          isStale: () => isOpenStale(openGeneration),
-          mediaId: mediaId,
-          dexieTargetType: dexieTargetType,
-        ),
-    scheduleYoutubeMetadata:
-        ({
-          required int openGeneration,
-          required String mediaId,
-          required PlayerEngine engine,
-        }) => scheduleYoutubeMetadataRefresh(
-          ref,
-          mediaId: mediaId,
-          openGeneration: openGeneration,
-          engine: engine,
-          currentOpenGeneration: () => this.openGeneration,
-          currentSessionMediaId: () => state?.mediaId,
-        ),
-  );
-
-  /// Engine-swap access for the open scope is exactly the two operations the
-  /// choreography uses (issue #750); the swap itself stays owned by
-  /// [EngineSwapCoordinator] (issue #720).
-  @override
-  Future<bool> ensureEngineForPlayableSource({
-    required PlayableSource playable,
-    required int openGeneration,
-  }) => _engineSwap.ensureEngineForPlayableSource(
-    playable: playable,
-    openGeneration: openGeneration,
-  );
-
-  @override
-  Future<void> openEngineWithRetry({
-    required PlayerEngine engine,
-    required PlayableSource playable,
-    required int openGeneration,
-    required bool swappedAfterInstall,
-    required Duration openTimeout,
-    required Duration engineCommandTimeout,
-  }) => _engineSwap.openEngineWithRetry(
-    engine: engine,
-    playable: playable,
-    openGeneration: openGeneration,
-    swappedAfterInstall: swappedAfterInstall,
-    openTimeout: openTimeout,
-    engineCommandTimeout: engineCommandTimeout,
-  );
-
-  /// The live engine — one precedence, resolved by [engineIdentity] (issue
-  /// #751): test double, else the owned engine, else the lazy MediaKit
-  /// default (allocated here only on this non-build path; widget builds use
-  /// `engineIdentity.resolveOrNull()`).
-  @override
-  PlayerEngine get activeEngine => engineIdentity.resolve();
+  /// Resolves the live engine through [engineSlot].
+  PlayerEngine get activeEngine => engineSlot.resolve();
 
   PlayerEngine get engine => activeEngine;
 
@@ -249,13 +127,10 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     return null;
   }
 
-  /// Sequenced, reentrancy-guarded teardown: cancel persistence, the position
-  /// tracker (which resets echo enforcement), the completion loop, then the
-  /// owned engine. Safe to call more than once.
   Future<void> _disposeResources(PlaybackSessionPersister persister) async {
     if (_disposed) return;
     _disposed = true;
-    _warmedYoutube.cancelEviction();
+    engineSlot.cancelEviction();
     _completionLoop.bump();
     persister.cancel();
     await _positionTracker.cancel();
@@ -288,13 +163,12 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     }
 
     final gen = _openGate.bump();
-    _engineSwap.markOpenInFlight();
-    _warmedYoutube.cancelEviction();
+    engineSlot.markOpenInFlight(gen);
+    engineSlot.cancelEviction();
     _completionLoop.bump();
 
     try {
-      await runPlayerOpenGuarded(
-        this,
+      await openCoordinator.runGuarded(
         mediaId,
         options: options,
         onFailureResetSession: () {
@@ -304,7 +178,7 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
         },
       );
     } finally {
-      _engineSwap.clearOpenInFlightIfCurrent(gen);
+      engineSlot.clearOpenInFlightIfCurrent(gen);
     }
 
     if (!_disposed && !_openGate.isStale(gen) && state?.mediaId == mediaId) {
@@ -370,7 +244,7 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     }
 
     _openGate.bump();
-    _engineSwap.clearOpenInFlight();
+    engineSlot.clearOpenInFlight();
 
     final engine = activeEngine;
 
@@ -381,14 +255,12 @@ class PlayerController extends _$PlayerController implements PlayerOpenScope {
     await engine.teardownAfterClear(keepSurfaceMounted: keepVideoSurface);
   }
 
-  void warmYoutubeSurface() => _warmedYoutube.warmYoutubeSurface();
+  void warmYoutubeSurface() => engineSlot.warmYoutubeSurface();
 
-  /// Records the Linux webview hardware frame-export stall verdict
-  /// Arms software GL for the next launch ([ADR-0098]).
-  /// Once per controller; repeats are logged and dropped. Returns true when
-  /// this call armed the recovery, so the caller can tell the user to relaunch.
+  /// Records the Linux webview hardware frame-export stall verdict once per
+  /// controller and arms software GL for the next launch ([ADR-0098]).
   Future<bool> markSoftwareGlStallVerdict() =>
-      _warmedYoutube.markSoftwareGlStallVerdict();
+      _softwareGlStallLatch.recordOnce(isDisposed: () => _disposed);
 
   void abandonPendingOpen() {
     _openGate.bump();

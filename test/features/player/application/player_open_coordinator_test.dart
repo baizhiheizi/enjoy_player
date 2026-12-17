@@ -2,14 +2,22 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/application/single_flight_gate.dart';
+import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
 import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
+import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
+import 'package:enjoy_player/features/player/application/player_engine_rev.dart';
+import 'package:enjoy_player/features/player/application/player_engine_slot.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
+import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
 import 'package:enjoy_player/features/player/application/video_poster_capture_service.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -163,8 +171,7 @@ void main() {
       final genBefore = controller.openGeneration;
 
       await expectLater(
-        runPlayerOpen(
-          controller,
+        controller.openCoordinator.run(
           'hang-1',
           openTimeout: const Duration(milliseconds: 50),
         ),
@@ -191,8 +198,7 @@ void main() {
         };
 
         final controller = container.read(playerControllerProvider.notifier);
-        await runPlayerOpen(
-          controller,
+        await controller.openCoordinator.run(
           'hang-1',
           openTimeout: const Duration(milliseconds: 50),
         );
@@ -235,10 +241,10 @@ void main() {
           ),
         );
 
-        await runPlayerOpen(
-          container.read(playerControllerProvider.notifier),
-          'hang-1',
-        );
+        await container
+            .read(playerControllerProvider.notifier)
+            .openCoordinator
+            .run('hang-1');
 
         expect(container.read(echoModeProvider).active, isTrue);
         expect(container.read(transcriptBlurModeProvider), isFalse);
@@ -289,10 +295,10 @@ void main() {
           ),
         );
 
-        await runPlayerOpen(
-          container.read(playerControllerProvider.notifier),
-          'hang-1',
-        );
+        await container
+            .read(playerControllerProvider.notifier)
+            .openCoordinator
+            .run('hang-1');
 
         expect(container.read(transcriptBlurModeProvider), isTrue);
         final echo = container.read(echoModeProvider);
@@ -337,8 +343,7 @@ void main() {
         });
 
         final controller = container.read(playerControllerProvider.notifier);
-        await runPlayerOpen(
-          controller,
+        await controller.openCoordinator.run(
           'hang-1',
           engineCommandTimeout: const Duration(milliseconds: 50),
         );
@@ -422,10 +427,10 @@ void main() {
       'an unknown media id fails with StateError instead of a silent success',
       () async {
         await expectLater(
-          runPlayerOpen(
-            container.read(playerControllerProvider.notifier),
-            'missing-id',
-          ),
+          container
+              .read(playerControllerProvider.notifier)
+              .openCoordinator
+              .run('missing-id'),
           throwsA(
             isA<StateError>().having(
               (e) => e.message,
@@ -447,10 +452,10 @@ void main() {
       'an unplayable row (missing file, no URL, no hash) throws StateError',
       () async {
         await expectLater(
-          runPlayerOpen(
-            container.read(playerControllerProvider.notifier),
-            'unplayable-1',
-          ),
+          container
+              .read(playerControllerProvider.notifier)
+              .openCoordinator
+              .run('unplayable-1'),
           throwsA(
             isA<StateError>().having(
               (e) => e.message,
@@ -600,7 +605,7 @@ void main() {
 
         controller.publishSession(sessionA());
 
-        await runPlayerOpen(controller, 'media-b');
+        await controller.openCoordinator.run('media-b');
         final echo = container.read(echoModeProvider);
         expect(echo.active, isTrue);
         expect(
@@ -804,7 +809,7 @@ void main() {
         });
 
         final controller = container.read(playerControllerProvider.notifier);
-        final open = runPlayerOpen(controller, 'hang-1');
+        final open = controller.openCoordinator.run('hang-1');
 
         await fake.openEntered.future.timeout(const Duration(seconds: 10));
         expect(fake.openUris, isNotEmpty, reason: 'engine.open was entered');
@@ -852,7 +857,7 @@ void main() {
         );
 
         final controller = container.read(playerControllerProvider.notifier);
-        await runPlayerOpen(controller, 'hang-1');
+        await controller.openCoordinator.run('hang-1');
 
         expect(db.countingDao.getLatestCalls, 1);
         expect(fake.seekCalls, [const Duration(milliseconds: 9000)]);
@@ -930,7 +935,7 @@ void main() {
         await insertHangRow(db2);
 
         final controller = container.read(playerControllerProvider.notifier);
-        await runPlayerOpen(controller, 'hang-1');
+        await controller.openCoordinator.run('hang-1');
         expect(db1.countingDao.getLatestCalls, 1);
 
         currentDb = db2;
@@ -938,7 +943,7 @@ void main() {
         await db1.close();
         db1Closed = true;
 
-        await runPlayerOpen(controller, 'hang-1');
+        await controller.openCoordinator.run('hang-1');
         expect(
           db2.countingDao.getLatestCalls,
           1,
@@ -1028,9 +1033,9 @@ void main() {
       () async {
         final controller = container.read(playerControllerProvider.notifier);
 
-        await runPlayerOpen(controller, 'media-a');
+        await controller.openCoordinator.run('media-a');
         expect(poster.requests.keys, ['media-a']);
-        await runPlayerOpen(controller, 'media-b');
+        await controller.openCoordinator.run('media-b');
         expect(poster.requests.keys, unorderedEquals(['media-a', 'media-b']));
 
         poster.requests['media-a']!('/stale-a.jpg');
@@ -1050,5 +1055,122 @@ void main() {
         expect(sessionAfterFresh.thumbnailUrl, '/fresh-b.jpg');
       },
     );
+  });
+
+  group('PlayerOpenCoordinator YouTube availability single probe', () {
+    late AppDatabase db;
+    late ProviderContainer container;
+    late PathProviderPlatform originalPathProvider;
+    late PlayerEngine? Function() resolveEngine;
+
+    setUp(() async {
+      originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(
+        Directory.systemTemp.createTempSync('enjoy_player_open_yt_probe').path,
+      );
+      db = AppDatabase(executor: NativeDatabase.memory());
+      resolveEngine = () => null;
+      container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          transcriptRepositoryProvider.overrideWithValue(
+            TranscriptRepository(db),
+          ),
+          playerEngineProvider.overrideWith((ref) => resolveEngine()!),
+        ],
+      );
+
+      final now = DateTime.now();
+      await db.videoDao.insertRow(
+        VideoRow(
+          id: 'yt-probe-1',
+          vid: 'dQw4w9WgXcQ',
+          provider: 'youtube',
+          title: 'YouTube probe test',
+          description: null,
+          thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
+          durationSeconds: 212,
+          language: 'en',
+          source: 'youtube',
+          localUri: null,
+          md5: null,
+          size: null,
+          mediaUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          syncStatus: null,
+          serverUpdatedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    });
+
+    tearDown(() async {
+      PathProviderPlatform.instance = originalPathProvider;
+      await pumpEventQueue();
+      container.dispose();
+      await db.close();
+    });
+
+    test('probes YouTube availability exactly once per YouTube open', () async {
+      late Ref capturedRef;
+      container.read(
+        Provider<int>((ref) {
+          capturedRef = ref;
+          return 0;
+        }),
+      );
+
+      var probeCalls = 0;
+      Future<YouTubeAvailability> countingProbe() async {
+        probeCalls++;
+        return const YouTubeAvailable();
+      }
+
+      final openGate = SingleFlightGate();
+      PlaybackSession? session;
+      late final PlayerEngineSlot slot;
+      slot = PlayerEngineSlot(
+        bumpRev: () => container.read(playerEngineRevProvider.notifier).bump(),
+        testDouble: () => container.read(playerEngineTestDoubleProvider),
+        allocateDefault: MediaKitPlayerEngine.new,
+        isDisposed: () => false,
+        currentOpenGeneration: () => openGate.generation,
+        abandonPendingOpen: openGate.bump,
+        hasSession: () => session != null,
+        resolveYoutubeAvailability: countingProbe,
+      );
+      resolveEngine = slot.resolve;
+      final tracker = PlayerPositionTracker(
+        ref: capturedRef,
+        getEngine: slot.resolve,
+        getSession: () => session,
+        setSession: (next) => session = next,
+        currentOpenGeneration: () => openGate.generation,
+      );
+      addTearDown(() async {
+        await tracker.cancel();
+        await slot.owned?.dispose();
+      });
+
+      final coordinator = PlayerOpenCoordinator(
+        ref: capturedRef,
+        engineSlot: slot,
+        positionTracker: tracker,
+        openGate: openGate,
+        getSession: () => session,
+        setSession: (next) => session = next,
+        resolveYoutubeAvailability: countingProbe,
+      );
+
+      await coordinator.run('yt-probe-1');
+
+      expect(probeCalls, 1);
+      expect(slot.owned, isA<YoutubePlayerEngine>());
+      expect(
+        (slot.owned as YoutubePlayerEngine).availability,
+        const YouTubeAvailable(),
+      );
+      expect(session?.mediaId, 'yt-probe-1');
+    });
   });
 }
