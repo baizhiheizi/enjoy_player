@@ -91,6 +91,26 @@ The download page puts the right installer for your device first: **[player.enjo
 | **Android** | Android 8.0+ · phone & tablet | [APK](https://player.enjoy.bot/#download) |
 | **iPhone & iPad** | iOS 15+ | [TestFlight beta](https://testflight.apple.com/join/6x7kkr3e) |
 
+### Command-line install
+
+**macOS & Linux** ([`landing/install.sh`](landing/install.sh)):
+
+```bash
+curl -fsSL https://player.enjoy.bot/install.sh | sh
+```
+
+**Windows (PowerShell)** ([`landing/install.ps1`](landing/install.ps1)):
+
+```powershell
+irm https://player.enjoy.bot/install.ps1 | iex
+```
+
+- **macOS** installs `Enjoy Player.app` to `/Applications` (falling back to `~/Applications` if `/Applications` is not writable).
+- **Linux** installs the AppImage to `~/.local/opt/enjoy-player`, creates the `~/.local/bin/enjoy-player` launcher, and registers the desktop entry and `enjoyplayer://` handler.
+- **Windows** verifies the installer SHA-256 checksum and runs the Inno Setup installer silently.
+
+Pass `--version <ver>`, `--uninstall`, or `--help` on macOS/Linux (`curl -fsSL https://player.enjoy.bot/install.sh | sh -s -- --help`), or `-Version <ver>`, `-Uninstall`, or `-Help` on Windows (`& ([scriptblock]::Create((irm https://player.enjoy.bot/install.ps1))) -Help`).
+
 The player and every practice mode are free; paid plans add more daily Enjoy AI credits. Flutter web is intentionally not supported.
 
 Releases and changelog: **[github.com/baizhiheizi/enjoy_player/releases](https://github.com/baizhiheizi/enjoy_player/releases)**

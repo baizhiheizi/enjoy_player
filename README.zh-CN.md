@@ -91,6 +91,26 @@
 | **Android** | Android 8.0+ · 手机与平板 | [APK](https://player.enjoy.bot/#download) |
 | **iPhone 与 iPad** | iOS 15+ | [TestFlight 公测](https://testflight.apple.com/join/6x7kkr3e) |
 
+### 命令行安装
+
+**macOS 与 Linux**（[`landing/install.sh`](landing/install.sh)）：
+
+```bash
+curl -fsSL https://player.enjoy.bot/install.sh | sh
+```
+
+**Windows（PowerShell）**（[`landing/install.ps1`](landing/install.ps1)）：
+
+```powershell
+irm https://player.enjoy.bot/install.ps1 | iex
+```
+
+- **macOS** 将 `Enjoy Player.app` 安装到 `/Applications`（若无写入权限则自动回退到 `~/Applications`）。
+- **Linux** 将 AppImage 安装到 `~/.local/opt/enjoy-player`，创建 `~/.local/bin/enjoy-player` 启动器，并注册桌面入口与 `enjoyplayer://` 协议。
+- **Windows** 校验安装包 SHA-256 摘要后静默运行 Inno Setup 安装程序。
+
+如需指定版本或卸载，可在 macOS/Linux 上传入 `--version <ver>`、`--uninstall` 或 `--help`（`curl -fsSL https://player.enjoy.bot/install.sh | sh -s -- --help`），在 Windows 上传入 `-Version <ver>`、`-Uninstall` 或 `-Help`（`& ([scriptblock]::Create((irm https://player.enjoy.bot/install.ps1))) -Help`）。
+
 播放器和所有练习模式都免费；付费套餐提供更多每日 Enjoy AI 额度。刻意不提供 Flutter Web 版本。
 
 版本与更新日志：**[github.com/baizhiheizi/enjoy_player/releases](https://github.com/baizhiheizi/enjoy_player/releases)**
