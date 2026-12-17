@@ -61,47 +61,45 @@ class _TierReconcileHostState extends ConsumerState<TierReconcileHost>
     final auth = ref.read(authCtrlProvider).valueOrNull;
     if (auth is! AuthSignedIn) return;
     _lastEmittedTier ??= auth.profile.subscriptionTier ?? SubscriptionTier.free;
-    unawaited(ref.read(tierReconcileCtrlProvider.notifier).reconcile());
+    final reconcileCtrl = ref.read(tierReconcileCtrlProvider.notifier);
+    unawaited(reconcileCtrl.reconcile());
     final liveTier = ref.read(currentTierProvider);
     if (liveTier != SubscriptionTier.free &&
         _lastEmittedTier == SubscriptionTier.free) {
       _lastEmittedTier = liveTier;
-      _celebrate(liveTier);
+      if (!reconcileCtrl.consumeUpgradeCelebrationSuppression()) {
+        _celebrate(liveTier);
+      }
+    } else {
+      reconcileCtrl.consumeUpgradeCelebrationSuppression();
     }
   }
 
   Future<void> _onResume() async {
-    final notifier = ref.read(tierReconcileCtrlProvider.notifier);
-    if (notifier.hasPendingPurchase) {
-      await _eagerReconcile();
-    } else {
-      await notifier.reconcile();
-    }
-  }
-
-  Future<void> _eagerReconcile() async {
     final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(tierReconcileCtrlProvider.notifier);
-    final packagePending = notifier.hasPendingPackagePurchase;
-    AppNotice.info(
-      context,
-      packagePending
-          ? l10n.creditsPackageVerifying
-          : l10n.subscriptionVerifyingUpgrade,
-    );
-    final confirmed = await notifier.reconcile(eager: true);
+    final result = await ref
+        .read(tierReconcileCtrlProvider.notifier)
+        .reconcileOnResume(
+          onVerifying: (kind) {
+            if (!mounted) return;
+            AppNotice.info(
+              context,
+              kind == PendingPurchaseKind.creditsPackage
+                  ? l10n.creditsPackageVerifying
+                  : l10n.subscriptionVerifyingUpgrade,
+            );
+          },
+        );
     if (!mounted) return;
-    if (confirmed == null) return;
-    if (packagePending) {
-      if (confirmed) {
+    switch (result) {
+      case TierResumeResult.none:
+        return;
+      case TierResumeResult.packageVerified:
         AppNotice.success(context, l10n.creditsPackagePurchaseSuccess);
-      } else {
+      case TierResumeResult.packageTimeout:
         AppNotice.info(context, l10n.creditsPackageVerifyTimeout);
-      }
-      return;
-    }
-    if (!confirmed && ref.read(currentTierProvider) == SubscriptionTier.free) {
-      AppNotice.info(context, l10n.subscriptionVerifyTimeout);
+      case TierResumeResult.subscriptionTimeout:
+        AppNotice.info(context, l10n.subscriptionVerifyTimeout);
     }
   }
 
@@ -121,7 +119,9 @@ class _TierReconcileHostState extends ConsumerState<TierReconcileHost>
     ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (prev, next) {
       final prevAuth = prev?.valueOrNull;
       final nextAuth = next.valueOrNull;
-      if (nextAuth is AuthSignedIn && prevAuth is! AuthSignedIn) {
+      if (nextAuth is AuthSignedIn &&
+          (prevAuth is! AuthSignedIn ||
+              prevAuth.profile.id != nextAuth.profile.id)) {
         _lastEmittedTier =
             nextAuth.profile.subscriptionTier ?? SubscriptionTier.free;
         unawaited(ref.read(tierReconcileCtrlProvider.notifier).reconcile());
@@ -134,7 +134,11 @@ class _TierReconcileHostState extends ConsumerState<TierReconcileHost>
       if (_lastEmittedTier == null) return;
       if (next != SubscriptionTier.free &&
           _lastEmittedTier == SubscriptionTier.free) {
-        _celebrate(next);
+        if (!ref
+            .read(tierReconcileCtrlProvider.notifier)
+            .consumeUpgradeCelebrationSuppression()) {
+          _celebrate(next);
+        }
       }
       _lastEmittedTier = next;
     });

@@ -9,6 +9,7 @@ import 'package:enjoy_player/features/subscription/application/current_tier_prov
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,6 +58,25 @@ class _RecordingAuthCtrl extends AuthCtrl {
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
+}
+
+class _SwitchableAuthCtrl extends AuthCtrl {
+  _SwitchableAuthCtrl(this._current);
+  AuthState _current;
+  int refreshCalls = 0;
+
+  @override
+  Future<AuthState> build() async => _current;
+
+  void setAuth(AuthState next) {
+    _current = next;
+    state = AsyncData(next);
+  }
+
+  @override
+  Future<void> refreshProfile() async {
+    refreshCalls++;
+  }
 }
 
 void main() {
@@ -288,6 +308,175 @@ void main() {
 
       started.first.complete(_summary(permanent: 0));
       expect(await first, isTrue);
+    },
+  );
+
+  test(
+    'auth switch and sign-out reset pending purchase state and debounce window',
+    () async {
+      final authCtrl = _SwitchableAuthCtrl(
+        const AuthSignedIn(profile: _freeProfile),
+      );
+      const profileU2 = UserProfile(
+        id: 'u2',
+        email: 'u2@b.com',
+        name: 'User 2',
+        subscriptionTier: SubscriptionTier.free,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authCtrlProvider.overrideWith(() => authCtrl),
+          subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
+          creditsSummaryProvider.overrideWith(
+            (ref) async => _summary(permanent: 0),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+
+      final notifier = container.read(tierReconcileCtrlProvider.notifier);
+      notifier.markPackagePurchasePending(
+        packageId: 'pkg-u1',
+        expectedCredits: 200,
+        baselinePermanent: 100,
+      );
+      expect(notifier.hasPendingPackagePurchase, isTrue);
+      expect(await notifier.reconcile(), isTrue);
+      expect(await notifier.reconcile(), isNull);
+      expect(authCtrl.refreshCalls, 1);
+
+      authCtrl.setAuth(const AuthSignedIn(profile: profileU2));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notifier.hasPendingPurchase, isFalse);
+      expect(notifier.hasPendingPackagePurchase, isFalse);
+      expect(await notifier.reconcile(), isTrue);
+      expect(authCtrl.refreshCalls, 2);
+
+      notifier.markPurchasePending();
+      expect(notifier.hasPendingSubscriptionPurchase, isTrue);
+      authCtrl.setAuth(const AuthSignedOut());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notifier.hasPendingPurchase, isFalse);
+      expect(notifier.hasPendingSubscriptionPurchase, isFalse);
+    },
+  );
+
+  test(
+    'reconcileAfterStorePurchase handles subscription upgrade and consumable refresh',
+    () async {
+      var statusCalls = 0;
+      var summaryCalls = 0;
+      final container = ProviderContainer(
+        overrides: [
+          authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
+          subscriptionStatusProvider.overrideWith((ref) async {
+            statusCalls++;
+            return statusCalls >= 2 ? _proStatus : _freeStatus;
+          }),
+          creditsSummaryProvider.overrideWith((ref) async {
+            summaryCalls++;
+            return _summary(permanent: 0);
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+      await container.read(subscriptionStatusProvider.future);
+      await container.read(creditsSummaryProvider.future);
+      final notifier = container.read(tierReconcileCtrlProvider.notifier);
+
+      await notifier.reconcileAfterStorePurchase(isSubscription: true);
+      await container.read(creditsSummaryProvider.future);
+
+      expect(container.read(currentTierProvider), SubscriptionTier.pro);
+      expect(notifier.consumeUpgradeCelebrationSuppression(), isTrue);
+      expect(notifier.consumeUpgradeCelebrationSuppression(), isFalse);
+      expect(summaryCalls, greaterThanOrEqualTo(2));
+
+      final beforeConsumableSummary = summaryCalls;
+      await notifier.reconcileAfterStorePurchase(isSubscription: false);
+      await container.read(creditsSummaryProvider.future);
+      expect(summaryCalls, greaterThan(beforeConsumableSummary));
+    },
+  );
+
+  test(
+    'reconcileOnResume dispatches none, packageVerified, packageTimeout, and subscriptionTimeout',
+    () {
+      fakeAsync((async) {
+        var summaryPermanent = 100;
+        final container = ProviderContainer(
+          overrides: [
+            authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
+            subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
+            creditsSummaryProvider.overrideWith(
+              (ref) async => _summary(permanent: summaryPermanent),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        unawaited(container.read(authCtrlProvider.future));
+        async.flushMicrotasks();
+        final notifier = container.read(tierReconcileCtrlProvider.notifier);
+        notifier.now = () => async.getClock(DateTime(2026)).now();
+
+        TierResumeResult? noneResult;
+        PendingPurchaseKind? notifiedKind;
+        unawaited(
+          notifier
+              .reconcileOnResume(onVerifying: (kind) => notifiedKind = kind)
+              .then((r) => noneResult = r),
+        );
+        async.flushMicrotasks();
+        expect(noneResult, TierResumeResult.none);
+        expect(notifiedKind, isNull);
+
+        summaryPermanent = 300;
+        notifier.markPackagePurchasePending(
+          packageId: 'pkg-1',
+          expectedCredits: 200,
+          baselinePermanent: 100,
+        );
+        TierResumeResult? pkgVerified;
+        unawaited(
+          notifier
+              .reconcileOnResume(onVerifying: (kind) => notifiedKind = kind)
+              .then((r) => pkgVerified = r),
+        );
+        async.flushMicrotasks();
+        expect(notifiedKind, PendingPurchaseKind.creditsPackage);
+        expect(pkgVerified, TierResumeResult.packageVerified);
+
+        notifier.markPackagePurchasePending(
+          packageId: 'pkg-2',
+          expectedCredits: 200,
+          baselinePermanent: 300,
+        );
+        TierResumeResult? pkgTimeout;
+        unawaited(
+          notifier
+              .reconcileOnResume(onVerifying: (kind) => notifiedKind = kind)
+              .then((r) => pkgTimeout = r),
+        );
+        async.elapse(const Duration(seconds: 35));
+        expect(pkgTimeout, TierResumeResult.packageTimeout);
+
+        notifier.markPurchasePending();
+        TierResumeResult? subTimeout;
+        unawaited(
+          notifier
+              .reconcileOnResume(onVerifying: (kind) => notifiedKind = kind)
+              .then((r) => subTimeout = r),
+        );
+        async.flushMicrotasks();
+        expect(notifiedKind, PendingPurchaseKind.subscription);
+        async.elapse(const Duration(seconds: 35));
+        expect(subTimeout, TierResumeResult.subscriptionTimeout);
+      });
     },
   );
 }
