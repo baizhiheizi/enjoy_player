@@ -130,6 +130,20 @@ void main() {
       expect(fired, 1, reason: 'one notification per arm');
     });
 
+    test(
+      'nativeBackendAllowedListenable observer alone does not stall awaitMountedStageVideoController',
+      () async {
+        final engine = MediaKitPlayerEngine()..prepareNativeBackend();
+        engine.nativeBackendAllowedListenable.addListener(() {});
+        await engine
+            .awaitMountedStageVideoController(
+              timeout: const Duration(seconds: 5),
+            )
+            .timeout(const Duration(milliseconds: 100));
+        await engine.dispose();
+      },
+    );
+
     testWidgets(
       'native backend gate lives in the video stage only (issue #658)',
       (tester) async {

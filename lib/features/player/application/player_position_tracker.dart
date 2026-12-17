@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/db/media_registry_provider.dart';
+import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_enforcer.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
@@ -178,8 +178,8 @@ class PlayerPositionTracker {
         setSession(getSession()?.copyWith(durationSeconds: newSec));
         try {
           await ref
-              .read(mediaRegistryProvider)
-              .patchDurationIfZero(mediaId, sec);
+              .read(mediaLibraryRepositoryProvider)
+              .patchMediaDurationIfZero(mediaId, sec);
         } catch (e, st) {
           _positionLog.warning('duration backfill write failed', e, st);
         }

@@ -142,7 +142,7 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
       targetId,
     );
 
-    _pendingAutoTranslateLines.remove(transcriptId);
+    _autoTranslateBuffer.clearTrack(transcriptId);
     _linesCache.remove(transcriptId);
     await _db.transcriptDao.deleteId(transcriptId);
 
@@ -152,7 +152,11 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
     var newSecondary = session.secondaryTranscriptId;
 
     if (session.transcriptId == transcriptId) {
-      newPrimary = await _nextPrimaryAfterDelete(targetType, targetId);
+      final remaining = await _db.transcriptDao.listForTarget(
+        targetType,
+        targetId,
+      );
+      newPrimary = selectPrimaryTranscriptRow(rows: remaining)?.id;
     }
     if (session.secondaryTranscriptId == transcriptId) {
       newSecondary = null;
@@ -184,7 +188,7 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
     final targetType = await dexieTargetTypeForId(_db, mediaId);
     if (targetType == null) return const [];
     final rows = await _db.transcriptDao.listForTarget(targetType, mediaId);
-    _sortTranscriptRows(rows);
+    sortTranscriptRows(rows);
     return rows;
   }
 
@@ -204,20 +208,5 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
     );
     _linesCache.remove(transcriptId);
     return true;
-  }
-
-  /// Picks the next primary transcript for [targetId] after delete:
-  /// [official] > [auto] > [ai] > [user], then earliest [createdAt].
-  Future<String?> _nextPrimaryAfterDelete(
-    String targetType,
-    String targetId,
-  ) async {
-    final remaining = await _db.transcriptDao.listForTarget(
-      targetType,
-      targetId,
-    );
-    if (remaining.isEmpty) return null;
-    _sortTranscriptRows(remaining);
-    return remaining.first.id;
   }
 }

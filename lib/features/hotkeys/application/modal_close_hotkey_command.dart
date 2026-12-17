@@ -11,7 +11,7 @@ import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart'
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/player/application/player_margin_provider.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 
 /// Escape: dismiss transient UI only — never collapse the player route as a
@@ -42,24 +42,16 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         );
       case EscapeDismissalAction.cancelRecording:
         if (craftCaptureActive.value) {
-          final craftNotifier = ctx.read(
-            craftEntriesControllerProvider.notifier,
+          unawaited(
+            ctx
+                .read(craftEntriesControllerProvider.notifier)
+                .cancelActiveCapture(),
           );
-          unawaited(craftNotifier.cancelCapture());
-          final craftState = ctx.read(craftEntriesControllerProvider);
-          final recordingEchoId = craftState.recordingEchoEntryId;
-          if (recordingEchoId != null) {
-            unawaited(craftNotifier.cancelMiniEcho(recordingEchoId));
-          }
-          final startingEchoId = craftState.startingEchoEntryId;
-          if (startingEchoId != null) {
-            unawaited(craftNotifier.cancelMiniEcho(startingEchoId));
-          }
         }
-        if (ctx.read(shadowReadingHotkeyBusProvider).isRecordingActive) {
-          ctx
-              .read(shadowReadingHotkeyBusProvider.notifier)
-              .pulseRecordingCancel();
+        if (ctx.read(echoPracticeSessionProvider).isRecordingActive) {
+          unawaited(
+            ctx.read(echoPracticeSessionProvider.notifier).cancelRecording(),
+          );
         }
       case EscapeDismissalAction.popShellPopup:
         final shellNav = ctx.shellNavigatorState;
@@ -86,7 +78,7 @@ class ModalCloseHotkeyCommand extends HotkeyCommand {
         cheatsheetOpen: hotkeysCheatsheetOpen.value,
         windowFullscreen: ctx.read(windowFullscreenProvider),
         isRecordingActive:
-            ctx.read(shadowReadingHotkeyBusProvider).isRecordingActive ||
+            ctx.read(echoPracticeSessionProvider).isRecordingActive ||
             craftCaptureActive.value,
         shellHasPopupRoute: navigatorHasTopPopupRoute(ctx.shellNavigatorState),
         rootHasPopupRoute: navigatorHasTopPopupRoute(ctx.rootNavigatorState),

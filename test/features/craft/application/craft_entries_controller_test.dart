@@ -1048,8 +1048,7 @@ void main() {
 
       await h.ctrl.softDeleteEntry(h.model);
       timers.last.fire();
-      await pumpEventQueue();
-      await pumpEventQueue();
+      await _awaitFileRemoved(takeFile);
       expect(await takeFile.exists(), isFalse);
     });
 

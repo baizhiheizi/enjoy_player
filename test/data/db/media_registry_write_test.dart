@@ -235,6 +235,36 @@ void main() {
     });
   });
 
+  group('updateDetails', () {
+    for (final f in Fixture.values) {
+      test('updates title and language for ${_fixtureLabels[f]}', () async {
+        final expected = await seed(f);
+        final kind = await registry.updateDetails(
+          'shared',
+          title: 'Combined',
+          language: 'fr-FR',
+        );
+        expect(kind, expected);
+        if (expected == MediaKind.video) {
+          final row = await db.videoDao.getById('shared');
+          expect(row!.title, 'Combined');
+          expect(row.language, 'fr-FR');
+        }
+        if (expected == MediaKind.audio) {
+          final row = await db.audioDao.getById('shared');
+          expect(row!.title, 'Combined');
+          expect(row.language, 'fr-FR');
+        }
+      });
+    }
+
+    test('returns null when neither title nor language is given', () async {
+      await seed(Fixture.videoOnly);
+      expect(await registry.updateDetails('shared'), isNull);
+      expect((await db.videoDao.getById('shared'))!.updatedAt, _base);
+    });
+  });
+
   group('updateLocalFile', () {
     final bookmark = Uint8List.fromList([1, 2, 3]);
 
@@ -287,6 +317,24 @@ void main() {
       expect(row.bookmarkData, isNull);
       expect(row.size, 10);
       expect(row.localMtimeMs, isNull);
+    });
+
+    test('preserves unrelated concurrent column updates', () async {
+      await db.videoDao.insertRow(_videoRow());
+      await db.videoDao.updateDetails(id: 'shared', title: 'Concurrent Title');
+
+      await registry.updateLocalFile(
+        'shared',
+        localUri: '/tmp/relocated.mp4',
+        bookmarkData: bookmark,
+        size: 123,
+        mtimeMs: 456,
+      );
+
+      final row = await db.videoDao.getById('shared');
+      expect(row!.title, 'Concurrent Title');
+      expect(row.localUri, '/tmp/relocated.mp4');
+      expect(row.bookmarkData, bookmark);
     });
   });
 
@@ -454,6 +502,22 @@ void main() {
       final hit = await registry.probeBoth('missing');
       expect(hit.video, isNull);
       expect(hit.audio, isNull);
+    });
+  });
+
+  group('clearAudioCraftProvenance', () {
+    test('clears craft provider on audio row only', () async {
+      await db.audioDao.insertRow(
+        _audioRow(id: 'c1').copyWith(provider: 'craft'),
+      );
+      await db.videoDao.insertRow(
+        _videoRow(id: 'c1').copyWith(provider: 'craft'),
+      );
+
+      expect(await registry.clearAudioCraftProvenance('c1'), isTrue);
+      expect((await db.audioDao.getById('c1'))!.provider, 'user');
+      expect((await db.videoDao.getById('c1'))!.provider, 'craft');
+      expect(await registry.clearAudioCraftProvenance('c1'), isFalse);
     });
   });
 

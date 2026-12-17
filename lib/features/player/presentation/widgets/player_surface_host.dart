@@ -114,33 +114,11 @@ class _EngineSurface extends StatefulWidget {
 }
 
 class _EngineSurfaceState extends State<_EngineSurface> {
-  /// Last on-screen target, held one frame when [widget.attachment] goes null
-  /// so a loading → chrome target swap cannot unmount media_kit [Video].
-  PlayerSurfaceAttachment? _heldAttachment;
-
   @override
   void initState() {
     super.initState();
-    _heldAttachment = widget.attachment;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _EngineSurface oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.attachment != null) {
-      _heldAttachment = widget.attachment;
-      return;
-    }
-    if (oldWidget.attachment == null || widget.engine.keepSurfaceWhenParked) {
-      return;
-    }
-    _heldAttachment = oldWidget.attachment;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.attachment != null) return;
-      setState(() => _heldAttachment = null);
     });
   }
 
@@ -153,9 +131,7 @@ class _EngineSurfaceState extends State<_EngineSurface> {
   @override
   Widget build(BuildContext context) {
     final engine = widget.engine;
-    final attachment =
-        widget.attachment ??
-        (engine.keepSurfaceWhenParked ? null : _heldAttachment);
+    final attachment = widget.attachment;
     if (attachment == null && !engine.keepSurfaceWhenParked) {
       return const SizedBox.shrink();
     }
@@ -163,7 +139,6 @@ class _EngineSurfaceState extends State<_EngineSurface> {
     final size =
         attachment?.size ??
         widget.overlayParkSize ??
-        _heldAttachment?.size ??
         Size(widget.parkWidth, widget.parkHeight);
     final offset = attachment != null
         ? _toLocal(attachment.offset)

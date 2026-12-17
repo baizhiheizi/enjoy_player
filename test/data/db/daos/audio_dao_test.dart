@@ -143,6 +143,21 @@ void main() {
       expect(await db.audioDao.getById('keep'), isNotNull);
     });
 
+    test(
+      'clearCraftProvenance flips provider from craft to user only when craft',
+      () async {
+        await db.audioDao.insertRow(_audioRow(id: 'c1', provider: 'craft'));
+        await db.audioDao.insertRow(_audioRow(id: 'u1', provider: 'user'));
+
+        expect(await db.audioDao.clearCraftProvenance('c1'), isTrue);
+        expect((await db.audioDao.getById('c1'))!.provider, 'user');
+
+        expect(await db.audioDao.clearCraftProvenance('c1'), isFalse);
+        expect(await db.audioDao.clearCraftProvenance('u1'), isFalse);
+        expect(await db.audioDao.clearCraftProvenance('missing'), isFalse);
+      },
+    );
+
     test('existsByLocalUri returns true for matching rows', () async {
       await db.audioDao.insertRow(_audioRow(id: '1', localUri: 'file://1'));
       await db.audioDao.insertRow(_audioRow(id: '2', localUri: 'file://1'));

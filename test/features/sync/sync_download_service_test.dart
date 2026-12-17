@@ -489,6 +489,28 @@ void main() {
       expect(row, isNull);
     });
 
+    test('batches tombstones for deleted videos via deleteManyByIds', () async {
+      await buildService(
+        videoApi: _FakeVideoApi([
+          [_videoJson('v1'), _videoJson('v2'), _videoJson('v3')],
+        ]),
+      ).downloadVideos();
+
+      final result = await buildService(
+        videoApi: _FakeVideoApi([
+          [
+            _videoJson('v1', deletedAt: '2026-01-02T00:00:00.000Z'),
+            _videoJson('v3', deletedAt: '2026-01-02T00:00:00.000Z'),
+          ],
+        ]),
+      ).downloadVideos();
+
+      expect(result.success, isTrue);
+      expect(await db.videoDao.getById('v1'), isNull);
+      expect(await db.videoDao.getById('v2'), isNotNull);
+      expect(await db.videoDao.getById('v3'), isNull);
+    });
+
     test('inserts new video rows', () async {
       final service = buildService(
         videoApi: _FakeVideoApi([
@@ -816,37 +838,6 @@ void main() {
       expect(await db.vocabularyItemDao.getById('vi1'), isNotNull);
       expect(await db.vocabularyContextDao.getById('vc1'), isNotNull);
     });
-  });
-
-  group('SyncDownloadService.downloadAllEntitiesFresh', () {
-    test('resets cursors and downloads all entity types', () async {
-      await db.settingsDao.setValue(SettingsKeys.syncCursorAudio.name, 'old');
-
-      final service = buildService(
-        audioApi: _FakeAudioApi([
-          [_audioJson('a1')],
-        ]),
-        videoApi: _FakeVideoApi([
-          [_videoJson('v1')],
-        ]),
-        recordingApi: _FakeRecordingApi([
-          [_recordingJson('r1')],
-        ]),
-        vocabularyApi: _FakeVocabularyApi(
-          itemPages: [
-            [_vocabItemJson('vi1')],
-          ],
-          contextPages: [
-            [_vocabContextJson('vc1')],
-          ],
-        ),
-      );
-
-      final result = await service.downloadAllEntitiesFresh();
-
-      expect(result.success, isTrue);
-      expect(result.synced, 5);
-    });
 
     test('waits for an incremental pull before resetting vocabulary', () async {
       const initialCursor = '2026-01-01T00:00:00.000Z';
@@ -879,7 +870,7 @@ void main() {
 
       final incremental = service.downloadVocabulary();
       await requested.future;
-      final fresh = service.downloadAllEntitiesFresh();
+      final fresh = service.downloadVocabularyFresh();
       respond.complete();
 
       expect((await incremental).synced, 1);
@@ -889,28 +880,6 @@ void main() {
         await db.settingsDao.readSetting(SettingsKeys.syncCursorVocabularyItem),
         newestCursor,
       );
-    });
-
-    test('batches tombstones for deleted videos via deleteManyByIds', () async {
-      await buildService(
-        videoApi: _FakeVideoApi([
-          [_videoJson('v1'), _videoJson('v2'), _videoJson('v3')],
-        ]),
-      ).downloadAllEntitiesFresh();
-
-      final result = await buildService(
-        videoApi: _FakeVideoApi([
-          [
-            _videoJson('v1', deletedAt: '2026-01-02T00:00:00.000Z'),
-            _videoJson('v3', deletedAt: '2026-01-02T00:00:00.000Z'),
-          ],
-        ]),
-      ).downloadAllEntitiesFresh();
-
-      expect(result.success, isTrue);
-      expect(await db.videoDao.getById('v1'), isNull);
-      expect(await db.videoDao.getById('v2'), isNotNull);
-      expect(await db.videoDao.getById('v3'), isNull);
     });
   });
 

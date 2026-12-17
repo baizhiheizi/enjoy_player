@@ -20,7 +20,7 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'Render failures with CraftFailureCard or CraftInlineFailure.',
+      reason: 'Render failures with CraftInlineFailure.',
     );
   });
 }

@@ -13,9 +13,8 @@ import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
-import 'package:enjoy_player/data/files/app_managed_media_gc.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
-import 'package:enjoy_player/data/files/media_duration_probe.dart';
+import 'package:enjoy_player/data/files/local_media_post_write.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/craft/domain/craft_edit_source.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
@@ -176,10 +175,17 @@ class CraftLibraryRepository {
       }
     });
 
-    unawaited(probeAndPatchMediaDuration(_db, id, importResult.localPath));
-
-    await _enqueueSync?.call(SyncEntityType.audio, id, SyncAction.create);
-    return id;
+    return finalizeLocalMediaWrite(
+      db: _db,
+      storage: _storage,
+      id: id,
+      entityType: SyncEntityType.audio,
+      previousUri: null,
+      currentUri: importResult.fileUri,
+      durationProbeInput: importResult.localPath,
+      isUpdate: false,
+      enqueueSync: _enqueueSync,
+    );
   }
 
   /// Loads an editable snapshot of an existing Crafted audio item.
@@ -291,18 +297,17 @@ class CraftLibraryRepository {
       }
     });
 
-    if (previousUri != null && previousUri != importResult.fileUri) {
-      await deleteAppManagedMediaIfUnreferenced(
-        db: _db,
-        storage: _storage,
-        fileUri: previousUri,
-      );
-    }
-
-    unawaited(probeAndPatchMediaDuration(_db, mediaId, importResult.localPath));
-
-    await _enqueueSync?.call(SyncEntityType.audio, mediaId, SyncAction.update);
-    return mediaId;
+    return finalizeLocalMediaWrite(
+      db: _db,
+      storage: _storage,
+      id: mediaId,
+      entityType: SyncEntityType.audio,
+      previousUri: previousUri,
+      currentUri: importResult.fileUri,
+      durationProbeInput: importResult.localPath,
+      isUpdate: true,
+      enqueueSync: _enqueueSync,
+    );
   }
 
   /// Removes a Craft history record without deleting the practice audio.
@@ -313,19 +318,10 @@ class CraftLibraryRepository {
   ///
   /// Throws [StateError] when [mediaId] is missing or not `provider = 'craft'`.
   Future<void> removeCraftHistoryRecord(String mediaId) async {
-    final existing = await MediaRegistry(_db).getAudioById(mediaId);
-    if (existing == null || existing.provider != 'craft') {
+    final cleared = await MediaRegistry(_db).clearAudioCraftProvenance(mediaId);
+    if (!cleared) {
       throw StateError('Craft history record not found: $mediaId');
     }
-
-    final now = DateTime.now();
-    await MediaRegistry(_db).upsertAudio(
-      existing.copyWith(
-        provider: 'user',
-        syncStatus: const Value('pending'),
-        updatedAt: now,
-      ),
-    );
     await _enqueueSync?.call(SyncEntityType.audio, mediaId, SyncAction.update);
   }
 

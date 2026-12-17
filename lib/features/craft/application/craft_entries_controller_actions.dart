@@ -22,6 +22,7 @@ extension _CraftEntriesActions on CraftEntriesController {
     await _sseRunner.run(
       inputKind: CraftInputKind.text,
       initialSourceText: normalized,
+      targetLanguage: _state.targetLanguage,
       originatingUserId: auth.profile.id,
       streamFactory: () => _ref
           .read(craftAiApiProvider)
@@ -103,6 +104,7 @@ extension _CraftEntriesActions on CraftEntriesController {
     await _sseRunner.run(
       inputKind: CraftInputKind.voice,
       initialSourceText: '...',
+      targetLanguage: _state.targetLanguage,
       originatingUserId: originatingUserId,
       streamFactory: () => _ref
           .read(craftAiApiProvider)
@@ -130,7 +132,14 @@ extension _CraftEntriesActions on CraftEntriesController {
         focusedEntryId: entry.id,
       ),
     );
-    unawaited(_playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0));
+    unawaited(
+      _playbackCoordinator.playEntryAudioAndAlign(
+        entry,
+        speed: 1.0,
+        selectedVoiceId: _state.selectedVoiceId,
+        defaultVoiceId: _state.activeVoice?.id,
+      ),
+    );
   }
 
   Future<void> _togglePlayImpl(
@@ -139,11 +148,13 @@ extension _CraftEntriesActions on CraftEntriesController {
     double speed = 1.0,
   }) async {
     focusEntry(entry.id);
-    await _takePlaybackCoordinator.stop();
+    await stopTakePlayback();
     await _playbackCoordinator.togglePlay(
       entry,
       variant: variant,
       speed: speed,
+      selectedVoiceId: _state.selectedVoiceId,
+      defaultVoiceId: _state.activeVoice?.id,
     );
   }
 
@@ -152,7 +163,14 @@ extension _CraftEntriesActions on CraftEntriesController {
     CraftVariant variant,
   ) async {
     focusEntry(entry.id);
-    await _playbackCoordinator.switchVariant(entry, variant);
+    final originatingUserId = _currentUserId();
+    await _playbackCoordinator.switchVariant(
+      entry,
+      variant,
+      selectedVoiceId: _state.selectedVoiceId,
+      defaultVoiceId: _state.activeVoice?.id,
+    );
+    if (!_ref.mounted || _currentUserId() != originatingUserId) return;
     final current = _knownEntries[entry.id] ?? entry;
     _knownEntries = {
       ..._knownEntries,
@@ -245,13 +263,13 @@ extension _CraftEntriesActions on CraftEntriesController {
       _knownEntries = {..._knownEntries, refreshed.id: refreshed};
       focusEntry(refreshed.id);
       if (_state.playingTakeEntryId == refreshed.id) {
-        await _takePlaybackCoordinator.stop();
+        await stopTakePlayback();
         if (!_ref.mounted || _currentUserId() != originatingUserId) {
           return false;
         }
       }
       unawaited(
-        _takeStore.deleteRetainedTake(
+        _miniEchoService.deleteRetainedTake(
           entry,
           feedbackTakePath: _state.echoFeedbackByEntry[entry.id]?.takePath,
         ),
@@ -264,7 +282,12 @@ extension _CraftEntriesActions on CraftEntriesController {
         ),
       );
       unawaited(
-        _playbackCoordinator.playEntryAudioAndAlign(refreshed, speed: 1.0),
+        _playbackCoordinator.playEntryAudioAndAlign(
+          refreshed,
+          speed: 1.0,
+          selectedVoiceId: _state.selectedVoiceId,
+          defaultVoiceId: _state.activeVoice?.id,
+        ),
       );
       return true;
     } on Object catch (e, st) {
@@ -281,7 +304,7 @@ extension _CraftEntriesActions on CraftEntriesController {
       await stopPlayback();
     }
     if (_state.playingTakeEntryId == entry.id) {
-      await _takePlaybackCoordinator.stop();
+      await stopTakePlayback();
     }
     if (_state.recordingEchoEntryId == entry.id ||
         _state.startingEchoEntryId == entry.id) {
@@ -290,8 +313,9 @@ extension _CraftEntriesActions on CraftEntriesController {
     final takePathToDelete =
         entry.lastTakePath ??
         _state.echoFeedbackByEntry[entry.id]?.takePath ??
+        _miniEcho?.liveTakePathFor(entry.id) ??
         _knownEntries[entry.id]?.lastTakePath;
-    _takeStore.recordPendingDelete(
+    _miniEchoService.recordPendingDelete(
       entry.id,
       userId: _currentUserId(),
       takePath: takePathToDelete,
@@ -323,10 +347,12 @@ extension _CraftEntriesActions on CraftEntriesController {
         focusedEntryId: entries.first.id,
       ),
     );
-    await _takePlaybackCoordinator.stop();
+    await stopTakePlayback();
     await _playbackCoordinator.playEntryAudioAndAlign(
       entries.first,
       speed: 1.0,
+      selectedVoiceId: _state.selectedVoiceId,
+      defaultVoiceId: _state.activeVoice?.id,
     );
   }
 
@@ -342,8 +368,13 @@ extension _CraftEntriesActions on CraftEntriesController {
     focusEntry(nextId);
     for (final entry in visibleEntries) {
       if (entry.id == nextId) {
-        await _takePlaybackCoordinator.stop();
-        await _playbackCoordinator.playEntryAudioAndAlign(entry, speed: 1.0);
+        await stopTakePlayback();
+        await _playbackCoordinator.playEntryAudioAndAlign(
+          entry,
+          speed: 1.0,
+          selectedVoiceId: _state.selectedVoiceId,
+          defaultVoiceId: _state.activeVoice?.id,
+        );
         return;
       }
     }

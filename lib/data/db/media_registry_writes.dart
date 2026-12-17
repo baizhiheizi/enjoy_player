@@ -3,8 +3,6 @@ part of 'media_registry.dart';
 mixin MediaRegistryWrites {
   AppDatabase get _db;
 
-  Future<({VideoRow? video, AudioRow? audio})> _probe(String id);
-
   /// Insert-or-replace write choke points. Row construction stays with the
   /// caller (the two tables have different columns); only the write crosses
   /// here so every `videos` / `audios` mutation has one owner.
@@ -30,6 +28,30 @@ mixin MediaRegistryWrites {
     await _db.audioDao.touchUpdatedAt(id);
   }
 
+  /// Sets display [title] and/or content [language] on whichever table holds
+  /// [id] (video first), bumping `updatedAt`.
+  ///
+  /// Both values are written verbatim — trimming, canonicalization, and
+  /// no-op guards are caller policy. Returns the kind updated, or `null` when
+  /// neither table holds [id] or neither field is provided.
+  Future<MediaKind?> updateDetails(
+    String id, {
+    String? title,
+    String? language,
+    ({VideoRow? video, AudioRow? audio})? probed,
+  }) {
+    if (title == null && language == null) {
+      return Future<MediaKind?>.value(null);
+    }
+    return _updateFirstHit(
+      probed: probed,
+      video: () =>
+          _db.videoDao.updateDetails(id: id, title: title, language: language),
+      audio: () =>
+          _db.audioDao.updateDetails(id: id, title: title, language: language),
+    );
+  }
+
   /// Sets the content language on whichever table holds [id] (video first).
   ///
   /// Writes [language] verbatim — canonicalization and the "already that
@@ -42,11 +64,7 @@ mixin MediaRegistryWrites {
     String id,
     String language, {
     ({VideoRow? video, AudioRow? audio})? probed,
-  }) => _updateFirstHit(
-    probed: probed,
-    video: () => _db.videoDao.updateLanguage(id: id, language: language),
-    audio: () => _db.audioDao.updateLanguage(id: id, language: language),
-  );
+  }) => updateDetails(id, language: language, probed: probed);
 
   /// Writes the display title on whichever table holds [id] (video first),
   /// bumping `updatedAt`.
@@ -58,11 +76,7 @@ mixin MediaRegistryWrites {
     String id,
     String title, {
     ({VideoRow? video, AudioRow? audio})? probed,
-  }) => _updateFirstHit(
-    probed: probed,
-    video: () => _db.videoDao.updateTitle(id: id, title: title),
-    audio: () => _db.audioDao.updateTitle(id: id, title: title),
-  );
+  }) => updateDetails(id, title: title, probed: probed);
 
   Future<MediaKind?> _updateFirstHit({
     ({VideoRow? video, AudioRow? audio})? probed,
@@ -98,36 +112,22 @@ mixin MediaRegistryWrites {
     required Uint8List? bookmarkData,
     required int? size,
     required int? mtimeMs,
-  }) async {
-    final hit = await _probe(id);
-    final video = hit.video;
-    if (video != null) {
-      await _db.videoDao.insertRow(
-        video.copyWith(
-          localUri: Value(localUri),
-          bookmarkData: Value(bookmarkData),
-          size: Value(size),
-          localMtimeMs: Value(mtimeMs),
-          updatedAt: DateTime.now(),
-        ),
-      );
-      return MediaKind.video;
-    }
-    final audio = hit.audio;
-    if (audio != null) {
-      await _db.audioDao.insertRow(
-        audio.copyWith(
-          localUri: Value(localUri),
-          bookmarkData: Value(bookmarkData),
-          size: Value(size),
-          localMtimeMs: Value(mtimeMs),
-          updatedAt: DateTime.now(),
-        ),
-      );
-      return MediaKind.audio;
-    }
-    return null;
-  }
+  }) => _updateFirstHit(
+    video: () => _db.videoDao.updateLocalFileFields(
+      id: id,
+      localUri: localUri,
+      bookmarkData: bookmarkData,
+      size: size,
+      mtimeMs: mtimeMs,
+    ),
+    audio: () => _db.audioDao.updateLocalFileFields(
+      id: id,
+      localUri: localUri,
+      bookmarkData: bookmarkData,
+      size: size,
+      mtimeMs: mtimeMs,
+    ),
+  );
 
   /// One-off duration backfill: patches `durationSeconds` (bumping
   /// `updatedAt`) on whichever table holds [id] **when the stored duration is
@@ -161,6 +161,11 @@ mixin MediaRegistryWrites {
   /// stored language is still unknown.
   Future<bool> patchVideoLanguageIfUnknown(String id, String language) =>
       _db.videoDao.setLanguageIfUnknown(id, language);
+
+  /// Clears Craft provenance (`provider = 'craft'` → `'user'`) on the audio row
+  /// holding [id], returning `true` when updated.
+  Future<bool> clearAudioCraftProvenance(String id) =>
+      _db.audioDao.clearCraftProvenance(id);
 
   /// Writes a captured poster thumbnail onto a video row (video-only write —
   /// poster capture has no audio counterpart). Bumps `updatedAt`.

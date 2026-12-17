@@ -1,7 +1,7 @@
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_commands.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
@@ -25,6 +25,36 @@ class _FakeVocabularyReviewSession extends VocabularyReviewSession {
   ReviewSessionState build() => _seed;
 }
 
+class _SpyEchoPracticeSession extends EchoPracticeSession {
+  var toggleRecordingCalls = 0;
+  var playOrPauseSelectedCalls = 0;
+  var togglePitchContourCalls = 0;
+  var requestAssessmentCalls = 0;
+
+  @override
+  EchoPracticeSessionState build() => const EchoPracticeSessionState();
+
+  @override
+  Future<void> toggleRecording() async {
+    toggleRecordingCalls++;
+  }
+
+  @override
+  Future<void> playOrPauseSelectedTake() async {
+    playOrPauseSelectedCalls++;
+  }
+
+  @override
+  void togglePitchContour() {
+    togglePitchContourCalls++;
+  }
+
+  @override
+  void requestAssessment() {
+    requestAssessmentCalls++;
+  }
+}
+
 PlaybackSession _videoSession() => PlaybackSession(
   mediaId: 'm1',
   dexieTargetType: 'Video',
@@ -39,7 +69,7 @@ PlaybackSession _videoSession() => PlaybackSession(
 );
 
 void main() {
-  test('registry maps the four bus pulses in dispatch order', () {
+  test('registry maps the four commands in dispatch order', () {
     expect(shadowReadingHotkeyCommands.map((c) => c.actionId).toList(), [
       'player.toggleRecording',
       'player.playRecording',
@@ -48,12 +78,14 @@ void main() {
     ]);
   });
 
-  ({ProviderContainer container}) harness({
+  ({ProviderContainer container, _SpyEchoPracticeSession session}) harness({
     PlaybackSession? session,
     ReviewSessionState? vocabState,
   }) {
+    final spy = _SpyEchoPracticeSession();
     final container = ProviderContainer(
       overrides: [
+        echoPracticeSessionProvider.overrideWith(() => spy),
         playerControllerProvider.overrideWith(
           () => _FakePlayerController()..sessionOverride = session,
         ),
@@ -63,48 +95,49 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    return (container: container);
+    container.read(echoPracticeSessionProvider.notifier);
+    return (container: container, session: spy);
   }
 
   HotkeyCommand commandFor(String actionId) =>
       shadowReadingHotkeyCommands.where((c) => c.actionId == actionId).first;
 
   group('with an active player session', () {
-    test('toggleRecording pulses recording', () {
+    test('toggleRecording invokes session.toggleRecording', () {
       final h = harness(session: _videoSession());
       commandFor(
         'player.toggleRecording',
       ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.container.read(shadowReadingHotkeyBusProvider).recording, 1);
+      expect(h.session.toggleRecordingCalls, 1);
     });
 
-    test('playRecording pulses playback', () {
+    test('playRecording invokes session.playOrPauseSelectedTake', () {
       final h = harness(session: _videoSession());
       commandFor(
         'player.playRecording',
       ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.container.read(shadowReadingHotkeyBusProvider).playback, 1);
+      expect(h.session.playOrPauseSelectedCalls, 1);
     });
 
-    test('togglePitchContour pulses pitchContour', () {
+    test('togglePitchContour invokes session.togglePitchContour', () {
       final h = harness(session: _videoSession());
       commandFor(
         'player.togglePitchContour',
       ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.container.read(shadowReadingHotkeyBusProvider).pitchContour, 1);
+      expect(h.session.togglePitchContourCalls, 1);
     });
 
-    test('toggleAssessment pulses assessment', () {
+    test('toggleAssessment invokes session.requestAssessment', () {
       final h = harness(session: _videoSession());
       commandFor(
         'player.toggleAssessment',
       ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.container.read(shadowReadingHotkeyBusProvider).assessment, 1);
+      expect(h.session.requestAssessmentCalls, 1);
     });
   });
 
   group('gates', () {
-    test('echo practice without a player session still pulses', () {
+    test('echo practice without a player session still dispatches', () {
       final h = harness(
         vocabState: const ReviewSessionState(
           queue: [],
@@ -115,19 +148,19 @@ void main() {
       final command = commandFor('player.toggleRecording');
       expect(command.canExecute(ctx), isTrue);
       command.execute(ctx);
-      expect(h.container.read(shadowReadingHotkeyBusProvider).recording, 1);
+      expect(h.session.toggleRecordingCalls, 1);
     });
 
-    test('no session and no echo practice → canExecute false, no pulse', () {
+    test('no session and no echo practice → canExecute false', () {
       final h = harness();
       final ctx = HotkeyCtx(read: h.container.read, listenerContext: null);
       for (final command in shadowReadingHotkeyCommands) {
         expect(command.canExecute(ctx), isFalse, reason: command.actionId);
       }
-      expect(
-        h.container.read(shadowReadingHotkeyBusProvider),
-        ShadowReadingHotkeyTicks.initial,
-      );
+      expect(h.session.toggleRecordingCalls, 0);
+      expect(h.session.playOrPauseSelectedCalls, 0);
+      expect(h.session.togglePitchContourCalls, 0);
+      expect(h.session.requestAssessmentCalls, 0);
     });
   });
 }

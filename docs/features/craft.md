@@ -18,7 +18,7 @@
 | State and facade | [`CraftEntriesController`](../../lib/features/craft/application/craft_entries_controller.dart) (the provider facade), [`CraftEntriesState`](../../lib/features/craft/application/craft_entries_state.dart) |
 | Streaming | [`CraftSseStreamRunner`](../../lib/features/craft/application/craft_sse_stream_runner.dart) (one-at-a-time SSE lifecycle), [`CraftStreamSession`](../../lib/features/craft/application/craft_stream_session.dart) (event reducers), [`CraftCaptureSession`](../../lib/features/craft/application/craft_capture_session.dart) (mic channels) |
 | Playback and undo | [`CraftEntryPlaybackCoordinator`](../../lib/features/craft/application/craft_entry_playback_coordinator.dart), [`CraftEntryTombstoneCoordinator`](../../lib/features/craft/application/craft_entry_tombstone_coordinator.dart) |
-| Takes and capture | [`CraftTakeStore`](../../lib/features/craft/application/craft_take_store.dart) (retained-take files + orphan sweep), [`CraftTakePlaybackCoordinator`](../../lib/features/craft/application/craft_take_playback_coordinator.dart) (take preview), [`CraftVoiceCaptureCoordinator`](../../lib/features/craft/application/craft_voice_capture_coordinator.dart) (voice dock + 60 s limit), [`CraftMiniEchoCoordinator`](../../lib/features/craft/application/craft_mini_echo_coordinator.dart) (Mini-Echo record + assess) |
+| Takes and capture | [`CraftCaptureCoordinator`](../../lib/features/craft/application/craft_capture_coordinator.dart) (single voice-dock + Mini-Echo capture state machine, 60 s limit), [`CraftMiniEchoService`](../../lib/features/craft/application/craft_mini_echo_service.dart) (retained-take files, orphan sweep, take preview, Mini-Echo assessment), [`CraftSessionEnv`](../../lib/features/craft/application/craft_session_env.dart) (narrow environment seam) |
 | Mini-Echo assessment surface | [`craft_mini_echo_assessment.dart`](../../lib/features/craft/presentation/craft_mini_echo_assessment.dart) (opens the shared player assessment dialog for a retained take) |
 | Hotkey commands | [`craft_hotkey_commands.dart`](../../lib/features/craft/application/craft_hotkey_commands.dart) (`craft.togglePlay` / `craft.toggleRecording` / `craft.playRecording` / `craft.toggleAssessment`, gated on `/craft` + focused entry) |
 | Failure and locale mapping | [`craft_failure_mapper.dart`](../../lib/features/craft/application/craft_failure_mapper.dart), [`craft_target_locale.dart`](../../lib/features/craft/application/craft_target_locale.dart), [`craft_entry_alignment.dart`](../../lib/features/craft/application/craft_entry_alignment.dart) |
@@ -51,28 +51,30 @@ controller's lines were decomposed into cohesive units
   amplitude ticks publish to the `craftCaptureAmplitudeDb` listenable
   instead of `CraftEntriesState`, so capture never rebuilds the feed —
   only the dock/HUD meters listen.
+- **`CraftSessionEnv`** (`craft_session_env.dart`) is the narrow 5-member
+  environment seam (`isMounted`, `currentUserId`, lazy `readDatabase()`,
+  `patchState`, `enqueueSync`) shared by all Craft 2.0 coordinators/services,
+  replacing per-coordinator closure-bag scopes.
 - **`CraftEntryPlaybackCoordinator`** owns the card audio engine, its
   completion subscription, on-demand synthesis, the cache fetch, variant
-  switches, and background alignment — the `PlayerOpenCoordinator` shape (a
-  PORO over a closure-based `CraftPlaybackScope`, never a raw `Ref`).
+  switches, and background alignment over `CraftSessionEnv` + direct readers,
+  with explicit generation and `currentUserId` epoch guards covering
+  synthesis, download, playback start, and background alignment so
+  `stopPlayback()` or account switches abort in-flight work cleanly.
 - **`CraftEntryTombstoneCoordinator`** owns soft-delete tombstones and the
   5-second undo debounce; the `Timer` is injectable for fake-clock tests.
-- **`CraftTakeStore`** owns retained-take file ownership (the per-user
-  `craft_takes` directory, staged retention, pending-delete records, and the
-  orphan sweep); the tombstone coordinator's finalize callback deletes
-  through the store.
-- **`CraftTakePlaybackCoordinator`** owns the take-preview player and its
-  generation/account-switch guards; card-TTS playback stops it first via the
-  playback scope's `beforePlay` wiring.
-- **`CraftVoiceCaptureCoordinator`** owns voice-dock capture, including the
-  60-second limit timer, the capped-clip claim race, and the SSE submit
-  callback back into the controller.
-- **`CraftMiniEchoCoordinator`** owns Mini-Echo recording and assessment
-  (reference capture, stale/deleted/reference-changed discards) behind a
-  closure scope, retaining takes through `CraftTakeStore`.
+- **`CraftCaptureCoordinator`** owns the single mic-capture state machine
+  (`idle`, voice starting/recording/stopping, echo starting/recording/stopping),
+  generation/user-id guard, 60-second limit timer, capped-clip claim race, and
+  `craftCaptureActive` publishing. `CraftEntriesController.cancelActiveCapture`
+  cancels any active voice or Mini-Echo capture through one call.
+- **`CraftMiniEchoService`** owns retained-take file lifecycle (per-user
+  `craft_takes` directory, staged `.part` retention, pending-delete records,
+  orphan sweep), take-preview playback (`RecordingPreviewPlayback`), and
+  Mini-Echo assessment/persistence over `CraftSessionEnv`.
 - **`CraftSseStreamRunner`** owns the one-at-a-time SSE lifecycle (previous
-  stream cancel, provisional entry, step/failure publication); persistence
-  and autoplay stay controller callbacks.
+  stream cancel, provisional entry, step/failure publication) over
+  `CraftSessionEnv`; persistence and autoplay stay controller callbacks.
 - Pure mappings (`craftFailureFromSseError` / `mapCraftFailure`,
   `canonicalCraftTargetLocale` / `craftBaseLanguage`) live in their own
   files with direct unit tests; the forced-alignment runner seam moved to
@@ -95,7 +97,7 @@ Long text (> 250 normalized characters or > 3 sentences) routes through `_routeL
 - **Word-segmented transcript:** [`word_boundary_segmenter.dart`](../../lib/features/craft/domain/word_boundary_segmenter.dart) groups Azure `WordBoundary` events into shadow-friendly lines (1.5–6 s target, 7 s hard cap; punctuation → gap → duration cap).
 - **Solid timings only ([ADR-0063](../decisions/0063-craft-blank-transcript-without-solid-timings.md)):** A primary AI transcript (`source = 'ai'`) is written only when word boundaries produce ≥1 non-empty line; otherwise `primaryTimelineJson: null` is saved and the audio item opens in the player with manual ASR generation available (`launchAsrGeneration`).
 - **Save-time alignment ([ADR-0073](../decisions/0073-craft-timeline-enrichment.md) / [ADR-0076](../decisions/0076-stacked-ipa-player-controls.md)):** [`CraftTimelineEnricher`](../../lib/features/craft/application/craft_timeline_enricher.dart) runs the shared alignment pipeline ([`align_lines_to_pcm.dart`](../../lib/data/subtitle/align_lines_to_pcm.dart)) fail-closed to attach nested word/phone spans.
-- **Deduplication & provenance:** `CraftLibraryRepository.findExistingCrafted` deduplicates by `SHA-256(sourceFlag | learningLanguage | normalizedText | voice)`. [`removeCraftHistoryRecord`](../../lib/features/craft/data/craft_library_repository.dart) clears Craft provenance (`provider = 'craft'` → `'user'`) while keeping the audio and transcript in the library ([ADR-0062](../decisions/0062-craft-history-remove-keeps-audio.md)).
+- **Deduplication & provenance:** `CraftLibraryRepository.findExistingCrafted` deduplicates by `SHA-256(sourceFlag | learningLanguage | normalizedText | voice)`. Both `importCraftedFromText` and `updateCraftedFromText` share [`finalizeLocalMediaWrite`](../../lib/data/files/local_media_post_write.dart) with `MediaLibraryRepository` (app-managed media GC, background duration probe, and sync enqueue). [`removeCraftHistoryRecord`](../../lib/features/craft/data/craft_library_repository.dart) clears Craft provenance via `MediaRegistry.clearAudioCraftProvenance` (`AudioDao.clearCraftProvenance`: conditional `UPDATE` setting `Audios.provider` from `'craft'` to `'user'`) and enqueues a sync update while keeping the audio and transcript in the library ([ADR-0062](../decisions/0062-craft-history-remove-keeps-audio.md)).
 
 ### Cross-platform Sync (Crafted Audio Cloud Sync, [ADR-0081](../decisions/0081-crafted-audio-cloud-sync.md))
 
