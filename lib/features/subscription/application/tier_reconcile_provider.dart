@@ -18,6 +18,7 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
+import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 
 part 'tier_reconcile_provider.g.dart';
@@ -39,12 +40,6 @@ enum TierResumeResult {
   packageVerified,
   packageTimeout,
   subscriptionTimeout,
-}
-
-String? _userIdFromAuth(AuthState? auth) {
-  if (auth is! AuthSignedIn) return null;
-  final trimmed = auth.profile.id.trim();
-  return trimmed.isEmpty ? null : trimmed;
 }
 
 /// Orchestrates tier reconciliation between the app and the Enjoy API.
@@ -82,10 +77,10 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
 
   @override
   void build() {
-    _activeUserId = _userIdFromAuth(ref.read(authCtrlProvider).valueOrNull);
+    _activeUserId = iapUserIdFromAuth(ref.read(authCtrlProvider).valueOrNull);
     ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (_, next) {
       if (next.isLoading && !next.hasValue) return;
-      final nextUserId = _userIdFromAuth(next.valueOrNull);
+      final nextUserId = iapUserIdFromAuth(next.valueOrNull);
       if (nextUserId == _activeUserId) return;
       final hadPreviousUser = _activeUserId != null;
       _activeUserId = nextUserId;
