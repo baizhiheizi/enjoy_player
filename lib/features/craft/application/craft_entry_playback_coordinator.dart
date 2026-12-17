@@ -72,16 +72,21 @@ final class CraftEntryPlaybackCoordinator {
   }
 
   Future<void> stopPlayback() async {
-    _playbackGeneration++;
-    _playingEntryId = null;
-    await _audioEngine?.stop();
-    if (env.isMounted) {
-      env.patchState(
-        (state) => state.copyWith(
-          clearPlayingEntryId: true,
-          clearLoadingAudioEntryId: true,
-        ),
-      );
+    final generation = ++_playbackGeneration;
+    try {
+      await _audioEngine?.stop();
+    } finally {
+      if (_playbackGeneration == generation) {
+        _playingEntryId = null;
+        if (env.isMounted) {
+          env.patchState(
+            (state) => state.copyWith(
+              clearPlayingEntryId: true,
+              clearLoadingAudioEntryId: true,
+            ),
+          );
+        }
+      }
     }
   }
 

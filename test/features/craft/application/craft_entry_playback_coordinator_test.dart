@@ -81,6 +81,7 @@ final class _GatedPlayEngine implements CraftCardAudioEngine {
   final _complete = StreamController<void>.broadcast();
   final List<String> playedPaths = [];
   int stopCount = 0;
+  bool throwOnNextStop = false;
 
   @override
   Stream<void> get onComplete => _complete.stream;
@@ -98,6 +99,10 @@ final class _GatedPlayEngine implements CraftCardAudioEngine {
   @override
   Future<void> stop() async {
     stopCount++;
+    if (throwOnNextStop) {
+      throwOnNextStop = false;
+      throw StateError('stop failed');
+    }
   }
 
   @override
@@ -429,6 +434,50 @@ void main() {
       await coordinator.togglePlay(entry);
       expect(engine.stopCount, 1);
       expect(env.state.playingEntryId, isNull);
+    },
+  );
+
+  test(
+    'stopPlayback clears state and local playing flag when engine.stop throws',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_stop_err_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-stop-err');
+      final env = _FakeSessionEnv(db);
+      final engine = _GatedPlayEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry);
+      expect(env.state.playingEntryId, entry.id);
+      expect(engine.playedPaths, hasLength(1));
+
+      engine.throwOnNextStop = true;
+      await expectLater(coordinator.stopPlayback(), throwsStateError);
+      expect(env.state.playingEntryId, isNull);
+
+      await coordinator.togglePlay(entry);
+      expect(engine.playedPaths, hasLength(2));
+      expect(env.state.playingEntryId, entry.id);
     },
   );
 }
