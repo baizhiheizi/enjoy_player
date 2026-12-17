@@ -21,11 +21,8 @@ import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 /// (chunked SHA-256 hashing) so the platform-channel hop is amortised
 /// across the import.
 ///
-/// The persist step crosses [MediaRegistry.patchDurationIfZero] — the
-/// shared write-after-read that also serves the engine duration listener —
-/// so the caller no longer needs to know which table holds [mediaId]. When
-/// [enqueueSync] is provided and the patched row is already tracked for sync,
-/// a `SyncAction.update` is enqueued.
+/// The persist step delegates to [patchDurationIfZeroAndEnqueueSync], the
+/// single policy owner shared with `MediaLibraryRepository`.
 Future<void> probeAndPatchMediaDuration(
   AppDatabase db,
   String mediaId,
@@ -47,13 +44,30 @@ Future<void> probeAndPatchMediaDuration(
   }
   if (sec == null) return;
 
-  final registry = MediaRegistry(db);
-  final kind = await registry.patchDurationIfZero(mediaId, sec.inSeconds);
+  await patchDurationIfZeroAndEnqueueSync(
+    MediaRegistry(db),
+    mediaId,
+    sec.inSeconds,
+    enqueueSync: enqueueSync,
+  );
+}
+
+/// Patches `duration_seconds` when still zero and enqueues a `SyncAction.update`
+/// when [enqueueSync] is provided and the patched row is already tracked for sync.
+Future<void> patchDurationIfZeroAndEnqueueSync(
+  MediaRegistry registry,
+  String mediaId,
+  int durationSeconds, {
+  SyncEnqueueFn? enqueueSync,
+}) async {
+  if (durationSeconds <= 0) return;
+  final kind = await registry.patchDurationIfZero(mediaId, durationSeconds);
   if (kind == null || enqueueSync == null) return;
   final syncStatus = kind == MediaKind.video
       ? (await registry.getVideoById(mediaId))?.syncStatus
       : (await registry.getAudioById(mediaId))?.syncStatus;
-  if (syncStatus == null || syncStatus.trim().isEmpty) return;
+  final status = syncStatus?.trim();
+  if (status == null || status.isEmpty) return;
   await enqueueSync(
     MediaRegistry.syncEntityTypeOf(kind),
     mediaId,

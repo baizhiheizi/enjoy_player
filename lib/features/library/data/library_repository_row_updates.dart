@@ -120,22 +120,13 @@ extension _LibraryRepositoryRowUpdates on MediaLibraryRepository {
     return resolved;
   }
 
-  Future<void> _patchMediaDurationIfZero(
-    String mediaId,
-    int durationSeconds,
-  ) async {
-    if (durationSeconds <= 0) return;
-    final kind = await _registry.patchDurationIfZero(mediaId, durationSeconds);
-    if (kind == null) return;
-    final syncStatus = kind == MediaKind.video
-        ? (await _registry.getVideoById(mediaId))?.syncStatus
-        : (await _registry.getAudioById(mediaId))?.syncStatus;
-    await _enqueueIfSynced(
-      entityType: MediaRegistry.syncEntityTypeOf(kind),
-      id: mediaId,
-      syncStatus: syncStatus,
-    );
-  }
+  Future<void> _patchMediaDurationIfZero(String mediaId, int durationSeconds) =>
+      patchDurationIfZeroAndEnqueueSync(
+        _registry,
+        mediaId,
+        durationSeconds,
+        enqueueSync: _enqueueSync,
+      );
 
   Future<void> _enqueueIfSynced({
     required SyncEntityType entityType,
