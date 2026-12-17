@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
-import 'package:enjoy_player/features/player/application/engine_swap_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
-import 'package:enjoy_player/features/player/application/player_engine_identity.dart';
 import 'package:enjoy_player/features/player/application/player_engine_rev.dart';
+import 'package:enjoy_player/features/player/application/player_engine_slot.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/domain/playable_source.dart';
 import 'package:flutter/foundation.dart'
@@ -15,63 +14,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_player_engine.dart';
 
-/// Captures the [Ref] of an ad-hoc provider inside a [ProviderContainer].
-Ref _refOf(ProviderContainer container) {
-  late Ref captured;
-  container.read(
-    Provider<int>((ref) {
-      captured = ref;
-      return 0;
-    }),
-  );
-  return captured;
-}
-
-/// Mounts a coordinator in [container] with the given initial owner. Returns
-/// the owned slot and the coordinator so tests can drive both sides directly.
-///
-/// Everything routes through a real [PlayerEngineIdentity] (issue #751): the
-/// identity module *owns* the slot, is the sole owner of
-/// [playerEngineRevProvider] bumps (the rev moves once per actual change of
-/// the owned slot), and answers every precedence question — the coordinator
-/// reads the slot via [PlayerEngineIdentity.owned] and resolves active
-/// engines via [PlayerEngineIdentity.resolve], never a hand-rolled
-/// `owned ?? default`. The raw `setOwned` returned here writes the module's
-/// slot directly — the direct test seam (no notification), mirroring the
-/// `controller.ownedEngine = …` writes in the controller tests.
-///
-/// [bumpGeneration] is the test seam to drive a supersede from outside the
-/// coordinator (issue #774, item 1): while the swap is parked at a guarded
-/// step, the test bumps the generation and then releases the gate, so the
-/// parked step sees a stale `isStale()` post-await and the swap unwinds with
-/// [OpenSupersededException].
+/// Mounts a [PlayerEngineSlot] in [container] and exposes raw slot and
+/// generation test seams.
 ({
   PlayerEngine? Function() getOwned,
   void Function(PlayerEngine) setOwned,
-  EngineSwapCoordinator coordinator,
+  PlayerEngineSlot slot,
   void Function() bumpGeneration,
 })
 _wire(ProviderContainer container) {
   var openGen = 1;
-  final ref = _refOf(container);
-  final identity = PlayerEngineIdentity(
+  final slot = PlayerEngineSlot(
     bumpRev: () => container.read(playerEngineRevProvider.notifier).bump(),
     testDouble: () => container.read(playerEngineTestDoubleProvider),
     allocateDefault: MediaKitPlayerEngine.new,
     isDisposed: () => false,
-  );
-  final coordinator = EngineSwapCoordinator(
-    ref: ref,
-    getOwnedEngine: () => identity.owned,
-    setOwnedEngine: identity.setOwned,
-    getActiveEngine: identity.resolve,
     currentOpenGeneration: () => openGen,
     abandonPendingOpen: () => openGen++,
   );
   return (
-    getOwned: () => identity.owned,
-    setOwned: (next) => identity.owned = next,
-    coordinator: coordinator,
+    getOwned: () => slot.owned,
+    setOwned: (next) => slot.owned = next,
+    slot: slot,
     bumpGeneration: () => openGen++,
   );
 }
@@ -120,7 +84,7 @@ void main() {
 
     final revBefore = container.read(playerEngineRevProvider);
 
-    await wiring.coordinator.ensureEngineForPlayableSource(
+    await wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 1,
     );
@@ -145,7 +109,7 @@ void main() {
       wiring.setOwned(existing);
       final revBefore = container.read(playerEngineRevProvider);
 
-      await wiring.coordinator.ensureEngineForPlayableSource(
+      await wiring.slot.ensureForPlayableSource(
         playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
         openGeneration: 1,
       );
@@ -166,7 +130,7 @@ void main() {
       wiring.setOwned(youtube);
       final revBefore = container.read(playerEngineRevProvider);
 
-      await wiring.coordinator.ensureEngineForPlayableSource(
+      await wiring.slot.ensureForPlayableSource(
         playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
         openGeneration: 1,
       );
@@ -197,8 +161,8 @@ void main() {
 
       final done = Completer<void>();
       unawaited(
-        wiring.coordinator
-            .ensureEngineForPlayableSource(
+        wiring.slot
+            .ensureForPlayableSource(
               playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
               openGeneration: 1,
             )
@@ -230,8 +194,8 @@ void main() {
       });
       wiring.setOwned(prior);
 
-      await wiring.coordinator
-          .ensureEngineForPlayableSource(
+      await wiring.slot
+          .ensureForPlayableSource(
             playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
             openGeneration: 1,
           )
@@ -257,7 +221,7 @@ void main() {
       wiring.setOwned(existing);
       final revBefore = container.read(playerEngineRevProvider);
 
-      await wiring.coordinator.ensureEngineForPlayableSource(
+      await wiring.slot.ensureForPlayableSource(
         playable: const YoutubePlayableSource('dQw4w9WgXcQ'),
         openGeneration: 1,
       );
@@ -282,7 +246,7 @@ void main() {
     wiring.setOwned(prior);
     final revBefore = container.read(playerEngineRevProvider);
 
-    final swapFuture = wiring.coordinator.ensureEngineForPlayableSource(
+    final swapFuture = wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 1,
     );
@@ -302,7 +266,7 @@ void main() {
     );
     expect(container.read(playerEngineRevProvider), revBefore + 2);
 
-    final fresh = await wiring.coordinator.ensureEngineForPlayableSource(
+    final fresh = await wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 2,
     );
@@ -323,7 +287,7 @@ void main() {
     wiring.setOwned(prior);
     final revBefore = container.read(playerEngineRevProvider);
 
-    final swapFuture = wiring.coordinator.ensureEngineForPlayableSource(
+    final swapFuture = wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 1,
     );
@@ -350,7 +314,7 @@ void main() {
     );
     expect(container.read(playerEngineRevProvider), revBefore + 2);
 
-    final fresh = await wiring.coordinator.ensureEngineForPlayableSource(
+    final fresh = await wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 2,
     );
@@ -371,7 +335,7 @@ void main() {
     wiring.setOwned(prior);
     final revBefore = container.read(playerEngineRevProvider);
 
-    final result = await wiring.coordinator.ensureEngineForPlayableSource(
+    final result = await wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 1,
     );
@@ -400,7 +364,7 @@ void main() {
     );
     expect(container.read(playerEngineRevProvider), revBefore + 2);
 
-    final fresh = await wiring.coordinator.ensureEngineForPlayableSource(
+    final fresh = await wiring.slot.ensureForPlayableSource(
       playable: const LocalFilePlayableSource('file:///tmp/a.mp4'),
       openGeneration: 2,
     );

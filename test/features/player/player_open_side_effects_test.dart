@@ -150,7 +150,7 @@ ProviderContainer _container({
 Ref _ref(ProviderContainer container) => container.read(_refCapture);
 
 /// Schedules the refresh with [engine] plus host-style freshness callbacks,
-/// mirroring what [runPlayerOpen] passes — the helper itself must never read
+/// mirroring what `PlayerOpenCoordinator.run` passes — the helper itself must never read
 /// `playerControllerProvider` (issue #676).
 void _scheduleYoutubeRefresh(
   ProviderContainer container, {
