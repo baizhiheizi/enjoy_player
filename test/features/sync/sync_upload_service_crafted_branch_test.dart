@@ -184,6 +184,7 @@ void main() {
           size: 8,
           mediaUrl: null,
         );
+        await db.audioDao.insertRow(row);
         await svc.uploadAudio(row);
 
         final reloaded = await db.audioDao.getById(row.id);
@@ -243,6 +244,7 @@ void main() {
         size: 4096,
         mediaUrl: null,
       );
+      await db.audioDao.insertRow(row);
       await svc.uploadAudio(row);
 
       expect(directUploadsCalled, isFalse, reason: 'SC-003 violation');
@@ -294,6 +296,7 @@ void main() {
           localUri: null,
           mediaUrl: null,
         );
+        await db.audioDao.insertRow(row);
         await svc.uploadAudio(row);
 
         expect(directUploadsCalled, isFalse, reason: 'SC-003 violation');
@@ -332,6 +335,7 @@ void main() {
           provider: 'craft',
           localUri: 'file:///tmp/legacy.wav',
         );
+        await db.audioDao.insertRow(row);
         await svc.uploadAudio(row);
       },
     );

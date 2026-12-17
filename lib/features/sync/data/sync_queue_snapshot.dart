@@ -1,6 +1,17 @@
-part of '../sync_queue_job.dart';
+/// Data-layer snapshot + pending-flip helper for outbound sync queue jobs.
+library;
 
-Future<SyncQueueJob?> _snapshotUpsert(
+import 'dart:convert';
+
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+
+/// Marks the live row for [type] as `pending` (or snapshots subscription rows)
+/// and returns the typed upsert job, or `null` when missing locally.
+Future<SyncQueueJob?> snapshotUpsert(
   AppDatabase db,
   SyncEntityType type,
   String id,
@@ -8,7 +19,7 @@ Future<SyncQueueJob?> _snapshotUpsert(
 ) async {
   assert(
     action == SyncAction.create || action == SyncAction.update,
-    'Upsert snapshots are create/update only; use deleteFor',
+    'Upsert snapshots are create/update only; use SyncQueueJob.deleteFor',
   );
   final registry = MediaRegistry(db);
   switch (type) {
@@ -24,7 +35,11 @@ Future<SyncQueueJob?> _snapshotUpsert(
     case SyncEntityType.youtubeSubscription:
       final sub = await db.youtubeChannelSubscriptionDao.getByChannelId(id);
       if (sub == null) return null;
-      return SyncYoutubeSubscriptionUpsert.snapshot(sub, action: action);
+      return SyncYoutubeSubscriptionUpsert(
+        id: sub.channelId,
+        action: action,
+        payloadJson: jsonEncode(prepareForSyncSubscriptionMap(sub)),
+      );
     case SyncEntityType.vocabularyItem:
       if (!await db.vocabularyItemDao.markSyncPending(id)) return null;
       return SyncVocabularyItemUpsert(id: id, action: action);
