@@ -115,19 +115,36 @@ mixin BulkPkRowsMixin<DB extends GeneratedDatabase, R extends Insertable<R>>
   Future<bool> markSyncedFields(
     String id,
     DateTime serverUpdatedAt, {
+    DateTime? expectedUpdatedAt,
+    bool requirePending = false,
+    Expression<bool>? extraWhere,
     Map<String, Expression> extraColumns = const {},
   }) async {
     final affected =
-        await (update(
-          bulkPkTable,
-        )..where((_) => bulkPkColumn.equals(id))).write(
-          RawValuesInsertable({
-            _syncStatusColumn.name: const Variable<String>('synced'),
-            _serverUpdatedAtColumn.name: Variable<DateTime>(serverUpdatedAt),
-            _updatedAtColumn.name: Variable<DateTime>(serverUpdatedAt),
-            ...extraColumns,
-          }),
-        );
+        await (update(bulkPkTable)..where((_) {
+              Expression<bool> predicate = bulkPkColumn.equals(id);
+              if (expectedUpdatedAt != null) {
+                predicate =
+                    predicate & _updatedAtColumn.equals(expectedUpdatedAt);
+              }
+              if (requirePending) {
+                predicate = predicate & _syncStatusColumn.equals('pending');
+              }
+              if (extraWhere != null) {
+                predicate = predicate & extraWhere;
+              }
+              return predicate;
+            }))
+            .write(
+              RawValuesInsertable({
+                _syncStatusColumn.name: const Variable<String>('synced'),
+                _serverUpdatedAtColumn.name: Variable<DateTime>(
+                  serverUpdatedAt,
+                ),
+                _updatedAtColumn.name: Variable<DateTime>(serverUpdatedAt),
+                ...extraColumns,
+              }),
+            );
     return affected > 0;
   }
 }
