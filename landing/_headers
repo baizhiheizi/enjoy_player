@@ -47,3 +47,12 @@
 # Manifest proxy: edge-side caching is set by the Function; browser gets 5 min
 /api/latest
   Cache-Control: public, max-age=300, stale-while-revalidate=600
+
+# CLI install scripts: always revalidate so users get the latest installer
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
+
+/install.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache, must-revalidate

@@ -17,6 +17,16 @@ AArch64 (ARM64) Linux is **not supported** for v1. A follow-up ADR will add mult
 
 ## Download and install
 
+### Command-line install (recommended)
+
+```bash
+curl -fsSL https://player.enjoy.bot/install.sh | sh
+```
+
+This installs the AppImage to `~/.local/opt/enjoy-player`, creates a `~/.local/bin/enjoy-player` wrapper (falling back to `APPIMAGE_EXTRACT_AND_RUN=1` automatically when `libfuse.so.2` or `/dev/fuse` is absent), and registers the desktop entry, icon, and `enjoyplayer://` handler. Pass `--uninstall` (`curl -fsSL https://player.enjoy.bot/install.sh | sh -s -- --uninstall`) to remove it cleanly.
+
+### Manual AppImage install
+
 1. Go to **[https://player.enjoy.bot](https://player.enjoy.bot)** on your Linux machine.
 2. Download the AppImage (`enjoy-player-<version>-x86_64.AppImage`).
 3. Make it executable:

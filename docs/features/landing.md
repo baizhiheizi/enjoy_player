@@ -15,6 +15,8 @@ The download landing page is a **hand-authored static site** in [`landing/`](../
 | `landing/i18n.js` | `en` / `zh` string tables exposed as `window.translations` and a `t(key)` helper; swaps `data-i18n` nodes, persists the choice, and dispatches `enjoy:language` so the film and hero CTA follow the language. |
 | `landing/config.js` | `window.ENJOY_CONFIG` — the **only file edited for link maintenance** (see below). |
 | `landing/functions/api/latest.js` | Cloudflare Pages Function: same-origin proxy for the release manifest. |
+| `landing/install.sh` | POSIX shell CLI installer/uninstaller for macOS and Linux (`https://player.enjoy.bot/install.sh`). |
+| `landing/install.ps1` | PowerShell CLI installer/uninstaller for Windows (`https://player.enjoy.bot/install.ps1`). |
 | `landing/_headers` | Cloudflare Pages security headers + per-path cache policy. |
 | `landing/wrangler.toml` | Pages config; `pages_build_output_dir = "."` (the directory itself is the output). |
 | `landing/icons.svg` | SVG sprite (Lucide + Material Design Icons bodies) referenced with `<use href="icons.svg#name">`. |
@@ -85,7 +87,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 Permissions-Policy: geolocation=(), microphone=(), camera=()
 ```
 
-Per-path caching: `index.html` is `no-cache, must-revalidate` (links must be fresh); `styles.css` / `main.js` / `i18n.js` / `config.js` / `boot.js` get 1 h (no build-time fingerprinting, so not immutable — bump the `?v=` query in `index.html` when they change); `/fonts/*` a year `immutable`; `/images/*`, `/videos/*`, `icons.svg` and `og-image.png` 24 h; `logo.svg` 24 h `immutable`; `/api/latest` mirrors the Function's 5 min + SWR policy. Videos fall under `default-src 'self'`.
+Per-path caching: `index.html` is `no-cache, must-revalidate` (links must be fresh); `/install.sh` and `/install.ps1` are `text/plain; charset=utf-8` with `no-cache, must-revalidate`; `styles.css` / `main.js` / `i18n.js` / `config.js` / `boot.js` get 1 h (no build-time fingerprinting, so not immutable — bump the `?v=` query in `index.html` when they change); `/fonts/*` a year `immutable`; `/images/*`, `/videos/*`, `icons.svg` and `og-image.png` 24 h; `logo.svg` 24 h `immutable`; `/api/latest` mirrors the Function's 5 min + SWR policy. Videos fall under `default-src 'self'`.
 
 ## Screenshots and film
 
