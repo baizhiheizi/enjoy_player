@@ -43,23 +43,35 @@ class MediaKitVideoStage extends StatefulWidget {
 /// stage inputs notify through the engine that owns them). If the flip lands
 /// before the first build, [build] simply reads `true` and mounts directly.
 class _MediaKitStageGateState extends State<MediaKitVideoStage> {
+  late Object _stageToken;
+
   @override
   void initState() {
     super.initState();
-    widget.engine.nativeBackendAllowedListenable.addListener(_rebuild);
+    _stageToken = widget.engine.stageAttachHandle.registerMountedStage();
+    widget.engine.stageAttachHandle.nativeBackendAllowedListenable.addListener(
+      _rebuild,
+    );
   }
 
   @override
   void didUpdateWidget(covariant MediaKitVideoStage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.engine, widget.engine)) return;
-    oldWidget.engine.nativeBackendAllowedListenable.removeListener(_rebuild);
-    widget.engine.nativeBackendAllowedListenable.addListener(_rebuild);
+    oldWidget.engine.stageAttachHandle.nativeBackendAllowedListenable
+        .removeListener(_rebuild);
+    oldWidget.engine.stageAttachHandle.unregisterMountedStage(_stageToken);
+    _stageToken = widget.engine.stageAttachHandle.registerMountedStage();
+    widget.engine.stageAttachHandle.nativeBackendAllowedListenable.addListener(
+      _rebuild,
+    );
   }
 
   @override
   void dispose() {
-    widget.engine.nativeBackendAllowedListenable.removeListener(_rebuild);
+    widget.engine.stageAttachHandle.nativeBackendAllowedListenable
+        .removeListener(_rebuild);
+    widget.engine.stageAttachHandle.unregisterMountedStage(_stageToken);
     super.dispose();
   }
 
@@ -74,7 +86,7 @@ class _MediaKitStageGateState extends State<MediaKitVideoStage> {
     if (widget.maxWidth <= 0 || widget.maxHeight <= 0) {
       return const SizedBox.shrink();
     }
-    if (!engine.nativeBackendAllowed) {
+    if (!engine.stageAttachHandle.nativeBackendAllowed) {
       return const ColoredBox(color: Colors.black);
     }
 
@@ -82,6 +94,7 @@ class _MediaKitStageGateState extends State<MediaKitVideoStage> {
       color: Colors.black,
       child: _MediaKitVideoStage(
         controller: engine.videoController,
+        onAttached: engine.stageAttachHandle.markControllerAttached,
         maxWidth: widget.maxWidth,
         maxHeight: widget.maxHeight,
       ),
@@ -98,11 +111,13 @@ class _MediaKitStageGateState extends State<MediaKitVideoStage> {
 class _MediaKitVideoStage extends StatefulWidget {
   const _MediaKitVideoStage({
     required this.controller,
+    required this.onAttached,
     required this.maxWidth,
     required this.maxHeight,
   });
 
   final VideoController controller;
+  final VoidCallback onAttached;
   final double maxWidth;
   final double maxHeight;
 
@@ -125,6 +140,7 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
   void initState() {
     super.initState();
     _attachController(widget.controller);
+    widget.onAttached();
     _onTexture();
     unawaited(_kickAfterFirstFrame());
   }
@@ -135,6 +151,7 @@ class _MediaKitVideoStageState extends State<_MediaKitVideoStage> {
     if (!identical(oldWidget.controller, widget.controller)) {
       _detachController(oldWidget.controller);
       _attachController(widget.controller);
+      widget.onAttached();
       _kicked = false;
       _onTexture();
       unawaited(_kickAfterFirstFrame());

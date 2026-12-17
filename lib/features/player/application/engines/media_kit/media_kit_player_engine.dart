@@ -5,12 +5,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart'
-    show Listenable, VoidCallback, visibleForTesting;
+import 'package:flutter/foundation.dart' show Listenable, visibleForTesting;
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
+import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_stage_attach_handle.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
@@ -27,37 +27,17 @@ class MediaKitPlayerEngine
 
   mk.Player? __player;
 
-  /// Set by [prepareNativeBackend] after the previous platform view has
-  /// detached. Only the video stage consults it (via [nativeBackendAllowed]):
-  /// the stream/snapshot getters read `__player` without ever constructing,
-  /// and the command path ([_player]) allocates mpv unconditionally — the
-  /// WebView-detach wait lives in the swap (EngineSwapCoordinator), not in a
-  /// getter (2026-08-30 field report, issue #658).
-  var _nativeBackendAllowed = false;
+  /// Stage attach handle shared with `MediaKitVideoStage`.
+  final MediaKitStageAttachHandle stageAttachHandle =
+      MediaKitStageAttachHandle();
 
-  /// Whether [prepareNativeBackend] has approved native allocation. Read by
-  /// the MediaKit video stage (`presentation/widgets/media_kit_video_stage.dart`)
-  /// so it mounts a plain black placeholder — never a [VideoController] —
-  /// until the previous engine's WebView has detached.
-  bool get nativeBackendAllowed => _nativeBackendAllowed;
+  /// Whether [prepareNativeBackend] has approved native allocation.
+  bool get nativeBackendAllowed => stageAttachHandle.nativeBackendAllowed;
 
   /// Fires when [nativeBackendAllowed] flips to `true` so an already-mounted
-  /// stage rebuilds and mounts [Video] immediately (issue #751). The surface
-  /// host's `playerEngineRevProvider` is an identity-change signal owned by
-  /// `PlayerEngineIdentity` — nothing hand-bumps it for stage inputs, so the
-  /// stage listens to the input it actually reads instead.
-  ///
-  /// Deliberately never disposed: it lives exactly as long as this engine,
-  /// and a stage that unmounts after `dispose` only calls `removeListener` —
-  /// always legal here, because the gate has no dispose protocol at all.
-  Listenable get nativeBackendAllowedListenable => _nativeBackendGate;
-
-  late final _NativeBackendGate _nativeBackendGate = _NativeBackendGate(
-    onListenersDrained: _completePendingStageWait,
-  );
-
-  final Completer<void> _videoControllerAttached = Completer<void>();
-  Completer<void>? _pendingStageWait;
+  /// stage rebuilds and mounts [Video] immediately.
+  Listenable get nativeBackendAllowedListenable =>
+      stageAttachHandle.nativeBackendAllowedListenable;
 
   mk.Player get _player => __player ??= mk.Player();
 
@@ -90,48 +70,18 @@ class MediaKitPlayerEngine
       configuration: _videoControllerConfiguration,
     );
     _videoController = created;
-    _noteVideoControllerAttached();
     return created;
   }
 
-  void _completePendingStageWait() {
-    final pending = _pendingStageWait;
-    if (pending != null && !pending.isCompleted) {
-      pending.complete();
-    }
-  }
-
-  void _noteVideoControllerAttached() {
-    if (!_videoControllerAttached.isCompleted) {
-      _videoControllerAttached.complete();
-    }
-    _completePendingStageWait();
-  }
-
   @visibleForTesting
-  void noteVideoControllerAttachedForTest() => _noteVideoControllerAttached();
+  void noteVideoControllerAttachedForTest() =>
+      stageAttachHandle.markControllerAttached();
 
-  @visibleForTesting
   Future<void> awaitMountedStageVideoController({
     Duration timeout = kVideoControllerAttachTimeout,
-  }) async {
-    if (_videoController != null ||
-        _videoControllerAttached.isCompleted ||
-        !_nativeBackendAllowed ||
-        !_nativeBackendGate.hasListeners) {
-      return;
-    }
-    final wait = _pendingStageWait ??= Completer<void>();
-    try {
-      await Future.any<void>([
-        _videoControllerAttached.future,
-        wait.future,
-      ]).timeout(timeout, onTimeout: () {});
-    } finally {
-      if (identical(_pendingStageWait, wait)) {
-        _pendingStageWait = null;
-      }
-    }
+  }) {
+    if (_videoController != null) return Future<void>.value();
+    return stageAttachHandle.awaitAttached(timeout: timeout);
   }
 
   @override
@@ -187,10 +137,7 @@ class MediaKitPlayerEngine
   Future<void> awaitSurfaceDetached() async {}
 
   @override
-  void prepareNativeBackend() {
-    _nativeBackendAllowed = true;
-    _nativeBackendGate.arm();
-  }
+  void prepareNativeBackend() => stageAttachHandle.prepareNativeBackend();
 
   /// No metadata capability: MediaKit renders decoded frames directly, so
   /// there is no loading poster, no source identity, and no init timing.
@@ -271,7 +218,7 @@ class MediaKitPlayerEngine
 
   @override
   Future<void> dispose() async {
-    _completePendingStageWait();
+    stageAttachHandle.dispose();
     final token = _scopeToken;
     if (token != null) {
       _scopeToken = null;
@@ -279,40 +226,5 @@ class MediaKitPlayerEngine
     }
     await __player?.dispose();
     __player = null;
-  }
-}
-
-/// One-shot "native backend armed" signal behind
-/// [MediaKitPlayerEngine.nativeBackendAllowedListenable].
-///
-/// A minimal [Listenable]: a listener set plus add/remove is all the stage
-/// gate needs, so there is no `ChangeNotifier` inheritance and no dispose
-/// protocol to run — [arm] (the engine-facing entry point, issue #751)
-/// simply notifies the current listeners.
-class _NativeBackendGate implements Listenable {
-  _NativeBackendGate({this.onListenersDrained});
-
-  final VoidCallback? onListenersDrained;
-  final Set<VoidCallback> _listeners = <VoidCallback>{};
-
-  bool get hasListeners => _listeners.isNotEmpty;
-
-  @override
-  void addListener(VoidCallback listener) => _listeners.add(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    _listeners.remove(listener);
-    if (_listeners.isEmpty) {
-      onListenersDrained?.call();
-    }
-  }
-
-  void arm() => _notify();
-
-  void _notify() {
-    for (final listener in _listeners.toList(growable: false)) {
-      listener();
-    }
   }
 }

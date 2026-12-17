@@ -59,10 +59,13 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
         oldWidget.enabled != widget.enabled ||
         oldWidget.overlayBuilder != widget.overlayBuilder) {
       if (oldWidget.id != widget.id || !widget.enabled) {
+        _attached = false;
         _lastOffset = null;
         _lastSize = null;
+        _lastOverlayBuilder = null;
         final oldId = oldWidget.id;
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && widget.id == oldId && widget.enabled) return;
           try {
             _registry.detach(oldId, _owner);
           } on Object {} // ignore: empty_catches
@@ -84,8 +87,10 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     super.dispose();
   }
 
+  bool _attached = false;
   Offset? _lastOffset;
   Size? _lastSize;
+  PlayerSurfaceOverlayBuilder? _lastOverlayBuilder;
 
   void _sync() {
     if (!mounted || !widget.enabled) return;
@@ -95,23 +100,18 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     if (size.width <= 0 || size.height <= 0) return;
     final offset = box.localToGlobal(Offset.zero);
 
-    final cur = ref.read(playerSurfaceRegistryProvider);
-    final isOwnedByMe =
-        cur != null && cur.id == widget.id && identical(cur.owner, _owner);
-    final geometryUnchanged = _lastOffset == offset && _lastSize == size;
-
-    if (isOwnedByMe) {
-      if (geometryUnchanged &&
-          identical(cur.overlayBuilder, widget.overlayBuilder)) {
-        return;
-      }
-    } else if (cur != null && cur.id != widget.id && geometryUnchanged) {
+    if (_attached &&
+        _lastOffset == offset &&
+        _lastSize == size &&
+        identical(_lastOverlayBuilder, widget.overlayBuilder)) {
       return;
     }
     _lastOffset = offset;
     _lastSize = size;
+    _lastOverlayBuilder = widget.overlayBuilder;
 
-    if (!isOwnedByMe) {
+    if (!_attached) {
+      _attached = true;
       _registry.attach(
         PlayerSurfaceAttachment(
           id: widget.id,

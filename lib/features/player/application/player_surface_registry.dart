@@ -24,23 +24,39 @@ final class PlayerSurfaceAttachment {
   final PlayerSurfaceOverlayBuilder? overlayBuilder;
 }
 
-/// Keep-alive registry: at most one surface target is active.
+/// Keep-alive multi-target registry: retains all mounted targets and publishes
+/// the deterministic winner (`vocabularyClip` > `expandedPlayer` >
+/// `expandedPlayerLoading`, newest owner wins same-id ties).
 class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
-  @override
-  PlayerSurfaceAttachment? build() => null;
+  final List<PlayerSurfaceAttachment> _targets = <PlayerSurfaceAttachment>[];
 
-  void attach(PlayerSurfaceAttachment attachment) {
-    state = attachment;
+  @override
+  PlayerSurfaceAttachment? build() {
+    _targets.clear();
+    return null;
   }
 
-  /// Refreshes [id]'s attachment in place when [owner] matches the active one.
+  static int _precedence(String id) => switch (id) {
+    PlayerSurfaceIds.vocabularyClip => 2,
+    PlayerSurfaceIds.expandedPlayer => 1,
+    PlayerSurfaceIds.expandedPlayerLoading => 0,
+    _ => 0,
+  };
+
+  void attach(PlayerSurfaceAttachment attachment) {
+    _targets.removeWhere(
+      (entry) =>
+          entry.id == attachment.id && identical(entry.owner, attachment.owner),
+    );
+    _targets.add(attachment);
+    _emitWinner();
+  }
+
+  /// Refreshes [id]'s registered attachment in place when [owner] matches.
   ///
-  /// Only the current [owner] may update in place; a replacement target must
-  /// call [attach] to take ownership. Geometry and overlay arguments default to
-  /// "keep what is stored", so passing `overlayBuilder: null` does **not**
-  /// clear the chrome — a target that no longer draws an overlay must call
-  /// [detach] (or pass [clearOverlay]) instead. Same-id targets are re-attached
-  /// by [PlayerSurfaceTarget._sync], which always supplies its current builder.
+  /// Geometry and overlay arguments default to keeping the stored values, so
+  /// passing `overlayBuilder: null` does **not** clear chrome — pass
+  /// [clearOverlay] or call [detach] instead.
   void update({
     required String id,
     required Object owner,
@@ -49,8 +65,11 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
     PlayerSurfaceOverlayBuilder? overlayBuilder,
     bool clearOverlay = false,
   }) {
-    final cur = state;
-    if (cur == null || cur.id != id || !identical(cur.owner, owner)) return;
+    final index = _targets.indexWhere(
+      (entry) => entry.id == id && identical(entry.owner, owner),
+    );
+    if (index == -1) return;
+    final cur = _targets[index];
     final nextOffset = offset ?? cur.offset;
     final nextSize = size ?? cur.size;
     final nextOverlay = clearOverlay
@@ -61,20 +80,57 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
         identical(nextOverlay, cur.overlayBuilder)) {
       return;
     }
-    state = PlayerSurfaceAttachment(
+    _targets[index] = PlayerSurfaceAttachment(
       id: cur.id,
       owner: cur.owner,
       offset: nextOffset,
       size: nextSize,
       overlayBuilder: nextOverlay,
     );
+    _emitWinner();
   }
 
   void detach(String id, Object owner) {
-    if (state case final attachment?
-        when attachment.id == id && identical(attachment.owner, owner)) {
-      state = null;
+    final before = _targets.length;
+    _targets.removeWhere(
+      (entry) => entry.id == id && identical(entry.owner, owner),
+    );
+    if (_targets.length == before) return;
+    _emitWinner();
+  }
+
+  PlayerSurfaceAttachment? _resolveWinner() {
+    if (_targets.isEmpty) return null;
+    var winner = _targets.first;
+    var winnerRank = _precedence(winner.id);
+    for (var i = 1; i < _targets.length; i++) {
+      final candidate = _targets[i];
+      final rank = _precedence(candidate.id);
+      if (rank >= winnerRank) {
+        winner = candidate;
+        winnerRank = rank;
+      }
     }
+    return winner;
+  }
+
+  void _emitWinner() {
+    final next = _resolveWinner();
+    if (_sameAttachment(state, next)) return;
+    state = next;
+  }
+
+  static bool _sameAttachment(
+    PlayerSurfaceAttachment? a,
+    PlayerSurfaceAttachment? b,
+  ) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    return a.id == b.id &&
+        identical(a.owner, b.owner) &&
+        a.offset == b.offset &&
+        a.size == b.size &&
+        identical(a.overlayBuilder, b.overlayBuilder);
   }
 }
 
