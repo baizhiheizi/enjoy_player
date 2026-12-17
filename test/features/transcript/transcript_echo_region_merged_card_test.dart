@@ -1,4 +1,6 @@
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -6,13 +8,15 @@ import 'package:enjoy_player/features/player/application/echo_mode_provider.dart
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_brackets.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_recording_progress.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -269,6 +273,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
@@ -276,12 +281,10 @@ void main() {
             _KaraokeHighlightOff.new,
           ),
           ...transcriptWordPracticeOffOverrides(),
+          echoPracticeSessionProvider.overrideWith(_RecordingSessionActive.new),
         ],
       );
       addTearDown(container.dispose);
-      container
-          .read(shadowReadingHotkeyBusProvider.notifier)
-          .setRecordingActive(true);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -340,6 +343,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
@@ -429,6 +433,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
@@ -519,6 +524,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
@@ -526,9 +532,9 @@ void main() {
             _KaraokeHighlightOff.new,
           ),
           ...transcriptWordPracticeOffOverrides(),
-          echoRegionRecordingsOnceProvider.overrideWith((ref, query) {
+          echoRegionRecordingsProvider.overrideWith((ref, query) {
             queries.add(query);
-            return Future.value([]);
+            return Stream.value(const <RecordingRow>[]).asBroadcastStream();
           }),
         ],
       );
@@ -602,6 +608,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
@@ -609,7 +616,7 @@ void main() {
             _KaraokeHighlightOff.new,
           ),
           ...transcriptWordPracticeOffOverrides(),
-          shadowReadingHotkeyBusProvider.overrideWith(_RecordingBusActive.new),
+          echoPracticeSessionProvider.overrideWith(_RecordingSessionActive.new),
         ],
       );
       addTearDown(container.dispose);
@@ -671,10 +678,164 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
   );
+  testWidgets('wavy underlines update immediately when a take is scored', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final now = DateTime.utc(2026, 1, 1);
+    await db.recordingDao.insertRow(
+      RecordingRow(
+        id: 'take-1',
+        targetType: 'Audio',
+        targetId: 'media-1',
+        referenceStart: 0,
+        referenceDuration: 1000,
+        referenceText: 'First echo line',
+        language: 'en',
+        duration: 900,
+        md5: null,
+        audioUrl: null,
+        pronunciationScore: null,
+        assessmentJson: null,
+        localPath: '/tmp/take-1.wav',
+        syncStatus: 'local',
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    const lines = [
+      TranscriptLine(
+        text: 'First echo line',
+        startMs: 0,
+        durationMs: 1000,
+        timeline: [
+          TranscriptWord(text: 'First', startMs: 0, durationMs: 300),
+          TranscriptWord(
+            text: 'echo',
+            startMs: 300,
+            durationMs: 300,
+            phones: [TranscriptPhone(phone: 'ɛ', text: 'ɛ')],
+          ),
+          TranscriptWord(text: 'line', startMs: 600, durationMs: 400),
+        ],
+      ),
+    ];
+    const echo = EchoState(
+      active: true,
+      startLineIndex: 0,
+      endLineIndex: 0,
+      startTimeSeconds: 0,
+      endTimeSeconds: 1,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+        recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
+        transcriptLinesForMediaProvider(
+          'media-1',
+        ).overrideWith((ref) => Stream.value(lines)),
+        transcriptLineRecordingCountsProvider(
+          'media-1',
+        ).overrideWithValue(const {}),
+        karaokeHighlightSettingsProvider.overrideWith(_KaraokeHighlightOff.new),
+        ...transcriptIpaOverlayOnOverrides(),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(echoModeProvider.notifier)
+        .activate(
+          startLineIndex: 0,
+          endLineIndex: 0,
+          startTimeSeconds: 0,
+          endTimeSeconds: 1,
+        );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(
+              children: const [
+                EchoRegionMergedCard(
+                  mediaId: 'media-1',
+                  lines: lines,
+                  echo: echo,
+                  activeCueIndex: 0,
+                  secondaryLines: [],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    bool hasWavyUnderline() {
+      for (final richText in tester.widgetList<RichText>(
+        find.byType(RichText),
+      )) {
+        if (richText.text.style?.decorationStyle == TextDecorationStyle.wavy) {
+          return true;
+        }
+        var found = false;
+        richText.text.visitChildren((span) {
+          if (span is TextSpan &&
+              span.style?.decorationStyle == TextDecorationStyle.wavy) {
+            found = true;
+            return false;
+          }
+          return true;
+        });
+        if (found) return true;
+      }
+      return false;
+    }
+
+    expect(hasWavyUnderline(), isFalse);
+
+    await db.recordingDao.updateAssessment(
+      id: 'take-1',
+      pronunciationScore: 65,
+      assessmentJson:
+          '{"RecognitionStatus":"Success","NBest":[{"Words":[{"Word":"echo","PronunciationAssessment":{"AccuracyScore":65,"ErrorType":"Mispronunciation"}}]}]}',
+      updatedAt: now.add(const Duration(seconds: 5)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<TranscriptAlignedWords>(find.byType(TranscriptAlignedWords))
+          .wavyWordIndexes,
+      {1},
+    );
+    expect(hasWavyUnderline(), isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
 
-class _RecordingBusActive extends ShadowReadingHotkeyBus {
+class _RecordingSessionActive extends EchoPracticeSession {
   @override
-  ShadowReadingHotkeyTicks build() =>
-      ShadowReadingHotkeyTicks.initial.copyWith(isRecordingActive: true);
+  EchoPracticeSessionState build() =>
+      const EchoPracticeSessionState(phase: EchoRecordingPhase.recording);
+}
+
+class _IdlePreview extends Fake implements RecordingPreviewPlayback {
+  @override
+  Stream<bool> get playing => const Stream.empty();
+
+  @override
+  String? get loadedPath => null;
 }

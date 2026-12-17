@@ -93,6 +93,18 @@ class EchoRegionRecordingsQuery {
       Object.hash(targetType, targetId, language, echoStartMs, echoEndMs);
 }
 
+/// The row [selectedId] names, or the latest take when it names none.
+RecordingRow? resolveSelectedTake(
+  List<RecordingRow> takes,
+  String? selectedId,
+) {
+  if (takes.isEmpty) return null;
+  for (final row in takes) {
+    if (row.id == selectedId) return row;
+  }
+  return takes.first;
+}
+
 /// Take rows overlapping one echo region, newest first.
 ///
 /// Yields the stream rather than a `StreamProvider` so the panel's existing
@@ -116,13 +128,17 @@ final echoRegionRecordingsProvider =
           .distinctBy(listEquals);
     });
 
-/// One-shot read of the same window, for the hotkey handlers: they act on a
-/// single take and must not open a subscription per keypress.
-final echoRegionRecordingsOnceProvider =
-    FutureProvider.family<List<RecordingRow>, EchoRegionRecordingsQuery>((
-      ref,
-      query,
-    ) {
+/// Live stream wrapper over [echoRegionRecordingsProvider] for Riverpod
+/// consumers that rebuild on take persistence, deletion, or scoring updates.
+final echoRegionRecordingsStreamProvider = StreamProvider.autoDispose
+    .family<List<RecordingRow>, EchoRegionRecordingsQuery>(
+      (ref, query) => ref.watch(echoRegionRecordingsProvider(query)),
+    );
+
+/// One-shot read of the same window, for playback / assessment actions that act
+/// on a single take without keeping a subscription open.
+final echoRegionRecordingsOnceProvider = FutureProvider.autoDispose
+    .family<List<RecordingRow>, EchoRegionRecordingsQuery>((ref, query) {
       return ref
           .watch(appDatabaseProvider)
           .recordingDao

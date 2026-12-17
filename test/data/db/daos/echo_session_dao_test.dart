@@ -292,5 +292,29 @@ void main() {
         expect(updated?.currentTimeMs, 12000);
       },
     );
+
+    test('deleteForTarget removes only sessions for that target', () async {
+      await db.echoSessionDao.upsert(
+        _session(id: 's1', targetType: 'Video', targetId: 'v1'),
+      );
+      await db.echoSessionDao.upsert(
+        _session(id: 's2', targetType: 'Audio', targetId: 'v1'),
+      );
+      await db.echoSessionDao.upsert(
+        _session(id: 's3', targetType: 'Video', targetId: 'v2'),
+      );
+
+      await db.echoSessionDao.deleteForTarget('Video', 'v1');
+
+      expect(await db.echoSessionDao.getLatestForTarget('Video', 'v1'), isNull);
+      expect(
+        await db.echoSessionDao.getLatestForTarget('Audio', 'v1'),
+        isNotNull,
+      );
+      expect(
+        await db.echoSessionDao.getLatestForTarget('Video', 'v2'),
+        isNotNull,
+      );
+    });
   });
 }

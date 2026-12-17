@@ -23,7 +23,7 @@ import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
 import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_margin.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
@@ -229,10 +229,10 @@ class _HideTextOn extends TranscriptBlurMode {
   bool build() => true;
 }
 
-class _RecordingActive extends ShadowReadingHotkeyBus {
+class _RecordingActive extends EchoPracticeSession {
   @override
-  ShadowReadingHotkeyTicks build() =>
-      ShadowReadingHotkeyTicks.initial.copyWith(isRecordingActive: true);
+  EchoPracticeSessionState build() =>
+      const EchoPracticeSessionState(phase: EchoRecordingPhase.recording);
 }
 
 Future<void> _seedTakes(AppDatabase db) async {
@@ -473,7 +473,7 @@ void main() {
       GalleryFrame.desktop,
       Brightness.light,
       _Lens.echo,
-      shadowReadingHotkeyBusProvider.overrideWith(_RecordingActive.new),
+      echoPracticeSessionProvider.overrideWith(_RecordingActive.new),
       null,
     ),
     (

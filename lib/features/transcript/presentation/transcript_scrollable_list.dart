@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -130,7 +130,7 @@ class _TranscriptScrollableListState
         ) ??
         EchoState.inactive;
     final recordingTake = ref.watch(
-      shadowReadingHotkeyBusProvider.select((b) => b.isRecordingActive),
+      echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
     final hasActiveCue = ref.watch(
       transcriptPlaybackHighlightProvider(

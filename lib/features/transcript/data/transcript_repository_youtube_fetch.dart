@@ -364,7 +364,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
         fresh.syncStatus != null &&
         fresh.syncStatus!.trim().isNotEmpty) {
       try {
-        final job = await SyncQueueJob.snapshotUpsert(
+        final job = await snapshotUpsert(
           _db,
           SyncEntityType.video,
           mediaId,

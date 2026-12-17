@@ -590,6 +590,36 @@ void main() {
         throwsStateError,
       );
     });
+
+    test('enqueues sync update and preserves concurrent field edits', () async {
+      final syncLog = <(SyncEntityType, String, SyncAction)>[];
+      final syncRepo = CraftLibraryRepository(
+        db,
+        FileStorage(),
+        enqueueSync: (type, id, action) async {
+          syncLog.add((type, id, action));
+        },
+      );
+      final id = await syncRepo.importCraftedFromText(
+        audioBytes: Uint8List.fromList([9, 8, 7]),
+        audioFormat: 'wav',
+        learningLanguage: 'en',
+        sourceLanguage: null,
+        text: 'Sync provenance',
+        normalizedText: 'Sync provenance',
+        sourceFlag: 'craft-direct',
+        signedInUserId: _testUserId,
+      );
+      syncLog.clear();
+
+      await db.audioDao.updateDetails(id: id, title: 'Renamed concurrently');
+      await syncRepo.removeCraftHistoryRecord(id);
+
+      final after = await db.audioDao.getById(id);
+      expect(after!.provider, 'user');
+      expect(after.title, 'Renamed concurrently');
+      expect(syncLog, [(SyncEntityType.audio, id, SyncAction.update)]);
+    });
   });
 
   group('CraftLibraryRepository additional coverage', () {

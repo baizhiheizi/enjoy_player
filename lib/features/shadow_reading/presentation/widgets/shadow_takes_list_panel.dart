@@ -17,9 +17,9 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_takes_ui_state.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -46,8 +46,12 @@ class ShadowTakesListPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final selectedId = ref.watch(selectedTakeProvider);
-    final pitchOn = ref.watch(loopPitchVisibleProvider);
+    final selectedId = ref.watch(
+      echoPracticeSessionProvider.select((s) => s.selectedTakeId),
+    );
+    final pitchOn = ref.watch(
+      echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
+    );
 
     return Column(
       key: const ValueKey('takes-list-panel'),
@@ -91,8 +95,8 @@ class ShadowTakesListPanel extends ConsumerWidget {
                       child: _PitchToggle(
                         on: pitchOn,
                         onTap: () => ref
-                            .read(loopPitchVisibleProvider.notifier)
-                            .toggle(),
+                            .read(echoPracticeSessionProvider.notifier)
+                            .togglePitchContour(),
                       ),
                     );
                   }
@@ -105,7 +109,9 @@ class ShadowTakesListPanel extends ConsumerWidget {
                       number: takes.length - index,
                       selected: row.id == selected?.id,
                       onPlay: () {
-                        ref.read(selectedTakeProvider.notifier).select(row.id);
+                        ref
+                            .read(echoPracticeSessionProvider.notifier)
+                            .selectTake(row.id);
                         onPlayOrPause(row);
                       },
                       onDelete: () => onDelete(row),

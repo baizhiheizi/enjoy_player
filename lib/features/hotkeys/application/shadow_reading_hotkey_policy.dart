@@ -1,4 +1,4 @@
-/// When global shortcuts may pulse [ShadowReadingHotkeyBus].
+/// When global shortcuts may drive `EchoPracticeSession`.
 library;
 
 /// Shadow-reading record / play / pitch / assess hotkeys.

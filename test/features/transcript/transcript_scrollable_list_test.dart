@@ -12,7 +12,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_line_rec
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_scrollable_list.dart';
@@ -184,10 +184,10 @@ class _EchoOnLine2 extends EchoMode {
   );
 }
 
-class _RecordingBus extends ShadowReadingHotkeyBus {
+class _RecordingSession extends EchoPracticeSession {
   @override
-  ShadowReadingHotkeyTicks build() =>
-      ShadowReadingHotkeyTicks.initial.copyWith(isRecordingActive: true);
+  EchoPracticeSessionState build() =>
+      const EchoPracticeSessionState(phase: EchoRecordingPhase.recording);
 }
 
 void main() {
@@ -544,7 +544,7 @@ void main() {
         overrides: [
           ..._scrollTestOverrides(lines: lines, highlightIndex: 2),
           echoModeProvider.overrideWith(_EchoOnLine2.new),
-          shadowReadingHotkeyBusProvider.overrideWith(_RecordingBus.new),
+          echoPracticeSessionProvider.overrideWith(_RecordingSession.new),
         ],
         child: SizedBox(
           height: 800,

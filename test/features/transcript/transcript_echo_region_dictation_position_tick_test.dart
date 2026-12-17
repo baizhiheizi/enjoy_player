@@ -19,11 +19,10 @@ import 'package:enjoy_player/features/player/application/display_position_provid
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_takes_ui_state.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
@@ -243,8 +242,8 @@ void main() {
             startedInDictate ? findsOneWidget : findsNothing,
           );
           final panel = tester.state(find.byType(ShadowReadingPanel));
-          final bus = container.read(shadowReadingHotkeyBusProvider.notifier);
-          bus.pulseRecording();
+          final session = container.read(echoPracticeSessionProvider.notifier);
+          unawaited(session.toggleRecording());
           await recorder.started.future.timeout(const Duration(seconds: 3));
           await tester.pump();
           expect(recorder.startedPaths, hasLength(1));
@@ -267,7 +266,7 @@ void main() {
           if (startedInDictate) await show(bothLines, nextEcho);
           expect(tester.state(find.byType(ShadowReadingPanel)), same(panel));
 
-          bus.pulseRecording();
+          unawaited(session.toggleRecording());
           final id = await saveEntered.future.timeout(
             const Duration(seconds: 3),
           );
@@ -299,12 +298,12 @@ void main() {
             expect(asr.requests.single.language, 'en');
           } else {
             final savedTakeSelected = Completer<void>();
-            final selection = container.listen(selectedTakeProvider, (
-              _,
-              selected,
-            ) {
-              if (selected == id) savedTakeSelected.complete();
-            });
+            final selection = container.listen(
+              echoPracticeSessionProvider.select((s) => s.selectedTakeId),
+              (_, selected) {
+                if (selected == id) savedTakeSelected.complete();
+              },
+            );
             addTearDown(selection.close);
             releaseSave.complete();
             await savedTakeSelected.future.timeout(const Duration(seconds: 3));

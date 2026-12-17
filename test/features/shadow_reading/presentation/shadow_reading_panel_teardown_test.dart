@@ -14,8 +14,11 @@ import 'package:record/record.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
@@ -82,6 +85,31 @@ Widget _host(Widget child) {
   );
 }
 
+class _FakePlayerController extends PlayerController {
+  PlaybackSession? sessionOverride;
+
+  @override
+  PlaybackSession? build() => sessionOverride;
+
+  void setSession(PlaybackSession? next) {
+    sessionOverride = next;
+    state = next;
+  }
+}
+
+PlaybackSession _videoSession() => PlaybackSession(
+  mediaId: 'media-1',
+  dexieTargetType: 'Video',
+  mediaType: 'video',
+  mediaTitle: 'Test',
+  durationSeconds: 60,
+  currentTimeSeconds: 0,
+  currentSegmentIndex: 0,
+  language: 'en',
+  startedAt: DateTime(2026),
+  lastActiveAt: DateTime(2026),
+);
+
 const _panel = ShadowReadingPanel(
   mediaId: 'media-1',
   targetType: 'Video',
@@ -92,17 +120,31 @@ const _panel = ShadowReadingPanel(
   echoActive: true,
 );
 
+const _loopPanel = ShadowReadingPanel(
+  mediaId: 'media-1',
+  targetType: 'Video',
+  language: 'en',
+  startSec: 0,
+  endSec: 2,
+  referenceText: 'reference text',
+  echoActive: true,
+  takesRowInLoop: true,
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late AppDatabase db;
   late ProviderContainer container;
+  late _FakePlayerController fakePlayer;
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
+    fakePlayer = _FakePlayerController();
     container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        playerControllerProvider.overrideWith(() => fakePlayer),
         recordingInputDeviceCtrlProvider.overrideWith(_NoopInputDeviceCtrl.new),
         shadowTakeStoreFactoryProvider.overrideWithValue(
           _HangingStoreFactory(
@@ -119,7 +161,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('unmounting mid-pending resets the hotkey bus, no ref access', (
+  testWidgets('unmounting standalone panel mid-pending cancels capture', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -127,7 +169,7 @@ void main() {
     );
     await tester.pump();
     expect(
-      container.read(shadowReadingHotkeyBusProvider).isRecordingActive,
+      container.read(echoPracticeSessionProvider).isRecordingActive,
       isFalse,
     );
 
@@ -136,7 +178,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(
-      container.read(shadowReadingHotkeyBusProvider).isRecordingActive,
+      container.read(echoPracticeSessionProvider).isRecordingActive,
       isTrue,
       reason: 'capture start is pending on the hanging permission future',
     );
@@ -150,9 +192,67 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
 
     expect(
-      container.read(shadowReadingHotkeyBusProvider).isRecordingActive,
+      container.read(echoPracticeSessionProvider).isRecordingActive,
       isFalse,
-      reason: 'dispose resets the bus through the captured notifier handle',
+      reason: 'releaseTarget cancels standalone capture on dispose',
     );
   });
+
+  testWidgets(
+    'unmounting player loop panel preserves active capture while echo mode is active',
+    (tester) async {
+      container.read(playerControllerProvider);
+      fakePlayer.setSession(_videoSession());
+      container
+          .read(echoModeProvider.notifier)
+          .activate(
+            startLineIndex: 0,
+            endLineIndex: 0,
+            startTimeSeconds: 0,
+            endTimeSeconds: 2,
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: _host(_loopPanel),
+        ),
+      );
+      await tester.pump();
+
+      unawaited(
+        container.read(echoPracticeSessionProvider.notifier).toggleRecording(),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        container.read(echoPracticeSessionProvider).isRecordingActive,
+        isTrue,
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: _host(const SizedBox.shrink()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+
+      expect(
+        container.read(echoPracticeSessionProvider).isRecordingActive,
+        isTrue,
+        reason: 'scrolling loop card offscreen preserves player capture',
+      );
+
+      container.read(echoModeProvider.notifier).deactivate();
+      await tester.pump(const Duration(milliseconds: 10));
+
+      expect(
+        container.read(echoPracticeSessionProvider).isRecordingActive,
+        isFalse,
+        reason: 'deactivating echo mode cancels preserved player capture',
+      );
+    },
+  );
 }

@@ -9,7 +9,7 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_diff.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -188,11 +188,11 @@ class _DictationPanelState extends State<DictationPanel> {
                       builder: (context, ref, _) {
                         return EnjoyButton.brand(
                           size: EnjoyButtonSize.small,
-                          onPressed: () {
+                          onPressed: () => unawaited(
                             ref
-                                .read(shadowReadingHotkeyBusProvider.notifier)
-                                .pulseRecording();
-                          },
+                                .read(echoPracticeSessionProvider.notifier)
+                                .toggleRecording(),
+                          ),
                           icon: EnjoyIcons.mic,
                           child: Text(
                             l10n?.playerDictationRecordAgain ?? 'Record again',
@@ -208,11 +208,11 @@ class _DictationPanelState extends State<DictationPanel> {
             Consumer(
               builder: (context, ref, _) {
                 return EnjoyButton.brand(
-                  onPressed: () {
+                  onPressed: () => unawaited(
                     ref
-                        .read(shadowReadingHotkeyBusProvider.notifier)
-                        .pulseRecording();
-                  },
+                        .read(echoPracticeSessionProvider.notifier)
+                        .toggleRecording(),
+                  ),
                   icon: EnjoyIcons.mic,
                   child: Text(
                     isDesktop
