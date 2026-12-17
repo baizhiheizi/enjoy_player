@@ -314,18 +314,4 @@ class SyncDownloadService {
       log: _log,
     );
   }
-
-  Future<SyncResult> downloadAllEntitiesFresh() async {
-    final results = await Future.wait([
-      _downloadAudiosInternal(resetCursor: true),
-      _downloadVideosInternal(resetCursor: true),
-      _downloadRecordingsInternal(resetCursor: true),
-      downloadVocabularyFresh(),
-    ]);
-    var combined = results[0];
-    for (var i = 1; i < results.length; i++) {
-      combined = combined.merge(results[i]);
-    }
-    return combined;
-  }
 }

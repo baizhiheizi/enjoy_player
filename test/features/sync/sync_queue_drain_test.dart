@@ -169,7 +169,6 @@ void main() {
           queue: queue,
           upload: upload,
           download: download,
-          youtubeTranscripts: YoutubeTranscriptsApi(client),
         );
 
         final now = DateTime.utc(2026, 7, 1);
@@ -253,6 +252,7 @@ void main() {
           videoApi: VideoApi(client),
           recordingApi: RecordingApi(client),
           vocabularyApi: VocabularyApi(client),
+          youtubeTranscripts: YoutubeTranscriptsApi(client),
         );
         final download = SyncDownloadService(
           db: db,
@@ -266,7 +266,6 @@ void main() {
           queue: queue,
           upload: upload,
           download: download,
-          youtubeTranscripts: YoutubeTranscriptsApi(client),
         );
 
         await queue.addOrUpsert(
@@ -335,7 +334,6 @@ void main() {
           recordingApi: RecordingApi(client),
           vocabularyApi: VocabularyApi(client),
         ),
-        youtubeTranscripts: YoutubeTranscriptsApi(client),
       );
 
       await queue.addOrUpsert(
@@ -402,7 +400,6 @@ void main() {
             recordingApi: RecordingApi(client),
             vocabularyApi: VocabularyApi(client),
           ),
-          youtubeTranscripts: YoutubeTranscriptsApi(client),
         );
 
         await queue.addOrUpsert(
@@ -455,7 +452,6 @@ void main() {
           recordingApi: RecordingApi(client),
           vocabularyApi: VocabularyApi(client),
         ),
-        youtubeTranscripts: YoutubeTranscriptsApi(client),
       );
     }
 
@@ -586,7 +582,6 @@ void main() {
             recordingApi: RecordingApi(client),
             vocabularyApi: VocabularyApi(client),
           ),
-          youtubeTranscripts: YoutubeTranscriptsApi(client),
         );
 
         await db.transaction(() async {

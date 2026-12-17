@@ -18,9 +18,8 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
-import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
-import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/application/player_metadata_notifier.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// The two fields Edit details edits, as saved.
@@ -53,7 +52,7 @@ Future<void> editMediaDetails(
   Media media,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  final container = ProviderScope.containerOf(context, listen: false);
+  final metadata = ref.read(playerMetadataProvider);
   final details = await _showEditDetailsDialog(context, ref, media);
   if (details == null || !context.mounted) return;
 
@@ -63,30 +62,19 @@ Future<void> editMediaDetails(
   if (!titleChanged && !languageChanged) return;
 
   try {
-    if (titleChanged) {
-      await ref
-          .read(mediaLibraryRepositoryProvider)
-          .updateMediaTitle(media.id, details.title);
-    }
-    if (languageChanged) {
-      await ref
-          .read(mediaLibraryRepositoryProvider)
-          .updateMediaLanguage(media.id, details.language);
-      notifyOpenPlayerLanguageUpdated(
-        container,
-        mediaId: media.id,
-        kind: media.kind,
-        language: details.language,
-        updatedTitle: titleChanged ? details.title : null,
-      );
-    } else if (titleChanged) {
-      final session = container.read(playerControllerProvider);
-      if (session?.mediaId == media.id) {
-        container
-            .read(playerControllerProvider.notifier)
-            .applySessionPatch(session!.copyWith(mediaTitle: details.title));
-      }
-    }
+    await ref
+        .read(mediaLibraryRepositoryProvider)
+        .updateMediaDetails(
+          media.id,
+          title: titleChanged ? details.title : null,
+          language: languageChanged ? details.language : null,
+        );
+    metadata.applyMediaDetailsUpdate(
+      mediaId: media.id,
+      kind: media.kind,
+      title: titleChanged ? details.title : null,
+      language: languageChanged ? details.language : null,
+    );
     if (!context.mounted) return;
     AppNotice.success(context, l10n.mediaDetailsUpdated);
   } catch (_) {

@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:enjoy_player/data/api/api_client.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
@@ -37,32 +36,6 @@ class _SignedOutAuthCtrl extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedOut();
 }
 
-class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
-  @override
-  Future<Map<String, dynamic>?> getCachedTranscript({
-    required String videoId,
-    required String language,
-  }) async => null;
-
-  @override
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  }) async => const <Map<String, dynamic>>[];
-
-  @override
-  Future<bool> uploadTranscript({
-    required String videoId,
-    required String language,
-    required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
-  }) async => true;
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchClientProfiles() async =>
-      <Map<String, dynamic>>[];
-}
-
 class _CountingEngine extends SyncEngine {
   _CountingEngine(AppDatabase db)
     : super(
@@ -82,7 +55,6 @@ class _CountingEngine extends SyncEngine {
           recordingApi: RecordingApi(_idleClient()),
           vocabularyApi: VocabularyApi(_idleClient()),
         ),
-        youtubeTranscripts: _FakeTranscriptsApi(),
       );
 
   static ApiClient _idleClient() => ApiClient(

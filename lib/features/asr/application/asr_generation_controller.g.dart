@@ -66,7 +66,7 @@ final class AsrGenerationControllerProvider
 }
 
 String _$asrGenerationControllerHash() =>
-    r'07c99f7335c7b2ad35cf971206abcdb08f02f2b4';
+    r'1bb6c571f6e1793a1462c30abe0538f14c4929ca';
 
 final class AsrGenerationControllerFamily extends $Family
     with

@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/data/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
@@ -28,12 +29,8 @@ void scheduleSyncQueueDrain(SyncEngine engine) {
   });
 }
 
-/// Builds the typed job for `(type, id, action)` via the seam
-/// ([SyncQueueJob.deleteFor] / [SyncQueueJob.snapshotUpsert]) and persists it.
-///
-/// The per-type snapshot / pending-flip incantations live in the seam
-/// (issue #718); this wrapper only owns the read-modify order, the
-/// row-missing early return, and the signed-in drain scheduling.
+/// Builds the typed job for `(type, id, action)` via [SyncQueueJob.deleteFor] /
+/// [snapshotUpsert] and persists it.
 Future<void> enqueuePendingSync(
   Ref ref,
   SyncQueueRepository queue,
@@ -46,7 +43,7 @@ Future<void> enqueuePendingSync(
   if (action == SyncAction.delete) {
     job = SyncQueueJob.deleteFor(type, id);
   } else {
-    final upsert = await SyncQueueJob.snapshotUpsert(
+    final upsert = await snapshotUpsert(
       ref.read(appDatabaseProvider),
       type,
       id,

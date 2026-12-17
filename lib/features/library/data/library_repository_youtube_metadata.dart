@@ -80,7 +80,11 @@ extension _LibraryRepositoryYoutubeMetadata on MediaLibraryRepository {
       title: title,
       thumbnailUrl: thumb,
     );
-    await _enqueueYoutubeMetadataSync(row);
+    await _enqueueIfSynced(
+      entityType: SyncEntityType.video,
+      id: row.id,
+      syncStatus: row.syncStatus,
+    );
     return (title: title, thumbnailUrl: thumb);
   }
 
@@ -146,12 +150,10 @@ extension _LibraryRepositoryYoutubeMetadata on MediaLibraryRepository {
       title: resolvedTitle,
       thumbnailUrl: resolvedThumb,
     );
-    await _enqueueYoutubeMetadataSync(row);
-  }
-
-  Future<void> _enqueueYoutubeMetadataSync(VideoRow row) async {
-    final status = row.syncStatus?.trim();
-    if (status == null || status.isEmpty) return;
-    await _enqueueSync?.call(SyncEntityType.video, row.id, SyncAction.update);
+    await _enqueueIfSynced(
+      entityType: SyncEntityType.video,
+      id: row.id,
+      syncStatus: row.syncStatus,
+    );
   }
 }

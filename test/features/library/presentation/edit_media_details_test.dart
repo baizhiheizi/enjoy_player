@@ -116,27 +116,23 @@ class _RecordingTranscriptRepo extends TranscriptRepository {
 class _CountingLibraryRepository implements MediaLibraryRepository {
   _CountingLibraryRepository();
 
-  bool failTitle = false;
+  bool failDetails = false;
 
-  int titleCalls = 0;
-  int languageCalls = 0;
-  String? lastTitleId;
+  int detailsCalls = 0;
+  String? lastId;
   String? lastTitle;
-  String? lastLanguageId;
   String? lastLanguage;
 
   @override
-  Future<void> updateMediaTitle(String id, String title) async {
-    titleCalls++;
-    if (failTitle) throw const FileFailure('boom');
-    lastTitleId = id;
+  Future<void> updateMediaDetails(
+    String id, {
+    String? title,
+    String? language,
+  }) async {
+    detailsCalls++;
+    if (failDetails) throw const FileFailure('boom');
+    lastId = id;
     lastTitle = title;
-  }
-
-  @override
-  Future<void> updateMediaLanguage(String id, String language) async {
-    languageCalls++;
-    lastLanguageId = id;
     lastLanguage = language;
   }
 
@@ -335,11 +331,9 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(repo.titleCalls, 1);
-      expect(repo.lastTitleId, 'media-1');
+      expect(repo.detailsCalls, 1);
+      expect(repo.lastId, 'media-1');
       expect(repo.lastTitle, 'Renamed');
-      expect(repo.languageCalls, 1);
-      expect(repo.lastLanguageId, 'media-1');
       expect(repo.lastLanguage, 'ja-JP');
 
       final patched = container.read(playerControllerProvider)!;
@@ -357,8 +351,7 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(repo.titleCalls, 0);
-      expect(repo.languageCalls, 0);
+      expect(repo.detailsCalls, 0);
       expect(find.byType(SnackBar), findsNothing);
     });
 
@@ -379,9 +372,9 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(repo.titleCalls, 0);
-      expect(repo.languageCalls, 1);
-      expect(repo.lastLanguageId, 'media-1');
+      expect(repo.detailsCalls, 1);
+      expect(repo.lastId, 'media-1');
+      expect(repo.lastTitle, isNull);
       expect(repo.lastLanguage, 'en-US');
     });
 
@@ -396,13 +389,12 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(repo.titleCalls, 0);
-      expect(repo.languageCalls, 0);
+      expect(repo.detailsCalls, 0);
     });
 
     testWidgets('a failing save surfaces the error notice', (tester) async {
       final repo = _CountingLibraryRepository();
-      repo.failTitle = true;
+      repo.failDetails = true;
       await _pump(tester, entryKind: _EntryKind.forMedia, repo: repo);
       await tester.pumpAndSettle();
       await _openDialogFromMedia(tester);
@@ -413,7 +405,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(repo.titleCalls, 1);
+      expect(repo.detailsCalls, 1);
       expect(find.byType(SnackBar), findsWidgets);
     });
   });

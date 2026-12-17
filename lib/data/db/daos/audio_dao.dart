@@ -27,4 +27,19 @@ class AudioDao extends DatabaseAccessor<AppDatabase>
 
   Future<AudioRow?> getByMd5(String md5) =>
       (select(audios)..where((t) => t.md5.equals(md5))).getSingleOrNull();
+
+  /// Clears Craft provenance (`provider = 'craft'` → `'user'`) and bumps
+  /// `updated_at`, returning `true` when a matching Craft row was updated.
+  Future<bool> clearCraftProvenance(String id) async {
+    final affected =
+        await (update(
+          audios,
+        )..where((t) => t.id.equals(id) & t.provider.equals('craft'))).write(
+          AudiosCompanion(
+            provider: const Value('user'),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    return affected == 1;
+  }
 }
