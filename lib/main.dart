@@ -21,6 +21,7 @@ import 'core/logging/log.dart';
 import 'core/logging/setup_logging.dart';
 import 'core/platform/linux_url_scheme_handler.dart';
 import 'core/webview/platform_webview_environment.dart';
+import 'core/window/desktop_window.dart';
 
 Future<void> main() async {
   await runZonedGuarded<Future<void>>(_bootstrap, _onZoneError);
@@ -76,7 +77,7 @@ Future<void> _bootstrap() async {
 Future<void> _configureDesktopWindow() async {
   try {
     await windowManager.ensureInitialized();
-    await windowManager.setMinimumSize(const Size(880, 560));
+    await windowManager.setMinimumSize(desktopMinimumWindowSize());
     await windowManager.waitUntilReadyToShow(const WindowOptions(), () async {
       await windowManager.show();
       await windowManager.focus();

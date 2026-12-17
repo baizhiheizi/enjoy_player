@@ -185,9 +185,7 @@ void main() {
         emissions.clear();
 
         container.read(librarySearchProvider.notifier).setQuery('zz');
-        await Future<void>.delayed(
-          kLibrarySearchDebounce + const Duration(milliseconds: 50),
-        );
+        await _waitUntil(() => emissions.isNotEmpty && emissions.last == 0);
         expect(emissions, isNotEmpty);
         expect(emissions.last, 0);
 
@@ -227,6 +225,12 @@ void main() {
           );
         }
 
+        await _waitUntil(
+          () =>
+              emissions.isNotEmpty &&
+              emissions.last.audio.length == 2 &&
+              emissions.last.video.length == 1,
+        );
         expect(spy.watchByKindCalls[MediaKind.audio], 1);
         expect(spy.watchByKindCalls[MediaKind.video], 1);
         expect(emissions.last.audio.length, 2);
@@ -234,6 +238,19 @@ void main() {
       },
     );
   });
+}
+
+Future<void> _waitUntil(
+  bool Function() predicate, {
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final sw = Stopwatch()..start();
+  while (!predicate()) {
+    if (sw.elapsed >= timeout) {
+      fail('timed out after ${timeout.inMilliseconds}ms waiting for emission');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
 }
 
 class _CountingMediaRegistry extends MediaRegistry {

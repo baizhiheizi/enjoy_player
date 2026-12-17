@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/notices/root_shell_bottom_inset.dart';
+import 'package:enjoy_player/core/platform/linux_desktop_bridge.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/app_background.dart';
@@ -93,6 +94,7 @@ class _RootShellState extends ConsumerState<RootShell> {
   @override
   Widget build(BuildContext context) {
     ref.watch(syncCtrlProvider);
+    ref.watch(linuxDesktopIntegrationProvider);
     ref.watch(discoverFeedRefreshSchedulerProvider);
     final chrome = ref.watch(playerControllerProvider.select(playbackChromeOf));
     final sessionActive = chrome != null;

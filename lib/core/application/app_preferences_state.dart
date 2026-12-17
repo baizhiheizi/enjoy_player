@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/language_preference_rules.dart';
+import 'package:enjoy_player/core/platform/omarchy_locale.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +13,10 @@ import 'package:material_ui/material_ui.dart';
 /// ([resolveDisplayLocaleForDeviceLocales]) is testable without a real
 /// device locale.
 final deviceLocalesProvider = Provider<List<Locale>>(
-  (ref) => PlatformDispatcher.instance.locales,
+  (ref) => resolveLinuxDeviceLocales(
+    platformLocales: PlatformDispatcher.instance.locales,
+    omarchyLocale: readOmarchyLanguage(),
+  ),
 );
 
 class AppPreferencesState {

@@ -181,14 +181,19 @@ Icon=enjoy_player
 Categories=AudioVideo;Player;Education;
 MimeType=x-scheme-handler/enjoyplayer;
 Terminal=false
+StartupNotify=true
+StartupWMClass=ai.enjoy.player.enjoy_player
 EOF
 cp "$APPDIR"/enjoy-player.desktop "$APPDIR"/usr/share/applications/enjoy-player.desktop
 
 # Icon (use the app's logo; a minimal placeholder if not found)
 mkdir -p "$APPDIR"/usr/share/icons/hicolor/256x256/apps
+mkdir -p "$APPDIR"/usr/share/icons/hicolor/scalable/apps
 if [[ -f "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" ]]; then
   cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" \
      "$APPDIR"/usr/share/icons/hicolor/256x256/apps/enjoy_player.svg
+  cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" \
+     "$APPDIR"/usr/share/icons/hicolor/scalable/apps/enjoy_player.svg
   # Also put a copy in the AppDir root for appimagetool
   cp "$BUNDLE_DIR/data/flutter_assets/assets/logo-light.svg" "$APPDIR"/enjoy_player.svg
 else
@@ -226,19 +231,37 @@ fi
 
 echo "==> AppDir contents: $(du -sh "$APPDIR" | awk '{ print $1 }')"
 
-# Download appimagetool on first run (cache it)
-CACHE_DIR="${HOME}/.cache/appimagetool"
+# Download pinned appimagetool release on first run (cache it with sha256 verification)
+APPIMAGETOOL_VERSION="1.9.1"
+APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
+APPIMAGETOOL_DIGEST="sha256:ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+
+CACHE_DIR="${HOME}/.cache/appimagetool/${APPIMAGETOOL_VERSION}"
 mkdir -p "$CACHE_DIR"
 APPIMAGETOOL="${CACHE_DIR}/appimagetool-x86_64.AppImage"
 APPIMAGETOOL_BIN="${CACHE_DIR}/squashfs-root/AppRun"
 
 if [[ ! -x "$APPIMAGETOOL_BIN" ]]; then
+  verify_appimagetool_sha256() {
+    local target="$1"
+    local expected="${APPIMAGETOOL_DIGEST#sha256:}"
+    local actual
+    actual="$(sha256sum "$target" | awk '{ print $1 }')"
+    if [[ "$actual" != "$expected" ]]; then
+      echo "error: appimagetool sha256 mismatch: expected $expected, got $actual" >&2
+      return 1
+    fi
+  }
   download_appimagetool() {
-    echo "==> Downloading appimagetool..."
+    echo "==> Downloading appimagetool ${APPIMAGETOOL_VERSION}..."
     local tmp="${APPIMAGETOOL}.download"
     rm -f "$tmp"
     curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$tmp" \
-      "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+      "$APPIMAGETOOL_URL"
+    if ! verify_appimagetool_sha256 "$tmp"; then
+      rm -f "$tmp"
+      return 1
+    fi
     mv "$tmp" "$APPIMAGETOOL"
     chmod +x "$APPIMAGETOOL"
   }
@@ -247,7 +270,8 @@ if [[ ! -x "$APPIMAGETOOL_BIN" ]]; then
       (cd "$CACHE_DIR" && bash "$APPIMAGETOOL" --appimage-extract >/dev/null 2>&1)
   }
 
-  if [[ ! -f "$APPIMAGETOOL" ]]; then
+  if [[ ! -f "$APPIMAGETOOL" ]] || ! verify_appimagetool_sha256 "$APPIMAGETOOL"; then
+    rm -f "$APPIMAGETOOL"
     download_appimagetool
   fi
   # Extract so we can run without FUSE
