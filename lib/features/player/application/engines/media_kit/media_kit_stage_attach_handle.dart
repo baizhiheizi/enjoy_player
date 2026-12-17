@@ -19,8 +19,6 @@ class MediaKitStageAttachHandle {
 
   Listenable get nativeBackendAllowedListenable => _armedSignal;
 
-  bool get isControllerAttached => _controllerAttached.isCompleted;
-
   void prepareNativeBackend() {
     _nativeBackendAllowed = true;
     _armedSignal.notify();

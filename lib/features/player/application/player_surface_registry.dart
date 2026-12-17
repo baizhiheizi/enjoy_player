@@ -52,7 +52,8 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
     _emitWinner();
   }
 
-  /// Refreshes [id]'s registered attachment in place when [owner] matches.
+  /// Refreshes [id]'s registered attachment in place when [owner] matches, or
+  /// falls back to [attach] when missing and full geometry is supplied.
   ///
   /// Geometry and overlay arguments default to keeping the stored values, so
   /// passing `overlayBuilder: null` does **not** clear chrome — pass
@@ -68,7 +69,19 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
     final index = _targets.indexWhere(
       (entry) => entry.id == id && identical(entry.owner, owner),
     );
-    if (index == -1) return;
+    if (index == -1) {
+      if (offset == null || size == null) return;
+      attach(
+        PlayerSurfaceAttachment(
+          id: id,
+          owner: owner,
+          offset: offset,
+          size: size,
+          overlayBuilder: clearOverlay ? null : overlayBuilder,
+        ),
+      );
+      return;
+    }
     final cur = _targets[index];
     final nextOffset = offset ?? cur.offset;
     final nextSize = size ?? cur.size;

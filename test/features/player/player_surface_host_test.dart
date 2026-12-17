@@ -1128,6 +1128,60 @@ void main() {
       expect(container.read(playerSurfaceRegistryProvider), isNull);
     },
   );
+
+  test(
+    'PlayerSurfaceRegistry.update implicitly attaches missing entry when full geometry is supplied',
+    () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final owner = Object();
+      Widget overlay(BuildContext context) => const SizedBox.shrink();
+
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            size: const Size(320, 180),
+          );
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            offset: const Offset(12, 24),
+            size: const Size(320, 180),
+            overlayBuilder: overlay,
+          );
+      final attached = container.read(playerSurfaceRegistryProvider);
+      expect(attached?.id, PlayerSurfaceIds.expandedPlayer);
+      expect(attached?.owner, same(owner));
+      expect(attached?.offset, const Offset(12, 24));
+      expect(attached?.size, const Size(320, 180));
+      expect(attached?.overlayBuilder, same(overlay));
+
+      container.invalidate(playerSurfaceRegistryProvider);
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            offset: const Offset(20, 40),
+            size: const Size(480, 270),
+            clearOverlay: true,
+          );
+      final healed = container.read(playerSurfaceRegistryProvider);
+      expect(healed?.id, PlayerSurfaceIds.expandedPlayer);
+      expect(healed?.owner, same(owner));
+      expect(healed?.offset, const Offset(20, 40));
+      expect(healed?.size, const Size(480, 270));
+      expect(healed?.overlayBuilder, isNull);
+    },
+  );
 }
 
 class _LoadingTargetShell extends StatelessWidget {
