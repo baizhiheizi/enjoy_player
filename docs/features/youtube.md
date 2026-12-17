@@ -87,9 +87,13 @@ them as:
    `createdAt`).
 
 A user-picked primary already on the session is **always preserved** —
-`_pickYoutubePrimary` short-circuits when `echoSessionDao.transcriptId`
-points at a row that still exists. This is the language-aware counterpart
-to the source-only `_ensurePrimaryTranscript` used for non-YouTube media.
+`selectAndAssignPrimaryTranscript`
+([`transcript_primary_selector.dart`](../../lib/features/transcript/data/transcript_primary_selector.dart))
+short-circuits when `echoSessionDao.transcriptId` points at a row that still
+exists (unless upgrading from `'fallback'` or `preferVideoLanguagePrimary` is
+set), and `_finalizeYoutubeTracks` pairs primary selection with the optional
+`backfillVideoLanguage` seam across Tier 1, Tier 2, and partial fallback. This
+replaces the separate source-only primary helpers with one shared selector.
 
 ### Client profiles
 

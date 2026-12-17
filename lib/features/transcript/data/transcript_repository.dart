@@ -42,7 +42,9 @@ import '../domain/transcript_fetch_status.dart';
 import '../domain/transcript_track.dart';
 import '../../sync/domain/sync_queue_job.dart';
 import '../../sync/domain/sync_types.dart';
+import 'auto_translate_write_buffer.dart';
 import 'sidecar_subtitle_discovery.dart';
+import 'transcript_primary_selector.dart';
 import 'transcript_timeline_codec.dart';
 import 'transcript_timeline_parse.dart';
 import 'youtube_caption_fetcher.dart';
@@ -57,6 +59,9 @@ part 'transcript_repository_tracks.dart';
 part 'transcript_repository_youtube_fetch.dart';
 part 'transcript_repository_youtube_worker_cache.dart';
 
+typedef BackfillVideoLanguageFn =
+    Future<String?> Function(String mediaId, String language);
+
 /// Owns transcript rows for a media target: watching tracks, resolving the
 /// primary transcript on open, fetching cloud / YouTube transcripts,
 /// importing subtitles, and managing active tracks.
@@ -67,6 +72,7 @@ class TranscriptRepository {
     this._youtubeTranscripts,
     this._youtubeFetcher,
     SyncEnqueueJobFn? enqueueJob,
+    this._backfillVideoLanguage,
   }) : _enqueueSyncJob = enqueueJob;
 
   final AppDatabase _db;
@@ -82,12 +88,18 @@ class TranscriptRepository {
   /// that path with a null seam throws `StateError`, never a silent drop.
   final SyncEnqueueJobFn? _enqueueSyncJob;
 
+  /// Optional override for conditional video-language backfill after YouTube
+  /// caption resolution.
+  final BackfillVideoLanguageFn? _backfillVideoLanguage;
+
   final TranscriptTimelineCache _linesCache = TranscriptTimelineCache();
 
-  Map<String, Map<int, _PendingAutoTranslateLine>> _pendingAutoTranslateLines =
-      {};
-  Timer? _autoTranslateFlushTimer;
-  Future<void>? _autoTranslateFlushChain;
+  late final AutoTranslateWriteBuffer _autoTranslateBuffer =
+      AutoTranslateWriteBuffer(applyLines: _applyAutoTranslateLines, log: _log);
+
+  /// Cancels any pending auto-translate debounce timer and triggers a guarded
+  /// final flush.
+  void dispose() => _autoTranslateBuffer.dispose();
 
   /// Decodes [row.timelineJson] with memoization on `(id, revision)` via the
   /// timeline codec's cache (issue #766; revision key: issue #810 D5) — the

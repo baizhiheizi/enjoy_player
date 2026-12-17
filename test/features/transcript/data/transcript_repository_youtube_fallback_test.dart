@@ -1195,6 +1195,91 @@ void main() {
         expect(picked.language, 'en');
       },
     );
+
+    test(
+      'backfillVideoLanguage seam is invoked by unified finalizer across Tier 1, Tier 2, and fallback',
+      () async {
+        final calls = <(String mediaId, String language)>[];
+
+        const tier1Media = 'v-seam-tier1';
+        await db.videoDao.insertRow(_video(id: tier1Media, language: 'und'));
+        final tier1Repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: _FakeTranscriptsApi(
+            listedTracks: {
+              'tIgO_Sjh3tQ': [
+                {
+                  'language': 'en',
+                  'source': 'official',
+                  'timeline': [
+                    {'text': 't1', 'start': 0, 'duration': 1000},
+                  ],
+                },
+              ],
+            },
+          ),
+          backfillVideoLanguage: (mediaId, language) async {
+            calls.add((mediaId, language));
+            return language;
+          },
+        );
+        final tier1Res = await tier1Repo.fetchCloudTranscripts(tier1Media);
+        expect(tier1Res.detectedLanguage, 'en-US');
+
+        const tier2Media = 'v-seam-tier2';
+        await db.videoDao.insertRow(_video(id: tier2Media, language: 'und'));
+        final tier2Repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: _FakeTranscriptsApi(),
+          youtubeFetcher: _StubYoutubeCaptionFetcher(
+            result: AllCaptionsResult(results: [_track(language: 'es')]),
+          ),
+          backfillVideoLanguage: (mediaId, language) async {
+            calls.add((mediaId, language));
+            return language;
+          },
+        );
+        final tier2Res = await tier2Repo.fetchCloudTranscripts(tier2Media);
+        expect(tier2Res.detectedLanguage, 'es-ES');
+
+        const fallbackMedia = 'v-seam-fallback';
+        await db.videoDao.insertRow(
+          _video(id: fallbackMedia, language: 'fr-FR'),
+        );
+        final fallbackRepo = TranscriptRepository(
+          db,
+          youtubeTranscripts: _FakeTranscriptsApi(
+            listedTracks: {
+              'tIgO_Sjh3tQ': [
+                {
+                  'language': 'de',
+                  'source': 'official',
+                  'timeline': [
+                    {'text': 'fb', 'start': 0, 'duration': 1000},
+                  ],
+                },
+              ],
+            },
+          ),
+          youtubeFetcher: _StubYoutubeCaptionFetcher(
+            result: const AllCaptionsResult(error: 'blocked'),
+          ),
+          backfillVideoLanguage: (mediaId, language) async {
+            calls.add((mediaId, language));
+            return null;
+          },
+        );
+        final fbRes = await fallbackRepo.fetchCloudTranscripts(fallbackMedia);
+        expect(fbRes.isPartialFallback, isTrue);
+        expect(fbRes.detectedLanguage, isNull);
+
+        expect(calls, [
+          (tier1Media, 'en-US'),
+          (tier2Media, 'es-ES'),
+          (fallbackMedia, 'de-DE'),
+        ]);
+      },
+    );
   });
 
   group('YoutubeCaptionFetcher timedtext UA', () {

@@ -36,11 +36,13 @@ TranscriptRepository transcriptRepository(Ref ref) {
         .watch(systemProxyCoordinatorProvider)
         .transportFailureHint,
   );
-  return TranscriptRepository(
+  final repo = TranscriptRepository(
     db,
     transcriptApi: api,
     youtubeTranscripts: yt,
     youtubeFetcher: fetcher,
     enqueueJob: ref.watch(syncEnqueueJobProvider),
   );
+  ref.onDispose(repo.dispose);
+  return repo;
 }

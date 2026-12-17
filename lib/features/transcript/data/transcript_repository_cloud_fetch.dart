@@ -109,7 +109,11 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
       }
 
       if (storedCount > 0) {
-        await _ensurePrimaryTranscript(mediaId, targetType: tt);
+        await selectAndAssignPrimaryTranscript(
+          _db,
+          targetType: tt,
+          mediaId: mediaId,
+        );
         return TranscriptCloudFetchResult(
           status: TranscriptCloudFetchStatus.success,
           storedCount: storedCount,

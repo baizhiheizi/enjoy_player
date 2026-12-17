@@ -88,22 +88,6 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
 
     final signedIn = ref.watch(authIsSignedInProvider);
 
-    ref.listen<TranscriptFetchUiState>(transcriptFetchStatusProvider(mediaId), (
-      prev,
-      next,
-    ) {
-      final detected = next.detectedLanguage;
-      if (detected == null || detected == prev?.detectedLanguage) return;
-      final session = ref.read(playerControllerProvider);
-      if (session != null &&
-          session.mediaId == mediaId &&
-          isUnknownMediaLanguageTag(session.language)) {
-        ref
-            .read(playerControllerProvider.notifier)
-            .applySessionPatch(session.copyWith(language: detected));
-      }
-    });
-
     ref.listen(transcriptLinesForMediaProvider(mediaId), (prev, next) {
       final lines = next.asData?.value;
       if (lines != null && lines.isNotEmpty) {
