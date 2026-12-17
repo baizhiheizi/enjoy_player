@@ -2,19 +2,22 @@
 /// start, and owns the app-initiated purchase "pending" flag for eager polling.
 library;
 
-import 'package:enjoy_player/core/analytics/analytics.dart';
-import 'package:enjoy_player/core/analytics/analytics_events.dart';
-import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/analytics/analytics.dart';
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 
 part 'tier_reconcile_provider.g.dart';
@@ -31,6 +34,19 @@ const _eagerPollTimeout = Duration(seconds: 30);
 
 enum PendingPurchaseKind { subscription, creditsPackage }
 
+enum TierResumeResult {
+  none,
+  packageVerified,
+  packageTimeout,
+  subscriptionTimeout,
+}
+
+String? _userIdFromAuth(AuthState? auth) {
+  if (auth is! AuthSignedIn) return null;
+  final trimmed = auth.profile.id.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
 /// Orchestrates tier reconciliation between the app and the Enjoy API.
 ///
 /// Reconciliation refreshes *both* sources of truth consumed by
@@ -41,10 +57,16 @@ enum PendingPurchaseKind { subscription, creditsPackage }
 /// next resume or cold start — see ADR-0041.
 @Riverpod(keepAlive: true)
 class TierReconcileCtrl extends _$TierReconcileCtrl {
+  String? _activeUserId;
+  int _accountEpoch = 0;
   DateTime? _lastReconciledAt;
   bool _reconciling = false;
   Completer<void>? _reconcileDone;
   PendingPurchaseKind? _pendingKind;
+  bool _suppressUpgradeCelebration = false;
+
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
 
   /// Package id of the in-flight credits purchase — for the analytics
   /// completion event (the reconcile poller otherwise only knows credits).
@@ -59,7 +81,33 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   int? _packageLastSamplePermanent;
 
   @override
-  void build() {}
+  void build() {
+    _activeUserId = _userIdFromAuth(ref.read(authCtrlProvider).valueOrNull);
+    ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (_, next) {
+      if (next.isLoading && !next.hasValue) return;
+      final nextUserId = _userIdFromAuth(next.valueOrNull);
+      if (nextUserId == _activeUserId) return;
+      final hadPreviousUser = _activeUserId != null;
+      _activeUserId = nextUserId;
+      if (hadPreviousUser || nextUserId == null) {
+        _resetAccountScopedState();
+      }
+    });
+  }
+
+  void _resetAccountScopedState() {
+    _accountEpoch++;
+    _pendingKind = null;
+    _clearPackagePendingState();
+    _lastReconciledAt = null;
+    _suppressUpgradeCelebration = false;
+  }
+
+  bool consumeUpgradeCelebrationSuppression() {
+    if (!_suppressUpgradeCelebration) return false;
+    _suppressUpgradeCelebration = false;
+    return true;
+  }
 
   /// Whether an app-initiated purchase is awaiting confirmation.
   bool get hasPendingPurchase => _pendingKind != null;
@@ -90,6 +138,63 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     _packageExpectedCredits = expectedCredits;
     _packageBaselinePermanent = baselinePermanent;
     _packageLastSamplePermanent = null;
+  }
+
+  Future<void> reconcileAfterStorePurchase({
+    required bool isSubscription,
+  }) async {
+    if (!isSubscription) {
+      ref.invalidate(creditsSummaryProvider);
+      await reconcile();
+      return;
+    }
+    final wasFree = ref.read(currentTierProvider) == SubscriptionTier.free;
+    var keepSuppression = false;
+    if (wasFree) {
+      _suppressUpgradeCelebration = true;
+    }
+    try {
+      markPurchasePending();
+      final confirmed = await reconcile(eager: true);
+      if (confirmed == null) {
+        ref.invalidate(subscriptionStatusProvider);
+      }
+      ref.invalidate(creditsSummaryProvider);
+      keepSuppression =
+          wasFree && ref.read(currentTierProvider) != SubscriptionTier.free;
+    } finally {
+      if (!keepSuppression) {
+        _suppressUpgradeCelebration = false;
+      }
+    }
+  }
+
+  Future<TierResumeResult> reconcileOnResume({
+    void Function(PendingPurchaseKind kind)? onVerifying,
+  }) async {
+    final pendingKind = _pendingKind;
+    if (pendingKind == null) {
+      await reconcile();
+      return TierResumeResult.none;
+    }
+    final auth = ref.read(authCtrlProvider).valueOrNull;
+    if (auth is! AuthSignedIn) {
+      return TierResumeResult.none;
+    }
+    onVerifying?.call(pendingKind);
+    final confirmed = await reconcile(eager: true);
+    if (confirmed == null) {
+      return TierResumeResult.none;
+    }
+    if (pendingKind == PendingPurchaseKind.creditsPackage) {
+      return confirmed
+          ? TierResumeResult.packageVerified
+          : TierResumeResult.packageTimeout;
+    }
+    if (!confirmed && ref.read(currentTierProvider) == SubscriptionTier.free) {
+      return TierResumeResult.subscriptionTimeout;
+    }
+    return TierResumeResult.none;
   }
 
   /// Refresh the tier from the server.
@@ -125,13 +230,13 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
     if (!eager) {
       final last = _lastReconciledAt;
-      if (last != null &&
-          DateTime.now().difference(last) < _reconcileDebounce) {
+      if (last != null && now().difference(last) < _reconcileDebounce) {
         _log.fine('reconcile debounced; skipping');
         return null;
       }
     }
 
+    final epoch = _accountEpoch;
     _reconciling = true;
     final doneCompleter = Completer<void>();
     _reconcileDone = doneCompleter;
@@ -140,17 +245,23 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       if (eager) {
         final kind = _pendingKind;
         if (kind == PendingPurchaseKind.creditsPackage) {
-          confirmed = await _pollUntilPackageOrTimeout();
+          confirmed = await _pollUntilPackageOrTimeout(epoch);
         } else {
-          confirmed = await _pollUntilPaidOrTimeout();
+          confirmed = await _pollUntilPaidOrTimeout(epoch);
+        }
+        if (epoch != _accountEpoch) {
+          return null;
         }
         _pendingKind = null;
         _clearPackagePendingState();
       } else {
         await _refreshOnce();
+        if (epoch != _accountEpoch) {
+          return null;
+        }
         confirmed = true;
       }
-      _lastReconciledAt = DateTime.now();
+      _lastReconciledAt = now();
       return confirmed;
     } finally {
       _reconciling = false;
@@ -199,7 +310,8 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
   }
 
-  Future<bool> _pollUntilPaidOrTimeout() => _pollUntilConfirmed(
+  Future<bool> _pollUntilPaidOrTimeout(int epoch) => _pollUntilConfirmed(
+    epoch: epoch,
     probe: _pollPaidOnce,
     invalidateCurrent: () {
       ref.invalidate(subscriptionStatusProvider);
@@ -210,14 +322,16 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   );
 
   Future<bool> _pollUntilConfirmed({
+    required int epoch,
     required Future<bool> Function() probe,
     required void Function() invalidateCurrent,
     required String timeoutLog,
   }) async {
-    final deadline = DateTime.now().add(_eagerPollTimeout);
-    while (DateTime.now().isBefore(deadline)) {
+    final deadline = now().add(_eagerPollTimeout);
+    while (epoch == _accountEpoch && now().isBefore(deadline)) {
       invalidateCurrent();
       final confirmed = await probe();
+      if (epoch != _accountEpoch) return false;
       if (confirmed) return true;
       await Future<void>.delayed(_eagerPollInterval);
     }
@@ -247,7 +361,8 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     return false;
   }
 
-  Future<bool> _pollUntilPackageOrTimeout() => _pollUntilConfirmed(
+  Future<bool> _pollUntilPackageOrTimeout(int epoch) => _pollUntilConfirmed(
+    epoch: epoch,
     probe: _pollPackageOnce,
     invalidateCurrent: () {
       ref.invalidate(creditsSummaryProvider);

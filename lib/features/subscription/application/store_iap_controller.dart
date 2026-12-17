@@ -14,12 +14,9 @@ import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
-import 'package:enjoy_player/features/subscription/application/deferred_iap_purchase_queue.dart';
-import 'package:enjoy_player/features/subscription/application/store_iap_account_token_resolver.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
-import 'package:enjoy_player/features/subscription/application/store_purchase_verifier.dart';
+import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
 import 'package:enjoy_player/features/subscription/application/store_restore_coordinator.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
@@ -60,29 +57,19 @@ Future<Map<String, ProductDetails>> storeProducts(Ref ref) async {
 @Riverpod(keepAlive: true)
 class StoreIapCtrl extends _$StoreIapCtrl {
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
-  final DeferredIapPurchaseQueue _deferredQueue = DeferredIapPurchaseQueue();
   final StoreRestoreCoordinator _restoreCoordinator = StoreRestoreCoordinator();
   String? _activeUserId;
-  late final StoreIapAccountTokenResolver _tokenResolver =
-      StoreIapAccountTokenResolver(
-        scope: StoreIapAccountTokenScope(
-          isMounted: () => ref.mounted,
-          readAuthValue: () => ref.read(authCtrlProvider).valueOrNull,
-          readAuthFuture: () => ref.read(authCtrlProvider.future),
-          readStatusSnapshot: () => ref.read(subscriptionStatusProvider),
-          readStatusFuture: () => ref.read(subscriptionStatusProvider.future),
-          readActiveUserId: () => _activeUserId,
-        ),
-      );
-  late final StorePurchaseVerifier _verifier = StorePurchaseVerifier(
-    scope: StorePurchaseVerifierScope(
-      isMounted: () => ref.mounted,
-      signedInUserId: () => _tokenResolver.signedInUserId(),
-      expectedTokenFor: (userId) => _tokenResolver.resolve(userId),
-      queue: _deferredQueue,
-      readIapRepository: () => ref.read(iapRepositoryProvider),
-      readStoreClient: () => ref.read(storeIapClientProvider),
-    ),
+  late final StorePurchasePipeline _pipeline = StorePurchasePipeline(
+    isMounted: () => ref.mounted,
+    readUserId: () async {
+      final auth =
+          ref.read(authCtrlProvider).valueOrNull ??
+          await ref.read(authCtrlProvider.future);
+      return iapUserIdFromAuth(auth);
+    },
+    readStatusFuture: () => ref.read(subscriptionStatusProvider.future),
+    readIapRepository: () => ref.read(iapRepositoryProvider),
+    readStoreClient: () => ref.read(storeIapClientProvider),
   );
   int _noticeCounter = 0;
 
@@ -97,12 +84,12 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       final nextUserId = iapUserIdFromAuth(next.valueOrNull);
       if (nextUserId == _activeUserId) return;
       _activeUserId = nextUserId;
-      _tokenResolver.onAccountChanged();
+      _pipeline.onAccountChanged();
       ref.invalidate(subscriptionStatusProvider);
       _restoreCoordinator.cancel();
       state = state.copyWith(busy: false, clearNotice: true);
-      if (nextUserId != null && _deferredQueue.isNotEmpty) {
-        unawaited(_replayDeferredPurchases());
+      if (nextUserId != null && _pipeline.hasDeferred) {
+        unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
       }
     });
     ref.onDispose(() {
@@ -118,8 +105,8 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<void> ensureStarted() async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
     if (state.started && state.available) {
-      if (_deferredQueue.isNotEmpty) {
-        unawaited(_replayDeferredPurchases());
+      if (_pipeline.hasDeferred) {
+        unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
       }
       return;
     }
@@ -137,9 +124,15 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       },
     );
     state = state.copyWith(started: true, available: true);
-    _tokenResolver.warmForCurrentUser();
-    if (_deferredQueue.isNotEmpty) {
-      unawaited(_replayDeferredPurchases());
+    final authUserId = iapUserIdFromAuth(
+      ref.read(authCtrlProvider).valueOrNull,
+    );
+    _pipeline.warmAccountToken(
+      userId: authUserId == _activeUserId ? authUserId : null,
+      statusAsync: ref.read(subscriptionStatusProvider),
+    );
+    if (_pipeline.hasDeferred) {
+      unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
     }
   }
 
@@ -166,7 +159,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
-    final accountToken = await _tokenResolver.requireToken();
+    final accountToken = await _pipeline.requireAccountToken();
     final status = ref.read(subscriptionStatusProvider).valueOrNull;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
@@ -202,7 +195,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   Future<bool> purchaseConsumable({required ProductDetails product}) async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
-    final accountToken = await _tokenResolver.requireToken();
+    final accountToken = await _pipeline.requireAccountToken();
     return _launchStorePurchase(
       'purchaseConsumable',
       () => _client.buyConsumable(
@@ -214,7 +207,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   Future<void> restorePurchases() async {
     if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
-    final accountToken = await _tokenResolver.requireToken();
+    final accountToken = await _pipeline.requireAccountToken();
     await ensureStarted();
     state = state.copyWith(busy: true);
     final result = await _restoreCoordinator.run(
@@ -278,18 +271,10 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     }
   }
 
-  Future<void> _replayDeferredPurchases() {
-    return _deferredQueue.replay(
-      handler: handlePurchaseUpdates,
-      isMounted: () => ref.mounted,
-      signedInUserId: _tokenResolver.signedInUserId,
-    );
-  }
-
   Future<void> _verifyAndComplete(PurchaseDetails purchase) async {
     final restore = _restoreCoordinator.session;
     try {
-      final outcome = await _verifier.verify(purchase);
+      final outcome = await _pipeline.verifyPurchase(purchase);
       if (outcome case StorePurchaseFailed(:final error, :final stackTrace)) {
         _log.warning('IAP backend verification failed', error, stackTrace);
         restore?.sawError = true;
@@ -299,26 +284,13 @@ class StoreIapCtrl extends _$StoreIapCtrl {
         return;
       }
       if (outcome case StorePurchaseVerified(:final result, :final userId)) {
-        final currentUserId = await _tokenResolver.signedInUserId();
-        if (!ref.mounted || currentUserId != userId) return;
         restore?.verifiedCount++;
-        if (result.isSubscription) {
-          final reconcileCtrl = ref.read(tierReconcileCtrlProvider.notifier);
-          reconcileCtrl.markPurchasePending();
-          final confirmed = await reconcileCtrl.reconcile(eager: true);
-          if (!ref.mounted ||
-              (await _tokenResolver.signedInUserId()) != userId) {
-            return;
-          }
-          if (confirmed == null) {
-            ref.invalidate(subscriptionStatusProvider);
-          }
-          ref.invalidate(creditsSummaryProvider);
-        } else {
-          ref.invalidate(creditsSummaryProvider);
-          await ref.read(tierReconcileCtrlProvider.notifier).reconcile();
-        }
-        if (!ref.mounted || (await _tokenResolver.signedInUserId()) != userId) {
+        await ref
+            .read(tierReconcileCtrlProvider.notifier)
+            .reconcileAfterStorePurchase(isSubscription: result.isSubscription);
+        if (!ref.mounted ||
+            iapUserIdFromAuth(ref.read(authCtrlProvider).valueOrNull) !=
+                userId) {
           return;
         }
         if (restore == null) {
@@ -344,7 +316,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     } finally {
       if (ref.mounted &&
           _restoreCoordinator.session == null &&
-          _deferredQueue.isVerifyingEmpty) {
+          _pipeline.isVerifyingEmpty) {
         state = state.copyWith(busy: false);
       }
     }
