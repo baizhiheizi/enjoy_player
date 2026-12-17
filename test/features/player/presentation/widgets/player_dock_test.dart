@@ -11,7 +11,7 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_dock.da
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_volume_button.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -28,6 +28,12 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:go_router/go_router.dart';
 
 import '../../../../support/fake_player_engine.dart';
+
+class _RecordingEchoSession extends EchoPracticeSession {
+  @override
+  EchoPracticeSessionState build() =>
+      const EchoPracticeSessionState(phase: EchoRecordingPhase.recording);
+}
 
 class _SessionController extends PlayerController {
   @override
@@ -77,6 +83,8 @@ void main() {
         deviceGlobalAppDatabaseProvider.overrideWithValue(db),
         playerEngineTestDoubleProvider.overrideWithValue(engine),
         playerControllerProvider.overrideWith(_SessionController.new),
+        if (recording)
+          echoPracticeSessionProvider.overrideWith(_RecordingEchoSession.new),
         transcriptLinesForMediaProvider('m1').overrideWith(
           (ref) => Stream.value(const [
             TranscriptLine(text: 'one', startMs: 0, durationMs: 4000),
@@ -99,11 +107,6 @@ void main() {
     }
     if (hideText) {
       container.read(transcriptBlurModeProvider.notifier).activate();
-    }
-    if (recording) {
-      container.read(shadowReadingHotkeyBusProvider.notifier)
-        ..setRecordingActive(true)
-        ..pulseRecording();
     }
     await tester.pumpWidget(
       UncontrolledProviderScope(

@@ -16,7 +16,7 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../application/echo_pitch_analysis_service.dart';
-import '../application/shadow_reading_hotkey_bus.dart';
+import '../application/echo_practice_session.dart';
 import '../domain/echo_region_analysis.dart';
 import 'pitch_contour_chart.dart';
 import 'pitch_contour_legend.dart';
@@ -64,7 +64,6 @@ class PitchContourSection extends ConsumerStatefulWidget {
 }
 
 class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
-  bool _expanded = false;
   EchoRegionAnalysisResult? _reference;
   EchoRegionAnalysisResult? _user;
   Object? _error;
@@ -76,7 +75,11 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
   final _mergedMemo = EchoMergedSeriesMemo();
   final ValueNotifier<double?> _progressNotifier = ValueNotifier<double?>(null);
 
-  bool get _effectiveExpanded => widget.expanded ?? _expanded;
+  bool get _effectiveExpanded =>
+      widget.expanded ??
+      ref.watch(
+        echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
+      );
 
   void _syncProgressFromListenable() {
     final rel = widget.currentTimeRelativeSecListenable?.value;
@@ -95,7 +98,10 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
       _syncProgressFromListenable,
     );
     _syncProgressFromListenable();
-    if (_effectiveExpanded) {
+    final initialExpanded =
+        widget.expanded ??
+        ref.read(echoPracticeSessionProvider).pitchContourVisible;
+    if (initialExpanded) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         unawaited(_syncExpandLoads());
@@ -252,33 +258,26 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
     );
   }
 
-  Future<void> _toggleExpanded() async {
+  void _toggleExpanded() {
     if (widget.onToggleExpanded != null) {
       widget.onToggleExpanded!();
       return;
     }
-    final next = !_expanded;
-    setState(() => _expanded = next);
-    if (next && _reference == null) {
-      await _loadReference();
-    }
-    if (next &&
-        widget.selectedRecordingPath != null &&
-        _user == null &&
-        _reference != null) {
-      await _loadUser();
-    }
+    ref.read(echoPracticeSessionProvider.notifier).togglePitchContour();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<int>(
-      shadowReadingHotkeyBusProvider.select((s) => s.pitchContour),
-      (prev, next) {
-        if (prev == next) return;
-        unawaited(_toggleExpanded());
-      },
-    );
+    if (widget.expanded == null) {
+      ref.listen<bool>(
+        echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
+        (prev, next) {
+          if (prev != true && next) {
+            unawaited(_syncExpandLoads());
+          }
+        },
+      );
+    }
 
     final l10n = AppLocalizations.of(context)!;
     final pitchTooltip = hotkeyTooltipLabel(
@@ -373,7 +372,7 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
           Tooltip(
             message: pitchTooltip,
             child: EnjoyPressable(
-              onTap: () => unawaited(_toggleExpanded()),
+              onTap: _toggleExpanded,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),

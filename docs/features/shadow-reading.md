@@ -6,14 +6,15 @@ Shadow reading is the **record-while-you-listen** flow that lives below the **ec
 
 In **Dictation mode (Dictate lens)**, the same `ShadowReadingPanel` infrastructure is active and shared: recordings retold by voice in Dictation mode are persisted as first-class `RecordingRow` takes via `ShadowTakeStore`, display their takes strip for replay (`G`) and scoring (`Score` / `V`), seamlessly transfer between `Echo ⇄ Dictate` modes, and automatically trigger `AsrService.transcribe` for word-level diff evaluation.
 
-The panel is mounted when **echo mode or dictation mode is active** in the expanded player (with a usable transcript), and also in the vocabulary review **Echo reading** practice overlay (recorder-only, with the context sentence shown above the controls). Global record / play-take / pitch / assess hotkeys pulse `ShadowReadingHotkeyBus` whenever a player session is open **or** vocabulary echo practice is open.
+The panel is mounted when **echo mode or dictation mode is active** in the expanded player (with a usable transcript), and also in the vocabulary review **Echo reading** practice overlay (recorder-only, with the context sentence shown above the controls). Global record / play-take / pitch / assess hotkeys drive [`EchoPracticeSession`](../../lib/features/shadow_reading/application/echo_practice_session.dart) (`echoPracticeSessionProvider`) whenever a player session is open **or** vocabulary echo practice is open.
 
-## Recording bus
+## Practice session (`EchoPracticeSession`)
 
-The recording bus is the single source of truth for "is the user recording right now":
+[`EchoPracticeSession`](../../lib/features/shadow_reading/application/echo_practice_session.dart) (`@Riverpod(keepAlive: true)`) is the single owner for Echo / Dictate practice state and recording lifecycle:
 
-- `ShadowReadingHotkeyBus` (a singleton bus, generated from `shadow_reading_hotkey_bus.dart`) emits typed events (`ShadowRecordingHotkeyEvent`) when the user presses the global shortcut, toggling the panel's idle toolbar state. The bus decouples the hotkey layer (which knows nothing about the panel) from the UI.
-- The bus's `isRecordingActive` flag gates Escape dismissal priority. The panel sets it around capture and resets it on stop, cancel, and on panel teardown mid-recording — the teardown reset uses a notifier handle captured while the panel was live and is deferred onto the event loop, because riverpod forbids both provider access from a disposing `ConsumerState` and provider mutation from a widget lifecycle (review on #815). Pinned by `shadow_reading_panel_teardown_test.dart`.
+- It owns the active `EchoRegionKey` binding, `EchoRecordingPhase` (`idle`, `pendingPermission`, `recording`), `selectedTakeId`, `pitchContourVisible`, `assessmentRequestTick`, and `feedback` notices, plus the shared `ShadowTakeStore` instance.
+- `isRecordingActive` (`phase != EchoRecordingPhase.idle`) gates Escape dismissal priority, the player dock recording controls, and the transcript loop recording indicator.
+- Mounted [`ShadowReadingPanel`](../../lib/features/shadow_reading/presentation/shadow_reading_panel.dart) instances bind a target token on mount/update and release it on dispose. Standalone embeds (vocabulary Echo) cancel pending/active capture on dispose; player-loop embeds (`takesRowInLoop: true`) preserve active capture if the virtualized `ListView` item scrolls off-screen while global `echoModeProvider.active` and `playerControllerProvider` stay active, and cancel/clear via `ref.listen` when either deactivates. Pinned by `shadow_reading_panel_teardown_test.dart` and `echo_practice_session_test.dart`.
 - Mic selection is persisted in `SettingsKeys.prefsRecordingInputDeviceId` and re-read on every take via `recordingInputDeviceCtrlProvider`. Unknown / virtual devices are skipped by `pickPreferredInputDeviceId` (GlideX Shared Audio, VoiceMeeter, VB-Audio CABLE, NVIDIA Broadcast, etc.) so Windows defaults don't silently capture only zeros.
 
 ## Take capture & persistence (ShadowTakeStore)
@@ -27,11 +28,11 @@ Mic capture and take persistence live in [`ShadowTakeStore`](../../lib/features/
 
 ### Wiring (issue #764)
 
-The panel no longer names a database handle. [`shadow_take_providers.dart`](../../lib/features/shadow_reading/application/shadow_take_providers.dart) owns three seams:
+The panel no longer names a database handle. [`shadow_take_providers.dart`](../../lib/features/shadow_reading/application/shadow_take_providers.dart) owns the take seams:
 
-- **`shadowTakeStoreFactoryProvider`** hands back a `ShadowTakeStoreFactory` already bound to `appDatabaseProvider` and `syncEnqueueProvider`. It is a **factory, not a store provider**: a store owns a `MicRecorder` (recreated after every stop) and an `_active` flag, and the panel is embedded more than once — transcript echo cards are list items — so several panels can be mounted at once. One shared store would let one panel's capture mark another as recording and would hand two panels the same recorder. The panel keeps ownership (and disposes the recorder in its own `dispose`); only the wiring moved.
-- **`echoRegionRecordingsProvider`** — the take list for one echo window.
-- **`echoRegionRecordingsOnceProvider`** — the same window as a one-shot read, for the playback / assessment hotkey handlers, which act on a single take and must not open a subscription per keypress.
+- **`shadowTakeStoreFactoryProvider`** hands back a `ShadowTakeStoreFactory` already bound to `appDatabaseProvider` and `syncEnqueueProvider`. It is a **factory, not a store provider**: a store owns a `MicRecorder` (recreated after every stop) and an `_active` flag, so each owner (`EchoPracticeSession` or tests) owns its store lifetime.
+- **`echoRegionRecordingsProvider`** — the live take stream for one echo window (and **`echoRegionRecordingsStreamProvider`**, `.autoDispose`, used by `EchoRegionMergedCard` so mispronunciation underlines update immediately when a take is scored).
+- **`echoRegionRecordingsOnceProvider`** — `.autoDispose` one-shot read of the same window, used by `EchoPracticeSession` for playback / assessment actions that act on a single take without keeping a subscription open.
 
 The panel's `RecordingRow` mentions are type-only (`app_database.dart` supplies the Drift row shape); it holds no database handle and issues no queries. These providers are hand-written rather than `@riverpod`-annotated because `riverpod_generator` raises `InvalidTypeException` on Drift row types and on function-typed returns (same workaround as `syncEnqueueProvider`).
 
@@ -50,8 +51,8 @@ Two presentations share the panel (Duet, ADR-0093):
   every take newest first (play selects it; an uncolored mono score chip
   re-opens the assessment, `Score` runs it), a **delete** per take with
   confirm (decision R2), and **Pitch contour on the loop** (`P`). The
-  selected take and the pitch toggle are presentation state
-  (`selectedTakeProvider`, `loopPitchVisibleProvider`) so the row, the
+  selected take and the pitch toggle live in [`echoPracticeSessionProvider`](../../lib/features/shadow_reading/application/echo_practice_session.dart)
+  (`selectedTakeId`, `pitchContourVisible`) so the row, the
   list and the hotkeys agree. A new take lands unscored; nothing plays
   after it on its own. With no takes the row reads "No recordings for
   this segment yet. Press R and say it back." Record / cancel / stop live

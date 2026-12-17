@@ -17,7 +17,7 @@ import 'package:enjoy_player/features/player/application/player_interactions.dar
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/player_settings.dart'
     as player_settings;
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:flutter/foundation.dart';
@@ -44,22 +44,22 @@ class _FakeWindowFullscreen extends WindowFullscreen {
   }
 }
 
-class _FakeShadowReadingHotkeyBus extends ShadowReadingHotkeyBus {
-  var recordingCancelPulses = 0;
+class _FakeEchoPracticeSession extends EchoPracticeSession {
+  var cancelRecordingCalls = 0;
 
   @override
-  ShadowReadingHotkeyTicks build() => ShadowReadingHotkeyTicks.initial;
+  EchoPracticeSessionState build() => const EchoPracticeSessionState();
 
   @override
-  void pulseRecordingCancel() {
-    recordingCancelPulses++;
-    state = state.copyWith(recordingCancel: state.recordingCancel + 1);
+  Future<void> cancelRecording() async {
+    cancelRecordingCalls++;
+    state = state.copyWith(phase: EchoRecordingPhase.idle);
   }
 
-  @override
   void setRecordingActive(bool active) {
-    if (state.isRecordingActive == active) return;
-    state = state.copyWith(isRecordingActive: active);
+    state = state.copyWith(
+      phase: active ? EchoRecordingPhase.recording : EchoRecordingPhase.idle,
+    );
   }
 }
 
@@ -195,7 +195,7 @@ class _EscapeHotkeysCtrl extends HotkeysCtrl {
 Future<
   ({
     ProviderContainer container,
-    _FakeShadowReadingHotkeyBus shadowBus,
+    _FakeEchoPracticeSession echoSession,
     _FakeCraftController craftCtrl,
     _FakeVocabularyReviewSession vocabSession,
     _FakeWindowFullscreen fullscreen,
@@ -214,7 +214,7 @@ _mountHarness(
   debugDefaultTargetPlatformOverride = TargetPlatform.windows;
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: fullscreen);
-  final fakeShadow = _FakeShadowReadingHotkeyBus();
+  final fakeEchoSession = _FakeEchoPracticeSession();
   final fakeCraft = _FakeCraftController();
   final fakeVocab = _FakeVocabularyReviewSession(initial: vocabState);
 
@@ -246,7 +246,7 @@ _mountHarness(
     overrides: [
       hotkeysCtrlProvider.overrideWith(() => _EscapeHotkeysCtrl()),
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
-      shadowReadingHotkeyBusProvider.overrideWith(() => fakeShadow),
+      echoPracticeSessionProvider.overrideWith(() => fakeEchoSession),
       craftControllerProvider.overrideWith(() => fakeCraft),
       if (craftEntries != null)
         craftEntriesControllerProvider.overrideWith(() => craftEntries),
@@ -265,7 +265,7 @@ _mountHarness(
 
   container.read(hotkeysCtrlProvider.notifier);
   container.read(windowFullscreenProvider.notifier);
-  container.read(shadowReadingHotkeyBusProvider.notifier);
+  container.read(echoPracticeSessionProvider.notifier);
   container.read(craftControllerProvider.notifier);
   container.read(vocabularyReviewSessionProvider.notifier);
   container.read(playerControllerProvider.notifier);
@@ -282,7 +282,7 @@ _mountHarness(
 
   return (
     container: container,
-    shadowBus: fakeShadow,
+    echoSession: fakeEchoSession,
     craftCtrl: fakeCraft,
     vocabSession: fakeVocab,
     fullscreen: fakeFullscreen,
@@ -307,7 +307,7 @@ void main() {
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pump();
-    expect(h.shadowBus.recordingCancelPulses, 0);
+    expect(h.echoSession.cancelRecordingCalls, 0);
     expect(h.fullscreen.setFullscreenCalls, isEmpty);
   });
 
@@ -332,18 +332,16 @@ void main() {
     expect(h.craftCtrl.cancelCaptureCalls, 1);
   });
 
-  testWidgets('shadow-reading recording active → pulseRecordingCancel', (
+  testWidgets('shadow-reading recording active → cancelRecording', (
     tester,
   ) async {
     final h = await _mountHarness(tester);
-    h.container
-        .read(shadowReadingHotkeyBusProvider.notifier)
-        .setRecordingActive(true);
+    h.echoSession.setRecordingActive(true);
     const ModalCloseHotkeyCommand().execute(
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pump();
-    expect(h.shadowBus.recordingCancelPulses, 1);
+    expect(h.echoSession.cancelRecordingCalls, 1);
   });
 
   testWidgets('shell popup → popShellPopup', (tester) async {
@@ -367,7 +365,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('pushed-page'), findsNothing);
     expect(find.text('library'), findsOneWidget);
-    expect(h.shadowBus.recordingCancelPulses, 0);
+    expect(h.echoSession.cancelRecordingCalls, 0);
   });
 
   testWidgets(

@@ -18,7 +18,7 @@ import 'package:enjoy_player/features/player/application/player_interactions.dar
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_echo_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_listen_controls.dart';
@@ -56,7 +56,7 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
     final chrome = widget.chrome;
     final echoActive = ref.watch(echoModeProvider.select((e) => e.active));
     final recording = ref.watch(
-      shadowReadingHotkeyBusProvider.select((b) => b.isRecordingActive),
+      echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
     final playing = ref.watch(
       playerIsPlayingProvider.select((a) => a.value ?? false),
@@ -121,12 +121,16 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                             showLineMeta: showLineMeta,
                             playbackRate: playbackRate,
                             onSpeed: _openPlaybackRateSheet,
-                            onCancel: () => ref
-                                .read(shadowReadingHotkeyBusProvider.notifier)
-                                .pulseRecordingCancel(),
-                            onStop: () => ref
-                                .read(shadowReadingHotkeyBusProvider.notifier)
-                                .pulseRecording(),
+                            onCancel: () => unawaited(
+                              ref
+                                  .read(echoPracticeSessionProvider.notifier)
+                                  .cancelRecording(),
+                            ),
+                            onStop: () => unawaited(
+                              ref
+                                  .read(echoPracticeSessionProvider.notifier)
+                                  .toggleRecording(),
+                            ),
                           )
                         : echoActive
                         ? DockEchoControls(
@@ -143,9 +147,11 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                             onTogglePlay: () => ref
                                 .read(playerControllerProvider.notifier)
                                 .togglePlay(),
-                            onRecord: () => ref
-                                .read(shadowReadingHotkeyBusProvider.notifier)
-                                .pulseRecording(),
+                            onRecord: () => unawaited(
+                              ref
+                                  .read(echoPracticeSessionProvider.notifier)
+                                  .toggleRecording(),
+                            ),
                             onSpeed: _openPlaybackRateSheet,
                           )
                         : DockListenControls(
