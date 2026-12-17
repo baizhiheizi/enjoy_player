@@ -26,7 +26,7 @@ void main() {
   late PathProviderPlatform originalPathProvider;
   late Directory pathProviderRoot;
 
-  Future<String> insertAudio(String id) async {
+  Future<String> insertAudio(String id, {String language = 'en'}) async {
     final now = DateTime.now();
     final tmp = File(
       p.join(
@@ -45,7 +45,7 @@ void main() {
         description: null,
         thumbnailUrl: null,
         durationSeconds: 600,
-        language: 'en',
+        language: language,
         translationKey: null,
         sourceText: null,
         voice: null,
@@ -264,6 +264,33 @@ void main() {
       final session = container.read(playerControllerProvider)!;
       expect(session.mediaTitle, 'Updated Audio');
       expect(session.language, 'fr-FR');
+    },
+  );
+
+  test(
+    'patchLanguageIfUnknown patches open session only when language is unknown',
+    () async {
+      final idKnown = await insertAudio('m-known');
+      final controller = container.read(playerControllerProvider.notifier);
+      await controller.openMedia(idKnown);
+
+      container
+          .read(playerMetadataProvider)
+          .patchLanguageIfUnknown(mediaId: idKnown, language: 'es-ES');
+      expect(container.read(playerControllerProvider)!.language, 'en');
+
+      final idUnd = await insertAudio('m-und', language: 'und');
+      await controller.openMedia(idUnd);
+
+      container
+          .read(playerMetadataProvider)
+          .patchLanguageIfUnknown(mediaId: 'other-id', language: 'ja-JP');
+      expect(container.read(playerControllerProvider)!.language, 'und');
+
+      container
+          .read(playerMetadataProvider)
+          .patchLanguageIfUnknown(mediaId: idUnd, language: 'es-ES');
+      expect(container.read(playerControllerProvider)!.language, 'es-ES');
     },
   );
 }

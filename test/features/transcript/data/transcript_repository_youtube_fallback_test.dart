@@ -18,15 +18,27 @@ import 'dart:convert';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:drift/native.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
+import 'package:enjoy_player/data/api/services/api_providers.dart';
+import 'package:enjoy_player/data/api/services/transcript_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
+import 'package:enjoy_player/features/library/data/library_repository.dart';
+import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/data/client_profile.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
 import 'package:enjoy_player/features/transcript/data/youtube_caption_fetcher.dart';
+import 'package:enjoy_player/features/transcript/data/youtube_profiles_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -1280,6 +1292,65 @@ void main() {
         ]);
       },
     );
+
+    test('transcriptRepositoryProvider wires backfillVideoLanguage to '
+        'MediaLibraryRepository.patchVideoLanguageIfUnknown', () async {
+      const mediaId = 'v-provider-backfill';
+      await db.videoDao.insertRow(
+        _video(id: mediaId, language: 'und', syncStatus: 'synced'),
+      );
+      final syncCalls = <(SyncEntityType, String, SyncAction)>[];
+      final libraryRepo = MediaLibraryRepository(
+        db,
+        FileStorage(),
+        enqueueSync: (type, id, action) async {
+          syncCalls.add((type, id, action));
+        },
+      );
+      final dummyClient = ApiClient(
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+        getBaseUrl: () async => 'https://example.invalid',
+        getAccessToken: () async => null,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          mediaLibraryRepositoryProvider.overrideWithValue(libraryRepo),
+          transcriptApiProvider.overrideWithValue(TranscriptApi(dummyClient)),
+          youtubeTranscriptsClientProvider.overrideWithValue(
+            _FakeTranscriptsApi(
+              listedTracks: {
+                'tIgO_Sjh3tQ': [
+                  {
+                    'language': 'en',
+                    'source': 'official',
+                    'timeline': [
+                      {'text': 'hello', 'start': 0, 'duration': 1000},
+                    ],
+                  },
+                ],
+              },
+            ),
+          ),
+          youtubeProfilesProvider.overrideWith(
+            (ref) async => resolveCaptionClientProfiles(const []),
+          ),
+          syncEnqueueJobProvider.overrideWithValue((_) async {}),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final repo = container.read(transcriptRepositoryProvider);
+      final res = await repo.fetchCloudTranscripts(mediaId);
+
+      expect(res.detectedLanguage, 'en-US');
+      expect(
+        (await MediaRegistry(db).getVideoById(mediaId))?.language,
+        'en-US',
+      );
+      expect(syncCalls, [(SyncEntityType.video, mediaId, SyncAction.update)]);
+    });
   });
 
   group('YoutubeCaptionFetcher timedtext UA', () {

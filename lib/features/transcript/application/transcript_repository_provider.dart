@@ -7,6 +7,7 @@ import '../../../core/network/proxy/proxy_providers.dart';
 import '../../../data/api/services/ai/ai_api_providers.dart';
 import '../../../data/api/services/api_providers.dart';
 import '../../../data/db/app_database_provider.dart';
+import '../../library/application/library_repository_provider.dart';
 import '../../sync/application/sync_providers.dart';
 import '../data/youtube_caption_fetcher.dart';
 import '../data/client_profile.dart';
@@ -36,12 +37,14 @@ TranscriptRepository transcriptRepository(Ref ref) {
         .watch(systemProxyCoordinatorProvider)
         .transportFailureHint,
   );
+  final libraryRepo = ref.watch(mediaLibraryRepositoryProvider);
   final repo = TranscriptRepository(
     db,
     transcriptApi: api,
     youtubeTranscripts: yt,
     youtubeFetcher: fetcher,
     enqueueJob: ref.watch(syncEnqueueJobProvider),
+    backfillVideoLanguage: libraryRepo.patchVideoLanguageIfUnknown,
   );
   ref.onDispose(repo.dispose);
   return repo;

@@ -272,8 +272,12 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     final secondaryId = ref.read(secondaryTranscriptIdProvider(mediaId)).value;
     if (secondaryId != null && secondaryId != state.aiTranscriptId) return;
 
-    _queue.enqueue(lineIndex);
-    _queue.drain();
+    if (!_queue.hasFreeSlot) {
+      _enqueueWaiting(lineIndex);
+      return;
+    }
+
+    unawaited(_translateLine(lineIndex, forceRefresh: false));
   }
 
   /// Re-translates a single cue (force-refresh). Preserves all other lines.
@@ -306,8 +310,16 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     state = latest.copyWith(failedLineIndexes: nextFailed);
 
     if (_queue.isInFlight(lineIndex)) return;
-    _queue.enqueue(lineIndex, preferFront: true);
-    _queue.drain();
+    if (!_queue.hasFreeSlot) {
+      _enqueueWaiting(lineIndex, preferFront: true);
+      return;
+    }
+    unawaited(_translateLine(lineIndex, forceRefresh: true));
+  }
+
+  void _enqueueWaiting(int lineIndex, {bool preferFront = false}) {
+    _queue.enqueue(lineIndex, preferFront: preferFront);
+    _queue.reprioritize();
   }
 
   Future<void> _translateLine(
@@ -321,6 +333,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     if (aiId == null || primaryId == null || targetLang == null) return;
 
     _queue.markInFlight(lineIndex);
+    final useForce = forceRefresh || _queue.consumeForceRefresh(lineIndex);
     try {
       for (
         var attempt = 1;
@@ -384,7 +397,6 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
           targetLanguage: targetLang,
         );
 
-        final useForce = forceRefresh || _queue.consumeForceRefresh(lineIndex);
         if (!useForce) {
           final existing = resolveAutoTranslateSecondaryText(
             primaryLines: primaryLines,

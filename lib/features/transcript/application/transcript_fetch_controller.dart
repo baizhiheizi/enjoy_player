@@ -8,11 +8,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/analytics/analytics_events.dart';
 import '../../../core/analytics/analytics_failure_reason.dart';
 import '../../../core/analytics/analytics_provider.dart';
-import '../../../core/application/app_language_catalog.dart';
 import '../../../core/application/app_preferences_provider.dart';
 import '../../../core/application/single_flight_gate.dart';
 import '../../../core/riverpod/async_value_x.dart';
-import '../../player/application/player_controller.dart';
+import '../../player/application/player_metadata_notifier.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
 import 'video_row_for_media_provider.dart';
@@ -182,14 +181,9 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       final detected = result.detectedLanguage;
       if (detected != null) {
         ref.invalidate(videoRowForMediaProvider(mediaId));
-        final session = ref.read(playerControllerProvider);
-        if (session != null &&
-            session.mediaId == mediaId &&
-            isUnknownMediaLanguageTag(session.language)) {
-          ref
-              .read(playerControllerProvider.notifier)
-              .applySessionPatch(session.copyWith(language: detected));
-        }
+        ref
+            .read(playerMetadataProvider)
+            .patchLanguageIfUnknown(mediaId: mediaId, language: detected);
       }
       state = TranscriptFetchUiState(
         status: result.uiStatus,

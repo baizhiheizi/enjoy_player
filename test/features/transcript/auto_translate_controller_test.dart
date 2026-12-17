@@ -1615,6 +1615,80 @@ void main() {
 
       expect(fake.calls, isNot(contains('Line 50')));
     });
+
+    test(
+      'starts requestTranslateLine beyond viewport window when a slot is free',
+      () async {
+        container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+            translationCapabilityProvider.overrideWithValue(fake),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+            transcriptPlaybackHighlightProvider(
+              mediaId,
+            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+          ],
+        );
+        await container.read(authCtrlProvider.future);
+        await container.read(appPreferencesCtrlProvider.future);
+        container.listen(autoTranslateCtrlProvider(mediaId), (_, _) {});
+
+        final ctrl = container.read(
+          autoTranslateCtrlProvider(mediaId).notifier,
+        );
+        await ctrl.selectAutoTranslate();
+
+        ctrl.requestTranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(fake.calls, contains('Line 50'));
+        final state = container.read(autoTranslateCtrlProvider(mediaId));
+        final aiRow = await repo.transcriptRowById(state.aiTranscriptId!);
+        expect(repo.linesForRow(aiRow!)[50].text, 'ZH:Line 50');
+      },
+    );
+
+    test(
+      'starts retranslateLine beyond viewport window when a slot is free',
+      () async {
+        container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            transcriptRepositoryProvider.overrideWithValue(repo),
+            translationCapabilityProvider.overrideWithValue(fake),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+            transcriptPlaybackHighlightProvider(
+              mediaId,
+            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+          ],
+        );
+        await container.read(authCtrlProvider.future);
+        await container.read(appPreferencesCtrlProvider.future);
+        container.listen(autoTranslateCtrlProvider(mediaId), (_, _) {});
+
+        final ctrl = container.read(
+          autoTranslateCtrlProvider(mediaId).notifier,
+        );
+        await ctrl.selectAutoTranslate();
+
+        ctrl.requestTranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(fake.calls, ['Line 50']);
+
+        await ctrl.retranslateLine(50);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(fake.calls, ['Line 50', 'Line 50']);
+        final state = container.read(autoTranslateCtrlProvider(mediaId));
+        final aiRow = await repo.transcriptRowById(state.aiTranscriptId!);
+        expect(repo.linesForRow(aiRow!)[50].text, 'ZH:Line 50');
+      },
+    );
   });
 
   group('AutoTranslateCtrl disposal flushes pending writes (#810 D1)', () {

@@ -89,8 +89,9 @@ class TranscriptRepository {
   /// that path with a null seam throws `StateError`, never a silent drop.
   final SyncEnqueueJobFn? _enqueueSyncJob;
 
-  /// Optional override for conditional video-language backfill after YouTube
-  /// caption resolution.
+  /// Conditional video-language backfill after YouTube caption resolution,
+  /// wired in production by `transcriptRepositoryProvider` to
+  /// `MediaLibraryRepository.patchVideoLanguageIfUnknown`.
   final BackfillVideoLanguageFn? _backfillVideoLanguage;
 
   final TranscriptTimelineCache _linesCache = TranscriptTimelineCache();
