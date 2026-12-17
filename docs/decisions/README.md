@@ -142,3 +142,4 @@ Trade-offs, follow-up work, risks.
 | [0113](0113-retire-agentic-workflows.md) | Retire the gh-aw agentic workflows (supersedes 0028) |
 | [0114](0114-arabic-native-language.md) | Arabic as a native language without pronounce (amends 0090: pronounce ⊆ lookup with a documented pending set) |
 | [0115](0115-display-locales-ja-ko-ar.md) | Japanese, Korean, and Arabic display locales — `display` descriptor flag derives `kAppDisplayLocales`, first-run device-locale resolution, bundled Arabic fonts, RTL layout migration with physical-media exceptions (amends 0090) |
+| [0116](0116-linux-runner-link-libgcc-s-first.md) | Link `libgcc_s` ahead of `libflutter_linux_gtk.so` in the Linux runner so all `_Unwind_*` symbols (including `libmpv`/`libluajit` and `libstdc++`) bind consistently to one unwinder (complements 0110) |
