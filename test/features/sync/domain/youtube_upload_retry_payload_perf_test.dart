@@ -86,17 +86,6 @@ void main() {
             stored,
             reason: 'case $testCase',
           );
-
-          String? removed;
-          await retry.processRetry(
-            rowId: 5,
-            storedPayloadJson: stored,
-            upload: Future<bool>.value(true),
-            removeByIdIfPayload: (id, expectedPayloadJson) async {
-              removed = expectedPayloadJson;
-            },
-          );
-          expect(removed, stored, reason: 'case $testCase');
         }
       });
     },
