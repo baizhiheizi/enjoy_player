@@ -825,17 +825,22 @@ void main() {
   });
 
   testWidgets(
-    'stale co-mounted target with a different id does not steal ownership at unchanged geometry',
+    'vocabularyClip detach immediately restores expandedPlayer without null gap',
     (tester) async {
-      final engine = _KeyedSurfaceEngine();
+      final engine = _ParklessSurfaceEngine();
       addTearDown(engine.dispose);
       final container = ProviderContainer(
         overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
       );
       addTearDown(container.dispose);
 
+      final emissions = <String?>[];
+      container.listen<PlayerSurfaceAttachment?>(
+        playerSurfaceRegistryProvider,
+        (prev, next) => emissions.add(next?.id),
+      );
+
       final showClip = ValueNotifier<bool>(false);
-      final expandedKey = GlobalKey();
       addTearDown(showClip.dispose);
 
       await tester.pumpWidget(
@@ -846,13 +851,12 @@ void main() {
               body: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Align(
+                  const Align(
                     alignment: Alignment.topLeft,
                     child: SizedBox(
-                      key: expandedKey,
                       width: 320,
                       height: 180,
-                      child: const PlayerSurfaceTarget(
+                      child: PlayerSurfaceTarget(
                         id: PlayerSurfaceIds.expandedPlayer,
                         child: ColoredBox(color: Colors.grey),
                       ),
@@ -889,6 +893,8 @@ void main() {
         container.read(playerSurfaceRegistryProvider)?.id,
         PlayerSurfaceIds.expandedPlayer,
       );
+      final originalElement = engine.surfaceKey.currentContext;
+      expect(originalElement, isNotNull);
 
       showClip.value = true;
       await tester.pump();
@@ -898,45 +904,282 @@ void main() {
       expect(clipAttachment, isNotNull);
       expect(clipAttachment!.id, PlayerSurfaceIds.vocabularyClip);
 
-      tester
-          .renderObject(
-            find.descendant(
-              of: find.byKey(expandedKey),
-              matching: find.byType(PlayerSurfaceTarget),
+      emissions.clear();
+      showClip.value = false;
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        emissions,
+        <String?>[PlayerSurfaceIds.expandedPlayer],
+        reason: 'detach of vocabularyClip must promote expandedPlayer directly',
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.id,
+        PlayerSurfaceIds.expandedPlayer,
+      );
+      expect(engine.surfaceKey.currentContext, same(originalElement));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'expandedPlayer relayout during active vocabularyClip never steals ownership',
+    (tester) async {
+      final engine = _KeyedSurfaceEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [playerEngineTestDoubleProvider.overrideWithValue(engine)],
+      );
+      addTearDown(container.dispose);
+
+      final showClip = ValueNotifier<bool>(false);
+      final expandedSize = ValueNotifier<Size>(const Size(320, 180));
+      addTearDown(showClip.dispose);
+      addTearDown(expandedSize.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: ValueListenableBuilder<Size>(
+                      valueListenable: expandedSize,
+                      builder: (context, size, _) {
+                        return SizedBox(
+                          width: size.width,
+                          height: size.height,
+                          child: const PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.expandedPlayer,
+                            child: ColoredBox(color: Colors.grey),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: showClip,
+                    builder: (context, visible, _) {
+                      if (!visible) return const SizedBox.shrink();
+                      return const Align(
+                        alignment: Alignment.bottomRight,
+                        child: SizedBox(
+                          width: 240,
+                          height: 135,
+                          child: PlayerSurfaceTarget(
+                            id: PlayerSurfaceIds.vocabularyClip,
+                            child: ColoredBox(color: Colors.blue),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  PlayerSurfaceHost(stageBuilder: _keyedStageBuilder()),
+                ],
+              ),
             ),
-          )
-          .markNeedsLayout();
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      showClip.value = true;
+      await tester.pump();
+      await tester.pump();
+
+      final clipAttachment = container.read(playerSurfaceRegistryProvider);
+      expect(clipAttachment, isNotNull);
+      expect(clipAttachment!.id, PlayerSurfaceIds.vocabularyClip);
+
+      var emissionsDuringRelayout = 0;
+      final sub = container.listen<PlayerSurfaceAttachment?>(
+        playerSurfaceRegistryProvider,
+        (prev, next) => emissionsDuringRelayout++,
+      );
+      addTearDown(sub.close);
+
+      expandedSize.value = const Size(480, 270);
       for (var i = 0; i < 3; i++) {
         await tester.pump();
       }
 
       final afterRelayout = container.read(playerSurfaceRegistryProvider);
-      expect(afterRelayout, isNotNull);
-      expect(afterRelayout!.id, PlayerSurfaceIds.vocabularyClip);
-      expect(identical(afterRelayout.owner, clipAttachment.owner), isTrue);
+      expect(afterRelayout, same(clipAttachment));
+      expect(emissionsDuringRelayout, 0);
+      expect(engine.lastMaxWidth, 240);
+      expect(engine.lastMaxHeight, 135);
 
       showClip.value = false;
-      for (var i = 0; i < 3; i++) {
-        await tester.pump();
-      }
+      await tester.pump();
+      await tester.pump();
+
+      final restored = container.read(playerSurfaceRegistryProvider);
+      expect(restored?.id, PlayerSurfaceIds.expandedPlayer);
+      expect(restored?.size, const Size(480, 270));
+      expect(engine.lastMaxWidth, 480);
+      expect(engine.lastMaxHeight, 270);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'PlayerSurfaceRegistry arbitration enforces precedence and newest tie-break',
+    () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final registry = container.read(playerSurfaceRegistryProvider.notifier);
+
+      final loadingOwner = Object();
+      final expandedOwnerA = Object();
+      final expandedOwnerB = Object();
+      final clipOwner = Object();
+
+      registry.attach(
+        PlayerSurfaceAttachment(
+          id: PlayerSurfaceIds.expandedPlayerLoading,
+          owner: loadingOwner,
+          offset: Offset.zero,
+          size: const Size(100, 100),
+        ),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(loadingOwner),
+      );
+
+      registry.attach(
+        PlayerSurfaceAttachment(
+          id: PlayerSurfaceIds.expandedPlayer,
+          owner: expandedOwnerA,
+          offset: Offset.zero,
+          size: const Size(200, 100),
+        ),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(expandedOwnerA),
+      );
+
+      registry.attach(
+        PlayerSurfaceAttachment(
+          id: PlayerSurfaceIds.expandedPlayer,
+          owner: expandedOwnerB,
+          offset: Offset.zero,
+          size: const Size(300, 100),
+        ),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(expandedOwnerB),
+      );
+
+      registry.attach(
+        PlayerSurfaceAttachment(
+          id: PlayerSurfaceIds.vocabularyClip,
+          owner: clipOwner,
+          offset: Offset.zero,
+          size: const Size(240, 135),
+        ),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(clipOwner),
+      );
+
+      registry.update(
+        id: PlayerSurfaceIds.expandedPlayer,
+        owner: expandedOwnerB,
+        size: const Size(360, 200),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(clipOwner),
+      );
+
+      registry.detach(PlayerSurfaceIds.vocabularyClip, clipOwner);
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(expandedOwnerB),
+      );
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.size,
+        const Size(360, 200),
+      );
+
+      registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerB);
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(expandedOwnerA),
+      );
+
+      registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerA);
+      expect(
+        container.read(playerSurfaceRegistryProvider)?.owner,
+        same(loadingOwner),
+      );
+
+      registry.detach(PlayerSurfaceIds.expandedPlayerLoading, loadingOwner);
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+    },
+  );
+
+  test(
+    'PlayerSurfaceRegistry.update implicitly attaches missing entry when full geometry is supplied',
+    () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final owner = Object();
+      Widget overlay(BuildContext context) => const SizedBox.shrink();
+
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            size: const Size(320, 180),
+          );
       expect(container.read(playerSurfaceRegistryProvider), isNull);
 
-      tester
-          .renderObject(
-            find.descendant(
-              of: find.byKey(expandedKey),
-              matching: find.byType(PlayerSurfaceTarget),
-            ),
-          )
-          .markNeedsLayout();
-      await tester.pump();
-      await tester.pump();
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            offset: const Offset(12, 24),
+            size: const Size(320, 180),
+            overlayBuilder: overlay,
+          );
+      final attached = container.read(playerSurfaceRegistryProvider);
+      expect(attached?.id, PlayerSurfaceIds.expandedPlayer);
+      expect(attached?.owner, same(owner));
+      expect(attached?.offset, const Offset(12, 24));
+      expect(attached?.size, const Size(320, 180));
+      expect(attached?.overlayBuilder, same(overlay));
 
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.id,
-        PlayerSurfaceIds.expandedPlayer,
-      );
-      expect(tester.takeException(), isNull);
+      container.invalidate(playerSurfaceRegistryProvider);
+      expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+      container
+          .read(playerSurfaceRegistryProvider.notifier)
+          .update(
+            id: PlayerSurfaceIds.expandedPlayer,
+            owner: owner,
+            offset: const Offset(20, 40),
+            size: const Size(480, 270),
+            clearOverlay: true,
+          );
+      final healed = container.read(playerSurfaceRegistryProvider);
+      expect(healed?.id, PlayerSurfaceIds.expandedPlayer);
+      expect(healed?.owner, same(owner));
+      expect(healed?.offset, const Offset(20, 40));
+      expect(healed?.size, const Size(480, 270));
+      expect(healed?.overlayBuilder, isNull);
     },
   );
 }

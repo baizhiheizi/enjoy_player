@@ -1,6 +1,7 @@
 /// Copies a remote row into local Drift so it appears in the Library.
 library;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
@@ -24,17 +25,41 @@ class CloudAddToLibrary {
     return registry.watchAllIds(isVideo ? MediaKind.video : MediaKind.audio);
   }
 
-  /// Inserts metadata from the remote payload (`localUri` null; `mediaUrl` kept when set).
-  Future<void> add(RemoteLibraryItem item) async {
+  /// Inserts metadata from the remote payload, preserving any existing local
+  /// file link (`localUri`, `bookmarkData`, `localMtimeMs`) if the row already
+  /// exists locally.
+  Future<void> add(RemoteLibraryItem item) {
     final registry = MediaRegistry(_db);
-    if (item.isVideo) {
-      await registry.upsertVideo(
-        item.videoRow ?? videoRowFromServerJson(item.rawJson),
+    return _db.transaction(() async {
+      if (item.isVideo) {
+        final row = item.videoRow ?? videoRowFromServerJson(item.rawJson);
+        final existing = await registry.getVideoById(row.id);
+        await registry.upsertVideo(
+          existing == null
+              ? row
+              : row.copyWith(
+                  localUri: Value(row.localUri ?? existing.localUri),
+                  bookmarkData: Value(
+                    row.bookmarkData ?? existing.bookmarkData,
+                  ),
+                  localMtimeMs: Value(
+                    row.localMtimeMs ?? existing.localMtimeMs,
+                  ),
+                ),
+        );
+        return;
+      }
+      final row = item.audioRow ?? audioRowFromServerJson(item.rawJson);
+      final existing = await registry.getAudioById(row.id);
+      await registry.upsertAudio(
+        existing == null
+            ? row
+            : row.copyWith(
+                localUri: Value(row.localUri ?? existing.localUri),
+                bookmarkData: Value(row.bookmarkData ?? existing.bookmarkData),
+                localMtimeMs: Value(row.localMtimeMs ?? existing.localMtimeMs),
+              ),
       );
-      return;
-    }
-    await registry.upsertAudio(
-      item.audioRow ?? audioRowFromServerJson(item.rawJson),
-    );
+    });
   }
 }

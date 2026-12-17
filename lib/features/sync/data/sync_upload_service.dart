@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
@@ -13,6 +14,7 @@ import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 
 final _log = logNamed('sync.upload');
 
@@ -65,6 +67,7 @@ class SyncUploadService {
     required this._vocabularyApi,
     this._craftAudioCloudUploader,
     this._craftEntriesApi,
+    this._youtubeTranscripts,
   });
 
   final AppDatabase _db;
@@ -74,22 +77,26 @@ class SyncUploadService {
   final VocabularyApi _vocabularyApi;
   final CraftAudioCloudUploader? _craftAudioCloudUploader;
   final CraftEntriesApi? _craftEntriesApi;
+  final YoutubeTranscriptsClient? _youtubeTranscripts;
 
   Future<void> _persistSynced({
-    required int? completeQueueRowId,
+    required Future<bool> Function()? beforeAck,
     required Future<void> Function() write,
   }) async {
-    if (completeQueueRowId == null) {
+    if (beforeAck == null) {
       await write();
       return;
     }
     await _db.transaction(() async {
+      if (!await beforeAck()) return;
       await write();
-      await _db.syncQueueDao.deleteId(completeQueueRowId);
     });
   }
 
-  Future<void> uploadAudio(AudioRow row, {int? completeQueueRowId}) async {
+  Future<void> uploadAudio(
+    AudioRow row, {
+    Future<bool> Function()? beforeAck,
+  }) async {
     String? signedId;
     if (row.provider == 'craft' && _craftAudioCloudUploader != null) {
       signedId = await _craftAudioCloudUploader.uploadIfNeeded(row);
@@ -125,37 +132,25 @@ class SyncUploadService {
       id: row.id,
     );
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () async {
-        final updated = await _db.audioDao.markSyncedFields(
-          row.id,
-          serverUpdated,
-          extraColumns: {
-            if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
-              'media_url': Variable<String>(serverMediaUrl),
-          },
-        );
-        if (!updated) {
-          await _db.audioDao.insertRow(
-            row.copyWith(
-              syncStatus: const Value('synced'),
-              serverUpdatedAt: Value(serverUpdated),
-              mediaUrl: Value(serverMediaUrl),
-              updatedAt: serverUpdated,
-            ),
-          );
-        }
-      },
+      beforeAck: beforeAck,
+      write: () => _db.audioDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+        extraColumns: {
+          if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
+            'media_url': Variable<String>(serverMediaUrl),
+        },
+      ),
     );
   }
 
-  Future<void> uploadVideo(VideoRow row, {int? completeQueueRowId}) async {
+  Future<void> uploadVideo(
+    VideoRow row, {
+    Future<bool> Function()? beforeAck,
+  }) async {
     final inner = await _uploadVideoPayload(row);
-    await _persistSyncedVideo(
-      row,
-      inner,
-      completeQueueRowId: completeQueueRowId,
-    );
+    await _persistSyncedVideo(row, inner, beforeAck: beforeAck);
   }
 
   Future<Map<String, dynamic>> _uploadVideoPayload(VideoRow row) {
@@ -171,7 +166,7 @@ class SyncUploadService {
   Future<void> _persistSyncedVideo(
     VideoRow row,
     Map<String, dynamic> inner, {
-    int? completeQueueRowId,
+    Future<bool> Function()? beforeAck,
   }) async {
     final serverUpdated = _requireServerUpdated(
       inner,
@@ -180,33 +175,22 @@ class SyncUploadService {
     );
     final serverMediaUrl = inner['mediaUrl'] as String? ?? row.mediaUrl;
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () async {
-        final updated = await _db.videoDao.markSyncedFields(
-          row.id,
-          serverUpdated,
-          extraColumns: {
-            if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
-              'media_url': Variable<String>(serverMediaUrl),
-          },
-        );
-        if (!updated) {
-          await _db.videoDao.insertRow(
-            row.copyWith(
-              syncStatus: const Value('synced'),
-              serverUpdatedAt: Value(serverUpdated),
-              mediaUrl: Value(serverMediaUrl),
-              updatedAt: serverUpdated,
-            ),
-          );
-        }
-      },
+      beforeAck: beforeAck,
+      write: () => _db.videoDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+        extraColumns: {
+          if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
+            'media_url': Variable<String>(serverMediaUrl),
+        },
+      ),
     );
   }
 
   Future<void> uploadRecording(
     RecordingRow row, {
-    int? completeQueueRowId,
+    Future<bool> Function()? beforeAck,
   }) async {
     final inner = await _uploadOrRecover(
       upload: () =>
@@ -224,33 +208,22 @@ class SyncUploadService {
     );
     final serverAudioUrl = inner['audioUrl'] as String? ?? row.audioUrl;
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () async {
-        final updated = await _db.recordingDao.markSyncedFields(
-          row.id,
-          serverUpdated,
-          extraColumns: {
-            if (serverAudioUrl != row.audioUrl && serverAudioUrl != null)
-              'audio_url': Variable<String>(serverAudioUrl),
-          },
-        );
-        if (!updated) {
-          await _db.recordingDao.insertRow(
-            row.copyWith(
-              syncStatus: const Value('synced'),
-              serverUpdatedAt: Value(serverUpdated),
-              audioUrl: Value(serverAudioUrl),
-              updatedAt: serverUpdated,
-            ),
-          );
-        }
-      },
+      beforeAck: beforeAck,
+      write: () => _db.recordingDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+        extraColumns: {
+          if (serverAudioUrl != row.audioUrl && serverAudioUrl != null)
+            'audio_url': Variable<String>(serverAudioUrl),
+        },
+      ),
     );
   }
 
   Future<void> uploadVocabularyItem(
     VocabularyItemRow row, {
-    int? completeQueueRowId,
+    Future<bool> Function()? beforeAck,
   }) async {
     final inner = await _uploadOrRecover(
       upload: () => _vocabularyApi.uploadVocabularyItem(
@@ -268,28 +241,18 @@ class SyncUploadService {
       id: row.id,
     );
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () async {
-        final updated = await _db.vocabularyItemDao.markSyncedFields(
-          row.id,
-          serverUpdated,
-        );
-        if (!updated) {
-          await _db.vocabularyItemDao.updateRow(
-            row.copyWith(
-              syncStatus: const Value('synced'),
-              serverUpdatedAt: Value(serverUpdated),
-              updatedAt: serverUpdated,
-            ),
-          );
-        }
-      },
+      beforeAck: beforeAck,
+      write: () => _db.vocabularyItemDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+      ),
     );
   }
 
   Future<void> uploadVocabularyContext(
     VocabularyContextRow row, {
-    int? completeQueueRowId,
+    Future<bool> Function()? beforeAck,
   }) async {
     final inner = await _uploadOrRecover(
       upload: () => _vocabularyApi.uploadVocabularyContext(
@@ -307,22 +270,12 @@ class SyncUploadService {
       id: row.id,
     );
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () async {
-        final updated = await _db.vocabularyContextDao.markSyncedFields(
-          row.id,
-          serverUpdated,
-        );
-        if (!updated) {
-          await _db.vocabularyContextDao.updateRow(
-            row.copyWith(
-              syncStatus: const Value('synced'),
-              serverUpdatedAt: Value(serverUpdated),
-              updatedAt: serverUpdated,
-            ),
-          );
-        }
-      },
+      beforeAck: beforeAck,
+      write: () => _db.vocabularyContextDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+      ),
     );
   }
 
@@ -424,12 +377,12 @@ class SyncUploadService {
 
   Future<void> uploadCraftEntry(
     CraftEntryRow row, {
-    int? completeQueueRowId,
+    Future<bool> Function()? beforeAck,
   }) async {
     final api = _craftEntriesApi;
     if (api == null) {
-      if (completeQueueRowId != null) {
-        await _db.syncQueueDao.deleteId(completeQueueRowId);
+      if (beforeAck != null) {
+        await beforeAck();
       }
       return;
     }
@@ -440,9 +393,42 @@ class SyncUploadService {
       id: row.id,
     );
     await _persistSynced(
-      completeQueueRowId: completeQueueRowId,
-      write: () => _db.craftEntryDao.markSynced(row.id, serverUpdated),
+      beforeAck: beforeAck,
+      write: () => _db.craftEntryDao.markSyncedFields(
+        row.id,
+        serverUpdated,
+        expectedUpdatedAt: row.updatedAt,
+        extraWhere: _db.craftEntries.deletedAt.isNull(),
+      ),
     );
+  }
+
+  Future<void> uploadYoutubeTranscriptRetry(
+    SyncYoutubeUploadRetry retry, {
+    Future<bool> Function()? beforeAck,
+  }) async {
+    final client = _youtubeTranscripts;
+    if (client == null) {
+      throw StateError(
+        'youtube_upload retry for ${retry.videoId}/${retry.language} '
+        'has no YoutubeTranscriptsClient configured',
+      );
+    }
+    final ok = await client.uploadTranscript(
+      videoId: retry.videoId,
+      language: retry.language,
+      source: retry.source,
+      timeline: retry.timeline,
+    );
+    if (!ok) {
+      throw StateError(
+        'youtube_upload retry for ${retry.videoId}/${retry.language} returned '
+        'false (worker rejected or transport failure)',
+      );
+    }
+    if (beforeAck != null) {
+      await beforeAck();
+    }
   }
 
   Future<void> deleteCraftEntry(String id) async {

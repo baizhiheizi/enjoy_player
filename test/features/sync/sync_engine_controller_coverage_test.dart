@@ -213,6 +213,7 @@ SyncEngine _buildEngine(
       videoApi: VideoApi(client),
       recordingApi: RecordingApi(client),
       vocabularyApi: VocabularyApi(client),
+      youtubeTranscripts: youtubeTranscripts ?? _FakeTranscriptsApi(),
     ),
     download: SyncDownloadService(
       db: db,
@@ -221,7 +222,6 @@ SyncEngine _buildEngine(
       recordingApi: RecordingApi(client),
       vocabularyApi: VocabularyApi(client),
     ),
-    youtubeTranscripts: youtubeTranscripts ?? _FakeTranscriptsApi(),
   );
 }
 
@@ -1062,6 +1062,7 @@ void main() {
           videoApi: VideoApi(_testClient(_permissiveMock())),
           recordingApi: RecordingApi(_testClient(_permissiveMock())),
           vocabularyApi: VocabularyApi(_testClient(_permissiveMock())),
+          youtubeTranscripts: api,
         ),
         download: SyncDownloadService(
           db: db,
@@ -1070,7 +1071,6 @@ void main() {
           recordingApi: RecordingApi(_testClient(_permissiveMock())),
           vocabularyApi: VocabularyApi(_testClient(_permissiveMock())),
         ),
-        youtubeTranscripts: api,
       );
 
       final result = await engine.processQueue(const SyncOptions());

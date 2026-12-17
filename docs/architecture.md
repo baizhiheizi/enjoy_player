@@ -61,7 +61,7 @@ Migration callbacks run on a Drift background isolate. [`drift_isolate_setup.dar
 
 ### Media registry (videos/audios seam)
 
-[`MediaRegistry`](../lib/data/db/media_registry.dart) is the read/write seam over `videos` and `audios`: it maps rows to [`Media`](../lib/features/library/domain/media.dart), probes video before audio when the kind is unknown, exposes kind-specific lookups when it is known, and owns merged watches and write dispatch. Use `mediaRegistryProvider`; keep transaction, file cleanup, and sync enqueue policy with the caller.
+[`MediaRegistry`](../lib/data/db/media_registry.dart) is the read/write seam over `videos` and `audios`: it maps rows to [`Media`](../lib/features/library/domain/media.dart), probes video before audio when the kind is unknown, exposes kind-specific lookups when it is known, and owns merged watches and targeted write dispatch (`updateDetails`, `updateLocalFile`, `patchDurationIfZero`, `patchVideoLanguageIfUnknown`, `clearAudioCraftProvenance`). Use `mediaRegistryProvider` for reads; keep transaction, file cleanup, orphan cleanup, and sync enqueue policy in [`MediaLibraryRepository`](../lib/features/library/data/library_repository.dart) / [`CraftLibraryRepository`](../lib/features/craft/data/craft_library_repository.dart).
 
 Two deliberate exceptions: the sync [download](../lib/features/sync/data/sync_download_service.dart) and [upload](../lib/features/sync/data/sync_upload_service.dart) services use per-table DAO callbacks, and [app-managed file GC](../lib/data/files/app_managed_media_gc.dart) uses a tested cross-file SQLite probe for **other accounts'** databases before deleting a shared app-owned copy ([ADR-0050](decisions/0050-path-linked-local-media.md)). GC still uses the registry for the current database.
 

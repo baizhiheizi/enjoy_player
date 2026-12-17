@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
@@ -144,7 +143,6 @@ void main() {
         queue: queue,
         upload: upload,
         download: download,
-        youtubeTranscripts: YoutubeTranscriptsApi(client),
       );
 
       final result = await engine.processQueue(const SyncOptions());

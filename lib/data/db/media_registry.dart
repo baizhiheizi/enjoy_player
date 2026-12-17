@@ -11,7 +11,6 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';

@@ -41,6 +41,7 @@ import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
 import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
 import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
+import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 
 part 'asr_generation_controller.g.dart';
@@ -326,10 +327,7 @@ class AsrGenerationController extends _$AsrGenerationController {
       return;
     }
 
-    await _maybeUpdateMediaLanguage(
-      detected: result.language,
-      persistedLanguage: trackLanguage,
-    );
+    await _maybeUpdateMediaLanguage(detected: result.language);
 
     await ref.read(asrLongFormAttemptStoreProvider).clear(mediaId);
 
@@ -366,16 +364,15 @@ class AsrGenerationController extends _$AsrGenerationController {
     return 0;
   }
 
-  Future<void> _maybeUpdateMediaLanguage({
-    required String? detected,
-    required String persistedLanguage,
-  }) async {
-    if (detected == null || detected.isEmpty) return;
-    final registry = ref.read(mediaRegistryProvider);
-    final hit = await registry.probeBoth(mediaId);
-    final current = hit.video?.language ?? hit.audio?.language;
-    if (current == null || current == persistedLanguage) return;
-    await registry.updateLanguage(mediaId, detected);
+  Future<void> _maybeUpdateMediaLanguage({required String? detected}) async {
+    if (detected == null || detected.trim().isEmpty) return;
+    try {
+      await ref
+          .read(mediaLibraryRepositoryProvider)
+          .updateMediaLanguage(mediaId, detected);
+    } on FileFailure catch (e, st) {
+      _log.warning('ASR language update skipped for $mediaId', e, st);
+    }
   }
 
   /// Clears the persisted attempt and marks the pass cancelled; returns

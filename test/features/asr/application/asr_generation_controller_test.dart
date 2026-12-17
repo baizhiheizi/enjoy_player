@@ -125,7 +125,7 @@ void main() {
       expect(job?.language, 'en');
       expect(rows.single.language, 'en');
       expect(session?.transcriptId, rows.single.id);
-      expect((await db.audioDao.getById('audio-1'))?.language, 'en');
+      expect((await db.audioDao.getById('audio-1'))?.language, 'en-US');
     },
   );
 

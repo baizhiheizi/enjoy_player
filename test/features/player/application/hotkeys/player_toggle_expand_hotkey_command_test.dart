@@ -12,7 +12,7 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_settings.dart'
     as player_settings;
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +96,7 @@ _mountHarness(
     overrides: [
       hotkeysCtrlProvider.overrideWith(() => _ToggleExpandHotkeysCtrl()),
       windowFullscreenProvider.overrideWith(() => _StubWindowFullscreen()),
-      shadowReadingHotkeyBusProvider.overrideWith(() => _StubShadowBus()),
+      echoPracticeSessionProvider.overrideWith(() => _StubEchoSession()),
       vocabularyReviewSessionProvider.overrideWith(() => _StubVocabSession()),
       playerControllerProvider.overrideWith(() => player),
       playerInteractionsProvider.overrideWith(
@@ -112,7 +112,7 @@ _mountHarness(
 
   container.read(hotkeysCtrlProvider.notifier);
   container.read(windowFullscreenProvider.notifier);
-  container.read(shadowReadingHotkeyBusProvider.notifier);
+  container.read(echoPracticeSessionProvider.notifier);
   container.read(vocabularyReviewSessionProvider.notifier);
   container.read(playerControllerProvider.notifier);
   container.read(playerInteractionsProvider);
@@ -153,9 +153,9 @@ class _StubWindowFullscreen extends WindowFullscreen {
   }
 }
 
-class _StubShadowBus extends ShadowReadingHotkeyBus {
+class _StubEchoSession extends EchoPracticeSession {
   @override
-  ShadowReadingHotkeyTicks build() => ShadowReadingHotkeyTicks.initial;
+  EchoPracticeSessionState build() => const EchoPracticeSessionState();
 }
 
 class _StubVocabSession extends VocabularyReviewSession {

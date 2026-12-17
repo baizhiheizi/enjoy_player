@@ -14,7 +14,7 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_settings.dart'
     as player_settings;
-import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_bus.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:flutter/foundation.dart';
@@ -91,61 +91,46 @@ class _FakeWindowFullscreen extends WindowFullscreen {
   }
 }
 
-class _FakeShadowReadingHotkeyBus extends ShadowReadingHotkeyBus {
-  _FakeShadowReadingHotkeyBus({ShadowReadingHotkeyTicks? initial})
-    : _seed = initial ?? ShadowReadingHotkeyTicks.initial;
+class _FakeEchoPracticeSession extends EchoPracticeSession {
+  _FakeEchoPracticeSession({EchoPracticeSessionState? initial})
+    : _seed = initial ?? const EchoPracticeSessionState();
 
-  final ShadowReadingHotkeyTicks _seed;
-
-  @override
-  ShadowReadingHotkeyTicks build() => _seed;
-
-  var recordingPulses = 0;
-  var playbackPulses = 0;
-  var pitchContourPulses = 0;
-  var assessmentPulses = 0;
-  var recordingCancelPulses = 0;
-  bool _isRecordingActive = false;
+  final EchoPracticeSessionState _seed;
 
   @override
-  void pulseRecording() {
-    recordingPulses++;
-    state = state.copyWith(recording: state.recording + 1);
+  EchoPracticeSessionState build() => _seed;
+
+  var toggleRecordingCalls = 0;
+  var playOrPauseSelectedCalls = 0;
+  var togglePitchContourCalls = 0;
+  var requestAssessmentCalls = 0;
+  var cancelRecordingCalls = 0;
+
+  @override
+  Future<void> toggleRecording() async {
+    toggleRecordingCalls++;
   }
 
   @override
-  void pulsePlayback() {
-    playbackPulses++;
-    state = state.copyWith(playback: state.playback + 1);
+  Future<void> playOrPauseSelectedTake() async {
+    playOrPauseSelectedCalls++;
   }
 
   @override
-  void pulsePitchContour() {
-    pitchContourPulses++;
-    state = state.copyWith(pitchContour: state.pitchContour + 1);
+  void togglePitchContour() {
+    togglePitchContourCalls++;
   }
 
   @override
-  void pulseAssessment() {
-    assessmentPulses++;
-    state = state.copyWith(assessment: state.assessment + 1);
+  void requestAssessment() {
+    requestAssessmentCalls++;
   }
 
   @override
-  void pulseRecordingCancel() {
-    recordingCancelPulses++;
-    state = state.copyWith(recordingCancel: state.recordingCancel + 1);
+  Future<void> cancelRecording() async {
+    cancelRecordingCalls++;
+    state = state.copyWith(phase: EchoRecordingPhase.idle);
   }
-
-  @override
-  void setRecordingActive(bool active) {
-    _isRecordingActive = active;
-    if (state.isRecordingActive == active) return;
-    state = state.copyWith(isRecordingActive: active);
-  }
-
-  // ignore: override_on_non_overriding_member
-  bool get isRecordingActive => _isRecordingActive;
 }
 
 class _FakeCraftController extends CraftController {
@@ -331,7 +316,7 @@ class _Harness {
     required this.container,
     required this.hotkeysCtrl,
     required this.fullscreen,
-    required this.shadowBus,
+    required this.echoSession,
     required this.craftCtrl,
     required this.vocabSession,
     required this.playerCtrl,
@@ -345,7 +330,7 @@ class _Harness {
   final ProviderContainer container;
   final _RecordingHotkeysCtrl hotkeysCtrl;
   final _FakeWindowFullscreen fullscreen;
-  final _FakeShadowReadingHotkeyBus shadowBus;
+  final _FakeEchoPracticeSession echoSession;
   final _FakeCraftController craftCtrl;
   final _FakeVocabularyReviewSession vocabSession;
   final _FakePlayerController playerCtrl;
@@ -372,7 +357,7 @@ Future<_Harness> _mountHarness(
   final hotkeys = _RecordingHotkeysCtrl(customBindings);
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: false);
-  final fakeShadow = _FakeShadowReadingHotkeyBus();
+  final fakeEchoSession = _FakeEchoPracticeSession();
   final fakeCraft = _FakeCraftController();
   final fakeVocab = _FakeVocabularyReviewSession();
   final fakePlayer = _FakePlayerController(sessionOverride: session);
@@ -428,7 +413,7 @@ Future<_Harness> _mountHarness(
     overrides: [
       hotkeysCtrlProvider.overrideWith(() => hotkeys),
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
-      shadowReadingHotkeyBusProvider.overrideWith(() => fakeShadow),
+      echoPracticeSessionProvider.overrideWith(() => fakeEchoSession),
       craftControllerProvider.overrideWith(() => fakeCraft),
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
       playerControllerProvider.overrideWith(() => fakePlayer),
@@ -443,7 +428,7 @@ Future<_Harness> _mountHarness(
 
   container.read(hotkeysCtrlProvider.notifier);
   container.read(windowFullscreenProvider.notifier);
-  container.read(shadowReadingHotkeyBusProvider.notifier);
+  container.read(echoPracticeSessionProvider.notifier);
   container.read(craftControllerProvider.notifier);
   container.read(vocabularyReviewSessionProvider.notifier);
   container.read(playerControllerProvider.notifier);
@@ -473,7 +458,7 @@ Future<_Harness> _mountHarness(
     container: container,
     hotkeysCtrl: hotkeys,
     fullscreen: fakeFullscreen,
-    shadowBus: fakeShadow,
+    echoSession: fakeEchoSession,
     craftCtrl: fakeCraft,
     vocabSession: fakeVocab,
     playerCtrl: fakePlayer,
@@ -638,7 +623,7 @@ void main() {
         character: '/',
       );
       await tester.pumpAndSettle();
-      expect(harness.shadowBus.recordingCancelPulses, 0);
+      expect(harness.echoSession.cancelRecordingCalls, 0);
     });
   });
 
