@@ -23,6 +23,7 @@ import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
@@ -30,15 +31,13 @@ import 'package:enjoy_player/features/craft/application/craft_entry_playback_coo
 import 'package:enjoy_player/features/craft/application/craft_entry_tombstone_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_mini_echo_coordinator.dart';
+import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
+import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/application/craft_sse_stream_runner.dart';
-import 'package:enjoy_player/features/craft/application/craft_take_playback_coordinator.dart';
-import 'package:enjoy_player/features/craft/application/craft_take_store.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
-import 'package:enjoy_player/features/craft/application/craft_voice_capture_coordinator.dart';
 
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
@@ -49,11 +48,10 @@ import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 
-export 'package:enjoy_player/features/craft/application/craft_voice_capture_coordinator.dart'
+export 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart'
     show kCraftMaxVoiceDuration;
 
 part 'craft_entries_controller_actions.dart';
-part 'craft_entries_controller_coordinators.dart';
 part 'craft_entries_controller_lifecycle.dart';
 
 final _log = logNamed('craft.entries');
@@ -82,6 +80,36 @@ final ValueNotifier<double> craftCaptureAmplitudeDb = ValueNotifier<double>(
   -60,
 );
 
+final class _ControllerSessionEnv implements CraftSessionEnv {
+  _ControllerSessionEnv(this._controller);
+
+  final CraftEntriesController _controller;
+
+  @override
+  bool get isMounted => _controller._ref.mounted;
+
+  @override
+  String? get currentUserId => _controller._currentUserId();
+
+  @override
+  AppDatabase readDatabase() => _controller._ref.read(appDatabaseProvider);
+
+  @override
+  void patchState(CraftEntriesState Function(CraftEntriesState current) patch) {
+    _controller._applyStatePatch(patch);
+  }
+
+  @override
+  Future<void> enqueueSync(
+    SyncEntityType type,
+    String id,
+    SyncAction action,
+  ) async {
+    if (!_controller._ref.mounted) return;
+    await _controller._ref.read(syncEnqueueProvider)(type, id, action);
+  }
+}
+
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   /// Timer seam for the tombstone debounce; tests substitute a fake clock.
   Timer Function(Duration, void Function()) tombstoneTimerFactory = Timer.new;
@@ -90,13 +118,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Timer Function(Duration, void Function()) voiceCaptureLimitTimerFactory =
       Timer.new;
 
+  late final CraftSessionEnv _sessionEnv = _ControllerSessionEnv(this);
   CraftEntryPlaybackCoordinator? _playback;
   CraftSseStreamRunner? _streamRunner;
   CraftEntryTombstoneCoordinator? _tombstones;
-  CraftTakeStore? _takes;
-  CraftTakePlaybackCoordinator? _takePlayback;
-  CraftVoiceCaptureCoordinator? _voiceCaptures;
-  CraftMiniEchoCoordinator? _miniEcho;
+  CraftCaptureCoordinator? _capture;
+  CraftMiniEchoService? _miniEcho;
   String? _lastAuthUserId;
   Map<String, CraftEntryModel> _knownEntries = const {};
   bool _voicesLoaded = false;
@@ -115,6 +142,72 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     if (!ref.mounted) return;
     state = patch(state);
   }
+
+  CraftCaptureCoordinator get _captureCoordinator =>
+      _capture ??= CraftCaptureCoordinator(
+        env: _sessionEnv,
+        newCaptureChannel: _newCaptureChannel,
+        stopPlayback: stopPlayback,
+        stopTakePreview: () => _miniEcho?.stopTakePreview() ?? Future.value(),
+        publishAmplitude: _publishCaptureAmplitude,
+        publishCaptureActive: _publishCapturing,
+        focusEntry: focusEntry,
+        readTimerFactory: () => voiceCaptureLimitTimerFactory,
+        isAssessmentBusy: () => _miniEcho?.isAssessing ?? false,
+      );
+
+  CraftMiniEchoService get _miniEchoService =>
+      _miniEcho ??= CraftMiniEchoService(
+        env: _sessionEnv,
+        readPreviewPlayer: () => _ref.read(recordingPreviewPlayerProvider),
+        readAssessmentService: () => _ref.read(assessmentServiceProvider),
+        stopCardPlayback: stopPlayback,
+        focusEntry: focusEntry,
+        readKnownEntry: (id) => _knownEntries[id],
+        updateKnownEntry: (entry) =>
+            _knownEntries = {..._knownEntries, entry.id: entry},
+        isCaptureBusy: () => _capture?.isBusy ?? false,
+        hasPendingTombstoneTimer: (id) =>
+            _tombstoneCoordinator.hasPendingTimer(id),
+        recoverPendingTombstones: _recoverPendingTombstones,
+      );
+
+  CraftSseStreamRunner get _sseRunner => _streamRunner ??= CraftSseStreamRunner(
+    env: _sessionEnv,
+    onStreamDone: _persistStreamDone,
+  );
+
+  CraftEntryTombstoneCoordinator get _tombstoneCoordinator =>
+      _tombstones ??= CraftEntryTombstoneCoordinator(
+        markTombstone: (id) =>
+            _ref.read(appDatabaseProvider).craftEntryDao.markTombstone(id),
+        restoreTombstone: (id) =>
+            _ref.read(appDatabaseProvider).craftEntryDao.restoreTombstone(id),
+        enqueueDelete: (id) => _sessionEnv.enqueueSync(
+          SyncEntityType.craftEntry,
+          id,
+          SyncAction.delete,
+        ),
+        timerFactory: (duration, callback) =>
+            tombstoneTimerFactory(duration, callback),
+        onDeleteFinalized: (id) => _miniEchoService.deleteRetainedTakeFile(id),
+      );
+
+  CraftEntryPlaybackCoordinator get _playbackCoordinator =>
+      _playback ??= CraftEntryPlaybackCoordinator(
+        env: _sessionEnv,
+        readEntriesApi: () => _ref.read(craftEntriesApiProvider),
+        readAudioCache: () => _ref.read(craftAudioCacheProvider),
+        readEngineFactory: () => _ref.read(craftCardAudioEngineFactoryProvider),
+        readAlignEntry: () => _ref.read(craftEntryAlignmentRunnerProvider),
+        beforePlay: () => _miniEcho?.stopTakePreview() ?? Future.value(),
+      );
+
+  CraftCaptureSession _newCaptureChannel() => CraftCaptureSession(
+    micFactory: _ref.read(micCaptureSessionFactoryProvider),
+    resolveDevice: () =>
+        _ref.read(recordingInputDeviceCtrlProvider).valueOrNull?.selectedDevice,
+  );
 
   @override
   CraftEntriesState build() {
@@ -154,21 +247,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     craftCaptureAmplitudeDb.value = db;
   }
 
-  void _syncCaptureActive() {
-    if (!ref.mounted) {
-      _publishCapturing(false);
-      return;
-    }
-    _publishCapturing(
-      state.isCapturing ||
-          state.isStartingCapture ||
-          _voiceCaptureCoordinator.isStoppingVoice ||
-          state.recordingEchoEntryId != null ||
-          state.startingEchoEntryId != null ||
-          _miniEchoCoordinator.isStoppingEcho,
-    );
-  }
-
   String? _currentUserId() {
     final auth = ref.read(authCtrlProvider).valueOrNull;
     return auth is AuthSignedIn ? auth.profile.id : null;
@@ -176,10 +254,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> _disposeResources() async {
     _publishCapturing(false);
-    await _takePlaybackCoordinator.dispose();
-    await _sseRunner.cancel();
-    await _voiceCaptureCoordinator.dispose();
-    await _miniEchoCoordinator.dispose();
+    await _miniEcho?.dispose();
+    await _streamRunner?.cancel();
+    await _capture?.dispose();
     await _playback?.dispose();
     _tombstones?.dispose();
     _tombstones = null;
@@ -215,11 +292,14 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<String?> submitText(String rawText) => _submitTextImpl(rawText);
 
-  Future<void> startVoiceCapture() => _voiceCaptureCoordinator.start();
+  Future<void> startVoiceCapture() => _captureCoordinator.startVoice();
 
-  Future<void> stopAndSubmitVoice() => _voiceCaptureCoordinator.stopAndSubmit();
+  Future<void> stopAndSubmitVoice() =>
+      _captureCoordinator.stopAndSubmitVoice(_submitVoiceStream);
 
-  Future<void> cancelCapture() => _voiceCaptureCoordinator.cancel();
+  Future<void> cancelCapture() => _captureCoordinator.cancelVoice();
+
+  Future<void> cancelActiveCapture() => _captureCoordinator.cancelActive();
 
   Future<void> togglePlay(
     CraftEntryModel entry, {
@@ -227,10 +307,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     double speed = 1.0,
   }) => _togglePlayImpl(entry, variant: variant, speed: speed);
 
-  Future<void> stopPlayback() => _playbackCoordinator.stopPlayback();
+  Future<void> stopPlayback() =>
+      _playback?.stopPlayback() ?? Future<void>.value();
 
   Future<void> stopAllPlayback() async {
-    await _takePlaybackCoordinator.stop();
+    await stopTakePlayback();
     await stopPlayback();
   }
 
@@ -238,21 +319,26 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _switchVariantImpl(entry, variant);
 
   Future<void> startMiniEcho(CraftEntryModel entry) =>
-      _miniEchoCoordinator.start(entry);
+      _captureCoordinator.startEcho(entry);
 
   Future<void> cancelMiniEcho(String entryId) =>
-      _miniEchoCoordinator.cancel(entryId);
+      _captureCoordinator.cancelEcho(entryId);
 
   Future<CraftMiniEchoFeedback?> stopMiniEchoAndAssess(CraftEntryModel entry) =>
-      _miniEchoCoordinator.stopAndAssess(entry);
+      _miniEchoService.stopAndAssess(
+        entry,
+        isRecordingEntry: () => _captureCoordinator.isRecordingEcho(entry.id),
+        stopCapture: () => _captureCoordinator.stopEcho(entry),
+      );
 
   Future<CraftMiniEchoFeedback?> assessRetainedTake(CraftEntryModel entry) =>
-      _miniEchoCoordinator.assessRetained(entry);
+      _miniEchoService.assessRetained(entry);
 
-  Future<void> stopTakePlayback() => _takePlaybackCoordinator.stop();
+  Future<void> stopTakePlayback() =>
+      _miniEcho?.stopTakePreview() ?? Future<void>.value();
 
   Future<void> toggleTakePlayback(CraftEntryModel entry) =>
-      _takePlaybackCoordinator.toggle(entry);
+      _miniEchoService.toggleTakePreview(entry);
 
   Future<void> toggleFocusedPlay() => _toggleFocusedPlayImpl();
 
@@ -274,7 +360,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _softDeleteEntryImpl(entry);
 
   Future<void> undoDelete(String entryId) {
-    _takeStore.clearPendingDelete(entryId);
+    _miniEchoService.clearPendingDelete(entryId);
     return _tombstoneCoordinator.undo(entryId);
   }
 

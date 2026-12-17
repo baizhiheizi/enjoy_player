@@ -1,0 +1,434 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
+import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+
+import '../../../helpers/temp_dir_cleanup.dart';
+
+final class _FakeSessionEnv implements CraftSessionEnv {
+  _FakeSessionEnv(this.db) : userId = 'u1', state = const CraftEntriesState();
+
+  final AppDatabase db;
+  String? userId;
+  bool mounted = true;
+  CraftEntriesState state;
+
+  @override
+  bool get isMounted => mounted;
+
+  @override
+  String? get currentUserId => userId;
+
+  @override
+  AppDatabase readDatabase() => db;
+
+  @override
+  void patchState(CraftEntriesState Function(CraftEntriesState current) patch) {
+    state = patch(state);
+  }
+
+  @override
+  Future<void> enqueueSync(
+    SyncEntityType type,
+    String id,
+    SyncAction action,
+  ) async {}
+}
+
+final class _GatedEntriesApi extends CraftEntriesApi {
+  _GatedEntriesApi(this.synthesizeGate)
+    : super(
+        ApiClient(
+          httpClient: http.Client(),
+          getBaseUrl: () async => 'https://enjoy.test',
+          getAccessToken: () async => 'tok',
+        ),
+      );
+
+  final Completer<Map<String, dynamic>> synthesizeGate;
+  final Completer<void> synthesizeStarted = Completer<void>();
+
+  @override
+  Future<Map<String, dynamic>> synthesize(
+    String id, {
+    required String variant,
+    String? voice,
+    double speed = 1.0,
+  }) {
+    if (!synthesizeStarted.isCompleted) synthesizeStarted.complete();
+    return synthesizeGate.future;
+  }
+}
+
+final class _GatedPlayEngine implements CraftCardAudioEngine {
+  _GatedPlayEngine({this.playGate});
+
+  final Completer<void>? playGate;
+  final Completer<void> playStarted = Completer<void>();
+  final _complete = StreamController<void>.broadcast();
+  final List<String> playedPaths = [];
+  int stopCount = 0;
+
+  @override
+  Stream<void> get onComplete => _complete.stream;
+
+  @override
+  Future<void> playFile(String path) async {
+    if (!playStarted.isCompleted) playStarted.complete();
+    if (playGate != null) await playGate!.future;
+    playedPaths.add(path);
+  }
+
+  @override
+  Future<void> playBytes(dynamic bytes) async {}
+
+  @override
+  Future<void> stop() async {
+    stopCount++;
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _complete.close();
+  }
+}
+
+CraftEntryModel _entryWithAudio(String id) => CraftEntryModel(
+  id: id,
+  inputKind: CraftInputKind.text,
+  inputMode: CraftInputMode.nativeOrMixed,
+  sourceText: 'schedule is tight',
+  targetLanguage: 'en-US',
+  naturalText: 'The timeline is too tight.',
+  conciseText: 'Too tight.',
+  formalText: 'Our timeline is quite constrained.',
+  voice: 'en-US-AvaMultilingualNeural',
+  audioVariants: const {
+    'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+      audioUrl: 'https://enjoy.test/audio/natural.mp3',
+      durationMs: 1000,
+    ),
+  },
+  createdAt: DateTime.utc(2026, 12, 7, 9),
+  updatedAt: DateTime.utc(2026, 12, 7, 9),
+);
+
+CraftEntryModel _entryWithoutAudio(String id) => CraftEntryModel(
+  id: id,
+  inputKind: CraftInputKind.text,
+  inputMode: CraftInputMode.nativeOrMixed,
+  sourceText: 'schedule is tight',
+  targetLanguage: 'en-US',
+  naturalText: 'The timeline is too tight.',
+  conciseText: 'Too tight.',
+  formalText: 'Our timeline is quite constrained.',
+  voice: 'en-US-AvaMultilingualNeural',
+  createdAt: DateTime.utc(2026, 12, 7, 9),
+  updatedAt: DateTime.utc(2026, 12, 7, 9),
+);
+
+void main() {
+  test(
+    'stopPlayback and account switch abort in-flight synthesize before DB write, download, or play',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_synth_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithoutAudio('entry-synth');
+      await db.craftEntryDao.insertRow(entry.toRow());
+
+      final env = _FakeSessionEnv(db);
+      final synthGate = Completer<Map<String, dynamic>>();
+      final entriesApi1 = _GatedEntriesApi(synthGate);
+      var httpDownloads = 0;
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => entriesApi1,
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient((_) async {
+            httpDownloads++;
+            return http.Response.bytes([73, 68, 51, 1], 200);
+          }),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      final playFuture = coordinator.playEntryAudioAndAlign(entry);
+      await entriesApi1.synthesizeStarted.future;
+      expect(env.state.loadingAudioEntryId, entry.id);
+
+      await coordinator.stopPlayback();
+      expect(env.state.loadingAudioEntryId, isNull);
+
+      synthGate.complete({
+        'audioUrl': 'https://enjoy.test/audio/new.mp3',
+        'durationMs': 900,
+        'entry': {
+          'id': entry.id,
+          'inputKind': 'text',
+          'inputMode': 'native_or_mixed',
+          'sourceText': 'schedule is tight',
+          'targetLanguage': 'en-US',
+          'naturalText': 'Changed on server.',
+          'conciseText': 'Too tight.',
+          'formalText': 'Our timeline is quite constrained.',
+          'createdAt': '2026-12-07T09:00:00.000000Z',
+          'updatedAt': '2026-12-07T09:05:00.000000Z',
+        },
+      });
+      await playFuture;
+
+      expect(httpDownloads, 0);
+      expect(engine.playedPaths, isEmpty);
+      expect(env.state.playingEntryId, isNull);
+      final row = await db.craftEntryDao.getById(entry.id);
+      expect(row!.naturalText, 'The timeline is too tight.');
+
+      final synthGate2 = Completer<Map<String, dynamic>>();
+      final entriesApi2 = _GatedEntriesApi(synthGate2);
+      final coordinator2 = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => entriesApi2,
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient((_) async {
+            httpDownloads++;
+            return http.Response.bytes([73, 68, 51, 1], 200);
+          }),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator2.dispose);
+
+      final switchFuture = coordinator2.playEntryAudioAndAlign(entry);
+      await entriesApi2.synthesizeStarted.future;
+      env.userId = 'u2';
+      coordinator2.handleAccountSwitch();
+      synthGate2.complete({
+        'audioUrl': 'https://enjoy.test/audio/u1.mp3',
+        'durationMs': 900,
+      });
+      await switchFuture;
+
+      expect(httpDownloads, 0);
+      expect(engine.playedPaths, isEmpty);
+      expect(env.state.playingEntryId, isNull);
+    },
+  );
+
+  test(
+    'stopPlayback and account switch abort in-flight audio download before engine play',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_dl_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-dl');
+      final env = _FakeSessionEnv(db);
+      final dlStarted1 = Completer<void>();
+      final dlGate1 = Completer<http.Response>();
+      final dlStarted2 = Completer<void>();
+      final dlGate2 = Completer<http.Response>();
+      var callIndex = 0;
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient((_) {
+            final idx = callIndex++;
+            if (idx == 0) {
+              if (!dlStarted1.isCompleted) dlStarted1.complete();
+              return dlGate1.future;
+            }
+            if (!dlStarted2.isCompleted) dlStarted2.complete();
+            return dlGate2.future;
+          }),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      final play1 = coordinator.playEntryAudioAndAlign(entry);
+      await dlStarted1.future;
+      await coordinator.stopPlayback();
+      dlGate1.complete(http.Response.bytes([73, 68, 51, 1], 200));
+      await play1;
+      expect(engine.playedPaths, isEmpty);
+      expect(env.state.playingEntryId, isNull);
+
+      final entry2 = _entryWithAudio('entry-dl-2').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/natural2.mp3',
+            durationMs: 1000,
+          ),
+        },
+      );
+      final play2 = coordinator.playEntryAudioAndAlign(entry2);
+      await dlStarted2.future;
+      env.userId = 'u2';
+      dlGate2.complete(http.Response.bytes([73, 68, 51, 2], 200));
+      await play2;
+      expect(engine.playedPaths, isEmpty);
+      expect(env.state.playingEntryId, isNull);
+    },
+  );
+
+  test(
+    'stopPlayback during engine.playFile stops engine and account switch aborts background alignment DB write',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_align_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-align');
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final env = _FakeSessionEnv(db);
+
+      final playGate = Completer<void>();
+      final gatedEngine = _GatedPlayEngine(playGate: playGate);
+      addTearDown(gatedEngine.dispose);
+
+      final coordStopDuringPlay = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => gatedEngine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordStopDuringPlay.dispose);
+
+      final p1 = coordStopDuringPlay.playEntryAudioAndAlign(entry);
+      await gatedEngine.playStarted.future;
+      await coordStopDuringPlay.stopPlayback();
+      playGate.complete();
+      await p1;
+      expect(gatedEngine.stopCount, greaterThanOrEqualTo(2));
+      expect(env.state.playingEntryId, isNull);
+
+      final alignStarted = Completer<void>();
+      final alignGate = Completer<List<Map<String, Object>>?>();
+      final readyEngine = FakeCraftCardAudioEngine();
+      addTearDown(readyEngine.dispose);
+
+      final coordAlign = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => readyEngine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) {
+              if (!alignStarted.isCompleted) alignStarted.complete();
+              return alignGate.future;
+            },
+      );
+      addTearDown(coordAlign.dispose);
+
+      await coordAlign.playEntryAudioAndAlign(entry);
+      expect(env.state.playingEntryId, entry.id);
+      await alignStarted.future;
+
+      env.userId = 'u2';
+      coordAlign.handleAccountSwitch();
+      alignGate.complete([
+        {'word': 'The', 'startMs': 0, 'endMs': 200},
+      ]);
+      await pumpEventQueue();
+
+      final row = await db.craftEntryDao.getById(entry.id);
+      expect(row!.alignmentJson, isNull);
+    },
+  );
+
+  test(
+    'togglePlay starts playback and toggles stop via local playback state',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_toggle_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-toggle');
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry);
+      expect(engine.playedPaths, hasLength(1));
+      expect(env.state.playingEntryId, entry.id);
+
+      await coordinator.togglePlay(entry);
+      expect(engine.stopCount, 1);
+      expect(env.state.playingEntryId, isNull);
+    },
+  );
+}

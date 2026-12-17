@@ -6,8 +6,10 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     if (nextUserId != _lastAuthUserId) {
       _lastAuthUserId = nextUserId;
       _voicesLoaded = false;
-      _voiceCaptureCoordinator.handleAccountSwitch();
-      unawaited(_sseRunner.cancel());
+      _capture?.handleAccountSwitch();
+      _miniEcho?.clearLiveTakes();
+      _playback?.handleAccountSwitch();
+      unawaited(_streamRunner?.cancel());
       if (nextUserId == null) {
         _knownEntries = const {};
       }
@@ -21,19 +23,9 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
         ),
       );
       unawaited(stopAllPlayback());
-      if (_state.isCapturing ||
-          _state.isStartingCapture ||
-          _voiceCaptureCoordinator.hasCappedOrInFlightStop) {
-        unawaited(cancelCapture());
-      }
-      final activeEchoId =
-          _state.recordingEchoEntryId ?? _state.startingEchoEntryId;
-      if (activeEchoId != null) {
-        unawaited(cancelMiniEcho(activeEchoId));
-      }
     }
     if (nextUserId != null) {
-      unawaited(_takeStore.sweepOrphanedTakes());
+      unawaited(_miniEchoService.sweepOrphanedTakes());
       if (!_voicesLoaded) {
         unawaited(loadVoices());
       }
@@ -45,7 +37,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     for (final row in pending) {
       if (_tombstoneCoordinator.hasPendingTimer(row.id)) continue;
       if (!_ref.mounted || _currentUserId() != userId) return;
-      _takeStore.clearPendingDelete(row.id);
+      _miniEchoService.clearPendingDelete(row.id);
       final takePath = row.lastTakePath;
       if (takePath != null && takePath.isNotEmpty) {
         await deleteFileIfExists(takePath, log: _log);
@@ -77,7 +69,9 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
   }
 
   bool _hasTakeForImpl(String entryId) {
-    final live = _state.echoFeedbackByEntry[entryId]?.takePath;
+    final live =
+        _state.echoFeedbackByEntry[entryId]?.takePath ??
+        _miniEcho?.liveTakePathFor(entryId);
     if (live != null && live.isNotEmpty) return true;
     final stored = _knownEntries[entryId]?.lastTakePath;
     return stored != null && stored.isNotEmpty;
@@ -106,7 +100,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
         showIpa: prefs.showIpa,
       ),
     );
-    unawaited(_takeStore.sweepOrphanedTakes());
+    unawaited(_miniEchoService.sweepOrphanedTakes());
     await loadVoices();
   }
 
