@@ -1351,6 +1351,38 @@ void main() {
       );
       expect(syncCalls, [(SyncEntityType.video, mediaId, SyncAction.update)]);
     });
+
+    test(
+      'backfillVideoLanguage throw is isolated so fetch still succeeds',
+      () async {
+        const mediaId = 'v-seam-throws';
+        await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: _FakeTranscriptsApi(
+            listedTracks: {
+              'tIgO_Sjh3tQ': [
+                {
+                  'language': 'en',
+                  'source': 'official',
+                  'timeline': [
+                    {'text': 'ok', 'start': 0, 'duration': 1000},
+                  ],
+                },
+              ],
+            },
+          ),
+          backfillVideoLanguage: (_, _) =>
+              Future.error(StateError('db closed')),
+        );
+
+        final res = await repo.resolveOnOpen(mediaId);
+        expect(res.cloud.status, TranscriptCloudFetchStatus.success);
+        expect(res.cloud.detectedLanguage, isNull);
+        final fetchRow = await repo.readCloudFetchState(mediaId);
+        expect(fetchRow?.lastStatus, 'success');
+      },
+    );
   });
 
   group('YoutubeCaptionFetcher timedtext UA', () {

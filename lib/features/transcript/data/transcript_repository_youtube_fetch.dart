@@ -346,7 +346,12 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
 
     final customBackfill = _backfillVideoLanguage;
     if (customBackfill != null) {
-      return customBackfill(mediaId, resolved);
+      try {
+        return await customBackfill(mediaId, resolved);
+      } on Object catch (e, st) {
+        _log.warning('failed to backfill video language for $mediaId', e, st);
+        return null;
+      }
     }
 
     final updated = await MediaRegistry(
