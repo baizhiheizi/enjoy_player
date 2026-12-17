@@ -8,7 +8,7 @@ part of 'player_metadata_notifier.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Applies the lazy YouTube metadata patch to the open session.
+/// Applies lazy metadata refreshes and detail edits to the open player session.
 ///
 /// A state-less service (issue #668): it holds no state of its own, so it is
 /// exposed by a plain keepAlive [Provider] rather than a `void build()`
@@ -17,7 +17,7 @@ part of 'player_metadata_notifier.dart';
 @ProviderFor(playerMetadata)
 final playerMetadataProvider = PlayerMetadataProvider._();
 
-/// Applies the lazy YouTube metadata patch to the open session.
+/// Applies lazy metadata refreshes and detail edits to the open player session.
 ///
 /// A state-less service (issue #668): it holds no state of its own, so it is
 /// exposed by a plain keepAlive [Provider] rather than a `void build()`
@@ -31,7 +31,7 @@ final class PlayerMetadataProvider
           PlayerMetadataService
         >
     with $Provider<PlayerMetadataService> {
-  /// Applies the lazy YouTube metadata patch to the open session.
+  /// Applies lazy metadata refreshes and detail edits to the open player session.
   ///
   /// A state-less service (issue #668): it holds no state of its own, so it is
   /// exposed by a plain keepAlive [Provider] rather than a `void build()`

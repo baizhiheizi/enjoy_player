@@ -8,6 +8,8 @@
 /// insert-or-replace write.
 library;
 
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
@@ -235,5 +237,79 @@ void main() {
       expect(row.md5, 'bbbb');
       expect(row.size, 22);
     });
+
+    test(
+      're-adding an existing video or audio preserves localUri and bookmarkData',
+      () async {
+        final bookmark = Uint8List.fromList([1, 2, 3, 4]);
+        await registry.upsertVideo(
+          VideoRow(
+            id: 'v-local',
+            vid: 'vid_v-local',
+            provider: 'youtube',
+            title: 'Old video',
+            durationSeconds: 100,
+            language: 'en-US',
+            localUri: 'file:///local/video.mp4',
+            bookmarkData: bookmark,
+            localMtimeMs: 12345,
+            createdAt: _base,
+            updatedAt: _base,
+          ),
+        );
+        await registry.upsertAudio(
+          AudioRow(
+            id: 'a-local',
+            aid: 'aid_a-local',
+            provider: 'user',
+            title: 'Old audio',
+            durationSeconds: 50,
+            language: 'en-US',
+            localUri: 'file:///local/audio.mp3',
+            bookmarkData: bookmark,
+            localMtimeMs: 67890,
+            createdAt: _base,
+            updatedAt: _base,
+          ),
+        );
+
+        await addToLibrary.add(
+          _item(
+            _Kind.video,
+            'v-local',
+            rawJson: _serverJson(
+              _Kind.video,
+              'v-local',
+              title: 'Updated video',
+              mediaUrl: 'https://cdn.example/v.mp4',
+            ),
+          ),
+        );
+        await addToLibrary.add(
+          _item(
+            _Kind.audio,
+            'a-local',
+            rawJson: _serverJson(
+              _Kind.audio,
+              'a-local',
+              title: 'Updated audio',
+              mediaUrl: 'https://cdn.example/a.mp3',
+            ),
+          ),
+        );
+
+        final v = await registry.getVideoById('v-local');
+        expect(v!.title, 'Updated video');
+        expect(v.localUri, 'file:///local/video.mp4');
+        expect(v.bookmarkData, bookmark);
+        expect(v.localMtimeMs, 12345);
+
+        final a = await registry.getAudioById('a-local');
+        expect(a!.title, 'Updated audio');
+        expect(a.localUri, 'file:///local/audio.mp3');
+        expect(a.bookmarkData, bookmark);
+        expect(a.localMtimeMs, 67890);
+      },
+    );
   });
 }

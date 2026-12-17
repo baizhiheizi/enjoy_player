@@ -34,6 +34,16 @@ mixin MediaRowWritesMixin<DB extends GeneratedDatabase, R extends Insertable<R>>
   late final GeneratedColumn<String> _localUri =
       mediaRowTable.columnsByName['local_uri']! as GeneratedColumn<String>;
 
+  late final GeneratedColumn<Uint8List> _bookmarkData =
+      mediaRowTable.columnsByName['bookmark_data']!
+          as GeneratedColumn<Uint8List>;
+
+  late final GeneratedColumn<int> _size =
+      mediaRowTable.columnsByName['size']! as GeneratedColumn<int>;
+
+  late final GeneratedColumn<int> _localMtimeMs =
+      mediaRowTable.columnsByName['local_mtime_ms']! as GeneratedColumn<int>;
+
   late final GeneratedColumn<int> _durationSeconds =
       mediaRowTable.columnsByName['duration_seconds']! as GeneratedColumn<int>;
 
@@ -66,11 +76,36 @@ mixin MediaRowWritesMixin<DB extends GeneratedDatabase, R extends Insertable<R>>
   Future<void> insertRow(R row) =>
       into(mediaRowTable).insert(row, mode: InsertMode.insertOrReplace);
 
+  Future<int> updateDetails({
+    required String id,
+    String? title,
+    String? language,
+  }) {
+    if (title == null && language == null) return Future<int>.value(0);
+    return _write(id, {
+      if (title != null) _title.name: Variable<String>(title),
+      if (language != null) _language.name: Variable<String>(language),
+    });
+  }
+
   Future<int> updateLanguage({required String id, required String language}) =>
-      _write(id, {_language.name: Variable<String>(language)});
+      updateDetails(id: id, language: language);
 
   Future<int> updateTitle({required String id, required String title}) =>
-      _write(id, {_title.name: Variable<String>(title)});
+      updateDetails(id: id, title: title);
+
+  Future<int> updateLocalFileFields({
+    required String id,
+    required String localUri,
+    required Uint8List? bookmarkData,
+    required int? size,
+    required int? mtimeMs,
+  }) => _write(id, {
+    _localUri.name: Variable<String>(localUri),
+    _bookmarkData.name: Variable<Uint8List>(bookmarkData),
+    _size.name: Variable<int>(size),
+    _localMtimeMs.name: Variable<int>(mtimeMs),
+  });
 
   /// Bumps `updated_at` so Home "Recent media" can resurface the row.
   Future<int> touchUpdatedAt(String id) =>

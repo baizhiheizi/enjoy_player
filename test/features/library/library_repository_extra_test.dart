@@ -11,6 +11,7 @@ import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
@@ -559,6 +560,66 @@ void main() {
       test('no-op for non-existent id', () async {
         await expectLater(repo.deleteMedia('ghost-id'), completes);
       });
+
+      test(
+        'removes orphaned transcripts, transcript_fetch_states, and echo_sessions atomically',
+        () async {
+          final now = DateTime.now();
+          const id = 'vid-clean';
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: id,
+              vid: 'v-clean',
+              provider: 'user',
+              title: 'Clean me',
+              description: null,
+              thumbnailUrl: null,
+              durationSeconds: 0,
+              language: 'en-US',
+              source: null,
+              localUri: null,
+              md5: null,
+              size: null,
+              mediaUrl: null,
+              syncStatus: null,
+              serverUpdatedAt: null,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.transcriptDao.upsert(
+            buildTranscriptRow(
+              id: 't-clean',
+              targetType: 'Video',
+              targetId: id,
+              language: 'en-US',
+              source: 'ai',
+              timelineJson: '[]',
+              createdAt: now,
+            ),
+          );
+          await db.transcriptFetchStateDao.upsertOutcome(
+            targetType: 'Video',
+            targetId: id,
+            lastFetchedAt: now,
+            lastStatus: 'success',
+          );
+          await db.echoSessionDao.getOrCreateLatestForTarget('Video', id);
+
+          await repo.deleteMedia(id);
+
+          expect(await db.videoDao.getById(id), isNull);
+          expect(await db.transcriptDao.listForTarget('Video', id), isEmpty);
+          expect(
+            await db.transcriptFetchStateDao.getForTarget('Video', id),
+            isNull,
+          );
+          expect(
+            await db.echoSessionDao.getLatestForTarget('Video', id),
+            isNull,
+          );
+        },
+      );
     });
 
     group('updateMediaLanguage', () {
@@ -866,6 +927,240 @@ void main() {
           throwsA(isA<FileFailure>()),
         );
       });
+    });
+
+    group('updateMediaDetails', () {
+      test(
+        'updates title and language in one sync enqueue and clears video fetch state',
+        () async {
+          final syncLog = <(SyncEntityType, String, SyncAction)>[];
+          final syncRepo = MediaLibraryRepository(
+            db,
+            FileStorage(),
+            enqueueSync: (type, id, action) async {
+              syncLog.add((type, id, action));
+            },
+          );
+          final now = DateTime.now();
+          const id = 'vid-details';
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: id,
+              vid: 'v-details',
+              provider: 'youtube',
+              title: 'Old',
+              description: null,
+              thumbnailUrl: null,
+              durationSeconds: 0,
+              language: 'und',
+              source: 'youtube',
+              localUri: null,
+              md5: null,
+              size: null,
+              mediaUrl: null,
+              syncStatus: 'synced',
+              serverUpdatedAt: null,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.transcriptFetchStateDao.upsertOutcome(
+            targetType: 'Video',
+            targetId: id,
+            lastFetchedAt: now,
+            lastStatus: 'empty',
+          );
+
+          await syncRepo.updateMediaDetails(
+            id,
+            title: '  Renamed  ',
+            language: 'en',
+          );
+
+          final row = await db.videoDao.getById(id);
+          expect(row!.title, 'Renamed');
+          expect(row.language, 'en-US');
+          expect(syncLog, [(SyncEntityType.video, id, SyncAction.update)]);
+          expect(
+            await db.transcriptFetchStateDao.getForTarget('Video', id),
+            isNull,
+          );
+        },
+      );
+
+      test(
+        'title-only change preserves video transcript fetch state',
+        () async {
+          final now = DateTime.now();
+          const id = 'vid-title-only';
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: id,
+              vid: 'v-title-only',
+              provider: 'youtube',
+              title: 'Old',
+              description: null,
+              thumbnailUrl: null,
+              durationSeconds: 0,
+              language: 'en-US',
+              source: 'youtube',
+              localUri: null,
+              md5: null,
+              size: null,
+              mediaUrl: null,
+              syncStatus: 'synced',
+              serverUpdatedAt: null,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.transcriptFetchStateDao.upsertOutcome(
+            targetType: 'Video',
+            targetId: id,
+            lastFetchedAt: now,
+            lastStatus: 'empty',
+          );
+
+          await repo.updateMediaDetails(id, title: 'New', language: 'en-US');
+
+          expect(
+            await db.transcriptFetchStateDao.getForTarget('Video', id),
+            isNotNull,
+          );
+        },
+      );
+    });
+
+    group('patchVideoLanguageIfUnknown', () {
+      test(
+        'canonicalizes unknown language and enqueues sync only when synced',
+        () async {
+          final syncLog = <(SyncEntityType, String, SyncAction)>[];
+          final syncRepo = MediaLibraryRepository(
+            db,
+            FileStorage(),
+            enqueueSync: (type, id, action) async {
+              syncLog.add((type, id, action));
+            },
+          );
+          final now = DateTime.now();
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: 'v-synced',
+              vid: 'yt-s',
+              provider: 'youtube',
+              title: 'Synced',
+              durationSeconds: 0,
+              language: 'und',
+              syncStatus: 'synced',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: 'v-local',
+              vid: 'yt-l',
+              provider: 'youtube',
+              title: 'Local',
+              durationSeconds: 0,
+              language: 'und',
+              syncStatus: null,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+          expect(
+            await syncRepo.patchVideoLanguageIfUnknown('v-synced', 'en'),
+            'en-US',
+          );
+          expect((await db.videoDao.getById('v-synced'))!.language, 'en-US');
+          expect(syncLog, [
+            (SyncEntityType.video, 'v-synced', SyncAction.update),
+          ]);
+
+          syncLog.clear();
+          expect(
+            await syncRepo.patchVideoLanguageIfUnknown('v-local', 'ja'),
+            'ja-JP',
+          );
+          expect((await db.videoDao.getById('v-local'))!.language, 'ja-JP');
+          expect(syncLog, isEmpty);
+
+          expect(
+            await syncRepo.patchVideoLanguageIfUnknown('v-synced', 'fr'),
+            isNull,
+          );
+          expect(
+            await syncRepo.patchVideoLanguageIfUnknown('v-local', 'und'),
+            isNull,
+          );
+        },
+      );
+    });
+
+    group('patchMediaDurationIfZero', () {
+      test(
+        'enqueues update when synced row transitions from 0 to >0',
+        () async {
+          final syncLog = <(SyncEntityType, String, SyncAction)>[];
+          final syncRepo = MediaLibraryRepository(
+            db,
+            FileStorage(),
+            enqueueSync: (type, id, action) async {
+              syncLog.add((type, id, action));
+            },
+          );
+          final now = DateTime.now();
+          await db.videoDao.insertRow(
+            VideoRow(
+              id: 'v-dur-synced',
+              vid: 'v-d1',
+              provider: 'youtube',
+              title: 'Synced',
+              durationSeconds: 0,
+              language: 'en-US',
+              syncStatus: 'synced',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          await db.audioDao.insertRow(
+            AudioRow(
+              id: 'a-dur-local',
+              aid: 'a-d1',
+              provider: 'user',
+              title: 'Local',
+              durationSeconds: 0,
+              language: 'en-US',
+              syncStatus: null,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+          await syncRepo.patchMediaDurationIfZero('v-dur-synced', 120);
+          expect(
+            (await db.videoDao.getById('v-dur-synced'))!.durationSeconds,
+            120,
+          );
+          expect(syncLog, [
+            (SyncEntityType.video, 'v-dur-synced', SyncAction.update),
+          ]);
+
+          syncLog.clear();
+          await syncRepo.patchMediaDurationIfZero('v-dur-synced', 999);
+          expect(syncLog, isEmpty);
+
+          await syncRepo.patchMediaDurationIfZero('a-dur-local', 45);
+          expect(
+            (await db.audioDao.getById('a-dur-local'))!.durationSeconds,
+            45,
+          );
+          expect(syncLog, isEmpty);
+        },
+      );
     });
 
     group('relocateLocalFile', () {

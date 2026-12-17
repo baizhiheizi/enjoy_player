@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_metadata_notifier.dart';
@@ -226,4 +227,43 @@ void main() {
     final session = container.read(playerControllerProvider);
     expect(session!.mediaTitle, isNot('wrong-gen'));
   });
+
+  test(
+    'patchIfCurrent updates language and omits openGeneration check when null',
+    () async {
+      final id = await insertAudio('m-lang');
+      final controller = container.read(playerControllerProvider.notifier);
+      await controller.openMedia(id);
+
+      container
+          .read(playerMetadataProvider)
+          .patchIfCurrent(mediaId: id, language: 'ja-JP');
+
+      final session = container.read(playerControllerProvider)!;
+      expect(session.language, 'ja-JP');
+      expect(session.mediaTitle, 'old title');
+    },
+  );
+
+  test(
+    'applyMediaDetailsUpdate patches open session title and language',
+    () async {
+      final id = await insertAudio('m-details');
+      final controller = container.read(playerControllerProvider.notifier);
+      await controller.openMedia(id);
+
+      container
+          .read(playerMetadataProvider)
+          .applyMediaDetailsUpdate(
+            mediaId: id,
+            kind: MediaKind.audio,
+            title: 'Updated Audio',
+            language: 'fr-FR',
+          );
+
+      final session = container.read(playerControllerProvider)!;
+      expect(session.mediaTitle, 'Updated Audio');
+      expect(session.language, 'fr-FR');
+    },
+  );
 }
