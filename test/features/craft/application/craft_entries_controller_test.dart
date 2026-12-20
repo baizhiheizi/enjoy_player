@@ -978,16 +978,103 @@ void main() {
         await h.ctrl.toggleFocusedPlay();
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.playingEntryId, isNull);
+        expect(engine.pauseCount, 1);
+        expect(engine.stopCount, 0);
+        expect(engine.isPaused, isTrue);
+
+        await h.ctrl.toggleFocusedPlay();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingEntryId, h.model.id);
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(1));
+        expect(engine.isPaused, isFalse);
+
+        await h.ctrl.toggleFocusedPlay();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingEntryId, isNull);
+        expect(engine.pauseCount, 2);
 
         await h.ctrl.toggleFocusedMiniEcho();
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.recordingEchoEntryId, h.model.id);
         expect(craftCaptureActive.value, isTrue);
+        expect(engine.stopCount, 1);
 
         await h.ctrl.cancelMiniEcho(h.model.id);
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.recordingEchoEntryId, isNull);
         expect(craftCaptureActive.value, isFalse);
+
+        final replay = engine.played.first;
+        await h.ctrl.toggleFocusedPlay();
+        await _awaitPlay(replay);
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(2));
+      },
+    );
+
+    test(
+      'toggleFocusedPlay scopes 0.85 speed to the active or paused entry',
+      () async {
+        final engine = FakeCraftCardAudioEngine();
+        final h = await echoHarness(engine: engine);
+        final entryB = _echoEntry('entry-b');
+        await h.db.craftEntryDao.insertRow(entryB.toRow());
+        final modelB = CraftEntryModel.fromRow(
+          (await h.db.craftEntryDao.getById('entry-b'))!,
+        );
+
+        final playA = engine.played.first;
+        await h.ctrl.togglePlay(h.model, speed: 0.85);
+        await _awaitPlay(playA);
+        expect(
+          h.container.read(craftEntriesControllerProvider).playingSpeed,
+          0.85,
+        );
+
+        await h.ctrl.togglePlay(h.model, speed: 0.85);
+        expect(engine.isPaused, isTrue);
+
+        h.ctrl.focusEntry(h.model.id);
+        await h.ctrl.toggleFocusedPlay();
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(1));
+        expect(
+          h.container.read(craftEntriesControllerProvider).playingSpeed,
+          0.85,
+        );
+
+        await h.ctrl.toggleFocusedPlay();
+        expect(engine.isPaused, isTrue);
+
+        final playB = engine.played.first;
+        h.ctrl.focusEntry(modelB.id);
+        await h.ctrl.toggleFocusedPlay();
+        await _awaitPlay(playB);
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(2));
+        final stateB = h.container.read(craftEntriesControllerProvider);
+        expect(stateB.playingEntryId, modelB.id);
+        expect(stateB.playingSpeed, 1.0);
+      },
+    );
+
+    test(
+      'soft deleting a paused entry stops playback and clears paused state',
+      () async {
+        final engine = FakeCraftCardAudioEngine();
+        final h = await echoHarness(engine: engine);
+
+        final play = engine.played.first;
+        await h.ctrl.togglePlay(h.model);
+        await _awaitPlay(play);
+        await h.ctrl.togglePlay(h.model);
+        expect(engine.pauseCount, 1);
+        expect(engine.stopCount, 0);
+
+        await h.ctrl.softDeleteEntry(h.model);
+        expect(engine.stopCount, 1);
+        expect(engine.isPaused, isFalse);
       },
     );
 

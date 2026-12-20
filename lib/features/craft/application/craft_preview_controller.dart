@@ -30,6 +30,24 @@ class CraftPreviewController implements CraftCardAudioEngine {
   }
 
   @override
+  Future<void> pause() async {
+    if (_disposed) return;
+    await _player?.pause();
+  }
+
+  @override
+  Future<void> resume() async {
+    if (_disposed) return;
+    await _player?.resume();
+  }
+
+  @override
+  Future<void> seek(Duration position) async {
+    if (_disposed) return;
+    await _player?.seek(position);
+  }
+
+  @override
   Future<void> stop() async {
     if (_disposed) return;
     await _player?.stop();

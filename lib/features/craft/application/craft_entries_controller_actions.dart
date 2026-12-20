@@ -183,11 +183,12 @@ extension _CraftEntriesActions on CraftEntriesController {
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !_ref.mounted) return;
-    if (_state.playingEntryId == entry.id) {
-      await stopPlayback();
-      return;
-    }
-    await togglePlay(entry, speed: 1.0);
+    final speed =
+        (entry.id == _state.playingEntryId ||
+            entry.id == _playback?.pausedEntryId)
+        ? _state.playingSpeed
+        : 1.0;
+    await togglePlay(entry, speed: speed);
   }
 
   Future<void> _toggleFocusedMiniEchoImpl() async {
@@ -300,7 +301,8 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<void> _softDeleteEntryImpl(CraftEntryModel entry) async {
-    if (_state.playingEntryId == entry.id) {
+    if (_state.playingEntryId == entry.id ||
+        _playback?.pausedEntryId == entry.id) {
       await stopPlayback();
     }
     if (_state.playingTakeEntryId == entry.id) {

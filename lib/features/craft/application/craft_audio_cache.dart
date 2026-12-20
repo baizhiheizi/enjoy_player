@@ -17,6 +17,9 @@ import 'package:path_provider/path_provider.dart';
 abstract interface class CraftCardAudioEngine {
   Future<void> playFile(String path);
   Future<void> playBytes(Uint8List bytes);
+  Future<void> pause();
+  Future<void> resume();
+  Future<void> seek(Duration position);
   Future<void> stop();
   Stream<void> get onComplete;
   FutureOr<void> dispose();
@@ -27,7 +30,13 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   final _played = StreamController<String>.broadcast();
   final List<String> playedPaths = <String>[];
   final List<int> playedBytesLengths = <int>[];
+  final List<Duration> seekPositions = <Duration>[];
+  int pauseCount = 0;
+  int resumeCount = 0;
   int stopCount = 0;
+  bool isPlaying = false;
+  bool isPaused = false;
+  Duration position = Duration.zero;
   bool disposed = false;
 
   @override
@@ -37,21 +46,57 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
 
   @override
   Future<void> playFile(String path) async {
+    isPlaying = true;
+    isPaused = false;
+    position = Duration.zero;
     playedPaths.add(path);
     if (!_played.isClosed) _played.add(path);
   }
 
   @override
   Future<void> playBytes(Uint8List bytes) async {
+    isPlaying = true;
+    isPaused = false;
+    position = Duration.zero;
     playedBytesLengths.add(bytes.length);
+  }
+
+  @override
+  Future<void> pause() async {
+    pauseCount++;
+    if (isPlaying) {
+      isPlaying = false;
+      isPaused = true;
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    resumeCount++;
+    if (isPaused) {
+      isPaused = false;
+      isPlaying = true;
+    }
+  }
+
+  @override
+  Future<void> seek(Duration position) async {
+    seekPositions.add(position);
+    this.position = position;
   }
 
   @override
   Future<void> stop() async {
     stopCount++;
+    isPlaying = false;
+    isPaused = false;
+    position = Duration.zero;
   }
 
   void emitComplete() {
+    isPlaying = false;
+    isPaused = false;
+    position = Duration.zero;
     if (!_complete.isClosed) _complete.add(null);
   }
 
