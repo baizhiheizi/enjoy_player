@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
@@ -91,9 +92,13 @@ void main() {
     CraftMiniEchoFeedback? feedback,
     required VoidCallback onToggleTakePlayback,
     required ValueChanged<int?> onViewAssessment,
+    ValueChanged<Duration>? onTapSentence,
+    ValueChanged<Duration>? onTapSentenceSlow,
     required VoidCallback onFocus,
     VoidCallback? onDelete,
     Future<bool> Function(CraftHighlight highlight)? onSaveChunk,
+    Future<void> Function()? onSaveToLibrary,
+    Future<void> Function()? onDownloadAudio,
   }) => CraftEntryCard(
     entry: entry,
     isPlaying: false,
@@ -113,8 +118,12 @@ void main() {
     onToggleMiniEcho: () {},
     onToggleTakePlayback: onToggleTakePlayback,
     onViewAssessment: onViewAssessment,
+    onTapSentence: onTapSentence,
+    onTapSentenceSlow: onTapSentenceSlow,
     onFocus: onFocus,
     onSaveChunk: onSaveChunk ?? (_) async => true,
+    onSaveToLibrary: onSaveToLibrary,
+    onDownloadAudio: onDownloadAudio,
     onEditSource: (_) async => true,
     onDelete: onDelete ?? () {},
   );
@@ -793,4 +802,276 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(copied, 'The timeline is too tight.');
   });
+
+  testWidgets('more menu save to library and download audio invoke callbacks', (
+    tester,
+  ) async {
+    var savedToLibrary = 0;
+    var downloaded = 0;
+    await tester.pumpWidget(
+      _wrap(
+        card(
+          entry: _entry(),
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) {},
+          onFocus: () {},
+          onSaveToLibrary: () async => savedToLibrary++,
+          onDownloadAudio: () async => downloaded++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await openMoreMenu(tester);
+    expect(find.text('Save to Library'), findsOneWidget);
+    expect(find.text('Download audio'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Save to Library')).dy,
+      lessThan(tester.getTopLeft(find.text('Delete')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Download audio')).dy,
+      lessThan(tester.getTopLeft(find.text('Delete')).dy),
+    );
+
+    await tester.tap(find.text('Save to Library'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(savedToLibrary, 1);
+
+    await openMoreMenu(tester);
+    await tester.tap(find.text('Download audio'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(downloaded, 1);
+  });
+
+  testWidgets(
+    'multi-sentence taps seek in IPA mode while flagged word still opens assessment',
+    (tester) async {
+      final alignmentJson = jsonEncode([
+        {
+          'word': 'First',
+          'startMs': 0,
+          'endMs': 300,
+          'phones': ['f', 'ɜː', 's', 't'],
+        },
+        {
+          'word': 'one',
+          'startMs': 300,
+          'endMs': 600,
+          'phones': ['w', 'ʌ', 'n'],
+        },
+        {
+          'word': 'Second',
+          'startMs': 1100,
+          'endMs': 1500,
+          'phones': ['s', 'ɛ', 'k', 'ə', 'n', 'd'],
+        },
+        {
+          'word': 'part',
+          'startMs': 1500,
+          'endMs': 1900,
+          'phones': ['p', 'ɑː', 't'],
+        },
+      ]);
+      final assessmentJson = jsonEncode({
+        'NBest': [
+          {
+            'PronunciationAssessment': {
+              'PronScore': 80,
+              'AccuracyScore': 82,
+              'CompletenessScore': 100,
+              'FluencyScore': 80,
+            },
+            'Words': [
+              {
+                'Word': 'First',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'one',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+              {
+                'Word': 'Second',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 50,
+                  'ErrorType': 'Mispronunciation',
+                },
+              },
+              {
+                'Word': 'part',
+                'PronunciationAssessment': {
+                  'AccuracyScore': 95,
+                  'ErrorType': 'None',
+                },
+              },
+            ],
+          },
+        ],
+      });
+      final entry = CraftEntryModel(
+        id: 'entry-multi',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '第一句。第二句！',
+        targetLanguage: 'en-US',
+        naturalText: 'First one. Second part!',
+        conciseText: '',
+        formalText: '',
+        alignmentJson: alignmentJson,
+        bestPronunciationScore: 80,
+        practiceCount: 1,
+        lastAssessmentJson: assessmentJson,
+        lastAssessmentVariant: CraftVariant.natural,
+        createdAt: DateTime.utc(2026, 12, 20),
+        updatedAt: DateTime.utc(2026, 12, 20),
+      );
+      final feedback = craftStoredMiniEchoFeedback(entry);
+      final tappedOffsets = <Duration>[];
+      int? tappedWordIdx;
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: true,
+            feedback: feedback,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (idx) => tappedWordIdx = idx,
+            onTapSentence: tappedOffsets.add,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('part!'));
+      await tester.pumpAndSettle();
+      expect(tappedOffsets, [const Duration(milliseconds: 1100)]);
+      expect(tappedWordIdx, isNull);
+
+      await tester.tap(find.text('Second'));
+      await tester.pumpAndSettle();
+      expect(tappedOffsets, [const Duration(milliseconds: 1100)]);
+      expect(tappedWordIdx, 2);
+    },
+  );
+
+  testWidgets(
+    'multi-sentence non-IPA text attaches tap recognizers per sentence',
+    (tester) async {
+      final alignmentJson = jsonEncode([
+        {'word': 'First', 'startMs': 0, 'endMs': 300},
+        {'word': 'one', 'startMs': 300, 'endMs': 600},
+        {'word': 'Second', 'startMs': 1100, 'endMs': 1500},
+        {'word': 'part', 'startMs': 1500, 'endMs': 1900},
+      ]);
+      final entry = CraftEntryModel(
+        id: 'entry-multi-plain',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '第一句。第二句！',
+        targetLanguage: 'en-US',
+        naturalText: 'First one. Second part!',
+        conciseText: '',
+        formalText: '',
+        alignmentJson: alignmentJson,
+        createdAt: DateTime.utc(2026, 12, 20),
+        updatedAt: DateTime.utc(2026, 12, 20),
+      );
+      final tappedOffsets = <Duration>[];
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: false,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onTapSentence: tappedOffsets.add,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText),
+      );
+      final children = selectable.textSpan!.children!;
+      final sentenceSpans = children
+          .whereType<TextSpan>()
+          .where((span) => span.recognizer != null)
+          .toList();
+      expect(sentenceSpans, hasLength(2));
+      expect(sentenceSpans[0].text, 'First one.');
+      expect(sentenceSpans[1].text, 'Second part!');
+      (sentenceSpans[1].recognizer! as TapGestureRecognizer).onTap!();
+      expect(tappedOffsets, [const Duration(milliseconds: 1100)]);
+    },
+  );
+
+  testWidgets(
+    'selecting 0.85x before play routes sentence taps to onTapSentenceSlow',
+    (tester) async {
+      final alignmentJson = jsonEncode([
+        {'word': 'First', 'startMs': 0, 'endMs': 300},
+        {'word': 'one', 'startMs': 300, 'endMs': 600},
+        {'word': 'Second', 'startMs': 1100, 'endMs': 1500},
+        {'word': 'part', 'startMs': 1500, 'endMs': 1900},
+      ]);
+      final entry = CraftEntryModel(
+        id: 'entry-multi-slow',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '第一句。第二句！',
+        targetLanguage: 'en-US',
+        naturalText: 'First one. Second part!',
+        conciseText: '',
+        formalText: '',
+        alignmentJson: alignmentJson,
+        createdAt: DateTime.utc(2026, 12, 20),
+        updatedAt: DateTime.utc(2026, 12, 20),
+      );
+      final normalTaps = <Duration>[];
+      final slowTaps = <Duration>[];
+
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            showIpa: false,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onTapSentence: normalTaps.add,
+            onTapSentenceSlow: slowTaps.add,
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('1.0×'));
+      await tester.pumpAndSettle();
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText),
+      );
+      final sentenceSpans = selectable.textSpan!.children!
+          .whereType<TextSpan>()
+          .where((span) => span.recognizer != null)
+          .toList();
+      (sentenceSpans[1].recognizer! as TapGestureRecognizer).onTap!();
+      expect(normalTaps, isEmpty);
+      expect(slowTaps, [const Duration(milliseconds: 1100)]);
+    },
+  );
 }

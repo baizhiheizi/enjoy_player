@@ -4779,7 +4779,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftComposerShortHint =>
-      'Short phrase · generates Natural, Concise & Formal';
+      'Short phrase · saves to Craft (Natural, Concise & Formal). Longer text goes to Library.';
 
   @override
   String get craftComposerExpand => 'Expand';
@@ -4829,6 +4829,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftShortProsody => 'Pro';
+
+  @override
+  String get craftSaveToLibraryAction => 'Save to Library';
+
+  @override
+  String get craftSaveToLibraryFailed => 'Could not save audio to Library.';
+
+  @override
+  String get craftDownloadAudioAction => 'Download audio';
+
+  @override
+  String get craftDownloadAudioSuccess => 'Audio downloaded.';
+
+  @override
+  String get craftDownloadAudioFailed => 'Could not download audio.';
 
   @override
   String get settingsLanguageSyncDialogTitle => 'Update related language?';

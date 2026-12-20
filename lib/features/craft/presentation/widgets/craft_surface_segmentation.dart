@@ -33,6 +33,10 @@ L1Store<Object, Object> craftIpaMemoBucket(
   return _azureWordsMemo[key] ??= L1Store<Object, Object>(capacity: 512);
 }
 
+final L1Store<Object, Object> craftSentenceMemoBucket = L1Store<Object, Object>(
+  capacity: 512,
+);
+
 final class _MatchTokensKey {
   _MatchTokensKey(this.tokens) : hashCode = Object.hashAll(tokens);
 

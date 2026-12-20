@@ -13,6 +13,7 @@ import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 
 final RegExp _annotatedTokenPattern = RegExp(
@@ -27,6 +28,7 @@ class CraftHeroExpressionText extends StatefulWidget {
     required this.isWide,
     required this.showIpa,
     required this.onTapFlaggedWord,
+    this.onTapSentence,
     this.feedback,
     super.key,
   });
@@ -37,6 +39,7 @@ class CraftHeroExpressionText extends StatefulWidget {
   final bool showIpa;
   final CraftMiniEchoFeedback? feedback;
   final ValueChanged<int?> onTapFlaggedWord;
+  final ValueChanged<Duration>? onTapSentence;
 
   @override
   State<CraftHeroExpressionText> createState() =>
@@ -102,6 +105,19 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     word.pronunciationAssessment.errorType,
   );
 
+  Duration? _sentenceOffsetForRange(
+    List<CraftAlignedSentence> sentences,
+    int start,
+    int end,
+  ) {
+    for (final sentence in sentences) {
+      if (start < sentence.end && end > sentence.start) {
+        return sentence.startOffset;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
@@ -110,6 +126,10 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     final alignedWords = widget.showIpa
         ? craftAlignedWordsForEntry(widget.entry, widget.feedback)
         : null;
+    final sentences = widget.onTapSentence != null
+        ? craftAlignedSentencesForEntry(widget.entry, text: widget.text)
+        : const <CraftAlignedSentence>[];
+    final sentenceTapsActive = sentences.length >= 2;
 
     if (alignedWords != null) {
       _trimUnusedRecognizers(0);
@@ -123,23 +143,42 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
       final azureIndices = matchAzureAssessmentWordIndices([
         for (final w in alignedWords) w.text,
       ], azureWords);
+      var searchOffset = 0;
       return Wrap(
         spacing: wordSize * 0.26,
         runSpacing: 10,
         children: [
           for (var i = 0; i < alignedWords.length; i++)
-            _buildAlignedWord(
-              context: context,
-              t: t,
-              wordText: alignedWords[i].text,
-              ipa: wordIpaSpelling(alignedWords[i]),
-              wordStyle: wordStyle,
-              ipaSize: ipaSize,
-              flagged: azureIndices[i] != null
-                  ? _isAzureWordFlagged(azureWords[azureIndices[i]!])
-                  : (azureWords.isEmpty &&
-                        _isFlagged(_lookupWord(alignedWords[i].text))),
-              azureWordIndex: azureIndices[i],
+            Builder(
+              builder: (context) {
+                Duration? sentenceOffset;
+                if (sentenceTapsActive) {
+                  final wordText = alignedWords[i].text;
+                  final found = widget.text.indexOf(wordText, searchOffset);
+                  if (found >= 0) {
+                    sentenceOffset = _sentenceOffsetForRange(
+                      sentences,
+                      found,
+                      found + wordText.length,
+                    );
+                    searchOffset = found + wordText.length;
+                  }
+                }
+                return _buildAlignedWord(
+                  context: context,
+                  t: t,
+                  wordText: alignedWords[i].text,
+                  ipa: wordIpaSpelling(alignedWords[i]),
+                  wordStyle: wordStyle,
+                  ipaSize: ipaSize,
+                  flagged: azureIndices[i] != null
+                      ? _isAzureWordFlagged(azureWords[azureIndices[i]!])
+                      : (azureWords.isEmpty &&
+                            _isFlagged(_lookupWord(alignedWords[i].text))),
+                  azureWordIndex: azureIndices[i],
+                  sentenceOffset: sentenceOffset,
+                );
+              },
             ),
         ],
       );
@@ -153,8 +192,42 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     );
     final wordsMap = widget.feedback?.wordScores;
     if (azureWords.isEmpty && (wordsMap == null || wordsMap.isEmpty)) {
-      _trimUnusedRecognizers(0);
-      return SelectableText(widget.text, style: baseStyle);
+      if (!sentenceTapsActive) {
+        _trimUnusedRecognizers(0);
+        return SelectableText(widget.text, style: baseStyle);
+      }
+      final spans = <InlineSpan>[];
+      var recognizerCount = 0;
+      var cursor = 0;
+      for (final sentence in sentences) {
+        if (sentence.start > cursor) {
+          spans.add(
+            TextSpan(
+              text: widget.text.substring(cursor, sentence.start),
+              style: baseStyle,
+            ),
+          );
+        }
+        final recognizer = _acquireRecognizer(
+          recognizerCount++,
+          () => widget.onTapSentence!(sentence.startOffset),
+        );
+        spans.add(
+          TextSpan(
+            text: sentence.text,
+            recognizer: recognizer,
+            style: baseStyle,
+          ),
+        );
+        cursor = sentence.end;
+      }
+      if (cursor < widget.text.length) {
+        spans.add(
+          TextSpan(text: widget.text.substring(cursor), style: baseStyle),
+        );
+      }
+      _trimUnusedRecognizers(recognizerCount);
+      return SelectableText.rich(TextSpan(children: spans));
     }
 
     final spans = <InlineSpan>[];
@@ -165,10 +238,17 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         azureWords,
         forIpaWrap: false,
       );
+      var offset = 0;
       for (final seg in segmented) {
+        final segStart = offset;
+        final segEnd = offset + seg.text.length;
+        offset = segEnd;
         final azureIdx = seg.azureWordIndex;
         final flagged =
             azureIdx != null && _isAzureWordFlagged(azureWords[azureIdx]);
+        final sentenceOffset = sentenceTapsActive && seg.text.trim().isNotEmpty
+            ? _sentenceOffsetForRange(sentences, segStart, segEnd)
+            : null;
         if (flagged) {
           final recognizer = _acquireRecognizer(
             recognizerCount++,
@@ -186,6 +266,14 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
               ),
             ),
           );
+        } else if (sentenceOffset != null) {
+          final recognizer = _acquireRecognizer(
+            recognizerCount++,
+            () => widget.onTapSentence!(sentenceOffset),
+          );
+          spans.add(
+            TextSpan(text: seg.text, recognizer: recognizer, style: baseStyle),
+          );
         } else {
           spans.add(TextSpan(text: seg.text, style: baseStyle));
         }
@@ -194,12 +282,16 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
       return SelectableText.rich(TextSpan(children: spans));
     }
 
-    final tokens = _annotatedTokenPattern
-        .allMatches(widget.text)
-        .map((m) => m.group(0)!)
-        .toList(growable: false);
-    for (final token in tokens) {
+    var offset = 0;
+    for (final match in _annotatedTokenPattern.allMatches(widget.text)) {
+      final token = match.group(0)!;
+      final tokenStart = match.start;
+      final tokenEnd = match.end;
+      offset = tokenEnd;
       final flagged = _isFlagged(_lookupWord(token));
+      final sentenceOffset = sentenceTapsActive && token.trim().isNotEmpty
+          ? _sentenceOffsetForRange(sentences, tokenStart, tokenEnd)
+          : null;
       if (flagged) {
         final recognizer = _acquireRecognizer(
           recognizerCount++,
@@ -217,9 +309,22 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
             ),
           ),
         );
+      } else if (sentenceOffset != null) {
+        final recognizer = _acquireRecognizer(
+          recognizerCount++,
+          () => widget.onTapSentence!(sentenceOffset),
+        );
+        spans.add(
+          TextSpan(text: token, recognizer: recognizer, style: baseStyle),
+        );
       } else {
         spans.add(TextSpan(text: token, style: baseStyle));
       }
+    }
+    if (offset < widget.text.length) {
+      spans.add(
+        TextSpan(text: widget.text.substring(offset), style: baseStyle),
+      );
     }
     _trimUnusedRecognizers(recognizerCount);
     return SelectableText.rich(TextSpan(children: spans));
@@ -234,6 +339,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     required double ipaSize,
     required bool flagged,
     required int? azureWordIndex,
+    Duration? sentenceOffset,
   }) {
     final column = Column(
       mainAxisSize: MainAxisSize.min,
@@ -265,11 +371,20 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
           ),
       ],
     );
-    if (!flagged) return column;
-    return EnjoyPressable(
-      onTap: () => widget.onTapFlaggedWord(azureWordIndex),
-      borderRadius: BorderRadius.circular(t.radiusXs),
-      child: column,
-    );
+    if (flagged) {
+      return EnjoyPressable(
+        onTap: () => widget.onTapFlaggedWord(azureWordIndex),
+        borderRadius: BorderRadius.circular(t.radiusXs),
+        child: column,
+      );
+    }
+    if (sentenceOffset != null && widget.onTapSentence != null) {
+      return EnjoyPressable(
+        onTap: () => widget.onTapSentence!(sentenceOffset),
+        borderRadius: BorderRadius.circular(t.radiusXs),
+        child: column,
+      );
+    }
+    return column;
   }
 }

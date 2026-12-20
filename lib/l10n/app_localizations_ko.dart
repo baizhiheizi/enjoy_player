@@ -4621,7 +4621,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftComposerTitle => '생각 적기';
 
   @override
-  String get craftComposerShortHint => '단문 모드 · 자연 / 간결 / 정중한 표현 생성';
+  String get craftComposerShortHint =>
+      '단문 모드 · Craft에 저장(자연/간결/정중). 긴 텍스트는 라이브러리로 이동';
 
   @override
   String get craftComposerExpand => '펼치기';
@@ -4671,6 +4672,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftShortProsody => '운율';
+
+  @override
+  String get craftSaveToLibraryAction => '라이브러리에 저장';
+
+  @override
+  String get craftSaveToLibraryFailed => '오디오를 라이브러리에 저장할 수 없습니다.';
+
+  @override
+  String get craftDownloadAudioAction => '오디오 다운로드';
+
+  @override
+  String get craftDownloadAudioSuccess => '오디오를 다운로드했습니다.';
+
+  @override
+  String get craftDownloadAudioFailed => '오디오를 다운로드할 수 없습니다.';
 
   @override
   String get settingsLanguageSyncDialogTitle => '관련 언어 설정도 함께 변경할까요?';
@@ -9413,7 +9429,8 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get craftComposerTitle => '생각 적기';
 
   @override
-  String get craftComposerShortHint => '단문 모드 · 자연 / 간결 / 정중한 표현 생성';
+  String get craftComposerShortHint =>
+      '단문 모드 · Craft에 저장(자연/간결/정중). 긴 텍스트는 라이브러리로 이동';
 
   @override
   String get craftComposerExpand => '펼치기';
@@ -9463,6 +9480,21 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftShortProsody => '운율';
+
+  @override
+  String get craftSaveToLibraryAction => '라이브러리에 저장';
+
+  @override
+  String get craftSaveToLibraryFailed => '오디오를 라이브러리에 저장할 수 없습니다.';
+
+  @override
+  String get craftDownloadAudioAction => '오디오 다운로드';
+
+  @override
+  String get craftDownloadAudioSuccess => '오디오를 다운로드했습니다.';
+
+  @override
+  String get craftDownloadAudioFailed => '오디오를 다운로드할 수 없습니다.';
 
   @override
   String get settingsLanguageSyncDialogTitle => '관련 언어 설정도 함께 변경할까요?';

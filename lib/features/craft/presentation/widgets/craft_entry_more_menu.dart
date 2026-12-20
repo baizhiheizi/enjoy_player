@@ -19,6 +19,8 @@ Future<void> showCraftEntryMoreMenu(
   required Future<bool> Function(String newSourceText) onEditSource,
   required VoidCallback onDelete,
   required Future<void> Function() onSaveAllChunks,
+  Future<void> Function()? onSaveToLibrary,
+  Future<void> Function()? onDownloadAudio,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final t = EnjoyThemeTokens.of(context);
@@ -53,6 +55,18 @@ Future<void> showCraftEntryMoreMenu(
                 title: Text(l10n.craftSaveAllChunksAction),
                 onTap: () => Navigator.of(sheetCtx).pop('save_all'),
               ),
+            if (onSaveToLibrary != null)
+              ListTile(
+                leading: const Icon(EnjoyIcons.libraryAdd),
+                title: Text(l10n.craftSaveToLibraryAction),
+                onTap: () => Navigator.of(sheetCtx).pop('save_library'),
+              ),
+            if (onDownloadAudio != null)
+              ListTile(
+                leading: const Icon(EnjoyIcons.download),
+                title: Text(l10n.craftDownloadAudioAction),
+                onTap: () => Navigator.of(sheetCtx).pop('download'),
+              ),
             const Divider(height: 1),
             ListTile(
               leading: Icon(EnjoyIcons.delete, color: t.danger),
@@ -82,6 +96,10 @@ Future<void> showCraftEntryMoreMenu(
       }
     case 'save_all':
       await onSaveAllChunks();
+    case 'save_library':
+      await onSaveToLibrary?.call();
+    case 'download':
+      await onDownloadAudio?.call();
     case 'delete':
       onDelete();
   }

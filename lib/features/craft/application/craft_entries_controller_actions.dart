@@ -158,6 +158,147 @@ extension _CraftEntriesActions on CraftEntriesController {
     );
   }
 
+  Future<void> _playFromOffsetImpl(
+    CraftEntryModel entry,
+    Duration offset, {
+    CraftVariant? variant,
+    double speed = 1.0,
+  }) async {
+    focusEntry(entry.id);
+    await stopTakePlayback();
+    await _playbackCoordinator.playFromOffset(
+      entry,
+      offset,
+      variant: variant,
+      speed: speed,
+      selectedVoiceId: _state.selectedVoiceId,
+      defaultVoiceId: _state.activeVoice?.id,
+    );
+  }
+
+  Future<String?> _saveEntryToLibraryImpl(CraftEntryModel entry) async {
+    final auth = _ref.read(authCtrlProvider).valueOrNull;
+    if (auth is! AuthSignedIn) {
+      _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
+      return null;
+    }
+    final userId = auth.profile.id;
+    try {
+      final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
+        entry,
+        variant: entry.activeVariant,
+        speed: 1.0,
+        selectedVoiceId: _state.selectedVoiceId,
+        defaultVoiceId: _state.activeVoice?.id,
+      );
+      if (audioResult == null || !_ref.mounted || _currentUserId() != userId) {
+        return null;
+      }
+      final (resolvedEntry, file) = audioResult;
+      final activeText = resolvedEntry.activeText;
+      if (activeText.trim().isEmpty) return null;
+      final audioBytes = await file.readAsBytes();
+      if (audioBytes.isEmpty || !_ref.mounted || _currentUserId() != userId) {
+        return null;
+      }
+      final desiredVoice =
+          resolvedEntry.voice ??
+          _state.selectedVoiceId ??
+          _state.activeVoice?.id;
+      final primaryTimelineJson = await _buildEnrichedCardTimeline(
+        entry: resolvedEntry,
+        activeText: activeText,
+        audioBytes: audioBytes,
+        desiredVoice: desiredVoice,
+      );
+      if (!_ref.mounted || _currentUserId() != userId) return null;
+      return await _ref
+          .read(craftLibraryRepositoryProvider)
+          .importCraftedFromText(
+            audioBytes: audioBytes,
+            audioFormat: 'mp3',
+            learningLanguage: resolvedEntry.targetLanguage,
+            text: resolvedEntry.sourceText,
+            normalizedText: activeText,
+            primaryTimelineJson: primaryTimelineJson,
+            voice: resolvedEntry.voice ?? _state.selectedVoiceId,
+            sourceFlag: 'craft-card',
+            signedInUserId: userId,
+          );
+    } on Object catch (e, st) {
+      _log.warning('saveEntryToLibrary failed: $e', e, st);
+      if (_ref.mounted && _currentUserId() == userId) {
+        _setState(_state.copyWith(failure: mapCraftFailure(e, isVoice: false)));
+      }
+      return null;
+    }
+  }
+
+  Future<String?> _buildEnrichedCardTimeline({
+    required CraftEntryModel entry,
+    required String activeText,
+    required Uint8List audioBytes,
+    required String? desiredVoice,
+  }) async {
+    final sentences = splitCraftSentences(activeText);
+    if (sentences.isEmpty) return null;
+    final meta = entry.resolveAudioVariant(
+      variant: entry.activeVariant,
+      voiceOverride: desiredVoice,
+      speed: 1.0,
+    );
+    final initialSegments = _buildInitialCardSegments(
+      sentences,
+      meta?.durationMs,
+    );
+    final initialTimelineJson = segmentsToTimelineJson(initialSegments);
+    final enriched = await _ref
+        .read(craftTimelineEnricherProvider)
+        .enrich(
+          timelineJson: initialTimelineJson,
+          audioBytes: audioBytes,
+          language: entry.targetLanguage,
+        );
+    if (enriched == null || enriched == initialTimelineJson) return null;
+    final lines = tryDecodeTimelineJson(enriched);
+    if (lines == null || lines.isEmpty) return null;
+    final hasWordTimings = lines.any(
+      (line) => line.timeline != null && line.timeline!.isNotEmpty,
+    );
+    return hasWordTimings ? enriched : null;
+  }
+
+  Future<FileShareOutcome> _exportEntryAudioImpl(CraftEntryModel entry) async {
+    final originatingUserId = _currentUserId();
+    final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
+      entry,
+      variant: entry.activeVariant,
+      speed: 1.0,
+      selectedVoiceId: _state.selectedVoiceId,
+      defaultVoiceId: _state.activeVoice?.id,
+    );
+    if (audioResult == null ||
+        !_ref.mounted ||
+        _currentUserId() != originatingUserId) {
+      return FileShareOutcome.failed;
+    }
+    final (resolvedEntry, file) = audioResult;
+    final fileName = _craftExportFileName(
+      resolvedEntry,
+      resolvedEntry.activeText,
+    );
+    try {
+      return await saveOrShareFileFn(
+        sourcePath: file.path,
+        fileName: fileName,
+        mimeType: 'audio/mpeg',
+      );
+    } on Object catch (e, st) {
+      _log.warning('exportEntryAudio failed: $e', e, st);
+      return FileShareOutcome.failed;
+    }
+  }
+
   Future<void> _switchVariantImpl(
     CraftEntryModel entry,
     CraftVariant variant,
@@ -381,4 +522,58 @@ extension _CraftEntriesActions on CraftEntriesController {
       }
     }
   }
+}
+
+final RegExp _craftExportUnsafeChars = RegExp(r'[\\/:*?"<>|\r\n]+');
+final RegExp _craftExportEdgeDotsOrSpaces = RegExp(r'^[.\s]+|[.\s]+$');
+
+List<TranscriptSegment> _buildInitialCardSegments(
+  List<String> sentences,
+  int? totalDurationMs,
+) {
+  if (totalDurationMs == null || totalDurationMs <= 0) {
+    return [
+      for (final sentence in sentences)
+        TranscriptSegment(text: sentence, startMs: 0, durationMs: 0),
+    ];
+  }
+  final totalChars = sentences.fold<int>(0, (sum, s) => sum + s.length);
+  final segments = <TranscriptSegment>[];
+  var cursorMs = 0;
+  for (var i = 0; i < sentences.length; i++) {
+    final sentence = sentences[i];
+    final isLast = i == sentences.length - 1;
+    final remainingMs = totalDurationMs - cursorMs;
+    final allocatedMs = isLast
+        ? (remainingMs > 0 ? remainingMs : 0)
+        : (totalChars > 0
+              ? ((totalDurationMs * sentence.length) / totalChars).round()
+              : (totalDurationMs / sentences.length).round());
+    final durationMs = allocatedMs > 0 ? allocatedMs : 0;
+    segments.add(
+      TranscriptSegment(
+        text: sentence,
+        startMs: cursorMs,
+        durationMs: durationMs,
+      ),
+    );
+    cursorMs += durationMs;
+  }
+  return segments;
+}
+
+String _craftExportFileName(CraftEntryModel entry, String activeText) {
+  final cleaned = activeText
+      .replaceAll(_craftExportUnsafeChars, ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  final truncated = cleaned.length > 40
+      ? String.fromCharCodes(cleaned.runes.take(40)).trim()
+      : cleaned;
+  final fallback = 'craft-${entry.id}'.replaceAll(_craftExportUnsafeChars, '-');
+  final prefix = truncated.isEmpty ? fallback : truncated;
+  final safePrefix = prefix
+      .replaceAll(_craftExportUnsafeChars, '-')
+      .replaceAll(_craftExportEdgeDotsOrSpaces, '');
+  return '${safePrefix.isEmpty ? 'craft-audio' : safePrefix}.mp3';
 }

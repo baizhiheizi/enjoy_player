@@ -7,16 +7,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/file_share_export.dart';
+import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessment.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
+import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 sealed class _CraftFeedItem {
@@ -273,7 +277,64 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                         initialSelectedWordIndex: initialWordIndex,
                       ),
                     ),
+                    onTapSentence: (offset) {
+                      final currentState = ref.read(
+                        craftEntriesControllerProvider,
+                      );
+                      final speed =
+                          (currentState.playingEntryId == entry.id ||
+                              ctrl.pausedEntryId == entry.id)
+                          ? currentState.playingSpeed
+                          : 1.0;
+                      unawaited(
+                        ctrl.playFromOffset(entry, offset, speed: speed),
+                      );
+                    },
+                    onTapSentenceSlow: (offset) => unawaited(
+                      ctrl.playFromOffset(entry, offset, speed: 0.85),
+                    ),
                     onSaveChunk: (h) => ctrl.saveHighlightChunk(entry, h),
+                    onSaveToLibrary: () async {
+                      final mediaId = await ctrl.saveEntryToLibrary(entry);
+                      if (!context.mounted) return;
+                      if (mediaId != null) {
+                        openPlayerLaunch(
+                          context,
+                          PlayerLaunchRequest(
+                            mediaId: mediaId,
+                            startSec: 0,
+                            autoplay: true,
+                            activateClipWindow: true,
+                            restoreSession: false,
+                          ),
+                        );
+                        return;
+                      }
+                      final failure = ref
+                          .read(craftEntriesControllerProvider)
+                          .failure;
+                      if (failure is CraftSignInRequiredFailure) return;
+                      AppNotice.error(context, l10n.craftSaveToLibraryFailed);
+                    },
+                    onDownloadAudio: () async {
+                      final outcome = await ctrl.exportEntryAudio(entry);
+                      if (!context.mounted) return;
+                      switch (outcome) {
+                        case FileShareOutcome.shared:
+                        case FileShareOutcome.saved:
+                          AppNotice.success(
+                            context,
+                            l10n.craftDownloadAudioSuccess,
+                          );
+                        case FileShareOutcome.cancelled:
+                          break;
+                        case FileShareOutcome.failed:
+                          AppNotice.error(
+                            context,
+                            l10n.craftDownloadAudioFailed,
+                          );
+                      }
+                    },
                     onEditSource: (text) =>
                         ctrl.updateSourceAndReRewrite(entry, text),
                     onDelete: () {

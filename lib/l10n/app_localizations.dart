@@ -8583,7 +8583,7 @@ abstract class AppLocalizations {
   /// No description provided for @craftComposerShortHint.
   ///
   /// In en, this message translates to:
-  /// **'Short phrase · generates Natural, Concise & Formal'**
+  /// **'Short phrase · saves to Craft (Natural, Concise & Formal). Longer text goes to Library.'**
   String get craftComposerShortHint;
 
   /// No description provided for @craftComposerExpand.
@@ -8675,6 +8675,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pro'**
   String get craftShortProsody;
+
+  /// No description provided for @craftSaveToLibraryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Library'**
+  String get craftSaveToLibraryAction;
+
+  /// No description provided for @craftSaveToLibraryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save audio to Library.'**
+  String get craftSaveToLibraryFailed;
+
+  /// No description provided for @craftDownloadAudioAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Download audio'**
+  String get craftDownloadAudioAction;
+
+  /// No description provided for @craftDownloadAudioSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio downloaded.'**
+  String get craftDownloadAudioSuccess;
+
+  /// No description provided for @craftDownloadAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download audio.'**
+  String get craftDownloadAudioFailed;
 
   /// No description provided for @settingsLanguageSyncDialogTitle.
   ///

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -39,7 +40,8 @@ import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter/gestures.dart'
+    show TapGestureRecognizer, kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -170,6 +172,19 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
           getAccessToken: () async => 'tok',
         ),
       );
+
+  int synthesizeCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> synthesize(
+    String id, {
+    required String variant,
+    String? voice,
+    double speed = 1.0,
+  }) async {
+    synthesizeCalls++;
+    return super.synthesize(id, variant: variant, voice: voice, speed: speed);
+  }
 }
 
 void main() {
@@ -735,6 +750,146 @@ void main() {
       expect(ctrl.state.isCapturing, isFalse);
       expect(ctrl.state.isVoiceLimitReached, isFalse);
       expect(voiceFile.existsSync(), isFalse);
+    },
+  );
+
+  testWidgets(
+    'tapping a sentence while paused at 0.85x seeks and resumes at 0.85x without re-synthesizing',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_paused_sent_85_',
+      );
+      addTearDown(() => deleteTempDir(tempDir));
+
+      final alignmentJson = jsonEncode([
+        {'word': 'First', 'startMs': 0, 'endMs': 300},
+        {'word': 'one', 'startMs': 300, 'endMs': 600},
+        {'word': 'Second', 'startMs': 1100, 'endMs': 1500},
+        {'word': 'part', 'startMs': 1500, 'endMs': 1900},
+      ]);
+      final now = DateTime.utc(2026, 12, 20, 9);
+      final entry = CraftEntryModel(
+        id: 'entry-paused-85',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: 'First one. Second part!',
+        targetLanguage: 'en-US',
+        naturalText: 'First one. Second part!',
+        conciseText: '',
+        formalText: '',
+        voice: 'en-US-AvaMultilingualNeural',
+        alignmentJson: alignmentJson,
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/files/s-85.mp3',
+            durationMs: 2400,
+          ),
+        },
+        createdAt: now,
+        updatedAt: now,
+      );
+      await tester.runAsync(() => db.craftEntryDao.insertRow(entry.toRow()));
+
+      final entriesApi = _FakeCraftEntriesApi();
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+          craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+          craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+          craftEntriesApiProvider.overrideWithValue(entriesApi),
+          craftAudioCacheProvider.overrideWithValue(
+            CraftAudioCache(
+              httpClient: MockClient(
+                (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+              ),
+              resolveCacheDir: () async => tempDir,
+            ),
+          ),
+          craftEntryAlignmentRunnerProvider.overrideWithValue(
+            ({required audioFile, required text, required language}) async =>
+                null,
+          ),
+          craftCardAudioEngineFactoryProvider.overrideWithValue(() => engine),
+          syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+          vocabularyRepositoryProvider.overrideWithValue(
+            VocabularyRepository(db),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const CraftScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.runAsync(() => container.read(authCtrlProvider.future));
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
+      await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
+      await tester.pump();
+      await tester.pump();
+
+      expect(ctrl.pausedEntryId, entry.id);
+      expect(engine.playedPaths, hasLength(1));
+      expect(container.read(craftEntriesControllerProvider).playingSpeed, 0.85);
+
+      final card = tester.widget<CraftEntryCard>(find.byType(CraftEntryCard));
+      card.onTapSentence!(const Duration(milliseconds: 1100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(entriesApi.synthesizeCalls, 0);
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.seekPositions, [const Duration(milliseconds: 1100)]);
+      expect(engine.resumeCount, 1);
+      final after = container.read(craftEntriesControllerProvider);
+      expect(after.playingEntryId, entry.id);
+      expect(after.playingSpeed, 0.85);
+      expect(ctrl.pausedEntryId, isNull);
+
+      await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
+      await tester.pump();
+      await tester.pump();
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText),
+      );
+      final sentenceSpans = selectable.textSpan!.children!
+          .whereType<TextSpan>()
+          .where((span) => span.recognizer != null)
+          .toList();
+      expect(sentenceSpans, hasLength(2));
+      (sentenceSpans[0].recognizer! as TapGestureRecognizer).onTap!();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(entriesApi.synthesizeCalls, 0);
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.seekPositions.last, Duration.zero);
+      expect(engine.resumeCount, 2);
+      expect(container.read(craftEntriesControllerProvider).playingSpeed, 0.85);
     },
   );
 }
