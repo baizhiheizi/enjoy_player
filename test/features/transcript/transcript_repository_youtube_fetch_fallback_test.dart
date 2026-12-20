@@ -273,7 +273,7 @@ void main() {
     });
 
     test(
-      'bypassCache skips the worker reads and re-uploads direct tracks to the worker',
+      'bypassCache skips the worker reads and re-uploads direct tracks with out-of-enum sources normalized to official',
       () async {
         await _insertYoutubeVideo(db);
         final client = _RecordingWorkerClient(cachedTranscript: _cachedBody());
@@ -304,8 +304,6 @@ void main() {
         expect(client.getCachedTranscriptCalls, isEmpty);
         expect(client.listCalls, isEmpty);
         await pumpEventQueue();
-        // 'manual' is not a known source enum, so _normalizeSource stores /
-        // uploads it as 'official'.
         expect(client.uploads, [
           (videoId: _kVid, language: 'en', source: 'official', lineCount: 1),
         ]);
