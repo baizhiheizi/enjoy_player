@@ -12,6 +12,7 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
@@ -42,10 +43,12 @@ import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
+import 'package:enjoy_player/features/craft/domain/craft_sentence_splitter.dart';
 import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 
 export 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart'
@@ -117,6 +120,15 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   /// Timer seam for the maximum voice capture duration limit.
   Timer Function(Duration, void Function()) voiceCaptureLimitTimerFactory =
       Timer.new;
+
+  /// Export seam for handing a cached Craft MP3 to the platform share/save UI.
+  Future<FileShareOutcome> Function({
+    required String sourcePath,
+    required String fileName,
+    required String mimeType,
+    String? dialogTitle,
+  })
+  saveOrShareFileFn = saveOrShareFile;
 
   late final CraftSessionEnv _sessionEnv = _ControllerSessionEnv(this);
   CraftEntryPlaybackCoordinator? _playback;
@@ -306,6 +318,21 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftVariant? variant,
     double speed = 1.0,
   }) => _togglePlayImpl(entry, variant: variant, speed: speed);
+
+  String? get pausedEntryId => _playback?.pausedEntryId;
+
+  Future<void> playFromOffset(
+    CraftEntryModel entry,
+    Duration offset, {
+    CraftVariant? variant,
+    double speed = 1.0,
+  }) => _playFromOffsetImpl(entry, offset, variant: variant, speed: speed);
+
+  Future<String?> saveEntryToLibrary(CraftEntryModel entry) =>
+      _saveEntryToLibraryImpl(entry);
+
+  Future<FileShareOutcome> exportEntryAudio(CraftEntryModel entry) =>
+      _exportEntryAudioImpl(entry);
 
   Future<void> stopPlayback() =>
       _playback?.stopPlayback() ?? Future<void>.value();

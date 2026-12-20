@@ -4627,7 +4627,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftComposerTitle => 'ひとこと入力';
 
   @override
-  String get craftComposerShortHint => '短文モード · 自然・簡潔・フォーマルを生成';
+  String get craftComposerShortHint => '短文モード · クラフトに保存（自然・簡潔・フォーマル）。長文はライブラリへ';
 
   @override
   String get craftComposerExpand => '拡大';
@@ -4677,6 +4677,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftShortProsody => '韻律';
+
+  @override
+  String get craftSaveToLibraryAction => 'ライブラリに保存';
+
+  @override
+  String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';
+
+  @override
+  String get craftDownloadAudioAction => '音声をダウンロード';
+
+  @override
+  String get craftDownloadAudioSuccess => '音声をダウンロードしました。';
+
+  @override
+  String get craftDownloadAudioFailed => '音声をダウンロードできませんでした。';
 
   @override
   String get settingsLanguageSyncDialogTitle => '関連する言語設定も更新しますか？';
@@ -9425,7 +9440,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get craftComposerTitle => 'ひとこと入力';
 
   @override
-  String get craftComposerShortHint => '短文モード · 自然・簡潔・フォーマルを生成';
+  String get craftComposerShortHint => '短文モード · クラフトに保存（自然・簡潔・フォーマル）。長文はライブラリへ';
 
   @override
   String get craftComposerExpand => '拡大';
@@ -9475,6 +9490,21 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get craftShortProsody => '韻律';
+
+  @override
+  String get craftSaveToLibraryAction => 'ライブラリに保存';
+
+  @override
+  String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';
+
+  @override
+  String get craftDownloadAudioAction => '音声をダウンロード';
+
+  @override
+  String get craftDownloadAudioSuccess => '音声をダウンロードしました。';
+
+  @override
+  String get craftDownloadAudioFailed => '音声をダウンロードできませんでした。';
 
   @override
   String get settingsLanguageSyncDialogTitle => '関連する言語設定も更新しますか？';

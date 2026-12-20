@@ -843,4 +843,176 @@ void main() {
       expect(env.state.playingEntryId, entry.id);
     },
   );
+
+  test(
+    'ensureEntryAudioFile caches MP3 without disturbing active playback',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_ensure_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-ensure');
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 9], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry);
+      expect(env.state.playingEntryId, entry.id);
+
+      final result = await coordinator.ensureEntryAudioFile(entry);
+      expect(result, isNotNull);
+      final (resolvedEntry, file) = result!;
+      expect(resolvedEntry.id, entry.id);
+      expect(await file.exists(), isTrue);
+      expect(await file.readAsBytes(), [73, 68, 51, 9]);
+      expect(env.state.playingEntryId, entry.id);
+      expect(engine.stopCount, 0);
+    },
+  );
+
+  test(
+    'playFromOffset seeks in place when playing, seeks+resumes when paused, and loads+seeks otherwise',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_offset_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-off-a');
+      final entryB = _entryWithAudio('entry-off-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/off-b.mp3',
+            durationMs: 2000,
+          ),
+        },
+      );
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.playFromOffset(
+        entryA,
+        const Duration(milliseconds: 1200),
+      );
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.seekPositions, [const Duration(milliseconds: 1200)]);
+      expect(env.state.playingEntryId, entryA.id);
+
+      await coordinator.playFromOffset(
+        entryA,
+        const Duration(milliseconds: 450),
+      );
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.seekPositions.last, const Duration(milliseconds: 450));
+
+      await coordinator.pausePlayback();
+      expect(coordinator.pausedEntryId, entryA.id);
+      await coordinator.playFromOffset(
+        entryA,
+        const Duration(milliseconds: 800),
+      );
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.resumeCount, 1);
+      expect(engine.seekPositions.last, const Duration(milliseconds: 800));
+      expect(env.state.playingEntryId, entryA.id);
+
+      await coordinator.playFromOffset(
+        entryB,
+        const Duration(milliseconds: -50),
+      );
+      expect(engine.playedPaths, hasLength(2));
+      expect(env.state.playingEntryId, entryB.id);
+    },
+  );
+
+  test(
+    'playFromOffset while paused at 0.85 seeks and resumes at 0.85 without re-synthesizing',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_off_85_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-off-85').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/off-85.mp3',
+            durationMs: 2400,
+          ),
+        },
+      );
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry, speed: 0.85);
+      await coordinator.pausePlayback();
+      expect(coordinator.pausedEntryId, entry.id);
+      expect(env.state.playingSpeed, 0.85);
+
+      await coordinator.playFromOffset(
+        entry,
+        const Duration(milliseconds: 900),
+        speed: 0.85,
+      );
+      expect(engine.playedPaths, hasLength(1));
+      expect(engine.seekPositions, [const Duration(milliseconds: 900)]);
+      expect(engine.resumeCount, 1);
+      expect(env.state.playingEntryId, entry.id);
+      expect(env.state.playingSpeed, 0.85);
+    },
+  );
 }

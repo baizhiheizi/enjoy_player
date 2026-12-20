@@ -4568,7 +4568,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftComposerTitle => '随口记一句';
 
   @override
-  String get craftComposerShortHint => '短句模式 · 自动生成自然 / 简洁 / 正式三档表达';
+  String get craftComposerShortHint => '短句模式 · 存入随口练（自然 / 简洁 / 正式）；长文本将存入资料库';
 
   @override
   String get craftComposerExpand => '长文展开';
@@ -4618,6 +4618,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftShortProsody => '韵律';
+
+  @override
+  String get craftSaveToLibraryAction => '存入资料库';
+
+  @override
+  String get craftSaveToLibraryFailed => '无法将音频存入资料库。';
+
+  @override
+  String get craftDownloadAudioAction => '下载音频';
+
+  @override
+  String get craftDownloadAudioSuccess => '音频已下载。';
+
+  @override
+  String get craftDownloadAudioFailed => '无法下载音频。';
 
   @override
   String get settingsLanguageSyncDialogTitle => '同步更新语言设置？';
@@ -8632,7 +8647,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftComposerTitle => '随口记一句';
 
   @override
-  String get craftComposerShortHint => '短句模式 · 自动生成自然 / 简洁 / 正式三档表达';
+  String get craftComposerShortHint => '短句模式 · 存入随口练（自然 / 简洁 / 正式）；长文本将存入资料库';
 
   @override
   String get craftComposerExpand => '长文展开';
@@ -8682,6 +8697,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get craftShortProsody => '韵律';
+
+  @override
+  String get craftSaveToLibraryAction => '存入资料库';
+
+  @override
+  String get craftSaveToLibraryFailed => '无法将音频存入资料库。';
+
+  @override
+  String get craftDownloadAudioAction => '下载音频';
+
+  @override
+  String get craftDownloadAudioSuccess => '音频已下载。';
+
+  @override
+  String get craftDownloadAudioFailed => '无法下载音频。';
 
   @override
   String get settingsLanguageSyncDialogTitle => '同步更新语言设置？';

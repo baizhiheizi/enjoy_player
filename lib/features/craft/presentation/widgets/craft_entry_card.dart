@@ -45,8 +45,12 @@ class CraftEntryCard extends StatefulWidget {
     this.onCancelMiniEcho,
     required this.onToggleTakePlayback,
     required this.onViewAssessment,
+    this.onTapSentence,
+    this.onTapSentenceSlow,
     required this.onFocus,
     required this.onSaveChunk,
+    this.onSaveToLibrary,
+    this.onDownloadAudio,
     required this.onEditSource,
     required this.onDelete,
   });
@@ -76,8 +80,12 @@ class CraftEntryCard extends StatefulWidget {
   final VoidCallback? onCancelMiniEcho;
   final VoidCallback onToggleTakePlayback;
   final ValueChanged<int?> onViewAssessment;
+  final ValueChanged<Duration>? onTapSentence;
+  final ValueChanged<Duration>? onTapSentenceSlow;
   final VoidCallback onFocus;
   final Future<bool> Function(CraftHighlight highlight) onSaveChunk;
+  final Future<void> Function()? onSaveToLibrary;
+  final Future<void> Function()? onDownloadAudio;
   final Future<bool> Function(String newSourceText) onEditSource;
   final VoidCallback onDelete;
 
@@ -124,6 +132,16 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
         widget.onPlay();
       }
     }
+  }
+
+  ValueChanged<Duration>? _resolveSentenceTapHandler() {
+    final onTap = widget.onTapSentence;
+    final onTapSlow = widget.onTapSentenceSlow;
+    if (onTap == null && onTapSlow == null) return null;
+    if (!widget.isPlaying && _preferredSpeed < 1.0 && onTapSlow != null) {
+      return onTapSlow;
+    }
+    return onTap ?? onTapSlow;
   }
 
   Future<void> _saveChunk(CraftHighlight h) async {
@@ -275,6 +293,8 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                         onEditSource: widget.onEditSource,
                         onDelete: widget.onDelete,
                         onSaveAllChunks: _saveAllChunks,
+                        onSaveToLibrary: widget.onSaveToLibrary,
+                        onDownloadAudio: widget.onDownloadAudio,
                       ),
                     ),
                   ),
@@ -291,6 +311,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                 showIpa: widget.showIpa,
                 feedback: widget.miniEchoFeedback,
                 onTapFlaggedWord: widget.onViewAssessment,
+                onTapSentence: _resolveSentenceTapHandler(),
               ),
             if (!entry.isStreaming &&
                 activeText.isNotEmpty &&

@@ -4759,7 +4759,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftComposerShortHint =>
-      'عبارة قصيرة · تولّد تعبيراً طبيعياً ومختصراً ورسمياً';
+      'عبارة قصيرة · تُحفظ في Craft (طبيعي، مختصر، رسمي). النص الأطول ينتقل إلى المكتبة.';
 
   @override
   String get craftComposerExpand => 'توسيع';
@@ -4809,6 +4809,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftShortProsody => 'الإيقاع';
+
+  @override
+  String get craftSaveToLibraryAction => 'حفظ في المكتبة';
+
+  @override
+  String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';
+
+  @override
+  String get craftDownloadAudioAction => 'تنزيل الصوت';
+
+  @override
+  String get craftDownloadAudioSuccess => 'تم تنزيل الصوت.';
+
+  @override
+  String get craftDownloadAudioFailed => 'تعذّر تنزيل الصوت.';
 
   @override
   String get settingsLanguageSyncDialogTitle =>
@@ -9691,7 +9706,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftComposerShortHint =>
-      'عبارة قصيرة · تولّد تعبيراً طبيعياً ومختصراً ورسمياً';
+      'عبارة قصيرة · تُحفظ في Craft (طبيعي، مختصر، رسمي). النص الأطول ينتقل إلى المكتبة.';
 
   @override
   String get craftComposerExpand => 'توسيع';
@@ -9741,6 +9756,21 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftShortProsody => 'الإيقاع';
+
+  @override
+  String get craftSaveToLibraryAction => 'حفظ في المكتبة';
+
+  @override
+  String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';
+
+  @override
+  String get craftDownloadAudioAction => 'تنزيل الصوت';
+
+  @override
+  String get craftDownloadAudioSuccess => 'تم تنزيل الصوت.';
+
+  @override
+  String get craftDownloadAudioFailed => 'تعذّر تنزيل الصوت.';
 
   @override
   String get settingsLanguageSyncDialogTitle =>

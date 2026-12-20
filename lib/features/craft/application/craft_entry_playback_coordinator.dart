@@ -150,7 +150,84 @@ final class CraftEntryPlaybackCoordinator {
     }
   }
 
-  Future<void> _resumePlayback() async {
+  Future<(CraftEntryModel entry, File file)?> ensureEntryAudioFile(
+    CraftEntryModel entry, {
+    CraftVariant? variant,
+    double speed = 1.0,
+    String? selectedVoiceId,
+    String? defaultVoiceId,
+  }) async {
+    final targetSpeed = _normalizeSpeed(speed);
+    final originatingUserId = env.currentUserId;
+    final activeVariant = variant ?? entry.activeVariant;
+    final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
+    return _resolveAndDownloadAudio(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: targetSpeed,
+      isCurrent: () => env.isMounted && env.currentUserId == originatingUserId,
+      updateLoadingState: false,
+      clearPlaybackOnError: false,
+    );
+  }
+
+  Future<void> playFromOffset(
+    CraftEntryModel entry,
+    Duration offset, {
+    CraftVariant? variant,
+    double speed = 1.0,
+    String? selectedVoiceId,
+    String? defaultVoiceId,
+  }) async {
+    final targetOffset = offset < Duration.zero ? Duration.zero : offset;
+    final targetSpeed = _normalizeSpeed(speed);
+    final activeVariant = variant ?? entry.activeVariant;
+    if (_playingEntryId == entry.id &&
+        _playingVariant == activeVariant &&
+        (_playingSpeed - targetSpeed).abs() < 0.01 &&
+        _audioEngine != null) {
+      final generation = _playbackGeneration;
+      final originatingUserId = env.currentUserId;
+      try {
+        await _audioEngine!.seek(targetOffset);
+      } on Object catch (e, st) {
+        _playbackLog.warning('playFromOffset seek failed: $e', e, st);
+        if (_isEpochCurrent(generation, originatingUserId)) {
+          _clearPlayingState();
+          _clearPausedState();
+          env.patchState(
+            (state) => state.copyWith(
+              clearPlayingEntryId: true,
+              clearLoadingAudioEntryId: true,
+              failure: const CraftTtsFailure(),
+            ),
+          );
+        }
+      }
+      return;
+    }
+    if (_pausedEntryId == entry.id &&
+        _pausedVariant == activeVariant &&
+        _pausedSpeed != null &&
+        (_pausedSpeed! - targetSpeed).abs() < 0.01 &&
+        _pausedFilePath != null &&
+        _audioEngine != null) {
+      await _resumePlayback(seekOffset: targetOffset);
+      return;
+    }
+    _clearPausedState();
+    await playEntryAudioAndAlign(
+      entry,
+      variant: variant,
+      speed: targetSpeed,
+      selectedVoiceId: selectedVoiceId,
+      defaultVoiceId: defaultVoiceId,
+      initialOffset: targetOffset,
+    );
+  }
+
+  Future<void> _resumePlayback({Duration? seekOffset}) async {
     final entryId = _pausedEntryId;
     final variant = _pausedVariant;
     final speed = _pausedSpeed;
@@ -177,6 +254,13 @@ final class CraftEntryPlaybackCoordinator {
       return;
     }
     try {
+      if (seekOffset != null) {
+        await engine.seek(seekOffset);
+        if (!_isEpochCurrent(generation, originatingUserId)) {
+          await engine.stop();
+          return;
+        }
+      }
       await engine.resume();
       if (!_isEpochCurrent(generation, originatingUserId)) {
         await engine.stop();
@@ -244,6 +328,7 @@ final class CraftEntryPlaybackCoordinator {
     double speed = 1.0,
     String? selectedVoiceId,
     String? defaultVoiceId,
+    Duration? initialOffset,
   }) async {
     final generation = ++_playbackGeneration;
     _clearPausedState();
@@ -251,105 +336,45 @@ final class CraftEntryPlaybackCoordinator {
     await _beforePlay?.call();
     if (!_isEpochCurrent(generation, originatingUserId)) return;
 
+    final targetSpeed = _normalizeSpeed(speed);
     final activeVariant = variant ?? entry.activeVariant;
     final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
-    var meta = entry.resolveAudioVariant(
-      variant: activeVariant,
-      voiceOverride: desiredVoice,
-      speed: speed,
+    final resolved = await _resolveAndDownloadAudio(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: targetSpeed,
+      isCurrent: () => _isEpochCurrent(generation, originatingUserId),
+      updateLoadingState: true,
+      clearPlaybackOnError: true,
     );
-
-    var currentEntry = entry;
-    if (meta == null) {
-      env.patchState(
-        (state) =>
-            state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true),
-      );
-      try {
-        final res = await _readEntriesApi().synthesize(
-          entry.id,
-          variant: activeVariant.wireName,
-          voice: desiredVoice,
-          speed: speed,
-        );
-        if (!_isEpochCurrent(generation, originatingUserId)) return;
-        final updatedMap = res['entry'];
-        if (updatedMap is Map<String, dynamic>) {
-          final dao = env.readDatabase().craftEntryDao;
-          final freshRow = await dao.getById(entry.id);
-          if (!_isEpochCurrent(generation, originatingUserId)) return;
-          if (freshRow != null && freshRow.deletedAt == null) {
-            final fresh = CraftEntryModel.fromRow(freshRow);
-            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
-              alignmentJson: fresh.alignmentJson ?? entry.alignmentJson,
-              lastAssessmentJson: fresh.lastAssessmentJson,
-              lastAssessmentVariant: fresh.lastAssessmentVariant,
-              lastTakePath: fresh.lastTakePath,
-            );
-            await dao.updateRow(
-              currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
-            );
-            if (!_isEpochCurrent(generation, originatingUserId)) return;
-          } else {
-            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
-              alignmentJson: entry.alignmentJson,
-              lastAssessmentJson: entry.lastAssessmentJson,
-              lastAssessmentVariant: entry.lastAssessmentVariant,
-              lastTakePath: entry.lastTakePath,
-            );
-          }
-        }
-        meta = CraftAudioVariantMeta(
-          audioUrl: (res['audioUrl'] ?? res['audio_url'] ?? '').toString(),
-          durationMs: (res['durationMs'] ?? res['duration_ms']) is num
-              ? ((res['durationMs'] ?? res['duration_ms']) as num).toInt()
-              : null,
-        );
-      } on Object catch (e, st) {
-        _playbackLog.warning('on-demand synthesize failed: $e', e, st);
-        if (_isEpochCurrent(generation, originatingUserId)) {
-          env.patchState(
-            (state) => state.copyWith(
-              clearLoadingAudioEntryId: true,
-              failure: mapCraftFailure(e, isVoice: false),
-            ),
-          );
-        }
-        return;
-      }
-    }
-
-    if (meta.audioUrl.isEmpty) {
-      if (_isEpochCurrent(generation, originatingUserId)) {
-        env.patchState(
-          (state) => state.copyWith(clearLoadingAudioEntryId: true),
-        );
-      }
+    if (resolved == null || !_isEpochCurrent(generation, originatingUserId)) {
       return;
     }
-
-    env.patchState(
-      (state) =>
-          state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true),
-    );
+    final (currentEntry, file) = resolved;
     try {
-      final file = await _readAudioCache().getOrDownload(meta.audioUrl);
-      if (!_isEpochCurrent(generation, originatingUserId)) return;
       final engine = _ensureAudioEngine();
       await engine.playFile(file.path);
       if (!_isEpochCurrent(generation, originatingUserId)) {
         await engine.stop();
         return;
       }
+      if (initialOffset != null && initialOffset > Duration.zero) {
+        await engine.seek(initialOffset);
+        if (!_isEpochCurrent(generation, originatingUserId)) {
+          await engine.stop();
+          return;
+        }
+      }
       _playingEntryId = currentEntry.id;
       _playingVariant = activeVariant;
-      _playingSpeed = speed;
+      _playingSpeed = targetSpeed;
       _playingFilePath = file.path;
       _clearPausedState();
       env.patchState(
         (state) => state.copyWith(
           playingEntryId: currentEntry.id,
-          playingSpeed: speed,
+          playingSpeed: targetSpeed,
           clearLoadingAudioEntryId: true,
         ),
       );
@@ -382,6 +407,121 @@ final class CraftEntryPlaybackCoordinator {
           ),
         );
       }
+    }
+  }
+
+  Future<(CraftEntryModel entry, File file)?> _resolveAndDownloadAudio({
+    required CraftEntryModel entry,
+    required CraftVariant activeVariant,
+    required String? desiredVoice,
+    required double speed,
+    required bool Function() isCurrent,
+    required bool updateLoadingState,
+    required bool clearPlaybackOnError,
+  }) async {
+    var meta = entry.resolveAudioVariant(
+      variant: activeVariant,
+      voiceOverride: desiredVoice,
+      speed: speed,
+    );
+
+    var currentEntry = entry;
+    if (meta == null) {
+      if (updateLoadingState) {
+        env.patchState(
+          (state) =>
+              state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true),
+        );
+      }
+      try {
+        final res = await _readEntriesApi().synthesize(
+          entry.id,
+          variant: activeVariant.wireName,
+          voice: desiredVoice,
+          speed: speed,
+        );
+        if (!isCurrent()) return null;
+        final updatedMap = res['entry'];
+        if (updatedMap is Map<String, dynamic>) {
+          final dao = env.readDatabase().craftEntryDao;
+          final freshRow = await dao.getById(entry.id);
+          if (!isCurrent()) return null;
+          if (freshRow != null && freshRow.deletedAt == null) {
+            final fresh = CraftEntryModel.fromRow(freshRow);
+            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
+              alignmentJson: fresh.alignmentJson ?? entry.alignmentJson,
+              lastAssessmentJson: fresh.lastAssessmentJson,
+              lastAssessmentVariant: fresh.lastAssessmentVariant,
+              lastTakePath: fresh.lastTakePath,
+            );
+            await dao.updateRow(
+              currentEntry.toRow(serverUpdatedAt: currentEntry.updatedAt),
+            );
+            if (!isCurrent()) return null;
+          } else {
+            currentEntry = CraftEntryModel.fromWireJson(updatedMap).copyWith(
+              alignmentJson: entry.alignmentJson,
+              lastAssessmentJson: entry.lastAssessmentJson,
+              lastAssessmentVariant: entry.lastAssessmentVariant,
+              lastTakePath: entry.lastTakePath,
+            );
+          }
+        }
+        meta = CraftAudioVariantMeta(
+          audioUrl: (res['audioUrl'] ?? res['audio_url'] ?? '').toString(),
+          durationMs: (res['durationMs'] ?? res['duration_ms']) is num
+              ? ((res['durationMs'] ?? res['duration_ms']) as num).toInt()
+              : null,
+        );
+      } on Object catch (e, st) {
+        _playbackLog.warning('on-demand synthesize failed: $e', e, st);
+        if (isCurrent()) {
+          env.patchState(
+            (state) => state.copyWith(
+              clearLoadingAudioEntryId: updateLoadingState,
+              failure: mapCraftFailure(e, isVoice: false),
+            ),
+          );
+        }
+        return null;
+      }
+    }
+
+    if (meta.audioUrl.isEmpty) {
+      if (isCurrent() && updateLoadingState) {
+        env.patchState(
+          (state) => state.copyWith(clearLoadingAudioEntryId: true),
+        );
+      }
+      return null;
+    }
+
+    if (updateLoadingState) {
+      env.patchState(
+        (state) =>
+            state.copyWith(loadingAudioEntryId: entry.id, clearFailure: true),
+      );
+    }
+    try {
+      final file = await _readAudioCache().getOrDownload(meta.audioUrl);
+      if (!isCurrent()) return null;
+      return (currentEntry, file);
+    } on Object catch (e, st) {
+      _playbackLog.warning('playEntryAudio failed: $e', e, st);
+      if (isCurrent()) {
+        if (clearPlaybackOnError) {
+          _clearPlayingState();
+          _clearPausedState();
+        }
+        env.patchState(
+          (state) => state.copyWith(
+            clearPlayingEntryId: clearPlaybackOnError,
+            clearLoadingAudioEntryId: updateLoadingState,
+            failure: const CraftTtsFailure(),
+          ),
+        );
+      }
+      return null;
     }
   }
 
