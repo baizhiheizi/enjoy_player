@@ -183,7 +183,12 @@ extension _CraftEntriesActions on CraftEntriesController {
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !_ref.mounted) return;
-    await togglePlay(entry, speed: _state.playingSpeed);
+    final speed =
+        (entry.id == _state.playingEntryId ||
+            entry.id == _playback?.pausedEntryId)
+        ? _state.playingSpeed
+        : 1.0;
+    await togglePlay(entry, speed: speed);
   }
 
   Future<void> _toggleFocusedMiniEchoImpl() async {

@@ -122,14 +122,31 @@ final class CraftEntryPlaybackCoordinator {
     if (env.isMounted) {
       env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
     }
+    final engine = _audioEngine;
     try {
-      await _audioEngine?.pause();
+      await engine?.pause();
     } on Object catch (e, st) {
       _playbackLog.warning('pausePlayback failed: $e', e, st);
       if (_isEpochCurrent(generation, originatingUserId)) {
-        _clearPausedState();
+        try {
+          await engine?.stop();
+        } on Object catch (stopError, stopSt) {
+          _playbackLog.fine(
+            'pausePlayback stop fallback failed: $stopError',
+            stopError,
+            stopSt,
+          );
+        }
+        if (_isEpochCurrent(generation, originatingUserId)) {
+          _clearPausedState();
+          env.patchState(
+            (state) => state.copyWith(
+              clearPlayingEntryId: true,
+              failure: const CraftTtsFailure(),
+            ),
+          );
+        }
       }
-      rethrow;
     }
   }
 

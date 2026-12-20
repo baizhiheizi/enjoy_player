@@ -12,8 +12,10 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
@@ -698,19 +700,50 @@ void main() {
 
     await coordinator.togglePlay(entry);
     engine.throwOnNextPause = true;
-    await expectLater(coordinator.pausePlayback(), throwsStateError);
+    await coordinator.pausePlayback();
+    expect(engine.stopCount, 1);
     expect(env.state.playingEntryId, isNull);
     expect(coordinator.pausedEntryId, isNull);
+    expect(env.state.failure, isA<CraftTtsFailure>());
 
     await coordinator.togglePlay(entry);
-    expect(engine.playedPaths, hasLength(2));
+    expect(env.state.failure, isNull);
+    engine.throwOnNextPause = true;
+    engine.throwOnNextStop = true;
+    await coordinator.pausePlayback();
+    expect(engine.stopCount, 2);
+    expect(env.state.playingEntryId, isNull);
+    expect(coordinator.pausedEntryId, isNull);
+    expect(env.state.failure, isA<CraftTtsFailure>());
+
+    await coordinator.togglePlay(entry);
+    expect(engine.playedPaths, hasLength(3));
     await coordinator.togglePlay(entry);
     engine.throwOnNextResume = true;
     await coordinator.togglePlay(entry);
     expect(env.state.playingEntryId, isNull);
     expect(coordinator.pausedEntryId, isNull);
-    expect(env.state.failure, isNotNull);
+    expect(env.state.failure, isA<CraftTtsFailure>());
   });
+
+  test(
+    'FakeCraftCardAudioEngine.seek records and updates position and CraftPreviewController.seek is safe without player',
+    () async {
+      final fakeEngine = FakeCraftCardAudioEngine();
+      addTearDown(fakeEngine.dispose);
+      expect(fakeEngine.position, Duration.zero);
+      await fakeEngine.seek(const Duration(milliseconds: 1450));
+      expect(fakeEngine.position, const Duration(milliseconds: 1450));
+      expect(fakeEngine.seekPositions, [const Duration(milliseconds: 1450)]);
+      await fakeEngine.stop();
+      expect(fakeEngine.position, Duration.zero);
+
+      final preview = CraftPreviewController();
+      await preview.seek(const Duration(milliseconds: 500));
+      preview.dispose();
+      await preview.seek(const Duration(milliseconds: 800));
+    },
+  );
 
   test(
     'stopPlayback during beforePlay aborts pending resume without resuming engine',
