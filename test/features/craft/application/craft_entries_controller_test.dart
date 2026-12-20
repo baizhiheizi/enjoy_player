@@ -978,16 +978,57 @@ void main() {
         await h.ctrl.toggleFocusedPlay();
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.playingEntryId, isNull);
+        expect(engine.pauseCount, 1);
+        expect(engine.stopCount, 0);
+        expect(engine.isPaused, isTrue);
+
+        await h.ctrl.toggleFocusedPlay();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingEntryId, h.model.id);
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(1));
+        expect(engine.isPaused, isFalse);
+
+        await h.ctrl.toggleFocusedPlay();
+        state = h.container.read(craftEntriesControllerProvider);
+        expect(state.playingEntryId, isNull);
+        expect(engine.pauseCount, 2);
 
         await h.ctrl.toggleFocusedMiniEcho();
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.recordingEchoEntryId, h.model.id);
         expect(craftCaptureActive.value, isTrue);
+        expect(engine.stopCount, 1);
 
         await h.ctrl.cancelMiniEcho(h.model.id);
         state = h.container.read(craftEntriesControllerProvider);
         expect(state.recordingEchoEntryId, isNull);
         expect(craftCaptureActive.value, isFalse);
+
+        final replay = engine.played.first;
+        await h.ctrl.toggleFocusedPlay();
+        await _awaitPlay(replay);
+        expect(engine.resumeCount, 1);
+        expect(engine.playedPaths, hasLength(2));
+      },
+    );
+
+    test(
+      'soft deleting a paused entry stops playback and clears paused state',
+      () async {
+        final engine = FakeCraftCardAudioEngine();
+        final h = await echoHarness(engine: engine);
+
+        final play = engine.played.first;
+        await h.ctrl.togglePlay(h.model);
+        await _awaitPlay(play);
+        await h.ctrl.togglePlay(h.model);
+        expect(engine.pauseCount, 1);
+        expect(engine.stopCount, 0);
+
+        await h.ctrl.softDeleteEntry(h.model);
+        expect(engine.stopCount, 1);
+        expect(engine.isPaused, isFalse);
       },
     );
 

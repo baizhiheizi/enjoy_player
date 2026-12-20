@@ -307,6 +307,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     double speed = 1.0,
   }) => _togglePlayImpl(entry, variant: variant, speed: speed);
 
+  Future<void> pausePlayback() =>
+      _playback?.pausePlayback() ?? Future<void>.value();
+
   Future<void> stopPlayback() =>
       _playback?.stopPlayback() ?? Future<void>.value();
 
