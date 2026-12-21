@@ -45,8 +45,24 @@ final dictationVoiceTakeDispatcherProvider =
       };
     });
 
-final dictationEchoRegionHistoryProvider = StreamProvider.autoDispose
-    .family<List<DictationRow>, EchoRegionKey>((ref, arg) {
+typedef _HistoryWindow = ({
+  String targetType,
+  String targetId,
+  int startMs,
+  int durationMs,
+});
+
+StreamProvider<List<DictationRow>> dictationEchoRegionHistoryProvider(
+  EchoRegionKey region,
+) => _historyByWindow((
+  targetType: region.targetType,
+  targetId: region.targetId,
+  startMs: region.startMs,
+  durationMs: region.durationMs,
+));
+
+final _historyByWindow = StreamProvider.autoDispose
+    .family<List<DictationRow>, _HistoryWindow>((ref, arg) {
       final db = ref.watch(appDatabaseProvider);
       return db.dictationDao
           .watchByEchoRegion(
