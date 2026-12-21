@@ -264,8 +264,11 @@ class AuthCtrl extends _$AuthCtrl {
   Future<void> refreshProfile() async {
     final cur = state.valueOrNull;
     if (cur is! AuthSignedIn) return;
+    final generation = _flowGeneration;
     final profile = await ref.read(authRepositoryProvider).fetchProfile();
-    state = AsyncData(AuthSignedIn(profile: profile));
+    if (generation == _flowGeneration && ref.mounted) {
+      state = AsyncData(AuthSignedIn(profile: profile));
+    }
   }
 
   Future<void> updateProfile(UpdateProfileRequest request) async {
@@ -276,10 +279,13 @@ class AuthCtrl extends _$AuthCtrl {
         code: AuthFailureCode.sessionRevoked,
       );
     }
+    final generation = _flowGeneration;
     final profile = await ref
         .read(authRepositoryProvider)
         .updateProfile(request);
-    state = AsyncData(AuthSignedIn(profile: profile));
+    if (generation == _flowGeneration && ref.mounted) {
+      state = AsyncData(AuthSignedIn(profile: profile));
+    }
   }
 
   Future<void> updateAvatar({
@@ -294,6 +300,7 @@ class AuthCtrl extends _$AuthCtrl {
         code: AuthFailureCode.sessionRevoked,
       );
     }
+    final generation = _flowGeneration;
     final profile = await ref
         .read(authRepositoryProvider)
         .updateAvatar(
@@ -301,7 +308,9 @@ class AuthCtrl extends _$AuthCtrl {
           filename: filename,
           contentType: contentType,
         );
-    state = AsyncData(AuthSignedIn(profile: profile));
+    if (generation == _flowGeneration && ref.mounted) {
+      state = AsyncData(AuthSignedIn(profile: profile));
+    }
   }
 
   Future<void> syncLocaleToServerIfSignedIn(Locale? locale) async {
@@ -325,3 +334,46 @@ class AuthCtrl extends _$AuthCtrl {
 @Riverpod(keepAlive: true)
 bool authIsSignedIn(Ref ref) =>
     ref.watch(authCtrlProvider).valueOrNull is AuthSignedIn;
+
+final class AccountSession {
+  AccountSession(this.userId, {this.epoch = 0});
+  final String? userId;
+  final int epoch;
+  final _end = Completer<void>();
+  Future<void> get ended => _end.future;
+  bool get isCurrent => !_end.isCompleted;
+  void _close() {
+    if (isCurrent) _end.complete();
+  }
+
+  AccountSession transition(String? next) {
+    if (next == userId) return this;
+    _close();
+    return AccountSession(next, epoch: epoch + 1);
+  }
+}
+
+String? accountId(AuthState? auth) {
+  if (auth is! AuthSignedIn) return null;
+  final id = auth.profile.id.trim();
+  return id.isEmpty ? null : id;
+}
+
+@Riverpod(keepAlive: true)
+class AccountSessionCtrl extends _$AccountSessionCtrl {
+  @override
+  AccountSession build() {
+    var current = AccountSession(
+      accountId(ref.read(authCtrlProvider).valueOrNull),
+    );
+    ref.onDispose(() => current._close());
+    ref.listen(authCtrlProvider, (_, next) {
+      if (next.isLoading && !next.hasValue) return;
+      final updated = current.transition(accountId(next.valueOrNull));
+      if (identical(updated, current)) return;
+      current = updated;
+      state = updated;
+    });
+    return current;
+  }
+}

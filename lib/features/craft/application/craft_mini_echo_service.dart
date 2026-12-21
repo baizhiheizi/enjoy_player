@@ -127,7 +127,8 @@ final class CraftMiniEchoService {
     String tempPath, {
     required String userId,
   }) async {
-    if (env.currentUserId != userId) return null;
+    final currentSession = env.guard(userId);
+    if (!currentSession()) return null;
     String? stagedPath;
     try {
       final destPath = await retainedTakePath(entryId, userId: userId);
@@ -135,7 +136,7 @@ final class CraftMiniEchoService {
       final staged = File(stagedPath);
       await staged.parent.create(recursive: true);
       await File(tempPath).copy(staged.path);
-      if (!env.isMounted || env.currentUserId != userId) {
+      if (!currentSession()) {
         await deleteFileIfExists(stagedPath, log: _takeLog);
         return null;
       }
@@ -183,11 +184,12 @@ final class CraftMiniEchoService {
 
   Future<void> sweepOrphanedTakes() async {
     final userId = env.currentUserId;
+    final currentSession = env.guard(userId);
     if (userId == null || !env.isMounted) return;
     final db = env.readDatabase();
     try {
       await _recoverPendingTombstones(userId, db);
-      if (!env.isMounted || env.currentUserId != userId) return;
+      if (!currentSession()) return;
       final dir = await userTakesDirectory(userId);
       if (!await dir.exists()) return;
       final referenced = <String>{
@@ -200,9 +202,9 @@ final class CraftMiniEchoService {
               entry.value.takePath!.isNotEmpty)
             p.basename(entry.value.takePath!),
       };
-      if (!env.isMounted || env.currentUserId != userId) return;
+      if (!currentSession()) return;
       await for (final entity in dir.list()) {
-        if (!env.isMounted || env.currentUserId != userId) return;
+        if (!currentSession()) return;
         if (entity is! File) continue;
         final name = p.basename(entity.path);
         final isTake = name.endsWith('.wav') || name.endsWith('.wav.part');
@@ -258,6 +260,7 @@ final class CraftMiniEchoService {
     CraftVariant? referenceVariant,
     String? referenceText,
   }) async {
+    final currentSession = env.guard(originatingUserId);
     final variant = referenceVariant ?? entry.activeVariant;
     final refText = referenceText ?? entry.textForVariant(variant);
     final managesAssessing = _assessingEntryId == null;
@@ -271,7 +274,7 @@ final class CraftMiniEchoService {
       );
     }
     try {
-      if (!env.isMounted || env.currentUserId != originatingUserId) {
+      if (!currentSession()) {
         return null;
       }
       final retainedPath = await retainEchoTake(
@@ -279,9 +282,7 @@ final class CraftMiniEchoService {
         wavPath,
         userId: originatingUserId,
       );
-      if (!env.isMounted ||
-          retainedPath == null ||
-          env.currentUserId != originatingUserId) {
+      if (!env.isMounted || retainedPath == null || !currentSession()) {
         return null;
       }
       await env.readDatabase().craftEntryDao.updateLastAssessment(
@@ -290,7 +291,7 @@ final class CraftMiniEchoService {
         assessmentVariant: variant.wireName,
         takePath: retainedPath,
       );
-      if (!env.isMounted || env.currentUserId != originatingUserId) {
+      if (!currentSession()) {
         return null;
       }
       final feedback = await _assessTake(
@@ -301,7 +302,7 @@ final class CraftMiniEchoService {
         referenceText: refText,
         originatingUserId: originatingUserId,
       );
-      if (feedback == null && env.currentUserId == originatingUserId) {
+      if (feedback == null && currentSession()) {
         _updateKnownEntry(
           entry.copyWith(
             clearLastAssessment: true,
@@ -337,6 +338,7 @@ final class CraftMiniEchoService {
     final takePath = takePathFor(entry);
     if (takePath == null || takePath.isEmpty) return null;
     final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(originatingUserId);
     if (originatingUserId == null) return null;
     _focusEntry(entry.id);
     _assessingEntryId = entry.id;
@@ -346,7 +348,7 @@ final class CraftMiniEchoService {
     );
     try {
       if (!await File(takePath).exists()) return null;
-      if (!env.isMounted || env.currentUserId != originatingUserId) {
+      if (!currentSession()) {
         return null;
       }
       final variant = entry.lastAssessmentVariant ?? entry.activeVariant;
@@ -378,8 +380,9 @@ final class CraftMiniEchoService {
     required String referenceText,
     required String originatingUserId,
   }) async {
+    final currentSession = env.guard(originatingUserId);
     try {
-      if (env.currentUserId != originatingUserId) return null;
+      if (!currentSession()) return null;
       final AssessmentResult result;
       try {
         result = await _readAssessmentService().assess(
@@ -391,7 +394,7 @@ final class CraftMiniEchoService {
         );
       } on Object catch (e, st) {
         _echoLog.warning('Mini-Echo assessment failed: $e', e, st);
-        if (env.isMounted && env.currentUserId == originatingUserId) {
+        if (currentSession()) {
           env.patchState(
             (state) =>
                 state.copyWith(failure: mapCraftFailure(e, isVoice: true)),
@@ -400,12 +403,13 @@ final class CraftMiniEchoService {
         return null;
       }
       if (!env.isMounted) return null;
-      if (env.currentUserId != originatingUserId) {
+      if (!currentSession()) {
         _echoLog.info('discarding Mini-Echo result after account switch');
         return null;
       }
       final dao = env.readDatabase().craftEntryDao;
       final row = await dao.getById(entry.id);
+      if (!currentSession()) return null;
       if (row == null || row.deletedAt != null) {
         _echoLog.info('discarding Mini-Echo result for deleted entry');
         return null;
@@ -432,6 +436,7 @@ final class CraftMiniEchoService {
         takePath: takePath,
         updatedAt: now,
       );
+      if (!currentSession()) return null;
       if (affected == 0) {
         _echoLog.info('discarding Mini-Echo result: entry no longer live');
         return null;
@@ -465,7 +470,7 @@ final class CraftMiniEchoService {
       return feedback;
     } on Object catch (e, st) {
       _echoLog.warning('Mini-Echo result persist failed: $e', e, st);
-      if (env.isMounted) {
+      if (currentSession()) {
         env.patchState(
           (state) => state.copyWith(failure: mapCraftFailure(e, isVoice: true)),
         );
@@ -510,10 +515,11 @@ final class CraftMiniEchoService {
     _focusEntry(entry.id);
     final generation = ++_previewGeneration;
     final userId = env.currentUserId;
+    final currentSession = env.guard(userId);
     await _stopCardPlayback();
     if (!env.isMounted ||
         generation != _previewGeneration ||
-        env.currentUserId != userId) {
+        !currentSession()) {
       return;
     }
     final takePath = takePathFor(entry);
@@ -521,7 +527,7 @@ final class CraftMiniEchoService {
     if (!await File(takePath).exists()) return;
     if (!env.isMounted ||
         generation != _previewGeneration ||
-        env.currentUserId != userId) {
+        !currentSession()) {
       return;
     }
     final preview = _ensureTakePreview();
@@ -532,7 +538,7 @@ final class CraftMiniEchoService {
         await preview.playOrPauseTake(takePath);
         if (!env.isMounted ||
             generation != _previewGeneration ||
-            env.currentUserId != userId) {
+            !currentSession()) {
           await preview.stop();
         }
         return;
@@ -540,7 +546,7 @@ final class CraftMiniEchoService {
       await preview.play(takePath);
       if (!env.isMounted ||
           generation != _previewGeneration ||
-          env.currentUserId != userId) {
+          !currentSession()) {
         await preview.stop();
         return;
       }

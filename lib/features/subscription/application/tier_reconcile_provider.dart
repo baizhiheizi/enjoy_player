@@ -18,7 +18,6 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
-import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 
 part 'tier_reconcile_provider.g.dart';
@@ -52,8 +51,7 @@ enum TierResumeResult {
 /// next resume or cold start — see ADR-0041.
 @Riverpod(keepAlive: true)
 class TierReconcileCtrl extends _$TierReconcileCtrl {
-  String? _activeUserId;
-  int _accountEpoch = 0;
+  int get _accountEpoch => ref.read(accountSessionCtrlProvider).epoch;
   DateTime? _lastReconciledAt;
   bool _reconciling = false;
   Completer<void>? _reconcileDone;
@@ -77,21 +75,14 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
 
   @override
   void build() {
-    _activeUserId = iapUserIdFromAuth(ref.read(authCtrlProvider).valueOrNull);
-    ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (_, next) {
-      if (next.isLoading && !next.hasValue) return;
-      final nextUserId = iapUserIdFromAuth(next.valueOrNull);
-      if (nextUserId == _activeUserId) return;
-      final hadPreviousUser = _activeUserId != null;
-      _activeUserId = nextUserId;
-      if (hadPreviousUser || nextUserId == null) {
+    ref.listen(accountSessionCtrlProvider, (previous, next) {
+      if (previous?.userId != null || next.userId == null) {
         _resetAccountScopedState();
       }
     });
   }
 
   void _resetAccountScopedState() {
-    _accountEpoch++;
     _pendingKind = null;
     _clearPackagePendingState();
     _lastReconciledAt = null;

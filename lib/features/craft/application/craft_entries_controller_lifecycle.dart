@@ -1,51 +1,39 @@
 part of 'craft_entries_controller.dart';
 
 extension _CraftEntriesLifecycle on CraftEntriesController {
-  void _handleAuthUpdate(AuthState? nextAuth) {
-    final nextUserId = nextAuth is AuthSignedIn ? nextAuth.profile.id : null;
-    if (nextUserId != _lastAuthUserId) {
-      _lastAuthUserId = nextUserId;
-      _voicesLoaded = false;
-      _capture?.handleAccountSwitch();
-      _miniEcho?.clearLiveTakes();
-      _playback?.handleAccountSwitch();
-      unawaited(_streamRunner?.cancel());
-      if (nextUserId == null) {
-        _knownEntries = const {};
-      }
-      _setState(
-        _state.copyWith(
-          echoFeedbackByEntry: const {},
-          isRoutingLongText: false,
-          clearStreamingEntry: true,
-          clearStreamingStatus: true,
-          clearFocusedEntryId: nextUserId == null,
-        ),
-      );
-      unawaited(stopAllPlayback());
-    }
-    if (nextUserId != null) {
-      unawaited(_miniEchoService.sweepOrphanedTakes());
-      if (!_voicesLoaded) {
-        unawaited(loadVoices());
-      }
-    }
+  void _handleAuthUpdate(String? nextUserId) {
+    _voicesLoaded = false;
+    _capture?.handleAccountSwitch();
+    _miniEcho?.clearLiveTakes();
+    _playback?.handleAccountSwitch();
+    unawaited(_streamRunner?.cancel());
+    _knownEntries = const {};
+    _setState(
+      _state.copyWith(
+        echoFeedbackByEntry: const {},
+        isRoutingLongText: false,
+        clearStreamingEntry: true,
+        clearStreamingStatus: true,
+        clearFocusedEntryId: true,
+      ),
+    );
+    unawaited(stopAllPlayback());
+    if (nextUserId != null) unawaited(loadVoices());
   }
 
   Future<void> _recoverPendingTombstones(String userId, AppDatabase db) async {
+    final currentSession = _sessionEnv.guard(userId);
     final pending = await db.craftEntryDao.listPendingTombstones();
     for (final row in pending) {
       if (_tombstoneCoordinator.hasPendingTimer(row.id)) continue;
-      if (!_ref.mounted || _currentUserId() != userId) return;
+      if (!currentSession()) return;
       _miniEchoService.clearPendingDelete(row.id);
       final takePath = row.lastTakePath;
       if (takePath != null && takePath.isNotEmpty) {
         await deleteFileIfExists(takePath, log: _log);
         await db.craftEntryDao.clearRetainedTake(row.id);
       }
-      if (row.syncStatus == 'pending' &&
-          _ref.mounted &&
-          _currentUserId() == userId) {
+      if (row.syncStatus == 'pending' && currentSession()) {
         await _ref.read(syncEnqueueProvider)(
           SyncEntityType.craftEntry,
           row.id,
@@ -56,13 +44,14 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
   }
 
   Future<CraftEntryModel?> _resolveEntryImpl(String entryId) async {
+    final currentSession = _sessionEnv.guard(_currentUserId());
     final cached = _knownEntries[entryId];
     if (cached != null) return cached;
     final row = await _ref
         .read(appDatabaseProvider)
         .craftEntryDao
         .getById(entryId);
-    if (row == null || row.deletedAt != null) return null;
+    if (!currentSession() || row == null || row.deletedAt != null) return null;
     final model = CraftEntryModel.fromRow(row);
     _knownEntries = {..._knownEntries, entryId: model};
     return model;
@@ -112,14 +101,15 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
 
   Future<void> _loadVoicesImpl({bool force = false}) async {
     if (_voicesLoaded && !force) return;
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) return;
+    final userId = _currentUserId();
+    if (userId == null) return;
+    final currentSession = _sessionEnv.guard(userId);
     _voicesLoaded = true;
     try {
       final catalog = await _ref
           .read(craftAiApiProvider)
           .fetchVoices(targetLanguage: _state.targetLanguage);
-      if (!_ref.mounted || catalog.voices.isEmpty) return;
+      if (!currentSession() || catalog.voices.isEmpty) return;
       final currentVoice = _state.selectedVoiceId;
       final hasCurrent =
           currentVoice != null &&

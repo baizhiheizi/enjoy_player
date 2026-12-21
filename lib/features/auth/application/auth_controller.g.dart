@@ -33,7 +33,7 @@ final class AuthCtrlProvider
   AuthCtrl create() => AuthCtrl();
 }
 
-String _$authCtrlHash() => r'84278f5afda9f22e81d7e2e10c726c27e8f4f2e3';
+String _$authCtrlHash() => r'80063af6157cfa67312434ec4f455f4033073169';
 
 abstract class _$AuthCtrl extends $AsyncNotifier<AuthState> {
   FutureOr<AuthState> build();
@@ -106,3 +106,56 @@ final class AuthIsSignedInProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$authIsSignedInHash() => r'92c39b4b6007b1ac44c75c2536b811c850b256b1';
+
+@ProviderFor(AccountSessionCtrl)
+final accountSessionCtrlProvider = AccountSessionCtrlProvider._();
+
+final class AccountSessionCtrlProvider
+    extends $NotifierProvider<AccountSessionCtrl, AccountSession> {
+  AccountSessionCtrlProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accountSessionCtrlProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accountSessionCtrlHash();
+
+  @$internal
+  @override
+  AccountSessionCtrl create() => AccountSessionCtrl();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AccountSession value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AccountSession>(value),
+    );
+  }
+}
+
+String _$accountSessionCtrlHash() =>
+    r'4a69be9e92274f635e517730becb13e4df1b8bd4';
+
+abstract class _$AccountSessionCtrl extends $Notifier<AccountSession> {
+  AccountSession build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AccountSession, AccountSession>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AccountSession, AccountSession>,
+              AccountSession,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

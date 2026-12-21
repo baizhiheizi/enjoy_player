@@ -1,5 +1,7 @@
 # Craft
 
+Craft listens to `accountSessionCtrlProvider` for resource cleanup. Async actions capture the account epoch and check it with the mounted state and owner before applying results.
+
 ## Craft 2.0 (Enjoy Cloud Native)
 
 `/craft` (localized as **随口练** in Simplified Chinese) is a single-screen Duet workbench. Short text and voice requests stream rewrites and audio from **Enjoy Cloud**; they do not use the BYOK modality settings. The workbench stores entries in the per-user `craft_entries` table (introduced in schema v23).

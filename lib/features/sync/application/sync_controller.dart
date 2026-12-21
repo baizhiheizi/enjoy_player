@@ -7,11 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
@@ -30,45 +28,39 @@ class SyncCtrl extends _$SyncCtrl {
       _periodic = null;
     });
 
-    ref.listen(authCtrlProvider, (previous, next) {
-      final prevIn = previous?.valueOrNull is AuthSignedIn;
-      final nextIn = next.valueOrNull is AuthSignedIn;
-      if (nextIn && !prevIn) {
+    ref.listen(accountSessionCtrlProvider, (_, next) {
+      _periodic?.cancel();
+      _periodic = null;
+      if (next.userId != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          unawaited(_onSignedIn());
+          if (ref.mounted && next.isCurrent) unawaited(_onSignedIn(next));
         });
       }
-      if (!nextIn && prevIn) {
-        _periodic?.cancel();
-        _periodic = null;
-      }
     });
-
-    if (ref.read(authCtrlProvider).valueOrNull is AuthSignedIn) {
+    final session = ref.read(accountSessionCtrlProvider);
+    if (session.userId != null) {
       unawaited(
         Future<void>.delayed(Duration.zero, () {
-          unawaited(_onSignedIn());
+          if (ref.mounted && session.isCurrent) unawaited(_onSignedIn(session));
         }),
       );
     }
-
     return 0;
   }
 
-  Future<void> _onSignedIn() async {
+  Future<void> _onSignedIn(AccountSession session) async {
     try {
-      final auth = ref.read(authCtrlProvider).valueOrNull;
-      if (auth is! AuthSignedIn) return;
-
       await Future<void>.delayed(Duration.zero);
+      if (!ref.mounted || !session.isCurrent) return;
       final result = await ref
           .read(syncEngineProvider)
           .fullSync(const SyncOptions());
-      await _persistLastFullSyncTimestamp(result);
+      await _persistLastFullSyncTimestamp(result, session);
     } catch (e, st) {
       _log.warning('fullSync on sign-in failed', e, st);
     }
 
+    if (!ref.mounted || !session.isCurrent) return;
     _periodic?.cancel();
     _periodic = Timer.periodic(const Duration(minutes: 5), (_) {
       unawaited(_periodicDrain());
@@ -76,7 +68,8 @@ class SyncCtrl extends _$SyncCtrl {
   }
 
   Future<void> _periodicDrain() async {
-    if (ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) return;
+    final session = ref.read(accountSessionCtrlProvider);
+    if (session.userId == null) return;
     if (!_isAppResumed) {
       _log.fine('periodic sync drain skipped: app is not in foreground');
       return;
@@ -85,7 +78,7 @@ class SyncCtrl extends _$SyncCtrl {
       final result = await ref
           .read(syncEngineProvider)
           .fullSync(const SyncOptions());
-      await _persistLastFullSyncTimestamp(result);
+      await _persistLastFullSyncTimestamp(result, session);
     } catch (e, st) {
       _log.warning('periodic sync drain failed', e, st);
     }
@@ -106,7 +99,7 @@ class SyncCtrl extends _$SyncCtrl {
   Future<SyncResult> _runVocabularyPull(
     Future<SyncResult> Function() run,
   ) async {
-    if (ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
+    if (ref.read(accountSessionCtrlProvider).userId == null) {
       return const SyncResult(
         success: false,
         synced: 0,
@@ -136,7 +129,7 @@ class SyncCtrl extends _$SyncCtrl {
 
   /// Non-blocking queue drain when already signed in.
   void kickDrain() {
-    if (ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) return;
+    if (ref.read(accountSessionCtrlProvider).userId == null) return;
     unawaited(() async {
       try {
         await ref.read(syncEngineProvider).processQueue(const SyncOptions());
@@ -147,7 +140,7 @@ class SyncCtrl extends _$SyncCtrl {
   }
 
   Future<SyncResult> triggerSync({bool resetFailed = false}) async {
-    if (ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
+    if (ref.read(accountSessionCtrlProvider).userId == null) {
       return const SyncResult(
         success: false,
         synced: 0,
@@ -155,14 +148,19 @@ class SyncCtrl extends _$SyncCtrl {
         errors: ['Signed out'],
       );
     }
+    final session = ref.read(accountSessionCtrlProvider);
     final result = await ref
         .read(syncEngineProvider)
         .fullSync(SyncOptions(resetFailed: resetFailed));
-    await _persistLastFullSyncTimestamp(result);
+    await _persistLastFullSyncTimestamp(result, session);
     return result;
   }
 
-  Future<void> _persistLastFullSyncTimestamp(SyncResult result) async {
+  Future<void> _persistLastFullSyncTimestamp(
+    SyncResult result,
+    AccountSession session,
+  ) async {
+    if (!ref.mounted || !session.isCurrent) return;
     if (!result.success) return;
     try {
       await ref

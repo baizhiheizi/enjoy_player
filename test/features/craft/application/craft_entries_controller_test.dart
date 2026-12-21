@@ -20,6 +20,11 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
+import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
+import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
+import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
+import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
+import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/assessment_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
@@ -58,7 +63,7 @@ import '../../../support/test_path_provider.dart';
 class _SignedInAuth extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
+    profile: UserProfile(id: ' u1 ', email: 'u1@example.com', name: 'U1'),
   );
 }
 
@@ -1237,6 +1242,52 @@ void main() {
       expect(row.bestPronunciationScore, isNull);
       expect(row.practiceCount, 0);
     });
+
+    test(
+      'A-B-A resets billing and lookup state and discards the earlier Craft assessment',
+      () async {
+        final gated = _GatedAssessmentCapability();
+        final auth = _MutableAuthCtrl();
+        final h = await echoHarness(assessment: gated, auth: auth);
+
+        final c = h.container;
+        c.read(storeIapCtrlProvider);
+        final tier = c.read(tierReconcileCtrlProvider.notifier);
+        tier.markPurchasePending();
+        final cache = c.read(aiTranslationCacheProvider);
+        await cache.remember(
+          kind: AiKind.translation,
+          key: 'a',
+          value: const TranslationResult(
+            translatedText: 'A',
+            targetLanguage: 'en',
+          ),
+        );
+        final session = c.read(accountSessionCtrlProvider);
+        await h.ctrl.startMiniEcho(h.model);
+        final stopFuture = h.ctrl.stopMiniEchoAndAssess(h.model);
+        await pumpEventQueue();
+        expect(
+          h.container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+          h.model.id,
+        );
+
+        auth.switchTo('u2');
+        expect(session.isCurrent, isFalse);
+        expect(tier.hasPendingPurchase, isFalse);
+        expect(cache.peek(kind: AiKind.translation, key: 'a'), isNull);
+        auth.switchTo('u1');
+        expect(c.read(accountSessionCtrlProvider).epoch, session.epoch + 2);
+        gated.gate.complete(_succeedingAssessmentResult());
+        final feedback = await stopFuture;
+
+        expect(feedback, isNull);
+        final row = await h.db.craftEntryDao.getById('entry-echo');
+        expect(row!.lastAssessmentJson, isNull);
+        expect(row.bestPronunciationScore, isNull);
+        expect(row.practiceCount, 0);
+      },
+    );
 
     test('a failed take keeps its recorded variant for later retry', () async {
       final capability = _FlakyAssessmentCapability();

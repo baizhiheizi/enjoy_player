@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -40,7 +41,7 @@ void main() {
       final sharedClient = ApiClient(
         httpClient: client,
         getBaseUrl: () async => 'https://enjoy.bot',
-        getAccessToken: () async => null,
+        getAccessToken: tokenStore.readAccessToken,
       );
       final api = AuthApi(authClient: sharedClient, userClient: sharedClient);
       return AuthRepository(
@@ -50,6 +51,52 @@ void main() {
         getBaseUrl: () async => 'https://enjoy.bot',
       );
     }
+
+    test(
+      'late profile response cannot replace the next cold-start account',
+      () async {
+        final started = Completer<void>();
+        final response = Completer<http.Response>();
+        final repo = build(
+          MockClient((request) async {
+            if (request.url.path == '/api/v1/profile') {
+              started.complete();
+              return response.future;
+            }
+            return http.Response(
+              '{"accessToken":"a2","refreshToken":"r2","expiresIn":3600,'
+              '"user":{"id":"b","name":"B","email":"b@example.com"}}',
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+        final pending = repo.fetchProfile();
+        await started.future;
+        await repo.clearSession();
+        await repo.verifyOtp(
+          requestId: 'id',
+          email: 'b@example.com',
+          code: '123456',
+        );
+        response.complete(
+          http.Response(
+            '{"id":"a","name":"A","email":"a@example.com"}',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        );
+        await pending;
+        final cold = build(
+          MockClient((_) async => fail('unexpected network read')),
+        );
+        expect(
+          (await cold.loadInitialAuthState() as AuthSignedIn).profile.id,
+          'b',
+        );
+        expect(await tokenStore.readAccessToken(), 'a2');
+      },
+    );
 
     test('returns true and persists new tokens on success', () async {
       final client = MockClient((request) async {

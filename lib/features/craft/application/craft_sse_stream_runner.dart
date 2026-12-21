@@ -32,11 +32,12 @@ final class CraftSseStreamRunner {
     String? originatingUserId,
   }) async {
     final ownerId = originatingUserId ?? env.currentUserId;
+    final currentSession = env.guard(ownerId);
     if (!env.isMounted || ownerId == null || env.currentUserId != ownerId) {
       return;
     }
     await _session?.cancel();
-    if (!env.isMounted || env.currentUserId != ownerId) return;
+    if (!currentSession()) return;
     final initialEntry = pendingCraftStreamEntry(
       inputKind: inputKind,
       sourceText: initialSourceText,
@@ -56,24 +57,24 @@ final class CraftSseStreamRunner {
       inputKind: inputKind,
       initialEntry: initialEntry,
       streamFactory: () {
-        if (!env.isMounted || env.currentUserId != ownerId) {
+        if (!currentSession()) {
           return const Stream<CraftStreamEvent>.empty();
         }
         return streamFactory();
       },
       onStep: (step) {
-        if (!env.isMounted || env.currentUserId != ownerId) return;
+        if (!currentSession()) return;
         _onStep(step);
       },
       onFailure: (failure) {
-        if (!env.isMounted || env.currentUserId != ownerId) return;
+        if (!currentSession()) return;
         _onFailure(failure);
       },
     );
     _session = session;
     try {
       final outcome = await session.run();
-      if (!env.isMounted || env.currentUserId != ownerId) return;
+      if (!currentSession()) return;
 
       switch (outcome) {
         case CraftStreamDone(:final entry):
@@ -90,7 +91,7 @@ final class CraftSseStreamRunner {
       }
     } on Object catch (e, st) {
       _runnerLog.warning('Craft stream setup failed: $e', e, st);
-      if (env.isMounted && env.currentUserId == ownerId) {
+      if (currentSession()) {
         env.patchState(
           (state) => state.copyWith(
             clearStreamingEntry: true,

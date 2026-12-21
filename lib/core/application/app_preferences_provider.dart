@@ -4,7 +4,6 @@ library;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -40,12 +39,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     final sw = Stopwatch()..start();
     _prefsLog.info('prefs: build start');
 
-    final signedInUserId = ref.watch(
-      authCtrlProvider.select((a) {
-        final v = a.valueOrNull;
-        return v is AuthSignedIn ? v.profile.id : null;
-      }),
-    );
+    final signedInUserId = ref.watch(accountSessionCtrlProvider).userId;
     if (signedInUserId == null) {
       _prefsLog.info(
         'prefs: unsigned — defaults only (${sw.elapsedMilliseconds}ms)',

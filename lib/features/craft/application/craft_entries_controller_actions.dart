@@ -5,14 +5,14 @@ extension _CraftEntriesActions on CraftEntriesController {
     final normalized = normalizeCraftText(rawText);
     if (!meetsCraftMinTextLength(normalized)) return null;
 
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) {
+    final userId = _currentUserId();
+    if (userId == null) {
       _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
       return null;
     }
 
     if (isCraftLongText(normalized)) {
-      return _routeLongTextToLibrary(normalized, auth.profile.id);
+      return _routeLongTextToLibrary(normalized, userId);
     }
 
     final nativeLang = _ref
@@ -23,7 +23,7 @@ extension _CraftEntriesActions on CraftEntriesController {
       inputKind: CraftInputKind.text,
       initialSourceText: normalized,
       targetLanguage: _state.targetLanguage,
-      originatingUserId: auth.profile.id,
+      originatingUserId: userId,
       streamFactory: () => _ref
           .read(craftAiApiProvider)
           .streamCraftText(
@@ -37,6 +37,7 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<String?> _routeLongTextToLibrary(String text, String userId) async {
+    final currentSession = _sessionEnv.guard(userId);
     _setState(_state.copyWith(isRoutingLongText: true, clearFailure: true));
     try {
       final truncated = text.length > craftMaxTextLength
@@ -49,12 +50,12 @@ extension _CraftEntriesActions on CraftEntriesController {
             language: _state.targetLanguage,
             voice: _state.selectedVoiceId,
           );
-      if (!_ref.mounted || _currentUserId() != userId) return null;
+      if (!currentSession()) return null;
       final timelineJson030 = await buildCraftPrimaryTimelineJsonGated(
         synth.wordBoundaries,
         language: _state.targetLanguage,
       );
-      if (!_ref.mounted || _currentUserId() != userId) return null;
+      if (!currentSession()) return null;
       final enriched = await _ref
           .read(craftTimelineEnricherProvider)
           .enrich(
@@ -62,7 +63,7 @@ extension _CraftEntriesActions on CraftEntriesController {
             audioBytes: synth.audioBytes,
             language: _state.targetLanguage,
           );
-      if (!_ref.mounted || _currentUserId() != userId) return null;
+      if (!currentSession()) return null;
       final mediaId = await _ref
           .read(craftLibraryRepositoryProvider)
           .importCraftedFromText(
@@ -76,12 +77,12 @@ extension _CraftEntriesActions on CraftEntriesController {
             sourceFlag: 'craft-direct',
             signedInUserId: userId,
           );
-      if (!_ref.mounted || _currentUserId() != userId) return null;
+      if (!currentSession()) return null;
       _setState(_state.copyWith(isRoutingLongText: false));
       return mediaId;
     } on Object catch (e, st) {
       _log.warning('long-text library route failed: $e', e, st);
-      if (_ref.mounted && _currentUserId() == userId) {
+      if (currentSession()) {
         _setState(
           _state.copyWith(
             isRoutingLongText: false,
@@ -119,11 +120,12 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<void> _persistStreamDone(CraftEntryModel entry, String ownerId) async {
+    final currentSession = _sessionEnv.guard(ownerId);
     await _ref
         .read(appDatabaseProvider)
         .craftEntryDao
         .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
-    if (!_ref.mounted || _currentUserId() != ownerId) return;
+    if (!currentSession()) return;
     _knownEntries = {..._knownEntries, entry.id: entry};
     _setState(
       _state.copyWith(
@@ -177,12 +179,12 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<String?> _saveEntryToLibraryImpl(CraftEntryModel entry) async {
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) {
+    final userId = _currentUserId();
+    if (userId == null) {
       _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
       return null;
     }
-    final userId = auth.profile.id;
+    final currentSession = _sessionEnv.guard(userId);
     try {
       final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
         entry,
@@ -191,14 +193,14 @@ extension _CraftEntriesActions on CraftEntriesController {
         selectedVoiceId: _state.selectedVoiceId,
         defaultVoiceId: _state.activeVoice?.id,
       );
-      if (audioResult == null || !_ref.mounted || _currentUserId() != userId) {
+      if (audioResult == null || !currentSession()) {
         return null;
       }
       final (resolvedEntry, file) = audioResult;
       final activeText = resolvedEntry.activeText;
       if (activeText.trim().isEmpty) return null;
       final audioBytes = await file.readAsBytes();
-      if (audioBytes.isEmpty || !_ref.mounted || _currentUserId() != userId) {
+      if (audioBytes.isEmpty || !currentSession()) {
         return null;
       }
       final desiredVoice =
@@ -211,7 +213,7 @@ extension _CraftEntriesActions on CraftEntriesController {
         audioBytes: audioBytes,
         desiredVoice: desiredVoice,
       );
-      if (!_ref.mounted || _currentUserId() != userId) return null;
+      if (!currentSession()) return null;
       return await _ref
           .read(craftLibraryRepositoryProvider)
           .importCraftedFromText(
@@ -227,7 +229,7 @@ extension _CraftEntriesActions on CraftEntriesController {
           );
     } on Object catch (e, st) {
       _log.warning('saveEntryToLibrary failed: $e', e, st);
-      if (_ref.mounted && _currentUserId() == userId) {
+      if (currentSession()) {
         _setState(_state.copyWith(failure: mapCraftFailure(e, isVoice: false)));
       }
       return null;
@@ -270,6 +272,7 @@ extension _CraftEntriesActions on CraftEntriesController {
 
   Future<FileShareOutcome> _exportEntryAudioImpl(CraftEntryModel entry) async {
     final originatingUserId = _currentUserId();
+    final currentSession = _sessionEnv.guard(originatingUserId);
     final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
       entry,
       variant: entry.activeVariant,
@@ -277,9 +280,7 @@ extension _CraftEntriesActions on CraftEntriesController {
       selectedVoiceId: _state.selectedVoiceId,
       defaultVoiceId: _state.activeVoice?.id,
     );
-    if (audioResult == null ||
-        !_ref.mounted ||
-        _currentUserId() != originatingUserId) {
+    if (audioResult == null || !currentSession()) {
       return FileShareOutcome.failed;
     }
     final (resolvedEntry, file) = audioResult;
@@ -305,13 +306,14 @@ extension _CraftEntriesActions on CraftEntriesController {
   ) async {
     focusEntry(entry.id);
     final originatingUserId = _currentUserId();
+    final currentSession = _sessionEnv.guard(originatingUserId);
     await _playbackCoordinator.switchVariant(
       entry,
       variant,
       selectedVoiceId: _state.selectedVoiceId,
       defaultVoiceId: _state.activeVoice?.id,
     );
-    if (!_ref.mounted || _currentUserId() != originatingUserId) return;
+    if (!currentSession()) return;
     final current = _knownEntries[entry.id] ?? entry;
     _knownEntries = {
       ..._knownEntries,
@@ -389,24 +391,25 @@ extension _CraftEntriesActions on CraftEntriesController {
     final normalized = normalizeCraftText(newSourceText);
     if (!meetsCraftMinTextLength(normalized)) return false;
     final originatingUserId = _currentUserId();
+    final currentSession = _sessionEnv.guard(originatingUserId);
     if (originatingUserId == null) return false;
     try {
       final json = await _ref.read(craftEntriesApiProvider).update(entry.id, {
         'sourceText': normalized,
         'reRewrite': true,
       });
-      if (!_ref.mounted || _currentUserId() != originatingUserId) return false;
+      if (!currentSession()) return false;
       final refreshed = CraftEntryModel.fromWireJson(json);
       await _ref
           .read(appDatabaseProvider)
           .craftEntryDao
           .updateRow(refreshed.toRow(serverUpdatedAt: refreshed.updatedAt));
-      if (!_ref.mounted || _currentUserId() != originatingUserId) return false;
+      if (!currentSession()) return false;
       _knownEntries = {..._knownEntries, refreshed.id: refreshed};
       focusEntry(refreshed.id);
       if (_state.playingTakeEntryId == refreshed.id) {
         await stopTakePlayback();
-        if (!_ref.mounted || _currentUserId() != originatingUserId) {
+        if (!currentSession()) {
           return false;
         }
       }
@@ -416,7 +419,7 @@ extension _CraftEntriesActions on CraftEntriesController {
           feedbackTakePath: _state.echoFeedbackByEntry[entry.id]?.takePath,
         ),
       );
-      if (!_ref.mounted || _currentUserId() != originatingUserId) return false;
+      if (!currentSession()) return false;
       _setState(
         _state.copyWith(
           echoFeedbackByEntry: {..._state.echoFeedbackByEntry}
@@ -434,7 +437,7 @@ extension _CraftEntriesActions on CraftEntriesController {
       return true;
     } on Object catch (e, st) {
       _log.warning('updateSourceAndReRewrite failed: $e', e, st);
-      if (_ref.mounted && _currentUserId() == originatingUserId) {
+      if (currentSession()) {
         _setState(_state.copyWith(failure: mapCraftFailure(e, isVoice: false)));
       }
       return false;

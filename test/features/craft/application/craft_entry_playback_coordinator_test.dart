@@ -22,6 +22,8 @@ import '../../../helpers/temp_dir_cleanup.dart';
 
 final class _FakeSessionEnv implements CraftSessionEnv {
   _FakeSessionEnv(this.db) : userId = 'u1', state = const CraftEntriesState();
+  @override
+  int get accountEpoch => 0;
 
   final AppDatabase db;
   String? userId;

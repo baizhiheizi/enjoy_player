@@ -13,7 +13,6 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
@@ -58,14 +57,14 @@ Future<Map<String, ProductDetails>> storeProducts(Ref ref) async {
 class StoreIapCtrl extends _$StoreIapCtrl {
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   final StoreRestoreCoordinator _restoreCoordinator = StoreRestoreCoordinator();
-  String? _activeUserId;
   late final StorePurchasePipeline _pipeline = StorePurchasePipeline(
+    session: ref.read(accountSessionCtrlProvider),
     isMounted: () => ref.mounted,
     readUserId: () async {
       final auth =
           ref.read(authCtrlProvider).valueOrNull ??
           await ref.read(authCtrlProvider.future);
-      return iapUserIdFromAuth(auth);
+      return accountId(auth);
     },
     readStatusFuture: () => ref.read(subscriptionStatusProvider.future),
     readIapRepository: () => ref.read(iapRepositoryProvider),
@@ -78,13 +77,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
 
   @override
   StoreIapState build() {
-    _activeUserId = iapUserIdFromAuth(ref.read(authCtrlProvider).valueOrNull);
-    ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (_, next) {
-      if (next.isLoading && !next.hasValue) return;
-      final nextUserId = iapUserIdFromAuth(next.valueOrNull);
-      if (nextUserId == _activeUserId) return;
-      _activeUserId = nextUserId;
-      _pipeline.onAccountChanged();
+    ref.listen(accountSessionCtrlProvider, (_, next) {
+      final nextUserId = next.userId;
+      _pipeline.onAccountChanged(next);
       ref.invalidate(subscriptionStatusProvider);
       _restoreCoordinator.cancel();
       state = state.copyWith(busy: false, clearNotice: true);
@@ -124,11 +119,8 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       },
     );
     state = state.copyWith(started: true, available: true);
-    final authUserId = iapUserIdFromAuth(
-      ref.read(authCtrlProvider).valueOrNull,
-    );
     _pipeline.warmAccountToken(
-      userId: authUserId == _activeUserId ? authUserId : null,
+      userId: ref.read(accountSessionCtrlProvider).userId,
       statusAsync: ref.read(subscriptionStatusProvider),
     );
     if (_pipeline.hasDeferred) {
@@ -289,8 +281,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
             .read(tierReconcileCtrlProvider.notifier)
             .reconcileAfterStorePurchase(isSubscription: result.isSubscription);
         if (!ref.mounted ||
-            iapUserIdFromAuth(ref.read(authCtrlProvider).valueOrNull) !=
-                userId) {
+            accountId(ref.read(authCtrlProvider).valueOrNull) != userId) {
           return;
         }
         if (restore == null) {

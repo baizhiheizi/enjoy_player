@@ -80,6 +80,42 @@ class _SwitchableAuthCtrl extends AuthCtrl {
 }
 
 void main() {
+  test(
+    'account listeners ignore profile refresh and reject stale work after A-B-A',
+    () async {
+      const initial = AuthSignedIn(profile: _freeProfile);
+      final auth = _SwitchableAuthCtrl(initial);
+      final container = ProviderContainer(
+        overrides: [authCtrlProvider.overrideWith(() => auth)],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+      container.read(tierReconcileCtrlProvider);
+      final observed = <String?>[];
+      container.listen(
+        accountSessionCtrlProvider,
+        (_, next) => observed.add(next.userId),
+      );
+      final first = container.read(accountSessionCtrlProvider);
+      auth.setAuth(initial);
+      auth.setAuth(
+        const AuthSignedIn(
+          profile: UserProfile(
+            id: 'u2',
+            email: 'u2@test.com',
+            name: 'B',
+            subscriptionTier: SubscriptionTier.free,
+          ),
+        ),
+      );
+      auth.setAuth(initial);
+      await first.ended;
+      expect(first.isCurrent, isFalse);
+      expect(observed, ['u2', 'u1']);
+      expect(container.read(accountSessionCtrlProvider).epoch, first.epoch + 2);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('reconcile is a no-op when signed out (status never fetched)', () async {
