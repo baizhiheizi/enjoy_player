@@ -34,10 +34,16 @@ jobs:
             .jobs[] | select(.conclusion == "failure")
             | select(.labels | contains(["self-hosted", "Linux"])) | .id')
           for job in $jobs; do
-            disconnected=$(gh api "$repo/check-runs/$job/annotations" --jq '
+            annotations=$(gh api "$repo/check-runs/$job/annotations")
+            disconnected=$(jq '
               any(.[]; .annotation_level == "failure" and .path == ".github" and
-                (.message | startswith("The self-hosted runner lost communication with the server.")))')
+                (.message | startswith("The self-hosted runner lost communication with the server.")))' <<< "$annotations")
             if [[ "$disconnected" != true ]]; then
+              sample=$(jq -ac '
+                (first(.[] | select(.annotation_level == "failure")) // .[0])
+                | if . then {annotation_level, path, message: .message[:80]} else "no annotations" end
+              ' <<< "$annotations")
+              echo "Job $job did not match the disconnect signature: $sample"
               continue
             fi
 
@@ -48,6 +54,8 @@ jobs:
               echo "Skipping superseded or already retried run $RUN_ID"
               exit 0
             fi
+            # Each watched workflow has one self-hosted Linux job. Revisit this
+            # single rerun per workflow if Linux jobs are sharded again.
             echo "Retrying disconnected job $job and its dependent checks"
             gh api --method POST "$repo/actions/jobs/$job/rerun"
             exit 0
