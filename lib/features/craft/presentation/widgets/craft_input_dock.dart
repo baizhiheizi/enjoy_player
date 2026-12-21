@@ -105,8 +105,9 @@ class _CraftInputDockState extends State<CraftInputDock> {
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    if (widget.voiceBlocked || widget.isCapturing || widget.isStartingCapture)
+    if (widget.voiceBlocked || widget.isCapturing || widget.isStartingCapture) {
       return;
+    }
     _holdStartGlobalY = details.globalPosition.dy;
     _cancelHoverNotifier.value = false;
     _limitReachedNotifier.value = false;
