@@ -71,6 +71,12 @@ The **`macos`** label (GitHub's default for macOS self-hosted runners) is what A
 
 ---
 
+## Linux runner disconnects
+
+When GitHub reports **The self-hosted runner lost communication with the server** on a push to `main`, [Retry disconnected Linux runner](../.github/workflows/retry_disconnected_runner.yml) requests one rerun of the affected job and its dependent checks in CI, Build Linux, or Android APK smoke. It runs on GitHub-hosted infrastructure, reads the failed job's check annotations without checking out code, and skips superseded commits and runs already retried. A failed command or empty CI aggregate outputs alone do not trigger a retry.
+
+If the second attempt disconnects, check the shared host and its network before using `gh run rerun RUN_ID --failed`. For PRs and releases, recovery remains manual.
+
 ## Linux runner checklist
 
 One machine (the shared gh-sr container pool) serves CI, codegen, and Android smoke jobs.

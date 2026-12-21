@@ -1,0 +1,63 @@
+name: Retry disconnected Linux runner
+
+on:
+  workflow_run:
+    workflows: [CI, Build Linux, Android APK smoke]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Retry only a job GitHub marked disconnected
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          run="$repo/actions/runs/$RUN_ID"
+          jobs=$(gh api "$run/attempts/1/jobs" --jq '
+            .jobs[] | select(.conclusion == "failure")
+            | select(.labels | contains(["self-hosted", "Linux"])) | .id')
+          for job in $jobs; do
+            annotations=$(gh api "$repo/check-runs/$job/annotations")
+            disconnected=$(jq '
+              any(.[]; .annotation_level == "failure" and .path == ".github" and
+                (.message | startswith("The self-hosted runner lost communication with the server.")))' <<< "$annotations")
+            if [[ "$disconnected" != true ]]; then
+              sample=$(jq -ac '
+                (first(.[] | select(.annotation_level == "failure")) // .[0])
+                | if . then {annotation_level, path, message: .message[:80]} else "no annotations" end
+              ' <<< "$annotations")
+              echo "Job $job did not match the disconnect signature: $sample"
+              continue
+            fi
+
+            # An old run can cancel a newer build in the same concurrency group.
+            tip=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+            attempt=$(gh api "$run" --jq .run_attempt)
+            if [[ "$tip" != "$HEAD_SHA" || "$attempt" != 1 ]]; then
+              echo "Skipping superseded or already retried run $RUN_ID"
+              exit 0
+            fi
+            # Each watched workflow has one self-hosted Linux job. Revisit this
+            # single rerun per workflow if Linux jobs are sharded again.
+            echo "Retrying disconnected job $job and its dependent checks"
+            gh api --method POST "$repo/actions/jobs/$job/rerun"
+            exit 0
+          done
+          echo "No disconnected Linux job in run $RUN_ID"
