@@ -101,9 +101,9 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
 
   Future<void> _loadVoicesImpl({bool force = false}) async {
     if (_voicesLoaded && !force) return;
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) return;
-    final currentSession = _sessionEnv.guard(auth.profile.id);
+    final userId = _currentUserId();
+    if (userId == null) return;
+    final currentSession = _sessionEnv.guard(userId);
     _voicesLoaded = true;
     try {
       final catalog = await _ref

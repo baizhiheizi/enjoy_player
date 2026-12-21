@@ -63,7 +63,7 @@ import '../../../support/test_path_provider.dart';
 class _SignedInAuth extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
+    profile: UserProfile(id: ' u1 ', email: 'u1@example.com', name: 'U1'),
   );
 }
 
