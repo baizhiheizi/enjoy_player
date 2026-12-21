@@ -59,6 +59,7 @@ class DictionaryLookupSection extends ConsumerWidget {
         d: d,
         l10n: l10n,
         refreshControl: LookupRefreshIconButton(
+          key: ObjectKey(async),
           l10n: l10n,
           isRetrying: async.isRefreshing,
           onRetry: forceRefresh,

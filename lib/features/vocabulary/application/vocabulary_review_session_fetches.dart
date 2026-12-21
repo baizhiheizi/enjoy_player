@@ -11,17 +11,19 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
     }
     final repo = ref.read(vocabularyRepositoryProvider);
     final cached = decodeDictionaryExplanation(item.explanation);
+    final refreshEmpty = cached?.senses.isEmpty == true;
     await _runAiFetch(
       key: (dictionary: true, id: item.id),
       surface: 'Dictionary fetch',
-      call: () => ref
-          .read(dictionaryServiceProvider)
-          .lookup(
-            word: item.word,
-            forceRefresh: cached?.senses.isEmpty == true ? true : null,
-            sourceLanguage: item.language,
-            targetLanguage: item.targetLanguage,
-          ),
+      call: () => dictionaryAttempt(
+        ref,
+        LookupDictionaryParams(
+          text: item.word,
+          sourceLanguage: item.language,
+          targetLanguage: item.targetLanguage,
+        ),
+        refreshEmpty: refreshEmpty,
+      ).run(forceRefresh: refreshEmpty),
       encode: encodeDictionaryExplanation,
       persist: (json) =>
           repo.updateItemExplanation(itemId: item.id, explanation: json),
@@ -46,14 +48,15 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
     await _runAiFetch(
       key: (dictionary: false, id: ctx.id),
       surface: 'Contextual translation',
-      call: () => ref
-          .read(contextualTranslationServiceProvider)
-          .translate(
-            text: ctx.text,
-            sourceLanguage: item.language,
-            targetLanguage: item.targetLanguage,
-            context: item.word,
-          ),
+      call: () => contextualAttempt(
+        ref,
+        LookupContextualParams(
+          text: ctx.text,
+          sourceLanguage: item.language,
+          targetLanguage: item.targetLanguage,
+          context: item.word,
+        ),
+      ).run(),
       encode: encodeContextualExplanation,
       persist: (json) =>
           repo.updateContextExplanation(contextId: ctx.id, explanation: json),
@@ -99,7 +102,11 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
     await runAiCall<P?>(
       logLabel: 'VocabularyReviewSession',
       surface: surface,
-      call: () async => persist(encode(await call())),
+      call: () async {
+        final result = await call();
+        if (!ref.mounted || !identical(run, _lookupRun)) return null;
+        return persist(encode(result));
+      },
       onSuccess: (persisted) => persisted == null
           ? finish(error: kVocabularyAiErrorPersistFailed)
           : finish(persisted: persisted),

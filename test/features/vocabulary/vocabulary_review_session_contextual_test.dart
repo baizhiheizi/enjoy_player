@@ -70,14 +70,14 @@ void main() {
 
   test('pending lookup status follows the context and review run', () async {
     final release = Completer<void>();
-    final releaseNext = Completer<void>();
     var requests = 0;
     final scoped = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         contextualTranslationCapabilityProvider.overrideWithValue(
           _DeletingContextual(() async {
-            await (requests++ == 0 ? release.future : releaseNext.future);
+            requests++;
+            await release.future;
             throw const CreditsFailure('HTTP 402');
           }),
         ),
@@ -116,10 +116,9 @@ void main() {
     final next = session.fetchContextualTranslation();
     release.complete();
     await pending;
-    expect(current().contextualFetchInFlight, isTrue);
-    expect(current().contextualError, isNull);
-    releaseNext.complete();
     await next;
+    expect(requests, 1);
+    expect(current().contextualFetchInFlight, isFalse);
     expect(current().contextualError, 'credits');
     await session.selectNextContext();
     expect(current().contextualError, isNull);

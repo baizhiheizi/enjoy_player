@@ -2,6 +2,7 @@
 /// and the shared `AiResultCache` hierarchy — see issue #311).
 library;
 
+import 'package:enjoy_player/features/ai/domain/models/contextual_translation_result.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
@@ -72,40 +73,135 @@ String lookupContextualTranslationCacheKey(LookupContextualParams params) =>
       ),
     );
 
+final class LookupAttempt<T extends Object> {
+  LookupAttempt({
+    required this.cache,
+    required this.params,
+    required this.kind,
+    required this.key,
+    required this.loader,
+  });
+  final AiResultCache<T> cache;
+  final LookupTextParams params;
+  final AiKind kind;
+  final String key;
+  final Future<T> Function() loader;
+  static const timeout = Duration(seconds: 120);
+  T? peek() => cache.peek(kind: kind, key: key);
+  Future<T> run({
+    bool forceRefresh = false,
+    void Function(bool)? onPeek,
+  }) async {
+    final hit = forceRefresh ? null : peek();
+    onPeek?.call(hit != null);
+    if (hit != null) return hit;
+    return cache.lookup(
+      kind: kind,
+      key: key,
+      sourceLanguage: params.sourceLanguage,
+      targetLanguage: params.targetLanguage,
+      forceRefresh: forceRefresh,
+      loader: () => loader().timeout(timeout),
+    );
+  }
+}
+
+LookupAttempt<DictionaryResult> dictionaryAttempt(
+  Ref ref,
+  LookupDictionaryParams params, {
+  bool refreshEmpty = false,
+}) {
+  final service = ref.read(dictionaryServiceProvider);
+  return LookupAttempt(
+    cache: ref.read(aiDictionaryCacheProvider),
+    params: params,
+    kind: AiKind.dictionary,
+    key: lookupDictionaryCacheKey(params),
+    loader: () => service.lookup(
+      word: params.text,
+      sourceLanguage: params.sourceLanguage,
+      targetLanguage: params.targetLanguage,
+      forceRefresh: refreshEmpty ? true : null,
+    ),
+  );
+}
+
+LookupAttempt<ContextualTranslationResult> contextualAttempt(
+  Ref ref,
+  LookupContextualParams params,
+) {
+  final service = ref.read(contextualTranslationServiceProvider);
+  return LookupAttempt(
+    cache: ref.read(aiContextualTranslationCacheProvider),
+    params: params,
+    kind: AiKind.contextualTranslation,
+    key: lookupContextualTranslationCacheKey(params),
+    loader: () => service.translate(
+      text: params.text,
+      sourceLanguage: params.sourceLanguage,
+      targetLanguage: params.targetLanguage,
+      context: params.context,
+    ),
+  );
+}
+
+Future<T> _translation<T extends Object>(
+  Ref ref,
+  LookupAttempt<T> attempt,
+  String kind,
+  bool forceRefresh,
+) {
+  return attempt.run(
+    forceRefresh: forceRefresh,
+    onPeek: (hit) => ref
+        .read(analyticsProvider)
+        .capture(
+          AnalyticsEvents.translationRequested,
+          properties: AnalyticsEvents.translationRequestedProps(
+            kind: kind,
+            cacheHit: hit,
+          ),
+        ),
+  );
+}
+
 @riverpod
 Future<TranslationResult> lookupSheetTranslation(
   Ref ref,
   LookupTranslationParams params, {
   bool forceRefresh = false,
-}) async {
-  final cache = ref.read(aiTranslationCacheProvider);
-  final key = lookupTranslationCacheKey(params);
-  final l1Hit = !forceRefresh
-      ? cache.peek(kind: AiKind.translation, key: key)
-      : null;
-  ref
-      .read(analyticsProvider)
-      .capture(
-        AnalyticsEvents.translationRequested,
-        properties: AnalyticsEvents.translationRequestedProps(
-          kind: AnalyticsEvents.kindStandard,
-          cacheHit: l1Hit != null,
-        ),
-      );
-  if (l1Hit != null) return l1Hit;
-  return cache.lookup(
-    kind: AiKind.translation,
-    key: key,
-    sourceLanguage: params.sourceLanguage,
-    targetLanguage: params.targetLanguage,
-    loader: () => ref
-        .read(translationServiceProvider)
-        .translate(
-          text: params.text,
-          sourceLanguage: params.sourceLanguage,
-          targetLanguage: params.targetLanguage,
-        ),
-    forceRefresh: forceRefresh,
+}) {
+  final service = ref.read(translationServiceProvider);
+  return _translation(
+    ref,
+    LookupAttempt(
+      cache: ref.watch(aiTranslationCacheProvider),
+      params: params,
+      kind: AiKind.translation,
+      key: lookupTranslationCacheKey(params),
+      loader: () => service.translate(
+        text: params.text,
+        sourceLanguage: params.sourceLanguage,
+        targetLanguage: params.targetLanguage,
+      ),
+    ),
+    AnalyticsEvents.kindStandard,
+    forceRefresh,
+  );
+}
+
+@riverpod
+Future<ContextualTranslationResult> lookupSheetContextual(
+  Ref ref,
+  LookupContextualParams params, {
+  bool forceRefresh = false,
+}) {
+  ref.watch(aiContextualTranslationCacheProvider);
+  return _translation(
+    ref,
+    contextualAttempt(ref, params),
+    AnalyticsEvents.kindContextual,
+    forceRefresh,
   );
 }
 
@@ -115,35 +211,22 @@ Future<DictionaryResult> lookupSheetDictionary(
   LookupDictionaryParams params, {
   bool forceRefresh = false,
 }) async {
-  final cache = ref.read(aiDictionaryCacheProvider);
-  final key = lookupDictionaryCacheKey(params);
-  final l1Hit = !forceRefresh
-      ? cache.peek(kind: AiKind.dictionary, key: key)
-      : null;
-  final result =
-      l1Hit ??
-      await cache.lookup(
-        kind: AiKind.dictionary,
-        key: key,
-        sourceLanguage: params.sourceLanguage,
-        targetLanguage: params.targetLanguage,
-        loader: () => ref
-            .read(dictionaryServiceProvider)
-            .lookup(
-              word: params.text,
-              sourceLanguage: params.sourceLanguage,
-              targetLanguage: params.targetLanguage,
-            ),
-        forceRefresh: forceRefresh,
-      );
-  ref
-      .read(analyticsProvider)
-      .capture(
-        AnalyticsEvents.dictionaryLookupPerformed,
-        properties: AnalyticsEvents.lookupPerformed(
-          source: AnalyticsEvents.sourceSelection,
-          cacheHit: l1Hit != null,
-        ),
-      );
+  ref.watch(aiDictionaryCacheProvider);
+  var cacheHit = false;
+  final result = await dictionaryAttempt(
+    ref,
+    params,
+  ).run(forceRefresh: forceRefresh, onPeek: (hit) => cacheHit = hit);
+  if (ref.mounted) {
+    ref
+        .read(analyticsProvider)
+        .capture(
+          AnalyticsEvents.dictionaryLookupPerformed,
+          properties: AnalyticsEvents.lookupPerformed(
+            source: AnalyticsEvents.sourceSelection,
+            cacheHit: cacheHit,
+          ),
+        );
+  }
   return result;
 }

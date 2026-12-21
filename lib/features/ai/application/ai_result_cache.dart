@@ -13,6 +13,7 @@
 library;
 
 import 'dart:async';
+import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'dart:convert';
 
 import 'package:logging/logging.dart';
@@ -71,6 +72,8 @@ class AiResultCache<V extends Object> {
     return value;
   }
 
+  final _pending = <String, InFlightOp<V>>{};
+
   /// L1 → L2 → loader chain. [forceRefresh] busts L1 + L2 for the key
   /// before invoking the loader.
   ///
@@ -84,6 +87,35 @@ class AiResultCache<V extends Object> {
     required String key,
     required Future<V> Function() loader,
     bool forceRefresh = false,
+    String? sourceLanguage,
+    String? targetLanguage,
+  }) async {
+    final cacheKey = _cacheKey(kind, key);
+
+    final slot = _pending.putIfAbsent(cacheKey, InFlightOp<V>.new);
+    return slot.run((_) async {
+      try {
+        return await _load(
+          kind: kind,
+          key: key,
+          loader: loader,
+          forceRefresh: forceRefresh,
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+          ownsSlot: () => identical(_pending[cacheKey], slot),
+        );
+      } finally {
+        if (identical(_pending[cacheKey], slot)) _pending.remove(cacheKey);
+      }
+    });
+  }
+
+  Future<V> _load({
+    required bool Function() ownsSlot,
+    required AiKind kind,
+    required String key,
+    required Future<V> Function() loader,
+    required bool forceRefresh,
     String? sourceLanguage,
     String? targetLanguage,
   }) async {
@@ -103,7 +135,7 @@ class AiResultCache<V extends Object> {
       if (row != null) {
         try {
           final decoded = _decode(row.payloadJson);
-          _l1.put(cacheKey, decoded);
+          if (ownsSlot()) _l1.put(cacheKey, decoded);
           _log.finest('ai_cache hit l2 kind=${kind.wire} key=$key');
           return decoded;
         } on Object catch (e, st) {
@@ -118,7 +150,9 @@ class AiResultCache<V extends Object> {
     }
 
     _log.info('ai_cache miss kind=${kind.wire} key=$key (calling loader)');
+    if (!ownsSlot()) throw StateError('Cache cleared during lookup');
     final result = await loader();
+    if (!ownsSlot()) return result;
     await remember(
       kind: kind,
       key: key,
@@ -186,6 +220,7 @@ class AiResultCache<V extends Object> {
 
   /// Drops L1 and every L2 row. Used on sign-out / user-id change.
   Future<void> clear() async {
+    _pending.clear();
     _l1.clear();
     for (final kind in _policies.keys) {
       await _dao.deleteForKind(kind.wire);

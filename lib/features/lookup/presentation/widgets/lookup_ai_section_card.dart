@@ -96,8 +96,8 @@ class LookupAiSectionCard<T> extends ConsumerWidget {
       initiallyExpanded: initiallyExpanded,
       leading: leading,
       surface: surface,
-      bodyBuilder: (_) => Builder(
-        builder: (_) {
+      bodyBuilder: (_) => Consumer(
+        builder: (context, ref, _) {
           final async = ref.watch(provider);
           return async.when(
             skipLoadingOnReload: true,

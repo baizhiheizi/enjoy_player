@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -17,6 +18,8 @@ final class _FakeTranslationCapability implements TranslationCapability {
   _FakeTranslationCapability(this._result);
   final TranslationResult _result;
   int calls = 0;
+  final started = Completer<void>();
+  Completer<void>? pause;
   String? lastText;
   String? lastSource;
   String? lastTarget;
@@ -30,6 +33,8 @@ final class _FakeTranslationCapability implements TranslationCapability {
     bool? forceRefresh,
   }) async {
     calls++;
+    if (!started.isCompleted) started.complete();
+    await pause?.future;
     lastText = text;
     lastSource = sourceLanguage;
     lastTarget = targetLanguage;
@@ -122,6 +127,61 @@ void main() {
     );
   }
 
+  test(
+    'disposing and reopening a pending attempt shares one capability call',
+    () async {
+      final container = makeContainer();
+      addTearDown(container.dispose);
+      translationCap.pause = Completer<void>();
+      final provider = lookupSheetTranslationProvider(
+        const LookupTranslationParams(
+          text: 'word',
+          sourceLanguage: 'en',
+          targetLanguage: 'zh',
+        ),
+      );
+      final first = container.listen(provider, (_, _) {});
+      await translationCap.started.future;
+      first.close();
+      await container.pump();
+      expect(container.read(provider.exists), isFalse);
+      container.listen(provider, (_, _) {});
+      final result = container.read(provider.future);
+      translationCap.pause!.complete();
+      expect((await result).translatedText, 'hello');
+      expect(translationCap.calls, 1);
+    },
+  );
+  test(
+    'two concurrent cache misses share failure and a retry can load again',
+    () async {
+      int calls = 0;
+      final gate = Completer<TranslationResult>();
+      final started = Completer<void>();
+      Future<TranslationResult> request() => translationCache.lookup(
+        kind: AiKind.translation,
+        key: 'join',
+        loader: () {
+          calls++;
+          started.complete();
+          return gate.future;
+        },
+      );
+      final a = expectLater(request(), throwsStateError);
+      final b = expectLater(request(), throwsStateError);
+      await started.future;
+      gate.completeError(StateError('failed'));
+      await Future.wait([a, b]);
+      expect(calls, 1);
+      final result = await translationCache.lookup(
+        kind: AiKind.translation,
+        key: 'join',
+        loader: () async =>
+            const TranslationResult(translatedText: 'ok', targetLanguage: 'zh'),
+      );
+      expect(result.translatedText, 'ok');
+    },
+  );
   test(
     'lookupSheetTranslationProvider calls capability and caches the result',
     () async {

@@ -73,7 +73,7 @@ final class LookupSheetTranslationProvider
 }
 
 String _$lookupSheetTranslationHash() =>
-    r'b0a67dd521694bc4b21b54cc0e580628a04777da';
+    r'38589df12ccd31669842e7c9583139d0aaaf0b9f';
 
 final class LookupSheetTranslationFamily extends $Family
     with
@@ -100,6 +100,98 @@ final class LookupSheetTranslationFamily extends $Family
 
   @override
   String toString() => r'lookupSheetTranslationProvider';
+}
+
+@ProviderFor(lookupSheetContextual)
+final lookupSheetContextualProvider = LookupSheetContextualFamily._();
+
+final class LookupSheetContextualProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ContextualTranslationResult>,
+          ContextualTranslationResult,
+          FutureOr<ContextualTranslationResult>
+        >
+    with
+        $FutureModifier<ContextualTranslationResult>,
+        $FutureProvider<ContextualTranslationResult> {
+  LookupSheetContextualProvider._({
+    required LookupSheetContextualFamily super.from,
+    required (LookupContextualParams, {bool forceRefresh}) super.argument,
+  }) : super(
+         retry: null,
+         name: r'lookupSheetContextualProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$lookupSheetContextualHash();
+
+  @override
+  String toString() {
+    return r'lookupSheetContextualProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ContextualTranslationResult> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ContextualTranslationResult> create(Ref ref) {
+    final argument =
+        this.argument as (LookupContextualParams, {bool forceRefresh});
+    return lookupSheetContextual(
+      ref,
+      argument.$1,
+      forceRefresh: argument.forceRefresh,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LookupSheetContextualProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$lookupSheetContextualHash() =>
+    r'c5bebbce686463ec72ef5e03105adc544d431070';
+
+final class LookupSheetContextualFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<ContextualTranslationResult>,
+          (LookupContextualParams, {bool forceRefresh})
+        > {
+  LookupSheetContextualFamily._()
+    : super(
+        retry: null,
+        name: r'lookupSheetContextualProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LookupSheetContextualProvider call(
+    LookupContextualParams params, {
+    bool forceRefresh = false,
+  }) => LookupSheetContextualProvider._(
+    argument: (params, forceRefresh: forceRefresh),
+    from: this,
+  );
+
+  @override
+  String toString() => r'lookupSheetContextualProvider';
 }
 
 @ProviderFor(lookupSheetDictionary)
@@ -163,7 +255,7 @@ final class LookupSheetDictionaryProvider
 }
 
 String _$lookupSheetDictionaryHash() =>
-    r'0b553a6ff787f1d2dc2870fe8635c1a089926d92';
+    r'074061325c9238430299883c549739666a003baa';
 
 final class LookupSheetDictionaryFamily extends $Family
     with
