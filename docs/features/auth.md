@@ -2,6 +2,8 @@
 
 ## Behavior
 
+The repository invalidates outstanding profile reads, edits and avatar attachments on sign-out or token replacement by a new login. Late responses cannot overwrite the next account’s cold-start profile. Refreshing tokens within one session preserves the profile.
+
 `accountSessionCtrlProvider` in [auth_controller.dart](../../lib/features/auth/application/auth_controller.dart) publishes one session per continuous account identity. Signing out or changing users ends that session and increments the epoch, including when a previous user returns. Profile-only changes preserve the session. Pending profile reads and edits check the original session before publishing UI state. Consumers that only need a boolean can watch `authIsSignedInProvider`.
 
 Native-first sign-in ([ADR-0027](../decisions/0027-native-auth-v2.md)) with **login-only app access** ([ADR-0031](../decisions/0031-login-only-access.md)):

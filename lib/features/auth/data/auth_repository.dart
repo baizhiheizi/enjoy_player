@@ -76,6 +76,7 @@ class AuthRepository {
   final AuthApi _authApi;
   final DirectUploadsApi _directUploadsApi;
   final SecureTokenStore _tokenStore;
+  int _sessionGeneration = 0;
   final Future<String> Function() _getBaseUrl;
 
   /// Invoked when a background session revalidation started by
@@ -183,18 +184,23 @@ class AuthRepository {
   Future<bool> refreshSession() => _refreshFlight.run((_) => _refreshSession());
 
   Future<bool> _refreshSession() async {
+    final generation = _sessionGeneration;
     try {
       final refresh = await _tokenStore.readRefreshToken();
-      if (refresh == null || refresh.isEmpty) {
+      if (generation != _sessionGeneration ||
+          refresh == null ||
+          refresh.isEmpty) {
         return false;
       }
       final m = await _authApi.refresh(refreshToken: refresh);
+      if (generation != _sessionGeneration) return false;
       final tokens = AuthTokenResponse.fromJson(m);
       await _persistTokens(tokens);
       return true;
     } on ApiException catch (e) {
       _log.warning('refresh session failed', e);
-      if (shouldRevokeAuthSessionOnApiException(e)) {
+      if (generation == _sessionGeneration &&
+          shouldRevokeAuthSessionOnApiException(e)) {
         try {
           await clearSession();
         } catch (e2, st2) {
@@ -218,10 +224,13 @@ class AuthRepository {
     Future<T> Function() call, {
     bool revokeSession = true,
   }) async {
+    final generation = _sessionGeneration;
     try {
       return await call();
     } on ApiException catch (e) {
-      if (revokeSession && shouldRevokeAuthSessionOnApiException(e)) {
+      if (revokeSession &&
+          generation == _sessionGeneration &&
+          shouldRevokeAuthSessionOnApiException(e)) {
         try {
           await clearSession();
         } catch (e2, st2) {
@@ -236,9 +245,10 @@ class AuthRepository {
 
   Future<UserProfile> _fetchProfile({required bool revokeSession}) =>
       _guardApi(() async {
+        final generation = _sessionGeneration;
         final m = await _authApi.profile();
         final profile = UserProfile.fromJson(m);
-        await _cacheProfile(profile);
+        if (generation == _sessionGeneration) await _cacheProfile(profile);
         return profile;
       }, revokeSession: revokeSession);
 
@@ -248,9 +258,10 @@ class AuthRepository {
         if (body.isEmpty) {
           return await fetchProfile();
         }
+        final generation = _sessionGeneration;
         final m = await _authApi.updateProfile(body);
         final profile = UserProfile.fromJson(m);
-        await _cacheProfile(profile);
+        if (generation == _sessionGeneration) await _cacheProfile(profile);
         return profile;
       });
 
@@ -284,11 +295,13 @@ class AuthRepository {
     }
 
     return _guardApi(() async {
+      final generation = _sessionGeneration;
       final signedId = await _directUploadsApi.uploadBlob(
         bytes: bytes,
         filename: filename,
         contentType: mime,
       );
+      _requireCurrentSession(generation);
       return await updateProfile(
         UpdateProfileRequest(avatarSignedId: signedId),
       );
@@ -397,17 +410,24 @@ class AuthRepository {
   }
 
   Future<void> clearSession() async {
+    _sessionGeneration++;
     await _tokenStore.clearAllAuthSecrets();
   }
 
   Future<UserProfile> _completeSignIn(
     Future<Map<String, dynamic>> request,
   ) async {
+    final original = _sessionGeneration;
     try {
       return await _guardApi(() async {
         final m = await request;
+        _requireCurrentSession(original);
         final tokens = AuthTokenResponse.fromJson(m);
+        final generation = ++_sessionGeneration;
+        await _tokenStore.clearCachedProfile();
+        _requireCurrentSession(generation);
         await _persistTokens(tokens);
+        _requireCurrentSession(generation);
         if (tokens.user != null) {
           await _cacheProfile(tokens.user!);
           return tokens.user!;
@@ -416,6 +436,12 @@ class AuthRepository {
       }, revokeSession: false);
     } on FormatException catch (e) {
       throw AuthFailure(e.message, code: AuthFailureCode.invalidCredentials);
+    }
+  }
+
+  void _requireCurrentSession(int generation) {
+    if (generation != _sessionGeneration) {
+      throw const AuthFailure('Account session ended');
     }
   }
 
