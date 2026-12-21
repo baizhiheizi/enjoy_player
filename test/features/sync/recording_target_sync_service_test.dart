@@ -75,6 +75,34 @@ void main() {
           updatedAt ?? DateTime.utc(2024, 1, 1, 0, i).toIso8601String(),
     };
 
+    test(
+      'same target joins across service instances before cooldown is stored',
+      () async {
+        api = _FakeRecordingApi([
+          [recording(1)],
+        ], _NullApiClient());
+        service = RecordingTargetSyncService(db: db, recordingApi: api);
+        final rebuilt = RecordingTargetSyncService(db: db, recordingApi: api);
+        final first = service.pullRecordingsForTarget(
+          targetType: 'audio',
+          targetId: 't1',
+        );
+        final other = rebuilt.pullRecordingsForTarget(
+          targetType: 'audio',
+          targetId: 't1',
+        );
+        expect(await first, same(await other));
+        expect((await first).synced, 1);
+        expect(api.callCount, 1);
+        final next = await rebuilt.pullRecordingsForTarget(
+          targetType: 'audio',
+          targetId: 't1',
+        );
+        expect(next.synced, 0);
+        expect(api.callCount, 1);
+      },
+    );
+
     test('respects the page cap and persists the cooldown timestamp', () async {
       api = _FakeRecordingApi(
         List.generate(

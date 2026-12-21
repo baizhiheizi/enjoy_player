@@ -12,6 +12,7 @@ import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/sync/data/sync_page_upsert.dart';
+import 'package:enjoy_player/features/sync/data/sync_pull_feed.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
@@ -43,63 +44,65 @@ class RecordingTargetSyncService {
     required String targetType,
     required String targetId,
     DateTime? now,
-  }) async {
+  }) {
     final cursorKey = SettingsKeys.syncCursorRecordingTargets.keyFor(
       '$targetType.$targetId',
     );
-    final cooldownKey = SettingsKeys.syncLastPullAtRecordingTargets.keyFor(
-      '$targetType.$targetId',
-    );
-
-    final clock = now ?? DateTime.now();
-    final lastPull = await _db.settingsDao.readSetting(cooldownKey);
-    if (lastPull != null && clock.toUtc().difference(lastPull) < _kCooldown) {
-      _log.fine(
-        'pullRecordingsForTarget($targetType:$targetId): skipped, '
-        'cooldown active (last pull $lastPull, now $clock)',
+    return SyncPullFeed.forDatabase(_db).run(cursorKey.name, () async {
+      final cooldownKey = SettingsKeys.syncLastPullAtRecordingTargets.keyFor(
+        '$targetType.$targetId',
       );
-      return const SyncResult(success: true, synced: 0, failed: 0);
-    }
 
-    var fetchFailed = false;
-    final result = await downloadPagedEntities<RecordingRow>(
-      settingsDao: _db.settingsDao,
-      cursorKey: cursorKey,
-      pageSize: _pageSize,
-      maxPages: _kMaxPagesPerCall,
-      fetchPage: ({int? limit, String? updatedAfter}) async {
-        try {
-          final raw = await _recordingApi.recordings(
-            limit: limit,
-            updatedAfter: updatedAfter,
-            targetId: targetId,
-            targetType: targetType,
-          );
-          return raw.map<Map<String, dynamic>>(castJsonObject).toList();
-        } catch (e) {
-          fetchFailed = true;
-          rethrow;
-        }
-      },
-      getManyByIds: _db.recordingDao.getManyByIds,
-      getLocal: _db.recordingDao.getById,
-      upsertRows: _db.recordingDao.upsertRows,
-      insertRow: _db.recordingDao.insertRow,
-      merge: mergeRecordingLastWriteWins,
-      onPageCapReached: () {
-        _log.info(
-          'pullRecordingsForTarget($targetType:$targetId): hit page cap '
-          '($_kMaxPagesPerCall × $_pageSize), will resume from cursor on '
-          'next call',
+      final clock = now ?? DateTime.now();
+      final lastPull = await _db.settingsDao.readSetting(cooldownKey);
+      if (lastPull != null && clock.toUtc().difference(lastPull) < _kCooldown) {
+        _log.fine(
+          'pullRecordingsForTarget($targetType:$targetId): skipped, '
+          'cooldown active (last pull $lastPull, now $clock)',
         );
-      },
-      log: _log,
-    );
+        return const SyncResult(success: true, synced: 0, failed: 0);
+      }
 
-    if (!fetchFailed) {
-      await _db.settingsDao.writeSetting(cooldownKey, clock.toUtc());
-    }
+      var fetchFailed = false;
+      final result = await downloadPagedEntities<RecordingRow>(
+        settingsDao: _db.settingsDao,
+        cursorKey: cursorKey,
+        pageSize: _pageSize,
+        maxPages: _kMaxPagesPerCall,
+        fetchPage: ({int? limit, String? updatedAfter}) async {
+          try {
+            final raw = await _recordingApi.recordings(
+              limit: limit,
+              updatedAfter: updatedAfter,
+              targetId: targetId,
+              targetType: targetType,
+            );
+            return raw.map<Map<String, dynamic>>(castJsonObject).toList();
+          } catch (e) {
+            fetchFailed = true;
+            rethrow;
+          }
+        },
+        getManyByIds: _db.recordingDao.getManyByIds,
+        getLocal: _db.recordingDao.getById,
+        upsertRows: _db.recordingDao.upsertRows,
+        insertRow: _db.recordingDao.insertRow,
+        merge: mergeRecordingLastWriteWins,
+        onPageCapReached: () {
+          _log.info(
+            'pullRecordingsForTarget($targetType:$targetId): hit page cap '
+            '($_kMaxPagesPerCall × $_pageSize), will resume from cursor on '
+            'next call',
+          );
+        },
+        log: _log,
+      );
 
-    return result;
+      if (!fetchFailed) {
+        await _db.settingsDao.writeSetting(cooldownKey, clock.toUtc());
+      }
+
+      return result;
+    });
   }
 }

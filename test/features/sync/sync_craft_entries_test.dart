@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:enjoy_player/data/db/settings_keys.dart';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
@@ -25,6 +27,9 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
   );
 
   List<Map<String, dynamic>> serverList = [];
+  final started = Completer<void>();
+  Completer<void>? pause;
+  int calls = 0;
   String? lastUpdatedAfter;
   bool? lastIncludeDeleted;
   String? patchedId;
@@ -37,6 +42,8 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
     String? updatedAfter,
     bool includeDeleted = true,
   }) async {
+    if (++calls == 1) started.complete();
+    await pause?.future;
     lastUpdatedAfter = updatedAfter;
     lastIncludeDeleted = includeDeleted;
     return serverList;
@@ -71,9 +78,6 @@ void main() {
     final dummyClient = _FakeCraftEntriesApi._dummyClient;
     downloadService = SyncDownloadService(
       db: db,
-      audioApi: AudioApi(dummyClient),
-      videoApi: VideoApi(dummyClient),
-      recordingApi: RecordingApi(dummyClient),
       vocabularyApi: VocabularyApi(dummyClient),
       craftEntriesApi: api,
     );
@@ -88,6 +92,34 @@ void main() {
   });
 
   tearDown(() => db.close());
+
+  test(
+    'overlapping Craft pulls share a request across service rebuilds and reject older cursors',
+    () async {
+      api.pause = Completer<void>();
+      const stamp = '2026-12-07T10:00:00.000Z';
+      api.serverList = [
+        {'id': 'deleted', 'deletedAt': stamp, 'updatedAt': stamp},
+      ];
+      final first = downloadService.downloadCraftEntries();
+      await api.started.future;
+      final second = SyncDownloadService(
+        db: db,
+        vocabularyApi: VocabularyApi(_FakeCraftEntriesApi._dummyClient),
+        craftEntriesApi: api,
+      ).downloadCraftEntries();
+      api.pause!.complete();
+      expect(await first, same(await second));
+      expect(api.calls, 1);
+      api.serverList.single['updatedAt'] = '2020-01-01T00:00:00Z';
+      await downloadService.downloadCraftEntries();
+      expect(api.calls, 2);
+      expect(
+        await db.settingsDao.readSetting(SettingsKeys.syncCursorCraftEntry),
+        stamp,
+      );
+    },
+  );
 
   test('downloadCraftEntries applies upserts and removes tombstones', () async {
     final takeDir = await Directory.systemTemp.createTemp('craft_sync_take_');

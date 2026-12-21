@@ -59,9 +59,6 @@ class _FakeSyncEngine extends SyncEngine {
         ),
         download: SyncDownloadService(
           db: db,
-          audioApi: AudioApi(_idleClient()),
-          videoApi: VideoApi(_idleClient()),
-          recordingApi: RecordingApi(_idleClient()),
           vocabularyApi: VocabularyApi(_idleClient()),
         ),
       );

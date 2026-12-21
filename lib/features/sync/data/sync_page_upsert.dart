@@ -245,7 +245,6 @@ Future<SyncResult> downloadPagedEntities<E>({
       }
     }
 
-    var pageFailed = 0;
     if (pendingUpserts.isNotEmpty) {
       final counts = await mergeAndUpsertPage<E>(
         pendingUpserts,
@@ -255,22 +254,24 @@ Future<SyncResult> downloadPagedEntities<E>({
         insertRow: insertRow,
         merge: merge,
       );
-      pageFailed = counts.failed;
+
       synced += counts.synced;
       failed += counts.failed;
       errors.addAll(counts.errors);
     }
 
-    if (pageFailed == 0) {
+    if (failed == 0) {
       final maxIso = maxUpdatedAtIso(batch);
-      if (maxIso != null) {
-        cursor = maxIso;
-        await settingsDao.writeSetting(cursorKey, maxIso);
-      }
+      if (maxIso == null) break;
+      final prior = DateTime.tryParse(cursor ?? '');
+      if (prior != null && !DateTime.parse(maxIso).isAfter(prior)) break;
+
+      cursor = maxIso;
+      await settingsDao.writeSetting(cursorKey, maxIso);
     }
 
     if (batch.length < pageSize) break;
-    if (pageFailed > 0) break;
+    if (failed > 0) break;
   }
 
   if (maxPages != null && pages >= maxPages) {
