@@ -2,6 +2,8 @@
 
 ## Summary
 
+A refresh during a pending disk read replaces the cached result with one shared live lookup. If the account changes during the read, the sheet uses its localized sign-in message.
+
 While playback is open, the user can **select 1–100 characters** on the **active** transcript cue or on any cue inside the **echo window**. Lookup opens automatically after a debounce, using the [adaptive presentation](#ux-rules). It offers:
 
 1. **Translation** — `POST /translations` via `translationServiceProvider`.

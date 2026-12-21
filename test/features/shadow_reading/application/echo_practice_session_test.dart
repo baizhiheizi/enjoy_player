@@ -463,6 +463,7 @@ void main() {
     final second = first.copyWith(id: 'b');
     expect(scoredTakeForRegion([first, second], 'b'), second);
     expect(scoredTakeForRegion([row, first, second], row.id), first);
+    expect(scoredTakeForRegion([first, second], null), first);
     expect(scoredTakeForRegion([row], null), isNull);
   });
   test('take selection, pitch toggle, hide, and assessment tick', () {

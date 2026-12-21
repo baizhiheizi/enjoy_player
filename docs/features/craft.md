@@ -6,6 +6,8 @@ Craft listens to `accountSessionCtrlProvider` for resource cleanup. Async action
 
 ## Craft 2.0 (Enjoy Cloud Native)
 
+During Mini-Echo capture the input dock keeps typing and the text composer available while disabling the voice prompt microphone.
+
 `/craft` (localized as **随口练** in Simplified Chinese) is a single-screen Duet workbench. Short text and voice requests stream rewrites and audio from **Enjoy Cloud**; they do not use the BYOK modality settings. The workbench stores entries in the per-user `craft_entries` table (introduced in schema v23).
 
 - **Top bar and shell:** On compact mobile viewports, `RootShell` hides the bottom navigation bar on `/craft` (matching `/player/*`) and `CraftTopBar` renders a single compact header row (`<` back, title, persisted **IPA** phonetics toggle, and a unified language/voice sheet pill). On desktop (`>= breakpointRail`), `AppSidebar` remains visible and the header adds the **Echo today** pill.
