@@ -3127,7 +3127,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vocabularyNoContextAvailable => 'لا سياق متاح';
 
   @override
-  String get vocabularyDictionaryNotAvailable => 'القاموس غير متاح دون اتصال';
+  String get vocabularyAddSentence => 'إضافة جملة (اختياري)';
+
+  @override
+  String get vocabularySentenceAdded => 'تمت إضافة الجملة';
+
+  @override
+  String get vocabularyManualSource => 'أُضيفت يدويًا';
+
+  @override
+  String get vocabularyDictionaryLoading => 'جارٍ البحث في القاموس…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable =>
+      'لم يُعثر على تعريف لهذه الكلمة.';
 
   @override
   String get vocabularyOverdue => 'متأخر';
@@ -8074,7 +8087,20 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get vocabularyNoContextAvailable => 'لا سياق متاح';
 
   @override
-  String get vocabularyDictionaryNotAvailable => 'القاموس غير متاح دون اتصال';
+  String get vocabularyAddSentence => 'إضافة جملة (اختياري)';
+
+  @override
+  String get vocabularySentenceAdded => 'تمت إضافة الجملة';
+
+  @override
+  String get vocabularyManualSource => 'أُضيفت يدويًا';
+
+  @override
+  String get vocabularyDictionaryLoading => 'جارٍ البحث في القاموس…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable =>
+      'لم يُعثر على تعريف لهذه الكلمة.';
 
   @override
   String get vocabularyOverdue => 'متأخر';

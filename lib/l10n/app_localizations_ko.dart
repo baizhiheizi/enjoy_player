@@ -3042,7 +3042,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabularyNoContextAvailable => '사용 가능한 문맥 없음';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '오프라인에서는 사전을 사용할 수 없습니다';
+  String get vocabularyAddSentence => '예문 추가(선택 사항)';
+
+  @override
+  String get vocabularySentenceAdded => '예문을 추가했습니다';
+
+  @override
+  String get vocabularyManualSource => '직접 추가';
+
+  @override
+  String get vocabularyDictionaryLoading => '사전에서 찾는 중…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => '이 단어의 뜻을 찾을 수 없습니다.';
 
   @override
   String get vocabularyOverdue => '기한 초과';
@@ -7850,7 +7862,19 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get vocabularyNoContextAvailable => '사용 가능한 문맥 없음';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '오프라인에서는 사전을 사용할 수 없습니다';
+  String get vocabularyAddSentence => '예문 추가(선택 사항)';
+
+  @override
+  String get vocabularySentenceAdded => '예문을 추가했습니다';
+
+  @override
+  String get vocabularyManualSource => '직접 추가';
+
+  @override
+  String get vocabularyDictionaryLoading => '사전에서 찾는 중…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => '이 단어의 뜻을 찾을 수 없습니다.';
 
   @override
   String get vocabularyOverdue => '기한 초과';

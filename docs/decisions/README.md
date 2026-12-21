@@ -135,7 +135,7 @@ Trade-offs, follow-up work, risks.
 | [0106](0106-self-hosted-ci-disk-headroom-and-job-budgets.md) | Disk headroom, bounded job budgets, and a retried release compile on the self-hosted runners |
 | [0107](0107-gradle-wrapper-distribution-prefetch.md) | Fetch the Gradle wrapper distribution with retries and an integrity check |
 | [0108](0108-ios-platform-toolchain-device-variant.md) | The iOS platform toolchain check has to ask for the device platform |
-| [0109](0109-manual-vocabulary-entry.md) | Manual vocabulary entry creates context-less items (issue ZuodaoTech/everyone-can-use-english#1430) |
+| [0109](0109-manual-vocabulary-entry.md) | Manual vocabulary entry creates context-less items (issue ZuodaoTech/everyone-can-use-english#1430) (amended by 0119) |
 | [0110](0110-linux-native-backends-no-cpp-exceptions.md) | Linux native backends report errors by value, never by throwing |
 | [0111](0111-single-slot-ci-fan-out.md) | One CI job on the shared pool, legs run inside it |
 | [0112](0112-ci-resolves-the-committed-lockfile.md) | CI resolves offline first so it tests the committed `pubspec.lock` |
@@ -145,3 +145,4 @@ Trade-offs, follow-up work, risks.
 | [0116](0116-linux-runner-link-libgcc-s-first.md) | Link `libgcc_s` ahead of `libflutter_linux_gtk.so` in the Linux runner so all `_Unwind_*` symbols (including `libmpv`/`libluajit` and `libstdc++`) bind consistently to one unwinder (complements 0110) |
 | [0117](0117-omarchy-linux-desktop-integration.md) | Omarchy and Hyprland Linux desktop integration — frameless tiling windowing, live `colors.toml` + corner rounding under `ThemeMode.system`, Omarchy language sync, MPRIS2, video ScreenSaver inhibit, and launcher install script |
 | [0118](0118-retire-craft-v1.md) | Retire unmounted Craft 1.0 UI, controller, and `/craft/history` route (supersedes 0060 and 0061 §3–5; preserves 0061 §1–2, 0062, and 0081) |
+| [0119](0119-manual-vocabulary-sentences.md) | Optional manual sentences and dictionary-first review (amends 0109) |

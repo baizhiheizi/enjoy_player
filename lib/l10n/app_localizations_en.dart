@@ -3152,8 +3152,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyNoContextAvailable => 'No context available';
 
   @override
+  String get vocabularyAddSentence => 'Add sentence (optional)';
+
+  @override
+  String get vocabularySentenceAdded => 'Sentence added';
+
+  @override
+  String get vocabularyManualSource => 'Added manually';
+
+  @override
+  String get vocabularyDictionaryLoading => 'Looking up definition…';
+
+  @override
   String get vocabularyDictionaryNotAvailable =>
-      'Dictionary not available offline';
+      'No definition found for this word.';
 
   @override
   String get vocabularyOverdue => 'Overdue';

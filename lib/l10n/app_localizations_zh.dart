@@ -3017,7 +3017,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vocabularyNoContextAvailable => '暂无语境';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '离线时无法显示词典';
+  String get vocabularyAddSentence => '添加原句（可选）';
+
+  @override
+  String get vocabularySentenceAdded => '已添加原句';
+
+  @override
+  String get vocabularyManualSource => '手动添加';
+
+  @override
+  String get vocabularyDictionaryLoading => '正在查询词典释义…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => '暂未找到该词的释义。';
 
   @override
   String get vocabularyOverdue => '已过期';
@@ -7306,7 +7318,19 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get vocabularyNoContextAvailable => '暂无语境';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '离线时无法显示词典';
+  String get vocabularyAddSentence => '添加原句（可选）';
+
+  @override
+  String get vocabularySentenceAdded => '已添加原句';
+
+  @override
+  String get vocabularyManualSource => '手动添加';
+
+  @override
+  String get vocabularyDictionaryLoading => '正在查询词典释义…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => '暂未找到该词的释义。';
 
   @override
   String get vocabularyOverdue => '已过期';

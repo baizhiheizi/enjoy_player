@@ -5817,10 +5817,34 @@ abstract class AppLocalizations {
   /// **'No context available'**
   String get vocabularyNoContextAvailable;
 
+  /// No description provided for @vocabularyAddSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sentence (optional)'**
+  String get vocabularyAddSentence;
+
+  /// No description provided for @vocabularySentenceAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence added'**
+  String get vocabularySentenceAdded;
+
+  /// No description provided for @vocabularyManualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Added manually'**
+  String get vocabularyManualSource;
+
+  /// No description provided for @vocabularyDictionaryLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up definition…'**
+  String get vocabularyDictionaryLoading;
+
   /// No description provided for @vocabularyDictionaryNotAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Dictionary not available offline'**
+  /// **'No definition found for this word.'**
   String get vocabularyDictionaryNotAvailable;
 
   /// No description provided for @vocabularyOverdue.

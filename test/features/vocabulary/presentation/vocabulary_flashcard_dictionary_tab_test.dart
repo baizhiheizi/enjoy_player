@@ -61,10 +61,34 @@ void main() {
 
     expect(fetchCount, 1);
     expect(find.byType(LoadingIcon), findsOneWidget);
-    expect(find.text('Loading…'), findsOneWidget);
-    expect(find.text('Dictionary not available offline'), findsNothing);
+    expect(find.text(l10n.vocabularyDictionaryLoading), findsOneWidget);
+    expect(find.text(l10n.vocabularyDictionaryNotAvailable), findsNothing);
     expect(find.text('Look up dictionary'), findsNothing);
   });
+
+  testWidgets(
+    'a server placeholder loads but an empty result waits for retry',
+    (tester) async {
+      expect(decodeDictionaryExplanation('{}'), isNull);
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(
+          FlashcardDictionaryTab(
+            explanation: '{"senses":[]}',
+            fetchInFlight: false,
+            error: null,
+            onFetch: () => calls++,
+          ),
+          overrides: [authCtrlProvider.overrideWith(_AuthSignedInCtrl.new)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.vocabularyDictionaryNotAvailable), findsOneWidget);
+      expect(calls, 0);
+      await tester.tap(find.text(l10n.retry));
+      expect(calls, 1);
+    },
+  );
 
   testWidgets('shows loading while fetch is in flight', (tester) async {
     await tester.pumpWidget(

@@ -2,8 +2,14 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
+import 'package:enjoy_player/features/ai/domain/capabilities/dictionary_capability.dart';
+import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
+import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
@@ -18,6 +24,35 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+class _SignedIn extends AuthCtrl {
+  @override
+  Future<AuthState> build() async => const AuthSignedIn(
+    profile: UserProfile(id: 'test-user', email: 't@example.com', name: 'Test'),
+  );
+}
+
+class _Dictionary implements DictionaryCapability {
+  final refreshes = <bool?>[];
+
+  @override
+  Future<DictionaryResult> lookupDictionary({
+    required String word,
+    required String sourceLanguage,
+    required String targetLanguage,
+    bool? forceRefresh,
+  }) async {
+    refreshes.add(forceRefresh);
+    return DictionaryResult(
+      word: word,
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      senses: forceRefresh == true
+          ? const [DictionarySense(definition: 'a greeting')]
+          : const [],
+    );
+  }
+}
 
 class _AuthSignedOutCtrl extends AuthCtrl {
   @override
@@ -166,6 +201,70 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets(
+    'synced bare word loads once, retries empty senses and caches the result',
+    (tester) async {
+      final dictionary = _Dictionary();
+      final repo = VocabularyRepository(db);
+      final signedIn = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          vocabularyRepositoryProvider.overrideWithValue(repo),
+          authCtrlProvider.overrideWith(_SignedIn.new),
+          dictionaryCapabilityProvider.overrideWithValue(dictionary),
+        ],
+      );
+      addTearDown(signedIn.dispose);
+      final added = await repo.addWord(
+        word: 'hello',
+        language: 'en',
+        targetLanguage: 'zh',
+      );
+      await repo.updateItemExplanation(
+        itemId: added.item.id,
+        explanation: '{}',
+      );
+      await signedIn.read(authCtrlProvider.future);
+      await signedIn
+          .read(vocabularyReviewSessionProvider.notifier)
+          .start(const ReviewSelectionOptions(mode: VocabularyReviewMode.all));
+      await tester.pumpWidget(_wrap(container: signedIn, router: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tap to flip'));
+      await tester.pumpAndSettle();
+      expect(dictionary.refreshes, [null]);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('a greeting'), findsOneWidget);
+      expect(dictionary.refreshes, [null, true]);
+      expect(
+        (await repo.getItem(added.item.id))!.explanation,
+        contains('a greeting'),
+      );
+    },
+  );
+
+  testWidgets('a pasted sentence restores context without media controls', (
+    tester,
+  ) async {
+    await VocabularyRepository(db).addWord(
+      word: 'hello',
+      language: 'en',
+      targetLanguage: 'zh',
+      sentence: 'Hello there!',
+    );
+    await container
+        .read(vocabularyReviewSessionProvider.notifier)
+        .start(const ReviewSelectionOptions(mode: VocabularyReviewMode.all));
+    await tester.pumpWidget(_wrap(container: container, router: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tap to flip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Added manually'), findsOneWidget);
+    expect(find.text('Dictionary'), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.play), findsNothing);
+  });
+
   testWidgets('a manually added word reviews without a context', (
     tester,
   ) async {
@@ -186,7 +285,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('serendipity'), findsOneWidget);
-    expect(find.text('No context available'), findsOneWidget);
+    expect(find.text('No context available'), findsNothing);
     expect(
       container.read(vocabularyReviewSessionProvider).currentPrimaryContext,
       isNull,
@@ -195,8 +294,9 @@ void main() {
     await tester.tap(find.text('Tap to flip'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dictionary'), findsOneWidget);
-    expect(find.text('No context available'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(AuthRequiredCallout), findsOneWidget);
+    expect(find.text('No context available'), findsNothing);
     expect(find.byIcon(EnjoyIcons.play), findsNothing);
 
     await tester.tap(find.text('Know'));

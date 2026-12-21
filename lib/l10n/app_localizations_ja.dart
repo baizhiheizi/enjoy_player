@@ -3050,7 +3050,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabularyNoContextAvailable => '利用可能なコンテキストがありません';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '辞書はオフラインでは使用できません';
+  String get vocabularyAddSentence => '例文を追加（任意）';
+
+  @override
+  String get vocabularySentenceAdded => '例文を追加しました';
+
+  @override
+  String get vocabularyManualSource => '手動で追加';
+
+  @override
+  String get vocabularyDictionaryLoading => '辞書で検索中…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => 'この単語の意味が見つかりませんでした。';
 
   @override
   String get vocabularyOverdue => '期限を過ぎました';
@@ -7863,7 +7875,19 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get vocabularyNoContextAvailable => '利用可能なコンテキストがありません';
 
   @override
-  String get vocabularyDictionaryNotAvailable => '辞書はオフラインでは使用できません';
+  String get vocabularyAddSentence => '例文を追加（任意）';
+
+  @override
+  String get vocabularySentenceAdded => '例文を追加しました';
+
+  @override
+  String get vocabularyManualSource => '手動で追加';
+
+  @override
+  String get vocabularyDictionaryLoading => '辞書で検索中…';
+
+  @override
+  String get vocabularyDictionaryNotAvailable => 'この単語の意味が見つかりませんでした。';
 
   @override
   String get vocabularyOverdue => '期限を過ぎました';
