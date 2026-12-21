@@ -51,10 +51,8 @@ final class CraftEntryPlaybackCoordinator {
 
   String? get pausedEntryId => _pausedEntryId;
 
-  bool _isEpochCurrent(int generation, String? originatingUserId) =>
-      env.isMounted &&
-      generation == _playbackGeneration &&
-      env.currentUserId == originatingUserId;
+  bool _isEpochCurrent(int generation, bool Function() currentSession) =>
+      env.isMounted && generation == _playbackGeneration && currentSession();
 
   double _normalizeSpeed(double speed) =>
       (speed - 0.85).abs() < 0.01 ? 0.85 : 1.0;
@@ -113,7 +111,7 @@ final class CraftEntryPlaybackCoordinator {
     final pausedSpeed = _playingSpeed;
     final pausedFilePath = _playingFilePath;
     final generation = _playbackGeneration;
-    final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(env.currentUserId);
     _pausedEntryId = entryId;
     _pausedVariant = pausedVariant;
     _pausedSpeed = pausedSpeed;
@@ -127,7 +125,7 @@ final class CraftEntryPlaybackCoordinator {
       await engine?.pause();
     } on Object catch (e, st) {
       _playbackLog.warning('pausePlayback failed: $e', e, st);
-      if (_isEpochCurrent(generation, originatingUserId)) {
+      if (_isEpochCurrent(generation, currentSession)) {
         try {
           await engine?.stop();
         } on Object catch (stopError, stopSt) {
@@ -137,7 +135,7 @@ final class CraftEntryPlaybackCoordinator {
             stopSt,
           );
         }
-        if (_isEpochCurrent(generation, originatingUserId)) {
+        if (_isEpochCurrent(generation, currentSession)) {
           _clearPausedState();
           env.patchState(
             (state) => state.copyWith(
@@ -158,7 +156,7 @@ final class CraftEntryPlaybackCoordinator {
     String? defaultVoiceId,
   }) async {
     final targetSpeed = _normalizeSpeed(speed);
-    final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(env.currentUserId);
     final activeVariant = variant ?? entry.activeVariant;
     final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
     return _resolveAndDownloadAudio(
@@ -166,7 +164,7 @@ final class CraftEntryPlaybackCoordinator {
       activeVariant: activeVariant,
       desiredVoice: desiredVoice,
       speed: targetSpeed,
-      isCurrent: () => env.isMounted && env.currentUserId == originatingUserId,
+      isCurrent: currentSession,
       updateLoadingState: false,
       clearPlaybackOnError: false,
     );
@@ -188,12 +186,12 @@ final class CraftEntryPlaybackCoordinator {
         (_playingSpeed - targetSpeed).abs() < 0.01 &&
         _audioEngine != null) {
       final generation = _playbackGeneration;
-      final originatingUserId = env.currentUserId;
+      final currentSession = env.guard(env.currentUserId);
       try {
         await _audioEngine!.seek(targetOffset);
       } on Object catch (e, st) {
         _playbackLog.warning('playFromOffset seek failed: $e', e, st);
-        if (_isEpochCurrent(generation, originatingUserId)) {
+        if (_isEpochCurrent(generation, currentSession)) {
           _clearPlayingState();
           _clearPausedState();
           env.patchState(
@@ -239,9 +237,9 @@ final class CraftEntryPlaybackCoordinator {
       return;
     }
     final generation = _playbackGeneration;
-    final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(env.currentUserId);
     await _beforePlay?.call();
-    if (!_isEpochCurrent(generation, originatingUserId)) return;
+    if (!_isEpochCurrent(generation, currentSession)) return;
     if (_pausedEntryId != entryId ||
         _pausedVariant != variant ||
         _pausedSpeed != speed ||
@@ -256,13 +254,13 @@ final class CraftEntryPlaybackCoordinator {
     try {
       if (seekOffset != null) {
         await engine.seek(seekOffset);
-        if (!_isEpochCurrent(generation, originatingUserId)) {
+        if (!_isEpochCurrent(generation, currentSession)) {
           await engine.stop();
           return;
         }
       }
       await engine.resume();
-      if (!_isEpochCurrent(generation, originatingUserId)) {
+      if (!_isEpochCurrent(generation, currentSession)) {
         await engine.stop();
         return;
       }
@@ -280,7 +278,7 @@ final class CraftEntryPlaybackCoordinator {
       );
     } on Object catch (e, st) {
       _playbackLog.warning('resumePlayback failed: $e', e, st);
-      if (_isEpochCurrent(generation, originatingUserId)) {
+      if (_isEpochCurrent(generation, currentSession)) {
         _clearPlayingState();
         _clearPausedState();
         env.patchState(
@@ -332,9 +330,9 @@ final class CraftEntryPlaybackCoordinator {
   }) async {
     final generation = ++_playbackGeneration;
     _clearPausedState();
-    final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(env.currentUserId);
     await _beforePlay?.call();
-    if (!_isEpochCurrent(generation, originatingUserId)) return;
+    if (!_isEpochCurrent(generation, currentSession)) return;
 
     final targetSpeed = _normalizeSpeed(speed);
     final activeVariant = variant ?? entry.activeVariant;
@@ -344,24 +342,24 @@ final class CraftEntryPlaybackCoordinator {
       activeVariant: activeVariant,
       desiredVoice: desiredVoice,
       speed: targetSpeed,
-      isCurrent: () => _isEpochCurrent(generation, originatingUserId),
+      isCurrent: () => _isEpochCurrent(generation, currentSession),
       updateLoadingState: true,
       clearPlaybackOnError: true,
     );
-    if (resolved == null || !_isEpochCurrent(generation, originatingUserId)) {
+    if (resolved == null || !_isEpochCurrent(generation, currentSession)) {
       return;
     }
     final (currentEntry, file) = resolved;
     try {
       final engine = _ensureAudioEngine();
       await engine.playFile(file.path);
-      if (!_isEpochCurrent(generation, originatingUserId)) {
+      if (!_isEpochCurrent(generation, currentSession)) {
         await engine.stop();
         return;
       }
       if (initialOffset != null && initialOffset > Duration.zero) {
         await engine.seek(initialOffset);
-        if (!_isEpochCurrent(generation, originatingUserId)) {
+        if (!_isEpochCurrent(generation, currentSession)) {
           await engine.stop();
           return;
         }
@@ -390,13 +388,13 @@ final class CraftEntryPlaybackCoordinator {
             currentEntry,
             file,
             generation: generation,
-            originatingUserId: originatingUserId,
+            currentSession: currentSession,
           ),
         );
       }
     } on Object catch (e, st) {
       _playbackLog.warning('playEntryAudio failed: $e', e, st);
-      if (_isEpochCurrent(generation, originatingUserId)) {
+      if (_isEpochCurrent(generation, currentSession)) {
         _clearPlayingState();
         _clearPausedState();
         env.patchState(
@@ -543,7 +541,7 @@ final class CraftEntryPlaybackCoordinator {
     }
     _clearPausedState();
     final generation = _playbackGeneration;
-    final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(env.currentUserId);
     final updated = entry.copyWith(
       activeVariant: variant,
       updatedAt: DateTime.now().toUtc(),
@@ -551,7 +549,7 @@ final class CraftEntryPlaybackCoordinator {
     await env.readDatabase().craftEntryDao.updateRow(
       updated.toRow(syncStatus: 'pending'),
     );
-    if (!_isEpochCurrent(generation, originatingUserId)) return;
+    if (!_isEpochCurrent(generation, currentSession)) return;
     unawaited(
       env.enqueueSync(SyncEntityType.craftEntry, entry.id, SyncAction.update),
     );
@@ -594,9 +592,9 @@ final class CraftEntryPlaybackCoordinator {
     CraftEntryModel entry,
     File mp3File, {
     required int generation,
-    required String? originatingUserId,
+    required bool Function() currentSession,
   }) async {
-    if (!_isEpochCurrent(generation, originatingUserId)) {
+    if (!_isEpochCurrent(generation, currentSession)) {
       _alignedThisSession.remove(entry.id);
       return;
     }
@@ -608,7 +606,7 @@ final class CraftEntryPlaybackCoordinator {
         text: text,
         language: entry.targetLanguage,
       );
-      if (!_isEpochCurrent(generation, originatingUserId)) {
+      if (!_isEpochCurrent(generation, currentSession)) {
         _alignedThisSession.remove(entry.id);
         return;
       }

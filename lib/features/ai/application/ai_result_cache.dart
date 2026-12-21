@@ -20,11 +20,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/ai/application/ai_kind_policies.dart';
 import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/contextual_translation_result.dart';
@@ -266,16 +264,8 @@ AiResultCache<V> _buildPerUserCache<V extends Object>(
     toJson: toJson,
   );
 
-  ref.listen(authCtrlProvider, (prev, next) {
-    final prevState = prev?.valueOrNull;
-    final nextState = next.valueOrNull;
-    final wasSignedIn = prevState is AuthSignedIn;
-    final isSignedIn = nextState is AuthSignedIn;
-    final userChanged =
-        wasSignedIn &&
-        isSignedIn &&
-        prevState.profile.id != nextState.profile.id;
-    if (!isSignedIn || userChanged) {
+  ref.listen(accountSessionCtrlProvider, (prev, next) {
+    if (prev?.userId != null) {
       unawaited(cache.clear());
     }
   });

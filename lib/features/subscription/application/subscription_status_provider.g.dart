@@ -49,4 +49,4 @@ final class SubscriptionStatusProvider
 }
 
 String _$subscriptionStatusHash() =>
-    r'90bf9b754344deff32ad48f14a1bda8e89b857cd';
+    r'5f3d710e9b03267834569dff15378ad7e074ba4e';

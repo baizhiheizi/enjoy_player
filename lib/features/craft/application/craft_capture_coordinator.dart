@@ -90,6 +90,7 @@ final class CraftCaptureCoordinator {
   Future<void> startVoice() async {
     if (_phase != _CapturePhase.idle) return;
     final originatingUserId = env.currentUserId;
+    final currentSession = env.guard(originatingUserId);
     if (originatingUserId == null) {
       env.patchState(
         (state) => state.copyWith(failure: const CraftSignInRequiredFailure()),
@@ -116,7 +117,7 @@ final class CraftCaptureCoordinator {
     if (!env.isMounted ||
         generation != _generation ||
         _phase != _CapturePhase.voiceStarting ||
-        env.currentUserId != originatingUserId) {
+        !currentSession()) {
       if (_phase == _CapturePhase.voiceStarting && generation == _generation) {
         _phase = _CapturePhase.idle;
         _captureUserId = null;
@@ -183,7 +184,7 @@ final class CraftCaptureCoordinator {
     }
     if (generation != _generation ||
         _phase != _CapturePhase.voiceStarting ||
-        env.currentUserId != originatingUserId) {
+        !currentSession()) {
       if (_phase == _CapturePhase.voiceStarting && generation == _generation) {
         _phase = _CapturePhase.idle;
         _captureUserId = null;
@@ -219,10 +220,11 @@ final class CraftCaptureCoordinator {
   }
 
   Future<void> _stopAtLimit(int generation, String originatingUserId) async {
+    final currentSession = env.guard(originatingUserId);
     if (!env.isMounted ||
         generation != _generation ||
         _phase != _CapturePhase.voiceRecording ||
-        env.currentUserId != originatingUserId) {
+        !currentSession()) {
       return;
     }
     env.patchState((state) => state.copyWith(isVoiceLimitReached: true));
@@ -242,7 +244,7 @@ final class CraftCaptureCoordinator {
     if (!env.isMounted ||
         generation != _generation ||
         _phase != _CapturePhase.voiceStopping ||
-        env.currentUserId != originatingUserId) {
+        !currentSession()) {
       if (_phase == _CapturePhase.voiceStopping) {
         _phase = _CapturePhase.idle;
         _syncCaptureActive();
@@ -283,6 +285,7 @@ final class CraftCaptureCoordinator {
     }
     final generation = _generation;
     final originatingUserId = _cappedUserId ?? _captureUserId;
+    final currentSession = env.guard(originatingUserId);
     _captureUserId = null;
     _cappedUserId = null;
     final existingCappedPath = _cappedPath;
@@ -324,7 +327,7 @@ final class CraftCaptureCoordinator {
     try {
       if (!env.isMounted) return;
       if (originatingUserId == null ||
-          env.currentUserId != originatingUserId ||
+          !currentSession() ||
           generation != _generation) {
         return;
       }
@@ -333,9 +336,7 @@ final class CraftCaptureCoordinator {
       final file = File(path);
       if (!await file.exists()) return;
       final length = await file.length();
-      if (!env.isMounted ||
-          env.currentUserId != originatingUserId ||
-          generation != _generation) {
+      if (!env.isMounted || !currentSession() || generation != _generation) {
         return;
       }
       _captureLog.info(
@@ -549,6 +550,7 @@ final class CraftCaptureCoordinator {
     }
     final generation = _generation;
     final originatingUserId = _captureUserId ?? env.currentUserId;
+    final currentSession = env.guard(originatingUserId);
     final referenceVariant = _referenceVariant ?? entry.activeVariant;
     final referenceText =
         _referenceText ?? entry.textForVariant(referenceVariant);
@@ -571,7 +573,7 @@ final class CraftCaptureCoordinator {
     if (!env.isMounted ||
         generation != _generation ||
         originatingUserId == null ||
-        env.currentUserId != originatingUserId ||
+        !currentSession() ||
         wavPath == null ||
         wavPath.isEmpty) {
       await deleteFileIfExists(wavPath, log: _captureLog);

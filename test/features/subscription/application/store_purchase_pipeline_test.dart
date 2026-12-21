@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/iap_api.dart';
@@ -150,7 +151,9 @@ void main() {
         final repo = _StubIapRepository();
         final storeClient = _StubStoreClient();
 
+        var session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
+          session: session,
           isMounted: () => mounted,
           readUserId: () async => userId,
           readStatusFuture: () => statusGate.future,
@@ -162,7 +165,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         userId = 'u2';
-        pipeline.onAccountChanged();
+        pipeline.onAccountChanged(session = session.transition(userId));
 
         await expectLater(
           inFlight,
@@ -202,7 +205,9 @@ void main() {
       'warmAccountToken seeds cache before epoch bump and ignores loading/error snapshots',
       () async {
         var statusCalls = 0;
+        var session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
+          session: session,
           isMounted: () => true,
           readUserId: () async => 'u1',
           readStatusFuture: () async {
@@ -246,7 +251,9 @@ void main() {
         final repo = _StubIapRepository();
         final storeClient = _StubStoreClient();
 
+        var session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
+          session: session,
           isMounted: () => true,
           readUserId: () async => userId,
           readStatusFuture: () async => SubscriptionStatus(
@@ -271,7 +278,7 @@ void main() {
 
         userId = 'u2';
         currentToken = _tokenB;
-        pipeline.onAccountChanged();
+        pipeline.onAccountChanged(session = session.transition(userId));
         expect(
           await pipeline.verifyPurchase(purchaseA),
           isA<StorePurchaseOwnerMismatchDeferred>(),
@@ -286,7 +293,7 @@ void main() {
           if (replayPasses == 1) {
             userId = 'u1';
             currentToken = _tokenA;
-            pipeline.onAccountChanged();
+            pipeline.onAccountChanged(session = session.transition(userId));
             unawaited(pipeline.replayDeferred((_) async {}));
             await firstPassGate.future;
             return;
@@ -317,7 +324,9 @@ void main() {
         final repo = _StubIapRepository()..gate = verifyGate;
         final storeClient = _StubStoreClient();
 
+        var session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
+          session: session,
           isMounted: () => true,
           readUserId: () async => 'u1',
           readStatusFuture: () async => const SubscriptionStatus(
@@ -370,7 +379,9 @@ void main() {
         final repo = _StubIapRepository()..gate = verifyGate;
         final storeClient = _StubStoreClient();
 
+        var session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
+          session: session,
           isMounted: () => true,
           readUserId: () async => userId,
           readStatusFuture: () async => const SubscriptionStatus(
@@ -388,7 +399,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         userId = 'u2';
-        pipeline.onAccountChanged();
+        pipeline.onAccountChanged(session = session.transition(userId));
         verifyGate.complete(
           const IapVerifyResult(
             kind: 'subscription',

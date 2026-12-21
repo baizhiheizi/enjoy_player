@@ -89,6 +89,9 @@ final class _ControllerSessionEnv implements CraftSessionEnv {
   final CraftEntriesController _controller;
 
   @override
+  int get accountEpoch =>
+      _controller._ref.read(accountSessionCtrlProvider).epoch;
+  @override
   bool get isMounted => _controller._ref.mounted;
 
   @override
@@ -136,7 +139,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftEntryTombstoneCoordinator? _tombstones;
   CraftCaptureCoordinator? _capture;
   CraftMiniEchoService? _miniEcho;
-  String? _lastAuthUserId;
   Map<String, CraftEntryModel> _knownEntries = const {};
   bool _voicesLoaded = false;
 
@@ -227,7 +229,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     final initialLearn = canonicalCraftTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
-    _lastAuthUserId = _currentUserId();
     ref.onDispose(_disposeResources);
     ref.listen(craftEntriesStreamProvider, (_, next) {
       final entries = next.valueOrNull;
@@ -243,7 +244,16 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
     });
     ref.listen(authCtrlProvider, (_, next) {
-      _handleAuthUpdate(next.valueOrNull);
+      if (next.valueOrNull is AuthSignedIn) {
+        unawaited(
+          Future<void>.microtask(() async {
+            if (ref.mounted) await _miniEchoService.sweepOrphanedTakes();
+          }),
+        );
+      }
+    });
+    ref.listen(accountSessionCtrlProvider, (_, next) {
+      _handleAuthUpdate(next.userId);
     });
     unawaited(Future<void>.microtask(_hydrateAndLoadVoices));
     return CraftEntriesState(targetLanguage: initialLearn);
@@ -259,11 +269,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     craftCaptureAmplitudeDb.value = db;
   }
 
-  String? _currentUserId() {
-    final auth = ref.read(authCtrlProvider).valueOrNull;
-    return auth is AuthSignedIn ? auth.profile.id : null;
-  }
-
+  String? _currentUserId() => ref.read(accountSessionCtrlProvider).userId;
   Future<void> _disposeResources() async {
     _publishCapturing(false);
     await _miniEcho?.dispose();

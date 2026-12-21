@@ -2,6 +2,7 @@
 /// verification pipeline.
 library;
 
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +11,6 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:logging/logging.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
@@ -19,12 +19,6 @@ import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 
 final Logger _log = logNamed('subscription.iap');
-
-String? iapUserIdFromAuth(AuthState? auth) {
-  if (auth is! AuthSignedIn) return null;
-  final trimmed = auth.profile.id.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
 
 sealed class StorePurchaseVerificationOutcome {
   const StorePurchaseVerificationOutcome();
@@ -70,6 +64,7 @@ final class StorePurchaseFailed extends StorePurchaseVerificationOutcome {
 /// verification deduplication, backend verification, and `completePurchase`.
 final class StorePurchasePipeline {
   StorePurchasePipeline({
+    required this._session,
     required this._isMounted,
     required this._readUserId,
     required this._readStatusFuture,
@@ -85,9 +80,7 @@ final class StorePurchasePipeline {
 
   String? _cachedTokenUserId;
   String? _cachedAccountToken;
-  int _tokenEpoch = 0;
-  Completer<void> _epochCancel = Completer<void>();
-
+  AccountSession _session;
   final Set<String> _verifyingKeys = <String>{};
   final Map<String, PurchaseDetails> _deferredPurchases =
       <String, PurchaseDetails>{};
@@ -98,12 +91,8 @@ final class StorePurchasePipeline {
 
   bool get isVerifyingEmpty => _verifyingKeys.isEmpty;
 
-  void onAccountChanged() {
-    _tokenEpoch++;
-    if (!_epochCancel.isCompleted) {
-      _epochCancel.complete();
-    }
-    _epochCancel = Completer<void>();
+  void onAccountChanged(AccountSession next) {
+    _session = next;
     _cachedTokenUserId = null;
     _cachedAccountToken = null;
   }
@@ -112,7 +101,7 @@ final class StorePurchasePipeline {
     required String? userId,
     required AsyncValue<SubscriptionStatus> statusAsync,
   }) {
-    if (_tokenEpoch > 0 || userId == null || userId.isEmpty) return;
+    if (_session.epoch > 0 || userId == null || userId.isEmpty) return;
     if (statusAsync case AsyncData(:final value) when !statusAsync.isLoading) {
       final token = value.iapAccountToken?.trim();
       if (token != null && token.isNotEmpty) {
@@ -162,6 +151,7 @@ final class StorePurchasePipeline {
       }
       _deferredPurchases.remove(key);
       try {
+        final session = _session;
         final result = await _verifyWithBackend(purchase);
         if (!_isMounted()) {
           return const StorePurchaseUnmounted();
@@ -170,7 +160,7 @@ final class StorePurchasePipeline {
           await _safeCompletePurchase(purchase);
         }
         final currentUserId = await _safeReadUserId();
-        if (!_isMounted() || currentUserId != userId) {
+        if (!_isMounted() || !session.isCurrent || currentUserId != userId) {
           return const StorePurchaseUserChanged();
         }
         return StorePurchaseVerified(result: result, userId: userId);
@@ -220,8 +210,8 @@ final class StorePurchasePipeline {
     if (_cachedTokenUserId == userId && _cachedAccountToken != null) {
       return _cachedAccountToken;
     }
-    final epoch = _tokenEpoch;
-    final cancelFuture = _epochCancel.future;
+    final epoch = _session.epoch;
+    final cancelFuture = _session.ended;
     try {
       final status = await Future.any<SubscriptionStatus?>(
         <Future<SubscriptionStatus?>>[
@@ -229,11 +219,11 @@ final class StorePurchasePipeline {
           cancelFuture.then((_) => null),
         ],
       );
-      if (!_isMounted() || epoch != _tokenEpoch || status == null) {
+      if (!_isMounted() || epoch != _session.epoch || status == null) {
         return null;
       }
       final currentUserId = await _safeReadUserId();
-      if (!_isMounted() || epoch != _tokenEpoch || currentUserId != userId) {
+      if (!_isMounted() || epoch != _session.epoch || currentUserId != userId) {
         return null;
       }
       final token = status.iapAccountToken?.trim();

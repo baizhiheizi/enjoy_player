@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/secure_token_store.dart';
@@ -42,6 +44,7 @@ class _FakeAuthRepository extends AuthRepository {
     this.verifyOtpError,
     this.exchangePkceError,
     this.fetchProfileResult,
+    this.fetchGate,
     this.updateProfileResult,
     this.updateAvatarResult,
     this.sendOtpDelay,
@@ -62,6 +65,7 @@ class _FakeAuthRepository extends AuthRepository {
   final Object? verifyOtpError;
   final Object? exchangePkceError;
   final UserProfile? fetchProfileResult;
+  final Completer<void>? fetchGate;
   final UserProfile? updateProfileResult;
   final UserProfile? updateAvatarResult;
   final Duration? sendOtpDelay;
@@ -148,6 +152,7 @@ class _FakeAuthRepository extends AuthRepository {
 
   @override
   Future<UserProfile> fetchProfile() async {
+    await fetchGate?.future;
     return fetchProfileResult ?? _profile2;
   }
 
@@ -1080,6 +1085,24 @@ void main() {
   });
 
   group('refreshProfile', () {
+    test('an in-flight profile refresh cannot undo sign-out', () async {
+      final gate = Completer<void>();
+      final repo = _FakeAuthRepository(
+        fetchGate: gate,
+        initialState: const AuthSignedIn(profile: _profile),
+        fetchProfileResult: _profile2,
+      );
+      final container = _container(repo: repo);
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+      final auth = container.read(authCtrlProvider.notifier);
+      final pending = auth.refreshProfile();
+      await auth.signOut();
+      gate.complete();
+      await pending;
+      expect(container.read(accountSessionCtrlProvider).userId, isNull);
+    });
+
     test('updates profile when signed in', () async {
       final repo = _FakeAuthRepository(fetchProfileResult: _profile2);
       final container = _container(repo: repo);

@@ -2,6 +2,8 @@
 
 ## Behavior
 
+`accountSessionCtrlProvider` in [auth_controller.dart](../../lib/features/auth/application/auth_controller.dart) publishes one session per continuous account identity. Signing out or changing users ends that session and increments the epoch, including when a previous user returns. Profile-only changes preserve the session. Pending profile reads and edits check the original session before publishing UI state. Consumers that only need a boolean can watch `authIsSignedInProvider`.
+
 Native-first sign-in ([ADR-0027](../decisions/0027-native-auth-v2.md)) with **login-only app access** ([ADR-0031](../decisions/0031-login-only-access.md)):
 
 - **Login gate**: Signed-out users can only open `/sign-in` and `/sign-in/email`. Home, library, discover, player, settings, profile, credits, and YouTube login routes redirect to sign-in until authenticated. While the initial auth state is loading, no redirect fires: the app stays on the boot skeleton (issue #810 B2), so a returning signed-in user never flashes through `/sign-in`, and a cold-start deep link (e.g. `/player/:id`) is preserved instead of being rewritten to `/sign-in?from=…`.

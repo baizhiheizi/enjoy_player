@@ -40,7 +40,7 @@ final class SyncCtrlProvider extends $NotifierProvider<SyncCtrl, int> {
   }
 }
 
-String _$syncCtrlHash() => r'64aa8acc254570bd5421ef3e2aa7e55fdbdfc856';
+String _$syncCtrlHash() => r'50d193eadf7c824c87ef185ff60f5f26e9c260b4';
 
 abstract class _$SyncCtrl extends $Notifier<int> {
   int build();

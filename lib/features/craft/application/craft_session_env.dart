@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/craft/application/craft_entries_state.dart
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 abstract interface class CraftSessionEnv {
+  int get accountEpoch;
   bool get isMounted;
 
   String? get currentUserId;
@@ -16,4 +17,11 @@ abstract interface class CraftSessionEnv {
   void patchState(CraftEntriesState Function(CraftEntriesState current) patch);
 
   Future<void> enqueueSync(SyncEntityType type, String id, SyncAction action);
+}
+
+extension CraftSessionActions on CraftSessionEnv {
+  bool Function() guard(String? owner) {
+    final epoch = accountEpoch;
+    return () => isMounted && epoch == accountEpoch && currentUserId == owner;
+  }
 }

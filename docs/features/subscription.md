@@ -1,5 +1,7 @@
 # Subscription & Pro upgrade
 
+`accountSessionCtrlProvider` publishes account changes and cancels outstanding token reads. Tier reconciliation, store purchases and subscription status share its epoch. Profile edits within a session preserve pending purchases.
+
 ## Behavior
 
 Signed-in users open **Subscription** from any of:
