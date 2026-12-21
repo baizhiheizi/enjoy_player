@@ -574,6 +574,9 @@ class EchoPracticeSession extends _$EchoPracticeSession {
   }
 }
 
+/// Picks the take whose assessment drives the region's underlines: the
+/// [selectedId] take when scored, otherwise the newest scored take in
+/// [takes], which must be newest-first as the recording DAO returns them.
 RecordingRow? scoredTakeForRegion(
   List<RecordingRow> takes,
   String? selectedId,

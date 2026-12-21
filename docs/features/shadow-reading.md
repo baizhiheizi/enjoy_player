@@ -4,6 +4,8 @@ The player and flashcards each construct one `EchoRegionKey` for the panel and d
 
 ## Summary
 
+Dictation history shares one database watch for each media window across reference text and language edits. The active practice session still uses the full region.
+
 Shadow reading is the **record-while-you-listen** flow that lives below the **echo region** in the expanded player. The user listens to a cue, records themselves reading it back via the **shadow reading panel**, optionally runs **Azure pronunciation assessment** on the take, and can **export a shareable practice poster** (see [`echo-mode.md`](echo-mode.md) and [`share-poster.md`](share-poster.md)).
 
 In **Dictation mode (Dictate lens)**, the same `ShadowReadingPanel` infrastructure is active and shared: recordings retold by voice in Dictation mode are persisted as first-class `RecordingRow` takes via `ShadowTakeStore`, display their takes strip for replay (`G`) and scoring (`Score` / `V`), seamlessly transfer between `Echo ⇄ Dictate` modes, and automatically trigger `AsrService.transcribe` for word-level diff evaluation.
