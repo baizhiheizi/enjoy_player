@@ -13,13 +13,14 @@
 library;
 
 import 'dart:async';
-import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'dart:convert';
 
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -33,6 +34,11 @@ import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 part 'ai_result_cache.g.dart';
 
 // ignore_for_file: prefer_initializing_formals
+
+final class _PendingLookup<V> {
+  final operation = InFlightOp<V>();
+  bool refresh = false;
+}
 
 /// Two-tier AI result cache.
 ///
@@ -72,7 +78,7 @@ class AiResultCache<V extends Object> {
     return value;
   }
 
-  final _pending = <String, InFlightOp<V>>{};
+  final _pending = <String, _PendingLookup<V>>{};
 
   /// L1 → L2 → loader chain. [forceRefresh] busts L1 + L2 for the key
   /// before invoking the loader.
@@ -92,14 +98,19 @@ class AiResultCache<V extends Object> {
   }) async {
     final cacheKey = _cacheKey(kind, key);
 
-    final slot = _pending.putIfAbsent(cacheKey, InFlightOp<V>.new);
-    return slot.run((_) async {
+    if (!forceRefresh && !_pending.containsKey(cacheKey)) {
+      final hit = peek(kind: kind, key: key);
+      if (hit != null) return hit;
+    }
+    final slot = _pending.putIfAbsent(cacheKey, _PendingLookup<V>.new);
+    if (forceRefresh) slot.refresh = true;
+    return slot.operation.run((_) async {
       try {
         return await _load(
           kind: kind,
           key: key,
           loader: loader,
-          forceRefresh: forceRefresh,
+          slot: slot,
           sourceLanguage: sourceLanguage,
           targetLanguage: targetLanguage,
           ownsSlot: () => identical(_pending[cacheKey], slot),
@@ -115,27 +126,20 @@ class AiResultCache<V extends Object> {
     required AiKind kind,
     required String key,
     required Future<V> Function() loader,
-    required bool forceRefresh,
+    required _PendingLookup<V> slot,
     String? sourceLanguage,
     String? targetLanguage,
   }) async {
     final cacheKey = _cacheKey(kind, key);
 
-    if (forceRefresh) {
-      _l1.invalidate(cacheKey);
-      await _dao.deleteRow(kind.wire, key);
-      _log.info('ai_cache force_refresh kind=${kind.wire} key=$key');
-    } else {
-      final hit = _l1.peek(cacheKey);
-      if (hit != null) {
-        _log.finest('ai_cache hit l1 kind=${kind.wire} key=$key');
-        return hit;
-      }
+    const ended = AuthFailure('Account session ended');
+    if (!slot.refresh) {
       final row = await _dao.read(kind.wire, key);
-      if (row != null) {
+      if (!ownsSlot()) throw ended;
+      if (!slot.refresh && row != null) {
         try {
           final decoded = _decode(row.payloadJson);
-          if (ownsSlot()) _l1.put(cacheKey, decoded);
+          _l1.put(cacheKey, decoded);
           _log.finest('ai_cache hit l2 kind=${kind.wire} key=$key');
           return decoded;
         } on Object catch (e, st) {
@@ -145,12 +149,18 @@ class AiResultCache<V extends Object> {
             st,
           );
           await _dao.deleteRow(kind.wire, key);
+          if (!ownsSlot()) throw ended;
         }
       }
     }
 
+    if (slot.refresh) {
+      _l1.invalidate(cacheKey);
+      await _dao.deleteRow(kind.wire, key);
+      if (!ownsSlot()) throw ended;
+      _log.info('ai_cache force_refresh kind=${kind.wire} key=$key');
+    }
     _log.info('ai_cache miss kind=${kind.wire} key=$key (calling loader)');
-    if (!ownsSlot()) throw StateError('Cache cleared during lookup');
     final result = await loader();
     if (!ownsSlot()) return result;
     await remember(
