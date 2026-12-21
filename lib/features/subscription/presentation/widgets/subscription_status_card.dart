@@ -94,6 +94,7 @@ class SubscriptionStatusCard extends ConsumerWidget {
     String? url,
   ) async {
     final stripe = action == MembershipAction.manageStripe;
+    if (!stripe && url == null) return;
     if (stripe && await guardMobilePurchase(context)) return;
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context)!;
