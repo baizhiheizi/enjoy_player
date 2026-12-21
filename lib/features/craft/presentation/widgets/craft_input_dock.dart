@@ -16,6 +16,7 @@ class CraftInputDock extends StatefulWidget {
     this.isStartingCapture = false,
     this.isVoiceLimitReached = false,
     required this.isBusy,
+    required this.voiceBlocked,
     required this.amplitude,
     required this.isWide,
     required this.inspirationPrompts,
@@ -31,6 +32,7 @@ class CraftInputDock extends StatefulWidget {
   final bool isStartingCapture;
   final bool isVoiceLimitReached;
   final bool isBusy;
+  final bool voiceBlocked;
 
   /// Live capture amplitude (dBFS) at ~10 Hz; only the meter widgets
   /// listen, so ticks never rebuild this dock or the surrounding screen.
@@ -103,7 +105,8 @@ class _CraftInputDockState extends State<CraftInputDock> {
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    if (widget.isBusy || widget.isCapturing || widget.isStartingCapture) return;
+    if (widget.voiceBlocked || widget.isCapturing || widget.isStartingCapture)
+      return;
     _holdStartGlobalY = details.globalPosition.dy;
     _cancelHoverNotifier.value = false;
     _limitReachedNotifier.value = false;
@@ -156,6 +159,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
     if (!widget.isWide) {
       return CraftNarrowInputRow(
         isBusy: widget.isBusy,
+        voiceBlocked: widget.voiceBlocked,
         showCapturingRow: isCaptureActive && _holdOverlay == null,
         amplitude: widget.amplitude,
         isVoiceLimitReached: widget.isVoiceLimitReached,
@@ -172,6 +176,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
     return CraftWideInputRow(
       controller: widget.controller,
       isBusy: widget.isBusy,
+      voiceBlocked: widget.voiceBlocked,
       isCaptureActive: isCaptureActive,
       amplitude: widget.amplitude,
       isVoiceLimitReached: widget.isVoiceLimitReached,

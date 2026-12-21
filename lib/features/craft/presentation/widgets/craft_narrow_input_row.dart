@@ -15,6 +15,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 class CraftNarrowInputRow extends StatelessWidget {
   const CraftNarrowInputRow({
     required this.isBusy,
+    required this.voiceBlocked,
     required this.showCapturingRow,
     required this.amplitude,
     required this.isVoiceLimitReached,
@@ -29,6 +30,7 @@ class CraftNarrowInputRow extends StatelessWidget {
   });
 
   final bool isBusy;
+  final bool voiceBlocked;
   final bool showCapturingRow;
   final ValueListenable<double> amplitude;
   final bool isVoiceLimitReached;
@@ -71,13 +73,13 @@ class CraftNarrowInputRow extends StatelessWidget {
                     label: l10n.craftHoldToTalk,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: isBusy
+                      onTap: voiceBlocked
                           ? null
                           : () => AppNotice.info(
                               context,
                               l10n.craftVoiceHoldHint,
                             ),
-                      onLongPressStart: onLongPressStart,
+                      onLongPressStart: voiceBlocked ? null : onLongPressStart,
                       onLongPressMoveUpdate: onLongPressMoveUpdate,
                       onLongPressEnd: onLongPressEnd,
                       onLongPressCancel: onLongPressCancel,
@@ -100,7 +102,7 @@ class CraftNarrowInputRow extends StatelessWidget {
                               l10n.craftHoldToTalk,
                               style: Theme.of(context).textTheme.labelLarge
                                   ?.copyWith(
-                                    color: isBusy ? t.ink3 : t.ink,
+                                    color: voiceBlocked ? t.ink3 : t.ink,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),

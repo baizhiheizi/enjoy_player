@@ -1,7 +1,6 @@
 /// Craft 2.0 single-screen state controller: streaming, playback, alignment, Mini-Echo, sync.
 library;
 
-import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -24,6 +23,7 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
