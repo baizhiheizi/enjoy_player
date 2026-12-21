@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -121,7 +121,7 @@ class CreditsPackagesCard extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
     final number = cachedDecimalPattern(locale);
-    final storeMode = resolvePurchaseChannel() == PurchaseChannel.storeIap;
+    final storeMode = MembershipActions.current().storeIap;
     final summaryAsync = ref.watch(creditsSummaryProvider);
     final busy = storeMode
         ? ref.watch(storeIapCtrlProvider.select((s) => s.busy))

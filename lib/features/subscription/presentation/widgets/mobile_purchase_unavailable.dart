@@ -3,15 +3,15 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Shows the mobile-unavailable dialog and returns `true` when the caller
-/// must stop ([PurchaseChannel.storeIap]); `false` when external checkout is
+/// must stop (store purchases); `false` when external checkout is
 /// supported. Re-check `context.mounted` after awaiting.
 Future<bool> guardMobilePurchase(BuildContext context) async {
-  if (resolvePurchaseChannel() != PurchaseChannel.externalCheckout) {
+  if (!MembershipActions.current().externalCheckout) {
     await showMobilePurchaseUnavailableDialog(context);
     return true;
   }

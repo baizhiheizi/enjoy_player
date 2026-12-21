@@ -15,7 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
@@ -88,8 +88,7 @@ class _SubscriptionBody extends ConsumerWidget {
       onRefresh: onRefresh,
       child: statusAsync.when(
         data: (status) {
-          final externalCheckout =
-              resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
+          final externalCheckout = MembershipActions.current().externalCheckout;
           return ListView(
             padding: pad,
             children: [

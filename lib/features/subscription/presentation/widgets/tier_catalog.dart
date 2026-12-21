@@ -18,7 +18,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -106,7 +106,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final storeMode = resolvePurchaseChannel() == PurchaseChannel.storeIap;
+    final storeMode = MembershipActions.current().storeIap;
 
     if (!storeMode &&
         (widget.status.hasActiveAutoRenewPlan ||

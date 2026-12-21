@@ -10,7 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
@@ -34,7 +34,7 @@ StoreIapClient storeIapClient(Ref ref) => FlutterStoreIapClient();
 
 @Riverpod(keepAlive: false)
 Future<Map<String, ProductDetails>> storeProducts(Ref ref) async {
-  if (resolvePurchaseChannel() != PurchaseChannel.storeIap) {
+  if (!MembershipActions.current().storeIap) {
     return const <String, ProductDetails>{};
   }
   final client = ref.watch(storeIapClientProvider);
@@ -98,7 +98,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   StoreIapClient get _client => ref.read(storeIapClientProvider);
 
   Future<void> ensureStarted() async {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
+    if (!MembershipActions.current().storeIap) return;
     if (state.started && state.available) {
       if (_pipeline.hasDeferred) {
         unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
@@ -150,7 +150,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   }
 
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
+    if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
     final status = ref.read(subscriptionStatusProvider).valueOrNull;
     if (status != null &&
@@ -186,7 +186,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   }
 
   Future<bool> purchaseConsumable({required ProductDetails product}) async {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return false;
+    if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
     return _launchStorePurchase(
       'purchaseConsumable',
@@ -198,7 +198,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   }
 
   Future<void> restorePurchases() async {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
+    if (!MembershipActions.current().storeIap) return;
     final accountToken = await _pipeline.requireAccountToken();
     await ensureStarted();
     state = state.copyWith(busy: true);
