@@ -1,3 +1,7 @@
+/// Joins incremental pulls per database and feed, serializes resets, and
+/// repairs vocabulary cursors once per user.
+library;
+
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
