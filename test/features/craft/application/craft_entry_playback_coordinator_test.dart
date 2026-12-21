@@ -778,9 +778,10 @@ void main() {
             ({required audioFile, required text, required language}) async =>
                 null,
         beforePlay: () async {
-          if (!gateNextBeforePlay) return;
+          if (!gateNextBeforePlay) return true;
           if (!beforePlayStarted.isCompleted) beforePlayStarted.complete();
           await beforePlayGate.future;
+          return true;
         },
       );
       addTearDown(coordinator.dispose);

@@ -17,6 +17,7 @@ class CraftWideInputRow extends StatelessWidget {
   const CraftWideInputRow({
     required this.controller,
     required this.isBusy,
+    required this.voiceBlocked,
     required this.isCaptureActive,
     required this.amplitude,
     required this.isVoiceLimitReached,
@@ -30,6 +31,7 @@ class CraftWideInputRow extends StatelessWidget {
 
   final TextEditingController controller;
   final bool isBusy;
+  final bool voiceBlocked;
   final bool isCaptureActive;
   final ValueListenable<double> amplitude;
   final bool isVoiceLimitReached;
@@ -109,7 +111,7 @@ class CraftWideInputRow extends StatelessWidget {
                   : Row(
                       children: [
                         EnjoyPressable(
-                          onTap: isBusy ? null : onStartCapture,
+                          onTap: voiceBlocked ? null : onStartCapture,
                           borderRadius: BorderRadius.circular(t.radiusControl),
                           child: Container(
                             height: 40,

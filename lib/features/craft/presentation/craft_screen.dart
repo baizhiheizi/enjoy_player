@@ -13,6 +13,7 @@ import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
@@ -150,11 +151,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     ];
 
     return PopScope(
-      canPop:
-          !state.isCapturing &&
-          !state.isStartingCapture &&
-          state.recordingEchoEntryId == null &&
-          state.startingEchoEntryId == null,
+      canPop: !state.captureBusy,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         unawaited(
@@ -180,7 +177,8 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             isCapturing: state.isCapturing,
             isStartingCapture: state.isStartingCapture,
             isVoiceLimitReached: state.isVoiceLimitReached,
-            isBusy: state.streamingEntry != null || state.isRoutingLongText,
+            isBusy: state.textBlocked,
+            voiceBlocked: state.voiceBlocked,
             amplitude: craftCaptureAmplitudeDb,
             isWide: isWide,
             inspirationPrompts: prompts,

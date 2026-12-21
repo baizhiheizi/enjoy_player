@@ -23,6 +23,7 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
@@ -157,12 +158,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     state = patch(state);
   }
 
+  late final _audio = CraftAudioArbiter(
+    state: () => _state,
+    pausedId: () => pausedEntryId,
+    stopCard: stopPlayback,
+    stopTake: stopTakePlayback,
+    capturing: () => _capture?.isBusy ?? false,
+  );
   CraftCaptureCoordinator get _captureCoordinator =>
       _capture ??= CraftCaptureCoordinator(
         env: _sessionEnv,
         newCaptureChannel: _newCaptureChannel,
-        stopPlayback: stopPlayback,
-        stopTakePreview: () => _miniEcho?.stopTakePreview() ?? Future.value(),
+        beforeCapture: _audio.beforeCapture,
         publishAmplitude: _publishCaptureAmplitude,
         publishCaptureActive: _publishCapturing,
         focusEntry: focusEntry,
@@ -175,7 +182,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         env: _sessionEnv,
         readPreviewPlayer: () => _ref.read(recordingPreviewPlayerProvider),
         readAssessmentService: () => _ref.read(assessmentServiceProvider),
-        stopCardPlayback: stopPlayback,
+        beforePreview: _audio.beforePreview,
         focusEntry: focusEntry,
         readKnownEntry: (id) => _knownEntries[id],
         updateKnownEntry: (entry) =>
@@ -214,7 +221,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         readAudioCache: () => _ref.read(craftAudioCacheProvider),
         readEngineFactory: () => _ref.read(craftCardAudioEngineFactoryProvider),
         readAlignEntry: () => _ref.read(craftEntryAlignmentRunnerProvider),
-        beforePlay: () => _miniEcho?.stopTakePreview() ?? Future.value(),
+        beforePlay: _audio.beforeCard,
       );
 
   CraftCaptureSession _newCaptureChannel() => CraftCaptureSession(
@@ -310,7 +317,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<String?> submitText(String rawText) => _submitTextImpl(rawText);
 
-  Future<void> startVoiceCapture() => _captureCoordinator.startVoice();
+  Future<void> startVoiceCapture() async {
+    if (!_state.voiceBlocked) await _captureCoordinator.startVoice();
+  }
 
   Future<void> stopAndSubmitVoice() =>
       _captureCoordinator.stopAndSubmitVoice(_submitVoiceStream);
@@ -331,8 +340,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     CraftEntryModel entry,
     Duration offset, {
     CraftVariant? variant,
-    double speed = 1.0,
-  }) => _playFromOffsetImpl(entry, offset, variant: variant, speed: speed);
+    double? speed,
+  }) => _playFromOffsetImpl(
+    entry,
+    offset,
+    variant: variant,
+    speed: speed ?? _audio.continuationSpeed(entry.id),
+  );
 
   Future<String?> saveEntryToLibrary(CraftEntryModel entry) =>
       _saveEntryToLibraryImpl(entry);
@@ -351,8 +365,22 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) =>
       _switchVariantImpl(entry, variant);
 
-  Future<void> startMiniEcho(CraftEntryModel entry) =>
-      _captureCoordinator.startEcho(entry);
+  Future<void> startMiniEcho(CraftEntryModel entry) async {
+    if (_state.canToggleEcho(entry.id)) {
+      await _captureCoordinator.startEcho(entry);
+    }
+  }
+
+  Future<void> toggleMiniEcho(CraftEntryModel entry) async {
+    if (!_state.canToggleEcho(entry.id)) return;
+    if (_state.startingEchoEntryId == entry.id) {
+      await cancelMiniEcho(entry.id);
+    } else if (_state.recordingEchoEntryId == entry.id) {
+      await stopMiniEchoAndAssess(entry);
+    } else {
+      await startMiniEcho(entry);
+    }
+  }
 
   Future<void> cancelMiniEcho(String entryId) =>
       _captureCoordinator.cancelEcho(entryId);
@@ -370,8 +398,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Future<void> stopTakePlayback() =>
       _miniEcho?.stopTakePreview() ?? Future<void>.value();
 
-  Future<void> toggleTakePlayback(CraftEntryModel entry) =>
-      _miniEchoService.toggleTakePreview(entry);
+  Future<void> toggleTakePlayback(CraftEntryModel entry) async {
+    if (_state.canPreviewTake && !(_capture?.isBusy ?? false)) {
+      await _miniEchoService.toggleTakePreview(entry);
+    }
+  }
 
   Future<void> toggleFocusedPlay() => _toggleFocusedPlayImpl();
 

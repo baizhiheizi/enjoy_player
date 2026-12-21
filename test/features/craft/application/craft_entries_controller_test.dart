@@ -31,6 +31,7 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
@@ -481,6 +482,12 @@ Future<void> _awaitFileRemoved(File file) async {
 }
 
 void main() {
+  test('Mini-Echo blocks the voice prompt and preserves text input', () {
+    const state = CraftEntriesState(recordingEchoEntryId: 'take');
+    expect(state.voiceBlocked, isTrue);
+    expect(state.textBlocked, isFalse);
+  });
+
   test(
     'submitText streams, persists to Drift, auto-plays, switches variant, saves chunk, and supports undo delete',
     () async {
@@ -1312,6 +1319,24 @@ void main() {
       expect(capability.calls, 1);
     });
 
+    test(
+      'active Mini-Echo excludes card, take preview and voice capture',
+      () async {
+        final h = await echoHarness(
+          assessment: _SucceedingAssessmentCapability(),
+        );
+        await h.ctrl.startMiniEcho(h.model);
+        await h.ctrl.togglePlay(h.model);
+        await h.ctrl.toggleTakePlayback(h.model);
+        await h.ctrl.startVoiceCapture();
+        final current = h.container.read(craftEntriesControllerProvider);
+        expect(current.recordingEchoEntryId, h.model.id);
+        expect(current.playingEntryId, isNull);
+        expect(current.playingTakeEntryId, isNull);
+        expect(current.isCapturing, isFalse);
+        await h.ctrl.cancelMiniEcho(h.model.id);
+      },
+    );
     test('orphaned takes are swept on sign-in while referenced '
         'takes survive', () async {
       final auth = _MutableAuthCtrl();

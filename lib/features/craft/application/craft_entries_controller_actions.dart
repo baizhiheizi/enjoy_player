@@ -149,8 +149,8 @@ extension _CraftEntriesActions on CraftEntriesController {
     CraftVariant? variant,
     double speed = 1.0,
   }) async {
+    if (!_state.canPlayCard) return;
     focusEntry(entry.id);
-    await stopTakePlayback();
     await _playbackCoordinator.togglePlay(
       entry,
       variant: variant,
@@ -166,8 +166,8 @@ extension _CraftEntriesActions on CraftEntriesController {
     CraftVariant? variant,
     double speed = 1.0,
   }) async {
+    if (!_state.canPlayCard) return;
     focusEntry(entry.id);
-    await stopTakePlayback();
     await _playbackCoordinator.playFromOffset(
       entry,
       offset,
@@ -326,12 +326,7 @@ extension _CraftEntriesActions on CraftEntriesController {
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !_ref.mounted) return;
-    final speed =
-        (entry.id == _state.playingEntryId ||
-            entry.id == _playback?.pausedEntryId)
-        ? _state.playingSpeed
-        : 1.0;
-    await togglePlay(entry, speed: speed);
+    await togglePlay(entry, speed: _audio.continuationSpeed(entry.id));
   }
 
   Future<void> _toggleFocusedMiniEchoImpl() async {
@@ -339,15 +334,7 @@ extension _CraftEntriesActions on CraftEntriesController {
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !_ref.mounted) return;
-    if (_state.startingEchoEntryId == entry.id) {
-      await cancelMiniEcho(entry.id);
-      return;
-    }
-    if (_state.recordingEchoEntryId == entry.id) {
-      await stopMiniEchoAndAssess(entry);
-      return;
-    }
-    await startMiniEcho(entry);
+    await toggleMiniEcho(entry);
   }
 
   Future<void> _toggleFocusedTakePlaybackImpl() async {
@@ -445,17 +432,7 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<void> _softDeleteEntryImpl(CraftEntryModel entry) async {
-    if (_state.playingEntryId == entry.id ||
-        _playback?.pausedEntryId == entry.id) {
-      await stopPlayback();
-    }
-    if (_state.playingTakeEntryId == entry.id) {
-      await stopTakePlayback();
-    }
-    if (_state.recordingEchoEntryId == entry.id ||
-        _state.startingEchoEntryId == entry.id) {
-      await cancelMiniEcho(entry.id);
-    }
+    await _audio.stopEntry(entry.id, cancelMiniEcho);
     final takePathToDelete =
         entry.lastTakePath ??
         _state.echoFeedbackByEntry[entry.id]?.takePath ??
@@ -493,7 +470,6 @@ extension _CraftEntriesActions on CraftEntriesController {
         focusedEntryId: entries.first.id,
       ),
     );
-    await stopTakePlayback();
     await _playbackCoordinator.playEntryAudioAndAlign(
       entries.first,
       speed: 1.0,
@@ -514,7 +490,6 @@ extension _CraftEntriesActions on CraftEntriesController {
     focusEntry(nextId);
     for (final entry in visibleEntries) {
       if (entry.id == nextId) {
-        await stopTakePlayback();
         await _playbackCoordinator.playEntryAudioAndAlign(
           entry,
           speed: 1.0,

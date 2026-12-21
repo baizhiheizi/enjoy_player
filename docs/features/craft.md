@@ -1,8 +1,12 @@
 # Craft
 
+`CraftAudioArbiter` stops competing playback before card audio, take preview or capture starts. Capture excludes both playback surfaces. Assessment blocks another Mini-Echo and assessment; playback remains available. Sentence seeks and focused playback continue the active or paused speed.
+
 Craft listens to `accountSessionCtrlProvider` for resource cleanup. Async actions capture the account epoch and check it with the mounted state and owner before applying results.
 
 ## Craft 2.0 (Enjoy Cloud Native)
+
+During Mini-Echo capture the input dock keeps typing and the text composer available while disabling the voice prompt microphone.
 
 `/craft` (localized as **随口练** in Simplified Chinese) is a single-screen Duet workbench. Short text and voice requests stream rewrites and audio from **Enjoy Cloud**; they do not use the BYOK modality settings. The workbench stores entries in the per-user `craft_entries` table (introduced in schema v23).
 

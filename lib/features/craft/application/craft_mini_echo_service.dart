@@ -40,7 +40,7 @@ final class CraftMiniEchoService {
     required this.env,
     required this._readPreviewPlayer,
     required this._readAssessmentService,
-    required this._stopCardPlayback,
+    required this._beforePreview,
     required this._focusEntry,
     required this._readKnownEntry,
     required this._updateKnownEntry,
@@ -54,7 +54,7 @@ final class CraftMiniEchoService {
   final CraftSessionEnv env;
   final RecordingPreviewPlayback Function() _readPreviewPlayer;
   final AssessmentService Function() _readAssessmentService;
-  final Future<void> Function() _stopCardPlayback;
+  final Future<void> Function() _beforePreview;
   final void Function(String entryId) _focusEntry;
   final CraftEntryModel? Function(String entryId) _readKnownEntry;
   final void Function(CraftEntryModel entry) _updateKnownEntry;
@@ -516,7 +516,7 @@ final class CraftMiniEchoService {
     final generation = ++_previewGeneration;
     final userId = env.currentUserId;
     final currentSession = env.guard(userId);
-    await _stopCardPlayback();
+    await _beforePreview();
     if (!env.isMounted ||
         generation != _previewGeneration ||
         !currentSession()) {
