@@ -6,11 +6,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -88,59 +87,28 @@ class SubscriptionStatusCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _manageBilling(
+  Future<void> _launch(
     BuildContext context,
     WidgetRef ref,
-    AutoRenewBilling ar,
+    MembershipAction action,
+    String? url,
   ) async {
-    if (await guardMobilePurchase(context)) return;
+    final stripe = action == MembershipAction.manageStripe;
+    if (!stripe && url == null) return;
+    if (stripe && await guardMobilePurchase(context)) return;
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context)!;
     try {
-      final managementUrl = ar.managementUrl;
-      if (managementUrl != null && managementUrl.isNotEmpty) {
-        await launchPayUrl(managementUrl);
-      } else {
+      if (url == null) {
         await ref
             .read(subscriptionPurchaseCtrlProvider.notifier)
             .openBillingPortal();
+      } else {
+        await launchPayUrl(url);
       }
-      if (!context.mounted) return;
-      AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
-    } catch (e) {
-      if (!context.mounted) return;
-      showPurchaseErrorNotice(
-        context,
-        e,
-        l10n,
-        fallback: l10n.subscriptionPaymentLaunchFailed,
-      );
-    }
-  }
-
-  Future<void> _openStoreManagement(
-    BuildContext context,
-    AutoRenewBilling ar,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final isApple = ar.provider == 'apple';
-    final fallbackUrl = isApple
-        ? kAppleManageSubscriptionsUrl
-        : kGooglePlayManageSubscriptionsUrl;
-    final expectedHost = isApple ? 'apps.apple.com' : 'play.google.com';
-    final candidate = ar.managementUrl;
-    final parsed = candidate != null && candidate.isNotEmpty
-        ? Uri.tryParse(candidate)
-        : null;
-    final url =
-        parsed != null &&
-            parsed.isScheme('https') &&
-            parsed.hasAuthority &&
-            parsed.host.toLowerCase() == expectedHost
-        ? candidate!
-        : fallbackUrl;
-    try {
-      await launchPayUrl(url);
+      if (stripe && context.mounted) {
+        AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
+      }
     } catch (e) {
       if (!context.mounted) return;
       showPurchaseErrorNotice(
@@ -160,42 +128,31 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final actionBusy = ref.watch(
       subscriptionPurchaseCtrlProvider.select((s) => s.isLoading),
     );
-    final externalCheckout =
-        resolvePurchaseChannel() == PurchaseChannel.externalCheckout;
     final creditsLabel = l10n.subscriptionDailyCredits(
       cachedDecimalPattern().format(status.dailyCreditsLimit),
     );
 
     if (isPaid) {
-      final canManageStripePortal =
-          externalCheckout &&
-          ar != null &&
-          !ar.isStoreManaged &&
-          ar.provider == 'stripe' &&
-          ar.active;
-      final isStoreManaged = ar != null && ar.isStoreManaged;
+      final actions = MembershipActions.current().forStatus(status);
+      VoidCallback? handler(MembershipAction action) {
+        if (!actions.containsKey(action)) return null;
+        return () => unawaited(switch (action) {
+          MembershipAction.cancelRenewal => _cancel(context, ref, ar!),
+          MembershipAction.extendToPro => _extendToPro(context),
+          MembershipAction.manageStripe || MembershipAction.manageStore =>
+            _launch(context, ref, action, actions[action]),
+        });
+      }
+
       return _PaidMembershipCard(
         status: status,
         autoRenew: ar,
         creditsLabel: creditsLabel,
         actionBusy: actionBusy,
-        onCancel: ar != null && ar.isCancelable
-            ? () => _cancel(context, ref, ar)
-            : null,
-        onExtend:
-            !externalCheckout ||
-                status.hasActiveAutoRenewPlan ||
-                status.hasActiveStoreManagedPlan
-            ? null
-            : () {
-                unawaited(_extendToPro(context));
-              },
-        onManageBilling: canManageStripePortal
-            ? () => _manageBilling(context, ref, ar)
-            : null,
-        onOpenStoreManagement: isStoreManaged
-            ? () => _openStoreManagement(context, ar)
-            : null,
+        onCancel: handler(MembershipAction.cancelRenewal),
+        onExtend: handler(MembershipAction.extendToPro),
+        onManageBilling: handler(MembershipAction.manageStripe),
+        onOpenStoreManagement: handler(MembershipAction.manageStore),
       );
     }
 

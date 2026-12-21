@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -32,7 +32,7 @@ class _StoreIapHostState extends ConsumerState<StoreIapHost> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (resolvePurchaseChannel() != PurchaseChannel.storeIap) return;
+      if (!MembershipActions.current().storeIap) return;
       unawaited(ref.read(storeIapCtrlProvider.notifier).ensureStarted());
     });
   }
@@ -79,7 +79,7 @@ class _StoreIapHostState extends ConsumerState<StoreIapHost> {
 
   @override
   Widget build(BuildContext context) {
-    if (resolvePurchaseChannel() != PurchaseChannel.storeIap) {
+    if (!MembershipActions.current().storeIap) {
       return widget.child;
     }
 
