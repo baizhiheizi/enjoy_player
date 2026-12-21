@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/ai/application/ai_kind_policies.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
@@ -91,6 +92,38 @@ void main() {
       expect(result, 'persisted');
       expect(loaderCalls, 0);
       expect(cache.peek(kind: AiKind.translation, key: 'k1'), 'persisted');
+    });
+
+    test('refresh upgrades a pending L2 hit to one fresh load', () async {
+      await db.aiCacheDao.upsert(
+        'translation',
+        'k1',
+        '{"v":"stale"}',
+        DateTime.now(),
+      );
+      var calls = 0;
+      Future<String> lookup(bool refresh) => cache.lookup(
+        kind: AiKind.translation,
+        key: 'k1',
+        loader: () async => 'fresh-${++calls}',
+        forceRefresh: refresh,
+      );
+      expect(await Future.wait([lookup(false), lookup(true)]), [
+        'fresh-1',
+        'fresh-1',
+      ]);
+      expect(calls, 1);
+    });
+
+    test('clearing a pending read reports a session failure', () async {
+      final pending = cache.lookup(
+        kind: AiKind.translation,
+        key: 'k1',
+        loader: () async => fail('ended session started a load'),
+      );
+      final failure = expectLater(pending, throwsA(isA<AuthFailure>()));
+      await cache.clear();
+      await failure;
     });
 
     test('forceRefresh busts both tiers', () async {

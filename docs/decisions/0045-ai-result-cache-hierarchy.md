@@ -48,3 +48,7 @@ Issues:
 - New Drift table `ai_cache` at `schemaVersion: 12` — idempotent migration, no data loss
 - `evictForPair` uses SQL LIKE on `payloadJson` (acceptable at <= 4096 rows per kind)
 - Auto-translate `sourceKey` remains unchanged (staleness detection, not cache keying)
+
+## Concurrent lookups
+
+Each cache instance shares one pending lookup per kind and fingerprint. Completion or failure releases the slot. Clearing the cache detaches prior requests so their results cannot repopulate the cache. A refresh during a persistent read bypasses the stored row for all callers. A refresh during a live load joins that load.
