@@ -295,9 +295,6 @@ void main() {
           ),
           download: SyncDownloadService(
             db: db,
-            audioApi: AudioApi(client),
-            videoApi: VideoApi(client),
-            recordingApi: RecordingApi(client),
             vocabularyApi: VocabularyApi(client),
           ),
         );

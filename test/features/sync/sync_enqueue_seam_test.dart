@@ -164,13 +164,7 @@ SyncEngine _buildEngine(
       vocabularyApi: VocabularyApi(client),
       youtubeTranscripts: youtubeTranscripts,
     ),
-    download: SyncDownloadService(
-      db: db,
-      audioApi: AudioApi(client),
-      videoApi: VideoApi(client),
-      recordingApi: RecordingApi(client),
-      vocabularyApi: VocabularyApi(client),
-    ),
+    download: SyncDownloadService(db: db, vocabularyApi: VocabularyApi(client)),
   );
 }
 

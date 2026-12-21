@@ -273,7 +273,7 @@ final class SyncDownloadServiceProvider
 }
 
 String _$syncDownloadServiceHash() =>
-    r'abd4fae350d28d8299e1571479fbf9bdbd370e87';
+    r'd2a2a18442363cf3e44744d877ec4ebbe023bcd4';
 
 @ProviderFor(recordingTargetSyncService)
 final recordingTargetSyncServiceProvider =

@@ -148,31 +148,6 @@ abstract final class SettingsKeys {
     defaultValue: null,
   );
 
-  /// ISO-8601 cursor for incremental `updatedAfter` downloads.
-  static const syncCursorAudio = SettingKey<String?>(
-    name: 'sync.cursor.audio',
-    scope: SettingsScope.user,
-    codec: StringSettingCodec(),
-    defaultValue: null,
-  );
-
-  /// ISO-8601 cursor for incremental `updatedAfter` downloads.
-  static const syncCursorVideo = SettingKey<String?>(
-    name: 'sync.cursor.video',
-    scope: SettingsScope.user,
-    codec: StringSettingCodec(),
-    defaultValue: null,
-  );
-
-  /// ISO-8601 cursor for incremental recording downloads. Also the root of
-  /// the [syncCursorRecordingTargets] family.
-  static const syncCursorRecording = SettingKey<String?>(
-    name: 'sync.cursor.recording',
-    scope: SettingsScope.user,
-    codec: StringSettingCodec(),
-    defaultValue: null,
-  );
-
   /// ISO-8601 cursors for incremental vocabulary `updatedAfter` downloads.
   static const syncCursorVocabularyItem = SettingKey<String?>(
     name: 'sync.cursor.vocabulary_item',
@@ -351,9 +326,6 @@ abstract final class SettingsKeys {
     prefsNativeLanguage,
     prefsThemeMode,
     prefsRecordingInputDeviceId,
-    syncCursorAudio,
-    syncCursorVideo,
-    syncCursorRecording,
     syncCursorVocabularyItem,
     syncCursorVocabularyContext,
     syncCursorCraftEntry,

@@ -62,9 +62,6 @@ SyncUploadService syncUploadService(Ref ref) => SyncUploadService(
 @Riverpod(keepAlive: true)
 SyncDownloadService syncDownloadService(Ref ref) => SyncDownloadService(
   db: ref.watch(appDatabaseProvider),
-  audioApi: AudioApi(ref.watch(apiClientProvider)),
-  videoApi: VideoApi(ref.watch(apiClientProvider)),
-  recordingApi: RecordingApi(ref.watch(apiClientProvider)),
   vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
   craftEntriesApi: ref.watch(craftEntriesApiProvider),
 );

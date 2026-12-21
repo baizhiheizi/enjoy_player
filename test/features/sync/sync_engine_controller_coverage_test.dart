@@ -215,13 +215,7 @@ SyncEngine _buildEngine(
       vocabularyApi: VocabularyApi(client),
       youtubeTranscripts: youtubeTranscripts ?? _FakeTranscriptsApi(),
     ),
-    download: SyncDownloadService(
-      db: db,
-      audioApi: AudioApi(client),
-      videoApi: VideoApi(client),
-      recordingApi: RecordingApi(client),
-      vocabularyApi: VocabularyApi(client),
-    ),
+    download: SyncDownloadService(db: db, vocabularyApi: VocabularyApi(client)),
   );
 }
 
@@ -1066,9 +1060,6 @@ void main() {
         ),
         download: SyncDownloadService(
           db: db,
-          audioApi: AudioApi(_testClient(_permissiveMock())),
-          videoApi: VideoApi(_testClient(_permissiveMock())),
-          recordingApi: RecordingApi(_testClient(_permissiveMock())),
           vocabularyApi: VocabularyApi(_testClient(_permissiveMock())),
         ),
       );
