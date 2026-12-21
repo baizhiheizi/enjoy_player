@@ -5,6 +5,7 @@
 /// can read while recording.
 library;
 
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,12 +27,14 @@ ShadowReadingPanel buildVocabularyEchoRecorder({
     VocabularySourceType.ebook => 'Video',
   };
   return ShadowReadingPanel(
-    mediaId: contextItem.sourceId,
-    targetType: targetType,
-    language: language,
-    startSec: locator.start / 1000.0,
-    endSec: (locator.start + locator.duration) / 1000.0,
-    referenceText: contextItem.text,
+    region: EchoRegionKey(
+      targetId: contextItem.sourceId,
+      targetType: targetType,
+      language: language,
+      startMs: locator.start,
+      durationMs: locator.duration,
+      referenceText: contextItem.text,
+    ),
     echoActive: true,
     analyticsSurface: AnalyticsEvents.surfaceFlashcard,
   );

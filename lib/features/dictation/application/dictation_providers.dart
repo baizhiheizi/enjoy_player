@@ -18,16 +18,6 @@ import 'package:uuid/uuid.dart';
 
 part 'dictation_providers.g.dart';
 
-DictationSessionCtrlProvider echoRegionSessionCtrl(EchoRegionKey key) =>
-    dictationSessionCtrlProvider(
-      key.targetType,
-      key.targetId,
-      key.startMs,
-      key.durationMs,
-      key.referenceText,
-      key.language,
-    );
-
 bool _isCurrentDatabase(Ref ref, AppDatabase database) {
   if (!ref.mounted) return false;
   try {
@@ -45,7 +35,7 @@ final dictationVoiceTakeDispatcherProvider =
       final database = ref.watch(appDatabaseProvider);
       return (region, take) async {
         if (!_isCurrentDatabase(ref, database)) return;
-        final provider = echoRegionSessionCtrl(region);
+        final provider = dictationSessionCtrlProvider(region);
         final subscription = ref.container.listen(provider, (_, _) {});
         try {
           await ref.read(provider.notifier).onVoiceTakeRecorded(take);
@@ -56,10 +46,7 @@ final dictationVoiceTakeDispatcherProvider =
     });
 
 final dictationEchoRegionHistoryProvider = StreamProvider.autoDispose
-    .family<
-      List<DictationRow>,
-      ({String targetType, String targetId, int startMs, int durationMs})
-    >((ref, arg) {
+    .family<List<DictationRow>, EchoRegionKey>((ref, arg) {
       final db = ref.watch(appDatabaseProvider);
       return db.dictationDao
           .watchByEchoRegion(
@@ -81,14 +68,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
   bool _isCheckingText = false;
 
   @override
-  DictationSessionState build(
-    String targetType,
-    String targetId,
-    int startMs,
-    int durationMs,
-    String referenceText,
-    String language,
-  ) {
+  DictationSessionState build(EchoRegionKey region) {
     _database = ref.watch(appDatabaseProvider);
     _disposed = false;
     _isCheckingText = false;
@@ -101,12 +81,12 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
   }
 
   DictationScope get scope => DictationScope(
-    targetType: targetType,
-    targetId: targetId,
-    referenceStartMs: startMs,
-    referenceDurationMs: durationMs,
-    referenceText: referenceText,
-    language: language,
+    targetType: region.targetType,
+    targetId: region.targetId,
+    referenceStartMs: region.startMs,
+    referenceDurationMs: region.durationMs,
+    referenceText: region.referenceText,
+    language: region.language,
   );
 
   void setInputMode(DictationInputMode mode) {
@@ -154,7 +134,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
 
     _isCheckingText = true;
     try {
-      final diff = computeDictationDiff(referenceText, text);
+      final diff = computeDictationDiff(region.referenceText, text);
       final row = _dictationRow(userInput: text, diff: diff);
       await _persistAndApplyChecked(row, diff, stillCurrent, database);
     } catch (e, st) {
@@ -187,12 +167,12 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
     final now = DateTime.now();
     return DictationRow(
       id: _uuid.v4(),
-      targetType: targetType,
-      targetId: targetId,
-      referenceStartMs: startMs,
-      referenceDurationMs: durationMs,
-      referenceText: referenceText,
-      language: language,
+      targetType: region.targetType,
+      targetId: region.targetId,
+      referenceStartMs: region.startMs,
+      referenceDurationMs: region.durationMs,
+      referenceText: region.referenceText,
+      language: region.language,
       userInput: userInput,
       accuracy: diff.accuracy,
       correctWords: diff.correctWords,
@@ -263,7 +243,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
           filename: file.uri.pathSegments.isNotEmpty
               ? file.uri.pathSegments.last
               : 'take.wav',
-          language: language.isNotEmpty ? language : null,
+          language: region.language.isNotEmpty ? region.language : null,
           mimeType: 'audio/wav',
         ),
       );
@@ -279,7 +259,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
         return;
       }
 
-      final diff = computeDictationDiff(referenceText, recognizedText);
+      final diff = computeDictationDiff(region.referenceText, recognizedText);
       final row = _dictationRow(userInput: recognizedText, diff: diff);
       await _persistAndApplyChecked(row, diff, stillCurrent, database);
     } catch (e, st) {

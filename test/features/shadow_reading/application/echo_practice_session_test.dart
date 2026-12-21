@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:drift/drift.dart' show Value;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -435,6 +436,35 @@ void main() {
     },
   );
 
+  test('selected scored take wins, otherwise use newest scored take', () {
+    final r = _region();
+    final now = DateTime.utc(2026);
+    final row = RecordingRow(
+      id: 'take-del',
+      targetType: r.targetType,
+      targetId: r.targetId,
+      referenceStart: r.startMs,
+      referenceDuration: r.durationMs,
+      referenceText: r.referenceText,
+      language: r.language,
+      duration: 1000,
+      md5: null,
+      audioUrl: null,
+      pronunciationScore: null,
+      assessmentJson: null,
+      localPath: null,
+      syncStatus: 'local',
+      serverUpdatedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final first = row.copyWith(id: 'a', assessmentJson: const Value('{}'));
+    final second = first.copyWith(id: 'b');
+    expect(scoredTakeForRegion([first, second], 'b'), second);
+    expect(scoredTakeForRegion([row, first, second], row.id), first);
+    expect(scoredTakeForRegion([row], null), isNull);
+  });
   test('take selection, pitch toggle, hide, and assessment tick', () {
     final container = makeContainer();
     final session = container.read(echoPracticeSessionProvider.notifier);

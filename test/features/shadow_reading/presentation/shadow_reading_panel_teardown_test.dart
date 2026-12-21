@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -111,22 +112,26 @@ PlaybackSession _videoSession() => PlaybackSession(
 );
 
 const _panel = ShadowReadingPanel(
-  mediaId: 'media-1',
-  targetType: 'Video',
-  language: 'en',
-  startSec: 0,
-  endSec: 2,
-  referenceText: 'reference text',
+  region: EchoRegionKey(
+    targetId: 'media-1',
+    targetType: 'Video',
+    language: 'en',
+    startMs: 0,
+    durationMs: 2000,
+    referenceText: 'reference text',
+  ),
   echoActive: true,
 );
 
 const _loopPanel = ShadowReadingPanel(
-  mediaId: 'media-1',
-  targetType: 'Video',
-  language: 'en',
-  startSec: 0,
-  endSec: 2,
-  referenceText: 'reference text',
+  region: EchoRegionKey(
+    targetId: 'media-1',
+    targetType: 'Video',
+    language: 'en',
+    startMs: 0,
+    durationMs: 2000,
+    referenceText: 'reference text',
+  ),
   echoActive: true,
   takesRowInLoop: true,
 );

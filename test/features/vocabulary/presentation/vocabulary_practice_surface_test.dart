@@ -133,10 +133,10 @@ void main() {
     );
 
     expect(panel.echoActive, isTrue);
-    expect(panel.mediaId, 'media-1');
-    expect(panel.startSec, 1.5);
-    expect(panel.endSec, 4.0);
-    expect(panel.referenceText, 'Hello world.');
+    expect(panel.region.targetId, 'media-1');
+    expect(panel.region.startMs, 1500);
+    expect(panel.region.endMs, 4000);
+    expect(panel.region.referenceText, 'Hello world.');
   });
 
   testWidgets('echo practice shows context sentence for reading', (

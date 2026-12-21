@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -533,12 +534,14 @@ void main() {
                       builder: (_, _) => Scaffold(
                         body: mountPanel
                             ? const ShadowReadingPanel(
-                                mediaId: 'm1',
-                                targetType: 'Audio',
-                                language: 'en',
-                                startSec: 0,
-                                endSec: 4,
-                                referenceText: 'one',
+                                region: EchoRegionKey(
+                                  targetId: 'm1',
+                                  targetType: 'Audio',
+                                  language: 'en',
+                                  startMs: 0,
+                                  durationMs: 4000,
+                                  referenceText: 'one',
+                                ),
                                 echoActive: true,
                                 takesRowInLoop: true,
                               )

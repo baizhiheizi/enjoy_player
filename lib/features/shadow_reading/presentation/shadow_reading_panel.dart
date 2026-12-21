@@ -27,12 +27,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class ShadowReadingPanel extends ConsumerStatefulWidget {
   const ShadowReadingPanel({
-    required this.mediaId,
-    required this.targetType,
-    required this.language,
-    required this.startSec,
-    required this.endSec,
-    required this.referenceText,
+    required this.region,
     required this.echoActive,
     this.showLiveProgress = false,
     this.takesRowInLoop = false,
@@ -41,12 +36,7 @@ class ShadowReadingPanel extends ConsumerStatefulWidget {
     super.key,
   });
 
-  final String mediaId;
-  final String targetType;
-  final String language;
-  final double startSec;
-  final double endSec;
-  final String referenceText;
+  final EchoRegionKey region;
   final bool echoActive;
   final bool dictate;
 
@@ -69,15 +59,7 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
   late final EchoPracticeSession _session;
   bool _bindScheduled = false;
 
-  EchoRegionKey get _regionKey => EchoRegionKey.fromSeconds(
-    targetType: widget.targetType,
-    targetId: widget.mediaId,
-    referenceText: widget.referenceText,
-    language: widget.language,
-    startSec: widget.startSec,
-    endSec: widget.endSec,
-  );
-
+  EchoRegionKey get _regionKey => widget.region;
   EchoRegionRecordingsQuery get _regionQuery =>
       EchoRegionRecordingsQuery.of(_regionKey);
 
@@ -91,12 +73,7 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
   @override
   void didUpdateWidget(covariant ShadowReadingPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.mediaId != widget.mediaId ||
-        oldWidget.targetType != widget.targetType ||
-        oldWidget.language != widget.language ||
-        oldWidget.startSec != widget.startSec ||
-        oldWidget.endSec != widget.endSec ||
-        oldWidget.referenceText != widget.referenceText ||
+    if (oldWidget.region != widget.region ||
         oldWidget.echoActive != widget.echoActive ||
         oldWidget.dictate != widget.dictate ||
         oldWidget.analyticsSurface != widget.analyticsSurface ||
@@ -210,7 +187,7 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
       ),
     );
     final mediaPath = ref
-        .watch(mediaAnalysisInputProvider(widget.mediaId))
+        .watch(mediaAnalysisInputProvider(_regionKey.targetId))
         .valueOrNull;
     final recordings = ref.watch(echoRegionRecordingsProvider(_regionQuery));
 
@@ -229,8 +206,8 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
             takes: list,
             selected: sel,
             mediaPath: mediaPath,
-            startSec: widget.startSec,
-            endSec: widget.endSec,
+            startSec: _regionKey.startMs / 1000,
+            endSec: _regionKey.endMs / 1000,
             showLiveProgress: widget.showLiveProgress,
             pitchExpanded: sessionUi.pitchContourVisible,
             onPlayOrPause: (row) {
@@ -245,10 +222,11 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
         }
 
         if (sessionUi.isLiveRecording) {
-          final targetSec = (widget.endSec - widget.startSec).clamp(
-            0.0,
-            double.infinity,
-          );
+          final targetSec =
+              (_regionKey.endMs / 1000 - _regionKey.startMs / 1000).clamp(
+                0.0,
+                double.infinity,
+              );
           return ShadowRecordingLive(
             targetSec: targetSec,
             echoActive: widget.echoActive,
@@ -264,11 +242,11 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
         }
 
         return ShadowIdlePanelColumn(
-          mediaId: widget.mediaId,
+          mediaId: _regionKey.targetId,
           echoActive: widget.echoActive,
           mediaPath: mediaPath,
-          startSec: widget.startSec,
-          endSec: widget.endSec,
+          startSec: _regionKey.startMs / 1000,
+          endSec: _regionKey.endMs / 1000,
           showLiveProgress: widget.showLiveProgress,
           pitchExpanded: sessionUi.pitchContourVisible,
           takes: list,

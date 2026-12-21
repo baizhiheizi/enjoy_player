@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -571,4 +572,39 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     _consumedFeedbackSeq = seq;
     return true;
   }
+}
+
+RecordingRow? scoredTakeForRegion(
+  List<RecordingRow> takes,
+  String? selectedId,
+) {
+  RecordingRow? newest;
+  for (final row in takes) {
+    if (row.assessmentJson?.trim().isNotEmpty != true) continue;
+    if (row.id == selectedId) return row;
+    newest ??= row;
+  }
+  return newest;
+}
+
+@riverpod
+({String id, String assessmentJson})? scoredRegionTake(
+  Ref ref,
+  EchoRegionKey region,
+) {
+  final selected = ref.watch(
+    echoPracticeSessionProvider.select(
+      (s) => s.activeRegion == region ? s.selectedTakeId : null,
+    ),
+  );
+  final takes = ref
+      .watch(
+        echoRegionRecordingsStreamProvider(
+          EchoRegionRecordingsQuery.of(region),
+        ),
+      )
+      .value;
+  if (takes == null) return null;
+  final row = scoredTakeForRegion(takes, selected);
+  return row == null ? null : (id: row.id, assessmentJson: row.assessmentJson!);
 }

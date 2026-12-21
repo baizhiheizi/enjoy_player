@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -204,12 +205,16 @@ void main() {
     addTearDown(container.dispose);
     final emissions = <List<DictationRow>>[];
     final sub = container.listen(
-      dictationEchoRegionHistoryProvider((
-        targetType: 'Audio',
-        targetId: 'm1',
-        startMs: 0,
-        durationMs: 2000,
-      )),
+      dictationEchoRegionHistoryProvider(
+        const EchoRegionKey(
+          language: 'en',
+          referenceText: '',
+          targetType: 'Audio',
+          targetId: 'm1',
+          startMs: 0,
+          durationMs: 2000,
+        ),
+      ),
       (_, next) {
         if (next.hasValue) emissions.add(next.requireValue);
       },
