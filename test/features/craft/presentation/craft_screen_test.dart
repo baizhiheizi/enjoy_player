@@ -728,7 +728,9 @@ void main() {
 
       await tester.runAsync(() async {
         timers.single.fire();
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
       });
       await tester.pump();
       await tester.pump();
@@ -741,10 +743,19 @@ void main() {
       expect(ctrl.state.isVoiceLimitReached, isTrue);
 
       await gesture.up();
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      });
-      await tester.pump();
+      for (
+        var i = 0;
+        i < 200 &&
+            (ctrl.state.isCapturing ||
+                ctrl.state.isVoiceLimitReached ||
+                voiceFile.existsSync());
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
 
       expect(voiceApi.voiceCalls, 0);
       expect(ctrl.state.isCapturing, isFalse);

@@ -64,13 +64,14 @@ final class StorePurchaseFailed extends StorePurchaseVerificationOutcome {
 /// verification deduplication, backend verification, and `completePurchase`.
 final class StorePurchasePipeline {
   StorePurchasePipeline({
-    required this._session,
+    required AccountSession session,
     required this._isMounted,
     required this._readUserId,
     required this._readStatusFuture,
     required this._readIapRepository,
     required this._readStoreClient,
-  });
+  }) : _session = session,
+       _initialSession = session;
 
   final bool Function() _isMounted;
   final Future<String?> Function() _readUserId;
@@ -81,6 +82,7 @@ final class StorePurchasePipeline {
   String? _cachedTokenUserId;
   String? _cachedAccountToken;
   AccountSession _session;
+  final AccountSession _initialSession;
   final Set<String> _verifyingKeys = <String>{};
   final Map<String, PurchaseDetails> _deferredPurchases =
       <String, PurchaseDetails>{};
@@ -101,7 +103,12 @@ final class StorePurchasePipeline {
     required String? userId,
     required AsyncValue<SubscriptionStatus> statusAsync,
   }) {
-    if (_session.epoch > 0 || userId == null || userId.isEmpty) return;
+    if (_session != _initialSession ||
+        !_session.isCurrent ||
+        userId == null ||
+        userId != _session.userId) {
+      return;
+    }
     if (statusAsync case AsyncData(:final value) when !statusAsync.isLoading) {
       final token = value.iapAccountToken?.trim();
       if (token != null && token.isNotEmpty) {

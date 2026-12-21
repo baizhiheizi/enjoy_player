@@ -5,14 +5,14 @@ extension _CraftEntriesActions on CraftEntriesController {
     final normalized = normalizeCraftText(rawText);
     if (!meetsCraftMinTextLength(normalized)) return null;
 
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) {
+    final userId = _currentUserId();
+    if (userId == null) {
       _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
       return null;
     }
 
     if (isCraftLongText(normalized)) {
-      return _routeLongTextToLibrary(normalized, auth.profile.id);
+      return _routeLongTextToLibrary(normalized, userId);
     }
 
     final nativeLang = _ref
@@ -23,7 +23,7 @@ extension _CraftEntriesActions on CraftEntriesController {
       inputKind: CraftInputKind.text,
       initialSourceText: normalized,
       targetLanguage: _state.targetLanguage,
-      originatingUserId: auth.profile.id,
+      originatingUserId: userId,
       streamFactory: () => _ref
           .read(craftAiApiProvider)
           .streamCraftText(
@@ -179,12 +179,11 @@ extension _CraftEntriesActions on CraftEntriesController {
   }
 
   Future<String?> _saveEntryToLibraryImpl(CraftEntryModel entry) async {
-    final auth = _ref.read(authCtrlProvider).valueOrNull;
-    if (auth is! AuthSignedIn) {
+    final userId = _currentUserId();
+    if (userId == null) {
       _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
       return null;
     }
-    final userId = auth.profile.id;
     final currentSession = _sessionEnv.guard(userId);
     try {
       final audioResult = await _playbackCoordinator.ensureEntryAudioFile(

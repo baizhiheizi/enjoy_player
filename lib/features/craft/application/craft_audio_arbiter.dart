@@ -8,8 +8,8 @@ extension CraftAudioReadiness on CraftEntriesState {
   bool get canPlayCard => !captureBusy && streamingEntry == null;
   bool get canPreviewTake => !captureBusy;
   bool get canAssessTake => !captureBusy && assessingEchoEntryId == null;
-  bool get voiceBlocked =>
-      echoBusy || streamingEntry != null || isRoutingLongText;
+  bool get textBlocked => streamingEntry != null || isRoutingLongText;
+  bool get voiceBlocked => echoBusy || textBlocked;
   bool canToggleEcho(String id) =>
       !voiceBusy &&
       assessingEchoEntryId == null &&

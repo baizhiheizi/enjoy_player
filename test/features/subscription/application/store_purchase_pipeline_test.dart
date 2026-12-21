@@ -202,10 +202,10 @@ void main() {
     );
 
     test(
-      'warmAccountToken seeds cache before epoch bump and ignores loading/error snapshots',
+      'warmAccountToken seeds the initial pipeline session after sign-in',
       () async {
         var statusCalls = 0;
-        var session = AccountSession('u1');
+        var session = AccountSession(null).transition('u1');
         final pipeline = StorePurchasePipeline(
           session: session,
           isMounted: () => true,
