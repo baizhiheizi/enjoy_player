@@ -8,6 +8,7 @@
 /// when a player session exists elsewhere.
 library;
 
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'dart:async';
 
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
@@ -46,11 +47,7 @@ class CraftTogglePlayCommand extends HotkeyCommand {
     final c = _craftCtx(ctx);
     if (c == null) return false;
     final s = c.state;
-    return !s.isCapturing &&
-        !s.isStartingCapture &&
-        s.recordingEchoEntryId == null &&
-        s.startingEchoEntryId == null &&
-        s.streamingEntry == null;
+    return s.canPlayCard;
   }
 
   @override
@@ -72,17 +69,7 @@ class CraftToggleRecordingCommand extends HotkeyCommand {
     final c = _craftCtx(ctx);
     if (c == null) return false;
     final s = c.state;
-    if (s.isCapturing ||
-        s.isStartingCapture ||
-        s.assessingEchoEntryId != null) {
-      return false;
-    }
-    final startingId = s.startingEchoEntryId;
-    if (startingId != null) {
-      return startingId == s.effectiveFocusedEntryId;
-    }
-    final recordingId = s.recordingEchoEntryId;
-    return recordingId == null || recordingId == s.effectiveFocusedEntryId;
+    return s.canToggleEcho(s.effectiveFocusedEntryId!);
   }
 
   @override
@@ -103,13 +90,9 @@ class CraftPlayRecordingCommand extends HotkeyCommand {
   bool canExecute(HotkeyCtx ctx) {
     final c = _craftCtx(ctx);
     if (c == null) return false;
-    if (c.state.isCapturing ||
-        c.state.isStartingCapture ||
-        c.state.recordingEchoEntryId != null ||
-        c.state.startingEchoEntryId != null) {
-      return false;
-    }
-    return c.controller.hasTakeFor(c.state.effectiveFocusedEntryId!);
+    final s = c.state;
+    return s.canPreviewTake &&
+        c.controller.hasTakeFor(s.effectiveFocusedEntryId!);
   }
 
   @override
@@ -133,14 +116,8 @@ class CraftToggleAssessmentCommand extends HotkeyCommand {
     final c = _craftCtx(ctx);
     if (c == null) return false;
     final s = c.state;
-    if (s.isCapturing ||
-        s.isStartingCapture ||
-        s.recordingEchoEntryId != null ||
-        s.startingEchoEntryId != null ||
-        s.assessingEchoEntryId != null) {
-      return false;
-    }
-    return c.controller.hasViewableAssessmentFor(s.effectiveFocusedEntryId!);
+    return s.canAssessTake &&
+        c.controller.hasViewableAssessmentFor(s.effectiveFocusedEntryId!);
   }
 
   @override

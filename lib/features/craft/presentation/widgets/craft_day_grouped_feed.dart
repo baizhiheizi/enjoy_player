@@ -1,6 +1,7 @@
 /// Day-grouped Craft entry cards with localized day headers.
 library;
 
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -212,17 +213,7 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
               final isDailyFocused = state.currentDailyEchoId == entry.id;
               final dimmed =
                   state.isDailyEchoActive && !isFocused && !isDailyFocused;
-              final isRecordingOther =
-                  (state.recordingEchoEntryId != null &&
-                      state.recordingEchoEntryId != entry.id) ||
-                  (state.startingEchoEntryId != null &&
-                      state.startingEchoEntryId != entry.id);
-              final isEchoBusy =
-                  state.isCapturing ||
-                  state.isStartingCapture ||
-                  state.assessingEchoEntryId != null ||
-                  isRecordingOther;
-
+              final isEchoBusy = !state.canToggleEcho(entry.id);
               return Padding(
                 key: ValueKey<String>('craft-entry-${entry.id}'),
                 padding: EdgeInsets.only(bottom: t.space12),
@@ -258,13 +249,8 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                         unawaited(ctrl.togglePlay(entry, speed: 0.85)),
                     onSelectVariant: (v) =>
                         unawaited(ctrl.switchVariant(entry, v)),
-                    onToggleMiniEcho: () {
-                      if (state.recordingEchoEntryId == entry.id) {
-                        unawaited(ctrl.stopMiniEchoAndAssess(entry));
-                      } else {
-                        unawaited(ctrl.startMiniEcho(entry));
-                      }
-                    },
+                    onToggleMiniEcho: () =>
+                        unawaited(ctrl.toggleMiniEcho(entry)),
                     onCancelMiniEcho: () =>
                         unawaited(ctrl.cancelMiniEcho(entry.id)),
                     onToggleTakePlayback: () =>
@@ -277,19 +263,8 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                         initialSelectedWordIndex: initialWordIndex,
                       ),
                     ),
-                    onTapSentence: (offset) {
-                      final currentState = ref.read(
-                        craftEntriesControllerProvider,
-                      );
-                      final speed =
-                          (currentState.playingEntryId == entry.id ||
-                              ctrl.pausedEntryId == entry.id)
-                          ? currentState.playingSpeed
-                          : 1.0;
-                      unawaited(
-                        ctrl.playFromOffset(entry, offset, speed: speed),
-                      );
-                    },
+                    onTapSentence: (offset) =>
+                        unawaited(ctrl.playFromOffset(entry, offset)),
                     onTapSentenceSlow: (offset) => unawaited(
                       ctrl.playFromOffset(entry, offset, speed: 0.85),
                     ),

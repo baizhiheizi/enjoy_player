@@ -188,7 +188,7 @@ void main() {
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),
-        stopCardPlayback: () async {},
+        beforePreview: () async {},
         focusEntry: (_) {},
         readKnownEntry: (id) => known[id],
         updateKnownEntry: (e) => known[e.id] = e,
@@ -274,7 +274,7 @@ void main() {
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),
-        stopCardPlayback: () async {
+        beforePreview: () async {
           cardStopCalls++;
           if (!stopGate.isCompleted) await stopGate.future;
         },
@@ -332,7 +332,7 @@ void main() {
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),
-        stopCardPlayback: () async {},
+        beforePreview: () async {},
         focusEntry: (_) {},
         readKnownEntry: (id) => known[id],
         updateKnownEntry: (e) => known[e.id] = e,

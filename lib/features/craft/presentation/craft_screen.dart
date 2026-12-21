@@ -1,6 +1,7 @@
 /// Craft 2.0 screen: single-screen Duet workbench with streaming cards and voice dock.
 library;
 
+import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,11 +151,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     ];
 
     return PopScope(
-      canPop:
-          !state.isCapturing &&
-          !state.isStartingCapture &&
-          state.recordingEchoEntryId == null &&
-          state.startingEchoEntryId == null,
+      canPop: !state.captureBusy,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         unawaited(
@@ -180,7 +177,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             isCapturing: state.isCapturing,
             isStartingCapture: state.isStartingCapture,
             isVoiceLimitReached: state.isVoiceLimitReached,
-            isBusy: state.streamingEntry != null || state.isRoutingLongText,
+            isBusy: state.voiceBlocked,
             amplitude: craftCaptureAmplitudeDb,
             isWide: isWide,
             inspirationPrompts: prompts,

@@ -1,5 +1,7 @@
 # Craft
 
+`CraftAudioArbiter` stops competing playback before card audio, take preview or capture starts. Capture excludes both playback surfaces. Assessment blocks another Mini-Echo and assessment; playback remains available. Sentence seeks and focused playback continue the active or paused speed.
+
 Craft listens to `accountSessionCtrlProvider` for resource cleanup. Async actions capture the account epoch and check it with the mounted state and owner before applying results.
 
 ## Craft 2.0 (Enjoy Cloud Native)

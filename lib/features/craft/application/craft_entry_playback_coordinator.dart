@@ -34,7 +34,7 @@ final class CraftEntryPlaybackCoordinator {
   final CraftAudioCache Function() _readAudioCache;
   final CraftCardAudioEngine Function() Function() _readEngineFactory;
   final CraftEntryAlignFn Function() _readAlignEntry;
-  final Future<void> Function()? _beforePlay;
+  final Future<bool> Function()? _beforePlay;
 
   CraftCardAudioEngine? _audioEngine;
   StreamSubscription<void>? _audioCompleteSub;
@@ -238,7 +238,7 @@ final class CraftEntryPlaybackCoordinator {
     }
     final generation = _playbackGeneration;
     final currentSession = env.guard(env.currentUserId);
-    await _beforePlay?.call();
+    if (_beforePlay != null && !await _beforePlay()) return;
     if (!_isEpochCurrent(generation, currentSession)) return;
     if (_pausedEntryId != entryId ||
         _pausedVariant != variant ||
@@ -331,7 +331,7 @@ final class CraftEntryPlaybackCoordinator {
     final generation = ++_playbackGeneration;
     _clearPausedState();
     final currentSession = env.guard(env.currentUserId);
-    await _beforePlay?.call();
+    if (_beforePlay != null && !await _beforePlay()) return;
     if (!_isEpochCurrent(generation, currentSession)) return;
 
     final targetSpeed = _normalizeSpeed(speed);

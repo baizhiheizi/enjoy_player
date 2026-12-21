@@ -35,8 +35,7 @@ final class CraftCaptureCoordinator {
   CraftCaptureCoordinator({
     required this.env,
     required this._newCaptureChannel,
-    required this._stopPlayback,
-    required this._stopTakePreview,
+    required this._beforeCapture,
     required this._publishAmplitude,
     required this._publishCaptureActive,
     required this._focusEntry,
@@ -46,8 +45,7 @@ final class CraftCaptureCoordinator {
 
   final CraftSessionEnv env;
   final CraftCaptureSession Function() _newCaptureChannel;
-  final Future<void> Function() _stopPlayback;
-  final Future<void> Function() _stopTakePreview;
+  final Future<void> Function() _beforeCapture;
   final void Function(double amplitudeDb) _publishAmplitude;
   final void Function(bool active) _publishCaptureActive;
   final void Function(String entryId) _focusEntry;
@@ -112,8 +110,7 @@ final class CraftCaptureCoordinator {
     );
     _publishAmplitude(-60);
     _syncCaptureActive();
-    await _stopPlayback();
-    await _stopTakePreview();
+    await _beforeCapture();
     if (!env.isMounted ||
         generation != _generation ||
         _phase != _CapturePhase.voiceStarting ||
@@ -469,8 +466,7 @@ final class CraftCaptureCoordinator {
           state.copyWith(startingEchoEntryId: entry.id, clearFailure: true),
     );
     _syncCaptureActive();
-    await _stopPlayback();
-    await _stopTakePreview();
+    await _beforeCapture();
     if (!env.isMounted ||
         generation != _generation ||
         _phase != _CapturePhase.echoStarting) {
