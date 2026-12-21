@@ -16,7 +16,7 @@ final class DictationSessionCtrlProvider
     extends $NotifierProvider<DictationSessionCtrl, DictationSessionState> {
   DictationSessionCtrlProvider._({
     required DictationSessionCtrlFamily super.from,
-    required (String, String, int, int, String, String) super.argument,
+    required EchoRegionKey super.argument,
   }) : super(
          retry: null,
          name: r'dictationSessionCtrlProvider',
@@ -32,7 +32,7 @@ final class DictationSessionCtrlProvider
   String toString() {
     return r'dictationSessionCtrlProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -59,7 +59,7 @@ final class DictationSessionCtrlProvider
 }
 
 String _$dictationSessionCtrlHash() =>
-    r'775ac1be7b31e98f7e6a569c28daca6956158a96';
+    r'e3f9ece4844b8e54f3d9dd59877d66587e0bfc19';
 
 final class DictationSessionCtrlFamily extends $Family
     with
@@ -68,7 +68,7 @@ final class DictationSessionCtrlFamily extends $Family
           DictationSessionState,
           DictationSessionState,
           DictationSessionState,
-          (String, String, int, int, String, String)
+          EchoRegionKey
         > {
   DictationSessionCtrlFamily._()
     : super(
@@ -79,46 +79,18 @@ final class DictationSessionCtrlFamily extends $Family
         isAutoDispose: true,
       );
 
-  DictationSessionCtrlProvider call(
-    String targetType,
-    String targetId,
-    int startMs,
-    int durationMs,
-    String referenceText,
-    String language,
-  ) => DictationSessionCtrlProvider._(
-    argument: (
-      targetType,
-      targetId,
-      startMs,
-      durationMs,
-      referenceText,
-      language,
-    ),
-    from: this,
-  );
+  DictationSessionCtrlProvider call(EchoRegionKey region) =>
+      DictationSessionCtrlProvider._(argument: region, from: this);
 
   @override
   String toString() => r'dictationSessionCtrlProvider';
 }
 
 abstract class _$DictationSessionCtrl extends $Notifier<DictationSessionState> {
-  late final _$args = ref.$arg as (String, String, int, int, String, String);
-  String get targetType => _$args.$1;
-  String get targetId => _$args.$2;
-  int get startMs => _$args.$3;
-  int get durationMs => _$args.$4;
-  String get referenceText => _$args.$5;
-  String get language => _$args.$6;
+  late final _$args = ref.$arg as EchoRegionKey;
+  EchoRegionKey get region => _$args;
 
-  DictationSessionState build(
-    String targetType,
-    String targetId,
-    int startMs,
-    int durationMs,
-    String referenceText,
-    String language,
-  );
+  DictationSessionState build(EchoRegionKey region);
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -131,16 +103,6 @@ abstract class _$DictationSessionCtrl extends $Notifier<DictationSessionState> {
               Object?,
               Object?
             >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        _$args.$1,
-        _$args.$2,
-        _$args.$3,
-        _$args.$4,
-        _$args.$5,
-        _$args.$6,
-      ),
-    );
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

@@ -178,6 +178,7 @@ void main() {
 
           final container = ProviderContainer(
             overrides: [
+              audioPracticeOverride(),
               appDatabaseProvider.overrideWithValue(db),
               deviceGlobalAppDatabaseProvider.overrideWithValue(db),
               displayPositionProvider.overrideWith(
@@ -339,6 +340,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          audioPracticeOverride(),
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           displayPositionProvider.overrideWith((ref) => positions.stream),

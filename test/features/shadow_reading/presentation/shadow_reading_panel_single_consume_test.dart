@@ -230,22 +230,26 @@ void main() {
                     body: Column(
                       children: [
                         ShadowReadingPanel(
-                          mediaId: 'm-loop',
-                          targetType: 'Video',
-                          language: 'en',
-                          startSec: 0,
-                          endSec: 2,
-                          referenceText: 'loop line',
+                          region: EchoRegionKey(
+                            targetId: 'm-loop',
+                            targetType: 'Video',
+                            language: 'en',
+                            startMs: 0,
+                            durationMs: 2000,
+                            referenceText: 'loop line',
+                          ),
                           echoActive: true,
                           takesRowInLoop: true,
                         ),
                         ShadowReadingPanel(
-                          mediaId: 'm-vocab',
-                          targetType: 'Audio',
-                          language: 'en',
-                          startSec: 1,
-                          endSec: 3,
-                          referenceText: 'vocab line',
+                          region: EchoRegionKey(
+                            targetId: 'm-vocab',
+                            targetType: 'Audio',
+                            language: 'en',
+                            startMs: 1000,
+                            durationMs: 2000,
+                            referenceText: 'vocab line',
+                          ),
                           echoActive: true,
                           analyticsSurface: AnalyticsEvents.surfaceFlashcard,
                         ),

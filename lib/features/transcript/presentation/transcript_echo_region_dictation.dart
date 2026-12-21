@@ -83,20 +83,20 @@ class _EchoRegionDictationBandState
   Widget build(BuildContext context) {
     final tok = EnjoyThemeTokens.of(context);
     final diffResult = ref.watch(
-      echoRegionSessionCtrl(widget.region).select((s) => s.activeDiff),
+      dictationSessionCtrlProvider(widget.region).select((s) => s.activeDiff),
     );
     int? activeIndex;
     var playbackMs = 0;
     if (diffResult == null) {
-      activeIndex = ref.watch(
+      final position = ref.watch(
         displayPositionProvider.select((posAsync) {
-          final ms = switch (posAsync) {
-            AsyncData(:final value) => value.inMilliseconds,
-            _ => 0,
-          };
-          return _wordIndex.at(ms);
+          if (posAsync case AsyncData(:final value)) {
+            return (ready: true, index: _wordIndex.at(value.inMilliseconds));
+          }
+          return (ready: false, index: _wordIndex.at(0));
         }),
       );
+      activeIndex = position.index;
       playbackMs = switch (ref.read(displayPositionProvider)) {
         AsyncData(:final value) => value.inMilliseconds,
         _ => 0,
@@ -134,19 +134,10 @@ class EchoRegionDictationAttempts extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(echoRegionSessionCtrl(region));
-    final ctrl = ref.read(echoRegionSessionCtrl(region).notifier);
+    final session = ref.watch(dictationSessionCtrlProvider(region));
+    final ctrl = ref.read(dictationSessionCtrlProvider(region).notifier);
     final history =
-        ref
-            .watch(
-              dictationEchoRegionHistoryProvider((
-                targetType: region.targetType,
-                targetId: region.targetId,
-                startMs: region.startMs,
-                durationMs: region.durationMs,
-              )),
-            )
-            .value ??
+        ref.watch(dictationEchoRegionHistoryProvider(region)).value ??
         const <DictationRow>[];
 
     return Column(

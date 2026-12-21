@@ -1,6 +1,10 @@
 # Feature: Shadow reading (echo)
 
+The player and flashcards each construct one `EchoRegionKey` for the panel and dictation. A missing or mismatched player session hides recording controls. Underlines follow the selected assessed take for that region, falling back to the newest assessed take.
+
 ## Summary
+
+Dictation history shares one database watch for each media window across reference text and language edits. The active practice session still uses the full region.
 
 Shadow reading is the **record-while-you-listen** flow that lives below the **echo region** in the expanded player. The user listens to a cue, records themselves reading it back via the **shadow reading panel**, optionally runs **Azure pronunciation assessment** on the take, and can **export a shareable practice poster** (see [`echo-mode.md`](echo-mode.md) and [`share-poster.md`](share-poster.md)).
 

@@ -28,7 +28,6 @@ import 'package:enjoy_player/features/transcript/presentation/echo_loop_recordin
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_dictation.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_tile_builder.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
-import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
@@ -113,23 +112,19 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
     );
 
     final plainText = echoReferencePlainText(lines, echo);
-    final region = EchoRegionKey.fromSeconds(
-      targetType: chrome?.dexieTargetType ?? 'Audio',
-      targetId: mediaId,
-      startSec: echo.startTimeSeconds,
-      endSec: echo.endTimeSeconds,
-      referenceText: plainText,
-      language: chrome?.language ?? 'en',
-    );
-    final scoredTake = ref
-        .watch(
-          echoRegionRecordingsStreamProvider(
-            EchoRegionRecordingsQuery.of(region),
-          ),
-        )
-        .value
-        ?.where((r) => r.assessmentJson?.trim().isNotEmpty == true)
-        .firstOrNull;
+    final region = chrome == null || chrome.mediaId != mediaId
+        ? null
+        : EchoRegionKey.fromSeconds(
+            targetType: chrome.dexieTargetType,
+            targetId: mediaId,
+            startSec: echo.startTimeSeconds,
+            endSec: echo.endTimeSeconds,
+            referenceText: plainText,
+            language: chrome.language,
+          );
+    final scoredTake = region == null
+        ? null
+        : ref.watch(scoredRegionTakeProvider(region));
     final wavyByLine = scoredTake == null
         ? null
         : ref
@@ -137,7 +132,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
                 takeAssessmentNotesProvider((
                   mediaId: mediaId,
                   recordingId: scoredTake.id,
-                  assessmentJson: scoredTake.assessmentJson!,
+                  assessmentJson: scoredTake.assessmentJson,
                 )),
               )
               ?.byLine;
@@ -178,8 +173,9 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
     final l10n = AppLocalizations.of(context)!;
     final dictationChecked =
         blurMode &&
+        region != null &&
         ref.watch(
-          echoRegionSessionCtrl(
+          dictationSessionCtrlProvider(
             region,
           ).select((s) => s.status == DictationAttemptStatus.checked),
         );
@@ -263,7 +259,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (blurMode)
+                if (blurMode && region != null)
                   EchoRegionDictationBand(
                     region: region,
                     lines: lines,
@@ -322,7 +318,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             edge: EchoLoopEdge.below,
             canDrop: echo.endLineIndex > echo.startLineIndex,
           ),
-        if (showShadow) ...[
+        if (showShadow && region != null) ...[
           SizedBox(height: density.echoBottomPanelGap),
           if (blurMode)
             EchoRegionDictationAttempts(
@@ -330,12 +326,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
               onNextLine: () => ref.read(playerInteractionsProvider).nextLine(),
             ),
           ShadowReadingPanel(
-            mediaId: mediaId,
-            targetType: region.targetType,
-            language: region.language,
-            startSec: echo.startTimeSeconds,
-            endSec: echo.endTimeSeconds,
-            referenceText: region.referenceText,
+            region: region,
             echoActive: echo.active,
             showLiveProgress: true,
             takesRowInLoop: true,

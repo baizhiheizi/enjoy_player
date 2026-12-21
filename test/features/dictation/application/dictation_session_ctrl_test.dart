@@ -64,12 +64,14 @@ void main() {
   });
 
   final provider = dictationSessionCtrlProvider(
-    'video',
-    'v-1',
-    1000,
-    2000,
-    'Hello world',
-    'en',
+    const EchoRegionKey(
+      targetType: 'video',
+      targetId: 'v-1',
+      startMs: 1000,
+      durationMs: 2000,
+      referenceText: 'Hello world',
+      language: 'en',
+    ),
   );
 
   RecordingRow take(String id, String path) => RecordingRow(

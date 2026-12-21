@@ -347,6 +347,7 @@ void main() {
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
+          audioPracticeOverride(),
           transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
@@ -437,6 +438,7 @@ void main() {
           transcriptLineRecordingCountsProvider(
             'media-1',
           ).overrideWithValue(const {}),
+          audioPracticeOverride(),
           transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
@@ -741,6 +743,7 @@ void main() {
           'media-1',
         ).overrideWithValue(const {}),
         karaokeHighlightSettingsProvider.overrideWith(_KaraokeHighlightOff.new),
+        audioPracticeOverride(),
         ...transcriptIpaOverlayOnOverrides(),
       ],
     );
