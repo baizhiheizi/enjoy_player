@@ -26,6 +26,16 @@ class _FlashcardBack extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final type = TranscriptTypographyTokens.of(context);
 
+    final hasContext = primaryContext?.text.trim().isNotEmpty == true;
+    final dictionary = _TabBody(
+      child: FlashcardDictionaryTab(
+        key: ValueKey('dict-${item.id}'),
+        explanation: item.explanation,
+        fetchInFlight: fetchState.dictionaryFetchInFlight,
+        error: fetchState.dictionaryError,
+        onFetch: actions.onFetchDictionary,
+      ),
+    );
     return SizedBox.expand(
       child: EnjoyCard(
         child: GestureDetector(
@@ -37,7 +47,7 @@ class _FlashcardBack extends StatelessWidget {
                 }
               : null,
           child: DefaultTabController(
-            length: 2,
+            length: hasContext ? 2 : 1,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -72,46 +82,47 @@ class _FlashcardBack extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: t.space12),
-                Align(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: enjoySegmentTrackColor(context),
-                      border: Border.all(color: t.line),
-                      borderRadius: BorderRadius.circular(t.radiusFull),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(3),
-                      child: TabBar(
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.center,
-                        dividerColor: Colors.transparent,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        indicator: enjoySegmentThumbDecoration(
-                          context,
-                          radius: t.radiusFull,
+                if (hasContext)
+                  Align(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: enjoySegmentTrackColor(context),
+                        border: Border.all(color: t.line),
+                        borderRadius: BorderRadius.circular(t.radiusFull),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: TabBar(
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.center,
+                          dividerColor: Colors.transparent,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: enjoySegmentThumbDecoration(
+                            context,
+                            radius: t.radiusFull,
+                          ),
+                          labelColor: cs.onSurface,
+                          unselectedLabelColor: cs.onSurfaceVariant,
+                          labelStyle: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                          unselectedLabelStyle: Theme.of(
+                            context,
+                          ).textTheme.labelSmall,
+                          labelPadding: EdgeInsets.symmetric(
+                            horizontal: t.space12,
+                          ),
+                          overlayColor: const WidgetStatePropertyAll(
+                            Colors.transparent,
+                          ),
+                          splashFactory: NoSplash.splashFactory,
+                          tabs: [
+                            Tab(height: 28, text: l10n.vocabularyContext),
+                            Tab(height: 28, text: l10n.vocabularyDictionary),
+                          ],
                         ),
-                        labelColor: cs.onSurface,
-                        unselectedLabelColor: cs.onSurfaceVariant,
-                        labelStyle: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                        unselectedLabelStyle: Theme.of(
-                          context,
-                        ).textTheme.labelSmall,
-                        labelPadding: EdgeInsets.symmetric(
-                          horizontal: t.space12,
-                        ),
-                        overlayColor: const WidgetStatePropertyAll(
-                          Colors.transparent,
-                        ),
-                        splashFactory: NoSplash.splashFactory,
-                        tabs: [
-                          Tab(height: 28, text: l10n.vocabularyContext),
-                          Tab(height: 28, text: l10n.vocabularyDictionary),
-                        ],
                       ),
                     ),
                   ),
-                ),
                 Expanded(
                   child: ScrollbarTheme(
                     data: ScrollbarThemeData(
@@ -121,28 +132,22 @@ class _FlashcardBack extends StatelessWidget {
                         cs.onSurfaceVariant.withValues(alpha: 0.35),
                       ),
                     ),
-                    child: TabBarView(
-                      children: [
-                        _TabBody(
-                          child: FlashcardContextTab(
-                            word: item.word,
-                            primaryContext: primaryContext,
-                            actions: actions,
-                            fetchState: fetchState,
-                            contextState: contextState,
+                    child: !hasContext
+                        ? dictionary
+                        : TabBarView(
+                            children: [
+                              _TabBody(
+                                child: FlashcardContextTab(
+                                  word: item.word,
+                                  primaryContext: primaryContext,
+                                  actions: actions,
+                                  fetchState: fetchState,
+                                  contextState: contextState,
+                                ),
+                              ),
+                              dictionary,
+                            ],
                           ),
-                        ),
-                        _TabBody(
-                          child: FlashcardDictionaryTab(
-                            key: ValueKey('dict-${item.id}'),
-                            explanation: item.explanation,
-                            fetchInFlight: fetchState.dictionaryFetchInFlight,
-                            error: fetchState.dictionaryError,
-                            onFetch: actions.onFetchDictionary,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ],

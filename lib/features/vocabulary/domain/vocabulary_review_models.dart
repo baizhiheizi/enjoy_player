@@ -39,16 +39,24 @@ final class AddVocabularyResult {
     required this.item,
     required this.context,
     required this.isNewContext,
+    this.isNewItem = false,
   });
 
   final VocabularyItem item;
   final VocabularyContext context;
   final bool isNewContext;
+  final bool isNewItem;
 }
 
 /// Result of [VocabularyRepository.addWord].
 final class AddVocabularyWordResult {
-  const AddVocabularyWordResult({required this.item, required this.created});
+  const AddVocabularyWordResult({
+    required this.item,
+    required this.created,
+    this.sentenceAdded = false,
+  });
+
+  final bool sentenceAdded;
 
   final VocabularyItem item;
 

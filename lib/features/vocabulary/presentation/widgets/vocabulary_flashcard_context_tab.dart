@@ -53,10 +53,13 @@ class FlashcardContextTab extends ConsumerWidget {
     final canMedia = vocabularyContextSupportsMediaActions(ctx);
     final locator = ctx.locator;
     final signedIn = ref.watch(authIsSignedInProvider);
-    final titleAsync = ref.watch(vocabularySourceTitleProvider(ctx.sourceId));
-    final sourceTitle =
-        titleAsync.asData?.value ??
-        (titleAsync.isLoading ? null : l10n.vocabularyUnknownSource);
+    final manual = ctx.ebookLocator?.isManual ?? false;
+    final titleAsync = manual
+        ? null
+        : ref.watch(vocabularySourceTitleProvider(ctx.sourceId));
+    final sourceTitle = manual
+        ? l10n.vocabularyManualSource
+        : titleAsync?.asData?.value;
     final contextBase = tt.bodyLarge?.copyWith(
       height: 1.55,
       color: cs.onSurface.withValues(alpha: 0.92),
@@ -86,7 +89,7 @@ class FlashcardContextTab extends ConsumerWidget {
           ),
         ],
         SizedBox(height: t.space16),
-        if (titleAsync.isLoading && sourceTitle == null)
+        if (titleAsync?.isLoading == true && sourceTitle == null)
           Text('…', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))
         else
           Text(

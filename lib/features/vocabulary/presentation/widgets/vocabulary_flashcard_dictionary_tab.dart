@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/ai/presentation/widgets/dictionary_senses_view.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
@@ -60,12 +60,12 @@ class _FlashcardDictionaryTabState
     );
     final signedIn = ref.watch(authIsSignedInProvider);
 
-    if (result != null) {
-      return _DictionaryResultView(result: result);
+    if (result != null && result.senses.isNotEmpty) {
+      return DictionarySensesView(result: result);
     }
 
     if (authLoading) {
-      return _DictionaryLoading(label: l10n.vocabularyFetching);
+      return _DictionaryLoading(label: l10n.vocabularyDictionaryLoading);
     }
 
     if (!signedIn) {
@@ -75,12 +75,26 @@ class _FlashcardDictionaryTabState
       );
     }
 
+    if (result != null && !widget.fetchInFlight && widget.error == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.vocabularyDictionaryNotAvailable),
+          SizedBox(height: EnjoyThemeTokens.of(context).space8),
+          EnjoyButton.secondary(
+            onPressed: widget.onFetch,
+            child: Text(l10n.retry),
+          ),
+        ],
+      );
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeAutoload(signedIn: signedIn);
     });
 
     if (widget.fetchInFlight || widget.error == null) {
-      return _DictionaryLoading(label: l10n.vocabularyFetching);
+      return _DictionaryLoading(label: l10n.vocabularyDictionaryLoading);
     }
 
     return FlashcardAiErrorRetry(
@@ -118,20 +132,5 @@ class _DictionaryLoading extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _DictionaryResultView extends StatelessWidget {
-  const _DictionaryResultView({required this.result});
-
-  final DictionaryResult result;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    if (result.senses.isEmpty) {
-      return Text(l10n.vocabularyDictionaryNotAvailable);
-    }
-    return DictionarySensesView(result: result);
   }
 }

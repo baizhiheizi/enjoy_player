@@ -115,6 +115,7 @@ extension _VocabularyRepositoryEntries on VocabularyRepository {
         item: item,
         context: _contextFromRow(contextRow),
         isNewContext: true,
+        isNewItem: isNewItem,
       );
     });
   }
@@ -123,10 +124,30 @@ extension _VocabularyRepositoryEntries on VocabularyRepository {
     required String word,
     required String language,
     required String targetLanguage,
+    String? sentence,
     DateTime? now,
   }) async {
     if (!hasWordContent(word)) {
       throw ArgumentError.value(word, 'word', 'Cannot add an empty word');
+    }
+    final text = sentence?.trim() ?? '';
+    if (text.isNotEmpty) {
+      final sourceId = _uuid.v5(enjoyUuidNamespaceUrl, 'manual-sentence:$text');
+      final result = await _addWithContext(
+        word: word,
+        language: language,
+        targetLanguage: targetLanguage,
+        text: text,
+        sourceType: VocabularySourceType.ebook,
+        sourceId: sourceId,
+        ebookLocator: EbookLocator.manual(sourceId),
+        now: now,
+      );
+      return AddVocabularyWordResult(
+        item: result.item,
+        created: result.isNewItem,
+        sentenceAdded: result.isNewContext,
+      );
     }
     final normalized = normalizeWord(word);
     final at = now ?? DateTime.now();

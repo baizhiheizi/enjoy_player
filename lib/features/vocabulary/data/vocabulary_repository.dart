@@ -61,21 +61,18 @@ class VocabularyRepository {
     now: now,
   );
 
-  /// Manual entry (web `addWord`): saves [word] with no context.
-  ///
-  /// A book that already holds the word for the `(language, targetLanguage)`
-  /// pair is left untouched and reported with `created: false`.
-  ///
-  /// Throws [ArgumentError] when [word] fails [hasWordContent].
+  /// A new sentence attaches to an existing item without resetting review progress.
   Future<AddVocabularyWordResult> addWord({
     required String word,
     required String language,
     required String targetLanguage,
+    String? sentence,
     DateTime? now,
   }) => _addWord(
     word: word,
     language: language,
     targetLanguage: targetLanguage,
+    sentence: sentence,
     now: now,
   );
 

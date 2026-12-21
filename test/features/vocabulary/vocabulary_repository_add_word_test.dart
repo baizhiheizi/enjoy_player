@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/features/sync/data/sync_vocabulary_serializers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
@@ -32,15 +33,56 @@ void main() {
     String word = 'Serendipity!',
     String language = 'en-US',
     String targetLanguage = 'zh-CN',
+    String? sentence,
     DateTime? now,
   }) => repo.addWord(
     word: word,
     language: language,
     targetLanguage: targetLanguage,
+    sentence: sentence,
     now: now,
   );
 
   group('addWord', () {
+    test(
+      'manual sentences round-trip, deduplicate and preserve progress',
+      () async {
+        final first = await addWord(sentence: '  ');
+        expect(first.item.contextsCount, 0);
+        final rated = await repo.markReviewed(
+          itemId: first.item.id,
+          rating: VocabularyRating.know,
+        );
+        enqueued.clear();
+        final added = await addWord(sentence: ' Pure serendipity. ');
+        expect(added.created, isFalse);
+        expect(added.sentenceAdded, isTrue);
+        expect(added.item.nextReviewAt.toUtc(), rated!.nextReviewAt.toUtc());
+        expect(added.item.reviewsCount, 1);
+        final ctx = (await repo.getContextsForItem(first.item.id)).single;
+        expect(ctx.ebookLocator!.isManual, isTrue);
+        expect(ctx.locator, isNull);
+        final row = await db.vocabularyContextDao.getById(ctx.id);
+        final wire = prepareForSyncVocabularyContextMap(row!);
+        expect(wire['sourceType'], 'Ebook');
+        final synced = vocabularyContextRowFromServerJson(wire);
+        expect(synced.contextText, 'Pure serendipity.');
+        expect(synced.locatorJson, row.locatorJson);
+        expect(enqueued, [
+          (SyncEntityType.vocabularyContext, ctx.id, SyncAction.create),
+          (SyncEntityType.vocabularyItem, first.item.id, SyncAction.update),
+        ]);
+        enqueued.clear();
+        final duplicate = await addWord(sentence: 'Pure serendipity.');
+        expect(duplicate.sentenceAdded, isFalse);
+        expect(enqueued, isEmpty);
+        expect(
+          (await addWord(sentence: 'By serendipity.')).item.contextsCount,
+          2,
+        );
+      },
+    );
+
     test('creates a context-less item with the new-item defaults', () async {
       final at = DateTime.utc(2026, 12, 4, 9, 30);
       final result = await addWord(now: at);

@@ -50,7 +50,7 @@ T? _decodeCached<T>(
   onDerive();
   try {
     final json = jsonDecode(raw);
-    if (json is! Map<String, dynamic>) return null;
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
     final result = fromJson(json);
     cache.put(raw, result);
     return result;

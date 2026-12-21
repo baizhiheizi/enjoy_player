@@ -156,7 +156,7 @@ class _VocabularyReviewSessionScreenState
   void _maybePrefetchContextual(ReviewSessionState session) {
     if (!session.flipped || session.contextualFetchInFlight) return;
     final ctx = session.currentPrimaryContext;
-    if (ctx == null || ctx.text.isEmpty) return;
+    if (ctx == null || ctx.text.trim().isEmpty) return;
     if (decodeContextualExplanation(ctx.explanation) != null) return;
     if (!ref.read(authIsSignedInProvider)) return;
     unawaited(

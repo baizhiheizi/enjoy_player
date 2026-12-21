@@ -92,8 +92,8 @@ class _FlashcardFront extends StatelessWidget {
                         compact: true,
                         label: l10n.vocabularyPronounce,
                       ),
-                      SizedBox(height: t.space16),
-                      if (contextText != null && contextText!.isNotEmpty)
+                      if (contextText?.trim().isNotEmpty == true) ...[
+                        SizedBox(height: t.space16),
                         Text.rich(
                           TextSpan(
                             children: highlightVocabularyWord(
@@ -106,13 +106,8 @@ class _FlashcardFront extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
-                        )
-                      else
-                        Text(
-                          l10n.vocabularyNoContextAvailable,
-                          textAlign: TextAlign.center,
-                          style: contextBase,
                         ),
+                      ],
                     ],
                   ),
                 ),

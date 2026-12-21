@@ -42,6 +42,7 @@ class _FailingRepository extends VocabularyRepository {
     required String word,
     required String language,
     required String targetLanguage,
+    String? sentence,
     DateTime? now,
   }) async => throw StateError('disk full');
 }
@@ -56,6 +57,7 @@ class _GatedRepository extends VocabularyRepository {
     required String word,
     required String language,
     required String targetLanguage,
+    String? sentence,
     DateTime? now,
   }) async {
     await gate.future;
@@ -63,6 +65,7 @@ class _GatedRepository extends VocabularyRepository {
       word: word,
       language: language,
       targetLanguage: targetLanguage,
+      sentence: sentence,
       now: now,
     );
   }
@@ -202,6 +205,33 @@ void main() {
     expect(item.contextsCount, 0);
     expect(await VocabularyRepository(db).getContextsForItem(item.id), isEmpty);
     expect(find.byType(VocabularyAddWordSheet), findsNothing);
+    expect(find.text('Word added'), findsOneWidget);
+  });
+
+  testWidgets('phone: add a word with a pasted sentence', (tester) async {
+    await setViewport(tester, _phone);
+    await tester.pumpWidget(harness());
+    await openSheet(tester);
+    await tester.enterText(_field, 'hello');
+    await tester.tap(find.text('Add sentence (optional)'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).focusNode!.hasFocus,
+      isTrue,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('vocabulary-add-sentence-field')),
+      ' Hello there! ',
+    );
+    await tester.ensureVisible(_submit);
+    await tester.tap(_submit);
+    await pumpFrames(tester);
+    final item = (await onlyItem())!;
+    expect(item.contextsCount, 1);
+    expect(
+      (await VocabularyRepository(db).getContextsForItem(item.id)).single.text,
+      'Hello there!',
+    );
     expect(find.text('Word added'), findsOneWidget);
   });
 

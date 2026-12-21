@@ -126,7 +126,13 @@ final class EbookLocator {
     );
   }
 
+  factory EbookLocator.manual(String sourceId) =>
+      EbookLocator(href: 'urn:uuid:$sourceId', locatorType: 'text/plain');
+
   static const String type = 'ebook';
+
+  bool get isManual =>
+      locatorType == 'text/plain' && href.startsWith('urn:uuid:');
 
   final String href;
   final String locatorType;

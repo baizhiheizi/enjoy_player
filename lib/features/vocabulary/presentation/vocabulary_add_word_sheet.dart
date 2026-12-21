@@ -1,4 +1,4 @@
-/// Add word: manual vocabulary entry without a context.
+/// Add word: manual vocabulary entry with an optional sentence.
 library;
 
 import 'dart:async';
@@ -56,6 +56,9 @@ class VocabularyAddWordSheet extends ConsumerStatefulWidget {
 class _VocabularyAddWordSheetState
     extends ConsumerState<VocabularyAddWordSheet> {
   final _wordController = TextEditingController();
+  final _sentenceController = TextEditingController();
+  final _sentenceFocus = FocusNode();
+  var _showSentence = false;
   var _learningTag = kDefaultLearningLanguageTag;
   late String _sourceLanguage;
   late String _targetLanguage;
@@ -71,6 +74,8 @@ class _VocabularyAddWordSheetState
   @override
   void dispose() {
     _wordController.dispose();
+    _sentenceController.dispose();
+    _sentenceFocus.dispose();
     super.dispose();
   }
 
@@ -121,12 +126,15 @@ class _VocabularyAddWordSheetState
           .read(vocabularyRepositoryProvider)
           .addWord(
             word: _wordController.text,
+            sentence: _sentenceController.text,
             language: _sourceLanguage,
             targetLanguage: _targetLanguage,
           );
       if (!mounted) return;
       if (result.created) {
         AppNotice.success(context, l10n.vocabularyWordAdded);
+      } else if (result.sentenceAdded) {
+        AppNotice.success(context, l10n.vocabularySentenceAdded);
       } else {
         AppNotice.info(context, l10n.vocabularyAlreadyInVocabulary);
       }
@@ -217,6 +225,32 @@ class _VocabularyAddWordSheetState
                       onSwap: _swapLanguages,
                     ),
                   ),
+                  SizedBox(height: t.space12),
+                  if (_showSentence)
+                    TextField(
+                      key: const ValueKey('vocabulary-add-sentence-field'),
+                      controller: _sentenceController,
+                      focusNode: _sentenceFocus,
+                      enabled: !_submitting,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        labelText: l10n.vocabularyAddSentence,
+                      ),
+                    )
+                  else
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: EnjoyButton.ghost(
+                        onPressed: _submitting
+                            ? null
+                            : () {
+                                setState(() => _showSentence = true);
+                                _sentenceFocus.requestFocus();
+                              },
+                        child: Text(l10n.vocabularyAddSentence),
+                      ),
+                    ),
                   SizedBox(height: t.space20),
                   Row(
                     children: [

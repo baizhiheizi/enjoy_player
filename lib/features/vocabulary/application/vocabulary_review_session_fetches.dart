@@ -10,6 +10,7 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
       return;
     }
     final repo = ref.read(vocabularyRepositoryProvider);
+    final cached = decodeDictionaryExplanation(item.explanation);
     await _runAiFetch(
       key: (dictionary: true, id: item.id),
       surface: 'Dictionary fetch',
@@ -17,6 +18,7 @@ mixin VocabularyReviewSessionFetches on VocabularyReviewSessionBase {
           .read(dictionaryServiceProvider)
           .lookup(
             word: item.word,
+            forceRefresh: cached?.senses.isEmpty == true ? true : null,
             sourceLanguage: item.language,
             targetLanguage: item.targetLanguage,
           ),
