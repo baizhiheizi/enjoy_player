@@ -196,20 +196,23 @@ void main() {
     expect(fromTimings, expected);
   });
 
-  test('dictation history shares a watch across wording and language edits', () {
-    EchoRegionKey region(String text, String language) => EchoRegionKey(
-      targetType: 'Audio',
-      targetId: 'm1',
-      startMs: 0,
-      durationMs: 2000,
-      referenceText: text,
-      language: language,
-    );
-    expect(
-      dictationEchoRegionHistoryProvider(region('one', 'en')),
-      dictationEchoRegionHistoryProvider(region('un', 'fr')),
-    );
-  });
+  test(
+    'dictation history shares a watch across wording and language edits',
+    () {
+      EchoRegionKey region(String text, String language) => EchoRegionKey(
+        targetType: 'Audio',
+        targetId: 'm1',
+        startMs: 0,
+        durationMs: 2000,
+        referenceText: text,
+        language: language,
+      );
+      expect(
+        dictationEchoRegionHistoryProvider(region('one', 'en')),
+        dictationEchoRegionHistoryProvider(region('un', 'fr')),
+      );
+    },
+  );
 
   test('dictationEchoRegionHistoryProvider dedupes no-op writes', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
