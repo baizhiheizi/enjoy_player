@@ -64,9 +64,9 @@ class _SpyTierReconcileCtrl extends TierReconcileCtrl {
   void build() {}
 
   @override
-  void markPurchasePending() {
+  void markPurchasePending({SubscriptionTier? targetTier}) {
     pendingMarkCalls++;
-    super.markPurchasePending();
+    super.markPurchasePending(targetTier: targetTier);
   }
 
   @override
