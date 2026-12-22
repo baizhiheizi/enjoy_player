@@ -19,6 +19,8 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 
 part 'tier_reconcile_provider.g.dart';
 
@@ -73,6 +75,18 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   /// post-grant balance and make verification impossible).
   int? _packageLastSamplePermanent;
 
+  /// Target tier of the in-flight subscription checkout, when the caller knows
+  /// which tier was purchased (null for store-driven refreshes).
+  SubscriptionTier? _pendingSubscriptionTargetTier;
+  SubscriptionTier? _pendingSubscriptionBaselineTier;
+  bool _pendingSubscriptionHasBaselineStatus = false;
+  String? _pendingSubscriptionBaselineExpireDate;
+  AutoRenewBilling? _pendingSubscriptionBaselineAutoRenew;
+
+  /// Last status sample observed while polling a same-tier transition with no
+  /// captured baseline — mirrors [_packageLastSamplePermanent].
+  SubscriptionStatus? _subscriptionLastSample;
+
   @override
   void build() {
     ref.listen(accountSessionCtrlProvider, (previous, next) {
@@ -84,6 +98,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
 
   void _resetAccountScopedState() {
     _pendingKind = null;
+    _clearSubscriptionPendingState();
     _clearPackagePendingState();
     _lastReconciledAt = null;
     _suppressUpgradeCelebration = false;
@@ -104,10 +119,49 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   bool get hasPendingPackagePurchase =>
       _pendingKind == PendingPurchaseKind.creditsPackage;
 
-  /// Mark that the user just launched external Pro checkout from the app.
-  void markPurchasePending() {
+  /// Mark that the user just launched external paid-tier checkout from the
+  /// app, capturing the pre-checkout status as the confirmation baseline.
+  ///
+  /// [targetTier] is the tier the user is buying, when known. Eager polling
+  /// waits for [SubscriptionStatus.effectiveTier] to reach it (or, for a
+  /// same-tier extension / auto-renew switch, for the expiration date or
+  /// auto-renew state to advance past the baseline). When omitted, any paid
+  /// tier confirms — preserving the store-driven refresh behavior.
+  void markPurchasePending({SubscriptionTier? targetTier}) {
     _pendingKind = PendingPurchaseKind.subscription;
+    _pendingSubscriptionTargetTier = targetTier;
     _clearPackagePendingState();
+    _captureSubscriptionBaseline();
+  }
+
+  void _captureSubscriptionBaseline() {
+    SubscriptionStatus? status;
+    if (ref.read(subscriptionStatusProvider.exists)) {
+      status = ref.read(subscriptionStatusProvider).valueOrNull;
+    }
+    UserProfile? profile;
+    if (ref.read(authCtrlProvider.exists)) {
+      final auth = ref.read(authCtrlProvider).valueOrNull;
+      if (auth is AuthSignedIn) {
+        profile = auth.profile;
+      }
+    }
+    _pendingSubscriptionHasBaselineStatus = status != null;
+    _pendingSubscriptionBaselineTier =
+        status?.effectiveTier ?? profile?.subscriptionTier;
+    _pendingSubscriptionBaselineExpireDate =
+        status?.subscriptionExpireDate ?? profile?.subscriptionExpireDate;
+    _pendingSubscriptionBaselineAutoRenew = status?.autoRenew;
+    _subscriptionLastSample = null;
+  }
+
+  void _clearSubscriptionPendingState() {
+    _pendingSubscriptionTargetTier = null;
+    _pendingSubscriptionBaselineTier = null;
+    _pendingSubscriptionHasBaselineStatus = false;
+    _pendingSubscriptionBaselineExpireDate = null;
+    _pendingSubscriptionBaselineAutoRenew = null;
+    _subscriptionLastSample = null;
   }
 
   /// Mark that the user just launched a credits-package checkout.
@@ -177,10 +231,9 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
           ? TierResumeResult.packageVerified
           : TierResumeResult.packageTimeout;
     }
-    if (!confirmed && ref.read(currentTierProvider) == SubscriptionTier.free) {
-      return TierResumeResult.subscriptionTimeout;
-    }
-    return TierResumeResult.none;
+    return confirmed
+        ? TierResumeResult.none
+        : TierResumeResult.subscriptionTimeout;
   }
 
   /// Refresh the tier from the server.
@@ -239,6 +292,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
           return null;
         }
         _pendingKind = null;
+        _clearSubscriptionPendingState();
         _clearPackagePendingState();
       } else {
         await _refreshOnce();
@@ -328,21 +382,105 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   Future<bool> _pollPaidOnce() async {
     try {
       final status = await ref.read(subscriptionStatusProvider.future);
-      if (status.isPaidTier) {
-        await _guarded(
-          'reconcile: profile refresh failed',
-          () => ref.read(authCtrlProvider.notifier).refreshProfile(),
-        );
-        _analytics.capture(
-          AnalyticsEvents.subscriptionPurchaseCompleted,
-          properties: AnalyticsEvents.purchaseCompleted(
-            tier: status.subscriptionTier.name,
-          ),
-        );
-        return true;
+      if (!_isSubscriptionPurchaseConfirmed(status)) {
+        return false;
       }
+      await _guarded(
+        'reconcile: profile refresh failed',
+        () => ref.read(authCtrlProvider.notifier).refreshProfile(),
+      );
+      _analytics.capture(
+        AnalyticsEvents.subscriptionPurchaseCompleted,
+        properties: AnalyticsEvents.purchaseCompleted(
+          tier: status.effectiveTier.name,
+        ),
+      );
+      return true;
     } catch (e, st) {
       _log.warning('eager reconcile: status fetch failed', e, st);
+    }
+    return false;
+  }
+
+  bool _isSubscriptionPurchaseConfirmed(SubscriptionStatus status) {
+    if (!status.isPaidTier) return false;
+    final target = _pendingSubscriptionTargetTier;
+    if (target == null) return true;
+    if (status.effectiveTier != target) return false;
+    final baseline = _pendingSubscriptionBaselineTier;
+    if (baseline == null || baseline != target) return true;
+    return _sameTierAdvanced(status);
+  }
+
+  bool _sameTierAdvanced(SubscriptionStatus status) {
+    final hasStatusBaseline = _pendingSubscriptionHasBaselineStatus;
+    final hasBaseline =
+        hasStatusBaseline ||
+        _pendingSubscriptionBaselineExpireDate != null ||
+        _pendingSubscriptionBaselineAutoRenew != null;
+    if (hasBaseline) {
+      if (_expireDateAdvanced(
+        _pendingSubscriptionBaselineExpireDate,
+        status.subscriptionExpireDate,
+      )) {
+        return true;
+      }
+      if (hasStatusBaseline) {
+        return _autoRenewAdvanced(
+          _pendingSubscriptionBaselineAutoRenew,
+          status.autoRenew,
+        );
+      }
+      final previous = _subscriptionLastSample;
+      _subscriptionLastSample = status;
+      if (previous == null) return false;
+      return _autoRenewAdvanced(previous.autoRenew, status.autoRenew);
+    }
+    final previous = _subscriptionLastSample;
+    _subscriptionLastSample = status;
+    if (previous == null) return false;
+    return _expireDateAdvanced(
+          previous.subscriptionExpireDate,
+          status.subscriptionExpireDate,
+        ) ||
+        _autoRenewAdvanced(previous.autoRenew, status.autoRenew);
+  }
+
+  bool _expireDateAdvanced(String? before, String? after) {
+    if (after == null || after == before) return false;
+    if (before == null) return true;
+    final beforeDate = DateTime.tryParse(before);
+    final afterDate = DateTime.tryParse(after);
+    if (beforeDate != null && afterDate != null) {
+      return afterDate.isAfter(beforeDate);
+    }
+    return true;
+  }
+
+  bool _autoRenewAdvanced(AutoRenewBilling? before, AutoRenewBilling? after) {
+    if (after == null || after.isIncomplete || !after.active) return false;
+    if (before == null) {
+      return after.isActivelyRenewing || after.status == 'active';
+    }
+    if (!before.isActivelyRenewing && after.isActivelyRenewing) return true;
+    if (before.status != after.status &&
+        after.status == 'active' &&
+        after.isActivelyRenewing) {
+      return true;
+    }
+    final beforeEnd = DateTime.tryParse(before.currentPeriodEnd ?? '');
+    final afterEnd = DateTime.tryParse(after.currentPeriodEnd ?? '');
+    if (after.isActivelyRenewing &&
+        afterEnd != null &&
+        (beforeEnd == null || afterEnd.isAfter(beforeEnd))) {
+      return true;
+    }
+    if (before.isActivelyRenewing &&
+        after.isActivelyRenewing &&
+        (before.planId != after.planId ||
+            before.tier != after.tier ||
+            before.interval != after.interval)) {
+      return true;
     }
     return false;
   }
