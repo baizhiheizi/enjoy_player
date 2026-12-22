@@ -413,19 +413,28 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   }
 
   bool _sameTierAdvanced(SubscriptionStatus status) {
+    final hasStatusBaseline = _pendingSubscriptionHasBaselineStatus;
     final hasBaseline =
-        _pendingSubscriptionHasBaselineStatus ||
+        hasStatusBaseline ||
         _pendingSubscriptionBaselineExpireDate != null ||
         _pendingSubscriptionBaselineAutoRenew != null;
     if (hasBaseline) {
-      return _expireDateAdvanced(
-            _pendingSubscriptionBaselineExpireDate,
-            status.subscriptionExpireDate,
-          ) ||
-          _autoRenewAdvanced(
-            _pendingSubscriptionBaselineAutoRenew,
-            status.autoRenew,
-          );
+      if (_expireDateAdvanced(
+        _pendingSubscriptionBaselineExpireDate,
+        status.subscriptionExpireDate,
+      )) {
+        return true;
+      }
+      if (hasStatusBaseline) {
+        return _autoRenewAdvanced(
+          _pendingSubscriptionBaselineAutoRenew,
+          status.autoRenew,
+        );
+      }
+      final previous = _subscriptionLastSample;
+      _subscriptionLastSample = status;
+      if (previous == null) return false;
+      return _autoRenewAdvanced(previous.autoRenew, status.autoRenew);
     }
     final previous = _subscriptionLastSample;
     _subscriptionLastSample = status;
@@ -449,16 +458,20 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   }
 
   bool _autoRenewAdvanced(AutoRenewBilling? before, AutoRenewBilling? after) {
-    if (after == null) return false;
+    if (after == null || after.isIncomplete || !after.active) return false;
     if (before == null) {
-      return after.active || after.status == 'active';
+      return after.isActivelyRenewing || after.status == 'active';
     }
     if (!before.isActivelyRenewing && after.isActivelyRenewing) return true;
-    if (!before.active && after.active) return true;
-    if (before.status != after.status && after.status == 'active') return true;
+    if (before.status != after.status &&
+        after.status == 'active' &&
+        after.isActivelyRenewing) {
+      return true;
+    }
     final beforeEnd = DateTime.tryParse(before.currentPeriodEnd ?? '');
     final afterEnd = DateTime.tryParse(after.currentPeriodEnd ?? '');
-    if (afterEnd != null &&
+    if (after.isActivelyRenewing &&
+        afterEnd != null &&
         (beforeEnd == null || afterEnd.isAfter(beforeEnd))) {
       return true;
     }

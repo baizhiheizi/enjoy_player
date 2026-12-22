@@ -911,6 +911,251 @@ void main() {
     });
 
     test(
+      'profile-only baseline does not treat pre-existing active auto-renew as advance',
+      () {
+        fakeAsync((async) {
+          const profile = UserProfile(
+            id: 'u1',
+            email: 'a@b.com',
+            name: 'Lite',
+            subscriptionTier: SubscriptionTier.lite,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+          );
+          const existingAutoRenew = AutoRenewBilling(
+            active: true,
+            provider: 'stripe',
+            status: 'active',
+            autoRenew: true,
+            cancelAtPeriodEnd: true,
+            tier: 'lite',
+            interval: 'month',
+            currentPeriodEnd: '2026-01-01T00:00:00Z',
+            planId: 'plan-lite-monthly',
+          );
+          const status = SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.lite,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+            autoRenew: existingAutoRenew,
+          );
+          final analytics = _RecordingAnalytics();
+          final container = ProviderContainer(
+            overrides: [
+              authCtrlProvider.overrideWith(() => _ProfileAuthCtrl(profile)),
+              subscriptionStatusProvider.overrideWith((ref) async => status),
+              creditsSummaryProvider.overrideWith(
+                (ref) async => _summary(permanent: 0),
+              ),
+              analyticsProvider.overrideWithValue(analytics),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          unawaited(container.read(authCtrlProvider.future));
+          async.flushMicrotasks();
+          final notifier = container.read(tierReconcileCtrlProvider.notifier);
+          notifier.now = () => async.getClock(DateTime(2026)).now();
+          notifier.markPurchasePending(targetTier: SubscriptionTier.lite);
+
+          TierResumeResult? result;
+          unawaited(
+            notifier.reconcileOnResume().then((value) => result = value),
+          );
+          async.elapse(const Duration(seconds: 35));
+
+          expect(result, TierResumeResult.subscriptionTimeout);
+          expect(
+            analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
+            isEmpty,
+          );
+          expect(notifier.hasPendingPurchase, isFalse);
+        });
+      },
+    );
+
+    test(
+      'pending incomplete auto-renew record with future period end does not confirm',
+      () {
+        fakeAsync((async) {
+          const canceledBaseline = SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.pro,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+            autoRenew: AutoRenewBilling(
+              active: false,
+              provider: 'stripe',
+              status: 'canceled',
+              autoRenew: false,
+              cancelAtPeriodEnd: false,
+              tier: 'pro',
+              interval: 'month',
+              planId: 'plan-pro-old',
+            ),
+          );
+          const pendingIncomplete = SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.pro,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+            autoRenew: AutoRenewBilling(
+              active: true,
+              provider: 'stripe',
+              status: 'incomplete',
+              autoRenew: true,
+              cancelAtPeriodEnd: false,
+              tier: 'pro',
+              interval: 'month',
+              currentPeriodEnd: '2027-01-01T00:00:00Z',
+              planId: 'plan-pro-monthly',
+            ),
+          );
+          var statusCalls = 0;
+          final analytics = _RecordingAnalytics();
+          final container = ProviderContainer(
+            overrides: [
+              authCtrlProvider.overrideWith(
+                () => _ProfileAuthCtrl(
+                  const UserProfile(
+                    id: 'u1',
+                    email: 'a@b.com',
+                    name: 'Pro',
+                    subscriptionTier: SubscriptionTier.pro,
+                    subscriptionExpireDate: '2026-01-01T00:00:00Z',
+                  ),
+                ),
+              ),
+              subscriptionStatusProvider.overrideWith((ref) async {
+                statusCalls++;
+                return statusCalls == 1 ? canceledBaseline : pendingIncomplete;
+              }),
+              creditsSummaryProvider.overrideWith(
+                (ref) async => _summary(permanent: 0),
+              ),
+              analyticsProvider.overrideWithValue(analytics),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          unawaited(container.read(authCtrlProvider.future));
+          async.flushMicrotasks();
+          unawaited(container.read(subscriptionStatusProvider.future));
+          async.flushMicrotasks();
+          final notifier = container.read(tierReconcileCtrlProvider.notifier);
+          notifier.now = () => async.getClock(DateTime(2026)).now();
+          notifier.markPurchasePending(targetTier: SubscriptionTier.pro);
+
+          TierResumeResult? result;
+          unawaited(
+            notifier.reconcileOnResume().then((value) => result = value),
+          );
+          async.flushMicrotasks();
+          expect(
+            analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
+            isEmpty,
+          );
+          async.elapse(const Duration(seconds: 35));
+
+          expect(result, TierResumeResult.subscriptionTimeout);
+          expect(
+            analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
+            isEmpty,
+          );
+          expect(notifier.hasPendingPurchase, isFalse);
+        });
+      },
+    );
+
+    test(
+      'inactive auto-renew record with advancing period end does not confirm',
+      () {
+        fakeAsync((async) {
+          const canceledBaseline = SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.pro,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+            autoRenew: AutoRenewBilling(
+              active: false,
+              provider: 'stripe',
+              status: 'canceled',
+              autoRenew: false,
+              cancelAtPeriodEnd: false,
+              tier: 'pro',
+              interval: 'month',
+              planId: 'plan-pro-old',
+            ),
+          );
+          const inactivePending = SubscriptionStatus(
+            subscriptionActive: true,
+            subscriptionTier: SubscriptionTier.pro,
+            subscriptionExpireDate: '2026-01-01T00:00:00Z',
+            autoRenew: AutoRenewBilling(
+              active: false,
+              provider: 'stripe',
+              status: 'active',
+              autoRenew: true,
+              cancelAtPeriodEnd: false,
+              tier: 'pro',
+              interval: 'month',
+              currentPeriodEnd: '2027-01-01T00:00:00Z',
+              planId: 'plan-pro-monthly',
+            ),
+          );
+          var statusCalls = 0;
+          final analytics = _RecordingAnalytics();
+          final container = ProviderContainer(
+            overrides: [
+              authCtrlProvider.overrideWith(
+                () => _ProfileAuthCtrl(
+                  const UserProfile(
+                    id: 'u1',
+                    email: 'a@b.com',
+                    name: 'Pro',
+                    subscriptionTier: SubscriptionTier.pro,
+                    subscriptionExpireDate: '2026-01-01T00:00:00Z',
+                  ),
+                ),
+              ),
+              subscriptionStatusProvider.overrideWith((ref) async {
+                statusCalls++;
+                return statusCalls == 1 ? canceledBaseline : inactivePending;
+              }),
+              creditsSummaryProvider.overrideWith(
+                (ref) async => _summary(permanent: 0),
+              ),
+              analyticsProvider.overrideWithValue(analytics),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          unawaited(container.read(authCtrlProvider.future));
+          async.flushMicrotasks();
+          unawaited(container.read(subscriptionStatusProvider.future));
+          async.flushMicrotasks();
+          final notifier = container.read(tierReconcileCtrlProvider.notifier);
+          notifier.now = () => async.getClock(DateTime(2026)).now();
+          notifier.markPurchasePending(targetTier: SubscriptionTier.pro);
+
+          TierResumeResult? result;
+          unawaited(
+            notifier.reconcileOnResume().then((value) => result = value),
+          );
+          async.flushMicrotasks();
+          expect(
+            analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
+            isEmpty,
+          );
+          async.elapse(const Duration(seconds: 35));
+
+          expect(result, TierResumeResult.subscriptionTimeout);
+          expect(
+            analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
+            isEmpty,
+          );
+          expect(notifier.hasPendingPurchase, isFalse);
+        });
+      },
+    );
+
+    test(
       'account switch mid-poll cancels safely without emitting completion',
       () {
         fakeAsync((async) {
