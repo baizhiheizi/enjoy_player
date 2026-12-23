@@ -21,6 +21,7 @@ Native-first sign-in ([ADR-0027](../decisions/0027-native-auth-v2.md)) with **lo
 - **Profile** via `GET/PATCH /api/v1/profile` (camelCase JSON over the wire from the client’s perspective).
 - **Locale / learning / native language** applied from server profile on login and refresh (unchanged).
 - **Sign out** clears local secrets and returns to the welcome screen. [`AuthRepository.revokeRefreshTokenBestEffort`](../../lib/features/auth/data/auth_repository.dart) attempts `POST /api/v1/auth/logout` in the background using the old token, with a 3 s timeout. Failure is logged as `server logout revoke failed`; it does not block local sign-out. PKCE sends `prompt=select_account` so the user can switch accounts on `enjoy.bot`.
+- **Account deletion** (`Profile` and `Settings → Account`) opens a destructive confirmation dialog ([`confirmAndDeleteAccount`](../../lib/features/auth/presentation/widgets/delete_account_flow.dart)) and calls `DELETE /api/v1/profile` with Bearer auth. Local tokens, cached profile, and the per-user SQLite files (`enjoy_player_<userId>.sqlite`, `-wal`, `-shm` via [`deleteUserSessionDatabase`](../../lib/data/db/app_database_provider.dart)) are cleared only after a `2xx` response (`{ "deleted": true }`), followed by best-effort Google sign-out and navigation to `/sign-in`. HTTP `401` clears local tokens and surfaces `authDeleteAccountSessionExpired`; HTTP `403` (admin accounts cannot self-delete via API), `429` (rate limited), `5xx`, and network errors keep the user signed in and display an error notice. On store builds or when an active store-managed subscription is present, the dialog clarifies that deleting the account does not cancel the store subscription and links to the platform subscription management page (App Store on Apple platforms, Google Play on Android).
 
 YouTube account login remains a separate WebView flow ([features/youtube.md](youtube.md), ADR-0015), reachable after Enjoy account sign-in.
 
@@ -67,6 +68,7 @@ Save submits `UpdateProfileRequest(goal: …)` (and locale/language prefs via lo
 | POST | `/api/v1/auth/logout` | Best-effort server session revocation on sign-out |
 | GET | `/api/v1/profile` | Current profile (includes `mixinId`) |
 | PATCH | `/api/v1/profile` | Update name / goal / languages / `avatar` signed_id |
+| DELETE | `/api/v1/profile` | Permanently delete the signed-in account (`200 { "deleted": true }`; `401` session revoked, `403` admin forbidden, `429` rate limited) |
 | POST | `/api/v1/direct_uploads` | Active Storage direct-upload create (avatar bytes) |
 
 OpenAPI contract: [native-auth-v2.openapi.yaml](../api/native-auth-v2.openapi.yaml).

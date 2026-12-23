@@ -1524,5 +1524,19 @@
   "creditsPackageStoreGranted": "{credits} 永久クレジットを追加しました。",
   "creditsPackageTierStarter": "スターター",
   "creditsPackageTierStandard": "スタンダード",
-  "creditsPackageTierPro": "プロパック"
+  "creditsPackageTierPro": "プロパック",
+  "authDeleteAccount": "アカウントを削除",
+  "authDeleteAccountHint": "アカウントとクラウドデータを完全に削除します",
+  "authDeleteAccountConfirmTitle": "アカウントを削除しますか？",
+  "authDeleteAccountConfirmMessage": "アカウントとクラウドデータは完全に削除されます。この操作は取り消せません。",
+  "authDeleteAccountAppleSubscriptionNote": "アカウントを削除しても App Store のサブスクリプションは自動的には解約されません。今後の課金を防ぐため、Apple アカウントの設定から解約してください。",
+  "authDeleteAccountGooglePlaySubscriptionNote": "アカウントを削除しても Google Play の定期購入は自動的には解約されません。今後の課金を防ぐため、Google Play の定期購入設定から解約してください。",
+  "authDeleteAccountManageAppleSubscription": "App Store のサブスクリプションを管理",
+  "authDeleteAccountManageGooglePlaySubscription": "Google Play の定期購入を管理",
+  "authDeleteAccountConfirmAction": "完全に削除",
+  "authDeleteAccountSuccess": "アカウントを削除しました",
+  "authDeleteAccountFailed": "アカウントを削除できませんでした。もう一度お試しください。",
+  "authDeleteAccountRateLimited": "操作が多すぎます。しばらくしてからお試しください。",
+  "authDeleteAccountSessionExpired": "セッションの有効期限が切れました。再度サインインしてください。",
+  "authDeleteAccountSubscriptionLinkFailed": "サブスクリプション設定を開けませんでした。"
 }

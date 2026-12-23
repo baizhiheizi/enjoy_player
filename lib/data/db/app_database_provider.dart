@@ -3,18 +3,24 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'app_database.dart';
 import 'settings_keys.dart';
 
 part 'app_database_provider.g.dart';
+
+final _log = logNamed('db.app_database_provider');
 
 /// The [AppDatabase] that owns [key], picked from the key's declared
 /// [SettingsScope].
@@ -82,6 +88,44 @@ Future<void> closeAndClearAllAppDatabases() async {
     try {
       await db.close();
     } on Object {} // ignore: empty_catches
+  }
+}
+
+/// Closes any open per-user [AppDatabase] for [userId] and best-effort
+/// removes its SQLite files (`.sqlite`, `.sqlite-wal`, `.sqlite-shm`) from
+/// the Drift database directory.
+Future<void> deleteUserSessionDatabase(
+  String userId, {
+  @visibleForTesting Future<Directory> Function()? databaseDirectory,
+}) async {
+  if (userId.isEmpty) return;
+  final sessionName =
+      '${AppDatabase.deviceGlobalDatabaseName}_${_sanitizeUserIdForDbName(userId)}';
+  final openDb = _userSessionDatabases.remove(sessionName);
+  if (openDb != null) {
+    try {
+      await openDb.close();
+    } on Object catch (e, st) {
+      _log.warning('failed to close user DB $sessionName on delete', e, st);
+    }
+  }
+  final Directory dir;
+  try {
+    dir = await (databaseDirectory ?? getApplicationDocumentsDirectory)();
+  } on Object catch (e, st) {
+    _log.warning('failed to resolve DB directory for $sessionName', e, st);
+    return;
+  }
+  if (!await dir.exists()) return;
+  for (final ext in const ['.sqlite', '.sqlite-wal', '.sqlite-shm']) {
+    final file = File(p.join(dir.path, '$sessionName$ext'));
+    try {
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } on Object catch (e, st) {
+      _log.warning('failed to delete DB file ${file.path}', e, st);
+    }
   }
 }
 

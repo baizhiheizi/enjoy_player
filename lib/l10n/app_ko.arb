@@ -1524,5 +1524,19 @@
   "creditsPackageStoreGranted": "영구 크레딧 {credits}개가 추가되었습니다.",
   "creditsPackageTierStarter": "스타터",
   "creditsPackageTierStandard": "스탠다드",
-  "creditsPackageTierPro": "프로 팩"
+  "creditsPackageTierPro": "프로 팩",
+  "authDeleteAccount": "계정 삭제",
+  "authDeleteAccountHint": "계정과 클라우드 데이터를 영구적으로 삭제합니다",
+  "authDeleteAccountConfirmTitle": "계정을 삭제할까요?",
+  "authDeleteAccountConfirmMessage": "계정과 클라우드 데이터가 영구적으로 삭제되며 되돌릴 수 없습니다.",
+  "authDeleteAccountAppleSubscriptionNote": "계정을 삭제해도 App Store 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Apple 계정 설정에서 직접 구독을 해지하세요.",
+  "authDeleteAccountGooglePlaySubscriptionNote": "계정을 삭제해도 Google Play 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Google Play 구독 설정에서 직접 구독을 해지하세요.",
+  "authDeleteAccountManageAppleSubscription": "App Store 구독 관리",
+  "authDeleteAccountManageGooglePlaySubscription": "Google Play 구독 관리",
+  "authDeleteAccountConfirmAction": "영구 삭제",
+  "authDeleteAccountSuccess": "계정이 삭제되었습니다",
+  "authDeleteAccountFailed": "계정을 삭제할 수 없습니다. 다시 시도해 주세요.",
+  "authDeleteAccountRateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+  "authDeleteAccountSessionExpired": "세션이 만료되었습니다. 다시 로그인해 주세요.",
+  "authDeleteAccountSubscriptionLinkFailed": "구독 설정을 열 수 없습니다."
 }

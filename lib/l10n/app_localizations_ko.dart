@@ -4822,6 +4822,52 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creditsPackageTierPro => '프로 팩';
+
+  @override
+  String get authDeleteAccount => '계정 삭제';
+
+  @override
+  String get authDeleteAccountHint => '계정과 클라우드 데이터를 영구적으로 삭제합니다';
+
+  @override
+  String get authDeleteAccountConfirmTitle => '계정을 삭제할까요?';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      '계정과 클라우드 데이터가 영구적으로 삭제되며 되돌릴 수 없습니다.';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      '계정을 삭제해도 App Store 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Apple 계정 설정에서 직접 구독을 해지하세요.';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      '계정을 삭제해도 Google Play 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Google Play 구독 설정에서 직접 구독을 해지하세요.';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription => 'App Store 구독 관리';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'Google Play 구독 관리';
+
+  @override
+  String get authDeleteAccountConfirmAction => '영구 삭제';
+
+  @override
+  String get authDeleteAccountSuccess => '계정이 삭제되었습니다';
+
+  @override
+  String get authDeleteAccountFailed => '계정을 삭제할 수 없습니다. 다시 시도해 주세요.';
+
+  @override
+  String get authDeleteAccountRateLimited => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get authDeleteAccountSessionExpired => '세션이 만료되었습니다. 다시 로그인해 주세요.';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => '구독 설정을 열 수 없습니다.';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9642,4 +9688,50 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get creditsPackageTierPro => '프로 팩';
+
+  @override
+  String get authDeleteAccount => '계정 삭제';
+
+  @override
+  String get authDeleteAccountHint => '계정과 클라우드 데이터를 영구적으로 삭제합니다';
+
+  @override
+  String get authDeleteAccountConfirmTitle => '계정을 삭제할까요?';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      '계정과 클라우드 데이터가 영구적으로 삭제되며 되돌릴 수 없습니다.';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      '계정을 삭제해도 App Store 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Apple 계정 설정에서 직접 구독을 해지하세요.';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      '계정을 삭제해도 Google Play 구독이 자동으로 해지되지 않습니다. 추가 요금을 방지하려면 Google Play 구독 설정에서 직접 구독을 해지하세요.';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription => 'App Store 구독 관리';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'Google Play 구독 관리';
+
+  @override
+  String get authDeleteAccountConfirmAction => '영구 삭제';
+
+  @override
+  String get authDeleteAccountSuccess => '계정이 삭제되었습니다';
+
+  @override
+  String get authDeleteAccountFailed => '계정을 삭제할 수 없습니다. 다시 시도해 주세요.';
+
+  @override
+  String get authDeleteAccountRateLimited => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get authDeleteAccountSessionExpired => '세션이 만료되었습니다. 다시 로그인해 주세요.';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => '구독 설정을 열 수 없습니다.';
 }

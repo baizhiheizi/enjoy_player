@@ -1,7 +1,7 @@
 /// Settings → Account (the `Settings` board's first rail row): one card with
 /// the signed-in identity row (logo-ring avatar, name, email, tier chip) and
-/// Edit profile / Subscription / Credits usage rows, then a neutral Sign out
-/// below the card; a Sign in button when signed out.
+/// Edit profile / Subscription / Credits usage rows, then Sign out and Delete
+/// account below the card; a Sign in button when signed out.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +19,7 @@ import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/profile_identity.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
@@ -26,11 +27,21 @@ import 'package:enjoy_player/features/subscription/application/current_tier_prov
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-class AccountSection extends ConsumerWidget {
+class AccountSection extends ConsumerStatefulWidget {
   const AccountSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountSection> createState() => _AccountSectionState();
+}
+
+class _AccountSectionState extends ConsumerState<AccountSection> {
+  bool _signingOut = false;
+  bool _deletingAccount = false;
+
+  bool get _accountActionBusy => _signingOut || _deletingAccount;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
@@ -129,19 +140,27 @@ class AccountSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: EnjoyButton.secondary(
-            icon: EnjoyIcons.signOut,
-            onPressed: () => _confirmAndSignOut(context, ref),
-            child: Text(l10n.authSignOut),
-          ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            EnjoyButton.secondary(
+              icon: EnjoyIcons.signOut,
+              onPressed: _accountActionBusy ? null : _confirmAndSignOut,
+              child: Text(l10n.authSignOut),
+            ),
+            DeleteAccountButton(
+              busy: _deletingAccount,
+              onPressed: _accountActionBusy ? null : _confirmAndDeleteAccount,
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Future<void> _confirmAndSignOut(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmAndSignOut() async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showEnjoyConfirmDialog(
       context: context,
@@ -151,8 +170,23 @@ class AccountSection extends ConsumerWidget {
       useRootNavigator: true,
       destructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
-    await ref.read(authCtrlProvider.notifier).signOut();
-    if (context.mounted) context.go('/sign-in');
+    if (!confirmed || !mounted) return;
+    setState(() => _signingOut = true);
+    try {
+      await ref.read(authCtrlProvider.notifier).signOut();
+      if (mounted) context.go('/sign-in');
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
+
+  Future<void> _confirmAndDeleteAccount() async {
+    await confirmAndDeleteAccount(
+      context,
+      ref,
+      onDeletingChanged: (deleting) {
+        if (mounted) setState(() => _deletingAccount = deleting);
+      },
+    );
   }
 }

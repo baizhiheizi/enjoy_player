@@ -4962,6 +4962,57 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsPackageTierPro => 'الاحترافي';
+
+  @override
+  String get authDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get authDeleteAccountHint => 'حذف حسابك وبياناتك السحابية نهائيًا';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'هل تريد حذف الحساب؟';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'سيتم حذف حسابك وبياناتك السحابية نهائيًا. لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      'لا يؤدي حذف حسابك إلى إلغاء اشتراك App Store تلقائيًا. يُرجى إلغاؤه من إعدادات حساب Apple لتجنب أي رسوم مستقبلية.';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      'لا يؤدي حذف حسابك إلى إلغاء اشتراك Google Play تلقائيًا. يُرجى إلغاؤه من إعدادات اشتراكات Google Play لتجنب أي رسوم مستقبلية.';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription =>
+      'إدارة اشتراكات App Store';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'إدارة اشتراكات Google Play';
+
+  @override
+  String get authDeleteAccountConfirmAction => 'حذف نهائي';
+
+  @override
+  String get authDeleteAccountSuccess => 'تم حذف الحساب';
+
+  @override
+  String get authDeleteAccountFailed =>
+      'تعذر حذف حسابك. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authDeleteAccountRateLimited =>
+      'محاولات كثيرة جدًا. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get authDeleteAccountSessionExpired =>
+      'انتهت صلاحية الجلسة. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed =>
+      'تعذر فتح إعدادات الاشتراكات.';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -9922,4 +9973,55 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get creditsPackageTierPro => 'الاحترافي';
+
+  @override
+  String get authDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get authDeleteAccountHint => 'حذف حسابك وبياناتك السحابية نهائيًا';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'هل تريد حذف الحساب؟';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'سيتم حذف حسابك وبياناتك السحابية نهائيًا. لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      'لا يؤدي حذف حسابك إلى إلغاء اشتراك App Store تلقائيًا. يُرجى إلغاؤه من إعدادات حساب Apple لتجنب أي رسوم مستقبلية.';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      'لا يؤدي حذف حسابك إلى إلغاء اشتراك Google Play تلقائيًا. يُرجى إلغاؤه من إعدادات اشتراكات Google Play لتجنب أي رسوم مستقبلية.';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription =>
+      'إدارة اشتراكات App Store';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'إدارة اشتراكات Google Play';
+
+  @override
+  String get authDeleteAccountConfirmAction => 'حذف نهائي';
+
+  @override
+  String get authDeleteAccountSuccess => 'تم حذف الحساب';
+
+  @override
+  String get authDeleteAccountFailed =>
+      'تعذر حذف حسابك. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authDeleteAccountRateLimited =>
+      'محاولات كثيرة جدًا. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get authDeleteAccountSessionExpired =>
+      'انتهت صلاحية الجلسة. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed =>
+      'تعذر فتح إعدادات الاشتراكات.';
 }

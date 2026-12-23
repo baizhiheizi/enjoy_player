@@ -414,6 +414,36 @@ class AuthRepository {
     await _tokenStore.clearAllAuthSecrets();
   }
 
+  /// Permanently deletes the signed-in account and clears local session
+  /// secrets only after the server confirms deletion.
+  ///
+  /// HTTP `401` clears local session tokens before rethrowing
+  /// [AuthFailureCode.sessionRevoked]. HTTP `403`, `429`, `5xx`, and network
+  /// errors leave the local session intact.
+  Future<void> deleteAccount() async {
+    final generation = _sessionGeneration;
+    try {
+      await _authApi.deleteProfile();
+    } on ApiException catch (e) {
+      if (generation == _sessionGeneration && e.statusCode == 401) {
+        try {
+          await clearSession();
+        } catch (e2, st2) {
+          _log.warning('clearSession failed', e2, st2);
+        }
+      }
+      throw AuthFailure(
+        e.message,
+        code: e.statusCode == 403
+            ? AuthFailureCode.unknown
+            : authFailureCodeForApiException(e),
+      );
+    }
+    if (generation == _sessionGeneration) {
+      await clearSession();
+    }
+  }
+
   Future<UserProfile> _completeSignIn(
     Future<Map<String, dynamic>> request,
   ) async {

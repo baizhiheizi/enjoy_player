@@ -14,6 +14,7 @@ import 'package:enjoy_player/core/diagnostics/diagnostic_export_flow.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostics_verbose_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
@@ -150,19 +151,21 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SettingsRow(
-                leadingIcon: EnjoyIcons.update,
-                title: l10n.settingsCheckForUpdatesTitle,
-                subtitle: l10n.settingsCheckForUpdatesSubtitle,
-                valueBadge: ref.watch(updateAvailableBadgeProvider)
-                    ? UpdateNotificationDot(
-                        semanticsLabel: l10n.updateAvailableBadgeSemantics,
-                      )
-                    : null,
-                onTap: () => runManualUpdateCheck(context, ref),
-                responsive: false,
-              ),
-              const SettingsRowDivider(),
+              if (isDirectDistributionChannel) ...[
+                SettingsRow(
+                  leadingIcon: EnjoyIcons.update,
+                  title: l10n.settingsCheckForUpdatesTitle,
+                  subtitle: l10n.settingsCheckForUpdatesSubtitle,
+                  valueBadge: ref.watch(updateAvailableBadgeProvider)
+                      ? UpdateNotificationDot(
+                          semanticsLabel: l10n.updateAvailableBadgeSemantics,
+                        )
+                      : null,
+                  onTap: () => runManualUpdateCheck(context, ref),
+                  responsive: false,
+                ),
+                const SettingsRowDivider(),
+              ],
               SettingsRow(
                 leadingIcon: EnjoyIcons.lightbulb,
                 title: l10n.settingsResetProductTipsTitle,

@@ -102,4 +102,8 @@ class AuthApi extends RestApi {
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> user) =>
       _userClient.patchJson('/api/v1/profile', body: {'user': user});
+
+  Future<void> deleteProfile() async {
+    await _userClient.deleteJson('/api/v1/profile');
+  }
 }

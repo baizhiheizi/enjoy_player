@@ -1524,5 +1524,19 @@
   "creditsPackageStoreGranted": "تمت إضافة {credits} رصيد دائم.",
   "creditsPackageTierStarter": "المبتدئ",
   "creditsPackageTierStandard": "القياسي",
-  "creditsPackageTierPro": "الاحترافي"
+  "creditsPackageTierPro": "الاحترافي",
+  "authDeleteAccount": "حذف الحساب",
+  "authDeleteAccountHint": "حذف حسابك وبياناتك السحابية نهائيًا",
+  "authDeleteAccountConfirmTitle": "هل تريد حذف الحساب؟",
+  "authDeleteAccountConfirmMessage": "سيتم حذف حسابك وبياناتك السحابية نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+  "authDeleteAccountAppleSubscriptionNote": "لا يؤدي حذف حسابك إلى إلغاء اشتراك App Store تلقائيًا. يُرجى إلغاؤه من إعدادات حساب Apple لتجنب أي رسوم مستقبلية.",
+  "authDeleteAccountGooglePlaySubscriptionNote": "لا يؤدي حذف حسابك إلى إلغاء اشتراك Google Play تلقائيًا. يُرجى إلغاؤه من إعدادات اشتراكات Google Play لتجنب أي رسوم مستقبلية.",
+  "authDeleteAccountManageAppleSubscription": "إدارة اشتراكات App Store",
+  "authDeleteAccountManageGooglePlaySubscription": "إدارة اشتراكات Google Play",
+  "authDeleteAccountConfirmAction": "حذف نهائي",
+  "authDeleteAccountSuccess": "تم حذف الحساب",
+  "authDeleteAccountFailed": "تعذر حذف حسابك. يُرجى المحاولة مرة أخرى.",
+  "authDeleteAccountRateLimited": "محاولات كثيرة جدًا. يُرجى المحاولة لاحقًا.",
+  "authDeleteAccountSessionExpired": "انتهت صلاحية الجلسة. يُرجى تسجيل الدخول مرة أخرى.",
+  "authDeleteAccountSubscriptionLinkFailed": "تعذر فتح إعدادات الاشتراكات."
 }

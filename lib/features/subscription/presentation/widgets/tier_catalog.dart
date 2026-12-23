@@ -136,19 +136,25 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
           ref
               .watch(storeProductsProvider)
               .when(
-                data: (products) => _buildContent(
-                  context,
-                  plans: const <SubscriptionPlan>[],
-                  storeMode: true,
-                  storeProducts: products,
-                ),
+                data: (products) {
+                  final hasSubscriptionSku = kIapSubscriptionSkus.any(
+                    (sku) => products.containsKey(sku.productId),
+                  );
+                  if (!hasSubscriptionSku) {
+                    return _buildStoreUnavailable(t.space16);
+                  }
+                  return _buildContent(
+                    context,
+                    plans: const <SubscriptionPlan>[],
+                    storeMode: true,
+                    storeProducts: products,
+                  );
+                },
                 loading: () => const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Center(child: LoadingIcon(size: 24)),
                 ),
-                error: (_, _) => PlansUnavailableView(
-                  onRetry: () => ref.invalidate(storeProductsProvider),
-                ),
+                error: (_, _) => _buildStoreUnavailable(t.space16),
               )
         else
           ref
@@ -168,6 +174,19 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
                   onRetry: () => ref.invalidate(subscriptionPlansProvider),
                 ),
               ),
+      ],
+    );
+  }
+
+  Widget _buildStoreUnavailable(double gap) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlansUnavailableView(
+          onRetry: () => ref.invalidate(storeProductsProvider),
+        ),
+        SizedBox(height: gap),
+        const StoreComplianceFooter(),
       ],
     );
   }

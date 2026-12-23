@@ -4768,6 +4768,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creditsPackageTierPro => '专业包';
+
+  @override
+  String get authDeleteAccount => '删除账号';
+
+  @override
+  String get authDeleteAccountHint => '永久删除您的账号及云端数据';
+
+  @override
+  String get authDeleteAccountConfirmTitle => '删除账号？';
+
+  @override
+  String get authDeleteAccountConfirmMessage => '您的账号及云端数据将被永久删除，此操作无法撤销。';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      '删除账号不会自动取消 App Store 订阅。请在 Apple 账户设置中取消订阅，以免继续扣费。';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      '删除账号不会自动取消 Google Play 订阅。请在 Google Play 订阅设置中取消订阅，以免继续扣费。';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription => '管理 App Store 订阅';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      '管理 Google Play 订阅';
+
+  @override
+  String get authDeleteAccountConfirmAction => '永久删除';
+
+  @override
+  String get authDeleteAccountSuccess => '账号已删除';
+
+  @override
+  String get authDeleteAccountFailed => '无法删除账号，请重试。';
+
+  @override
+  String get authDeleteAccountRateLimited => '操作过于频繁，请稍后再试。';
+
+  @override
+  String get authDeleteAccountSessionExpired => '登录状态已过期，请重新登录。';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8766,4 +8811,49 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get settingsLanguageSyncConfirmAction => '确认更新';
+
+  @override
+  String get authDeleteAccount => '删除账号';
+
+  @override
+  String get authDeleteAccountHint => '永久删除您的账号及云端数据';
+
+  @override
+  String get authDeleteAccountConfirmTitle => '删除账号？';
+
+  @override
+  String get authDeleteAccountConfirmMessage => '您的账号及云端数据将被永久删除，此操作无法撤销。';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      '删除账号不会自动取消 App Store 订阅。请在 Apple 账户设置中取消订阅，以免继续扣费。';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      '删除账号不会自动取消 Google Play 订阅。请在 Google Play 订阅设置中取消订阅，以免继续扣费。';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription => '管理 App Store 订阅';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      '管理 Google Play 订阅';
+
+  @override
+  String get authDeleteAccountConfirmAction => '永久删除';
+
+  @override
+  String get authDeleteAccountSuccess => '账号已删除';
+
+  @override
+  String get authDeleteAccountFailed => '无法删除账号，请重试。';
+
+  @override
+  String get authDeleteAccountRateLimited => '操作过于频繁，请稍后再试。';
+
+  @override
+  String get authDeleteAccountSessionExpired => '登录状态已过期，请重新登录。';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
 }

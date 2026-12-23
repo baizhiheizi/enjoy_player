@@ -15,6 +15,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
@@ -258,6 +259,40 @@ class AuthCtrl extends _$AuthCtrl {
       await ref.read(googleSignInServiceProvider).signOut();
     } catch (e, st) {
       _log.warning('google sign-out failed after session cleared', e, st);
+    }
+  }
+
+  /// Permanently deletes the signed-in account and wipes local session state
+  /// only after the server confirms deletion.
+  Future<void> deleteAccount() async {
+    final current = state.valueOrNull;
+    if (current is! AuthSignedIn) {
+      throw const AuthFailure(
+        'Not signed in',
+        code: AuthFailureCode.sessionRevoked,
+      );
+    }
+    final userId = current.profile.id;
+    final repo = ref.read(authRepositoryProvider);
+    await repo.deleteAccount();
+    _flowGeneration++;
+    _cancelPkceTimeout();
+    if (ref.mounted) {
+      state = const AsyncData(AuthSignedOut());
+    }
+    try {
+      await deleteUserSessionDatabase(userId);
+    } catch (e, st) {
+      _log.warning(
+        'user database deletion failed after account deletion',
+        e,
+        st,
+      );
+    }
+    try {
+      await ref.read(googleSignInServiceProvider).signOut();
+    } catch (e, st) {
+      _log.warning('google sign-out failed after account deletion', e, st);
     }
   }
 

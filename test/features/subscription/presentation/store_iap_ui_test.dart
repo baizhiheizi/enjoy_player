@@ -15,6 +15,7 @@ import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dar
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/subscription_screen.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/foundation.dart';
@@ -200,6 +201,7 @@ Widget _harness(
     iapAccountToken: 'srv-token-42',
   ),
   List<Override> overrides = const [],
+  Future<Map<String, ProductDetails>> Function(Ref ref)? storeProductsBuilder,
 }) {
   debugDefaultTargetPlatformOverride = platform;
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
@@ -209,7 +211,9 @@ Widget _harness(
       creditsSummaryProvider.overrideWith((ref) async => _summary),
       subscriptionStatusProvider.overrideWith((ref) async => status),
       storeIapClientProvider.overrideWithValue(client),
-      storeProductsProvider.overrideWith((ref) async => _storeProducts),
+      storeProductsProvider.overrideWith(
+        storeProductsBuilder ?? (ref) async => _storeProducts,
+      ),
       ...overrides,
     ],
     child: MaterialApp(
@@ -384,6 +388,43 @@ void main() {
       expect(client.lastProductId, 'enjoy_credits_starter');
 
       debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
+  testWidgets(
+    'iOS storeIap subscription screen renders PlansUnavailableView and footer when no subscription SKUs load',
+    (tester) async {
+      final client = _StubStoreIapClient();
+      addTearDown(client.dispose);
+      var attempts = 0;
+
+      try {
+        await tester.pumpWidget(
+          _harness(
+            const SubscriptionScreen(),
+            platform: TargetPlatform.iOS,
+            client: client,
+            storeProductsBuilder: (ref) async {
+              attempts++;
+              return const <String, ProductDetails>{};
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        expect(find.byType(PlansUnavailableView), findsOneWidget);
+        expect(find.text(l10n.subscriptionRestorePurchases), findsOneWidget);
+        expect(find.text(l10n.subscriptionPrivacyPolicy), findsOneWidget);
+        expect(find.text(l10n.subscriptionTermsOfUse), findsOneWidget);
+        expect(attempts, 1);
+
+        await tester.tap(find.text(l10n.retry));
+        await tester.pumpAndSettle();
+        expect(attempts, 2);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 }

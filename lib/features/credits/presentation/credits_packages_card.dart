@@ -26,6 +26,7 @@ import 'package:enjoy_player/features/subscription/application/store_iap_control
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/mobile_purchase_unavailable.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -191,23 +192,33 @@ class CreditsPackagesCard extends ConsumerWidget {
               ref
                   .watch(storeProductsProvider)
                   .when(
-                    data: (products) => _buildTilesGrid([
-                      for (final sku in kIapConsumableSkus)
-                        if (products[sku.productId] case final product?)
-                          _PackageTile(
-                            name: _skuLabel(l10n, sku),
-                            credits: number.format(sku.credits),
-                            price: product.price,
-                            bonusPercent: sku.bonusPercent,
-                            recommended: sku.recommended,
-                            busy: busy,
-                            onBuy: () => unawaited(
-                              _buyStore(context, ref, sku, product),
+                    data: (products) {
+                      final tiles = [
+                        for (final sku in kIapConsumableSkus)
+                          if (products[sku.productId] case final product?)
+                            _PackageTile(
+                              name: _skuLabel(l10n, sku),
+                              credits: number.format(sku.credits),
+                              price: product.price,
+                              bonusPercent: sku.bonusPercent,
+                              recommended: sku.recommended,
+                              busy: busy,
+                              onBuy: () => unawaited(
+                                _buyStore(context, ref, sku, product),
+                              ),
                             ),
-                          ),
-                    ]),
+                      ];
+                      if (tiles.isEmpty) {
+                        return PlansUnavailableView(
+                          onRetry: () => ref.invalidate(storeProductsProvider),
+                        );
+                      }
+                      return _buildTilesGrid(tiles);
+                    },
                     loading: () => const Center(child: LoadingIcon(size: 24)),
-                    error: (_, _) => const SizedBox.shrink(),
+                    error: (_, _) => PlansUnavailableView(
+                      onRetry: () => ref.invalidate(storeProductsProvider),
+                    ),
                   )
             else
               ref

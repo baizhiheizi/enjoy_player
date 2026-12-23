@@ -3303,5 +3303,19 @@
   },
   "creditsPackageTierStarter": "Starter",
   "creditsPackageTierStandard": "Standard",
-  "creditsPackageTierPro": "Pro Pack"
+  "creditsPackageTierPro": "Pro Pack",
+  "authDeleteAccount": "Delete account",
+  "authDeleteAccountHint": "Permanently delete your account and cloud data",
+  "authDeleteAccountConfirmTitle": "Delete account?",
+  "authDeleteAccountConfirmMessage": "Your account and cloud data will be permanently deleted. This cannot be undone.",
+  "authDeleteAccountAppleSubscriptionNote": "Deleting your account does not cancel an App Store subscription. Cancel it in your Apple Account settings to avoid future charges.",
+  "authDeleteAccountGooglePlaySubscriptionNote": "Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play subscription settings to avoid future charges.",
+  "authDeleteAccountManageAppleSubscription": "Manage App Store subscriptions",
+  "authDeleteAccountManageGooglePlaySubscription": "Manage Google Play subscriptions",
+  "authDeleteAccountConfirmAction": "Delete permanently",
+  "authDeleteAccountSuccess": "Account deleted",
+  "authDeleteAccountFailed": "Could not delete your account. Please try again.",
+  "authDeleteAccountRateLimited": "Too many attempts. Please try again later.",
+  "authDeleteAccountSessionExpired": "Your session expired. Please sign in again.",
+  "authDeleteAccountSubscriptionLinkFailed": "Could not open subscription settings."
 }
