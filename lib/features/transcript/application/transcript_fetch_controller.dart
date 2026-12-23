@@ -214,7 +214,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       );
 
       if (result.uiStatus == TranscriptFetchStatus.error) {
-        emitFailed(AnalyticsFailureReason.server);
+        emitFailed(result.failureReason ?? AnalyticsFailureReason.server);
       } else {
         emitCompleted(hasTracks: result.hasTracks);
       }

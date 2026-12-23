@@ -73,6 +73,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
             return TranscriptCloudFetchResult(
               status: TranscriptCloudFetchStatus.error,
               errorMessage: e.toString(),
+              failureReason: analyticsFailureReasonFromObject(e),
             );
           }
         }
@@ -105,6 +106,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
         return const TranscriptCloudFetchResult(
           status: TranscriptCloudFetchStatus.error,
           errorMessage: 'Could not store cloud transcripts',
+          failureReason: AnalyticsFailureReason.local,
         );
       }
 
@@ -128,6 +130,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
       return TranscriptCloudFetchResult(
         status: TranscriptCloudFetchStatus.error,
         errorMessage: e.toString(),
+        failureReason: analyticsFailureReasonFromObject(e),
       );
     }
   }

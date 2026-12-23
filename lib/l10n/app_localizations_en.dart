@@ -4846,6 +4846,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftSaveToLibraryAction => 'Save to Library';
 
   @override
+  String get craftSaveToLibrarySuccess => 'Saved to Library.';
+
+  @override
   String get craftSaveToLibraryFailed => 'Could not save audio to Library.';
 
   @override

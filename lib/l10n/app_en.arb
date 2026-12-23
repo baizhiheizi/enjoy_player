@@ -3177,6 +3177,7 @@
   "craftShortFluency": "Flu",
   "craftShortProsody": "Pro",
   "craftSaveToLibraryAction": "Save to Library",
+  "craftSaveToLibrarySuccess": "Saved to Library.",
   "craftSaveToLibraryFailed": "Could not save audio to Library.",
   "craftDownloadAudioAction": "Download audio",
   "craftDownloadAudioSuccess": "Audio downloaded.",

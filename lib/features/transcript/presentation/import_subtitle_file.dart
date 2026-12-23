@@ -2,7 +2,6 @@
 /// and the subtitle track picker sheet.
 library;
 
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,27 +73,19 @@ Future<void> pickAndImportSubtitleFile(
     ),
   );
   try {
-    if (plan.splitBilingual) {
-      await ref
-          .read(transcriptRepositoryProvider)
-          .importSubtitleLines(
-            mediaId: mediaId,
-            primaryLines: plan.primaryLines,
-            primaryLanguage: trimmed,
-            primaryLabel: picked.name,
-            secondaryLines: plan.secondaryLines,
-            secondaryLanguage: plan.secondaryLanguage,
-            secondaryLabel: picked.name,
-          );
-    } else {
-      await ref
-          .read(transcriptRepositoryProvider)
-          .importSubtitle(
-            mediaId: mediaId,
-            file: XFile(picked.path, name: picked.name),
-            language: trimmed,
-          );
-    }
+    await ref
+        .read(transcriptRepositoryProvider)
+        .importSubtitleLines(
+          mediaId: mediaId,
+          primaryLines: plan.primaryLines,
+          primaryLanguage: trimmed,
+          primaryLabel: picked.name,
+          secondaryLines: plan.splitBilingual ? plan.secondaryLines : null,
+          secondaryLanguage: plan.splitBilingual
+              ? plan.secondaryLanguage
+              : null,
+          secondaryLabel: plan.splitBilingual ? picked.name : null,
+        );
   } on Object catch (e) {
     stopwatch.stop();
     analytics.capture(

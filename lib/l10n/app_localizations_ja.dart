@@ -4694,6 +4694,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftSaveToLibraryAction => 'ライブラリに保存';
 
   @override
+  String get craftSaveToLibrarySuccess => 'ライブラリに保存しました。';
+
+  @override
   String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';
 
   @override
@@ -9816,6 +9819,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get craftSaveToLibraryAction => 'ライブラリに保存';
+
+  @override
+  String get craftSaveToLibrarySuccess => 'ライブラリに保存しました。';
 
   @override
   String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';

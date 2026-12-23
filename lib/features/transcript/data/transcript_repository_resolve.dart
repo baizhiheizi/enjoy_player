@@ -40,9 +40,8 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
 
     final afterSidecar = await _db.transcriptDao.listForTarget(tt, mediaId);
     if (afterSidecar.isEmpty && tt == 'Video') {
-      final uri = await resolvePlayableSourceUri(_db, mediaId);
-      final parsedUri = uri == null ? null : Uri.tryParse(uri);
-      if (uri != null && parsedUri != null && parsedUri.scheme == 'file') {
+      final source = await resolvePlayableSource(_db, mediaId);
+      if (source case LocalFilePlayableSource(:final uri, :final scopeToken)) {
         try {
           await _extractEmbeddedTracks(mediaId: mediaId, sourceUri: uri);
         } on Object catch (e, st) {
@@ -51,6 +50,10 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
             e,
             st,
           );
+        } finally {
+          if (scopeToken != null) {
+            await SecurityScopedBookmarkChannel.releaseBookmark(scopeToken);
+          }
         }
       }
     }
@@ -83,6 +86,9 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       cloud: cloud,
       errorMessage: cloud.status == TranscriptCloudFetchStatus.error
           ? cloud.errorMessage
+          : null,
+      failureReason: cloud.status == TranscriptCloudFetchStatus.error
+          ? cloud.failureReason
           : null,
       detectedLanguage: cloud.detectedLanguage,
     );

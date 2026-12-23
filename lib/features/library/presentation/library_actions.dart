@@ -104,6 +104,7 @@ Future<void> _importLocalMediaBatch(
   final repository = ref.read(mediaLibraryRepositoryProvider);
   final l10n = AppLocalizations.of(context)!;
 
+  final rootNav = Navigator.of(context, rootNavigator: true);
   final progressLabel = ValueNotifier<String>(
     files.length == 1
         ? l10n.importingMedia
@@ -112,6 +113,7 @@ Future<void> _importLocalMediaBatch(
   final importedIds = <String>[];
   final failedFiles = <({String path, String name})>[];
   Object? lastError;
+  var dialogOpen = true;
 
   unawaited(
     showEnjoyDialog<void>(
@@ -133,14 +135,17 @@ Future<void> _importLocalMediaBatch(
           ),
         ),
       ),
-    ),
+    ).whenComplete(() {
+      dialogOpen = false;
+      progressLabel.dispose();
+    }),
   );
   await WidgetsBinding.instance.endOfFrame;
 
   try {
     for (var i = 0; i < files.length; i++) {
       final file = files[i];
-      if (files.length > 1) {
+      if (files.length > 1 && dialogOpen) {
         progressLabel.value = l10n.importBatchProgress(i + 1, files.length);
       }
       try {
@@ -156,10 +161,13 @@ Future<void> _importLocalMediaBatch(
       }
     }
   } finally {
-    if (context.mounted) {
-      await dismissBlockingProgressDialog(context);
+    if (dialogOpen && rootNav.mounted) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (dialogOpen && rootNav.mounted && rootNav.canPop()) {
+        rootNav.pop();
+      }
+      await WidgetsBinding.instance.endOfFrame;
     }
-    progressLabel.dispose();
   }
 
   if (!context.mounted) return;

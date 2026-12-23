@@ -4689,6 +4689,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftSaveToLibraryAction => '라이브러리에 저장';
 
   @override
+  String get craftSaveToLibrarySuccess => '라이브러리에 저장했습니다.';
+
+  @override
   String get craftSaveToLibraryFailed => '오디오를 라이브러리에 저장할 수 없습니다.';
 
   @override
@@ -9806,6 +9809,9 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftSaveToLibraryAction => '라이브러리에 저장';
+
+  @override
+  String get craftSaveToLibrarySuccess => '라이브러리에 저장했습니다.';
 
   @override
   String get craftSaveToLibraryFailed => '오디오를 라이브러리에 저장할 수 없습니다.';

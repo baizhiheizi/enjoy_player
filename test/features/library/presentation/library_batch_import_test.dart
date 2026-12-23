@@ -36,9 +36,10 @@ class _FakePrefsCtrl extends AppPreferencesCtrl {
 }
 
 class _StubLibraryRepo implements MediaLibraryRepository {
-  _StubLibraryRepo({this.failNames = const {}});
+  _StubLibraryRepo({this.failNames = const {}, this.gate});
 
   final Set<String> failNames;
+  final Completer<void>? gate;
   final List<String> importedNames = [];
   int _seq = 0;
 
@@ -48,6 +49,10 @@ class _StubLibraryRepo implements MediaLibraryRepository {
     required String signedInUserId,
     String contentLanguage = 'und',
   }) async {
+    final pending = gate;
+    if (pending != null) {
+      await pending.future;
+    }
     if (failNames.contains(file.name)) {
       throw const FileFailure('disk error');
     }
@@ -63,37 +68,47 @@ class _StubLibraryRepo implements MediaLibraryRepository {
 Widget _wrap({
   required _StubLibraryRepo repo,
   required Future<void> Function(BuildContext, WidgetRef) onTap,
+  GoRouter? routerOverride,
 }) {
-  final router = GoRouter(
-    initialLocation: '/',
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => Scaffold(
-          body: Consumer(
-            builder: (context, ref, _) {
-              ref.watch(authCtrlProvider);
-              ref.watch(appPreferencesCtrlProvider);
-              return Center(
-                child: state.uri.queryParameters['sample'] == '1'
-                    ? const Text('SampleLaunched')
-                    : TextButton(
-                        onPressed: () => unawaited(onTap(context, ref)),
-                        child: const Text('import'),
-                      ),
-              );
-            },
+  final router =
+      routerOverride ??
+      GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  ref.watch(authCtrlProvider);
+                  ref.watch(appPreferencesCtrlProvider);
+                  return Center(
+                    child: state.uri.queryParameters['sample'] == '1'
+                        ? const Text('SampleLaunched')
+                        : TextButton(
+                            onPressed: () => unawaited(onTap(context, ref)),
+                            child: const Text('import'),
+                          ),
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      ),
-      GoRoute(
-        path: '/player/:mediaId',
-        builder: (_, state) =>
-            Scaffold(body: Text('Player:${state.pathParameters['mediaId']}')),
-      ),
-    ],
-  );
-  addTearDown(router.dispose);
+          GoRoute(
+            path: '/other',
+            builder: (_, _) => const Scaffold(body: Text('OtherScreen')),
+          ),
+          GoRoute(
+            path: '/player/:mediaId',
+            builder: (_, state) => Scaffold(
+              body: Text('Player:${state.pathParameters['mediaId']}'),
+            ),
+          ),
+        ],
+      );
+  if (routerOverride == null) {
+    addTearDown(router.dispose);
+  }
 
   final scheme = ColorScheme.fromSeed(seedColor: Colors.teal);
   final container = ProviderContainer(
@@ -227,4 +242,72 @@ void main() {
     expect(repo.importedNames, orderedEquals(['ok.mp4', 'retry.mp3']));
     expect(find.text('Player:media-2'), findsOneWidget);
   });
+
+  testWidgets(
+    'dismisses root progress dialog cleanly if caller unmounts mid-import',
+    (tester) async {
+      final gate = Completer<void>();
+      final repo = _StubLibraryRepo(gate: gate);
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  ref.watch(authCtrlProvider);
+                  ref.watch(appPreferencesCtrlProvider);
+                  return Center(
+                    child: TextButton(
+                      onPressed: () => unawaited(
+                        importMediaFromPicker(
+                          context,
+                          ref,
+                          pickFiles: () async => const [
+                            (path: '/tmp/a.mp4', name: 'a.mp4'),
+                            (path: '/tmp/b.mp3', name: 'b.mp3'),
+                          ],
+                        ),
+                      ),
+                      child: const Text('import'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/other',
+            builder: (_, _) => const Scaffold(body: Text('OtherScreen')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _wrap(repo: repo, routerOverride: router, onTap: (_, _) async {}),
+      );
+
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      router.go('/other');
+      await tester.pump();
+      await tester.pump();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('OtherScreen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

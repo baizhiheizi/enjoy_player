@@ -164,6 +164,48 @@ void main() {
     },
   );
 
+  test('propagates typed failureReason from TranscriptResolveResult', () async {
+    for (final reason in const [
+      AnalyticsFailureReason.timeout,
+      AnalyticsFailureReason.network,
+      AnalyticsFailureReason.credits,
+    ]) {
+      final analytics = _RecordingAnalytics();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          analyticsProvider.overrideWithValue(analytics),
+          appPreferencesCtrlProvider.overrideWith(_PrefsCtrl.new),
+          transcriptRepositoryProvider.overrideWithValue(
+            _StubRepo(
+              db,
+              () async => TranscriptResolveResult(
+                hasTracks: false,
+                cloud: TranscriptCloudFetchResult(
+                  status: TranscriptCloudFetchStatus.error,
+                  errorMessage: 'failed',
+                  failureReason: reason,
+                ),
+                failureReason: reason,
+              ),
+            ),
+          ),
+        ],
+      );
+
+      await container
+          .read(transcriptFetchCtrlProvider('m-${reason.name}').notifier)
+          .refreshFromCloud(signedIn: true);
+      await pumpEventQueue();
+      container.dispose();
+
+      expect(
+        analytics.captures.last.properties![AnalyticsEvents.propReason],
+        reason.name,
+      );
+    }
+  });
+
   test('still emits terminal event if container disposes mid-flight', () async {
     final gate = Completer<TranscriptResolveResult>();
     final analytics = _RecordingAnalytics();

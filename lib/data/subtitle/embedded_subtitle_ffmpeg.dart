@@ -110,6 +110,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       try {
         final session = await FFmpegKit.executeWithArguments([
           '-hide_banner',
+          ...ffmpegNetworkProtocolArgs(mediaInput),
           '-i',
           mediaInput,
         ]);
@@ -188,6 +189,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
         '-hide_banner',
         '-nostdin',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         for (final idx in streamIndices) ...[
@@ -248,6 +250,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       final args = <String>[
         '-hide_banner',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         for (final idx in streamIndices) ...[
@@ -295,6 +298,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
   ) async {
     try {
       final result = await _execProcess(ffmpegExecutable, [
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         '-map',
@@ -339,6 +343,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       final session = await FFmpegKit.executeWithArguments([
         '-hide_banner',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         '-map',

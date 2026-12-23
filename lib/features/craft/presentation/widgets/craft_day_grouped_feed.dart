@@ -286,6 +286,11 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                               restoreSession: false,
                             ),
                           );
+                        } else {
+                          AppNotice.success(
+                            context,
+                            l10n.craftSaveToLibrarySuccess,
+                          );
                         }
                         return;
                       }

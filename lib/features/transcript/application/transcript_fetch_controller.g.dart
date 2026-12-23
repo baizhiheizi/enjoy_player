@@ -59,7 +59,7 @@ final class TranscriptFetchCtrlProvider
 }
 
 String _$transcriptFetchCtrlHash() =>
-    r'85d71ead06aa38d905a707ee6318897115b85c9c';
+    r'4deebdf4f80c5657ac7b3a743025140141c4b20a';
 
 final class TranscriptFetchCtrlFamily extends $Family
     with

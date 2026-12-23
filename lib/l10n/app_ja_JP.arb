@@ -1493,6 +1493,7 @@
   "craftShortFluency": "流暢",
   "craftShortProsody": "韻律",
   "craftSaveToLibraryAction": "ライブラリに保存",
+  "craftSaveToLibrarySuccess": "ライブラリに保存しました。",
   "craftSaveToLibraryFailed": "音声をライブラリに保存できませんでした。",
   "craftDownloadAudioAction": "音声をダウンロード",
   "craftDownloadAudioSuccess": "音声をダウンロードしました。",

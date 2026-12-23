@@ -1493,6 +1493,7 @@
   "craftShortFluency": "유창",
   "craftShortProsody": "운율",
   "craftSaveToLibraryAction": "라이브러리에 저장",
+  "craftSaveToLibrarySuccess": "라이브러리에 저장했습니다.",
   "craftSaveToLibraryFailed": "오디오를 라이브러리에 저장할 수 없습니다.",
   "craftDownloadAudioAction": "오디오 다운로드",
   "craftDownloadAudioSuccess": "오디오를 다운로드했습니다.",

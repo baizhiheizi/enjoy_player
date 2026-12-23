@@ -4635,6 +4635,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftSaveToLibraryAction => '存入资料库';
 
   @override
+  String get craftSaveToLibrarySuccess => '已保存到资料库。';
+
+  @override
   String get craftSaveToLibraryFailed => '无法将音频存入资料库。';
 
   @override
@@ -9018,6 +9021,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get craftSaveToLibraryAction => '存入资料库';
+
+  @override
+  String get craftSaveToLibrarySuccess => '已保存到资料库。';
 
   @override
   String get craftSaveToLibraryFailed => '无法将音频存入资料库。';

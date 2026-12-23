@@ -4827,6 +4827,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftSaveToLibraryAction => 'حفظ في المكتبة';
 
   @override
+  String get craftSaveToLibrarySuccess => 'تم الحفظ في المكتبة.';
+
+  @override
   String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';
 
   @override
@@ -10095,6 +10098,9 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftSaveToLibraryAction => 'حفظ في المكتبة';
+
+  @override
+  String get craftSaveToLibrarySuccess => 'تم الحفظ في المكتبة.';
 
   @override
   String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';

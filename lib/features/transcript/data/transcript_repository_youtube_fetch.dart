@@ -201,6 +201,7 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       return TranscriptCloudFetchResult(
         status: TranscriptCloudFetchStatus.error,
         errorMessage: allResult.error ?? 'No captions available',
+        failureReason: _youtubeCaptionFailureReason(allResult.error),
       );
     }
 
@@ -384,4 +385,34 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     }
     return resolved;
   }
+}
+
+AnalyticsFailureReason _youtubeCaptionFailureReason(String? error) {
+  if (error == null || error.trim().isEmpty) {
+    return AnalyticsFailureReason.server;
+  }
+  final lines = error
+      .split('\n')
+      .map((line) => line.trim())
+      .where(
+        (line) =>
+            line.isNotEmpty &&
+            !line.startsWith('All profiles failed:') &&
+            !line.startsWith('Hint:'),
+      )
+      .toList();
+  if (lines.isEmpty) return AnalyticsFailureReason.server;
+  if (lines.every((line) => line.contains('TimeoutException'))) {
+    return AnalyticsFailureReason.timeout;
+  }
+  if (lines.every(
+    (line) =>
+        line.contains('SocketException') ||
+        line.contains('TimeoutException') ||
+        line.contains('HandshakeException') ||
+        line.contains('ClientException'),
+  )) {
+    return AnalyticsFailureReason.network;
+  }
+  return AnalyticsFailureReason.server;
 }

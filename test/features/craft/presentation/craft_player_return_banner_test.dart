@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -11,6 +12,7 @@ import 'package:enjoy_player/features/craft/application/craft_entries_state.dart
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -46,6 +48,10 @@ class _LongTextCraftController extends CraftEntriesController {
     submitCalls++;
     return 'crafted-media-99';
   }
+
+  @override
+  Future<String?> saveEntryToLibrary(CraftEntryModel entry) async =>
+      'saved-media-42';
 
   @override
   Future<void> stopAllPlayback() async {}
@@ -166,6 +172,70 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
+  testWidgets(
+    'shows success notice when saving to Library with allowOpenPlayer false',
+    (tester) async {
+      final spy = _LongTextCraftController();
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      final now = DateTime.utc(2026, 12, 23, 10);
+      final entry = CraftEntryModel(
+        id: 'entry-1',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: 'test source',
+        targetLanguage: 'en-US',
+        naturalText: 'A natural sentence.',
+        conciseText: 'A short one.',
+        formalText: 'A formal sentence.',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuth.new),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftEntriesControllerProvider.overrideWith(() => spy),
+          ],
+          child: MaterialApp(
+            scaffoldMessengerKey: appScaffoldMessengerKey,
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: CustomScrollView(
+                slivers: [
+                  CraftDayGroupedFeed(
+                    feed: [entry],
+                    state: const CraftEntriesState(focusedEntryId: 'entry-1'),
+                    isWide: false,
+                    allowOpenPlayer: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      await tester.tap(find.byTooltip(l10n.craftMoreActionsTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.craftSaveToLibraryAction));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.craftSaveToLibrarySuccess), findsOneWidget);
     },
   );
 }

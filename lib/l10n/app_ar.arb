@@ -1493,6 +1493,7 @@
   "craftShortFluency": "الطلاقة",
   "craftShortProsody": "الإيقاع",
   "craftSaveToLibraryAction": "حفظ في المكتبة",
+  "craftSaveToLibrarySuccess": "تم الحفظ في المكتبة.",
   "craftSaveToLibraryFailed": "تعذّر حفظ الصوت في المكتبة.",
   "craftDownloadAudioAction": "تنزيل الصوت",
   "craftDownloadAudioSuccess": "تم تنزيل الصوت.",

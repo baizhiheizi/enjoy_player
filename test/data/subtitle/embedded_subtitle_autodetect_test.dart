@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +79,75 @@ Stream #0:3(eng): Subtitle: subrip
       expect(rows, hasLength(1));
       expect(rows.single.trackIndex, 1);
       expect(rows.single.language, 'eng');
+    },
+  );
+
+  test(
+    'extractTracks restricts protocol whitelist before -i for https inputs',
+    () async {
+      final calls = <List<String>>[];
+      const url = 'https://example.com/movie.mkv';
+      final service = EmbeddedSubtitleService(
+        runsFfmpegKitOverride: false,
+        resolveFfmpegExecutable: () async => 'stub-ffmpeg',
+        loadIdentifyStderr: (exe, input) async => '''
+Stream #0:1(eng): Subtitle: subrip
+''',
+        runFfmpegProcess: (exe, args) async {
+          calls.add(args);
+          return ProcessResult(
+            0,
+            0,
+            '1\n00:00:01,000 --> 00:00:02,500\nRemote line\n',
+            '',
+          );
+        },
+      );
+
+      await service.extractTracks(
+        targetId: 'remote-1',
+        targetTypeDexie: 'Video',
+        mediaSourceUri: url,
+        tracks: const [],
+      );
+
+      expect(calls, hasLength(1));
+      final args = calls.single;
+      final inputIdx = args.indexOf('-i');
+      expect(inputIdx, greaterThanOrEqualTo(2));
+      expect(args[inputIdx - 2], '-protocol_whitelist');
+      expect(args[inputIdx - 1], kFfmpegNetworkProtocolWhitelist);
+      expect(args[inputIdx + 1], url);
+
+      final batchCalls = <List<String>>[];
+      final batchService = EmbeddedSubtitleService(
+        runsFfmpegKitOverride: false,
+        resolveFfmpegExecutable: () async => 'stub-ffmpeg',
+        loadIdentifyStderr: (exe, input) async => '''
+Stream #0:1(eng): Subtitle: subrip
+Stream #0:2(spa): Subtitle: subrip
+''',
+        runFfmpegProcess: (exe, args) async {
+          batchCalls.add(args);
+          return ProcessResult(0, 1, '', 'fallback');
+        },
+      );
+
+      await batchService.extractTracks(
+        targetId: 'remote-2',
+        targetTypeDexie: 'Video',
+        mediaSourceUri: url,
+        tracks: const [],
+      );
+
+      expect(batchCalls, isNotEmpty);
+      for (final callArgs in batchCalls) {
+        final idx = callArgs.indexOf('-i');
+        expect(idx, greaterThanOrEqualTo(2));
+        expect(callArgs[idx - 2], '-protocol_whitelist');
+        expect(callArgs[idx - 1], kFfmpegNetworkProtocolWhitelist);
+        expect(callArgs[idx + 1], url);
+      }
     },
   );
 }

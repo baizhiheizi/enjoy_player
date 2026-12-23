@@ -1987,6 +1987,7 @@
   "craftShortFluency": "流利",
   "craftShortProsody": "韵律",
   "craftSaveToLibraryAction": "存入资料库",
+  "craftSaveToLibrarySuccess": "已保存到资料库。",
   "craftSaveToLibraryFailed": "无法将音频存入资料库。",
   "craftDownloadAudioAction": "下载音频",
   "craftDownloadAudioSuccess": "音频已下载。",

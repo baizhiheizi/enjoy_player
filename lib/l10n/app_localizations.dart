@@ -8706,6 +8706,12 @@ abstract class AppLocalizations {
   /// **'Save to Library'**
   String get craftSaveToLibraryAction;
 
+  /// No description provided for @craftSaveToLibrarySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Library.'**
+  String get craftSaveToLibrarySuccess;
+
   /// No description provided for @craftSaveToLibraryFailed.
   ///
   /// In en, this message translates to:
