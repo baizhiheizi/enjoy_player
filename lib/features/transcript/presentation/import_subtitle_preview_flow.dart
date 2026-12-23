@@ -31,16 +31,16 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   SubtitleBytesReader? readBytes,
 }) async {
   final file = XFile(path, name: name);
+  final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+  final learningLanguage = prefs?.effectiveLearningLanguage;
+  final nativeLanguage = prefs?.effectiveNativeLanguage;
+
   final bytes = readBytes != null
       ? await readBytes(path)
       : await file.readAsBytes();
   final decoded = await decodeSubtitleBytesGated(bytes);
   final lower = name.toLowerCase();
   final isAss = lower.endsWith('.ass') || lower.endsWith('.ssa');
-
-  final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
-  final learningLanguage = prefs?.effectiveLearningLanguage;
-  final nativeLanguage = prefs?.effectiveNativeLanguage;
 
   final List<TranscriptLine> singleLines;
   final BilingualSplitResult split;

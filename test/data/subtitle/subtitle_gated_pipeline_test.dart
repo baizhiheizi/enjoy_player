@@ -6,6 +6,7 @@ import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/gb18030_table.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
+import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The gated import wrappers must return byte-identical results to their
@@ -19,8 +20,8 @@ void main() {
       'Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\\an8}Hello\\N你好\n'
       'Dialogue: 0,0:00:04.00,0:00:06.00,Default,,0,0,0,,Second line\\N第二行\n';
 
-  // Comfortably above every gate: the bilingual split threshold keys on
-  // combined cue text, the parse/decode gates on content / byte length.
+  /// Comfortably above every gate: the bilingual split threshold keys on
+  /// combined cue text, the parse/decode gates on content / byte length.
   String assAtScale(int cues) {
     final buf = StringBuffer(smallAss);
     for (var i = 0; i < cues; i++) {
@@ -74,11 +75,22 @@ void main() {
   });
 
   group('splitBilingualLinesGated', () {
+    test('matches the synchronous split below the threshold', () async {
+      final lines = const SubtitleParserFacade().parseWithHint(
+        smallAss,
+        fileName: 'gate.ass',
+      );
+      final sync = splitBilingualLines(lines);
+      final gated = await splitBilingualLinesGated(lines);
+      _expectSameSplit(gated, sync);
+    });
+
     test('matches the synchronous split above the threshold', () async {
       final lines = await const SubtitleParserFacade().parseWithHintGated(
         assAtScale(400),
         fileName: 'gate.ass',
       );
+      expect(_charsOfLines(lines), greaterThan(kSplitBilingualComputeChars));
       final sync = splitBilingualLines(lines);
       expect(sync.isBilingual, isTrue);
       final gated = await splitBilingualLinesGated(lines);
@@ -89,6 +101,38 @@ void main() {
       expect(gated.candidateCueCount, sync.candidateCueCount);
       expect(gated.detectedPrimaryLanguage, sync.detectedPrimaryLanguage);
       expect(gated.detectedSecondaryLanguage, sync.detectedSecondaryLanguage);
+    });
+
+    test('carries non-null language hints across the isolate', () async {
+      final lines = await const SubtitleParserFacade().parseWithHintGated(
+        assAtScale(400),
+        fileName: 'gate.ass',
+      );
+      const hints = (learning: 'en', native: 'zh');
+      final sync = splitBilingualLines(
+        lines,
+        learningLanguage: hints.learning,
+        nativeLanguage: hints.native,
+      );
+      final gated = await splitBilingualLinesGated(
+        lines,
+        learningLanguage: hints.learning,
+        nativeLanguage: hints.native,
+      );
+      _expectSameSplit(gated, sync);
+      final gatedEvents = await splitBilingualAssEventsGated(
+        const AssParser().parseEvents(assAtScale(400)),
+        learningLanguage: hints.learning,
+        nativeLanguage: hints.native,
+      );
+      _expectSameSplit(
+        gatedEvents,
+        splitBilingualAssEvents(
+          const AssParser().parseEvents(assAtScale(400)),
+          learningLanguage: hints.learning,
+          nativeLanguage: hints.native,
+        ),
+      );
     });
   });
 
@@ -129,6 +173,14 @@ int _combinedChars(List<AssDialogueEvent> events) {
   var total = 0;
   for (final event in events) {
     total += event.text.length;
+  }
+  return total;
+}
+
+int _charsOfLines(List<TranscriptLine> lines) {
+  var total = 0;
+  for (final line in lines) {
+    total += line.text.length;
   }
   return total;
 }
