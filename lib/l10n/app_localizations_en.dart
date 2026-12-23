@@ -5184,4 +5184,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerMoreCraftCurrentLine => 'Practice this line in Craft';
+
+  @override
+  String get todayFiveOverline => 'Today\'s 5 minutes';
+
+  @override
+  String get todayFiveTitle => 'Short daily speaking set';
+
+  @override
+  String get todayFiveStartAction => 'Start 5-minute practice';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count lines';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count yesterday';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count to retry';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count new';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count sample';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'Start with 3 curated everyday lines while your history grows.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'Yesterday';
+
+  @override
+  String get todayFiveSlotStruggle => 'Needs work';
+
+  @override
+  String get todayFiveSlotFresh => 'New';
+
+  @override
+  String get todayFiveSlotSample => 'Starter sample';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'Listen-only mode';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'Can\'t speak out loud right now? Listen through and mark each line complete.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'Say the line aloud once or twice, then continue.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'Previous score: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'Open sample clip';
+
+  @override
+  String get todayFiveOpenInCraft => 'Open in Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'Open in player';
+
+  @override
+  String get todayFiveSkipAction => 'Skip';
+
+  @override
+  String get todayFiveMarkDoneAction => 'Done · Next';
+
+  @override
+  String get todayFiveMarkListenedAction => 'Listened · Next';
+
+  @override
+  String get todayFiveSummaryTitle => 'Today\'s set complete';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'Finished in $elapsed. Keep the streak going tomorrow.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'Spoken';
+
+  @override
+  String get todayFiveSummaryListened => 'Listened';
+
+  @override
+  String get todayFiveSummarySkipped => 'Skipped';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'Back to Home';
 }

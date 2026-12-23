@@ -23,6 +23,8 @@ import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
 import 'package:enjoy_player/features/library/domain/practice_resume.dart';
+import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
+import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:go_router/go_router.dart';
 
@@ -77,6 +79,20 @@ List<Override> _homeOverrides({
     activeUsersProvider.overrideWith(
       (ref) async => const ActiveUsersResponse(users: [], count: 0),
     ),
+    todayFivePlanProvider.overrideWith(
+      (ref) async => const TodayFivePlan(
+        dateKey: 20261223,
+        usedSampleFallback: true,
+        items: [
+          TodayFiveItem(
+            id: 'sample:s1',
+            slot: TodayFiveSlotKind.sampleFallback,
+            text: 'I was wondering if you could give me a hand for a minute.',
+            isSample: true,
+          ),
+        ],
+      ),
+    ),
   ];
 }
 
@@ -120,6 +136,10 @@ void main() {
         final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
         expect(find.text(l10n.homeEmptyTitle), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('today-five-cta')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const ValueKey<String>('home-entry-sample')),
           findsOneWidget,

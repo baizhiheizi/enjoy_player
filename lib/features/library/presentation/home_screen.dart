@@ -34,6 +34,7 @@ import 'package:enjoy_player/features/onboarding/application/practice_tip_trigge
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
 import 'package:enjoy_player/features/sample/application/starter_sample_launcher.dart';
+import 'package:enjoy_player/features/today_five/presentation/today_five_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../application/library_media_provider.dart';

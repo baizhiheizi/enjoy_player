@@ -5014,6 +5014,113 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playerMoreCraftCurrentLine => 'Craft에서 이 문장 연습하기';
+
+  @override
+  String get todayFiveOverline => '오늘의 5분';
+
+  @override
+  String get todayFiveTitle => '가벼운 일일 말하기 세트';
+
+  @override
+  String get todayFiveStartAction => '오늘의 5분 시작하기';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count문장';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '어제 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '복습 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '새 표현 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '샘플 $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      '기록이 쌓이기 전까지 엄선된 일상 표현 3문장으로 시작해 보세요.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '어제';
+
+  @override
+  String get todayFiveSlotStruggle => '다시 연습';
+
+  @override
+  String get todayFiveSlotFresh => '새 표현';
+
+  @override
+  String get todayFiveSlotSample => '스타터 샘플';
+
+  @override
+  String get todayFiveListenOnlyToggle => '듣기 전용 모드';
+
+  @override
+  String get todayFiveListenOnlyHint => '말하기 어려운 상황이라면 먼저 듣고 완료로 표시하세요.';
+
+  @override
+  String get todayFiveSpeakingHint => '한두 번 소리 내어 말한 뒤 다음 문장으로 넘어가세요.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '이전 점수: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '샘플 열기';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft에서 열기';
+
+  @override
+  String get todayFiveOpenInPlayer => '플레이어에서 열기';
+
+  @override
+  String get todayFiveSkipAction => '건너뛰기';
+
+  @override
+  String get todayFiveMarkDoneAction => '완료 · 다음';
+
+  @override
+  String get todayFiveMarkListenedAction => '들음 · 다음';
+
+  @override
+  String get todayFiveSummaryTitle => '오늘의 5분 완료';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '$elapsed 만에 마쳤습니다. 내일도 이어가 보세요.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '말함';
+
+  @override
+  String get todayFiveSummaryListened => '들음';
+
+  @override
+  String get todayFiveSummarySkipped => '건너뜀';
+
+  @override
+  String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -10026,4 +10133,111 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get playerMoreCraftCurrentLine => 'Craft에서 이 문장 연습하기';
+
+  @override
+  String get todayFiveOverline => '오늘의 5분';
+
+  @override
+  String get todayFiveTitle => '가벼운 일일 말하기 세트';
+
+  @override
+  String get todayFiveStartAction => '오늘의 5분 시작하기';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count문장';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '어제 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '복습 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '새 표현 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '샘플 $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      '기록이 쌓이기 전까지 엄선된 일상 표현 3문장으로 시작해 보세요.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '어제';
+
+  @override
+  String get todayFiveSlotStruggle => '다시 연습';
+
+  @override
+  String get todayFiveSlotFresh => '새 표현';
+
+  @override
+  String get todayFiveSlotSample => '스타터 샘플';
+
+  @override
+  String get todayFiveListenOnlyToggle => '듣기 전용 모드';
+
+  @override
+  String get todayFiveListenOnlyHint => '말하기 어려운 상황이라면 먼저 듣고 완료로 표시하세요.';
+
+  @override
+  String get todayFiveSpeakingHint => '한두 번 소리 내어 말한 뒤 다음 문장으로 넘어가세요.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '이전 점수: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '샘플 열기';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft에서 열기';
+
+  @override
+  String get todayFiveOpenInPlayer => '플레이어에서 열기';
+
+  @override
+  String get todayFiveSkipAction => '건너뛰기';
+
+  @override
+  String get todayFiveMarkDoneAction => '완료 · 다음';
+
+  @override
+  String get todayFiveMarkListenedAction => '들음 · 다음';
+
+  @override
+  String get todayFiveSummaryTitle => '오늘의 5분 완료';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '$elapsed 만에 마쳤습니다. 내일도 이어가 보세요.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '말함';
+
+  @override
+  String get todayFiveSummaryListened => '들음';
+
+  @override
+  String get todayFiveSummarySkipped => '건너뜀';
+
+  @override
+  String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
 }

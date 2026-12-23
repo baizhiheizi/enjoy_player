@@ -116,7 +116,7 @@ Screens are built to their Duet boards: `renders/<Board>.webp` is the visual tar
 | Screen | Board(s) |
 |--------|----------|
 | `SignInScreen` | `SignIn`, `SignInCode` |
-| `HomeScreen` | `Home` (variants `HomeDark`, `HomeFirstRun`, `HomeImport`) |
+| `HomeScreen` | `Home` (variants `HomeDark`, `HomeFirstRun`, `HomeImport`); empty Home exposes 3 starter entry paths (`sample`, `craft`, `own_media`), and signed-in Home shows the `TodayFiveCard` primary CTA (2 yesterday + 1 lowest-score + 2 new, falling back to `assets/sample/manifest.json`) |
 | `LibraryScreen` | `Library` (variants `LibraryAudio`, `LibraryCloud`, `LibraryDelete`, `LibraryImporting`) |
 | `DiscoverScreen` | `Discover`, `DiscoverChannel`, `DiscoverManage` |
 | `ExpandedPlayerScreen` | `Main` desktop · `Phone` mobile, with the `D*` / `P*` state boards (`DEcho`, `DScored`, `PEcho`, …) |

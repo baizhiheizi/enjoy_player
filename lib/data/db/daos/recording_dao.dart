@@ -109,6 +109,16 @@ class RecordingDao extends DatabaseAccessor<AppDatabase>
   Future<RecordingRow?> getById(String id) =>
       (select(recordings)..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  Future<List<RecordingRow>> listRecentScored({int limit = 50}) =>
+      (select(recordings)
+            ..where((t) => t.pronunciationScore.isNotNull())
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.pronunciationScore),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ])
+            ..limit(limit))
+          .get();
+
   Future<void> insertRow(RecordingRow row) =>
       into(recordings).insert(row, mode: InsertMode.insertOrReplace);
 

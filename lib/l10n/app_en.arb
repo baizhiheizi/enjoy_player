@@ -3443,5 +3443,94 @@
   },
   "craftBackToPlayer": "Back to player",
   "craftUseBorrowedLine": "Use this line",
-  "playerMoreCraftCurrentLine": "Practice this line in Craft"
+  "playerMoreCraftCurrentLine": "Practice this line in Craft",
+  "todayFiveOverline": "Today's 5 minutes",
+  "todayFiveTitle": "Short daily speaking set",
+  "todayFiveStartAction": "Start 5-minute practice",
+  "todayFiveLineCount": "{count} lines",
+  "@todayFiveLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixYesterday": "{count} yesterday",
+  "@todayFiveMixYesterday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixStruggle": "{count} to retry",
+  "@todayFiveMixStruggle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixFresh": "{count} new",
+  "@todayFiveMixFresh": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixSample": "{count} sample",
+  "@todayFiveMixSample": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveSampleFallbackHint": "Start with 3 curated everyday lines while your history grows.",
+  "todayFiveStepProgress": "{current} / {total}",
+  "@todayFiveStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveSlotYesterday": "Yesterday",
+  "todayFiveSlotStruggle": "Needs work",
+  "todayFiveSlotFresh": "New",
+  "todayFiveSlotSample": "Starter sample",
+  "todayFiveListenOnlyToggle": "Listen-only mode",
+  "todayFiveListenOnlyHint": "Can't speak out loud right now? Listen through and mark each line complete.",
+  "todayFiveSpeakingHint": "Say the line aloud once or twice, then continue.",
+  "todayFivePreviousScore": "Previous score: {score}",
+  "@todayFivePreviousScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveOpenSample": "Open sample clip",
+  "todayFiveOpenInCraft": "Open in Craft",
+  "todayFiveOpenInPlayer": "Open in player",
+  "todayFiveSkipAction": "Skip",
+  "todayFiveMarkDoneAction": "Done · Next",
+  "todayFiveMarkListenedAction": "Listened · Next",
+  "todayFiveSummaryTitle": "Today's set complete",
+  "todayFiveSummarySubtitle": "Finished in {elapsed}. Keep the streak going tomorrow.",
+  "@todayFiveSummarySubtitle": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveSummaryPracticed": "Spoken",
+  "todayFiveSummaryListened": "Listened",
+  "todayFiveSummarySkipped": "Skipped",
+  "todayFiveSummaryDoneAction": "Back to Home"
 }

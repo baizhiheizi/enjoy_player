@@ -5163,6 +5163,115 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
+
+  @override
+  String get todayFiveOverline => '5 دقائق اليوم';
+
+  @override
+  String get todayFiveTitle => 'جلسة تحدث يومية قصيرة';
+
+  @override
+  String get todayFiveStartAction => 'ابدأ تمرين 5 دقائق';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count جمل';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count من الأمس';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count للمراجعة';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count تجريبية';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'ابدأ بـ 3 عبارات يومية مختارة ريثما تنمو سجلاتك.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'الأمس';
+
+  @override
+  String get todayFiveSlotStruggle => 'تحتاج مراجعة';
+
+  @override
+  String get todayFiveSlotFresh => 'جديدة';
+
+  @override
+  String get todayFiveSlotSample => 'مقطع تجريبي';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'وضع الاستماع فقط';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'لا تستطيع التحدث الآن؟ استمع للجملة وحدّدها كمكتملة.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'انطق الجملة بصوت مسموع مرة أو مرتين ثم تابع.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'النتيجة السابقة: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'فتح المقطع التجريبي';
+
+  @override
+  String get todayFiveOpenInCraft => 'فتح في Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'فتح في المشغّل';
+
+  @override
+  String get todayFiveSkipAction => 'تخطي';
+
+  @override
+  String get todayFiveMarkDoneAction => 'تم · التالي';
+
+  @override
+  String get todayFiveMarkListenedAction => 'استمعت · التالي';
+
+  @override
+  String get todayFiveSummaryTitle => 'اكتملت جلسة اليوم';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'انتهت خلال $elapsed. واصل غداً.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'نُطقت';
+
+  @override
+  String get todayFiveSummaryListened => 'استماع فقط';
+
+  @override
+  String get todayFiveSummarySkipped => 'متخطاة';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -10324,4 +10433,113 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
+
+  @override
+  String get todayFiveOverline => '5 دقائق اليوم';
+
+  @override
+  String get todayFiveTitle => 'جلسة تحدث يومية قصيرة';
+
+  @override
+  String get todayFiveStartAction => 'ابدأ تمرين 5 دقائق';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count جمل';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count من الأمس';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count للمراجعة';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count تجريبية';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'ابدأ بـ 3 عبارات يومية مختارة ريثما تنمو سجلاتك.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'الأمس';
+
+  @override
+  String get todayFiveSlotStruggle => 'تحتاج مراجعة';
+
+  @override
+  String get todayFiveSlotFresh => 'جديدة';
+
+  @override
+  String get todayFiveSlotSample => 'مقطع تجريبي';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'وضع الاستماع فقط';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'لا تستطيع التحدث الآن؟ استمع للجملة وحدّدها كمكتملة.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'انطق الجملة بصوت مسموع مرة أو مرتين ثم تابع.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'النتيجة السابقة: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'فتح المقطع التجريبي';
+
+  @override
+  String get todayFiveOpenInCraft => 'فتح في Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'فتح في المشغّل';
+
+  @override
+  String get todayFiveSkipAction => 'تخطي';
+
+  @override
+  String get todayFiveMarkDoneAction => 'تم · التالي';
+
+  @override
+  String get todayFiveMarkListenedAction => 'استمعت · التالي';
+
+  @override
+  String get todayFiveSummaryTitle => 'اكتملت جلسة اليوم';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'انتهت خلال $elapsed. واصل غداً.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'نُطقت';
+
+  @override
+  String get todayFiveSummaryListened => 'استماع فقط';
+
+  @override
+  String get todayFiveSummarySkipped => 'متخطاة';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
 }

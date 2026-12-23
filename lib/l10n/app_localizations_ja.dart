@@ -5020,6 +5020,112 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
+
+  @override
+  String get todayFiveOverline => '今日の5分間';
+
+  @override
+  String get todayFiveTitle => '毎日の短いスピーキングセット';
+
+  @override
+  String get todayFiveStartAction => '今日の5分を始める';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 文';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨日 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '復習 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新規 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return 'サンプル $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '履歴が増えるまで、厳選された3つの日常フレーズから始めましょう。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨日';
+
+  @override
+  String get todayFiveSlotStruggle => '要復習';
+
+  @override
+  String get todayFiveSlotFresh => '新規';
+
+  @override
+  String get todayFiveSlotSample => 'サンプル';
+
+  @override
+  String get todayFiveListenOnlyToggle => '聴くだけモード';
+
+  @override
+  String get todayFiveListenOnlyHint => '声を出せない時は聴いて確認し、完了にできます。';
+
+  @override
+  String get todayFiveSpeakingHint => '1〜2回声に出して読んでから次へ進みましょう。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '前回のスコア: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'サンプルを開く';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft で開く';
+
+  @override
+  String get todayFiveOpenInPlayer => 'プレーヤーで開く';
+
+  @override
+  String get todayFiveSkipAction => 'スキップ';
+
+  @override
+  String get todayFiveMarkDoneAction => '完了 · 次へ';
+
+  @override
+  String get todayFiveMarkListenedAction => '聴いた · 次へ';
+
+  @override
+  String get todayFiveSummaryTitle => '今日のセット完了';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '所要時間 $elapsed。明日も続けましょう。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '発話';
+
+  @override
+  String get todayFiveSummaryListened => '聴くだけ';
+
+  @override
+  String get todayFiveSummarySkipped => 'スキップ';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'ホームに戻る';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -10038,4 +10144,110 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
+
+  @override
+  String get todayFiveOverline => '今日の5分間';
+
+  @override
+  String get todayFiveTitle => '毎日の短いスピーキングセット';
+
+  @override
+  String get todayFiveStartAction => '今日の5分を始める';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 文';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨日 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '復習 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新規 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return 'サンプル $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '履歴が増えるまで、厳選された3つの日常フレーズから始めましょう。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨日';
+
+  @override
+  String get todayFiveSlotStruggle => '要復習';
+
+  @override
+  String get todayFiveSlotFresh => '新規';
+
+  @override
+  String get todayFiveSlotSample => 'サンプル';
+
+  @override
+  String get todayFiveListenOnlyToggle => '聴くだけモード';
+
+  @override
+  String get todayFiveListenOnlyHint => '声を出せない時は聴いて確認し、完了にできます。';
+
+  @override
+  String get todayFiveSpeakingHint => '1〜2回声に出して読んでから次へ進みましょう。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '前回のスコア: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'サンプルを開く';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft で開く';
+
+  @override
+  String get todayFiveOpenInPlayer => 'プレーヤーで開く';
+
+  @override
+  String get todayFiveSkipAction => 'スキップ';
+
+  @override
+  String get todayFiveMarkDoneAction => '完了 · 次へ';
+
+  @override
+  String get todayFiveMarkListenedAction => '聴いた · 次へ';
+
+  @override
+  String get todayFiveSummaryTitle => '今日のセット完了';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '所要時間 $elapsed。明日も続けましょう。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '発話';
+
+  @override
+  String get todayFiveSummaryListened => '聴くだけ';
+
+  @override
+  String get todayFiveSummarySkipped => 'スキップ';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'ホームに戻る';
 }

@@ -9206,6 +9206,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Practice this line in Craft'**
   String get playerMoreCraftCurrentLine;
+
+  /// No description provided for @todayFiveOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s 5 minutes'**
+  String get todayFiveOverline;
+
+  /// No description provided for @todayFiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Short daily speaking set'**
+  String get todayFiveTitle;
+
+  /// No description provided for @todayFiveStartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 5-minute practice'**
+  String get todayFiveStartAction;
+
+  /// No description provided for @todayFiveLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lines'**
+  String todayFiveLineCount(int count);
+
+  /// No description provided for @todayFiveMixYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} yesterday'**
+  String todayFiveMixYesterday(int count);
+
+  /// No description provided for @todayFiveMixStruggle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to retry'**
+  String todayFiveMixStruggle(int count);
+
+  /// No description provided for @todayFiveMixFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String todayFiveMixFresh(int count);
+
+  /// No description provided for @todayFiveMixSample.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sample'**
+  String todayFiveMixSample(int count);
+
+  /// No description provided for @todayFiveSampleFallbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with 3 curated everyday lines while your history grows.'**
+  String get todayFiveSampleFallbackHint;
+
+  /// No description provided for @todayFiveStepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String todayFiveStepProgress(int current, int total);
+
+  /// No description provided for @todayFiveSlotYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get todayFiveSlotYesterday;
+
+  /// No description provided for @todayFiveSlotStruggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work'**
+  String get todayFiveSlotStruggle;
+
+  /// No description provided for @todayFiveSlotFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get todayFiveSlotFresh;
+
+  /// No description provided for @todayFiveSlotSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter sample'**
+  String get todayFiveSlotSample;
+
+  /// No description provided for @todayFiveListenOnlyToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen-only mode'**
+  String get todayFiveListenOnlyToggle;
+
+  /// No description provided for @todayFiveListenOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t speak out loud right now? Listen through and mark each line complete.'**
+  String get todayFiveListenOnlyHint;
+
+  /// No description provided for @todayFiveSpeakingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the line aloud once or twice, then continue.'**
+  String get todayFiveSpeakingHint;
+
+  /// No description provided for @todayFivePreviousScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous score: {score}'**
+  String todayFivePreviousScore(int score);
+
+  /// No description provided for @todayFiveOpenSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sample clip'**
+  String get todayFiveOpenSample;
+
+  /// No description provided for @todayFiveOpenInCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Craft'**
+  String get todayFiveOpenInCraft;
+
+  /// No description provided for @todayFiveOpenInPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in player'**
+  String get todayFiveOpenInPlayer;
+
+  /// No description provided for @todayFiveSkipAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get todayFiveSkipAction;
+
+  /// No description provided for @todayFiveMarkDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done · Next'**
+  String get todayFiveMarkDoneAction;
+
+  /// No description provided for @todayFiveMarkListenedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened · Next'**
+  String get todayFiveMarkListenedAction;
+
+  /// No description provided for @todayFiveSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s set complete'**
+  String get todayFiveSummaryTitle;
+
+  /// No description provided for @todayFiveSummarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished in {elapsed}. Keep the streak going tomorrow.'**
+  String todayFiveSummarySubtitle(String elapsed);
+
+  /// No description provided for @todayFiveSummaryPracticed.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken'**
+  String get todayFiveSummaryPracticed;
+
+  /// No description provided for @todayFiveSummaryListened.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened'**
+  String get todayFiveSummaryListened;
+
+  /// No description provided for @todayFiveSummarySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get todayFiveSummarySkipped;
+
+  /// No description provided for @todayFiveSummaryDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get todayFiveSummaryDoneAction;
 }
 
 class _AppLocalizationsDelegate

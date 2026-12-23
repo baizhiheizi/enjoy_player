@@ -29,30 +29,38 @@ class _HomeOverview extends ConsumerWidget {
         : const _HomeEmptyCard();
     const goal = TodaysGoalCard();
     const community = CommunityActivityCard(outerPadding: EdgeInsets.zero);
+    const todayFive = TodayFiveCard();
 
     if (!isSignedIn) return hero ?? const SizedBox.shrink();
 
     if (hero != null && width >= _kOverviewSplitMinWidth) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 165, child: hero),
-            const SizedBox(width: 20),
-            Expanded(
-              flex: 100,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: _kSideColumnMinWidth,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          todayFive,
+          const SizedBox(height: 20),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 165, child: hero),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 100,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: _kSideColumnMinWidth,
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [goal, SizedBox(height: 20), community],
+                    ),
+                  ),
                 ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [goal, SizedBox(height: 20), community],
-                ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
@@ -71,10 +79,13 @@ class _HomeOverview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [goal, SizedBox(height: 16), community],
           );
+    final isFirstRun = resume == null && !hasRecents;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!isFirstRun) ...[todayFive, const SizedBox(height: 16)],
         if (hero != null) ...[hero, const SizedBox(height: 20)],
+        if (isFirstRun) ...[todayFive, const SizedBox(height: 16)],
         side,
       ],
     );

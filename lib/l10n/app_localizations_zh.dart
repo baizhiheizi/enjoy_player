@@ -4956,6 +4956,112 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
+
+  @override
+  String get todayFiveOverline => '今日 5 分钟';
+
+  @override
+  String get todayFiveTitle => '每日轻量化开口练习';
+
+  @override
+  String get todayFiveStartAction => '开始今日 5 分钟';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 句';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨天 $count 句';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '待巩固 $count 句';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新表达 $count 句';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '样片 $count 句';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '暂无练习记录，先用 3 句精选日常样片开始开口。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨天表达';
+
+  @override
+  String get todayFiveSlotStruggle => '上次卡壳';
+
+  @override
+  String get todayFiveSlotFresh => '新表达';
+
+  @override
+  String get todayFiveSlotSample => '入门样片';
+
+  @override
+  String get todayFiveListenOnlyToggle => '仅听模式';
+
+  @override
+  String get todayFiveListenOnlyHint => '不便开口时可先听一遍，然后标记完成。';
+
+  @override
+  String get todayFiveSpeakingHint => '大声跟读 1 到 2 遍后进入下一句。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '上次得分：$score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '打开样片';
+
+  @override
+  String get todayFiveOpenInCraft => '在 Craft 中打开';
+
+  @override
+  String get todayFiveOpenInPlayer => '在播放器中打开';
+
+  @override
+  String get todayFiveSkipAction => '跳过';
+
+  @override
+  String get todayFiveMarkDoneAction => '完成 · 下一句';
+
+  @override
+  String get todayFiveMarkListenedAction => '已听 · 下一句';
+
+  @override
+  String get todayFiveSummaryTitle => '今日 5 分钟已完成';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '用时 $elapsed，明天继续保持。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '已开口';
+
+  @override
+  String get todayFiveSummaryListened => '仅听';
+
+  @override
+  String get todayFiveSummarySkipped => '跳过';
+
+  @override
+  String get todayFiveSummaryDoneAction => '返回首页';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -9142,4 +9248,110 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
+
+  @override
+  String get todayFiveOverline => '今日 5 分钟';
+
+  @override
+  String get todayFiveTitle => '每日轻量化开口练习';
+
+  @override
+  String get todayFiveStartAction => '开始今日 5 分钟';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 句';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨天 $count 句';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '待巩固 $count 句';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新表达 $count 句';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '样片 $count 句';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '暂无练习记录，先用 3 句精选日常样片开始开口。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨天表达';
+
+  @override
+  String get todayFiveSlotStruggle => '上次卡壳';
+
+  @override
+  String get todayFiveSlotFresh => '新表达';
+
+  @override
+  String get todayFiveSlotSample => '入门样片';
+
+  @override
+  String get todayFiveListenOnlyToggle => '仅听模式';
+
+  @override
+  String get todayFiveListenOnlyHint => '不便开口时可先听一遍，然后标记完成。';
+
+  @override
+  String get todayFiveSpeakingHint => '大声跟读 1 到 2 遍后进入下一句。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '上次得分：$score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '打开样片';
+
+  @override
+  String get todayFiveOpenInCraft => '在 Craft 中打开';
+
+  @override
+  String get todayFiveOpenInPlayer => '在播放器中打开';
+
+  @override
+  String get todayFiveSkipAction => '跳过';
+
+  @override
+  String get todayFiveMarkDoneAction => '完成 · 下一句';
+
+  @override
+  String get todayFiveMarkListenedAction => '已听 · 下一句';
+
+  @override
+  String get todayFiveSummaryTitle => '今日 5 分钟已完成';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '用时 $elapsed，明天继续保持。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '已开口';
+
+  @override
+  String get todayFiveSummaryListened => '仅听';
+
+  @override
+  String get todayFiveSummarySkipped => '跳过';
+
+  @override
+  String get todayFiveSummaryDoneAction => '返回首页';
 }

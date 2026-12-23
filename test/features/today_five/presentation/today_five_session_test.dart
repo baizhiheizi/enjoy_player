@@ -1,0 +1,101 @@
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
+import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
+import 'package:enjoy_player/features/today_five/presentation/today_five_card.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _plan = TodayFivePlan(
+  dateKey: 20261223,
+  usedSampleFallback: false,
+  items: [
+    TodayFiveItem(
+      id: 'i1',
+      slot: TodayFiveSlotKind.yesterday,
+      text: 'Line one from yesterday',
+      secondaryText: 'Yesterday hint',
+    ),
+    TodayFiveItem(
+      id: 'i2',
+      slot: TodayFiveSlotKind.struggle,
+      text: 'Line two needs work',
+      score: 64,
+    ),
+    TodayFiveItem(
+      id: 'i3',
+      slot: TodayFiveSlotKind.fresh,
+      text: 'Line three is new',
+    ),
+  ],
+);
+
+void main() {
+  testWidgets(
+    'TodayFiveCard launches session supporting skip, listen-only, and summary',
+    (tester) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [todayFivePlanProvider.overrideWith((ref) async => _plan)],
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: Center(child: TodayFiveCard())),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('today-five-cta')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey<String>('today-five-cta')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.text('Line one from yesterday'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('today-five-next')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(find.text('Line two needs work'), findsOneWidget);
+      expect(find.text('Previous score: 64'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('today-five-skip')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(find.text('Line three is new'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('today-five-listen-only')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Listened · Next'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('today-five-next')));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Today's set complete"), findsOneWidget);
+      expect(find.text('Spoken'), findsOneWidget);
+      expect(find.text('Listened'), findsOneWidget);
+      expect(find.text('Skipped'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('today-five-summary-done')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("Today's set complete"), findsNothing);
+    },
+  );
+}
