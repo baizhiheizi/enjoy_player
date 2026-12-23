@@ -2018,5 +2018,19 @@
   "creditsPackageStoreGranted": "已添加 {credits} 永久积分。",
   "creditsPackageTierStarter": "入门包",
   "creditsPackageTierStandard": "标准包",
-  "creditsPackageTierPro": "专业包"
+  "creditsPackageTierPro": "专业包",
+  "authDeleteAccount": "删除账号",
+  "authDeleteAccountHint": "永久删除您的账号及云端数据",
+  "authDeleteAccountConfirmTitle": "删除账号？",
+  "authDeleteAccountConfirmMessage": "您的账号及云端数据将被永久删除，此操作无法撤销。",
+  "authDeleteAccountAppleSubscriptionNote": "删除账号不会自动取消 App Store 订阅。请在 Apple 账户设置中取消订阅，以免继续扣费。",
+  "authDeleteAccountGooglePlaySubscriptionNote": "删除账号不会自动取消 Google Play 订阅。请在 Google Play 订阅设置中取消订阅，以免继续扣费。",
+  "authDeleteAccountManageAppleSubscription": "管理 App Store 订阅",
+  "authDeleteAccountManageGooglePlaySubscription": "管理 Google Play 订阅",
+  "authDeleteAccountConfirmAction": "永久删除",
+  "authDeleteAccountSuccess": "账号已删除",
+  "authDeleteAccountFailed": "无法删除账号，请重试。",
+  "authDeleteAccountRateLimited": "操作过于频繁，请稍后再试。",
+  "authDeleteAccountSessionExpired": "登录状态已过期，请重新登录。",
+  "authDeleteAccountSubscriptionLinkFailed": "无法打开订阅管理设置。"
 }

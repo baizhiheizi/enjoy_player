@@ -4827,6 +4827,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creditsPackageTierPro => 'プロパック';
+
+  @override
+  String get authDeleteAccount => 'アカウントを削除';
+
+  @override
+  String get authDeleteAccountHint => 'アカウントとクラウドデータを完全に削除します';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'アカウントを削除しますか？';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'アカウントとクラウドデータは完全に削除されます。この操作は取り消せません。';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      'アカウントを削除しても App Store のサブスクリプションは自動的には解約されません。今後の課金を防ぐため、Apple アカウントの設定から解約してください。';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      'アカウントを削除しても Google Play の定期購入は自動的には解約されません。今後の課金を防ぐため、Google Play の定期購入設定から解約してください。';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription =>
+      'App Store のサブスクリプションを管理';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'Google Play の定期購入を管理';
+
+  @override
+  String get authDeleteAccountConfirmAction => '完全に削除';
+
+  @override
+  String get authDeleteAccountSuccess => 'アカウントを削除しました';
+
+  @override
+  String get authDeleteAccountFailed => 'アカウントを削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get authDeleteAccountRateLimited => '操作が多すぎます。しばらくしてからお試しください。';
+
+  @override
+  String get authDeleteAccountSessionExpired =>
+      'セッションの有効期限が切れました。再度サインインしてください。';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9652,4 +9700,52 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get creditsPackageTierPro => 'プロパック';
+
+  @override
+  String get authDeleteAccount => 'アカウントを削除';
+
+  @override
+  String get authDeleteAccountHint => 'アカウントとクラウドデータを完全に削除します';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'アカウントを削除しますか？';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'アカウントとクラウドデータは完全に削除されます。この操作は取り消せません。';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      'アカウントを削除しても App Store のサブスクリプションは自動的には解約されません。今後の課金を防ぐため、Apple アカウントの設定から解約してください。';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      'アカウントを削除しても Google Play の定期購入は自動的には解約されません。今後の課金を防ぐため、Google Play の定期購入設定から解約してください。';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription =>
+      'App Store のサブスクリプションを管理';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'Google Play の定期購入を管理';
+
+  @override
+  String get authDeleteAccountConfirmAction => '完全に削除';
+
+  @override
+  String get authDeleteAccountSuccess => 'アカウントを削除しました';
+
+  @override
+  String get authDeleteAccountFailed => 'アカウントを削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get authDeleteAccountRateLimited => '操作が多すぎます。しばらくしてからお試しください。';
+
+  @override
+  String get authDeleteAccountSessionExpired =>
+      'セッションの有効期限が切れました。再度サインインしてください。';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
 }

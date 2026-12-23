@@ -8912,6 +8912,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pro Pack'**
   String get creditsPackageTierPro;
+
+  /// No description provided for @authDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get authDeleteAccount;
+
+  /// No description provided for @authDeleteAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete your account and cloud data'**
+  String get authDeleteAccountHint;
+
+  /// No description provided for @authDeleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account?'**
+  String get authDeleteAccountConfirmTitle;
+
+  /// No description provided for @authDeleteAccountConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and cloud data will be permanently deleted. This cannot be undone.'**
+  String get authDeleteAccountConfirmMessage;
+
+  /// No description provided for @authDeleteAccountAppleSubscriptionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account does not cancel an App Store subscription. Cancel it in your Apple Account settings to avoid future charges.'**
+  String get authDeleteAccountAppleSubscriptionNote;
+
+  /// No description provided for @authDeleteAccountGooglePlaySubscriptionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play subscription settings to avoid future charges.'**
+  String get authDeleteAccountGooglePlaySubscriptionNote;
+
+  /// No description provided for @authDeleteAccountManageAppleSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage App Store subscriptions'**
+  String get authDeleteAccountManageAppleSubscription;
+
+  /// No description provided for @authDeleteAccountManageGooglePlaySubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Google Play subscriptions'**
+  String get authDeleteAccountManageGooglePlaySubscription;
+
+  /// No description provided for @authDeleteAccountConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get authDeleteAccountConfirmAction;
+
+  /// No description provided for @authDeleteAccountSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted'**
+  String get authDeleteAccountSuccess;
+
+  /// No description provided for @authDeleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your account. Please try again.'**
+  String get authDeleteAccountFailed;
+
+  /// No description provided for @authDeleteAccountRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please try again later.'**
+  String get authDeleteAccountRateLimited;
+
+  /// No description provided for @authDeleteAccountSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get authDeleteAccountSessionExpired;
+
+  /// No description provided for @authDeleteAccountSubscriptionLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open subscription settings.'**
+  String get authDeleteAccountSubscriptionLinkFailed;
 }
 
 class _AppLocalizationsDelegate

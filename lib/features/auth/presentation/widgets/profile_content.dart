@@ -25,6 +25,7 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/profile_practice_stats_provider.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_hero_card.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/library/application/learning_statistics_provider.dart';
@@ -52,6 +53,9 @@ class ProfileContent extends ConsumerStatefulWidget {
 
 class _ProfileContentState extends ConsumerState<ProfileContent> {
   bool _signingOut = false;
+  bool _deletingAccount = false;
+
+  bool get _accountActionBusy => _signingOut || _deletingAccount;
 
   Future<void> _refresh() async {
     ref.invalidate(profilePracticeStatsProvider);
@@ -80,6 +84,16 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }
+  }
+
+  Future<void> _confirmAndDeleteAccount() async {
+    await confirmAndDeleteAccount(
+      context,
+      ref,
+      onDeletingChanged: (deleting) {
+        if (mounted) setState(() => _deletingAccount = deleting);
+      },
+    );
   }
 
   @override
@@ -139,12 +153,20 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ],
           ),
           const SizedBox(height: 20),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: EnjoyButton.secondary(
-              onPressed: _signingOut ? null : _confirmAndSignOut,
-              child: Text(l10n.authSignOut),
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              EnjoyButton.secondary(
+                onPressed: _accountActionBusy ? null : _confirmAndSignOut,
+                child: Text(l10n.authSignOut),
+              ),
+              DeleteAccountButton(
+                busy: _deletingAccount,
+                onPressed: _accountActionBusy ? null : _confirmAndDeleteAccount,
+              ),
+            ],
           ),
         ];
 

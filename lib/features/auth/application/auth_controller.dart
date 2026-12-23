@@ -15,6 +15,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
@@ -258,6 +259,58 @@ class AuthCtrl extends _$AuthCtrl {
       await ref.read(googleSignInServiceProvider).signOut();
     } catch (e, st) {
       _log.warning('google sign-out failed after session cleared', e, st);
+    }
+  }
+
+  /// Permanently deletes the signed-in account and wipes local session state
+  /// only after the server confirms deletion.
+  Future<void> deleteAccount() async {
+    final current = state.valueOrNull;
+    if (current is! AuthSignedIn) {
+      throw const AuthFailure(
+        'Not signed in',
+        code: AuthFailureCode.sessionRevoked,
+      );
+    }
+    final userId = current.profile.id;
+    final generation = _flowGeneration;
+    final repo = ref.read(authRepositoryProvider);
+    try {
+      await repo.deleteAccount();
+    } on AuthFailure catch (e) {
+      if (e.code == AuthFailureCode.sessionRevoked &&
+          generation == _flowGeneration &&
+          ref.mounted) {
+        _flowGeneration++;
+        _cancelPkceTimeout();
+        state = const AsyncData(AuthSignedOut());
+      }
+      rethrow;
+    }
+    final isCurrentFlow = generation == _flowGeneration && ref.mounted;
+    if (isCurrentFlow) {
+      _flowGeneration++;
+      _cancelPkceTimeout();
+      state = const AsyncData(AuthSignedOut());
+    }
+    final activeUserId = ref.mounted ? accountId(state.valueOrNull) : null;
+    if (activeUserId != userId) {
+      try {
+        await deleteUserSessionDatabase(userId);
+      } catch (e, st) {
+        _log.warning(
+          'user database deletion failed after account deletion',
+          e,
+          st,
+        );
+      }
+    }
+    if (isCurrentFlow) {
+      try {
+        await ref.read(googleSignInServiceProvider).signOut();
+      } catch (e, st) {
+        _log.warning('google sign-out failed after account deletion', e, st);
+      }
     }
   }
 

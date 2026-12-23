@@ -4980,4 +4980,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsPackageTierPro => 'Pro Pack';
+
+  @override
+  String get authDeleteAccount => 'Delete account';
+
+  @override
+  String get authDeleteAccountHint =>
+      'Permanently delete your account and cloud data';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'Delete account?';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'Your account and cloud data will be permanently deleted. This cannot be undone.';
+
+  @override
+  String get authDeleteAccountAppleSubscriptionNote =>
+      'Deleting your account does not cancel an App Store subscription. Cancel it in your Apple Account settings to avoid future charges.';
+
+  @override
+  String get authDeleteAccountGooglePlaySubscriptionNote =>
+      'Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play subscription settings to avoid future charges.';
+
+  @override
+  String get authDeleteAccountManageAppleSubscription =>
+      'Manage App Store subscriptions';
+
+  @override
+  String get authDeleteAccountManageGooglePlaySubscription =>
+      'Manage Google Play subscriptions';
+
+  @override
+  String get authDeleteAccountConfirmAction => 'Delete permanently';
+
+  @override
+  String get authDeleteAccountSuccess => 'Account deleted';
+
+  @override
+  String get authDeleteAccountFailed =>
+      'Could not delete your account. Please try again.';
+
+  @override
+  String get authDeleteAccountRateLimited =>
+      'Too many attempts. Please try again later.';
+
+  @override
+  String get authDeleteAccountSessionExpired =>
+      'Your session expired. Please sign in again.';
+
+  @override
+  String get authDeleteAccountSubscriptionLinkFailed =>
+      'Could not open subscription settings.';
 }
