@@ -1,8 +1,6 @@
 /// Stepped modal sheet for Home "Today's 5 minutes" v1 practice sessions.
 library;
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,12 +24,42 @@ Future<void> showTodayFiveSession(
   BuildContext context,
   WidgetRef ref,
   TodayFivePlan plan,
-) {
-  return showEnjoySheet<void>(
+) async {
+  final selected = await showEnjoySheet<TodayFiveItem?>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => TodayFiveSessionSheet(plan: plan),
   );
+  if (selected == null || !context.mounted) return;
+  await _openTodayFiveSource(context, ref, selected);
+}
+
+Future<void> _openTodayFiveSource(
+  BuildContext context,
+  WidgetRef ref,
+  TodayFiveItem item,
+) async {
+  if (item.isSample) {
+    await launchStarterSample(context, ref);
+    return;
+  }
+  if (item.mediaId case final mediaId?) {
+    openPlayerLaunch(
+      context,
+      PlayerLaunchRequest(
+        mediaId: mediaId,
+        startSec: item.startSec,
+        endSec: item.endSec,
+        autoplay: true,
+        activateClipWindow: item.startSec != null && item.endSec != null,
+        restoreSession: false,
+      ),
+    );
+    return;
+  }
+  if (item.craftEntryId != null) {
+    await context.push('/craft');
+  }
 }
 
 class TodayFiveSessionSheet extends ConsumerStatefulWidget {
@@ -94,28 +122,7 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   }
 
   void _openSource(BuildContext context, TodayFiveItem item) {
-    Navigator.of(context).pop();
-    if (item.isSample) {
-      unawaited(launchStarterSample(context, ref));
-      return;
-    }
-    if (item.mediaId case final mediaId?) {
-      openPlayerLaunch(
-        context,
-        PlayerLaunchRequest(
-          mediaId: mediaId,
-          startSec: item.startSec,
-          endSec: item.endSec,
-          autoplay: true,
-          activateClipWindow: item.startSec != null && item.endSec != null,
-          restoreSession: false,
-        ),
-      );
-      return;
-    }
-    if (item.craftEntryId != null) {
-      unawaited(context.push('/craft'));
-    }
+    Navigator.of(context).pop(item);
   }
 
   String _slotLabel(AppLocalizations l10n, TodayFiveSlotKind slot) =>
@@ -290,6 +297,9 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
                               if (canOpenSource) ...[
                                 SizedBox(height: t.space16),
                                 EnjoyButton.secondary(
+                                  key: const ValueKey<String>(
+                                    'today-five-open-source',
+                                  ),
                                   size: EnjoyButtonSize.small,
                                   icon: item.craftEntryId != null
                                       ? EnjoyIcons.sparkle

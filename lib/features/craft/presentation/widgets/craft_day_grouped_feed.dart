@@ -54,6 +54,7 @@ class CraftDayGroupedFeed extends ConsumerStatefulWidget {
     required this.state,
     required this.isWide,
     this.todayCount = 0,
+    this.allowOpenPlayer = true,
     this.onEchoToday,
     super.key,
   });
@@ -62,6 +63,7 @@ class CraftDayGroupedFeed extends ConsumerStatefulWidget {
   final CraftEntriesState state;
   final bool isWide;
   final int todayCount;
+  final bool allowOpenPlayer;
   final VoidCallback? onEchoToday;
 
   @override
@@ -273,16 +275,18 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                       final mediaId = await ctrl.saveEntryToLibrary(entry);
                       if (!context.mounted) return;
                       if (mediaId != null) {
-                        openPlayerLaunch(
-                          context,
-                          PlayerLaunchRequest(
-                            mediaId: mediaId,
-                            startSec: 0,
-                            autoplay: true,
-                            activateClipWindow: true,
-                            restoreSession: false,
-                          ),
-                        );
+                        if (widget.allowOpenPlayer) {
+                          openPlayerLaunch(
+                            context,
+                            PlayerLaunchRequest(
+                              mediaId: mediaId,
+                              startSec: 0,
+                              autoplay: true,
+                              activateClipWindow: true,
+                              restoreSession: false,
+                            ),
+                          );
+                        }
                         return;
                       }
                       final failure = ref

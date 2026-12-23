@@ -189,7 +189,8 @@ class _RootShellState extends ConsumerState<RootShell> {
                 /// frames (nested scaffold / safe-area constraint propagation), which pins the
                 /// bar under the status bar and hides video + transcript. [Scaffold] reserves
                 /// space via [bottomNavigationBar] instead.
-                final playerWithTransport = sessionActive && onPlayer;
+                final playerWithTransport =
+                    sessionActive && onPlayer && !onContextualCraft;
 
                 final bottomClearance = !hideMobileBottomNav
                     ? rootShellBottomNavClearance(context)

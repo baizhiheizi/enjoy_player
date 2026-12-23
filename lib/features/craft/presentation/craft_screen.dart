@@ -111,7 +111,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         .read(craftEntriesControllerProvider.notifier)
         .submitText(text);
     if (!mounted) return;
-    if (mediaId != null) {
+    if (mediaId != null && widget.returnContext == null) {
       openPlayerLaunch(
         context,
         PlayerLaunchRequest(
@@ -308,6 +308,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                               state: state,
                               isWide: isWide,
                               todayCount: todayCount,
+                              allowOpenPlayer: widget.returnContext == null,
                               onEchoToday: onEchoToday,
                             ),
                           ),

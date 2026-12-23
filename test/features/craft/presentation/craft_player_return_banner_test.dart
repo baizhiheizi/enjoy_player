@@ -1,10 +1,58 @@
+import 'package:drift/native.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
+import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _SignedInAuth extends AuthCtrl {
+  @override
+  Future<AuthState> build() async => const AuthSignedIn(
+    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
+  );
+}
+
+class _FakeAppPrefs extends AppPreferencesCtrl {
+  @override
+  Future<AppPreferencesState> build() async => const AppPreferencesState(
+    locale: Locale('en'),
+    learningLanguage: 'en-US',
+    nativeLanguage: 'zh-CN',
+  );
+}
+
+class _LongTextCraftController extends CraftEntriesController {
+  int submitCalls = 0;
+
+  @override
+  CraftEntriesState build() => const CraftEntriesState();
+
+  @override
+  Future<String?> submitText(String rawText) async {
+    submitCalls++;
+    return 'crafted-media-99';
+  }
+
+  @override
+  Future<void> stopAllPlayback() async {}
+
+  @override
+  Future<void> cancelActiveCapture() async {}
+}
 
 void main() {
   testWidgets(
@@ -49,6 +97,75 @@ void main() {
 
       await tester.tap(find.text('Back to player'));
       expect(returned, isTrue);
+    },
+  );
+
+  testWidgets(
+    'submitting long text in contextual Craft keeps return route intact',
+    (tester) async {
+      final spy = _LongTextCraftController();
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final router = GoRouter(
+        initialLocation: '/player/orig-media/craft?pos=12.5&line=1',
+        routes: [
+          GoRoute(
+            path: '/player/:mediaId',
+            builder: (_, state) => Scaffold(
+              body: Text(
+                'player-${state.pathParameters['mediaId']}-${state.uri.queryParameters['start'] ?? 'keep'}',
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: 'craft',
+                builder: (_, state) => CraftScreen(
+                  returnContext: parseCraftReturnContext(state.uri),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuth.new),
+            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            craftEntriesControllerProvider.overrideWith(() => spy),
+            craftEntriesStreamProvider.overrideWith(
+              (ref) => Stream.value(const <CraftEntryModel>[]),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      await tester.tap(find.text(l10n.craftEmptyChip1));
+      await tester.pumpAndSettle();
+      expect(spy.submitCalls, 1);
+      expect(router.state.uri.path, '/player/orig-media/craft');
+
+      await tester.tap(find.text('Back to player'));
+      await tester.pumpAndSettle();
+      expect(find.text('player-orig-media-keep'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
     },
   );
 }

@@ -27,6 +27,18 @@ class TodayFiveCard extends ConsumerStatefulWidget {
 class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
   int? _exposedDateKey;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final plan = ref.read(todayFivePlanProvider).asData?.value;
+      if (plan != null && !plan.isEmpty) {
+        _logExposedOnce(plan);
+      }
+    });
+  }
+
   void _logExposedOnce(TodayFivePlan plan) {
     if (_exposedDateKey == plan.dateKey) return;
     _exposedDateKey = plan.dateKey;
@@ -49,6 +61,12 @@ class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<TodayFivePlan>>(todayFivePlanProvider, (_, next) {
+      final plan = next.asData?.value;
+      if (plan != null && !plan.isEmpty) {
+        _logExposedOnce(plan);
+      }
+    });
     final planAsync = ref.watch(todayFivePlanProvider);
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
@@ -60,7 +78,6 @@ class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
       error: (_, _) => const SizedBox.shrink(),
       data: (plan) {
         if (plan.isEmpty) return const SizedBox.shrink();
-        _logExposedOnce(plan);
         final subtitle =
             plan.usedSampleFallback &&
                 plan.countForSlot(TodayFiveSlotKind.sampleFallback) ==

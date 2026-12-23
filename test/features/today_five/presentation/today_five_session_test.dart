@@ -6,6 +6,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _plan = TodayFivePlan(
@@ -96,6 +97,68 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text("Today's set complete"), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Open in Craft pops the sheet and navigates using the host context',
+    (tester) async {
+      const craftPlan = TodayFivePlan(
+        dateKey: 20261223,
+        usedSampleFallback: false,
+        items: [
+          TodayFiveItem(
+            id: 'craft:c1',
+            slot: TodayFiveSlotKind.yesterday,
+            text: 'I was wondering if you could give me a hand.',
+            craftEntryId: 'c1',
+          ),
+        ],
+      );
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: TodayFiveCard())),
+          ),
+          GoRoute(
+            path: '/craft',
+            builder: (_, _) => const Scaffold(body: Text('craft-host-target')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            todayFivePlanProvider.overrideWith((ref) async => craftPlan),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('today-five-cta')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('today-five-open-source')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('craft-host-target'), findsOneWidget);
+      expect(router.state.uri.path, '/craft');
     },
   );
 }

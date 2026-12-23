@@ -481,6 +481,27 @@ void main() {
       expect(find.text('contextual-craft-page'), findsOneWidget);
     });
 
+    shellTest(
+      'hides PlayerDock on /player/abc/craft even with active player session',
+      (tester) async {
+        final router = _router(initial: '/player/$_kShellMediaId/craft');
+        await _pump(
+          tester,
+          router: router,
+          overrides: _shellOverrides(
+            db,
+            playerSession: _shellSession(),
+            playerEngine: fakeEngine,
+          ),
+          surface: const Size(400, 900),
+        );
+
+        expect(find.byType(EnjoyBottomNav), findsNothing);
+        expect(find.byType(PlayerDock), findsNothing);
+        expect(find.text('contextual-craft-page'), findsOneWidget);
+      },
+    );
+
     shellTest('hides bottom nav on /craft?from=player (contextual Craft)', (
       tester,
     ) async {
