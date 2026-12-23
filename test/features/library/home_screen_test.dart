@@ -1,3 +1,6 @@
+import 'package:enjoy_player/core/analytics/analytics.dart';
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
@@ -23,8 +26,39 @@ import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
 import 'package:enjoy_player/features/library/domain/practice_resume.dart';
+import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
+import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:go_router/go_router.dart';
+
+final class _SpyAnalytics implements Analytics {
+  final List<({String name, Map<String, Object>? properties})> captures = [];
+
+  @override
+  void capture(String name, {Map<String, Object>? properties}) =>
+      captures.add((name: name, properties: properties));
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void identify(String userId, {Map<String, Object>? userProperties}) {}
+
+  @override
+  void reset() {}
+
+  @override
+  void setEnabled(bool enabled) {}
+
+  @override
+  Future<T> flag<T extends Object>({
+    required String key,
+    required T fallback,
+  }) async => fallback;
+
+  @override
+  Future<void> flush() async {}
+}
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -77,6 +111,20 @@ List<Override> _homeOverrides({
     activeUsersProvider.overrideWith(
       (ref) async => const ActiveUsersResponse(users: [], count: 0),
     ),
+    todayFivePlanProvider.overrideWith(
+      (ref) async => const TodayFivePlan(
+        dateKey: 20261223,
+        usedSampleFallback: true,
+        items: [
+          TodayFiveItem(
+            id: 'sample:s1',
+            slot: TodayFiveSlotKind.sampleFallback,
+            text: 'I was wondering if you could give me a hand for a minute.',
+            isSample: true,
+          ),
+        ],
+      ),
+    ),
   ];
 }
 
@@ -120,11 +168,69 @@ void main() {
         final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
         expect(find.text(l10n.homeEmptyTitle), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('today-five-cta')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-sample')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-craft')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-own-media')),
+          findsOneWidget,
+        );
 
         expect(find.text(l10n.homeTodaysGoal.toUpperCase()), findsOneWidget);
         expect(find.text(l10n.communityToday.toUpperCase()), findsOneWidget);
       },
     );
+
+    testWidgets('empty Home Craft entry path navigates to /craft', (
+      tester,
+    ) async {
+      final analytics = _SpyAnalytics();
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          GoRoute(
+            path: '/craft',
+            builder: (context, state) =>
+                const Scaffold(body: Text('craft-entry-target')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _themedHomeWithRouter(
+          router,
+          overrides: [
+            analyticsProvider.overrideWithValue(analytics),
+            ..._homeOverrides(),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('home-entry-craft')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('craft-entry-target'), findsOneWidget);
+      expect(router.state.uri.path, '/craft');
+      expect(
+        analytics.captures.any(
+          (e) =>
+              e.name == AnalyticsEvents.onboardingEntrySelected &&
+              e.properties?[AnalyticsEvents.propEntryPath] ==
+                  AnalyticsEvents.entryPathCraft,
+        ),
+        isTrue,
+      );
+    });
 
     testWidgets('header overline renders the fresh long-date format', (
       tester,

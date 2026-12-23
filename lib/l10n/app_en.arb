@@ -3177,6 +3177,7 @@
   "craftShortFluency": "Flu",
   "craftShortProsody": "Pro",
   "craftSaveToLibraryAction": "Save to Library",
+  "craftSaveToLibrarySuccess": "Saved to Library.",
   "craftSaveToLibraryFailed": "Could not save audio to Library.",
   "craftDownloadAudioAction": "Download audio",
   "craftDownloadAudioSuccess": "Audio downloaded.",
@@ -3317,5 +3318,220 @@
   "authDeleteAccountFailed": "Could not delete your account. Please try again.",
   "authDeleteAccountRateLimited": "Too many attempts. Please try again later.",
   "authDeleteAccountSessionExpired": "Your session expired. Please sign in again.",
-  "authDeleteAccountSubscriptionLinkFailed": "Could not open subscription settings."
+  "authDeleteAccountSubscriptionLinkFailed": "Could not open subscription settings.",
+  "subtitlesImportPreviewTitle": "Preview bilingual subtitles",
+  "subtitlesImportPreviewMeta": "{encoding} · {count, plural, one{1 cue} other{{count} cues}}",
+  "@subtitlesImportPreviewMeta": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subtitlesImportSplitModeSplit": "Split into practice + translation",
+  "subtitlesImportSplitModeSingle": "Keep as single track",
+  "subtitlesImportPrimaryLanguageLabel": "Practice track language",
+  "subtitlesImportSecondaryLanguageLabel": "Translation track language",
+  "subtitlesImportSwapTracks": "Swap tracks",
+  "subtitlesImportPreviewPrimaryLabel": "Practice",
+  "subtitlesImportPreviewTranslationLabel": "Translation",
+  "subtitlesImportSameLanguageError": "Choose different languages for practice and translation tracks.",
+  "subtitlesImportPreviewHint": "Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.",
+  "asrPreflightTitle": "Generate AI transcript?",
+  "asrPreflightBody": "Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.",
+  "@asrPreflightBody": {
+    "placeholders": {
+      "eta": {
+        "type": "String"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "asrPreflightBodyLong": "Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?",
+  "@asrPreflightBodyLong": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "eta": {
+        "type": "String"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "asrPreflightLocalSubtitlesFound": "{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}",
+  "@asrPreflightLocalSubtitlesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "asrEtaSeconds": "~{seconds}s",
+  "@asrEtaSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "asrEtaMinutes": "~{minutes} min",
+  "@asrEtaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailureTitle": "Import couldn't finish",
+  "importFailureChooseSubtitle": "Choose subtitle file",
+  "importFailureTrySample": "Try sample clip",
+  "importBatchProgress": "Importing {current} of {total}…",
+  "@importBatchProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchSuccess": "{count, plural, one{Imported 1 item} other{Imported {count} items}}",
+  "@importBatchSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchPartialFailure": "Imported {succeeded} of {total}. {failed} failed.",
+  "@importBatchPartialFailure": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSampleLaunchFailed": "Couldn't open the starter sample.",
+  "homeEntrySampleTitle": "Shadow the starter sample",
+  "homeEntrySampleHint": "Say your first line in under 60 seconds with 3 curated everyday phrases.",
+  "homeEntryCraftTitle": "Say something in Craft",
+  "homeEntryCraftHint": "Turn any thought into natural English and practice immediately — no media needed.",
+  "homeEntryOwnMediaTitle": "Import your video or audio",
+  "homeEntryOwnMediaHint": "Pick a local file or YouTube link with subtitles to shadow.",
+  "craftFromPlayerLabel": "From player",
+  "craftFromPlayerLine": "From player · Line {lineNumber}",
+  "@craftFromPlayerLine": {
+    "placeholders": {
+      "lineNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "craftBackToPlayer": "Back to player",
+  "craftUseBorrowedLine": "Use this line",
+  "playerMoreCraftCurrentLine": "Practice this line in Craft",
+  "todayFiveOverline": "Today's 5 minutes",
+  "todayFiveTitle": "Short daily speaking set",
+  "todayFiveStartAction": "Start 5-minute practice",
+  "todayFiveLineCount": "{count} lines",
+  "@todayFiveLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixYesterday": "{count} yesterday",
+  "@todayFiveMixYesterday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixStruggle": "{count} to retry",
+  "@todayFiveMixStruggle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixFresh": "{count} new",
+  "@todayFiveMixFresh": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveMixSample": "{count} sample",
+  "@todayFiveMixSample": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveSampleFallbackHint": "Start with 3 curated everyday lines while your history grows.",
+  "todayFiveStepProgress": "{current} / {total}",
+  "@todayFiveStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveSlotYesterday": "Yesterday",
+  "todayFiveSlotStruggle": "Needs work",
+  "todayFiveSlotFresh": "New",
+  "todayFiveSlotSample": "Starter sample",
+  "todayFiveListenOnlyToggle": "Listen-only mode",
+  "todayFiveListenOnlyHint": "Can't speak out loud right now? Listen through and mark each line complete.",
+  "todayFiveSpeakingHint": "Say the line aloud once or twice, then continue.",
+  "todayFivePreviousScore": "Previous score: {score}",
+  "@todayFivePreviousScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "todayFiveOpenSample": "Open sample clip",
+  "todayFiveOpenInCraft": "Open in Craft",
+  "todayFiveOpenInPlayer": "Open in player",
+  "todayFiveSkipAction": "Skip",
+  "todayFiveMarkDoneAction": "Done · Next",
+  "todayFiveMarkListenedAction": "Listened · Next",
+  "todayFiveSummaryTitle": "Today's set complete",
+  "todayFiveSummarySubtitle": "Finished in {elapsed}. Keep the streak going tomorrow.",
+  "@todayFiveSummarySubtitle": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveSummaryPracticed": "Spoken",
+  "todayFiveSummaryListened": "Listened",
+  "todayFiveSummarySkipped": "Skipped",
+  "todayFiveSummaryDoneAction": "Back to Home"
 }

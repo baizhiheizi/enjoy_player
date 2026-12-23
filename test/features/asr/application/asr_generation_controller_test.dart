@@ -5,7 +5,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -374,10 +376,20 @@ void main() {
       );
     });
 
-    test('reports transport exceptions as network', () {
+    test('reports timeouts distinctly and transport exceptions as network', () {
       expect(
         asrProviderFailureReason(TimeoutException('timed out')),
-        AnalyticsFailureReason.network,
+        AnalyticsFailureReason.timeout,
+      );
+      expect(
+        asrProviderFailureReason(
+          const NetworkFailure('HTTP 504', statusCode: 504),
+        ),
+        AnalyticsFailureReason.timeout,
+      );
+      expect(
+        asrLongFormFailureReason('provider_timeout'),
+        AnalyticsFailureReason.timeout,
       );
       expect(
         asrProviderFailureReason(const SocketException('connection refused')),
@@ -406,6 +418,117 @@ void main() {
     expect(rows.single.language, 'fr');
     expect((await db.audioDao.getById('audio-1'))?.language, 'es');
   });
+
+  test(
+    'emits correlated task_id and timing on completion and failure',
+    () async {
+      final source = File('${tempDir.path}/audio.wav')
+        ..writeAsBytesSync([1, 2, 3]);
+      final analytics = _RecordingAnalytics();
+      final successContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          transcriptRepositoryProvider.overrideWithValue(repo),
+          analyticsProvider.overrideWithValue(analytics),
+          asrCapabilityProvider.overrideWithValue(
+            const _ResultAsrCapability(
+              AsrResult(
+                text: 'Hello.',
+                language: 'en',
+                segments: [AsrSegment(start: 0, end: 1, text: 'Hello.')],
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(successContainer.dispose);
+
+      await successContainer
+          .read(asrGenerationControllerProvider('audio-1').notifier)
+          .generateTranscript(
+            mediaSourceUri: source.path,
+            kind: MediaKind.audio,
+          );
+
+      expect(analytics.names, [
+        AnalyticsEvents.transcriptGenerationRequested,
+        AnalyticsEvents.transcriptGenerationCompleted,
+      ]);
+      final reqTaskId =
+          analytics.captures[0].properties![AnalyticsEvents.propTaskId];
+      final doneProps = analytics.captures[1].properties!;
+      expect(reqTaskId, isA<String>());
+      expect(doneProps[AnalyticsEvents.propTaskId], reqTaskId);
+      expect(doneProps[AnalyticsEvents.propDurationMs], isA<int>());
+      expect(doneProps[AnalyticsEvents.propFirstCueReadyMs], isA<int>());
+
+      analytics.captures.clear();
+      final timeoutContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          transcriptRepositoryProvider.overrideWithValue(repo),
+          analyticsProvider.overrideWithValue(analytics),
+          asrCapabilityProvider.overrideWithValue(
+            _ThrowingAsrCapability(TimeoutException('timed out')),
+          ),
+        ],
+      );
+      addTearDown(timeoutContainer.dispose);
+
+      await timeoutContainer
+          .read(asrGenerationControllerProvider('audio-1').notifier)
+          .generateTranscript(
+            mediaSourceUri: source.path,
+            kind: MediaKind.audio,
+          );
+
+      expect(analytics.names, [
+        AnalyticsEvents.transcriptGenerationRequested,
+        AnalyticsEvents.transcriptGenerationFailed,
+      ]);
+      final failProps = analytics.captures[1].properties!;
+      expect(
+        failProps[AnalyticsEvents.propTaskId],
+        analytics.captures[0].properties![AnalyticsEvents.propTaskId],
+      );
+      expect(
+        failProps[AnalyticsEvents.propReason],
+        AnalyticsFailureReason.timeout.name,
+      );
+      expect(failProps[AnalyticsEvents.propDurationMs], isA<int>());
+    },
+  );
+}
+
+final class _RecordingAnalytics implements Analytics {
+  final List<({String name, Map<String, Object>? properties})> captures = [];
+
+  List<String> get names => captures.map((c) => c.name).toList();
+
+  @override
+  void capture(String name, {Map<String, Object>? properties}) =>
+      captures.add((name: name, properties: properties));
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void identify(String userId, {Map<String, Object>? userProperties}) {}
+
+  @override
+  void reset() {}
+
+  @override
+  void setEnabled(bool enabled) {}
+
+  @override
+  Future<T> flag<T extends Object>({
+    required String key,
+    required T fallback,
+  }) async => fallback;
+
+  @override
+  Future<void> flush() async {}
 }
 
 final class _ResultAsrCapability implements AsrCapability {

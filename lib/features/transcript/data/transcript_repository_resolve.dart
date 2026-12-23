@@ -24,7 +24,11 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       mediaId: mediaId,
     );
     try {
-      await _importSidecarSubtitles(mediaId);
+      await _importSidecarSubtitles(
+        mediaId,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
     } on Object catch (e, st) {
       _log.warning('sidecar subtitle import failed for $mediaId', e, st);
     }
@@ -33,6 +37,26 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       targetType: tt,
       mediaId: mediaId,
     );
+
+    final afterSidecar = await _db.transcriptDao.listForTarget(tt, mediaId);
+    if (afterSidecar.isEmpty && tt == 'Video') {
+      final source = await resolvePlayableSource(_db, mediaId);
+      if (source case LocalFilePlayableSource(:final uri, :final scopeToken)) {
+        try {
+          await _extractEmbeddedTracks(mediaId: mediaId, sourceUri: uri);
+        } on Object catch (e, st) {
+          _log.warning(
+            'embedded subtitle auto-extract failed for $mediaId',
+            e,
+            st,
+          );
+        } finally {
+          if (scopeToken != null) {
+            await SecurityScopedBookmarkChannel.releaseBookmark(scopeToken);
+          }
+        }
+      }
+    }
 
     TranscriptCloudFetchResult cloud = const TranscriptCloudFetchResult(
       status: TranscriptCloudFetchStatus.skipped,
@@ -62,6 +86,9 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       cloud: cloud,
       errorMessage: cloud.status == TranscriptCloudFetchStatus.error
           ? cloud.errorMessage
+          : null,
+      failureReason: cloud.status == TranscriptCloudFetchStatus.error
+          ? cloud.failureReason
           : null,
       detectedLanguage: cloud.detectedLanguage,
     );

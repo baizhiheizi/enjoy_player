@@ -17,6 +17,7 @@ import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_daily_echo_banner.dart';
@@ -24,12 +25,15 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_group
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_empty_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class CraftScreen extends ConsumerStatefulWidget {
-  const CraftScreen({super.key});
+  const CraftScreen({this.returnContext, super.key});
+
+  final CraftReturnContext? returnContext;
 
   @override
   ConsumerState<CraftScreen> createState() => _CraftScreenState();
@@ -107,7 +111,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         .read(craftEntriesControllerProvider.notifier)
         .submitText(text);
     if (!mounted) return;
-    if (mediaId != null) {
+    if (mediaId != null && widget.returnContext == null) {
       openPlayerLaunch(
         context,
         PlayerLaunchRequest(
@@ -131,7 +135,27 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
       Navigator.of(context).pop();
       return;
     }
+    final returnContext = widget.returnContext;
+    if (returnContext != null) {
+      openPlayerLaunch(
+        context,
+        PlayerLaunchRequest(
+          mediaId: returnContext.mediaId,
+          startSec: returnContext.positionSec,
+          endSec: returnContext.endSec,
+          restoreSession: false,
+        ),
+      );
+      return;
+    }
     router?.go('/');
+  }
+
+  void _prefillQuote(String quote) {
+    _inputController.value = TextEditingValue(
+      text: quote,
+      selection: TextSelection.collapsed(offset: quote.length),
+    );
   }
 
   @override
@@ -164,6 +188,11 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         kind: EnjoyPageKind.hub,
         body: (context, metrics) {
           final isWide = metrics.paneWidth >= t.breakpointRail;
+          final router = GoRouter.maybeOf(context);
+          final canPopRoute =
+              (router?.canPop() ?? true) || Navigator.of(context).canPop();
+          final showBackButton =
+              !isWide && (widget.returnContext != null || canPopRoute);
           final onEchoToday = todayCount > 0
               ? () => unawaited(
                   ref
@@ -204,6 +233,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             children: [
               CraftTopBar(
                 isWide: isWide,
+                showBackButton: showBackButton,
                 targetLanguage: state.targetLanguage,
                 activeVoice: state.activeVoice,
                 showIpa: state.showIpa,
@@ -219,6 +249,15 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                     unawaited(_showLanguageVoiceSheet(context, state)),
                 onEchoToday: onEchoToday,
               ),
+              if (widget.returnContext case final returnContext?)
+                Padding(
+                  padding: metrics.padding(top: t.space12, bottom: 0),
+                  child: CraftPlayerReturnBanner(
+                    returnContext: returnContext,
+                    onReturnToPlayer: () => _navigateBack(context),
+                    onUseQuote: _prefillQuote,
+                  ),
+                ),
               if (state.isDailyEchoActive)
                 Padding(
                   padding: metrics.padding(top: t.space12, bottom: 0),
@@ -269,6 +308,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                               state: state,
                               isWide: isWide,
                               todayCount: todayCount,
+                              allowOpenPlayer: widget.returnContext == null,
                               onEchoToday: onEchoToday,
                             ),
                           ),

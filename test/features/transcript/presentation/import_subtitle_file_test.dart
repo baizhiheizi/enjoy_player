@@ -4,15 +4,16 @@ library;
 
 import 'dart:io';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -24,6 +25,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 
 final DateTime _epoch = DateTime.utc(2024);
+
+final class _FakePrefsCtrl extends AppPreferencesCtrl {
+  @override
+  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
+}
 
 final class _RecordingAnalytics implements Analytics {
   final List<({String name, Map<String, Object>? properties})> captures = [];
@@ -62,19 +68,27 @@ final class _RecordingAnalytics implements Analytics {
 final class _RecordingRepository extends TranscriptRepository {
   _RecordingRepository(super.db);
 
-  final List<({String mediaId, String path, String language})> imports = [];
+  final List<({String mediaId, String? label, String language})> imports = [];
   Object? failure;
 
   @override
-  Future<void> importSubtitle({
+  Future<void> importSubtitleLines({
     required String mediaId,
-    required XFile file,
-    required String language,
-    String? label,
+    required List<TranscriptLine> primaryLines,
+    required String primaryLanguage,
+    String? primaryLabel,
+    List<TranscriptLine>? secondaryLines,
+    String? secondaryLanguage,
+    String? secondaryLabel,
+    bool overrideActiveTracks = true,
   }) async {
     final error = failure;
     if (error != null) throw error;
-    imports.add((mediaId: mediaId, path: file.path, language: language));
+    imports.add((
+      mediaId: mediaId,
+      label: primaryLabel,
+      language: primaryLanguage,
+    ));
   }
 }
 
@@ -117,11 +131,13 @@ void main() {
   late Directory tempDir;
   late String srtPath;
   late Future<void> pendingImport;
+  late int readCalls;
 
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory());
     tempDir = await Directory.systemTemp.createTemp('subtitle_import_');
     srtPath = '${tempDir.path}/movie.en.srt';
+    readCalls = 0;
     await File(
       srtPath,
     ).writeAsString('1\n00:00:01,000 --> 00:00:03,000\nHello world\n');
@@ -139,6 +155,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
         transcriptRepositoryProvider.overrideWithValue(repo),
         analyticsProvider.overrideWithValue(analytics),
       ],
@@ -158,6 +175,10 @@ void main() {
       hostRef,
       mediaId,
       pickFile: () async => path == null ? null : (path: path, name: name),
+      readBytes: (p) async {
+        readCalls++;
+        return File(p).readAsBytesSync();
+      },
     );
     await tester.pumpAndSettle();
   }
@@ -207,7 +228,10 @@ void main() {
       await tester.pumpAndSettle();
       await pendingImport;
 
-      expect(repo.imports, [(mediaId: 'm1', path: srtPath, language: 'en')]);
+      expect(repo.imports, [
+        (mediaId: 'm1', label: 'movie.en.srt', language: 'en'),
+      ]);
+      expect(readCalls, 1);
       expect(find.text('Subtitle imported'), findsOneWidget);
     });
 
@@ -222,6 +246,19 @@ void main() {
         AnalyticsEvents.transcriptGenerationRequested,
         AnalyticsEvents.transcriptGenerationCompleted,
       ]);
+      final reqProps = analytics.propertiesOf(
+        AnalyticsEvents.transcriptGenerationRequested,
+      );
+      final doneProps = analytics.propertiesOf(
+        AnalyticsEvents.transcriptGenerationCompleted,
+      );
+      expect(reqProps[AnalyticsEvents.propTaskId], isA<String>());
+      expect(
+        doneProps[AnalyticsEvents.propTaskId],
+        reqProps[AnalyticsEvents.propTaskId],
+      );
+      expect(doneProps[AnalyticsEvents.propDurationMs], isA<int>());
+      expect(doneProps[AnalyticsEvents.propFirstCueReadyMs], isA<int>());
       for (final event in const [
         AnalyticsEvents.transcriptGenerationRequested,
         AnalyticsEvents.transcriptGenerationCompleted,

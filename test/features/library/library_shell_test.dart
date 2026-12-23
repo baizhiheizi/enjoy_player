@@ -209,5 +209,40 @@ void main() {
       expect(router.state.uri.queryParameters['source'], 'cloud');
       expect(find.byTooltip('Refresh this tab'), findsOneWidget);
     });
+
+    testWidgets('Discover source entry navigates to /discover', (tester) async {
+      final router = GoRouter(
+        initialLocation: '/library',
+        routes: [
+          GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+          GoRoute(
+            path: '/discover',
+            builder: (_, _) => const Scaffold(body: Text('discover-target')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _themedRouter(
+          router: router,
+          overrides: [
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+            libraryFilteredListsProvider.overrideWith(
+              (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-source-discover')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('discover-target'), findsOneWidget);
+      expect(router.state.uri.path, '/discover');
+    });
   });
 }

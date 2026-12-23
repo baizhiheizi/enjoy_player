@@ -1,5 +1,7 @@
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
@@ -30,15 +32,24 @@ void main() {
           durationSeconds: 10,
           itemsCompleted: 1,
         ),
-        AnalyticsEvents.transcriptRequested(source: 'asr', mediaKind: 'video'),
-        AnalyticsEvents.transcriptRequested(source: 'youtube'),
+        AnalyticsEvents.transcriptRequested(
+          source: 'asr',
+          mediaKind: 'video',
+          taskId: '00000000-0000-4000-8000-000000000001',
+        ),
+        AnalyticsEvents.transcriptRequested(source: 'cloud_fetch'),
         AnalyticsEvents.transcriptCompleted(
-          source: 'local_file',
+          source: 'subtitle_import',
           durationSeconds: 1,
+          taskId: '00000000-0000-4000-8000-000000000001',
+          durationMs: 1200,
+          firstCueReadyMs: 1150,
         ),
         AnalyticsEvents.transcriptFailed(
           source: 'asr',
-          reason: AnalyticsFailureReason.credits,
+          reason: AnalyticsFailureReason.timeout,
+          taskId: '00000000-0000-4000-8000-000000000001',
+          durationMs: 30000,
         ),
         AnalyticsEvents.lookupPerformed(source: 'selection', cacheHit: false),
         AnalyticsEvents.translationRequestedProps(
@@ -51,6 +62,19 @@ void main() {
         AnalyticsEvents.purchaseStarted(tier: 'pro'),
         AnalyticsEvents.purchaseCompleted(tier: 'pro'),
         AnalyticsEvents.creditsPurchased(packageId: 'pkg-1'),
+        AnalyticsEvents.onboardingEntry(
+          entryPath: AnalyticsEvents.entryPathSample,
+        ),
+        AnalyticsEvents.todayFiveMinExposedProps(itemCount: 5),
+        AnalyticsEvents.todayFiveMinStartedProps(
+          itemCount: 5,
+          mode: AnalyticsEvents.modeSpeaking,
+        ),
+        AnalyticsEvents.todayFiveMinCompletedProps(
+          durationSeconds: 240,
+          itemsCompleted: 5,
+          mode: AnalyticsEvents.modeListenOnly,
+        ),
       ];
       for (final properties in samples) {
         for (final key in properties.keys) {
@@ -67,8 +91,43 @@ void main() {
         'server',
         'local',
         'cancelled',
+        'timeout',
         'unknown',
       });
+    });
+
+    test('newTaskId returns unique UUID v4 identifiers', () {
+      final uuidV4 = RegExp(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      );
+      final first = AnalyticsEvents.newTaskId();
+      final second = AnalyticsEvents.newTaskId();
+      expect(uuidV4.hasMatch(first), isTrue, reason: first);
+      expect(uuidV4.hasMatch(second), isTrue, reason: second);
+      expect(first, isNot(equals(second)));
+    });
+  });
+
+  group('catalog doc sync', () {
+    test('keeps events, properties, and failure reasons in sync with docs', () {
+      final doc = File('docs/features/analytics.md').readAsStringSync();
+      for (final event in AnalyticsEvents.all) {
+        expect(
+          doc.contains('`$event`'),
+          isTrue,
+          reason: 'missing event $event',
+        );
+      }
+      for (final key in AnalyticsEvents.propertyKeys) {
+        expect(doc.contains('`$key`'), isTrue, reason: 'missing key $key');
+      }
+      for (final reason in AnalyticsFailureReason.values) {
+        expect(
+          doc.contains('`${reason.name}`'),
+          isTrue,
+          reason: 'missing reason ${reason.name}',
+        );
+      }
     });
   });
 }

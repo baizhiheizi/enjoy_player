@@ -76,8 +76,8 @@ The canonicalization writes (persisting a non-canonical language tag or locale b
 
 ## Navigation
 
-- **Mobile**: `EnjoyBottomNav` — a solid full-width paper bar (58pt content + the real bottom safe inset; 84pt on home-indicator devices) with a top `line`. The selected tab gets a 52×30 `brandSoft` pill, a filled glyph in `brandInk`, and a 600 label. **Four** destinations: Home, Discover, Library, **Profile** (Settings is reached from a tile inside Profile); the update badge stays on Profile. Profile stays selected across the screens it opens — `/settings`, `/subscription`, `/credits`, and `/vocabulary`. `RootShell` mounts it as `Scaffold.bottomNavigationBar` with `extendBody`; the routed body reserves `rootShellBottomNavClearance`.
-- **Library source switch**: inside `LibraryScreen`, a compact **Local / Cloud** capsule (`LibrarySourceToggle`) beside the title; tap toggles source. Cloud mode uses `/library?source=cloud`; legacy `/cloud` redirects.
+- **Mobile**: `EnjoyBottomNav` — a solid full-width paper bar (58pt content + the real bottom safe inset; 84pt on home-indicator devices) with a top `line`. The selected tab gets a 52×30 `brandSoft` pill, a filled glyph in `brandInk`, and a 600 label. **Four** destinations: Home, Library, Craft, **Profile** (Settings is reached from a tile inside Profile); the update badge stays on Profile. Profile stays selected across the screens it opens — `/settings`, `/subscription`, `/credits`, and `/vocabulary`; Library stays selected on `/library`, `/cloud`, and `/discover`. Bottom-nav `/craft` keeps the bar visible, while contextual player-launched Craft (`/player/:mediaId/craft` or `/craft?from=player`) hides it. `RootShell` mounts it as `Scaffold.bottomNavigationBar` with `extendBody`; the routed body reserves `rootShellBottomNavClearance`.
+- **Library source switch**: inside `LibraryScreen`, a compact **Local / Cloud** capsule (`LibrarySourceToggle`) sits beside a **Discover** source action that opens `/discover`. Cloud mode uses `/library?source=cloud`; legacy `/cloud` redirects.
 - **Desktop (≥ 900 px)**: `AppSidebar` sits on the flat **ground** with a right `line`; routed pages sit directly on the ground beside it — no floating panel. Sidebar (244px): brand row (logo + "Enjoy Player"), search field (paper, 38px, radius 11, `/` keycap), nav rows (`NavItemPill`, 38px, radius 11; the selected row is a paper plate with the lift shadow and a brandInk glyph): Home, Discover, Library, **Vocabulary** (a you-soft due-count pill from `vocabularyStatsProvider`), **Craft** (`C` keycap); footer: sync line (check + "Up to date" / counts → `/settings/sync`), **Settings** row, and `SidebarAccountChip` (34px logo-ring avatar, name, plan subtitle; Free users get a brand **Upgrade** pill). Route highlighting: `/vocabulary*`, `/craft*`, `/settings*`, `/profile` (the chip). The player and review routes still hide the sidebar.
 - Page transitions: one glide everywhere, Cupertino on iOS.
 
@@ -116,7 +116,7 @@ Screens are built to their Duet boards: `renders/<Board>.webp` is the visual tar
 | Screen | Board(s) |
 |--------|----------|
 | `SignInScreen` | `SignIn`, `SignInCode` |
-| `HomeScreen` | `Home` (variants `HomeDark`, `HomeFirstRun`, `HomeImport`) |
+| `HomeScreen` | `Home` (variants `HomeDark`, `HomeFirstRun`, `HomeImport`); empty Home exposes 3 starter entry paths (`sample`, `craft`, `own_media`), and signed-in Home shows the `TodayFiveCard` primary CTA (2 yesterday + 1 lowest-score + 2 new, falling back to `assets/sample/manifest.json`) |
 | `LibraryScreen` | `Library` (variants `LibraryAudio`, `LibraryCloud`, `LibraryDelete`, `LibraryImporting`) |
 | `DiscoverScreen` | `Discover`, `DiscoverChannel`, `DiscoverManage` |
 | `ExpandedPlayerScreen` | `Main` desktop · `Phone` mobile, with the `D*` / `P*` state boards (`DEcho`, `DScored`, `PEcho`, …) |

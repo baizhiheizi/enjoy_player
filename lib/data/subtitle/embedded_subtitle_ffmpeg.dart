@@ -1,17 +1,53 @@
 part of 'embedded_subtitle_service.dart';
 
+final RegExp _kSubtitleStreamDetail = RegExp(
+  r'Stream #0:\d+(?:\[[^\]]*\])?(?:\(([^)]*)\))?\s*:\s*Subtitle\s*:\s*([^\s,(\r\n]+)',
+  caseSensitive: false,
+  multiLine: true,
+);
+
+List<EmbeddedSubtitleStreamInfo> parseSubtitleStreamsFromStderr(String stderr) {
+  final matches = _kSubtitleStreamDetail.allMatches(stderr).toList();
+  if (matches.isNotEmpty) {
+    return [
+      for (var i = 0; i < matches.length; i++)
+        () {
+          final rawLang = matches[i].group(1)?.trim().toLowerCase();
+          final language =
+              rawLang == null ||
+                  rawLang.isEmpty ||
+                  rawLang == 'und' ||
+                  rawLang == 'unknown'
+              ? null
+              : rawLang;
+          final codec = matches[i].group(2)?.trim().toLowerCase();
+          return EmbeddedSubtitleStreamInfo(
+            index: i,
+            language: language,
+            codec: codec,
+            isTextSubtitle: isTextSubtitleCodec(codec),
+          );
+        }(),
+    ];
+  }
+  final hints = FfmpegMediaProbe.subtitleLanguageHints(stderr);
+  return List.generate(
+    FfmpegMediaProbe.countSubtitleStreams(stderr),
+    (i) => EmbeddedSubtitleStreamInfo(
+      index: i,
+      language: i < hints.length ? hints[i] : null,
+    ),
+  );
+}
+
 extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
-  Future<List<({String? language})>> _probeSubtitleStreams(
+  Future<List<EmbeddedSubtitleStreamInfo>> _probeSubtitleStreams(
     String mediaInput,
   ) async {
     if (!_useFfmpegKit) {
       final stderr = await _loadFfmpegIdentifyStderr(mediaInput);
       if (stderr == null || stderr.isEmpty) return const [];
-      final hints = FfmpegMediaProbe.subtitleLanguageHints(stderr);
-      return List.generate(
-        FfmpegMediaProbe.countSubtitleStreams(stderr),
-        (i) => (language: i < hints.length ? hints[i] : null),
-      );
+      return parseSubtitleStreamsFromStderr(stderr);
     }
 
     try {
@@ -33,15 +69,27 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
           'Embedded subtitle probe: 0 subtitle streams (container has [$types])',
         );
       }
-      return subtitleStreams.map((s) {
-        final tags = s.getTags();
-        final raw = tags?['language']?.toString().trim().toLowerCase();
-        final language =
-            raw == null || raw.isEmpty || raw == 'und' || raw == 'unknown'
-            ? null
-            : raw;
-        return (language: language);
-      }).toList();
+      return [
+        for (var i = 0; i < subtitleStreams.length; i++)
+          () {
+            final s = subtitleStreams[i];
+            final tags = s.getTags();
+            final raw = tags?['language']?.toString().trim().toLowerCase();
+            final language =
+                raw == null || raw.isEmpty || raw == 'und' || raw == 'unknown'
+                ? null
+                : raw;
+            final title = tags?['title']?.toString().trim();
+            final codec = s.getCodec()?.trim().toLowerCase();
+            return EmbeddedSubtitleStreamInfo(
+              index: i,
+              language: language,
+              codec: codec,
+              title: title == null || title.isEmpty ? null : title,
+              isTextSubtitle: isTextSubtitleCodec(codec),
+            );
+          }(),
+      ];
     } on Object catch (e, st) {
       _log.warning('FFprobe subtitle probe failed', e, st);
       return const [];
@@ -62,6 +110,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       try {
         final session = await FFmpegKit.executeWithArguments([
           '-hide_banner',
+          ...ffmpegNetworkProtocolArgs(mediaInput),
           '-i',
           mediaInput,
         ]);
@@ -140,6 +189,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
         '-hide_banner',
         '-nostdin',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         for (final idx in streamIndices) ...[
@@ -162,7 +212,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       for (final idx in streamIndices) {
         final f = File(outPaths[idx]!);
         out[idx] = await f.exists() && await f.length() > 0
-            ? await f.readAsString(encoding: utf8)
+            ? decodeSubtitleBytes(await f.readAsBytes()).text
             : null;
       }
       return out;
@@ -200,6 +250,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       final args = <String>[
         '-hide_banner',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         for (final idx in streamIndices) ...[
@@ -222,7 +273,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       for (final idx in streamIndices) {
         final f = File(outPaths[idx]!);
         out[idx] = await f.exists() && await f.length() > 0
-            ? await f.readAsString(encoding: utf8)
+            ? decodeSubtitleBytes(await f.readAsBytes()).text
             : null;
       }
       return out;
@@ -247,6 +298,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
   ) async {
     try {
       final result = await _execProcess(ffmpegExecutable, [
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         '-map',
@@ -291,6 +343,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       final session = await FFmpegKit.executeWithArguments([
         '-hide_banner',
         '-y',
+        ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
         '-map',
@@ -309,7 +362,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       }
       final f = File(outPath);
       if (!await f.exists() || await f.length() == 0) return null;
-      return await f.readAsString(encoding: utf8);
+      return decodeSubtitleBytes(await f.readAsBytes()).text;
     } on Object catch (error, stackTrace) {
       _log.warning(
         'Embedded subtitle extraction failed for stream $streamIndex',

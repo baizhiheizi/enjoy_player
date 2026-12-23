@@ -9,8 +9,14 @@
 /// in-memory Drift) so the chain is exercised end to end with zero network.
 library;
 
+import 'dart:async';
+
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
+import 'package:enjoy_player/data/api/services/transcript_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
@@ -76,6 +82,34 @@ class _RecordingWorkerClient implements YoutubeTranscriptsClient {
 
   @override
   Future<List<Map<String, dynamic>>> fetchClientProfiles() async => const [];
+}
+
+class _ThrowingTranscriptApi extends TranscriptApi {
+  _ThrowingTranscriptApi({this.error, this.response = const []})
+    : super(
+        ApiClient(
+          getBaseUrl: () async => 'https://example.invalid',
+          getAccessToken: () async => null,
+          httpClient: MockClient(
+            (request) async => throw StateError('HTTP must not be called'),
+          ),
+        ),
+      );
+
+  final Object? error;
+  final List<JsonMap> response;
+
+  @override
+  Future<List<JsonMap>> transcripts({
+    String? targetId,
+    String? targetType,
+    String? source,
+    String? language,
+  }) async {
+    final err = error;
+    if (err != null) throw err;
+    return response;
+  }
 }
 
 class _StubFetcher extends YoutubeCaptionFetcher {
@@ -269,7 +303,88 @@ void main() {
       expect(result.status, TranscriptCloudFetchStatus.error);
       expect(result.storedCount, 0);
       expect(result.errorMessage, 'all profiles failed');
+      expect(result.failureReason, AnalyticsFailureReason.server);
       expect(result.isPartialFallback, isFalse);
+    });
+
+    test('classifies YouTube direct fetch errors onto analytics reasons', () async {
+      await _insertYoutubeVideo(db);
+      final client = _RecordingWorkerClient();
+
+      final timeoutResult = await runFetch(
+        client: client,
+        fetcher: _StubFetcher(
+          const AllCaptionsResult(
+            error:
+                'All profiles failed:\nWEB: TimeoutException after 0:00:10: timed out',
+          ),
+        ),
+      );
+      expect(timeoutResult.failureReason, AnalyticsFailureReason.timeout);
+
+      final networkResult = await runFetch(
+        client: client,
+        fetcher: _StubFetcher(
+          const AllCaptionsResult(
+            error:
+                'All profiles failed:\nWEB: SocketException: refused\nANDROID: TimeoutException: timed out',
+          ),
+        ),
+      );
+      expect(networkResult.failureReason, AnalyticsFailureReason.network);
+
+      final resolveResult = await TranscriptRepository(
+        db,
+        youtubeTranscripts: client,
+        youtubeFetcher: _StubFetcher(
+          const AllCaptionsResult(
+            error: 'All profiles failed:\nWEB: TimeoutException: timed out',
+          ),
+        ),
+      ).resolveOnOpen('v-yt', forceCloud: true);
+      expect(resolveResult.failureReason, AnalyticsFailureReason.timeout);
+    });
+
+    test('classifies Enjoy API failures onto analytics reasons', () async {
+      final now = DateTime.utc(2026, 1, 1);
+      await db.videoDao.insertRow(
+        VideoRow(
+          id: 'v-api',
+          vid: 'local-api',
+          provider: 'user',
+          title: 'API',
+          durationSeconds: 10,
+          language: 'en',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      final cases = <(Object, AnalyticsFailureReason)>[
+        (TimeoutException('timed out'), AnalyticsFailureReason.timeout),
+        (const NetworkFailure('offline'), AnalyticsFailureReason.network),
+        (const CreditsFailure('no credits'), AnalyticsFailureReason.credits),
+      ];
+      for (final (error, expected) in cases) {
+        final result = await TranscriptRepository(
+          db,
+          transcriptApi: _ThrowingTranscriptApi(error: error),
+        ).resolveOnOpen('v-api', forceCloud: true);
+        expect(result.uiStatus, TranscriptFetchStatus.error);
+        expect(result.cloud.failureReason, expected);
+        expect(result.failureReason, expected);
+      }
+
+      final localResult = await TranscriptRepository(
+        db,
+        transcriptApi: _ThrowingTranscriptApi(
+          response: const [
+            {'id': 'bad-row'},
+          ],
+        ),
+      ).fetchCloudTranscripts('v-api', force: true);
+      expect(localResult.status, TranscriptCloudFetchStatus.error);
+      expect(localResult.failureReason, AnalyticsFailureReason.local);
     });
 
     test(

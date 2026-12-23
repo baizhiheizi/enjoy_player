@@ -4846,6 +4846,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftSaveToLibraryAction => 'Save to Library';
 
   @override
+  String get craftSaveToLibrarySuccess => 'Saved to Library.';
+
+  @override
   String get craftSaveToLibraryFailed => 'Could not save audio to Library.';
 
   @override
@@ -5032,4 +5035,265 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'Could not open subscription settings.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'Preview bilingual subtitles';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cues',
+      one: '1 cue',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit =>
+      'Split into practice + translation';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'Keep as single track';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'Practice track language';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel =>
+      'Translation track language';
+
+  @override
+  String get subtitlesImportSwapTracks => 'Swap tracks';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'Practice';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'Translation';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'Choose different languages for practice and translation tracks.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.';
+
+  @override
+  String get asrPreflightTitle => 'Generate AI transcript?';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'Estimated time: $eta · Estimated credits: $credits. This uses cloud transcription credits.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'Generating a transcript for $minutes minutes of audio may take several minutes (estimated $eta) and use about $credits credits. Continue?';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Found $count local subtitle tracks — imported instead of running AI transcription.',
+      one:
+          'Found 1 local subtitle track — imported instead of running AI transcription.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~${seconds}s';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String get importFailureTitle => 'Import couldn\'t finish';
+
+  @override
+  String get importFailureChooseSubtitle => 'Choose subtitle file';
+
+  @override
+  String get importFailureTrySample => 'Try sample clip';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'Importing $current of $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count items',
+      one: 'Imported 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'Imported $succeeded of $total. $failed failed.';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => 'Couldn\'t open the starter sample.';
+
+  @override
+  String get homeEntrySampleTitle => 'Shadow the starter sample';
+
+  @override
+  String get homeEntrySampleHint =>
+      'Say your first line in under 60 seconds with 3 curated everyday phrases.';
+
+  @override
+  String get homeEntryCraftTitle => 'Say something in Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'Turn any thought into natural English and practice immediately — no media needed.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'Import your video or audio';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'Pick a local file or YouTube link with subtitles to shadow.';
+
+  @override
+  String get craftFromPlayerLabel => 'From player';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'From player · Line $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'Back to player';
+
+  @override
+  String get craftUseBorrowedLine => 'Use this line';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'Practice this line in Craft';
+
+  @override
+  String get todayFiveOverline => 'Today\'s 5 minutes';
+
+  @override
+  String get todayFiveTitle => 'Short daily speaking set';
+
+  @override
+  String get todayFiveStartAction => 'Start 5-minute practice';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count lines';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count yesterday';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count to retry';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count new';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count sample';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'Start with 3 curated everyday lines while your history grows.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'Yesterday';
+
+  @override
+  String get todayFiveSlotStruggle => 'Needs work';
+
+  @override
+  String get todayFiveSlotFresh => 'New';
+
+  @override
+  String get todayFiveSlotSample => 'Starter sample';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'Listen-only mode';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'Can\'t speak out loud right now? Listen through and mark each line complete.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'Say the line aloud once or twice, then continue.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'Previous score: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'Open sample clip';
+
+  @override
+  String get todayFiveOpenInCraft => 'Open in Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'Open in player';
+
+  @override
+  String get todayFiveSkipAction => 'Skip';
+
+  @override
+  String get todayFiveMarkDoneAction => 'Done · Next';
+
+  @override
+  String get todayFiveMarkListenedAction => 'Listened · Next';
+
+  @override
+  String get todayFiveSummaryTitle => 'Today\'s set complete';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'Finished in $elapsed. Keep the streak going tomorrow.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'Spoken';
+
+  @override
+  String get todayFiveSummaryListened => 'Listened';
+
+  @override
+  String get todayFiveSummarySkipped => 'Skipped';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'Back to Home';
 }

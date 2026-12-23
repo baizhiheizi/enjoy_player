@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -187,7 +188,7 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
             );
           }
           return TranscriptEmptyState(
-            onImport: () => pickAndImportSubtitleFile(context, ref, mediaId),
+            onImport: () => _importSubtitleWithRecovery(context, ref, mediaId),
             onExtract: showExtractButton
                 ? () => runEmbeddedSubtitleExtract(
                     context: context,
@@ -247,5 +248,32 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         ),
       ),
     );
+  }
+}
+
+Future<void> _importSubtitleWithRecovery(
+  BuildContext context,
+  WidgetRef ref,
+  String mediaId,
+) async {
+  try {
+    await pickAndImportSubtitleFile(context, ref, mediaId);
+  } on Object {
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final action = await showImportFailureDialog(
+      context,
+      message: l10n.transcriptErrorFriendlyHint,
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case ImportFailureAction.retry:
+      case ImportFailureAction.chooseSubtitle:
+        await _importSubtitleWithRecovery(context, ref, mediaId);
+      case ImportFailureAction.trySample:
+        context.go('/?sample=1');
+      case null:
+        break;
+    }
   }
 }

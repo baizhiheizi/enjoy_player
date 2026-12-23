@@ -21,6 +21,8 @@ import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:path/path.dart' as p;
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_failure_reason.dart';
 import '../../../core/application/app_language_catalog.dart';
 import '../../../core/ids/enjoy_ids.dart';
 import '../../../core/logging/log.dart';
@@ -32,10 +34,15 @@ import '../../../data/db/app_database.dart';
 import '../../../data/db/transcript_row.dart';
 import '../../../data/db/media_registry.dart';
 import '../../../data/db/media_target_resolver.dart';
+import '../../../data/files/local_uri_trust.dart';
+import '../../../data/files/security_scoped_bookmark.dart';
+import '../../../data/subtitle/bilingual_subtitle_splitter.dart';
 import '../../../data/subtitle/embedded_subtitle_service.dart';
+import '../../../data/subtitle/subtitle_encoding.dart';
 import '../../../data/subtitle/subtitle_parser.dart';
 import '../../../data/subtitle/transcript_line.dart';
 import '../../../data/subtitle/subtitle_filename.dart';
+import '../../player/domain/playable_source.dart';
 import '../domain/auto_translate.dart';
 import '../domain/transcript_content.dart';
 import '../domain/transcript_fetch_status.dart';
@@ -74,12 +81,18 @@ class TranscriptRepository {
     this._youtubeFetcher,
     SyncEnqueueJobFn? enqueueJob,
     this._backfillVideoLanguage,
-  }) : _enqueueSyncJob = enqueueJob;
+    EmbeddedSubtitleService? embeddedSubtitleService,
+    this._readSidecarBytes,
+  }) : _enqueueSyncJob = enqueueJob,
+       _embeddedSubtitleService =
+           embeddedSubtitleService ?? const EmbeddedSubtitleService();
 
   final AppDatabase _db;
   final TranscriptApi? _transcriptApi;
   final YoutubeTranscriptsClient? _youtubeTranscripts;
   final YoutubeCaptionFetcher? _youtubeFetcher;
+  final EmbeddedSubtitleService _embeddedSubtitleService;
+  final Future<Uint8List> Function(String path)? _readSidecarBytes;
 
   /// Job-shaped sync enqueue seam entry (issue #749) — injected through the
   /// named `enqueueJob` parameter (never a positional: seam wiring mistakes
@@ -268,7 +281,8 @@ class TranscriptRepository {
     required List<TranscriptLine> lines,
   }) => _replaceTimeline(transcriptId: transcriptId, lines: lines);
 
-  /// Imports a user-supplied `.srt` / `.vtt` file as a `source: user` track.
+  /// Imports a user-supplied subtitle file (`.srt` / `.vtt` / `.ass` / `.ssa`)
+  /// as a `source: user` track, detecting UTF-8, UTF-16, or GBK/GB18030 bytes.
   Future<void> importSubtitle({
     required String mediaId,
     required XFile file,
@@ -279,6 +293,40 @@ class TranscriptRepository {
     file: file,
     language: language,
     label: label,
+  );
+
+  /// Persists pre-parsed primary (practice) lines and optional secondary
+  /// (translation) lines as separate `source: user` tracks.
+  Future<void> importSubtitleLines({
+    required String mediaId,
+    required List<TranscriptLine> primaryLines,
+    required String primaryLanguage,
+    String? primaryLabel,
+    List<TranscriptLine>? secondaryLines,
+    String? secondaryLanguage,
+    String? secondaryLabel,
+    bool overrideActiveTracks = true,
+  }) => _importSubtitleLines(
+    mediaId: mediaId,
+    primaryLines: primaryLines,
+    primaryLanguage: primaryLanguage,
+    primaryLabel: primaryLabel,
+    secondaryLines: secondaryLines,
+    secondaryLanguage: secondaryLanguage,
+    secondaryLabel: secondaryLabel,
+    overrideActiveTracks: overrideActiveTracks,
+  );
+
+  /// Imports adjacent sidecars and, for local videos with no tracks yet,
+  /// auto-extracts text subtitle streams embedded in the container.
+  Future<int> autoDetectLocalSubtitlesIfMissing(
+    String mediaId, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) => _autoDetectLocalSubtitlesIfMissing(
+    mediaId,
+    nativeLanguage: nativeLanguage,
+    learningLanguage: learningLanguage,
   );
 
   /// Extracts embedded subtitle streams via ffmpeg; stored as `source: user`.

@@ -142,6 +142,13 @@ GoRouter _router({required String initial}) {
           GoRoute(
             path: '/player/:mediaId',
             builder: (_, _) => const Scaffold(body: Text('player-page')),
+            routes: [
+              GoRoute(
+                path: 'craft',
+                builder: (_, _) =>
+                    const Scaffold(body: Text('contextual-craft-page')),
+              ),
+            ],
           ),
           GoRoute(
             path: '/youtube/login',
@@ -298,9 +305,10 @@ void main() {
 
       expect(find.text('home-page'), findsOneWidget);
       expect(findChromeIcon(EnjoyChromeGlyph.home), findsOneWidget);
-      expect(findChromeIcon(EnjoyChromeGlyph.compass), findsOneWidget);
       expect(findChromeIcon(EnjoyChromeGlyph.library), findsOneWidget);
+      expect(findChromeIcon(EnjoyChromeGlyph.craft), findsOneWidget);
       expect(findChromeIcon(EnjoyChromeGlyph.user), findsOneWidget);
+      expect(findChromeIcon(EnjoyChromeGlyph.compass), findsNothing);
     });
 
     shellTest('floats bottom nav over a transparent scaffold with extendBody', (
@@ -331,7 +339,7 @@ void main() {
       );
     });
 
-    shellTest('selects Discover icon at /discover', (tester) async {
+    shellTest('selects Library icon at /discover', (tester) async {
       final router = _router(initial: '/discover');
       await _pump(
         tester,
@@ -340,7 +348,7 @@ void main() {
         surface: const Size(400, 900),
       );
 
-      expect(findChromeIcon(EnjoyChromeGlyph.compass), findsOneWidget);
+      expect(findFilledChromeIcon(EnjoyChromeGlyph.library), findsOneWidget);
       expect(findChromeIcon(EnjoyChromeGlyph.home), findsOneWidget);
     });
 
@@ -444,8 +452,60 @@ void main() {
       expect(find.text('player-page'), findsOneWidget);
     });
 
-    shellTest('does not render bottom nav on /craft (mobile)', (tester) async {
+    shellTest('keeps bottom nav visible on /craft (mobile)', (tester) async {
       final router = _router(initial: '/craft');
+      await _pump(
+        tester,
+        router: router,
+        overrides: _shellOverrides(db),
+        surface: const Size(400, 900),
+      );
+
+      expect(find.byType(EnjoyBottomNav), findsOneWidget);
+      expect(findFilledChromeIcon(EnjoyChromeGlyph.craft), findsOneWidget);
+      expect(find.text('craft-page'), findsOneWidget);
+    });
+
+    shellTest('hides bottom nav on /player/abc/craft (contextual Craft)', (
+      tester,
+    ) async {
+      final router = _router(initial: '/player/abc/craft');
+      await _pump(
+        tester,
+        router: router,
+        overrides: _shellOverrides(db),
+        surface: const Size(400, 900),
+      );
+
+      expect(find.byType(EnjoyBottomNav), findsNothing);
+      expect(find.text('contextual-craft-page'), findsOneWidget);
+    });
+
+    shellTest(
+      'hides PlayerDock on /player/abc/craft even with active player session',
+      (tester) async {
+        final router = _router(initial: '/player/$_kShellMediaId/craft');
+        await _pump(
+          tester,
+          router: router,
+          overrides: _shellOverrides(
+            db,
+            playerSession: _shellSession(),
+            playerEngine: fakeEngine,
+          ),
+          surface: const Size(400, 900),
+        );
+
+        expect(find.byType(EnjoyBottomNav), findsNothing);
+        expect(find.byType(PlayerDock), findsNothing);
+        expect(find.text('contextual-craft-page'), findsOneWidget);
+      },
+    );
+
+    shellTest('hides bottom nav on /craft?from=player (contextual Craft)', (
+      tester,
+    ) async {
+      final router = _router(initial: '/craft?from=player&mediaId=abc');
       await _pump(
         tester,
         router: router,
@@ -538,9 +598,7 @@ void main() {
       expect(find.byIcon(EnjoyIcons.play), findsNothing);
     });
 
-    shellTest('tapping bottom-nav Discover navigates to /discover', (
-      tester,
-    ) async {
+    shellTest('tapping bottom-nav Craft navigates to /craft', (tester) async {
       final router = _router(initial: '/');
       await _pump(
         tester,
@@ -550,10 +608,11 @@ void main() {
       );
 
       expect(router.state.uri.path, '/');
-      await tester.tap(findChromeIcon(EnjoyChromeGlyph.compass));
+      await tester.tap(findChromeIcon(EnjoyChromeGlyph.craft));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(router.state.uri.path, '/discover');
+      expect(router.state.uri.path, '/craft');
+      expect(find.byType(EnjoyBottomNav), findsOneWidget);
     });
 
     shellTest('tapping bottom-nav Library navigates to /library', (
@@ -741,7 +800,7 @@ void main() {
 
       expect(find.text('vocabulary-review-page'), findsOneWidget);
       expect(find.byType(EnjoyBottomNav), findsNothing);
-      expect(findChromeIcon(EnjoyChromeGlyph.compass), findsNothing);
+      expect(findChromeIcon(EnjoyChromeGlyph.craft), findsNothing);
     });
 
     shellTest(

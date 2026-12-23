@@ -95,6 +95,12 @@ class VocabularyContextDao extends DatabaseAccessor<AppDatabase>
     vocabularyContexts,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  Future<List<VocabularyContextRow>> listRecentContexts({int limit = 20}) =>
+      (select(vocabularyContexts)
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+            ..limit(limit))
+          .get();
+
   Future<void> insertRow(VocabularyContextRow row) =>
       into(vocabularyContexts).insert(row);
 

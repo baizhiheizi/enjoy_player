@@ -1,6 +1,8 @@
 /// UI and persistence status for transcript resolution on media open.
 library;
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+
 enum TranscriptFetchStatus { idle, loading, success, empty, error }
 
 /// Observed fetch lifecycle for a single media item.
@@ -70,6 +72,7 @@ class TranscriptCloudFetchResult {
     required this.status,
     this.storedCount = 0,
     this.errorMessage,
+    this.failureReason,
     this.detectedLanguage,
     this.isPartialFallback = false,
   });
@@ -77,6 +80,7 @@ class TranscriptCloudFetchResult {
   final TranscriptCloudFetchStatus status;
   final int storedCount;
   final String? errorMessage;
+  final AnalyticsFailureReason? failureReason;
   final String? detectedLanguage;
   final bool isPartialFallback;
 }
@@ -89,12 +93,14 @@ class TranscriptResolveResult {
       status: TranscriptCloudFetchStatus.skipped,
     ),
     this.errorMessage,
+    this.failureReason,
     this.detectedLanguage,
   });
 
   final bool hasTracks;
   final TranscriptCloudFetchResult cloud;
   final String? errorMessage;
+  final AnalyticsFailureReason? failureReason;
   final String? detectedLanguage;
 
   TranscriptFetchStatus get uiStatus {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -17,8 +18,11 @@ import 'package:enjoy_player/features/asr/application/asr_long_media_dialog.dart
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/library/domain/media.dart'
     as library_media;
+import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/player/domain/playable_source.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -27,6 +31,7 @@ Future<void> launchAsrGeneration(
   BuildContext context,
   WidgetRef ref, {
   required String mediaId,
+  VoidCallback? onTrySample,
 }) async {
   final db = ref.read(appDatabaseProvider);
   final media = await ref.read(mediaRegistryProvider).getById(mediaId);
@@ -39,6 +44,26 @@ Future<void> launchAsrGeneration(
           AppLocalizations.of(context)!,
           'asrErrorUnsupportedSource',
         ),
+      );
+    }
+    return;
+  }
+
+  final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+  final autoDetected = await ref
+      .read(transcriptRepositoryProvider)
+      .autoDetectLocalSubtitlesIfMissing(
+        mediaId,
+        nativeLanguage: prefs?.effectiveNativeLanguage,
+        learningLanguage: prefs?.effectiveLearningLanguage,
+      );
+  if (autoDetected > 0) {
+    if (context.mounted) {
+      AppNotice.success(
+        context,
+        AppLocalizations.of(
+          context,
+        )!.asrPreflightLocalSubtitlesFound(autoDetected),
       );
     }
     return;
@@ -70,7 +95,7 @@ Future<void> launchAsrGeneration(
   }
   final durationSeconds = refreshed.durationMs ~/ 1000;
   if (!context.mounted) return;
-  final confirmed = await showAsrLongMediaConfirmDialog(
+  final confirmed = await showAsrPreflightDialog(
     context,
     mediaDurationSeconds: durationSeconds,
   );
@@ -95,13 +120,41 @@ Future<void> launchAsrGeneration(
   } else if (job?.phase == AsrGenerationPhase.error) {
     final l10n = AppLocalizations.of(context)!;
     final failure = job!.creditsFailure;
-    final router = GoRouter.of(context);
-    AppNotice.error(
+    if (failure != null) {
+      final router = GoRouter.of(context);
+      AppNotice.error(
+        context,
+        failure.requiredCredits != null
+            ? creditsFailureMessage(failure, l10n)
+            : asrMessageForKey(l10n, job.errorMessage),
+        action: creditsCtaAction(router, l10n),
+      );
+      return;
+    }
+
+    final action = await showImportFailureDialog(
       context,
-      failure != null && failure.requiredCredits != null
-          ? creditsFailureMessage(failure, l10n)
-          : asrMessageForKey(l10n, job.errorMessage),
-      action: failure == null ? null : creditsCtaAction(router, l10n),
+      message: asrMessageForKey(l10n, job.errorMessage),
     );
+    if (!context.mounted) return;
+    switch (action) {
+      case ImportFailureAction.retry:
+        await launchAsrGeneration(
+          context,
+          ref,
+          mediaId: mediaId,
+          onTrySample: onTrySample,
+        );
+      case ImportFailureAction.chooseSubtitle:
+        await pickAndImportSubtitleFile(context, ref, mediaId);
+      case ImportFailureAction.trySample:
+        if (onTrySample != null) {
+          onTrySample();
+        } else {
+          context.go('/?sample=1');
+        }
+      case null:
+        break;
+    }
   }
 }

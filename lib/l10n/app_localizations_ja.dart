@@ -4694,6 +4694,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftSaveToLibraryAction => 'ライブラリに保存';
 
   @override
+  String get craftSaveToLibrarySuccess => 'ライブラリに保存しました。';
+
+  @override
   String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';
 
   @override
@@ -4875,6 +4878,257 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'バイリンガル字幕のプレビュー';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件',
+      one: '1 件',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '学習トラックと訳文に分割';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '単一トラックのままにする';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学習トラックの言語';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '訳文トラックの言語';
+
+  @override
+  String get subtitlesImportSwapTracks => 'トラックを入れ替え';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学習';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '訳文';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '学習トラックと訳文トラックには異なる言語を指定してください。';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '訳文行は別トラックに分離されるため、シャドーイングとディクテーションは学習トラックのみを比較します。';
+
+  @override
+  String get asrPreflightTitle => 'AI 字幕を生成しますか？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ローカル字幕トラックを $count 件検出し、AI 文字起こしの代わりにインポートしました。',
+      one: 'ローカル字幕トラックを 1 件検出し、AI 文字起こしの代わりにインポートしました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '約$seconds秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '約$minutes分';
+  }
+
+  @override
+  String get importFailureTitle => 'インポートを完了できませんでした';
+
+  @override
+  String get importFailureChooseSubtitle => '字幕ファイルを選択';
+
+  @override
+  String get importFailureTrySample => 'サンプルを試す';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total 件中 $current 件目をインポート中…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件インポートしました',
+      one: '1 件インポートしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => 'スターターサンプルを開けませんでした。';
+
+  @override
+  String get homeEntrySampleTitle => 'スターターサンプルで1文練習';
+
+  @override
+  String get homeEntrySampleHint => '厳選された3つの日常フレーズで、60秒以内に最初の発話を始められます。';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft で直接話してみる';
+
+  @override
+  String get homeEntryCraftHint => 'メディアは不要です。言いたいことを自然な英語にしてすぐ練習できます。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '動画・音声を読み込む';
+
+  @override
+  String get homeEntryOwnMediaHint => 'ローカルファイルや YouTube リンクを選んでシャドーイングできます。';
+
+  @override
+  String get craftFromPlayerLabel => 'プレーヤーから';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'プレーヤーから · $lineNumber 行目';
+  }
+
+  @override
+  String get craftBackToPlayer => 'プレーヤーに戻る';
+
+  @override
+  String get craftUseBorrowedLine => 'この文を使う';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
+
+  @override
+  String get todayFiveOverline => '今日の5分間';
+
+  @override
+  String get todayFiveTitle => '毎日の短いスピーキングセット';
+
+  @override
+  String get todayFiveStartAction => '今日の5分を始める';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 文';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨日 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '復習 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新規 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return 'サンプル $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '履歴が増えるまで、厳選された3つの日常フレーズから始めましょう。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨日';
+
+  @override
+  String get todayFiveSlotStruggle => '要復習';
+
+  @override
+  String get todayFiveSlotFresh => '新規';
+
+  @override
+  String get todayFiveSlotSample => 'サンプル';
+
+  @override
+  String get todayFiveListenOnlyToggle => '聴くだけモード';
+
+  @override
+  String get todayFiveListenOnlyHint => '声を出せない時は聴いて確認し、完了にできます。';
+
+  @override
+  String get todayFiveSpeakingHint => '1〜2回声に出して読んでから次へ進みましょう。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '前回のスコア: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'サンプルを開く';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft で開く';
+
+  @override
+  String get todayFiveOpenInPlayer => 'プレーヤーで開く';
+
+  @override
+  String get todayFiveSkipAction => 'スキップ';
+
+  @override
+  String get todayFiveMarkDoneAction => '完了 · 次へ';
+
+  @override
+  String get todayFiveMarkListenedAction => '聴いた · 次へ';
+
+  @override
+  String get todayFiveSummaryTitle => '今日のセット完了';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '所要時間 $elapsed。明日も続けましょう。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '発話';
+
+  @override
+  String get todayFiveSummaryListened => '聴くだけ';
+
+  @override
+  String get todayFiveSummarySkipped => 'スキップ';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'ホームに戻る';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9567,6 +9821,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get craftSaveToLibraryAction => 'ライブラリに保存';
 
   @override
+  String get craftSaveToLibrarySuccess => 'ライブラリに保存しました。';
+
+  @override
   String get craftSaveToLibraryFailed => '音声をライブラリに保存できませんでした。';
 
   @override
@@ -9748,4 +10005,255 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'バイリンガル字幕のプレビュー';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件',
+      one: '1 件',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '学習トラックと訳文に分割';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '単一トラックのままにする';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学習トラックの言語';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '訳文トラックの言語';
+
+  @override
+  String get subtitlesImportSwapTracks => 'トラックを入れ替え';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学習';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '訳文';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '学習トラックと訳文トラックには異なる言語を指定してください。';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '訳文行は別トラックに分離されるため、シャドーイングとディクテーションは学習トラックのみを比較します。';
+
+  @override
+  String get asrPreflightTitle => 'AI 字幕を生成しますか？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ローカル字幕トラックを $count 件検出し、AI 文字起こしの代わりにインポートしました。',
+      one: 'ローカル字幕トラックを 1 件検出し、AI 文字起こしの代わりにインポートしました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '約$seconds秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '約$minutes分';
+  }
+
+  @override
+  String get importFailureTitle => 'インポートを完了できませんでした';
+
+  @override
+  String get importFailureChooseSubtitle => '字幕ファイルを選択';
+
+  @override
+  String get importFailureTrySample => 'サンプルを試す';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total 件中 $current 件目をインポート中…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件インポートしました',
+      one: '1 件インポートしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => 'スターターサンプルを開けませんでした。';
+
+  @override
+  String get homeEntrySampleTitle => 'スターターサンプルで1文練習';
+
+  @override
+  String get homeEntrySampleHint => '厳選された3つの日常フレーズで、60秒以内に最初の発話を始められます。';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft で直接話してみる';
+
+  @override
+  String get homeEntryCraftHint => 'メディアは不要です。言いたいことを自然な英語にしてすぐ練習できます。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '動画・音声を読み込む';
+
+  @override
+  String get homeEntryOwnMediaHint => 'ローカルファイルや YouTube リンクを選んでシャドーイングできます。';
+
+  @override
+  String get craftFromPlayerLabel => 'プレーヤーから';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'プレーヤーから · $lineNumber 行目';
+  }
+
+  @override
+  String get craftBackToPlayer => 'プレーヤーに戻る';
+
+  @override
+  String get craftUseBorrowedLine => 'この文を使う';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
+
+  @override
+  String get todayFiveOverline => '今日の5分間';
+
+  @override
+  String get todayFiveTitle => '毎日の短いスピーキングセット';
+
+  @override
+  String get todayFiveStartAction => '今日の5分を始める';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 文';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨日 $count';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '復習 $count';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新規 $count';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return 'サンプル $count';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '履歴が増えるまで、厳選された3つの日常フレーズから始めましょう。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨日';
+
+  @override
+  String get todayFiveSlotStruggle => '要復習';
+
+  @override
+  String get todayFiveSlotFresh => '新規';
+
+  @override
+  String get todayFiveSlotSample => 'サンプル';
+
+  @override
+  String get todayFiveListenOnlyToggle => '聴くだけモード';
+
+  @override
+  String get todayFiveListenOnlyHint => '声を出せない時は聴いて確認し、完了にできます。';
+
+  @override
+  String get todayFiveSpeakingHint => '1〜2回声に出して読んでから次へ進みましょう。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '前回のスコア: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'サンプルを開く';
+
+  @override
+  String get todayFiveOpenInCraft => 'Craft で開く';
+
+  @override
+  String get todayFiveOpenInPlayer => 'プレーヤーで開く';
+
+  @override
+  String get todayFiveSkipAction => 'スキップ';
+
+  @override
+  String get todayFiveMarkDoneAction => '完了 · 次へ';
+
+  @override
+  String get todayFiveMarkListenedAction => '聴いた · 次へ';
+
+  @override
+  String get todayFiveSummaryTitle => '今日のセット完了';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '所要時間 $elapsed。明日も続けましょう。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '発話';
+
+  @override
+  String get todayFiveSummaryListened => '聴くだけ';
+
+  @override
+  String get todayFiveSummarySkipped => 'スキップ';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'ホームに戻る';
 }

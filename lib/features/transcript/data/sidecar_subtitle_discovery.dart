@@ -1,13 +1,21 @@
-/// Discover adjacent `.srt` / `.vtt` sidecar files for local media.
+/// Discover adjacent `.srt` / `.vtt` / `.ass` / `.ssa` sidecar files for local media.
 library;
 
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+const Set<String> kSidecarSubtitleExtensions = <String>{
+  '.srt',
+  '.vtt',
+  '.ass',
+  '.ssa',
+};
+
 /// Returns sidecar subtitle files in the same directory as [mediaUri].
 ///
-/// Matches `movie.srt`, `movie.vtt`, `movie.en.srt`, etc. for `movie.mp4`.
+/// Matches `movie.srt`, `movie.vtt`, `movie.ass`, `movie.ssa`, `movie.en.srt`,
+/// etc. for `movie.mp4`.
 Future<List<File>> discoverSidecarSubtitleFiles(String mediaUri) async {
   Uri uri;
   try {
@@ -29,7 +37,7 @@ Future<List<File>> discoverSidecarSubtitleFiles(String mediaUri) async {
   await for (final entity in dir.list(followLinks: false)) {
     if (entity is! File) continue;
     final ext = p.extension(entity.path).toLowerCase();
-    if (ext != '.srt' && ext != '.vtt') continue;
+    if (!kSidecarSubtitleExtensions.contains(ext)) continue;
     final fileBase = p.basenameWithoutExtension(entity.path).toLowerCase();
     if (fileBase == baseName || fileBase.startsWith('$baseName.')) {
       results.add(entity);

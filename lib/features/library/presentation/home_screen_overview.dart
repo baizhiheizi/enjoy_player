@@ -29,30 +29,38 @@ class _HomeOverview extends ConsumerWidget {
         : const _HomeEmptyCard();
     const goal = TodaysGoalCard();
     const community = CommunityActivityCard(outerPadding: EdgeInsets.zero);
+    const todayFive = TodayFiveCard();
 
     if (!isSignedIn) return hero ?? const SizedBox.shrink();
 
     if (hero != null && width >= _kOverviewSplitMinWidth) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 165, child: hero),
-            const SizedBox(width: 20),
-            Expanded(
-              flex: 100,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: _kSideColumnMinWidth,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          todayFive,
+          const SizedBox(height: 20),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 165, child: hero),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 100,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: _kSideColumnMinWidth,
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [goal, SizedBox(height: 20), community],
+                    ),
+                  ),
                 ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [goal, SizedBox(height: 20), community],
-                ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
@@ -71,10 +79,13 @@ class _HomeOverview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [goal, SizedBox(height: 16), community],
           );
+    final isFirstRun = resume == null && !hasRecents;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!isFirstRun) ...[todayFive, const SizedBox(height: 16)],
         if (hero != null) ...[hero, const SizedBox(height: 20)],
+        if (isFirstRun) ...[todayFive, const SizedBox(height: 16)],
         side,
       ],
     );
@@ -92,9 +103,9 @@ class _HomeEmptyCard extends ConsumerWidget {
     return EnjoyCard(
       radius: t.radiusCardLarge,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -107,22 +118,63 @@ class _HomeEmptyCard extends ConsumerWidget {
               style: tt.bodyMedium?.copyWith(fontSize: 14.5, color: t.ink2),
             ),
             const SizedBox(height: 18),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Builder(
-                  builder: (anchor) => EnjoyButton.brand(
-                    onPressed: () =>
-                        showImportChooser(context, ref, anchor: anchor),
-                    child: Text(l10n.actionImport),
-                  ),
+            EnjoyOptionRow(
+              key: const ValueKey<String>('home-entry-sample'),
+              leading: const EnjoyIconTile(
+                icon: EnjoyIcons.playCircle,
+                tone: EnjoyIconTileTone.brand,
+              ),
+              title: l10n.homeEntrySampleTitle,
+              subtitle: l10n.homeEntrySampleHint,
+              showSelectedCheck: false,
+              trailing: Icon(
+                EnjoyIcons.chevronRightDirectional,
+                size: 16,
+                color: t.ink3,
+              ),
+              onTap: () => unawaited(launchStarterSample(context, ref)),
+            ),
+            Divider(height: 1, thickness: 1, color: t.line),
+            EnjoyOptionRow(
+              key: const ValueKey<String>('home-entry-craft'),
+              leading: const EnjoyIconTile(
+                icon: EnjoyIcons.sparkle,
+                tone: EnjoyIconTileTone.original,
+              ),
+              title: l10n.homeEntryCraftTitle,
+              subtitle: l10n.homeEntryCraftHint,
+              showSelectedCheck: false,
+              trailing: Icon(
+                EnjoyIcons.chevronRightDirectional,
+                size: 16,
+                color: t.ink3,
+              ),
+              onTap: () {
+                logHomeEntrySelected('craft', ref: ref);
+                unawaited(context.push('/craft'));
+              },
+            ),
+            Divider(height: 1, thickness: 1, color: t.line),
+            Builder(
+              builder: (anchor) => EnjoyOptionRow(
+                key: const ValueKey<String>('home-entry-own-media'),
+                leading: const EnjoyIconTile(
+                  icon: EnjoyIcons.folder,
+                  tone: EnjoyIconTileTone.neutral,
                 ),
-                EnjoyButton.secondary(
-                  onPressed: () => context.go('/discover'),
-                  child: Text(l10n.discoverBrowseAction),
+                title: l10n.homeEntryOwnMediaTitle,
+                subtitle: l10n.homeEntryOwnMediaHint,
+                showSelectedCheck: false,
+                trailing: Icon(
+                  EnjoyIcons.chevronRightDirectional,
+                  size: 16,
+                  color: t.ink3,
                 ),
-              ],
+                onTap: () {
+                  logHomeEntrySelected('own_media', ref: ref);
+                  unawaited(showImportChooser(context, ref, anchor: anchor));
+                },
+              ),
             ),
           ],
         ),

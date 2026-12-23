@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
@@ -126,7 +127,13 @@ void main() {
 
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory());
-    repo = TranscriptRepository(db);
+    repo = TranscriptRepository(
+      db,
+      embeddedSubtitleService: EmbeddedSubtitleService(
+        runsFfmpegKitOverride: false,
+        resolveFfmpegExecutable: () async => null,
+      ),
+    );
     tempDir = await Directory.systemTemp.createTemp('asr_launcher_');
   });
 

@@ -17,12 +17,24 @@ void main() {
       );
     });
 
-    test('5xx NetworkFailure maps to server', () {
+    test('5xx NetworkFailure maps to server and 408/504 map to timeout', () {
       expect(
         analyticsFailureReasonFromAppFailure(
           const NetworkFailure('boom', statusCode: 503),
         ),
         AnalyticsFailureReason.server,
+      );
+      expect(
+        analyticsFailureReasonFromAppFailure(
+          const NetworkFailure('timeout', statusCode: 408),
+        ),
+        AnalyticsFailureReason.timeout,
+      );
+      expect(
+        analyticsFailureReasonFromAppFailure(
+          const NetworkFailure('gateway timeout', statusCode: 504),
+        ),
+        AnalyticsFailureReason.timeout,
       );
     });
 
@@ -80,10 +92,10 @@ void main() {
       );
     });
 
-    test('timeouts are network-shaped', () {
+    test('timeouts map to timeout', () {
       expect(
         analyticsFailureReasonFromObject(TimeoutException('timed out')),
-        AnalyticsFailureReason.network,
+        AnalyticsFailureReason.timeout,
       );
     });
 

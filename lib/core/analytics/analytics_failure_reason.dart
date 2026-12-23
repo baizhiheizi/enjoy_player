@@ -22,7 +22,9 @@ AnalyticsFailureReason analyticsFailureReasonFromAppFailure(
   AppFailure failure,
 ) => switch (failure) {
   NetworkFailure(:final statusCode) =>
-    statusCode != null && statusCode >= 500
+    statusCode == 408 || statusCode == 504
+        ? AnalyticsFailureReason.timeout
+        : statusCode != null && statusCode >= 500
         ? AnalyticsFailureReason.server
         : AnalyticsFailureReason.network,
   CreditsFailure() => AnalyticsFailureReason.credits,
@@ -37,6 +39,6 @@ AnalyticsFailureReason analyticsFailureReasonFromAppFailure(
 /// (e.g. `TimeoutException` at a journey call site).
 AnalyticsFailureReason analyticsFailureReasonFromObject(Object error) {
   if (error is AppFailure) return analyticsFailureReasonFromAppFailure(error);
-  if (error is TimeoutException) return AnalyticsFailureReason.network;
+  if (error is TimeoutException) return AnalyticsFailureReason.timeout;
   return AnalyticsFailureReason.unknown;
 }

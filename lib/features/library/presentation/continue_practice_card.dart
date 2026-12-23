@@ -118,7 +118,7 @@ class ContinuePracticeCard extends ConsumerWidget {
           ],
           if (stacked) const SizedBox(height: 16) else const Spacer(),
           const SizedBox(height: 6),
-          EnjoyButton.brand(
+          EnjoyButton.secondary(
             icon: EnjoyIcons.play,
             onPressed: open,
             child: Text(l10n.homeContinueAction),

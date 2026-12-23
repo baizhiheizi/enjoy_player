@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "enjoy-starter-polite-requests-v1",
+  "title": "Starter: Everyday Polite Requests",
+  "titleZh": "入门样片：日常礼貌求助",
+  "description": "Three original high-reuse everyday lines you can shadow in under a minute.",
+  "descriptionZh": "3 句原创高频日常表达，一分钟内完成第一次跟读开口。",
+  "language": "en-US",
+  "translationLanguage": "zh-CN",
+  "license": "CC0-1.0 (original Enjoy starter content)",
+  "mediaKind": "audio",
+  "audioAsset": "assets/sample/starter_sample.mp3",
+  "audioUrl": "/sample/starter_sample.mp3",
+  "durationMs": 15200,
+  "placeholderAudio": true,
+  "swapNote": "Audio/video media is swappable by updating mediaKind, audioAsset/audioUrl, durationMs, and line timings without code changes.",
+  "lines": [
+    {
+      "id": "sample-line-1",
+      "order": 1,
+      "startMs": 0,
+      "durationMs": 4800,
+      "text": "I was wondering if you could give me a hand for a minute.",
+      "translations": {
+        "zh-CN": "我想问问你能不能抽一分钟帮我个忙。"
+      },
+      "reusableChunk": "I was wondering if you could...",
+      "scenario": "Polite request to a coworker or friend without sounding blunt.",
+      "scenarioTranslations": {
+        "zh-CN": "礼貌地请同事或朋友帮忙，语气自然不生硬。"
+      },
+      "tip": "Soften a request by starting with 'I was wondering if you could...' and link 'give me a' naturally.",
+      "tipTranslations": {
+        "zh-CN": "用 'I was wondering if you could...' 开头缓冲请求语气，并自然连读 'give me a'。"
+      }
+    },
+    {
+      "id": "sample-line-2",
+      "order": 2,
+      "startMs": 5200,
+      "durationMs": 4600,
+      "text": "I'm running a bit behind, so let's keep it quick.",
+      "translations": {
+        "zh-CN": "我有点赶时间，咱们简短一点说吧。"
+      },
+      "reusableChunk": "I'm running a bit behind",
+      "scenario": "Letting someone know you are slightly pressed for time.",
+      "scenarioTranslations": {
+        "zh-CN": "礼貌地说明自己时间有点紧。"
+      },
+      "tip": "Use 'running a bit behind' instead of always saying 'I am late'; stress 'behind' and 'quick'.",
+      "tipTranslations": {
+        "zh-CN": "用 'running a bit behind' 替代单一的 'I am late'，重读 behind 和 quick。"
+      }
+    },
+    {
+      "id": "sample-line-3",
+      "order": 3,
+      "startMs": 10200,
+      "durationMs": 5000,
+      "text": "That makes total sense — I'll get back to you this afternoon.",
+      "translations": {
+        "zh-CN": "完全明白了，我今天下午回复你。"
+      },
+      "reusableChunk": "I'll get back to you",
+      "scenario": "Confirming you understood and promising a clear follow-up time.",
+      "scenarioTranslations": {
+        "zh-CN": "确认听懂并给出明确的后续回复时间。"
+      },
+      "tip": "Pair 'That makes total sense' with a concrete follow-up window like 'this afternoon'.",
+      "tipTranslations": {
+        "zh-CN": "先用 'That makes total sense' 表示理解，再用 'this afternoon' 给出具体跟进时间。"
+      }
+    }
+  ]
+}

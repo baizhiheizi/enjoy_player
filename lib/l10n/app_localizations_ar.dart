@@ -4827,6 +4827,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftSaveToLibraryAction => 'حفظ في المكتبة';
 
   @override
+  String get craftSaveToLibrarySuccess => 'تم الحفظ في المكتبة.';
+
+  @override
   String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';
 
   @override
@@ -5013,6 +5016,265 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'تعذر فتح إعدادات الاشتراكات.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'معاينة الترجمة ثنائية اللغة';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسطر',
+      one: 'سطر واحد',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => 'فصل إلى مسار التدريب والترجمة';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'الاحتفاظ كمسار واحد';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'لغة مسار التدريب';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => 'لغة مسار الترجمة';
+
+  @override
+  String get subtitlesImportSwapTracks => 'تبديل المسارين';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'التدريب';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'الترجمة';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'اختر لغتين مختلفتين لمسار التدريب ومسار الترجمة.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'تُحفظ أسطر الترجمة في مسار منفصل حتى يتحقق التظليل والإملاء من مسار التدريب فقط.';
+
+  @override
+  String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'تم العثور على $count مسارات ترجمة محلية واستيرادها بدلًا من التفريغ السحابي.',
+      one:
+          'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~$seconds ث';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes د';
+  }
+
+  @override
+  String get importFailureTitle => 'تعذّر إكمال الاستيراد';
+
+  @override
+  String get importFailureChooseSubtitle => 'اختيار ملف ترجمة';
+
+  @override
+  String get importFailureTrySample => 'جرّب مقطع العيّنة';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'جارٍ استيراد $current من $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استيراد $count عناصر',
+      one: 'تم استيراد عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'تم استيراد $succeeded من $total. فشل $failed.';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => 'تعذر فتح المقطع التجريبي.';
+
+  @override
+  String get homeEntrySampleTitle => 'تدرّب على المقطع التجريبي';
+
+  @override
+  String get homeEntrySampleHint =>
+      'انطق أول جملة خلال أقل من 60 ثانية عبر 3 عبارات يومية مختارة.';
+
+  @override
+  String get homeEntryCraftTitle => 'عبّر مباشرة في Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'حوّل أي فكرة إلى إنجليزية طبيعية وتدرّب فوراً دون الحاجة إلى وسائط.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'استيراد فيديو أو صوت';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'اختر ملفاً محلياً أو رابط YouTube مع الترجمة لبدء التظليل الصوتي.';
+
+  @override
+  String get craftFromPlayerLabel => 'من المشغّل';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'من المشغّل · السطر $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'العودة إلى المشغّل';
+
+  @override
+  String get craftUseBorrowedLine => 'استخدام هذه الجملة';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
+
+  @override
+  String get todayFiveOverline => '5 دقائق اليوم';
+
+  @override
+  String get todayFiveTitle => 'جلسة تحدث يومية قصيرة';
+
+  @override
+  String get todayFiveStartAction => 'ابدأ تمرين 5 دقائق';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count جمل';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count من الأمس';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count للمراجعة';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count تجريبية';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'ابدأ بـ 3 عبارات يومية مختارة ريثما تنمو سجلاتك.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'الأمس';
+
+  @override
+  String get todayFiveSlotStruggle => 'تحتاج مراجعة';
+
+  @override
+  String get todayFiveSlotFresh => 'جديدة';
+
+  @override
+  String get todayFiveSlotSample => 'مقطع تجريبي';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'وضع الاستماع فقط';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'لا تستطيع التحدث الآن؟ استمع للجملة وحدّدها كمكتملة.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'انطق الجملة بصوت مسموع مرة أو مرتين ثم تابع.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'النتيجة السابقة: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'فتح المقطع التجريبي';
+
+  @override
+  String get todayFiveOpenInCraft => 'فتح في Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'فتح في المشغّل';
+
+  @override
+  String get todayFiveSkipAction => 'تخطي';
+
+  @override
+  String get todayFiveMarkDoneAction => 'تم · التالي';
+
+  @override
+  String get todayFiveMarkListenedAction => 'استمعت · التالي';
+
+  @override
+  String get todayFiveSummaryTitle => 'اكتملت جلسة اليوم';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'انتهت خلال $elapsed. واصل غداً.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'نُطقت';
+
+  @override
+  String get todayFiveSummaryListened => 'استماع فقط';
+
+  @override
+  String get todayFiveSummarySkipped => 'متخطاة';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -9838,6 +10100,9 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get craftSaveToLibraryAction => 'حفظ في المكتبة';
 
   @override
+  String get craftSaveToLibrarySuccess => 'تم الحفظ في المكتبة.';
+
+  @override
   String get craftSaveToLibraryFailed => 'تعذّر حفظ الصوت في المكتبة.';
 
   @override
@@ -10024,4 +10289,263 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'تعذر فتح إعدادات الاشتراكات.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'معاينة الترجمة ثنائية اللغة';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسطر',
+      one: 'سطر واحد',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => 'فصل إلى مسار التدريب والترجمة';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'الاحتفاظ كمسار واحد';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'لغة مسار التدريب';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => 'لغة مسار الترجمة';
+
+  @override
+  String get subtitlesImportSwapTracks => 'تبديل المسارين';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'التدريب';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'الترجمة';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'اختر لغتين مختلفتين لمسار التدريب ومسار الترجمة.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'تُحفظ أسطر الترجمة في مسار منفصل حتى يتحقق التظليل والإملاء من مسار التدريب فقط.';
+
+  @override
+  String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'تم العثور على $count مسارات ترجمة محلية واستيرادها بدلًا من التفريغ السحابي.',
+      one:
+          'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~$seconds ث';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes د';
+  }
+
+  @override
+  String get importFailureTitle => 'تعذّر إكمال الاستيراد';
+
+  @override
+  String get importFailureChooseSubtitle => 'اختيار ملف ترجمة';
+
+  @override
+  String get importFailureTrySample => 'جرّب مقطع العيّنة';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'جارٍ استيراد $current من $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استيراد $count عناصر',
+      one: 'تم استيراد عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'تم استيراد $succeeded من $total. فشل $failed.';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => 'تعذر فتح المقطع التجريبي.';
+
+  @override
+  String get homeEntrySampleTitle => 'تدرّب على المقطع التجريبي';
+
+  @override
+  String get homeEntrySampleHint =>
+      'انطق أول جملة خلال أقل من 60 ثانية عبر 3 عبارات يومية مختارة.';
+
+  @override
+  String get homeEntryCraftTitle => 'عبّر مباشرة في Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'حوّل أي فكرة إلى إنجليزية طبيعية وتدرّب فوراً دون الحاجة إلى وسائط.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'استيراد فيديو أو صوت';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'اختر ملفاً محلياً أو رابط YouTube مع الترجمة لبدء التظليل الصوتي.';
+
+  @override
+  String get craftFromPlayerLabel => 'من المشغّل';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'من المشغّل · السطر $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'العودة إلى المشغّل';
+
+  @override
+  String get craftUseBorrowedLine => 'استخدام هذه الجملة';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
+
+  @override
+  String get todayFiveOverline => '5 دقائق اليوم';
+
+  @override
+  String get todayFiveTitle => 'جلسة تحدث يومية قصيرة';
+
+  @override
+  String get todayFiveStartAction => 'ابدأ تمرين 5 دقائق';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count جمل';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '$count من الأمس';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '$count للمراجعة';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '$count تجريبية';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint =>
+      'ابدأ بـ 3 عبارات يومية مختارة ريثما تنمو سجلاتك.';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => 'الأمس';
+
+  @override
+  String get todayFiveSlotStruggle => 'تحتاج مراجعة';
+
+  @override
+  String get todayFiveSlotFresh => 'جديدة';
+
+  @override
+  String get todayFiveSlotSample => 'مقطع تجريبي';
+
+  @override
+  String get todayFiveListenOnlyToggle => 'وضع الاستماع فقط';
+
+  @override
+  String get todayFiveListenOnlyHint =>
+      'لا تستطيع التحدث الآن؟ استمع للجملة وحدّدها كمكتملة.';
+
+  @override
+  String get todayFiveSpeakingHint =>
+      'انطق الجملة بصوت مسموع مرة أو مرتين ثم تابع.';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return 'النتيجة السابقة: $score';
+  }
+
+  @override
+  String get todayFiveOpenSample => 'فتح المقطع التجريبي';
+
+  @override
+  String get todayFiveOpenInCraft => 'فتح في Craft';
+
+  @override
+  String get todayFiveOpenInPlayer => 'فتح في المشغّل';
+
+  @override
+  String get todayFiveSkipAction => 'تخطي';
+
+  @override
+  String get todayFiveMarkDoneAction => 'تم · التالي';
+
+  @override
+  String get todayFiveMarkListenedAction => 'استمعت · التالي';
+
+  @override
+  String get todayFiveSummaryTitle => 'اكتملت جلسة اليوم';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return 'انتهت خلال $elapsed. واصل غداً.';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => 'نُطقت';
+
+  @override
+  String get todayFiveSummaryListened => 'استماع فقط';
+
+  @override
+  String get todayFiveSummarySkipped => 'متخطاة';
+
+  @override
+  String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
 }

@@ -4635,6 +4635,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftSaveToLibraryAction => '存入资料库';
 
   @override
+  String get craftSaveToLibrarySuccess => '已保存到资料库。';
+
+  @override
   String get craftSaveToLibraryFailed => '无法将音频存入资料库。';
 
   @override
@@ -4813,6 +4816,255 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
+
+  @override
+  String get subtitlesImportPreviewTitle => '预览双语字幕';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条',
+      one: '1 条',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '拆分为学习主轨 + 译文副轨';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '保留为单轨';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学习主轨语言';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '译文副轨语言';
+
+  @override
+  String get subtitlesImportSwapTracks => '交换主副轨';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学习';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '译文';
+
+  @override
+  String get subtitlesImportSameLanguageError => '请为学习主轨和译文副轨选择不同的语言。';
+
+  @override
+  String get subtitlesImportPreviewHint => '译文行会放到独立的副轨中，跟读评分与听写仅比对学习主轨。';
+
+  @override
+  String get asrPreflightTitle => '生成 AI 字幕？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检测到 $count 条本地字幕并自动导入，无需启动 AI 转写。',
+      one: '已检测到 1 条本地字幕并自动导入，无需启动 AI 转写。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '约 $seconds 秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '约 $minutes 分钟';
+  }
+
+  @override
+  String get importFailureTitle => '导入未能完成';
+
+  @override
+  String get importFailureChooseSubtitle => '手动选择字幕';
+
+  @override
+  String get importFailureTrySample => '先练样片';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '正在导入第 $current/$total 个…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个文件',
+      one: '已导入 1 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '已导入 $succeeded/$total 个，$failed 个失败。';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => '无法打开入门样片。';
+
+  @override
+  String get homeEntrySampleTitle => '跟入门样片学一句';
+
+  @override
+  String get homeEntrySampleHint => '3 句精选高频日常表达，60 秒内完成第一次开口。';
+
+  @override
+  String get homeEntryCraftTitle => '有句话想用英语说';
+
+  @override
+  String get homeEntryCraftHint => '直接进入 Craft 随口练，无需准备任何视频或音频素材。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '导入自己的视频/音频';
+
+  @override
+  String get homeEntryOwnMediaHint => '选择本地文件或 YouTube 链接，配好字幕即可开始跟读。';
+
+  @override
+  String get craftFromPlayerLabel => '来自播放器';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '来自播放器 · 第 $lineNumber 句';
+  }
+
+  @override
+  String get craftBackToPlayer => '返回播放器';
+
+  @override
+  String get craftUseBorrowedLine => '使用这一句';
+
+  @override
+  String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
+
+  @override
+  String get todayFiveOverline => '今日 5 分钟';
+
+  @override
+  String get todayFiveTitle => '每日轻量化开口练习';
+
+  @override
+  String get todayFiveStartAction => '开始今日 5 分钟';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 句';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨天 $count 句';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '待巩固 $count 句';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新表达 $count 句';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '样片 $count 句';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '暂无练习记录，先用 3 句精选日常样片开始开口。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨天表达';
+
+  @override
+  String get todayFiveSlotStruggle => '上次卡壳';
+
+  @override
+  String get todayFiveSlotFresh => '新表达';
+
+  @override
+  String get todayFiveSlotSample => '入门样片';
+
+  @override
+  String get todayFiveListenOnlyToggle => '仅听模式';
+
+  @override
+  String get todayFiveListenOnlyHint => '不便开口时可先听一遍，然后标记完成。';
+
+  @override
+  String get todayFiveSpeakingHint => '大声跟读 1 到 2 遍后进入下一句。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '上次得分：$score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '打开样片';
+
+  @override
+  String get todayFiveOpenInCraft => '在 Craft 中打开';
+
+  @override
+  String get todayFiveOpenInPlayer => '在播放器中打开';
+
+  @override
+  String get todayFiveSkipAction => '跳过';
+
+  @override
+  String get todayFiveMarkDoneAction => '完成 · 下一句';
+
+  @override
+  String get todayFiveMarkListenedAction => '已听 · 下一句';
+
+  @override
+  String get todayFiveSummaryTitle => '今日 5 分钟已完成';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '用时 $elapsed，明天继续保持。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '已开口';
+
+  @override
+  String get todayFiveSummaryListened => '仅听';
+
+  @override
+  String get todayFiveSummarySkipped => '跳过';
+
+  @override
+  String get todayFiveSummaryDoneAction => '返回首页';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8771,6 +9023,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftSaveToLibraryAction => '存入资料库';
 
   @override
+  String get craftSaveToLibrarySuccess => '已保存到资料库。';
+
+  @override
   String get craftSaveToLibraryFailed => '无法将音频存入资料库。';
 
   @override
@@ -8856,4 +9111,253 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
+
+  @override
+  String get subtitlesImportPreviewTitle => '预览双语字幕';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条',
+      one: '1 条',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '拆分为学习主轨 + 译文副轨';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '保留为单轨';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学习主轨语言';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '译文副轨语言';
+
+  @override
+  String get subtitlesImportSwapTracks => '交换主副轨';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学习';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '译文';
+
+  @override
+  String get subtitlesImportSameLanguageError => '请为学习主轨和译文副轨选择不同的语言。';
+
+  @override
+  String get subtitlesImportPreviewHint => '译文行会放到独立的副轨中，跟读评分与听写仅比对学习主轨。';
+
+  @override
+  String get asrPreflightTitle => '生成 AI 字幕？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检测到 $count 条本地字幕并自动导入，无需启动 AI 转写。',
+      one: '已检测到 1 条本地字幕并自动导入，无需启动 AI 转写。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '约 $seconds 秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '约 $minutes 分钟';
+  }
+
+  @override
+  String get importFailureTitle => '导入未能完成';
+
+  @override
+  String get importFailureChooseSubtitle => '手动选择字幕';
+
+  @override
+  String get importFailureTrySample => '先练样片';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '正在导入第 $current/$total 个…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个文件',
+      one: '已导入 1 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '已导入 $succeeded/$total 个，$failed 个失败。';
+  }
+
+  @override
+  String get homeSampleLaunchFailed => '无法打开入门样片。';
+
+  @override
+  String get homeEntrySampleTitle => '跟入门样片学一句';
+
+  @override
+  String get homeEntrySampleHint => '3 句精选高频日常表达，60 秒内完成第一次开口。';
+
+  @override
+  String get homeEntryCraftTitle => '有句话想用英语说';
+
+  @override
+  String get homeEntryCraftHint => '直接进入 Craft 随口练，无需准备任何视频或音频素材。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '导入自己的视频/音频';
+
+  @override
+  String get homeEntryOwnMediaHint => '选择本地文件或 YouTube 链接，配好字幕即可开始跟读。';
+
+  @override
+  String get craftFromPlayerLabel => '来自播放器';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '来自播放器 · 第 $lineNumber 句';
+  }
+
+  @override
+  String get craftBackToPlayer => '返回播放器';
+
+  @override
+  String get craftUseBorrowedLine => '使用这一句';
+
+  @override
+  String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
+
+  @override
+  String get todayFiveOverline => '今日 5 分钟';
+
+  @override
+  String get todayFiveTitle => '每日轻量化开口练习';
+
+  @override
+  String get todayFiveStartAction => '开始今日 5 分钟';
+
+  @override
+  String todayFiveLineCount(int count) {
+    return '$count 句';
+  }
+
+  @override
+  String todayFiveMixYesterday(int count) {
+    return '昨天 $count 句';
+  }
+
+  @override
+  String todayFiveMixStruggle(int count) {
+    return '待巩固 $count 句';
+  }
+
+  @override
+  String todayFiveMixFresh(int count) {
+    return '新表达 $count 句';
+  }
+
+  @override
+  String todayFiveMixSample(int count) {
+    return '样片 $count 句';
+  }
+
+  @override
+  String get todayFiveSampleFallbackHint => '暂无练习记录，先用 3 句精选日常样片开始开口。';
+
+  @override
+  String todayFiveStepProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get todayFiveSlotYesterday => '昨天表达';
+
+  @override
+  String get todayFiveSlotStruggle => '上次卡壳';
+
+  @override
+  String get todayFiveSlotFresh => '新表达';
+
+  @override
+  String get todayFiveSlotSample => '入门样片';
+
+  @override
+  String get todayFiveListenOnlyToggle => '仅听模式';
+
+  @override
+  String get todayFiveListenOnlyHint => '不便开口时可先听一遍，然后标记完成。';
+
+  @override
+  String get todayFiveSpeakingHint => '大声跟读 1 到 2 遍后进入下一句。';
+
+  @override
+  String todayFivePreviousScore(int score) {
+    return '上次得分：$score';
+  }
+
+  @override
+  String get todayFiveOpenSample => '打开样片';
+
+  @override
+  String get todayFiveOpenInCraft => '在 Craft 中打开';
+
+  @override
+  String get todayFiveOpenInPlayer => '在播放器中打开';
+
+  @override
+  String get todayFiveSkipAction => '跳过';
+
+  @override
+  String get todayFiveMarkDoneAction => '完成 · 下一句';
+
+  @override
+  String get todayFiveMarkListenedAction => '已听 · 下一句';
+
+  @override
+  String get todayFiveSummaryTitle => '今日 5 分钟已完成';
+
+  @override
+  String todayFiveSummarySubtitle(String elapsed) {
+    return '用时 $elapsed，明天继续保持。';
+  }
+
+  @override
+  String get todayFiveSummaryPracticed => '已开口';
+
+  @override
+  String get todayFiveSummaryListened => '仅听';
+
+  @override
+  String get todayFiveSummarySkipped => '跳过';
+
+  @override
+  String get todayFiveSummaryDoneAction => '返回首页';
 }

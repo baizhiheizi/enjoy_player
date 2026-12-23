@@ -13,6 +13,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/app_background.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_bottom_nav.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
+import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_showcase_host.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -51,8 +52,8 @@ class RootShell extends ConsumerStatefulWidget {
 
 class _RootShellState extends ConsumerState<RootShell> {
   static const _navHome = 0;
-  static const _navDiscover = 1;
-  static const _navLibrary = 2;
+  static const _navLibrary = 1;
+  static const _navCraft = 2;
   static const _navAccount = 3;
 
   static const _accountPrefixes = {
@@ -65,10 +66,12 @@ class _RootShellState extends ConsumerState<RootShell> {
 
   int _navIndexForPath(String path) {
     if (_accountPrefixes.any(path.startsWith)) return _navAccount;
-    if (path.startsWith('/library') || path.startsWith('/cloud')) {
+    if (path.startsWith('/craft')) return _navCraft;
+    if (path.startsWith('/library') ||
+        path.startsWith('/cloud') ||
+        path.startsWith('/discover')) {
       return _navLibrary;
     }
-    if (path.startsWith('/discover')) return _navDiscover;
     return _navHome;
   }
 
@@ -77,11 +80,11 @@ class _RootShellState extends ConsumerState<RootShell> {
       case _navHome:
         context.go('/');
         return;
-      case _navDiscover:
-        context.go('/discover');
-        return;
       case _navLibrary:
         context.go('/library');
+        return;
+      case _navCraft:
+        context.go(kCraftBottomNavRoutePath);
         return;
       case _navAccount:
         context.go('/profile');
@@ -104,7 +107,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final path = uri.path;
     final onPlayer = path.startsWith('/player/');
     final onReview = path.startsWith('/vocabulary/review');
-    final onCraft = path == '/craft';
+    final onContextualCraft = isContextualCraftUri(uri);
 
     return OnboardingShowcaseHost(
       child: TierReconcileHost(
@@ -118,7 +121,7 @@ class _RootShellState extends ConsumerState<RootShell> {
                     !onPlayer &&
                     !onReview;
                 final hideMobileBottomNav =
-                    useSidebar || onPlayer || onReview || onCraft;
+                    useSidebar || onPlayer || onReview || onContextualCraft;
 
                 final bottomNav = !hideMobileBottomNav
                     ? EnjoyBottomNav(
@@ -138,18 +141,6 @@ class _RootShellState extends ConsumerState<RootShell> {
                             label: l10n.homeTitle,
                           ),
                           EnjoyBottomNavDestination(
-                            icon: EnjoyIcons.compass,
-                            selectedIcon: EnjoyIcons.compassFill,
-                            iconWidget: const EnjoyChromeIcon(
-                              EnjoyChromeGlyph.compass,
-                            ),
-                            selectedIconWidget: const EnjoyChromeIcon(
-                              EnjoyChromeGlyph.compass,
-                              filled: true,
-                            ),
-                            label: l10n.discoverTitle,
-                          ),
-                          EnjoyBottomNavDestination(
                             icon: EnjoyIcons.library,
                             selectedIcon: EnjoyIcons.library,
                             iconWidget: const EnjoyChromeIcon(
@@ -160,6 +151,18 @@ class _RootShellState extends ConsumerState<RootShell> {
                               filled: true,
                             ),
                             label: l10n.libraryTitle,
+                          ),
+                          EnjoyBottomNavDestination(
+                            icon: EnjoyIcons.sparkle,
+                            selectedIcon: EnjoyIcons.sparkleFill,
+                            iconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.craft,
+                            ),
+                            selectedIconWidget: const EnjoyChromeIcon(
+                              EnjoyChromeGlyph.craft,
+                              filled: true,
+                            ),
+                            label: l10n.craftScreenTitle,
                           ),
                           EnjoyBottomNavDestination(
                             icon: EnjoyIcons.person,
@@ -186,7 +189,8 @@ class _RootShellState extends ConsumerState<RootShell> {
                 /// frames (nested scaffold / safe-area constraint propagation), which pins the
                 /// bar under the status bar and hides video + transcript. [Scaffold] reserves
                 /// space via [bottomNavigationBar] instead.
-                final playerWithTransport = sessionActive && onPlayer;
+                final playerWithTransport =
+                    sessionActive && onPlayer && !onContextualCraft;
 
                 final bottomClearance = !hideMobileBottomNav
                     ? rootShellBottomNavClearance(context)

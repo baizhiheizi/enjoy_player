@@ -101,6 +101,40 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
   }
 
+  Widget _discoverSourceButton(AppLocalizations l10n, {required bool compact}) {
+    if (compact) {
+      return EnjoyIconButton(
+        key: const ValueKey<String>('library-source-discover'),
+        icon: EnjoyIcons.compass,
+        tooltip: l10n.discoverTitle,
+        variant: EnjoyButtonVariant.secondary,
+        onPressed: () => context.push('/discover'),
+      );
+    }
+    return EnjoyButton.secondary(
+      key: const ValueKey<String>('library-source-discover'),
+      icon: EnjoyIcons.compass,
+      onPressed: () => context.push('/discover'),
+      child: Text(l10n.discoverTitle),
+    );
+  }
+
+  Widget _sourceControls(
+    AppLocalizations l10n,
+    LibrarySource source, {
+    required bool compact,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _sourceSegment(l10n, source),
+        _discoverSourceButton(l10n, compact: compact),
+      ],
+    );
+  }
+
   Widget _sourceSegment(AppLocalizations l10n, LibrarySource source) {
     return EnjoySegmentedControl<LibrarySource>(
       value: source,
@@ -176,15 +210,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             children: [
               _sourceSegment(l10n, source),
               SizedBox(width: t.space8),
+              _discoverSourceButton(l10n, compact: true),
+              SizedBox(width: t.space8),
               refreshButton,
             ],
           );
           trailing = null;
         } else if (isCloud) {
-          titleAccessory = _sourceSegment(l10n, source);
+          titleAccessory = _sourceControls(l10n, source, compact: false);
           trailing = refreshButton;
         } else {
-          titleAccessory = _sourceSegment(l10n, source);
+          titleAccessory = _sourceControls(l10n, source, compact: phone);
           trailing = metrics.paneWidth < t.breakpointCompact
               ? EnjoyIconButton(
                   icon: EnjoyIcons.add,

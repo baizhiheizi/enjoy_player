@@ -55,7 +55,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     signedIn: signedIn,
     forceCloud: true,
     bypassCache: bypassCache,
-    analyticsSource: AnalyticsEvents.sourceYoutube,
+    analyticsSource: AnalyticsEvents.sourceCloudFetch,
   );
 
   Future<void> _joinOrRunResolve({
@@ -152,11 +152,47 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
     String? analyticsSource,
   }) async {
     final analytics = ref.read(analyticsProvider);
+    final taskId = analyticsSource != null ? AnalyticsEvents.newTaskId() : null;
+    final stopwatch = analyticsSource != null ? (Stopwatch()..start()) : null;
+    var terminalEmitted = false;
+    void emitCompleted({required bool hasTracks}) {
+      if (analyticsSource == null || terminalEmitted) return;
+      terminalEmitted = true;
+      stopwatch?.stop();
+      final elapsedMs = stopwatch?.elapsedMilliseconds ?? 0;
+      analytics.capture(
+        AnalyticsEvents.transcriptGenerationCompleted,
+        properties: AnalyticsEvents.transcriptCompleted(
+          source: analyticsSource,
+          durationSeconds: stopwatch?.elapsed.inSeconds ?? 0,
+          taskId: taskId,
+          durationMs: elapsedMs,
+          firstCueReadyMs: hasTracks ? elapsedMs : null,
+        ),
+      );
+    }
+
+    void emitFailed(AnalyticsFailureReason reason) {
+      if (analyticsSource == null || terminalEmitted) return;
+      terminalEmitted = true;
+      stopwatch?.stop();
+      analytics.capture(
+        AnalyticsEvents.transcriptGenerationFailed,
+        properties: AnalyticsEvents.transcriptFailed(
+          source: analyticsSource,
+          reason: reason,
+          taskId: taskId,
+          durationMs: stopwatch?.elapsedMilliseconds,
+        ),
+      );
+    }
+
     if (analyticsSource != null) {
       analytics.capture(
         AnalyticsEvents.transcriptGenerationRequested,
         properties: AnalyticsEvents.transcriptRequested(
           source: analyticsSource,
+          taskId: taskId,
         ),
       );
     }
@@ -177,6 +213,12 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
         learningLanguage: learningLanguage,
       );
 
+      if (result.uiStatus == TranscriptFetchStatus.error) {
+        emitFailed(result.failureReason ?? AnalyticsFailureReason.server);
+      } else {
+        emitCompleted(hasTracks: result.hasTracks);
+      }
+
       if (!ref.mounted) return;
       final detected = result.detectedLanguage;
       if (detected != null) {
@@ -190,31 +232,15 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
         errorMessage: result.errorMessage,
         detectedLanguage: detected,
       );
-      if (analyticsSource != null &&
-          result.uiStatus != TranscriptFetchStatus.error) {
-        analytics.capture(
-          AnalyticsEvents.transcriptGenerationCompleted,
-          properties: AnalyticsEvents.transcriptCompleted(
-            source: analyticsSource,
-            durationSeconds: 0,
-          ),
-        );
-      }
     } on Object catch (e) {
-      if (analyticsSource != null) {
-        analytics.capture(
-          AnalyticsEvents.transcriptGenerationFailed,
-          properties: AnalyticsEvents.transcriptFailed(
-            source: analyticsSource,
-            reason: analyticsFailureReasonFromObject(e),
-          ),
-        );
-      }
+      emitFailed(analyticsFailureReasonFromObject(e));
       if (!ref.mounted) return;
       state = TranscriptFetchUiState(
         status: TranscriptFetchStatus.error,
         errorMessage: e.toString(),
       );
+    } finally {
+      emitFailed(AnalyticsFailureReason.cancelled);
     }
   }
 }

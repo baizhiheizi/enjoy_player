@@ -8706,6 +8706,12 @@ abstract class AppLocalizations {
   /// **'Save to Library'**
   String get craftSaveToLibraryAction;
 
+  /// No description provided for @craftSaveToLibrarySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Library.'**
+  String get craftSaveToLibrarySuccess;
+
   /// No description provided for @craftSaveToLibraryFailed.
   ///
   /// In en, this message translates to:
@@ -8996,6 +9002,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open subscription settings.'**
   String get authDeleteAccountSubscriptionLinkFailed;
+
+  /// No description provided for @subtitlesImportPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview bilingual subtitles'**
+  String get subtitlesImportPreviewTitle;
+
+  /// No description provided for @subtitlesImportPreviewMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{encoding} · {count, plural, one{1 cue} other{{count} cues}}'**
+  String subtitlesImportPreviewMeta(String encoding, int count);
+
+  /// No description provided for @subtitlesImportSplitModeSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into practice + translation'**
+  String get subtitlesImportSplitModeSplit;
+
+  /// No description provided for @subtitlesImportSplitModeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as single track'**
+  String get subtitlesImportSplitModeSingle;
+
+  /// No description provided for @subtitlesImportPrimaryLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice track language'**
+  String get subtitlesImportPrimaryLanguageLabel;
+
+  /// No description provided for @subtitlesImportSecondaryLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation track language'**
+  String get subtitlesImportSecondaryLanguageLabel;
+
+  /// No description provided for @subtitlesImportSwapTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap tracks'**
+  String get subtitlesImportSwapTracks;
+
+  /// No description provided for @subtitlesImportPreviewPrimaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get subtitlesImportPreviewPrimaryLabel;
+
+  /// No description provided for @subtitlesImportPreviewTranslationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get subtitlesImportPreviewTranslationLabel;
+
+  /// No description provided for @subtitlesImportSameLanguageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose different languages for practice and translation tracks.'**
+  String get subtitlesImportSameLanguageError;
+
+  /// No description provided for @subtitlesImportPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.'**
+  String get subtitlesImportPreviewHint;
+
+  /// No description provided for @asrPreflightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate AI transcript?'**
+  String get asrPreflightTitle;
+
+  /// No description provided for @asrPreflightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.'**
+  String asrPreflightBody(String eta, int credits);
+
+  /// No description provided for @asrPreflightBodyLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?'**
+  String asrPreflightBodyLong(int minutes, String eta, int credits);
+
+  /// No description provided for @asrPreflightLocalSubtitlesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}'**
+  String asrPreflightLocalSubtitlesFound(int count);
+
+  /// No description provided for @asrEtaSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'~{seconds}s'**
+  String asrEtaSeconds(int seconds);
+
+  /// No description provided for @asrEtaMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min'**
+  String asrEtaMinutes(int minutes);
+
+  /// No description provided for @importFailureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import couldn\'t finish'**
+  String get importFailureTitle;
+
+  /// No description provided for @importFailureChooseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose subtitle file'**
+  String get importFailureChooseSubtitle;
+
+  /// No description provided for @importFailureTrySample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try sample clip'**
+  String get importFailureTrySample;
+
+  /// No description provided for @importBatchProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing {current} of {total}…'**
+  String importBatchProgress(int current, int total);
+
+  /// No description provided for @importBatchSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Imported 1 item} other{Imported {count} items}}'**
+  String importBatchSuccess(int count);
+
+  /// No description provided for @importBatchPartialFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {succeeded} of {total}. {failed} failed.'**
+  String importBatchPartialFailure(int succeeded, int total, int failed);
+
+  /// No description provided for @homeSampleLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the starter sample.'**
+  String get homeSampleLaunchFailed;
+
+  /// No description provided for @homeEntrySampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow the starter sample'**
+  String get homeEntrySampleTitle;
+
+  /// No description provided for @homeEntrySampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say your first line in under 60 seconds with 3 curated everyday phrases.'**
+  String get homeEntrySampleHint;
+
+  /// No description provided for @homeEntryCraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say something in Craft'**
+  String get homeEntryCraftTitle;
+
+  /// No description provided for @homeEntryCraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn any thought into natural English and practice immediately — no media needed.'**
+  String get homeEntryCraftHint;
+
+  /// No description provided for @homeEntryOwnMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your video or audio'**
+  String get homeEntryOwnMediaTitle;
+
+  /// No description provided for @homeEntryOwnMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a local file or YouTube link with subtitles to shadow.'**
+  String get homeEntryOwnMediaHint;
+
+  /// No description provided for @craftFromPlayerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From player'**
+  String get craftFromPlayerLabel;
+
+  /// No description provided for @craftFromPlayerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'From player · Line {lineNumber}'**
+  String craftFromPlayerLine(int lineNumber);
+
+  /// No description provided for @craftBackToPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to player'**
+  String get craftBackToPlayer;
+
+  /// No description provided for @craftUseBorrowedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this line'**
+  String get craftUseBorrowedLine;
+
+  /// No description provided for @playerMoreCraftCurrentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice this line in Craft'**
+  String get playerMoreCraftCurrentLine;
+
+  /// No description provided for @todayFiveOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s 5 minutes'**
+  String get todayFiveOverline;
+
+  /// No description provided for @todayFiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Short daily speaking set'**
+  String get todayFiveTitle;
+
+  /// No description provided for @todayFiveStartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 5-minute practice'**
+  String get todayFiveStartAction;
+
+  /// No description provided for @todayFiveLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lines'**
+  String todayFiveLineCount(int count);
+
+  /// No description provided for @todayFiveMixYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} yesterday'**
+  String todayFiveMixYesterday(int count);
+
+  /// No description provided for @todayFiveMixStruggle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to retry'**
+  String todayFiveMixStruggle(int count);
+
+  /// No description provided for @todayFiveMixFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String todayFiveMixFresh(int count);
+
+  /// No description provided for @todayFiveMixSample.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sample'**
+  String todayFiveMixSample(int count);
+
+  /// No description provided for @todayFiveSampleFallbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with 3 curated everyday lines while your history grows.'**
+  String get todayFiveSampleFallbackHint;
+
+  /// No description provided for @todayFiveStepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String todayFiveStepProgress(int current, int total);
+
+  /// No description provided for @todayFiveSlotYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get todayFiveSlotYesterday;
+
+  /// No description provided for @todayFiveSlotStruggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work'**
+  String get todayFiveSlotStruggle;
+
+  /// No description provided for @todayFiveSlotFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get todayFiveSlotFresh;
+
+  /// No description provided for @todayFiveSlotSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter sample'**
+  String get todayFiveSlotSample;
+
+  /// No description provided for @todayFiveListenOnlyToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen-only mode'**
+  String get todayFiveListenOnlyToggle;
+
+  /// No description provided for @todayFiveListenOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t speak out loud right now? Listen through and mark each line complete.'**
+  String get todayFiveListenOnlyHint;
+
+  /// No description provided for @todayFiveSpeakingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the line aloud once or twice, then continue.'**
+  String get todayFiveSpeakingHint;
+
+  /// No description provided for @todayFivePreviousScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous score: {score}'**
+  String todayFivePreviousScore(int score);
+
+  /// No description provided for @todayFiveOpenSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sample clip'**
+  String get todayFiveOpenSample;
+
+  /// No description provided for @todayFiveOpenInCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Craft'**
+  String get todayFiveOpenInCraft;
+
+  /// No description provided for @todayFiveOpenInPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in player'**
+  String get todayFiveOpenInPlayer;
+
+  /// No description provided for @todayFiveSkipAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get todayFiveSkipAction;
+
+  /// No description provided for @todayFiveMarkDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done · Next'**
+  String get todayFiveMarkDoneAction;
+
+  /// No description provided for @todayFiveMarkListenedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened · Next'**
+  String get todayFiveMarkListenedAction;
+
+  /// No description provided for @todayFiveSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s set complete'**
+  String get todayFiveSummaryTitle;
+
+  /// No description provided for @todayFiveSummarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished in {elapsed}. Keep the streak going tomorrow.'**
+  String todayFiveSummarySubtitle(String elapsed);
+
+  /// No description provided for @todayFiveSummaryPracticed.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken'**
+  String get todayFiveSummaryPracticed;
+
+  /// No description provided for @todayFiveSummaryListened.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened'**
+  String get todayFiveSummaryListened;
+
+  /// No description provided for @todayFiveSummarySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get todayFiveSummarySkipped;
+
+  /// No description provided for @todayFiveSummaryDoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get todayFiveSummaryDoneAction;
 }
 
 class _AppLocalizationsDelegate

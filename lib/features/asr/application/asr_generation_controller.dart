@@ -33,6 +33,7 @@ import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/application/asr_long_form_coordinator.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/asr/data/asr_long_form_attempt_store.dart';
+import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
@@ -55,7 +56,64 @@ typedef _TranscribeInputs = ({
   double? durationSeconds,
   bool isLongForm,
   String? requestedLanguage,
+  _AsrTaskTracker task,
 });
+
+final class _AsrTaskTracker {
+  _AsrTaskTracker({
+    required this.analytics,
+    required this.taskId,
+    required this.mediaKind,
+  }) : stopwatch = Stopwatch()..start();
+
+  final Analytics analytics;
+  final String taskId;
+  final String mediaKind;
+  final Stopwatch stopwatch;
+  bool _terminalEmitted = false;
+
+  void requested() {
+    analytics.capture(
+      AnalyticsEvents.transcriptGenerationRequested,
+      properties: AnalyticsEvents.transcriptRequested(
+        source: AnalyticsEvents.sourceAsr,
+        mediaKind: mediaKind,
+        taskId: taskId,
+      ),
+    );
+  }
+
+  void completed({required int? firstCueReadyMs}) {
+    if (_terminalEmitted) return;
+    _terminalEmitted = true;
+    stopwatch.stop();
+    analytics.capture(
+      AnalyticsEvents.transcriptGenerationCompleted,
+      properties: AnalyticsEvents.transcriptCompleted(
+        source: AnalyticsEvents.sourceAsr,
+        durationSeconds: stopwatch.elapsed.inSeconds,
+        taskId: taskId,
+        durationMs: stopwatch.elapsedMilliseconds,
+        firstCueReadyMs: firstCueReadyMs,
+      ),
+    );
+  }
+
+  void failed(AnalyticsFailureReason reason) {
+    if (_terminalEmitted) return;
+    _terminalEmitted = true;
+    stopwatch.stop();
+    analytics.capture(
+      AnalyticsEvents.transcriptGenerationFailed,
+      properties: AnalyticsEvents.transcriptFailed(
+        source: AnalyticsEvents.sourceAsr,
+        reason: reason,
+        taskId: taskId,
+        durationMs: stopwatch.elapsedMilliseconds,
+      ),
+    );
+  }
+}
 
 @Riverpod(keepAlive: true)
 class AsrGenerationController extends _$AsrGenerationController {
@@ -90,17 +148,31 @@ class AsrGenerationController extends _$AsrGenerationController {
     final cancel = Completer<void>();
     _cancelToken = cancel;
 
-    _capture(
-      AnalyticsEvents.transcriptGenerationRequested,
-      AnalyticsEvents.transcriptRequested(
-        source: AnalyticsEvents.sourceAsr,
-        mediaKind: kind.name,
-      ),
+    final task = _AsrTaskTracker(
+      analytics: ref.read(analyticsProvider),
+      taskId: AnalyticsEvents.newTaskId(),
+      mediaKind: kind.name,
     );
+    task.requested();
 
-    final fallbackLanguage = await _resolveLanguage(null, mediaId);
+    final String? fallbackLanguage;
+    try {
+      fallbackLanguage = await _resolveLanguage(null, mediaId);
+    } on Object catch (e, st) {
+      _log.warning('ASR language lookup failed', e, st);
+      _setError(
+        'asrErrorGeneric',
+        task: task,
+        reason: asrProviderFailureReason(e),
+      );
+      return;
+    }
+    if (cancel.isCompleted) {
+      _setCancelled(task: task);
+      return;
+    }
     if (fallbackLanguage == null) {
-      _setError('asrErrorGeneric');
+      _setError('asrErrorGeneric', task: task);
       return;
     }
     final effectiveLanguage = autoDetect
@@ -109,6 +181,11 @@ class AsrGenerationController extends _$AsrGenerationController {
               ? language!.trim()
               : fallbackLanguage);
     final trackFallbackLanguage = effectiveLanguage ?? fallbackLanguage;
+
+    if (!ref.mounted) {
+      task.failed(AnalyticsFailureReason.cancelled);
+      return;
+    }
 
     state = AsyncValue.data(
       AsrGenerationJob(
@@ -126,6 +203,7 @@ class AsrGenerationController extends _$AsrGenerationController {
         fallbackLanguage: trackFallbackLanguage,
         mediaSourceUri: mediaSourceUri,
         kind: kind,
+        task: task,
       ),
     );
   }
@@ -157,6 +235,7 @@ class AsrGenerationController extends _$AsrGenerationController {
     required String fallbackLanguage,
     required String? mediaSourceUri,
     required MediaKind kind,
+    required _AsrTaskTracker task,
   }) async {
     final startedAt = DateTime.now();
     AsrExtractedAudio? extracted;
@@ -181,11 +260,12 @@ class AsrGenerationController extends _$AsrGenerationController {
           cancel: cancel,
           mediaSourceUri: mediaSourceUri,
           kind: kind,
+          task: task,
         );
         if (extracted == null) return;
       }
 
-      if (await _abortIfCancelled(cancel.isCompleted)) return;
+      if (await _abortIfCancelled(cancel.isCompleted, task: task)) return;
       final result = await _transcribe((
         cancel: cancel,
         audioPath: extracted?.filePath,
@@ -193,6 +273,7 @@ class AsrGenerationController extends _$AsrGenerationController {
         durationSeconds: durationSeconds,
         isLongForm: isLongForm,
         requestedLanguage: requestedLanguage,
+        task: task,
       ));
       if (result == null) return;
 
@@ -202,8 +283,26 @@ class AsrGenerationController extends _$AsrGenerationController {
         mediaDurationMs: mediaDurationMs,
         fallbackLanguage: fallbackLanguage,
         startedAt: startedAt,
+        task: task,
       );
+    } on Object catch (e, st) {
+      _log.warning('Unexpected ASR generation failure', e, st);
+      if (cancel.isCompleted) {
+        _setCancelled(task: task);
+      } else {
+        _setError(
+          asrProviderFailureMessageKey(e),
+          creditsFailure: e is CreditsFailure ? e : null,
+          reason: asrProviderFailureReason(e),
+          task: task,
+        );
+      }
     } finally {
+      task.failed(
+        cancel.isCompleted
+            ? AnalyticsFailureReason.cancelled
+            : AnalyticsFailureReason.unknown,
+      );
       await extracted?.cleanup();
       extracted = null;
     }
@@ -216,9 +315,14 @@ class AsrGenerationController extends _$AsrGenerationController {
     required Completer<void> cancel,
     required String? mediaSourceUri,
     required MediaKind kind,
+    required _AsrTaskTracker task,
   }) async {
     if (mediaSourceUri == null || mediaSourceUri.isEmpty) {
-      _setError('asrErrorUnsupportedSource');
+      _setError(
+        'asrErrorUnsupportedSource',
+        reason: AnalyticsFailureReason.local,
+        task: task,
+      );
       return null;
     }
     _setPhase(AsrGenerationPhase.extracting);
@@ -233,13 +337,21 @@ class AsrGenerationController extends _$AsrGenerationController {
         },
       );
       if (extracted.byteLength <= 0) {
-        _setError('asrErrorGeneric');
+        _setError(
+          'asrErrorGeneric',
+          reason: AnalyticsFailureReason.local,
+          task: task,
+        );
         return null;
       }
       return extracted;
     } on AsrAudioExtractionException catch (e) {
       _log.info('Audio extraction failed: ${e.reason.name}');
-      _setError(asrExtractionMessageKey(e.reason));
+      _setError(
+        asrExtractionMessageKey(e.reason),
+        reason: AnalyticsFailureReason.local,
+        task: task,
+      );
       return null;
     }
   }
@@ -262,11 +374,15 @@ class AsrGenerationController extends _$AsrGenerationController {
     try {
       result = await asrService.transcribe(req);
     } on ByokNotConfiguredFailure catch (_) {
-      _setError('asrErrorByokMissing', reason: AnalyticsFailureReason.auth);
+      _setError(
+        'asrErrorByokMissing',
+        reason: AnalyticsFailureReason.auth,
+        task: inputs.task,
+      );
       return null;
     } on AsrLongFormJobException catch (e) {
       final aborted = e.category == 'cancelled' || inputs.cancel.isCompleted;
-      if (await _abortIfCancelled(aborted)) return null;
+      if (await _abortIfCancelled(aborted, task: inputs.task)) return null;
       _log.info('Long-form job failed: ${e.category}');
       await longForm.clearAttempt(mediaId);
       final key = asrLongFormFailureMessageKey(e);
@@ -276,15 +392,22 @@ class AsrGenerationController extends _$AsrGenerationController {
             ? const CreditsFailure('')
             : null,
         reason: asrLongFormFailureReason(e.category),
+        task: inputs.task,
       );
       return null;
     } on Object catch (e, st) {
       _log.warning('ASR call failed', e, st);
-      if (await _abortIfCancelled(inputs.cancel.isCompleted)) return null;
+      if (await _abortIfCancelled(
+        inputs.cancel.isCompleted,
+        task: inputs.task,
+      )) {
+        return null;
+      }
       _setError(
         asrProviderFailureMessageKey(e),
         creditsFailure: e is CreditsFailure ? e : null,
         reason: asrProviderFailureReason(e),
+        task: inputs.task,
       );
       return null;
     }
@@ -297,8 +420,9 @@ class AsrGenerationController extends _$AsrGenerationController {
     required int mediaDurationMs,
     required String fallbackLanguage,
     required DateTime startedAt,
+    required _AsrTaskTracker task,
   }) async {
-    if (await _abortIfCancelled(cancel.isCompleted)) return;
+    if (await _abortIfCancelled(cancel.isCompleted, task: task)) return;
 
     final lines = buildAsrTranscriptLines(
       result: result,
@@ -306,11 +430,15 @@ class AsrGenerationController extends _$AsrGenerationController {
     );
     if (lines.isEmpty) {
       await ref.read(asrLongFormAttemptStoreProvider).clear(mediaId);
-      _setError('asrErrorNoSpeech');
+      _setError(
+        'asrErrorNoSpeech',
+        reason: AnalyticsFailureReason.local,
+        task: task,
+      );
       return;
     }
 
-    if (await _abortIfCancelled(cancel.isCompleted)) return;
+    if (await _abortIfCancelled(cancel.isCompleted, task: task)) return;
 
     _setPhase(AsrGenerationPhase.persisting);
     final repo = ref.read(transcriptRepositoryProvider);
@@ -323,7 +451,11 @@ class AsrGenerationController extends _$AsrGenerationController {
       lines: lines,
     );
     if (trackId == null) {
-      _setError('asrErrorGeneric');
+      _setError(
+        'asrErrorGeneric',
+        reason: AnalyticsFailureReason.local,
+        task: task,
+      );
       return;
     }
 
@@ -332,29 +464,26 @@ class AsrGenerationController extends _$AsrGenerationController {
     await ref.read(asrLongFormAttemptStoreProvider).clear(mediaId);
 
     if (cancel.isCompleted) {
-      _setCancelled();
+      _setCancelled(task: task);
       return;
     }
 
-    state = AsyncValue.data(
-      AsrGenerationJob(
-        mediaId: mediaId,
-        language: trackLanguage,
-        phase: AsrGenerationPhase.success,
-        detectedLanguage: result.language,
-        progress: 1.0,
-        startedAt: startedAt,
-        completedAt: DateTime.now(),
-        trackId: trackId,
-      ),
-    );
-    _capture(
-      AnalyticsEvents.transcriptGenerationCompleted,
-      AnalyticsEvents.transcriptCompleted(
-        source: AnalyticsEvents.sourceAsr,
-        durationSeconds: DateTime.now().difference(startedAt).inSeconds,
-      ),
-    );
+    final firstCueReadyMs = task.stopwatch.elapsedMilliseconds;
+    if (ref.mounted) {
+      state = AsyncValue.data(
+        AsrGenerationJob(
+          mediaId: mediaId,
+          language: trackLanguage,
+          phase: AsrGenerationPhase.success,
+          detectedLanguage: result.language,
+          progress: 1.0,
+          startedAt: startedAt,
+          completedAt: DateTime.now(),
+          trackId: trackId,
+        ),
+      );
+    }
+    task.completed(firstCueReadyMs: firstCueReadyMs);
   }
 
   Future<int> _resolveMediaDurationMs(String? mediaSourceUri) async {
@@ -377,62 +506,55 @@ class AsrGenerationController extends _$AsrGenerationController {
 
   /// Clears the persisted attempt and marks the pass cancelled; returns
   /// whether [cancelled] aborted the pass.
-  Future<bool> _abortIfCancelled(bool cancelled) async {
+  Future<bool> _abortIfCancelled(
+    bool cancelled, {
+    required _AsrTaskTracker task,
+  }) async {
     if (!cancelled) return false;
     await ref.read(asrLongFormAttemptStoreProvider).clear(mediaId);
-    _setCancelled();
+    _setCancelled(task: task);
     return true;
   }
 
-  void _capture(String event, Map<String, Object> properties) {
-    ref.read(analyticsProvider).capture(event, properties: properties);
-  }
-
   void _setPhase(AsrGenerationPhase phase) {
+    if (!ref.mounted) return;
     if (_cancelToken?.isCompleted ?? false) return;
     _updateJob((j) => j.copyWith(phase: phase));
   }
 
   void _setError(
     String messageKey, {
+    required _AsrTaskTracker task,
     CreditsFailure? creditsFailure,
     AnalyticsFailureReason reason = AnalyticsFailureReason.unknown,
   }) {
-    state = AsyncValue.data(
-      AsrGenerationJob(
-        mediaId: mediaId,
-        language: '',
-        phase: AsrGenerationPhase.error,
-        errorMessage: messageKey,
-        creditsFailure: creditsFailure,
-        completedAt: DateTime.now(),
-      ),
-    );
-    _capture(
-      AnalyticsEvents.transcriptGenerationFailed,
-      AnalyticsEvents.transcriptFailed(
-        source: AnalyticsEvents.sourceAsr,
-        reason: reason,
-      ),
-    );
+    if (ref.mounted) {
+      state = AsyncValue.data(
+        AsrGenerationJob(
+          mediaId: mediaId,
+          language: '',
+          phase: AsrGenerationPhase.error,
+          errorMessage: messageKey,
+          creditsFailure: creditsFailure,
+          completedAt: DateTime.now(),
+        ),
+      );
+    }
+    task.failed(reason);
   }
 
-  void _setCancelled() {
-    state = AsyncValue.data(
-      AsrGenerationJob(
-        mediaId: mediaId,
-        language: '',
-        phase: AsrGenerationPhase.cancelled,
-        completedAt: DateTime.now(),
-      ),
-    );
-    _capture(
-      AnalyticsEvents.transcriptGenerationFailed,
-      AnalyticsEvents.transcriptFailed(
-        source: AnalyticsEvents.sourceAsr,
-        reason: AnalyticsFailureReason.cancelled,
-      ),
-    );
+  void _setCancelled({required _AsrTaskTracker task}) {
+    if (ref.mounted) {
+      state = AsyncValue.data(
+        AsrGenerationJob(
+          mediaId: mediaId,
+          language: '',
+          phase: AsrGenerationPhase.cancelled,
+          completedAt: DateTime.now(),
+        ),
+      );
+    }
+    task.failed(AnalyticsFailureReason.cancelled);
   }
 
   void _updateJob(AsrGenerationJob Function(AsrGenerationJob) update) {

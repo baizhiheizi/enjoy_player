@@ -2,7 +2,6 @@
 /// and the subtitle track picker sheet.
 library;
 
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +13,10 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../application/transcript_repository_provider.dart';
-import 'import_subtitle_language_dialog.dart';
+import 'import_subtitle_preview_flow.dart';
 
 /// Subtitle file types offered by the import picker (no leading dot).
-const kSubtitleImportExtensions = <String>['srt', 'vtt'];
+const kSubtitleImportExtensions = <String>['srt', 'vtt', 'ass', 'ssa'];
 
 /// Resolves the chosen subtitle file, or null when the user cancels or the
 /// platform reports no readable path.
@@ -46,50 +45,70 @@ Future<void> pickAndImportSubtitleFile(
   WidgetRef ref,
   String mediaId, {
   SubtitleFilePick pickFile = pickSubtitleFile,
+  SubtitleBytesReader? readBytes,
 }) async {
   final picked = await pickFile();
   if (picked == null) return;
   if (!context.mounted) return;
 
-  final lang = await showImportSubtitleLanguageDialog(
+  final plan = await prepareSubtitleImportPlan(
     context,
-    initialLanguage: languageHintFromSubtitleFileName(picked.name),
+    ref,
+    path: picked.path,
+    name: picked.name,
+    readBytes: readBytes,
   );
-  if (lang == null) return;
-  final trimmed = lang.trim();
+  if (plan == null) return;
+  final trimmed = plan.primaryLanguage.trim();
   if (trimmed.isEmpty) return;
 
   final analytics = ref.read(analyticsProvider);
-  final requestedAt = DateTime.now();
+  final taskId = AnalyticsEvents.newTaskId();
+  final stopwatch = Stopwatch()..start();
   analytics.capture(
     AnalyticsEvents.transcriptGenerationRequested,
     properties: AnalyticsEvents.transcriptRequested(
       source: AnalyticsEvents.sourceLocalFile,
+      taskId: taskId,
     ),
   );
   try {
     await ref
         .read(transcriptRepositoryProvider)
-        .importSubtitle(
+        .importSubtitleLines(
           mediaId: mediaId,
-          file: XFile(picked.path),
-          language: trimmed,
+          primaryLines: plan.primaryLines,
+          primaryLanguage: trimmed,
+          primaryLabel: picked.name,
+          secondaryLines: plan.splitBilingual ? plan.secondaryLines : null,
+          secondaryLanguage: plan.splitBilingual
+              ? plan.secondaryLanguage
+              : null,
+          secondaryLabel: plan.splitBilingual ? picked.name : null,
         );
   } on Object catch (e) {
+    stopwatch.stop();
     analytics.capture(
       AnalyticsEvents.transcriptGenerationFailed,
       properties: AnalyticsEvents.transcriptFailed(
         source: AnalyticsEvents.sourceLocalFile,
         reason: analyticsFailureReasonFromObject(e),
+        taskId: taskId,
+        durationMs: stopwatch.elapsedMilliseconds,
       ),
     );
     rethrow;
   }
+  stopwatch.stop();
+  final elapsedMs = stopwatch.elapsedMilliseconds;
   analytics.capture(
     AnalyticsEvents.transcriptGenerationCompleted,
     properties: AnalyticsEvents.transcriptCompleted(
       source: AnalyticsEvents.sourceLocalFile,
-      durationSeconds: DateTime.now().difference(requestedAt).inSeconds,
+      durationSeconds: stopwatch.elapsed.inSeconds,
+      taskId: taskId,
+      durationMs: elapsedMs,
+      firstCueReadyMs: elapsedMs,
     ),
   );
   if (context.mounted) {

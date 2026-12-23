@@ -62,9 +62,9 @@ Vendor-added system properties (app version, OS, device, session id) are not dup
 
 | Event | Properties | Fires when |
 |---|---|---|
-| `transcript_generation_requested` | `source` (`asr` \| `youtube` \| `local_file`), `media_kind` | A transcript job is submitted |
-| `transcript_generation_completed` | `source`, `duration_seconds` | Job succeeds |
-| `transcript_generation_failed` | `source`, `reason` (closed enum) | Job fails; `reason` ∈ `network`, `credits`, `auth`, `server`, `local`, `cancelled`, `unknown` — never a payload or server message |
+| `transcript_generation_requested` | `source` (`asr` \| `youtube` \| `local_file` \| `subtitle_import` \| `cloud_fetch`), `media_kind`, `task_id` | A transcript job is submitted; `task_id` is an opaque UUID v4 generated per attempt |
+| `transcript_generation_completed` | `source`, `duration_seconds`, `duration_ms`, `first_cue_ready_ms`, `task_id` | Job succeeds; `first_cue_ready_ms` measures elapsed time from request to playable cues when tracks exist |
+| `transcript_generation_failed` | `source`, `reason` (closed enum), `task_id`, `duration_ms` | Job fails, times out, or is cancelled; `reason` ∈ `network`, `credits`, `auth`, `server`, `local`, `cancelled`, `timeout`, `unknown` — never a payload or server message |
 
 #### Lookup & translation
 
@@ -93,6 +93,15 @@ Vendor-added system properties (app version, OS, device, session id) are not dup
 | `subscription_purchase_started` | `tier` | Checkout entered |
 | `subscription_purchase_completed` | `tier` | Confirmed entitlement lands |
 | `credits_package_purchased` | `package_id` | Confirmed package purchase |
+
+#### Onboarding & daily practice
+
+| Event | Properties | Fires when |
+|---|---|---|
+| `onboarding_entry_selected` | `entry_path` (`sample` \| `craft` \| `own_media`) | User picks a first-run entry path |
+| `today_five_min_exposed` | `item_count` | Daily short-session prompt is displayed |
+| `today_five_min_started` | `item_count`, `mode` (`speaking` \| `listen_only`) | Daily short-session flow starts |
+| `today_five_min_completed` | `duration_seconds`, `items_completed`, `mode` (`speaking` \| `listen_only`) | Daily short-session flow finishes |
 
 House rules (enforced by facade + `beforeSend` guard):
 
