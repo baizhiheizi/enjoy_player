@@ -57,14 +57,16 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
         final bytes = readSidecarBytes != null
             ? await readSidecarBytes(file.path)
             : await file.readAsBytes();
-        final decoded = decodeSubtitleBytes(bytes);
+        final decoded = await decodeSubtitleBytesGated(bytes);
         final lower = name.toLowerCase();
         final isAss = lower.endsWith('.ass') || lower.endsWith('.ssa');
 
         final BilingualSplitResult split;
         if (isAss) {
-          final events = SubtitleParserFacade.ass.parseEvents(decoded.text);
-          split = splitBilingualAssEvents(
+          final events = await SubtitleParserFacade.parseAssEventsGated(
+            decoded.text,
+          );
+          split = await splitBilingualAssEventsGated(
             events,
             learningLanguage: learningLanguage,
             nativeLanguage: nativeLanguage,
@@ -74,7 +76,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
             decoded.text,
             fileName: name,
           );
-          split = splitBilingualLines(
+          split = await splitBilingualLinesGated(
             lines,
             learningLanguage: learningLanguage,
             nativeLanguage: nativeLanguage,
@@ -149,7 +151,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
     final tt = await dexieTargetTypeForId(_db, mediaId);
     if (tt == null) return;
     final bytes = await file.readAsBytes();
-    final decoded = decodeSubtitleBytes(bytes);
+    final decoded = await decodeSubtitleBytesGated(bytes);
     final lines = await const SubtitleParserFacade().parseWithHintGated(
       decoded.text,
       fileName: file.name,

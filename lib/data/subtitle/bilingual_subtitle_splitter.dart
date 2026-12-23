@@ -2,6 +2,8 @@
 /// (practice) and translation (overlay) tracks.
 library;
 
+import 'package:flutter/foundation.dart' show compute;
+
 import 'ass_parser.dart';
 import 'subtitle_markup_parser.dart';
 import 'transcript_line.dart';
@@ -116,6 +118,98 @@ class BilingualSplitResult {
 const int _kMinBilingualCues = 2;
 const double _kMinBilingualRatio = 0.4;
 const int _kPairToleranceMs = 250;
+
+/// Combined cue-text length above which the gated splits
+/// ([splitBilingualLinesGated] / [splitBilingualAssEventsGated]) run off the
+/// UI isolate, matching [kParseSubtitleComputeBytes] so every stage of one
+/// large sidecar import crosses the same threshold together.
+const int kSplitBilingualComputeChars = 16 * 1024;
+
+typedef _LinesSplitArg = ({
+  List<TranscriptLine> lines,
+  String? learningLanguage,
+  String? nativeLanguage,
+});
+
+typedef _AssSplitArg = ({
+  List<AssDialogueEvent> events,
+  String? learningLanguage,
+  String? nativeLanguage,
+});
+
+int _charsOfLines(List<TranscriptLine> lines) {
+  var total = 0;
+  for (final line in lines) {
+    total += line.text.length;
+  }
+  return total;
+}
+
+int _charsOfEvents(List<AssDialogueEvent> events) {
+  var total = 0;
+  for (final event in events) {
+    total += event.text.length;
+  }
+  return total;
+}
+
+BilingualSplitResult _splitLinesArg(_LinesSplitArg arg) => splitBilingualLines(
+  arg.lines,
+  learningLanguage: arg.learningLanguage,
+  nativeLanguage: arg.nativeLanguage,
+);
+
+BilingualSplitResult _splitAssArg(_AssSplitArg arg) => splitBilingualAssEvents(
+  arg.events,
+  learningLanguage: arg.learningLanguage,
+  nativeLanguage: arg.nativeLanguage,
+);
+
+/// [splitBilingualLines] moved off the UI isolate once the combined cue text
+/// exceeds [kSplitBilingualComputeChars].
+Future<BilingualSplitResult> splitBilingualLinesGated(
+  List<TranscriptLine> lines, {
+  String? learningLanguage,
+  String? nativeLanguage,
+}) {
+  if (_charsOfLines(lines) <= kSplitBilingualComputeChars) {
+    return Future.value(
+      splitBilingualLines(
+        lines,
+        learningLanguage: learningLanguage,
+        nativeLanguage: nativeLanguage,
+      ),
+    );
+  }
+  return compute(_splitLinesArg, (
+    lines: lines,
+    learningLanguage: learningLanguage,
+    nativeLanguage: nativeLanguage,
+  ), debugLabel: 'bilingual-split-lines');
+}
+
+/// [splitBilingualAssEvents] moved off the UI isolate under the same
+/// threshold as [splitBilingualLinesGated].
+Future<BilingualSplitResult> splitBilingualAssEventsGated(
+  List<AssDialogueEvent> events, {
+  String? learningLanguage,
+  String? nativeLanguage,
+}) {
+  if (_charsOfEvents(events) <= kSplitBilingualComputeChars) {
+    return Future.value(
+      splitBilingualAssEvents(
+        events,
+        learningLanguage: learningLanguage,
+        nativeLanguage: nativeLanguage,
+      ),
+    );
+  }
+  return compute(_splitAssArg, (
+    events: events,
+    learningLanguage: learningLanguage,
+    nativeLanguage: nativeLanguage,
+  ), debugLabel: 'bilingual-split-ass');
+}
 
 /// Splits bilingual multi-line cues (`.srt`, `.vtt`, or single-dialogue `.ass`)
 /// or overlapping same-window cue pairs into separate practice and translation

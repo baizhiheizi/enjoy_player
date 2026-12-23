@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:io' show zlib;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
+
 import 'gb18030_table.dart';
 
 enum SubtitleEncoding {
@@ -116,6 +118,20 @@ DecodedSubtitle decodeSubtitleBytes(Uint8List bytes) {
       encoding: SubtitleEncoding.gb18030,
     );
   }
+}
+
+/// Byte length above which [decodeSubtitleBytesGated] decodes off the UI
+/// isolate, matching [kParseSubtitleComputeBytes] so every stage of one
+/// large sidecar import crosses the same threshold together.
+const int kDecodeSubtitleComputeBytes = 16 * 1024;
+
+/// [decodeSubtitleBytes] moved off the UI isolate once [bytes] exceed
+/// [kDecodeSubtitleComputeBytes].
+Future<DecodedSubtitle> decodeSubtitleBytesGated(Uint8List bytes) {
+  if (bytes.length <= kDecodeSubtitleComputeBytes) {
+    return Future.value(decodeSubtitleBytes(bytes));
+  }
+  return compute(decodeSubtitleBytes, bytes, debugLabel: 'subtitle-decode');
 }
 
 /// Decodes GBK / GB18030 [bytes] (1-byte ASCII, 2-byte GBK, and 4-byte

@@ -182,6 +182,20 @@ class SubtitleParserFacade {
     ), debugLabel: 'subtitle-parse');
   }
 
+  static List<AssDialogueEvent> _parseAssEventsArg(String content) =>
+      ass.parseEvents(content);
+
+  /// [AssParser.parseEvents] moved off the UI isolate once [content] exceeds
+  /// [kParseSubtitleComputeBytes]. Bilingual splitting needs the
+  /// layer-ordered [AssDialogueEvent]s, so the ASS branch cannot route
+  /// through [parseWithHintGated].
+  static Future<List<AssDialogueEvent>> parseAssEventsGated(String content) {
+    if (content.length <= kParseSubtitleComputeBytes) {
+      return Future.value(ass.parseEvents(content));
+    }
+    return compute(_parseAssEventsArg, content, debugLabel: 'ass-parse');
+  }
+
   List<TranscriptLine> parseWithHint(String content, {String? fileName}) {
     final lower = fileName?.toLowerCase() ?? '';
     if (lower.endsWith('.ass') || lower.endsWith('.ssa')) {
