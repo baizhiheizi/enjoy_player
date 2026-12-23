@@ -34,7 +34,7 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   final bytes = readBytes != null
       ? await readBytes(path)
       : await file.readAsBytes();
-  final decoded = decodeSubtitleBytes(bytes);
+  final decoded = await decodeSubtitleBytesGated(bytes);
   final lower = name.toLowerCase();
   final isAss = lower.endsWith('.ass') || lower.endsWith('.ssa');
 
@@ -45,9 +45,9 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   final List<TranscriptLine> singleLines;
   final BilingualSplitResult split;
   if (isAss) {
-    final events = SubtitleParserFacade.ass.parseEvents(decoded.text);
+    final events = await SubtitleParserFacade.parseAssEventsGated(decoded.text);
     singleLines = [for (final event in events) event.toTranscriptLine()];
-    split = splitBilingualAssEvents(
+    split = await splitBilingualAssEventsGated(
       events,
       learningLanguage: learningLanguage,
       nativeLanguage: nativeLanguage,
@@ -57,7 +57,7 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
       decoded.text,
       fileName: name,
     );
-    split = splitBilingualLines(
+    split = await splitBilingualLinesGated(
       singleLines,
       learningLanguage: learningLanguage,
       nativeLanguage: nativeLanguage,

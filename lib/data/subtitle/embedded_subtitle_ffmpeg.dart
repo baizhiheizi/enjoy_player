@@ -212,7 +212,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       for (final idx in streamIndices) {
         final f = File(outPaths[idx]!);
         out[idx] = await f.exists() && await f.length() > 0
-            ? decodeSubtitleBytes(await f.readAsBytes()).text
+            ? (await decodeSubtitleBytesGated(await f.readAsBytes())).text
             : null;
       }
       return out;
@@ -273,7 +273,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       for (final idx in streamIndices) {
         final f = File(outPaths[idx]!);
         out[idx] = await f.exists() && await f.length() > 0
-            ? decodeSubtitleBytes(await f.readAsBytes()).text
+            ? (await decodeSubtitleBytesGated(await f.readAsBytes())).text
             : null;
       }
       return out;
@@ -362,7 +362,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       }
       final f = File(outPath);
       if (!await f.exists() || await f.length() == 0) return null;
-      return decodeSubtitleBytes(await f.readAsBytes()).text;
+      return (await decodeSubtitleBytesGated(await f.readAsBytes())).text;
     } on Object catch (error, stackTrace) {
       _log.warning(
         'Embedded subtitle extraction failed for stream $streamIndex',
