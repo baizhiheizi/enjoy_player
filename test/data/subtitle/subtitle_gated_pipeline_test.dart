@@ -103,36 +103,51 @@ void main() {
       expect(gated.detectedSecondaryLanguage, sync.detectedSecondaryLanguage);
     });
 
-    test('carries non-null language hints across the isolate', () async {
+    test('carries language hints across the isolate', () async {
+      final text = assAtScale(400);
       final lines = await const SubtitleParserFacade().parseWithHintGated(
-        assAtScale(400),
+        text,
         fileName: 'gate.ass',
       );
-      const hints = (learning: 'en', native: 'zh');
-      final sync = splitBilingualLines(
-        lines,
-        learningLanguage: hints.learning,
-        nativeLanguage: hints.native,
-      );
-      final gated = await splitBilingualLinesGated(
-        lines,
-        learningLanguage: hints.learning,
-        nativeLanguage: hints.native,
-      );
-      _expectSameSplit(gated, sync);
-      final gatedEvents = await splitBilingualAssEventsGated(
-        const AssParser().parseEvents(assAtScale(400)),
-        learningLanguage: hints.learning,
-        nativeLanguage: hints.native,
-      );
-      _expectSameSplit(
-        gatedEvents,
-        splitBilingualAssEvents(
-          const AssParser().parseEvents(assAtScale(400)),
+      final events = const AssParser().parseEvents(text);
+      expect(_charsOfLines(lines), greaterThan(kSplitBilingualComputeChars));
+      expect(_combinedChars(events), greaterThan(kSplitBilingualComputeChars));
+
+      for (final hints in const <({String? learning, String? native})>[
+        (learning: 'zh', native: 'en'),
+        (learning: 'zh', native: null),
+        (learning: null, native: 'en'),
+      ]) {
+        final sync = splitBilingualLines(
+          lines,
           learningLanguage: hints.learning,
           nativeLanguage: hints.native,
-        ),
-      );
+        );
+        final gated = await splitBilingualLinesGated(
+          lines,
+          learningLanguage: hints.learning,
+          nativeLanguage: hints.native,
+        );
+        expect(sync.detectedPrimaryLanguage, 'zh');
+        expect(gated.detectedPrimaryLanguage, 'zh');
+        expect(gated.detectedSecondaryLanguage, 'en');
+        _expectSameSplit(gated, sync);
+
+        final syncEvents = splitBilingualAssEvents(
+          events,
+          learningLanguage: hints.learning,
+          nativeLanguage: hints.native,
+        );
+        final gatedEvents = await splitBilingualAssEventsGated(
+          events,
+          learningLanguage: hints.learning,
+          nativeLanguage: hints.native,
+        );
+        expect(syncEvents.detectedPrimaryLanguage, 'zh');
+        expect(gatedEvents.detectedPrimaryLanguage, 'zh');
+        expect(gatedEvents.detectedSecondaryLanguage, 'en');
+        _expectSameSplit(gatedEvents, syncEvents);
+      }
     });
   });
 
