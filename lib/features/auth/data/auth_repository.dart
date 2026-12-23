@@ -422,8 +422,9 @@ class AuthRepository {
   /// errors leave the local session intact.
   Future<void> deleteAccount() async {
     final generation = _sessionGeneration;
+    Map<String, dynamic> response;
     try {
-      await _authApi.deleteProfile();
+      response = await _authApi.deleteProfile();
     } on ApiException catch (e) {
       if (generation == _sessionGeneration && e.statusCode == 401) {
         try {
@@ -437,6 +438,12 @@ class AuthRepository {
         code: e.statusCode == 403
             ? AuthFailureCode.unknown
             : authFailureCodeForApiException(e),
+      );
+    }
+    if (response['deleted'] != true) {
+      throw const AuthFailure(
+        'Account deletion was not confirmed',
+        code: AuthFailureCode.serverError,
       );
     }
     if (generation == _sessionGeneration) {

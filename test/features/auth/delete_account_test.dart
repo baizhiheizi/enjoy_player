@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,7 +40,7 @@ ApiClient _buildClient(
 }
 
 class _FakeAuthRepository extends AuthRepository {
-  _FakeAuthRepository({this.deleteError})
+  _FakeAuthRepository({this.deleteError, this.deleteCompleter})
     : super(
         authApi: () {
           final c = _buildClient(http.Client(), () async => 'access-1');
@@ -53,6 +54,7 @@ class _FakeAuthRepository extends AuthRepository {
       );
 
   final Object? deleteError;
+  final Completer<void>? deleteCompleter;
   int deleteCalls = 0;
 
   @override
@@ -62,6 +64,9 @@ class _FakeAuthRepository extends AuthRepository {
   @override
   Future<void> deleteAccount() async {
     deleteCalls++;
+    if (deleteCompleter != null) {
+      await deleteCompleter!.future;
+    }
     if (deleteError != null) {
       throw deleteError!;
     }
@@ -131,11 +136,12 @@ void main() {
       );
       final api = AuthApi(authClient: client, userClient: client);
 
-      await api.deleteProfile();
+      final response = await api.deleteProfile();
 
       expect(method, 'DELETE');
       expect(path, '/api/v1/profile');
       expect(authorization, 'Bearer jwt-token');
+      expect(response['deleted'], isTrue);
     });
   });
 
@@ -157,6 +163,36 @@ void main() {
       expect(await tokenStore.readRefreshToken(), isNull);
       expect(await tokenStore.readCachedProfileJson(), isNull);
     });
+
+    test(
+      'preserves local session when 200 response omits deleted=true',
+      () async {
+        final repo = buildRepo(
+          MockClient(
+            (_) async => http.Response(
+              '{"deleted":false}',
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          ),
+        );
+
+        await expectLater(
+          repo.deleteAccount(),
+          throwsA(
+            isA<AuthFailure>().having(
+              (f) => f.code,
+              'code',
+              AuthFailureCode.serverError,
+            ),
+          ),
+        );
+
+        expect(await tokenStore.readAccessToken(), 'access-1');
+        expect(await tokenStore.readRefreshToken(), 'refresh-1');
+        expect(await tokenStore.readCachedProfileJson(), isNotNull);
+      },
+    );
 
     test('preserves local session on 403 admin forbidden', () async {
       final repo = buildRepo(
@@ -391,6 +427,126 @@ void main() {
       expect(repo.deleteCalls, 1);
       expect(google.signOutCalls, 0);
       expect(container.read(authCtrlProvider).value, isA<AuthSignedIn>());
+    });
+
+    test(
+      'transitions to AuthSignedOut and rethrows on 401 sessionRevoked',
+      () async {
+        final repo = _FakeAuthRepository(
+          deleteError: const AuthFailure(
+            'Unauthorized',
+            code: AuthFailureCode.sessionRevoked,
+          ),
+        );
+        final google = _RecordingGoogleSignInService();
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            googleSignInServiceProvider.overrideWithValue(google),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+
+        await expectLater(
+          container.read(authCtrlProvider.notifier).deleteAccount(),
+          throwsA(
+            isA<AuthFailure>().having(
+              (f) => f.code,
+              'code',
+              AuthFailureCode.sessionRevoked,
+            ),
+          ),
+        );
+
+        expect(repo.deleteCalls, 1);
+        expect(google.signOutCalls, 0);
+        expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+      },
+    );
+
+    test(
+      'slow deleteAccount success does not overwrite a newer session',
+      () async {
+        final completer = Completer<void>();
+        final repo = _FakeAuthRepository(deleteCompleter: completer);
+        final google = _RecordingGoogleSignInService();
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            googleSignInServiceProvider.overrideWithValue(google),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final pending = container
+            .read(authCtrlProvider.notifier)
+            .deleteAccount();
+        container.read(authCtrlProvider.notifier).cancelSignIn();
+        const newerProfile = UserProfile(
+          id: 'user-99',
+          email: 'new@example.com',
+          name: 'New User',
+        );
+        container.read(authCtrlProvider.notifier).state = const AsyncData(
+          AuthSignedIn(profile: newerProfile),
+        );
+
+        completer.complete();
+        await pending;
+
+        expect(google.signOutCalls, 0);
+        expect(
+          container.read(authCtrlProvider).value,
+          const AuthSignedIn(profile: newerProfile),
+        );
+      },
+    );
+
+    test('slow deleteAccount 401 does not overwrite a newer session', () async {
+      final completer = Completer<void>();
+      final repo = _FakeAuthRepository(
+        deleteCompleter: completer,
+        deleteError: const AuthFailure(
+          'Unauthorized',
+          code: AuthFailureCode.sessionRevoked,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      final pending = container.read(authCtrlProvider.notifier).deleteAccount();
+      container.read(authCtrlProvider.notifier).cancelSignIn();
+      const newerProfile = UserProfile(
+        id: 'user-99',
+        email: 'new@example.com',
+        name: 'New User',
+      );
+      container.read(authCtrlProvider.notifier).state = const AsyncData(
+        AuthSignedIn(profile: newerProfile),
+      );
+
+      completer.complete();
+      await expectLater(
+        pending,
+        throwsA(
+          isA<AuthFailure>().having(
+            (f) => f.code,
+            'code',
+            AuthFailureCode.sessionRevoked,
+          ),
+        ),
+      );
+
+      expect(
+        container.read(authCtrlProvider).value,
+        const AuthSignedIn(profile: newerProfile),
+      );
     });
   });
 }

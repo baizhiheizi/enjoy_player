@@ -23,6 +23,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/utils/launch_pay_url.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
@@ -61,7 +62,8 @@ Future<bool> confirmAndDeleteAccount(
     if (noticeContext.mounted) {
       AppNotice.success(noticeContext, l10n.authDeleteAccountSuccess);
     }
-    if (context.mounted) {
+    if (context.mounted &&
+        ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
       GoRouter.maybeOf(context)?.go('/sign-in');
     }
     return true;
@@ -69,6 +71,11 @@ Future<bool> confirmAndDeleteAccount(
     final noticeContext = appScaffoldMessengerKey.currentContext ?? context;
     if (noticeContext.mounted) {
       AppNotice.error(noticeContext, _deleteAccountErrorMessage(l10n, e));
+    }
+    if (e.code == AuthFailureCode.sessionRevoked &&
+        context.mounted &&
+        ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
+      GoRouter.maybeOf(context)?.go('/sign-in');
     }
     return false;
   } on Object catch (e, st) {

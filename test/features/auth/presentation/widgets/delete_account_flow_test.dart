@@ -75,6 +75,10 @@ class _FakeAuthCtrl extends AuthCtrl {
       await deleteCompleter!.future;
     }
     if (deleteError != null) {
+      if (deleteError case final AuthFailure failure
+          when failure.code == AuthFailureCode.sessionRevoked) {
+        state = const AsyncData(AuthSignedOut());
+      }
       throw deleteError!;
     }
     state = const AsyncData(AuthSignedOut());
@@ -315,4 +319,33 @@ void main() {
 
     expect(find.text('SIGN_IN_PAGE'), findsOneWidget);
   });
+
+  testWidgets(
+    'ProfileContent redirects to /sign-in on 401 sessionRevoked failure',
+    (tester) async {
+      final authCtrl = _FakeAuthCtrl(
+        deleteError: const AuthFailure(
+          'Unauthorized',
+          code: AuthFailureCode.sessionRevoked,
+        ),
+      );
+      await tester.pumpWidget(_harness(authCtrl: authCtrl));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+      final deleteFinder = find.text(l10n.authDeleteAccount);
+      await _scrollUntilVisible(tester, deleteFinder);
+
+      await tester.tap(deleteFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
+      await tester.pumpAndSettle();
+
+      expect(authCtrl.deleteCalls, 1);
+      expect(find.text(l10n.authDeleteAccountSessionExpired), findsOneWidget);
+      expect(find.text('SIGN_IN_PAGE'), findsOneWidget);
+    },
+  );
 }

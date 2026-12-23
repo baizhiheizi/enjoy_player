@@ -273,26 +273,44 @@ class AuthCtrl extends _$AuthCtrl {
       );
     }
     final userId = current.profile.id;
+    final generation = _flowGeneration;
     final repo = ref.read(authRepositoryProvider);
-    await repo.deleteAccount();
-    _flowGeneration++;
-    _cancelPkceTimeout();
-    if (ref.mounted) {
+    try {
+      await repo.deleteAccount();
+    } on AuthFailure catch (e) {
+      if (e.code == AuthFailureCode.sessionRevoked &&
+          generation == _flowGeneration &&
+          ref.mounted) {
+        _flowGeneration++;
+        _cancelPkceTimeout();
+        state = const AsyncData(AuthSignedOut());
+      }
+      rethrow;
+    }
+    final isCurrentFlow = generation == _flowGeneration && ref.mounted;
+    if (isCurrentFlow) {
+      _flowGeneration++;
+      _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
     }
-    try {
-      await deleteUserSessionDatabase(userId);
-    } catch (e, st) {
-      _log.warning(
-        'user database deletion failed after account deletion',
-        e,
-        st,
-      );
+    final activeUserId = ref.mounted ? accountId(state.valueOrNull) : null;
+    if (activeUserId != userId) {
+      try {
+        await deleteUserSessionDatabase(userId);
+      } catch (e, st) {
+        _log.warning(
+          'user database deletion failed after account deletion',
+          e,
+          st,
+        );
+      }
     }
-    try {
-      await ref.read(googleSignInServiceProvider).signOut();
-    } catch (e, st) {
-      _log.warning('google sign-out failed after account deletion', e, st);
+    if (isCurrentFlow) {
+      try {
+        await ref.read(googleSignInServiceProvider).signOut();
+      } catch (e, st) {
+        _log.warning('google sign-out failed after account deletion', e, st);
+      }
     }
   }
 

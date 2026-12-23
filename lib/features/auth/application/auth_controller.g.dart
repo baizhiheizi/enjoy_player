@@ -33,7 +33,7 @@ final class AuthCtrlProvider
   AuthCtrl create() => AuthCtrl();
 }
 
-String _$authCtrlHash() => r'137e10e7fe6a7a25bc1443fe40e7963bbb17f3ad';
+String _$authCtrlHash() => r'027b23683aee213af7d3ad9d0dd22db0f1db973c';
 
 abstract class _$AuthCtrl extends $AsyncNotifier<AuthState> {
   FutureOr<AuthState> build();
