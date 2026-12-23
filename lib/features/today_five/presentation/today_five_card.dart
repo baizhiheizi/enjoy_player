@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -43,6 +45,14 @@ class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
     if (_exposedDateKey == plan.dateKey) return;
     _exposedDateKey = plan.dateKey;
     logTodayFiveEvent('today5min_exposed', itemCount: plan.items.length);
+    ref
+        .read(analyticsProvider)
+        .capture(
+          AnalyticsEvents.todayFiveMinExposed,
+          properties: AnalyticsEvents.todayFiveMinExposedProps(
+            itemCount: plan.items.length,
+          ),
+        );
   }
 
   String _compositionLabel(AppLocalizations l10n, TodayFivePlan plan) {

@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -32,8 +34,14 @@ const String kStarterSampleLaunchPath = '/?sample=1';
 final _sampleLog = logNamed('starter_sample');
 final _entryLog = logNamed('home.entry');
 
-void logHomeEntrySelected(String entryPath) {
+void logHomeEntrySelected(String entryPath, {WidgetRef? ref}) {
   _entryLog.info('entry_selected entry_path=$entryPath');
+  ref
+      ?.read(analyticsProvider)
+      .capture(
+        AnalyticsEvents.onboardingEntrySelected,
+        properties: AnalyticsEvents.onboardingEntry(entryPath: entryPath),
+      );
 }
 
 final starterSampleLoaderProvider = Provider<StarterSampleLoader>(
@@ -177,9 +185,9 @@ class StarterSampleLauncher {
 Future<void> launchStarterSample(
   BuildContext context,
   WidgetRef ref, {
-  String entryPath = 'sample',
+  String entryPath = AnalyticsEvents.entryPathSample,
 }) async {
-  logHomeEntrySelected(entryPath);
+  logHomeEntrySelected(entryPath, ref: ref);
   final l10n = AppLocalizations.of(context)!;
   final localeTag = Localizations.localeOf(context).toLanguageTag();
   final auth = ref.read(authCtrlProvider).valueOrNull;

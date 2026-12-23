@@ -1,3 +1,6 @@
+import 'package:enjoy_player/core/analytics/analytics.dart';
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
@@ -27,6 +30,35 @@ import 'package:enjoy_player/features/today_five/application/today_five_provider
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:go_router/go_router.dart';
+
+final class _SpyAnalytics implements Analytics {
+  final List<({String name, Map<String, Object>? properties})> captures = [];
+
+  @override
+  void capture(String name, {Map<String, Object>? properties}) =>
+      captures.add((name: name, properties: properties));
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void identify(String userId, {Map<String, Object>? userProperties}) {}
+
+  @override
+  void reset() {}
+
+  @override
+  void setEnabled(bool enabled) {}
+
+  @override
+  Future<T> flag<T extends Object>({
+    required String key,
+    required T fallback,
+  }) async => fallback;
+
+  @override
+  Future<void> flush() async {}
+}
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -161,6 +193,7 @@ void main() {
     testWidgets('empty Home Craft entry path navigates to /craft', (
       tester,
     ) async {
+      final analytics = _SpyAnalytics();
       final router = GoRouter(
         initialLocation: '/',
         routes: [
@@ -173,7 +206,13 @@ void main() {
         ],
       );
       await tester.pumpWidget(
-        _themedHomeWithRouter(router, overrides: _homeOverrides()),
+        _themedHomeWithRouter(
+          router,
+          overrides: [
+            analyticsProvider.overrideWithValue(analytics),
+            ..._homeOverrides(),
+          ],
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -182,6 +221,15 @@ void main() {
 
       expect(find.text('craft-entry-target'), findsOneWidget);
       expect(router.state.uri.path, '/craft');
+      expect(
+        analytics.captures.any(
+          (e) =>
+              e.name == AnalyticsEvents.onboardingEntrySelected &&
+              e.properties?[AnalyticsEvents.propEntryPath] ==
+                  AnalyticsEvents.entryPathCraft,
+        ),
+        isTrue,
+      );
     });
 
     testWidgets('header overline renders the fresh long-date format', (

@@ -150,7 +150,7 @@ class _HomeEmptyCard extends ConsumerWidget {
                 color: t.ink3,
               ),
               onTap: () {
-                logHomeEntrySelected('craft');
+                logHomeEntrySelected('craft', ref: ref);
                 unawaited(context.push('/craft'));
               },
             ),
@@ -171,7 +171,7 @@ class _HomeEmptyCard extends ConsumerWidget {
                   color: t.ink3,
                 ),
                 onTap: () {
-                  logHomeEntrySelected('own_media');
+                  logHomeEntrySelected('own_media', ref: ref);
                   unawaited(showImportChooser(context, ref, anchor: anchor));
                 },
               ),

@@ -1,3 +1,6 @@
+import 'package:enjoy_player/core/analytics/analytics.dart';
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
@@ -33,15 +36,48 @@ const _plan = TodayFivePlan(
   ],
 );
 
+final class _SpyAnalytics implements Analytics {
+  final List<({String name, Map<String, Object>? properties})> captures = [];
+
+  @override
+  void capture(String name, {Map<String, Object>? properties}) =>
+      captures.add((name: name, properties: properties));
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void identify(String userId, {Map<String, Object>? userProperties}) {}
+
+  @override
+  void reset() {}
+
+  @override
+  void setEnabled(bool enabled) {}
+
+  @override
+  Future<T> flag<T extends Object>({
+    required String key,
+    required T fallback,
+  }) async => fallback;
+
+  @override
+  Future<void> flush() async {}
+}
+
 void main() {
   testWidgets(
     'TodayFiveCard launches session supporting skip, listen-only, and summary',
     (tester) async {
+      final analytics = _SpyAnalytics();
       final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [todayFivePlanProvider.overrideWith((ref) async => _plan)],
+          overrides: [
+            analyticsProvider.overrideWithValue(analytics),
+            todayFivePlanProvider.overrideWith((ref) async => _plan),
+          ],
           child: MaterialApp(
             theme: ThemeData(
               colorScheme: scheme,
@@ -91,6 +127,22 @@ void main() {
       expect(find.text('Spoken'), findsOneWidget);
       expect(find.text('Listened'), findsOneWidget);
       expect(find.text('Skipped'), findsOneWidget);
+      expect(
+        analytics.captures.map((e) => e.name),
+        containsAllInOrder([
+          AnalyticsEvents.todayFiveMinExposed,
+          AnalyticsEvents.todayFiveMinStarted,
+          AnalyticsEvents.todayFiveMinCompleted,
+        ]),
+      );
+      final completedProps = analytics.captures
+          .lastWhere((e) => e.name == AnalyticsEvents.todayFiveMinCompleted)
+          .properties!;
+      expect(completedProps[AnalyticsEvents.propItemsCompleted], 2);
+      expect(
+        completedProps[AnalyticsEvents.propMode],
+        AnalyticsEvents.modeListenOnly,
+      );
 
       await tester.tap(
         find.byKey(const ValueKey<String>('today-five-summary-done')),

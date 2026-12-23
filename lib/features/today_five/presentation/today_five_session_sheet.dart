@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -79,6 +81,11 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   TodayFivePracticeMode _mode = TodayFivePracticeMode.speaking;
   TodayFiveSummary? _summary;
 
+  String _analyticsMode(TodayFivePracticeMode mode) =>
+      mode == TodayFivePracticeMode.listenOnly
+      ? AnalyticsEvents.modeListenOnly
+      : AnalyticsEvents.modeSpeaking;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +96,18 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
       itemCount: _items.length,
       mode: _mode,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(analyticsProvider)
+          .capture(
+            AnalyticsEvents.todayFiveMinStarted,
+            properties: AnalyticsEvents.todayFiveMinStartedProps(
+              itemCount: _items.length,
+              mode: _analyticsMode(_mode),
+            ),
+          );
+    });
   }
 
   void _recordAndAdvance(TodayFiveOutcome outcome) {
@@ -109,6 +128,16 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
         durationSeconds: summary.elapsedSeconds,
         mode: _mode,
       );
+      ref
+          .read(analyticsProvider)
+          .capture(
+            AnalyticsEvents.todayFiveMinCompleted,
+            properties: AnalyticsEvents.todayFiveMinCompletedProps(
+              durationSeconds: summary.elapsedSeconds,
+              itemsCompleted: summary.completedCount + summary.listenedCount,
+              mode: _analyticsMode(_mode),
+            ),
+          );
       setState(() {
         _items = updated;
         _summary = summary;
