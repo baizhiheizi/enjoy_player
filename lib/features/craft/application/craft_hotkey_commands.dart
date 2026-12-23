@@ -17,7 +17,9 @@ import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessm
 import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 
-bool craftHotkeyPathApplies(String path) => path == '/craft';
+bool craftHotkeyPathApplies(String path) =>
+    path == '/craft' ||
+    (path.startsWith('/player/') && path.endsWith('/craft'));
 
 bool _overlayOpen(HotkeyCtx ctx) =>
     navigatorHasTopPopupRoute(ctx.shellNavigatorState) ||

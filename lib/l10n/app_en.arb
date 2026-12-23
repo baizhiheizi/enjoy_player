@@ -3424,5 +3424,24 @@
         "type": "int"
       }
     }
-  }
+  },
+  "homeSampleLaunchFailed": "Couldn't open the starter sample.",
+  "homeEntrySampleTitle": "Shadow the starter sample",
+  "homeEntrySampleHint": "Say your first line in under 60 seconds with 3 curated everyday phrases.",
+  "homeEntryCraftTitle": "Say something in Craft",
+  "homeEntryCraftHint": "Turn any thought into natural English and practice immediately — no media needed.",
+  "homeEntryOwnMediaTitle": "Import your video or audio",
+  "homeEntryOwnMediaHint": "Pick a local file or YouTube link with subtitles to shadow.",
+  "craftFromPlayerLabel": "From player",
+  "craftFromPlayerLine": "From player · Line {lineNumber}",
+  "@craftFromPlayerLine": {
+    "placeholders": {
+      "lineNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "craftBackToPlayer": "Back to player",
+  "craftUseBorrowedLine": "Use this line",
+  "playerMoreCraftCurrentLine": "Practice this line in Craft"
 }

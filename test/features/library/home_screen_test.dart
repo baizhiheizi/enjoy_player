@@ -120,11 +120,49 @@ void main() {
         final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
         expect(find.text(l10n.homeEmptyTitle), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-sample')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-craft')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('home-entry-own-media')),
+          findsOneWidget,
+        );
 
         expect(find.text(l10n.homeTodaysGoal.toUpperCase()), findsOneWidget);
         expect(find.text(l10n.communityToday.toUpperCase()), findsOneWidget);
       },
     );
+
+    testWidgets('empty Home Craft entry path navigates to /craft', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          GoRoute(
+            path: '/craft',
+            builder: (context, state) =>
+                const Scaffold(body: Text('craft-entry-target')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _themedHomeWithRouter(router, overrides: _homeOverrides()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('home-entry-craft')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('craft-entry-target'), findsOneWidget);
+      expect(router.state.uri.path, '/craft');
+    });
 
     testWidgets('header overline renders the fresh long-date format', (
       tester,

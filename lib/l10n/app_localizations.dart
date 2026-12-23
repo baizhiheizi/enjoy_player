@@ -9134,6 +9134,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Imported {succeeded} of {total}. {failed} failed.'**
   String importBatchPartialFailure(int succeeded, int total, int failed);
+
+  /// No description provided for @homeSampleLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the starter sample.'**
+  String get homeSampleLaunchFailed;
+
+  /// No description provided for @homeEntrySampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow the starter sample'**
+  String get homeEntrySampleTitle;
+
+  /// No description provided for @homeEntrySampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say your first line in under 60 seconds with 3 curated everyday phrases.'**
+  String get homeEntrySampleHint;
+
+  /// No description provided for @homeEntryCraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say something in Craft'**
+  String get homeEntryCraftTitle;
+
+  /// No description provided for @homeEntryCraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn any thought into natural English and practice immediately — no media needed.'**
+  String get homeEntryCraftHint;
+
+  /// No description provided for @homeEntryOwnMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your video or audio'**
+  String get homeEntryOwnMediaTitle;
+
+  /// No description provided for @homeEntryOwnMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a local file or YouTube link with subtitles to shadow.'**
+  String get homeEntryOwnMediaHint;
+
+  /// No description provided for @craftFromPlayerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From player'**
+  String get craftFromPlayerLabel;
+
+  /// No description provided for @craftFromPlayerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'From player · Line {lineNumber}'**
+  String craftFromPlayerLine(int lineNumber);
+
+  /// No description provided for @craftBackToPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to player'**
+  String get craftBackToPlayer;
+
+  /// No description provided for @craftUseBorrowedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this line'**
+  String get craftUseBorrowedLine;
+
+  /// No description provided for @playerMoreCraftCurrentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice this line in Craft'**
+  String get playerMoreCraftCurrentLine;
 }
 
 class _AppLocalizationsDelegate

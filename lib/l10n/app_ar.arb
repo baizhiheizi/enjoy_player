@@ -1561,5 +1561,17 @@
   "importFailureTrySample": "جرّب مقطع العيّنة",
   "importBatchProgress": "جارٍ استيراد {current} من {total}…",
   "importBatchSuccess": "{count, plural, one{تم استيراد عنصر واحد} other{تم استيراد {count} عناصر}}",
-  "importBatchPartialFailure": "تم استيراد {succeeded} من {total}. فشل {failed}."
+  "importBatchPartialFailure": "تم استيراد {succeeded} من {total}. فشل {failed}.",
+  "homeSampleLaunchFailed": "تعذر فتح المقطع التجريبي.",
+  "homeEntrySampleTitle": "تدرّب على المقطع التجريبي",
+  "homeEntrySampleHint": "انطق أول جملة خلال أقل من 60 ثانية عبر 3 عبارات يومية مختارة.",
+  "homeEntryCraftTitle": "عبّر مباشرة في Craft",
+  "homeEntryCraftHint": "حوّل أي فكرة إلى إنجليزية طبيعية وتدرّب فوراً دون الحاجة إلى وسائط.",
+  "homeEntryOwnMediaTitle": "استيراد فيديو أو صوت",
+  "homeEntryOwnMediaHint": "اختر ملفاً محلياً أو رابط YouTube مع الترجمة لبدء التظليل الصوتي.",
+  "craftFromPlayerLabel": "من المشغّل",
+  "craftFromPlayerLine": "من المشغّل · السطر {lineNumber}",
+  "craftBackToPlayer": "العودة إلى المشغّل",
+  "craftUseBorrowedLine": "استخدام هذه الجملة",
+  "playerMoreCraftCurrentLine": "تدرّب على هذا السطر في Craft"
 }

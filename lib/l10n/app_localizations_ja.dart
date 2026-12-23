@@ -4982,6 +4982,44 @@ class AppLocalizationsJa extends AppLocalizations {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
   }
+
+  @override
+  String get homeSampleLaunchFailed => 'スターターサンプルを開けませんでした。';
+
+  @override
+  String get homeEntrySampleTitle => 'スターターサンプルで1文練習';
+
+  @override
+  String get homeEntrySampleHint => '厳選された3つの日常フレーズで、60秒以内に最初の発話を始められます。';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft で直接話してみる';
+
+  @override
+  String get homeEntryCraftHint => 'メディアは不要です。言いたいことを自然な英語にしてすぐ練習できます。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '動画・音声を読み込む';
+
+  @override
+  String get homeEntryOwnMediaHint => 'ローカルファイルや YouTube リンクを選んでシャドーイングできます。';
+
+  @override
+  String get craftFromPlayerLabel => 'プレーヤーから';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'プレーヤーから · $lineNumber 行目';
+  }
+
+  @override
+  String get craftBackToPlayer => 'プレーヤーに戻る';
+
+  @override
+  String get craftUseBorrowedLine => 'この文を使う';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9962,4 +10000,42 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
   }
+
+  @override
+  String get homeSampleLaunchFailed => 'スターターサンプルを開けませんでした。';
+
+  @override
+  String get homeEntrySampleTitle => 'スターターサンプルで1文練習';
+
+  @override
+  String get homeEntrySampleHint => '厳選された3つの日常フレーズで、60秒以内に最初の発話を始められます。';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft で直接話してみる';
+
+  @override
+  String get homeEntryCraftHint => 'メディアは不要です。言いたいことを自然な英語にしてすぐ練習できます。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '動画・音声を読み込む';
+
+  @override
+  String get homeEntryOwnMediaHint => 'ローカルファイルや YouTube リンクを選んでシャドーイングできます。';
+
+  @override
+  String get craftFromPlayerLabel => 'プレーヤーから';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'プレーヤーから · $lineNumber 行目';
+  }
+
+  @override
+  String get craftBackToPlayer => 'プレーヤーに戻る';
+
+  @override
+  String get craftUseBorrowedLine => 'この文を使う';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'この行を Craft で練習';
 }

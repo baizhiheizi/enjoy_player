@@ -16,6 +16,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 class CraftTopBar extends StatelessWidget {
   const CraftTopBar({
     required this.isWide,
+    this.showBackButton,
     required this.targetLanguage,
     required this.activeVoice,
     required this.showIpa,
@@ -29,6 +30,7 @@ class CraftTopBar extends StatelessWidget {
   });
 
   final bool isWide;
+  final bool? showBackButton;
   final String targetLanguage;
   final CraftVoiceSpec? activeVoice;
   final bool showIpa;
@@ -58,7 +60,7 @@ class CraftTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (!isWide) ...[
+          if (showBackButton ?? !isWide) ...[
             EnjoyIconButton(
               icon: EnjoyIcons.backDirectional,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,

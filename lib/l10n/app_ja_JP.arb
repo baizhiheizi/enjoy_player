@@ -1561,5 +1561,17 @@
   "importFailureTrySample": "サンプルを試す",
   "importBatchProgress": "{total} 件中 {current} 件目をインポート中…",
   "importBatchSuccess": "{count, plural, one{1 件インポートしました} other{{count} 件インポートしました}}",
-  "importBatchPartialFailure": "{total} 件中 {succeeded} 件インポート、{failed} 件失敗しました。"
+  "importBatchPartialFailure": "{total} 件中 {succeeded} 件インポート、{failed} 件失敗しました。",
+  "homeSampleLaunchFailed": "スターターサンプルを開けませんでした。",
+  "homeEntrySampleTitle": "スターターサンプルで1文練習",
+  "homeEntrySampleHint": "厳選された3つの日常フレーズで、60秒以内に最初の発話を始められます。",
+  "homeEntryCraftTitle": "Craft で直接話してみる",
+  "homeEntryCraftHint": "メディアは不要です。言いたいことを自然な英語にしてすぐ練習できます。",
+  "homeEntryOwnMediaTitle": "動画・音声を読み込む",
+  "homeEntryOwnMediaHint": "ローカルファイルや YouTube リンクを選んでシャドーイングできます。",
+  "craftFromPlayerLabel": "プレーヤーから",
+  "craftFromPlayerLine": "プレーヤーから · {lineNumber} 行目",
+  "craftBackToPlayer": "プレーヤーに戻る",
+  "craftUseBorrowedLine": "この文を使う",
+  "playerMoreCraftCurrentLine": "この行を Craft で練習"
 }

@@ -4918,6 +4918,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '已导入 $succeeded/$total 个，$failed 个失败。';
   }
+
+  @override
+  String get homeSampleLaunchFailed => '无法打开入门样片。';
+
+  @override
+  String get homeEntrySampleTitle => '跟入门样片学一句';
+
+  @override
+  String get homeEntrySampleHint => '3 句精选高频日常表达，60 秒内完成第一次开口。';
+
+  @override
+  String get homeEntryCraftTitle => '有句话想用英语说';
+
+  @override
+  String get homeEntryCraftHint => '直接进入 Craft 随口练，无需准备任何视频或音频素材。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '导入自己的视频/音频';
+
+  @override
+  String get homeEntryOwnMediaHint => '选择本地文件或 YouTube 链接，配好字幕即可开始跟读。';
+
+  @override
+  String get craftFromPlayerLabel => '来自播放器';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '来自播放器 · 第 $lineNumber 句';
+  }
+
+  @override
+  String get craftBackToPlayer => '返回播放器';
+
+  @override
+  String get craftUseBorrowedLine => '使用这一句';
+
+  @override
+  String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -9066,4 +9104,42 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '已导入 $succeeded/$total 个，$failed 个失败。';
   }
+
+  @override
+  String get homeSampleLaunchFailed => '无法打开入门样片。';
+
+  @override
+  String get homeEntrySampleTitle => '跟入门样片学一句';
+
+  @override
+  String get homeEntrySampleHint => '3 句精选高频日常表达，60 秒内完成第一次开口。';
+
+  @override
+  String get homeEntryCraftTitle => '有句话想用英语说';
+
+  @override
+  String get homeEntryCraftHint => '直接进入 Craft 随口练，无需准备任何视频或音频素材。';
+
+  @override
+  String get homeEntryOwnMediaTitle => '导入自己的视频/音频';
+
+  @override
+  String get homeEntryOwnMediaHint => '选择本地文件或 YouTube 链接，配好字幕即可开始跟读。';
+
+  @override
+  String get craftFromPlayerLabel => '来自播放器';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '来自播放器 · 第 $lineNumber 句';
+  }
+
+  @override
+  String get craftBackToPlayer => '返回播放器';
+
+  @override
+  String get craftUseBorrowedLine => '使用这一句';
+
+  @override
+  String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
 }

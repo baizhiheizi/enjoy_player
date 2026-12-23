@@ -4975,6 +4975,45 @@ class AppLocalizationsKo extends AppLocalizations {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '$total개 중 $succeeded개 가져옴, $failed개 실패.';
   }
+
+  @override
+  String get homeSampleLaunchFailed => '스타터 샘플을 열 수 없습니다.';
+
+  @override
+  String get homeEntrySampleTitle => '스타터 샘플로 한 문장 따라 말하기';
+
+  @override
+  String get homeEntrySampleHint => '엄선된 일상 표현 3문장으로 60초 안에 첫 발화를 시작해 보세요.';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft에서 바로 말해 보기';
+
+  @override
+  String get homeEntryCraftHint =>
+      '미디어 파일 없이도 하고 싶은 말을 자연스러운 영어로 바꿔 바로 연습할 수 있습니다.';
+
+  @override
+  String get homeEntryOwnMediaTitle => '내 동영상 또는 오디오 가져오기';
+
+  @override
+  String get homeEntryOwnMediaHint => '로컬 파일이나 YouTube 링크를 선택해 자막과 함께 섀도잉하세요.';
+
+  @override
+  String get craftFromPlayerLabel => '플레이어에서 열림';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '플레이어에서 열림 · $lineNumber번째 줄';
+  }
+
+  @override
+  String get craftBackToPlayer => '플레이어로 돌아가기';
+
+  @override
+  String get craftUseBorrowedLine => '이 문장 사용하기';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'Craft에서 이 문장 연습하기';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9948,4 +9987,43 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return '$total개 중 $succeeded개 가져옴, $failed개 실패.';
   }
+
+  @override
+  String get homeSampleLaunchFailed => '스타터 샘플을 열 수 없습니다.';
+
+  @override
+  String get homeEntrySampleTitle => '스타터 샘플로 한 문장 따라 말하기';
+
+  @override
+  String get homeEntrySampleHint => '엄선된 일상 표현 3문장으로 60초 안에 첫 발화를 시작해 보세요.';
+
+  @override
+  String get homeEntryCraftTitle => 'Craft에서 바로 말해 보기';
+
+  @override
+  String get homeEntryCraftHint =>
+      '미디어 파일 없이도 하고 싶은 말을 자연스러운 영어로 바꿔 바로 연습할 수 있습니다.';
+
+  @override
+  String get homeEntryOwnMediaTitle => '내 동영상 또는 오디오 가져오기';
+
+  @override
+  String get homeEntryOwnMediaHint => '로컬 파일이나 YouTube 링크를 선택해 자막과 함께 섀도잉하세요.';
+
+  @override
+  String get craftFromPlayerLabel => '플레이어에서 열림';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return '플레이어에서 열림 · $lineNumber번째 줄';
+  }
+
+  @override
+  String get craftBackToPlayer => '플레이어로 돌아가기';
+
+  @override
+  String get craftUseBorrowedLine => '이 문장 사용하기';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'Craft에서 이 문장 연습하기';
 }

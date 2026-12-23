@@ -120,6 +120,8 @@ flutter:
   assets:
     - assets/logo-light.svg
     - assets/discover/recommended_channels.json
+    - assets/sample/manifest.json
+    - assets/sample/starter_sample.mp3
     # Aurora text faces (ADR-0089), bundled in the google_fonts asset layout so
     # the first theme build loads them from the bundle instead of fetching
     # fonts.gstatic.com (FOUT + full-app relayout + wrong fonts offline).

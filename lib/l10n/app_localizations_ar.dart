@@ -5122,6 +5122,47 @@ class AppLocalizationsAr extends AppLocalizations {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return 'تم استيراد $succeeded من $total. فشل $failed.';
   }
+
+  @override
+  String get homeSampleLaunchFailed => 'تعذر فتح المقطع التجريبي.';
+
+  @override
+  String get homeEntrySampleTitle => 'تدرّب على المقطع التجريبي';
+
+  @override
+  String get homeEntrySampleHint =>
+      'انطق أول جملة خلال أقل من 60 ثانية عبر 3 عبارات يومية مختارة.';
+
+  @override
+  String get homeEntryCraftTitle => 'عبّر مباشرة في Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'حوّل أي فكرة إلى إنجليزية طبيعية وتدرّب فوراً دون الحاجة إلى وسائط.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'استيراد فيديو أو صوت';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'اختر ملفاً محلياً أو رابط YouTube مع الترجمة لبدء التظليل الصوتي.';
+
+  @override
+  String get craftFromPlayerLabel => 'من المشغّل';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'من المشغّل · السطر $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'العودة إلى المشغّل';
+
+  @override
+  String get craftUseBorrowedLine => 'استخدام هذه الجملة';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -10242,4 +10283,45 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return 'تم استيراد $succeeded من $total. فشل $failed.';
   }
+
+  @override
+  String get homeSampleLaunchFailed => 'تعذر فتح المقطع التجريبي.';
+
+  @override
+  String get homeEntrySampleTitle => 'تدرّب على المقطع التجريبي';
+
+  @override
+  String get homeEntrySampleHint =>
+      'انطق أول جملة خلال أقل من 60 ثانية عبر 3 عبارات يومية مختارة.';
+
+  @override
+  String get homeEntryCraftTitle => 'عبّر مباشرة في Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'حوّل أي فكرة إلى إنجليزية طبيعية وتدرّب فوراً دون الحاجة إلى وسائط.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'استيراد فيديو أو صوت';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'اختر ملفاً محلياً أو رابط YouTube مع الترجمة لبدء التظليل الصوتي.';
+
+  @override
+  String get craftFromPlayerLabel => 'من المشغّل';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'من المشغّل · السطر $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'العودة إلى المشغّل';
+
+  @override
+  String get craftUseBorrowedLine => 'استخدام هذه الجملة';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'تدرّب على هذا السطر في Craft';
 }

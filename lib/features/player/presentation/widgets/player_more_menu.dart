@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
@@ -15,11 +16,16 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
 import 'package:enjoy_player/features/library/presentation/edit_media_details.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_availability.dart';
+import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/presentation/loop_clip_export_flow.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 const double _menuWidth = 284;
@@ -118,6 +124,48 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                   onTap: () => onChoose(
                     (context) => editMediaDetailsForId(context, ref, mediaId),
                   ),
+                ),
+                PlayerMenuRow(
+                  key: const ValueKey('player-more-craft-line'),
+                  label: l10n.playerMoreCraftCurrentLine,
+                  onTap: () => onChoose((context) async {
+                    final session = ref.read(playerControllerProvider);
+                    final positionSec = session?.mediaId == mediaId
+                        ? session?.currentTimeSeconds
+                        : null;
+                    final lines =
+                        ref
+                            .read(transcriptLinesForMediaProvider(mediaId))
+                            .valueOrNull ??
+                        const [];
+                    int? lineIndex;
+                    double? endSec;
+                    String? quote;
+                    if (lines.isNotEmpty) {
+                      final active = transcriptActiveIndex(
+                        lines,
+                        positionSec ?? 0,
+                      );
+                      final idx = active < 0 ? 0 : active;
+                      lineIndex = idx;
+                      final line = lines[idx];
+                      endSec = (line.startMs + line.durationMs) / 1000.0;
+                      final plain = transcriptPlainForSelection(
+                        line.text,
+                      ).trim();
+                      if (plain.isNotEmpty) quote = plain;
+                    }
+                    final route = craftContextualRoutePath(
+                      CraftReturnContext(
+                        mediaId: mediaId,
+                        positionSec: positionSec,
+                        endSec: endSec,
+                        lineIndex: lineIndex,
+                        quoteText: quote,
+                      ),
+                    );
+                    await context.push(route);
+                  }),
                 ),
                 PlayerMenuRow(
                   key: const ValueKey('player-more-export-loop-clip'),

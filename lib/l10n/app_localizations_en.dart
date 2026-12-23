@@ -5143,4 +5143,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String importBatchPartialFailure(int succeeded, int total, int failed) {
     return 'Imported $succeeded of $total. $failed failed.';
   }
+
+  @override
+  String get homeSampleLaunchFailed => 'Couldn\'t open the starter sample.';
+
+  @override
+  String get homeEntrySampleTitle => 'Shadow the starter sample';
+
+  @override
+  String get homeEntrySampleHint =>
+      'Say your first line in under 60 seconds with 3 curated everyday phrases.';
+
+  @override
+  String get homeEntryCraftTitle => 'Say something in Craft';
+
+  @override
+  String get homeEntryCraftHint =>
+      'Turn any thought into natural English and practice immediately — no media needed.';
+
+  @override
+  String get homeEntryOwnMediaTitle => 'Import your video or audio';
+
+  @override
+  String get homeEntryOwnMediaHint =>
+      'Pick a local file or YouTube link with subtitles to shadow.';
+
+  @override
+  String get craftFromPlayerLabel => 'From player';
+
+  @override
+  String craftFromPlayerLine(int lineNumber) {
+    return 'From player · Line $lineNumber';
+  }
+
+  @override
+  String get craftBackToPlayer => 'Back to player';
+
+  @override
+  String get craftUseBorrowedLine => 'Use this line';
+
+  @override
+  String get playerMoreCraftCurrentLine => 'Practice this line in Craft';
 }

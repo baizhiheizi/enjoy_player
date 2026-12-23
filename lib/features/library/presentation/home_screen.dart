@@ -14,6 +14,8 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -31,6 +33,7 @@ import 'package:enjoy_player/features/onboarding/application/onboarding_controll
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:enjoy_player/features/sample/application/starter_sample_launcher.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../application/library_media_provider.dart';
@@ -50,6 +53,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _sampleLaunchScheduled = false;
+
   @override
   void initState() {
     super.initState();
@@ -61,8 +66,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _maybeLaunchSampleFromQuery(BuildContext context) {
+    final uri = GoRouterState.of(context).uri;
+    if (uri.queryParameters['sample'] != '1') {
+      _sampleLaunchScheduled = false;
+      return;
+    }
+    if (_sampleLaunchScheduled) return;
+    _sampleLaunchScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(this.context);
+      router?.go('/');
+      unawaited(launchStarterSample(this.context, ref));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    _maybeLaunchSampleFromQuery(context);
     final mediaAsync = ref.watch(libraryHomeRecentsProvider);
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);

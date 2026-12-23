@@ -22,6 +22,7 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_screen.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/ai_providers_screen.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/auth/presentation/profile_edit_screen.dart';
 import 'package:enjoy_player/features/auth/presentation/profile_preferences_screen.dart';
@@ -223,6 +224,13 @@ GoRouter appRouter(Ref ref) {
                   mediaId: state.pathParameters['mediaId']!,
                 ),
               ),
+              GoRoute(
+                name: 'player-craft',
+                path: 'craft',
+                builder: (context, state) => CraftScreen(
+                  returnContext: parseCraftReturnContext(state.uri),
+                ),
+              ),
             ],
           ),
           GoRoute(
@@ -233,7 +241,8 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             name: 'craft',
             path: '/craft',
-            builder: (context, state) => const CraftScreen(),
+            builder: (context, state) =>
+                CraftScreen(returnContext: parseCraftReturnContext(state.uri)),
           ),
           GoRoute(
             name: 'settings',
