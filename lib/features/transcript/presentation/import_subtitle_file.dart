@@ -60,11 +60,13 @@ Future<void> pickAndImportSubtitleFile(
   if (trimmed.isEmpty) return;
 
   final analytics = ref.read(analyticsProvider);
-  final requestedAt = DateTime.now();
+  final taskId = AnalyticsEvents.newTaskId();
+  final stopwatch = Stopwatch()..start();
   analytics.capture(
     AnalyticsEvents.transcriptGenerationRequested,
     properties: AnalyticsEvents.transcriptRequested(
       source: AnalyticsEvents.sourceLocalFile,
+      taskId: taskId,
     ),
   );
   try {
@@ -76,20 +78,28 @@ Future<void> pickAndImportSubtitleFile(
           language: trimmed,
         );
   } on Object catch (e) {
+    stopwatch.stop();
     analytics.capture(
       AnalyticsEvents.transcriptGenerationFailed,
       properties: AnalyticsEvents.transcriptFailed(
         source: AnalyticsEvents.sourceLocalFile,
         reason: analyticsFailureReasonFromObject(e),
+        taskId: taskId,
+        durationMs: stopwatch.elapsedMilliseconds,
       ),
     );
     rethrow;
   }
+  stopwatch.stop();
+  final elapsedMs = stopwatch.elapsedMilliseconds;
   analytics.capture(
     AnalyticsEvents.transcriptGenerationCompleted,
     properties: AnalyticsEvents.transcriptCompleted(
       source: AnalyticsEvents.sourceLocalFile,
-      durationSeconds: DateTime.now().difference(requestedAt).inSeconds,
+      durationSeconds: stopwatch.elapsed.inSeconds,
+      taskId: taskId,
+      durationMs: elapsedMs,
+      firstCueReadyMs: elapsedMs,
     ),
   );
   if (context.mounted) {

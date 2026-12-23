@@ -21,7 +21,7 @@ AnalyticsFailureReason asrLongFormFailureReason(String category) =>
       'billing_exhausted' ||
       'credits_exhausted' => AnalyticsFailureReason.credits,
       'unsupported_media' => AnalyticsFailureReason.local,
-      'provider_timeout' => AnalyticsFailureReason.network,
+      'provider_timeout' => AnalyticsFailureReason.timeout,
       'provider_failure' => AnalyticsFailureReason.server,
       _ => AnalyticsFailureReason.unknown,
     };
@@ -51,13 +51,16 @@ AnalyticsFailureReason asrProviderFailureReason(Object error) {
   if (error is NetworkFailure) {
     return switch (error.statusCode) {
       null => AnalyticsFailureReason.network,
+      408 || 504 => AnalyticsFailureReason.timeout,
       413 => AnalyticsFailureReason.local,
       429 || >= 500 => AnalyticsFailureReason.server,
       _ => AnalyticsFailureReason.unknown,
     };
   }
-  if (error is TimeoutException ||
-      error is SocketException ||
+  if (error is TimeoutException) {
+    return AnalyticsFailureReason.timeout;
+  }
+  if (error is SocketException ||
       error is HttpException ||
       error is HandshakeException) {
     return AnalyticsFailureReason.network;

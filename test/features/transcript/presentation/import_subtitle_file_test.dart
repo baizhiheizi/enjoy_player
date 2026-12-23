@@ -222,6 +222,19 @@ void main() {
         AnalyticsEvents.transcriptGenerationRequested,
         AnalyticsEvents.transcriptGenerationCompleted,
       ]);
+      final reqProps = analytics.propertiesOf(
+        AnalyticsEvents.transcriptGenerationRequested,
+      );
+      final doneProps = analytics.propertiesOf(
+        AnalyticsEvents.transcriptGenerationCompleted,
+      );
+      expect(reqProps[AnalyticsEvents.propTaskId], isA<String>());
+      expect(
+        doneProps[AnalyticsEvents.propTaskId],
+        reqProps[AnalyticsEvents.propTaskId],
+      );
+      expect(doneProps[AnalyticsEvents.propDurationMs], isA<int>());
+      expect(doneProps[AnalyticsEvents.propFirstCueReadyMs], isA<int>());
       for (final event in const [
         AnalyticsEvents.transcriptGenerationRequested,
         AnalyticsEvents.transcriptGenerationCompleted,
