@@ -3,8 +3,8 @@ library;
 
 import 'asr_long_form_constants.dart';
 
-/// Approximate cloud ASR credits per minute used for pre-flight display.
-const int kEstimatedAsrCreditsPerMinute = 60;
+/// Approximate cloud ASR credits per billed minute used for pre-flight display.
+const int kEstimatedAsrCreditsPerMinute = 640;
 
 /// Approximate ratio of processing time to media duration for short clips.
 const double kEstimatedShortFormEtaRatio = 0.25;

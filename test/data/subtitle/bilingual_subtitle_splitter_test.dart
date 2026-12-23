@@ -101,6 +101,40 @@ void main() {
       expect(result.secondaryLines, isEmpty);
       expect(result.primaryLines, cues);
     });
+
+    test('samplePairs matches cues by window when a monolingual cue leads', () {
+      const cues = [
+        TranscriptLine(text: 'Intro music', startMs: 0, durationMs: 1000),
+        TranscriptLine(
+          text: 'Hello world\n你好世界',
+          startMs: 1500,
+          durationMs: 2000,
+        ),
+        TranscriptLine(
+          text: 'See you soon\n待会儿见',
+          startMs: 4000,
+          durationMs: 2000,
+        ),
+      ];
+
+      final result = splitBilingualLines(
+        cues,
+        learningLanguage: 'en',
+        nativeLanguage: 'zh',
+      );
+      expect(result.isBilingual, isTrue);
+      final pairs = result.samplePairs();
+      expect(pairs.map((p) => (p.primary, p.secondary)).toList(), [
+        ('Hello world', '你好世界'),
+        ('See you soon', '待会儿见'),
+      ]);
+
+      final swappedPairs = result.swapped().samplePairs();
+      expect(swappedPairs.map((p) => (p.primary, p.secondary)).toList(), [
+        ('你好世界', 'Hello world'),
+        ('待会儿见', 'See you soon'),
+      ]);
+    });
   });
 
   group('splitBilingualAssEvents', () {

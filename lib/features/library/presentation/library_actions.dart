@@ -156,10 +156,10 @@ Future<void> _importLocalMediaBatch(
       }
     }
   } finally {
-    progressLabel.dispose();
     if (context.mounted) {
       await dismissBlockingProgressDialog(context);
     }
+    progressLabel.dispose();
   }
 
   if (!context.mounted) return;

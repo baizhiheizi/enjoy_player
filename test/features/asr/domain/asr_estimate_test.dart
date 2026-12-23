@@ -7,7 +7,8 @@ void main() {
     final estimate = estimateAsrCostAndEta(120);
     expect(estimate.isLongForm, isFalse);
     expect(estimate.estimatedSeconds, 30);
-    expect(estimate.estimatedCredits, 120);
+    expect(estimate.estimatedCredits, 2 * kEstimatedAsrCreditsPerMinute);
+    expect(estimate.estimatedCredits, 1280);
   });
 
   test('clamps unknown zero-duration clips safely', () {

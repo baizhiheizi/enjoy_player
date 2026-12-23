@@ -43,7 +43,7 @@ void main() {
 
       expect(find.text('Generate AI transcript?'), findsOneWidget);
       expect(find.textContaining('~30s'), findsOneWidget);
-      expect(find.textContaining('120'), findsOneWidget);
+      expect(find.textContaining('1280'), findsOneWidget);
 
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
@@ -78,6 +78,6 @@ void main() {
 
     expect(find.text('This may take a while'), findsOneWidget);
     expect(find.textContaining('~2 min'), findsOneWidget);
-    expect(find.textContaining('900'), findsOneWidget);
+    expect(find.textContaining('9600'), findsOneWidget);
   });
 }

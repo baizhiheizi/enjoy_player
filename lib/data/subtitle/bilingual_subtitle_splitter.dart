@@ -45,22 +45,57 @@ class BilingualSplitResult {
       candidateCueCount == 0 ? 0 : bilingualCueCount / candidateCueCount;
 
   List<BilingualCuePair> samplePairs({int limit = 3}) {
+    if (limit <= 0 || primaryLines.isEmpty || secondaryLines.isEmpty) {
+      return const [];
+    }
+    final exactByWindow = <(int, int), List<int>>{};
+    for (var j = 0; j < secondaryLines.length; j++) {
+      final line = secondaryLines[j];
+      if (line.text.trim().isEmpty) continue;
+      exactByWindow
+          .putIfAbsent((line.startMs, line.durationMs), () => [])
+          .add(j);
+    }
+    final used = List<bool>.filled(secondaryLines.length, false);
     final pairs = <BilingualCuePair>[];
-    final count = primaryLines.length < secondaryLines.length
-        ? primaryLines.length
-        : secondaryLines.length;
-    for (var i = 0; i < count && pairs.length < limit; i++) {
-      final primary = primaryLines[i];
-      final secondary = secondaryLines[i];
-      if (primary.text.trim().isEmpty || secondary.text.trim().isEmpty) {
-        continue;
+    for (final primary in primaryLines) {
+      if (pairs.length >= limit) break;
+      if (primary.text.trim().isEmpty) continue;
+      int? matchIdx;
+      final bucket = exactByWindow[(primary.startMs, primary.durationMs)];
+      if (bucket != null) {
+        while (bucket.isNotEmpty) {
+          final candidateIdx = bucket.removeAt(0);
+          if (!used[candidateIdx]) {
+            matchIdx = candidateIdx;
+            break;
+          }
+        }
       }
+      if (matchIdx == null) {
+        final primaryEnd = primary.startMs + primary.durationMs;
+        for (var j = 0; j < secondaryLines.length; j++) {
+          if (used[j]) continue;
+          final secondary = secondaryLines[j];
+          if (secondary.text.trim().isEmpty) continue;
+          final startDelta = secondary.startMs - primary.startMs;
+          if (startDelta > _kPairToleranceMs) break;
+          if (startDelta.abs() <= _kPairToleranceMs &&
+              ((secondary.startMs + secondary.durationMs) - primaryEnd).abs() <=
+                  _kPairToleranceMs) {
+            matchIdx = j;
+            break;
+          }
+        }
+      }
+      if (matchIdx == null) continue;
+      used[matchIdx] = true;
       pairs.add(
         BilingualCuePair(
           startMs: primary.startMs,
           durationMs: primary.durationMs,
           primary: primary.text,
-          secondary: secondary.text,
+          secondary: secondaryLines[matchIdx].text,
         ),
       );
     }
