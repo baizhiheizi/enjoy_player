@@ -5013,6 +5013,115 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'تعذر فتح إعدادات الاشتراكات.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'معاينة الترجمة ثنائية اللغة';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسطر',
+      one: 'سطر واحد',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => 'فصل إلى مسار التدريب والترجمة';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'الاحتفاظ كمسار واحد';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'لغة مسار التدريب';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => 'لغة مسار الترجمة';
+
+  @override
+  String get subtitlesImportSwapTracks => 'تبديل المسارين';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'التدريب';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'الترجمة';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'اختر لغتين مختلفتين لمسار التدريب ومسار الترجمة.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'تُحفظ أسطر الترجمة في مسار منفصل حتى يتحقق التظليل والإملاء من مسار التدريب فقط.';
+
+  @override
+  String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'تم العثور على $count مسارات ترجمة محلية واستيرادها بدلًا من التفريغ السحابي.',
+      one:
+          'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~$seconds ث';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes د';
+  }
+
+  @override
+  String get importFailureTitle => 'تعذّر إكمال الاستيراد';
+
+  @override
+  String get importFailureChooseSubtitle => 'اختيار ملف ترجمة';
+
+  @override
+  String get importFailureTrySample => 'جرّب مقطع العيّنة';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'جارٍ استيراد $current من $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استيراد $count عناصر',
+      one: 'تم استيراد عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'تم استيراد $succeeded من $total. فشل $failed.';
+  }
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -10024,4 +10133,113 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'تعذر فتح إعدادات الاشتراكات.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'معاينة الترجمة ثنائية اللغة';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أسطر',
+      one: 'سطر واحد',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => 'فصل إلى مسار التدريب والترجمة';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'الاحتفاظ كمسار واحد';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'لغة مسار التدريب';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => 'لغة مسار الترجمة';
+
+  @override
+  String get subtitlesImportSwapTracks => 'تبديل المسارين';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'التدريب';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'الترجمة';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'اختر لغتين مختلفتين لمسار التدريب ومسار الترجمة.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'تُحفظ أسطر الترجمة في مسار منفصل حتى يتحقق التظليل والإملاء من مسار التدريب فقط.';
+
+  @override
+  String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'تم العثور على $count مسارات ترجمة محلية واستيرادها بدلًا من التفريغ السحابي.',
+      one:
+          'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~$seconds ث';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes د';
+  }
+
+  @override
+  String get importFailureTitle => 'تعذّر إكمال الاستيراد';
+
+  @override
+  String get importFailureChooseSubtitle => 'اختيار ملف ترجمة';
+
+  @override
+  String get importFailureTrySample => 'جرّب مقطع العيّنة';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'جارٍ استيراد $current من $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استيراد $count عناصر',
+      one: 'تم استيراد عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'تم استيراد $succeeded من $total. فشل $failed.';
+  }
 }

@@ -4875,6 +4875,113 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'バイリンガル字幕のプレビュー';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件',
+      one: '1 件',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '学習トラックと訳文に分割';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '単一トラックのままにする';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学習トラックの言語';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '訳文トラックの言語';
+
+  @override
+  String get subtitlesImportSwapTracks => 'トラックを入れ替え';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学習';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '訳文';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '学習トラックと訳文トラックには異なる言語を指定してください。';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '訳文行は別トラックに分離されるため、シャドーイングとディクテーションは学習トラックのみを比較します。';
+
+  @override
+  String get asrPreflightTitle => 'AI 字幕を生成しますか？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ローカル字幕トラックを $count 件検出し、AI 文字起こしの代わりにインポートしました。',
+      one: 'ローカル字幕トラックを 1 件検出し、AI 文字起こしの代わりにインポートしました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '約$seconds秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '約$minutes分';
+  }
+
+  @override
+  String get importFailureTitle => 'インポートを完了できませんでした';
+
+  @override
+  String get importFailureChooseSubtitle => '字幕ファイルを選択';
+
+  @override
+  String get importFailureTrySample => 'サンプルを試す';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total 件中 $current 件目をインポート中…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件インポートしました',
+      one: '1 件インポートしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
+  }
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -9748,4 +9855,111 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => 'サブスクリプション設定を開けませんでした。';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'バイリンガル字幕のプレビュー';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件',
+      one: '1 件',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '学習トラックと訳文に分割';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '単一トラックのままにする';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学習トラックの言語';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '訳文トラックの言語';
+
+  @override
+  String get subtitlesImportSwapTracks => 'トラックを入れ替え';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学習';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '訳文';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '学習トラックと訳文トラックには異なる言語を指定してください。';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '訳文行は別トラックに分離されるため、シャドーイングとディクテーションは学習トラックのみを比較します。';
+
+  @override
+  String get asrPreflightTitle => 'AI 字幕を生成しますか？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ローカル字幕トラックを $count 件検出し、AI 文字起こしの代わりにインポートしました。',
+      one: 'ローカル字幕トラックを 1 件検出し、AI 文字起こしの代わりにインポートしました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '約$seconds秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '約$minutes分';
+  }
+
+  @override
+  String get importFailureTitle => 'インポートを完了できませんでした';
+
+  @override
+  String get importFailureChooseSubtitle => '字幕ファイルを選択';
+
+  @override
+  String get importFailureTrySample => 'サンプルを試す';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total 件中 $current 件目をインポート中…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件インポートしました',
+      one: '1 件インポートしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total 件中 $succeeded 件インポート、$failed 件失敗しました。';
+  }
 }

@@ -5032,4 +5032,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authDeleteAccountSubscriptionLinkFailed =>
       'Could not open subscription settings.';
+
+  @override
+  String get subtitlesImportPreviewTitle => 'Preview bilingual subtitles';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cues',
+      one: '1 cue',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit =>
+      'Split into practice + translation';
+
+  @override
+  String get subtitlesImportSplitModeSingle => 'Keep as single track';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => 'Practice track language';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel =>
+      'Translation track language';
+
+  @override
+  String get subtitlesImportSwapTracks => 'Swap tracks';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => 'Practice';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => 'Translation';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      'Choose different languages for practice and translation tracks.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      'Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.';
+
+  @override
+  String get asrPreflightTitle => 'Generate AI transcript?';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return 'Estimated time: $eta · Estimated credits: $credits. This uses cloud transcription credits.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return 'Generating a transcript for $minutes minutes of audio may take several minutes (estimated $eta) and use about $credits credits. Continue?';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Found $count local subtitle tracks — imported instead of running AI transcription.',
+      one:
+          'Found 1 local subtitle track — imported instead of running AI transcription.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '~${seconds}s';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String get importFailureTitle => 'Import couldn\'t finish';
+
+  @override
+  String get importFailureChooseSubtitle => 'Choose subtitle file';
+
+  @override
+  String get importFailureTrySample => 'Try sample clip';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return 'Importing $current of $total…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count items',
+      one: 'Imported 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return 'Imported $succeeded of $total. $failed failed.';
+  }
 }

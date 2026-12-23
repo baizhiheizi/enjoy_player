@@ -8996,6 +8996,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open subscription settings.'**
   String get authDeleteAccountSubscriptionLinkFailed;
+
+  /// No description provided for @subtitlesImportPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview bilingual subtitles'**
+  String get subtitlesImportPreviewTitle;
+
+  /// No description provided for @subtitlesImportPreviewMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{encoding} · {count, plural, one{1 cue} other{{count} cues}}'**
+  String subtitlesImportPreviewMeta(String encoding, int count);
+
+  /// No description provided for @subtitlesImportSplitModeSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into practice + translation'**
+  String get subtitlesImportSplitModeSplit;
+
+  /// No description provided for @subtitlesImportSplitModeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as single track'**
+  String get subtitlesImportSplitModeSingle;
+
+  /// No description provided for @subtitlesImportPrimaryLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice track language'**
+  String get subtitlesImportPrimaryLanguageLabel;
+
+  /// No description provided for @subtitlesImportSecondaryLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation track language'**
+  String get subtitlesImportSecondaryLanguageLabel;
+
+  /// No description provided for @subtitlesImportSwapTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap tracks'**
+  String get subtitlesImportSwapTracks;
+
+  /// No description provided for @subtitlesImportPreviewPrimaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get subtitlesImportPreviewPrimaryLabel;
+
+  /// No description provided for @subtitlesImportPreviewTranslationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get subtitlesImportPreviewTranslationLabel;
+
+  /// No description provided for @subtitlesImportSameLanguageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose different languages for practice and translation tracks.'**
+  String get subtitlesImportSameLanguageError;
+
+  /// No description provided for @subtitlesImportPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.'**
+  String get subtitlesImportPreviewHint;
+
+  /// No description provided for @asrPreflightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate AI transcript?'**
+  String get asrPreflightTitle;
+
+  /// No description provided for @asrPreflightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.'**
+  String asrPreflightBody(String eta, int credits);
+
+  /// No description provided for @asrPreflightBodyLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?'**
+  String asrPreflightBodyLong(int minutes, String eta, int credits);
+
+  /// No description provided for @asrPreflightLocalSubtitlesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}'**
+  String asrPreflightLocalSubtitlesFound(int count);
+
+  /// No description provided for @asrEtaSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'~{seconds}s'**
+  String asrEtaSeconds(int seconds);
+
+  /// No description provided for @asrEtaMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min'**
+  String asrEtaMinutes(int minutes);
+
+  /// No description provided for @importFailureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import couldn\'t finish'**
+  String get importFailureTitle;
+
+  /// No description provided for @importFailureChooseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose subtitle file'**
+  String get importFailureChooseSubtitle;
+
+  /// No description provided for @importFailureTrySample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try sample clip'**
+  String get importFailureTrySample;
+
+  /// No description provided for @importBatchProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing {current} of {total}…'**
+  String importBatchProgress(int current, int total);
+
+  /// No description provided for @importBatchSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Imported 1 item} other{Imported {count} items}}'**
+  String importBatchSuccess(int count);
+
+  /// No description provided for @importBatchPartialFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {succeeded} of {total}. {failed} failed.'**
+  String importBatchPartialFailure(int succeeded, int total, int failed);
 }
 
 class _AppLocalizationsDelegate

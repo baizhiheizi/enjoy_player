@@ -18,11 +18,49 @@ import '../../features/transcript/data/transcript_timeline_codec.dart';
 import '../db/app_database.dart';
 import '../db/transcript_row.dart';
 import '../files/ffmpeg_media_probe.dart';
+import 'subtitle_encoding.dart';
 import 'subtitle_parser.dart';
 import 'transcript_line.dart';
 
 part 'embedded_subtitle_ffmpeg.dart';
 part 'embedded_subtitle_srt.dart';
+
+/// Metadata for a subtitle stream discovered in a local media container.
+class EmbeddedSubtitleStreamInfo {
+  const EmbeddedSubtitleStreamInfo({
+    required this.index,
+    this.language,
+    this.codec,
+    this.title,
+    this.isTextSubtitle = true,
+  });
+
+  final int index;
+  final String? language;
+  final String? codec;
+  final String? title;
+  final bool isTextSubtitle;
+}
+
+const Set<String> _kBitmapSubtitleCodecs = <String>{
+  'hdmv_pgs_subtitle',
+  'pgssub',
+  'dvd_subtitle',
+  'dvdsub',
+  'dvb_subtitle',
+  'dvbsub',
+  'vobsub',
+  'xsub',
+  's_hdmv/pgs',
+  's_vobsub',
+};
+
+bool isTextSubtitleCodec(String? codec) {
+  if (codec == null) return true;
+  final normalized = codec.trim().toLowerCase();
+  if (normalized.isEmpty) return true;
+  return !_kBitmapSubtitleCodecs.contains(normalized);
+}
 
 typedef EmbeddedSubtitleProcessRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
@@ -51,6 +89,14 @@ class EmbeddedSubtitleService {
 
   bool get _useFfmpegKit => runsFfmpegKitOverride ?? _runsFfmpegKit;
 
+  /// Probes container subtitle streams (e.g. MKV/MP4) without extracting them.
+  Future<List<EmbeddedSubtitleStreamInfo>> probeSubtitleStreams(
+    String mediaSourceUri,
+  ) async {
+    final mediaInput = FfmpegMediaProbe.mediaInputForFfmpeg(mediaSourceUri);
+    return _probeSubtitleStreams(mediaInput);
+  }
+
   /// Extracts text lines from [mediaSourceUri] for each [SubtitleTrack] that
   /// is embedded (not loaded from an external URI / data string).
   ///
@@ -75,13 +121,13 @@ class EmbeddedSubtitleService {
   }) async {
     final mediaInput = FfmpegMediaProbe.mediaInputForFfmpeg(mediaSourceUri);
 
-    List<({String? language})>? ffmpegKitProbe;
+    List<EmbeddedSubtitleStreamInfo>? ffmpegKitProbe;
     if (_useFfmpegKit) {
       ffmpegKitProbe = await _probeSubtitleStreams(mediaInput);
-      if (ffmpegKitProbe.isEmpty) {
+      if (ffmpegKitProbe.where((s) => s.isTextSubtitle).isEmpty) {
         if (tracks.isNotEmpty) {
           _log.fine(
-            'Embedded extract skipped: container has no subtitle streams '
+            'Embedded extract skipped: container has no text subtitle streams '
             '(${tracks.length} media_kit subtitle entries ignored)',
           );
         }
@@ -199,7 +245,7 @@ class EmbeddedSubtitleService {
     required String targetTypeDexie,
     required String mediaInput,
     required Set<int> existingTrackIndices,
-    List<({String? language})>? subtitleStreams,
+    List<EmbeddedSubtitleStreamInfo>? subtitleStreams,
   }) async {
     final probe = subtitleStreams ?? await _probeSubtitleStreams(mediaInput);
     if (probe.isEmpty) return const [];
@@ -217,9 +263,15 @@ class EmbeddedSubtitleService {
     }
 
     final streamIndices = <int>[
-      for (var i = 0; i < probe.length; i++)
-        if (!existingTrackIndices.contains(i)) i,
+      for (final stream in probe)
+        if (stream.isTextSubtitle &&
+            !existingTrackIndices.contains(stream.index))
+          stream.index,
     ];
+    if (streamIndices.isEmpty) return const [];
+    final probeByIndex = <int, EmbeddedSubtitleStreamInfo>{
+      for (final stream in probe) stream.index: stream,
+    };
     final extractedByOrdinal = await _extractManyAsSrt(
       ffmpegExe: ffmpegExe,
       mediaInput: mediaInput,
@@ -253,11 +305,12 @@ class EmbeddedSubtitleService {
         continue;
       }
 
-      var language = probe[i].language ?? 'und';
+      final stream = probeByIndex[i];
+      var language = stream?.language ?? 'und';
       language = allocateLanguageCode(language, seenLanguages);
 
       final label = trackLabelFromParts(
-        null,
+        stream?.title,
         language == 'und' ? null : language,
         i,
       );

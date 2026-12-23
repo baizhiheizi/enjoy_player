@@ -14,10 +14,10 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import '../application/transcript_repository_provider.dart';
-import 'import_subtitle_language_dialog.dart';
+import 'import_subtitle_preview_flow.dart';
 
 /// Subtitle file types offered by the import picker (no leading dot).
-const kSubtitleImportExtensions = <String>['srt', 'vtt'];
+const kSubtitleImportExtensions = <String>['srt', 'vtt', 'ass', 'ssa'];
 
 /// Resolves the chosen subtitle file, or null when the user cancels or the
 /// platform reports no readable path.
@@ -46,17 +46,21 @@ Future<void> pickAndImportSubtitleFile(
   WidgetRef ref,
   String mediaId, {
   SubtitleFilePick pickFile = pickSubtitleFile,
+  SubtitleBytesReader? readBytes,
 }) async {
   final picked = await pickFile();
   if (picked == null) return;
   if (!context.mounted) return;
 
-  final lang = await showImportSubtitleLanguageDialog(
+  final plan = await prepareSubtitleImportPlan(
     context,
-    initialLanguage: languageHintFromSubtitleFileName(picked.name),
+    ref,
+    path: picked.path,
+    name: picked.name,
+    readBytes: readBytes,
   );
-  if (lang == null) return;
-  final trimmed = lang.trim();
+  if (plan == null) return;
+  final trimmed = plan.primaryLanguage.trim();
   if (trimmed.isEmpty) return;
 
   final analytics = ref.read(analyticsProvider);
@@ -70,13 +74,27 @@ Future<void> pickAndImportSubtitleFile(
     ),
   );
   try {
-    await ref
-        .read(transcriptRepositoryProvider)
-        .importSubtitle(
-          mediaId: mediaId,
-          file: XFile(picked.path),
-          language: trimmed,
-        );
+    if (plan.splitBilingual) {
+      await ref
+          .read(transcriptRepositoryProvider)
+          .importSubtitleLines(
+            mediaId: mediaId,
+            primaryLines: plan.primaryLines,
+            primaryLanguage: trimmed,
+            primaryLabel: picked.name,
+            secondaryLines: plan.secondaryLines,
+            secondaryLanguage: plan.secondaryLanguage,
+            secondaryLabel: picked.name,
+          );
+    } else {
+      await ref
+          .read(transcriptRepositoryProvider)
+          .importSubtitle(
+            mediaId: mediaId,
+            file: XFile(picked.path, name: picked.name),
+            language: trimmed,
+          );
+    }
   } on Object catch (e) {
     stopwatch.stop();
     analytics.capture(

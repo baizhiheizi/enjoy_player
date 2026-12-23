@@ -4868,6 +4868,113 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '구독 설정을 열 수 없습니다.';
+
+  @override
+  String get subtitlesImportPreviewTitle => '이중 자막 미리보기';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 구간',
+      one: '1개 구간',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '학습 + 번역 트랙으로 분리';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '단일 트랙으로 유지';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '학습 트랙 언어';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '번역 트랙 언어';
+
+  @override
+  String get subtitlesImportSwapTracks => '트랙 바꾸기';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '학습';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '번역';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '학습 트랙과 번역 트랙에 서로 다른 언어를 선택해 주세요.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '번역 행은 별도 오버레이 트랙으로 분리되어 섀도잉과 받아쓰기는 학습 트랙만 비교합니다.';
+
+  @override
+  String get asrPreflightTitle => 'AI 자막을 생성할까요?';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '예상 시간: $eta · 예상 크레딧: $credits. 클라우드 전사 크레딧을 사용합니다.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes분 오디오의 자막 생성에는 몇 분(예상 $eta)이 걸리며 약 $credits 크레딧을 사용할 수 있습니다. 계속할까요?';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '로컬 자막 트랙 $count개를 찾아 AI 전사 대신 가져왔습니다.',
+      one: '로컬 자막 트랙 1개를 찾아 AI 전사 대신 가져왔습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '약 $seconds초';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '약 $minutes분';
+  }
+
+  @override
+  String get importFailureTitle => '가져오기를 완료하지 못했습니다';
+
+  @override
+  String get importFailureChooseSubtitle => '자막 파일 선택';
+
+  @override
+  String get importFailureTrySample => '샘플 클립 체험';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total개 중 $current번째 가져오는 중…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 항목 가져옴',
+      one: '1개 항목 가져옴',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total개 중 $succeeded개 가져옴, $failed개 실패.';
+  }
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -9734,4 +9841,111 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '구독 설정을 열 수 없습니다.';
+
+  @override
+  String get subtitlesImportPreviewTitle => '이중 자막 미리보기';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 구간',
+      one: '1개 구간',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '학습 + 번역 트랙으로 분리';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '단일 트랙으로 유지';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '학습 트랙 언어';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '번역 트랙 언어';
+
+  @override
+  String get subtitlesImportSwapTracks => '트랙 바꾸기';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '학습';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '번역';
+
+  @override
+  String get subtitlesImportSameLanguageError =>
+      '학습 트랙과 번역 트랙에 서로 다른 언어를 선택해 주세요.';
+
+  @override
+  String get subtitlesImportPreviewHint =>
+      '번역 행은 별도 오버레이 트랙으로 분리되어 섀도잉과 받아쓰기는 학습 트랙만 비교합니다.';
+
+  @override
+  String get asrPreflightTitle => 'AI 자막을 생성할까요?';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '예상 시간: $eta · 예상 크레딧: $credits. 클라우드 전사 크레딧을 사용합니다.';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '$minutes분 오디오의 자막 생성에는 몇 분(예상 $eta)이 걸리며 약 $credits 크레딧을 사용할 수 있습니다. 계속할까요?';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '로컬 자막 트랙 $count개를 찾아 AI 전사 대신 가져왔습니다.',
+      one: '로컬 자막 트랙 1개를 찾아 AI 전사 대신 가져왔습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '약 $seconds초';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '약 $minutes분';
+  }
+
+  @override
+  String get importFailureTitle => '가져오기를 완료하지 못했습니다';
+
+  @override
+  String get importFailureChooseSubtitle => '자막 파일 선택';
+
+  @override
+  String get importFailureTrySample => '샘플 클립 체험';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '$total개 중 $current번째 가져오는 중…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 항목 가져옴',
+      one: '1개 항목 가져옴',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '$total개 중 $succeeded개 가져옴, $failed개 실패.';
+  }
 }

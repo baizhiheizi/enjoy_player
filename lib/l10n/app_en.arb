@@ -3317,5 +3317,112 @@
   "authDeleteAccountFailed": "Could not delete your account. Please try again.",
   "authDeleteAccountRateLimited": "Too many attempts. Please try again later.",
   "authDeleteAccountSessionExpired": "Your session expired. Please sign in again.",
-  "authDeleteAccountSubscriptionLinkFailed": "Could not open subscription settings."
+  "authDeleteAccountSubscriptionLinkFailed": "Could not open subscription settings.",
+  "subtitlesImportPreviewTitle": "Preview bilingual subtitles",
+  "subtitlesImportPreviewMeta": "{encoding} · {count, plural, one{1 cue} other{{count} cues}}",
+  "@subtitlesImportPreviewMeta": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subtitlesImportSplitModeSplit": "Split into practice + translation",
+  "subtitlesImportSplitModeSingle": "Keep as single track",
+  "subtitlesImportPrimaryLanguageLabel": "Practice track language",
+  "subtitlesImportSecondaryLanguageLabel": "Translation track language",
+  "subtitlesImportSwapTracks": "Swap tracks",
+  "subtitlesImportPreviewPrimaryLabel": "Practice",
+  "subtitlesImportPreviewTranslationLabel": "Translation",
+  "subtitlesImportSameLanguageError": "Choose different languages for practice and translation tracks.",
+  "subtitlesImportPreviewHint": "Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.",
+  "asrPreflightTitle": "Generate AI transcript?",
+  "asrPreflightBody": "Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.",
+  "@asrPreflightBody": {
+    "placeholders": {
+      "eta": {
+        "type": "String"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "asrPreflightBodyLong": "Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?",
+  "@asrPreflightBodyLong": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "eta": {
+        "type": "String"
+      },
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "asrPreflightLocalSubtitlesFound": "{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}",
+  "@asrPreflightLocalSubtitlesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "asrEtaSeconds": "~{seconds}s",
+  "@asrEtaSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "asrEtaMinutes": "~{minutes} min",
+  "@asrEtaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailureTitle": "Import couldn't finish",
+  "importFailureChooseSubtitle": "Choose subtitle file",
+  "importFailureTrySample": "Try sample clip",
+  "importBatchProgress": "Importing {current} of {total}…",
+  "@importBatchProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchSuccess": "{count, plural, one{Imported 1 item} other{Imported {count} items}}",
+  "@importBatchSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchPartialFailure": "Imported {succeeded} of {total}. {failed} failed.",
+  "@importBatchPartialFailure": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

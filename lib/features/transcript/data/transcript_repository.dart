@@ -32,7 +32,9 @@ import '../../../data/db/app_database.dart';
 import '../../../data/db/transcript_row.dart';
 import '../../../data/db/media_registry.dart';
 import '../../../data/db/media_target_resolver.dart';
+import '../../../data/subtitle/bilingual_subtitle_splitter.dart';
 import '../../../data/subtitle/embedded_subtitle_service.dart';
+import '../../../data/subtitle/subtitle_encoding.dart';
 import '../../../data/subtitle/subtitle_parser.dart';
 import '../../../data/subtitle/transcript_line.dart';
 import '../../../data/subtitle/subtitle_filename.dart';
@@ -268,7 +270,8 @@ class TranscriptRepository {
     required List<TranscriptLine> lines,
   }) => _replaceTimeline(transcriptId: transcriptId, lines: lines);
 
-  /// Imports a user-supplied `.srt` / `.vtt` file as a `source: user` track.
+  /// Imports a user-supplied subtitle file (`.srt` / `.vtt` / `.ass` / `.ssa`)
+  /// as a `source: user` track, detecting UTF-8, UTF-16, or GBK/GB18030 bytes.
   Future<void> importSubtitle({
     required String mediaId,
     required XFile file,
@@ -279,6 +282,38 @@ class TranscriptRepository {
     file: file,
     language: language,
     label: label,
+  );
+
+  /// Persists pre-parsed primary (practice) lines and optional secondary
+  /// (translation) lines as separate `source: user` tracks.
+  Future<void> importSubtitleLines({
+    required String mediaId,
+    required List<TranscriptLine> primaryLines,
+    required String primaryLanguage,
+    String? primaryLabel,
+    List<TranscriptLine>? secondaryLines,
+    String? secondaryLanguage,
+    String? secondaryLabel,
+  }) => _importSubtitleLines(
+    mediaId: mediaId,
+    primaryLines: primaryLines,
+    primaryLanguage: primaryLanguage,
+    primaryLabel: primaryLabel,
+    secondaryLines: secondaryLines,
+    secondaryLanguage: secondaryLanguage,
+    secondaryLabel: secondaryLabel,
+  );
+
+  /// Imports adjacent sidecars and, for local videos with no tracks yet,
+  /// auto-extracts text subtitle streams embedded in the container.
+  Future<int> autoDetectLocalSubtitlesIfMissing(
+    String mediaId, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) => _autoDetectLocalSubtitlesIfMissing(
+    mediaId,
+    nativeLanguage: nativeLanguage,
+    learningLanguage: learningLanguage,
   );
 
   /// Extracts embedded subtitle streams via ffmpeg; stored as `source: user`.

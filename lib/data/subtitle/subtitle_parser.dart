@@ -3,9 +3,12 @@ library;
 
 import 'package:flutter/foundation.dart' show compute;
 
+import 'ass_parser.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart'
     show tagStripRegExp;
 import 'transcript_line.dart';
+
+export 'ass_parser.dart';
 
 const int kParseSubtitleComputeBytes = 16 * 1024;
 
@@ -145,8 +148,14 @@ class SubtitleParserFacade {
 
   static const SrtParser srt = SrtParser();
   static const VttParser vtt = VttParser();
+  static const AssParser ass = AssParser();
 
   static final RegExp _assTagRegExp = RegExp(r'\{[^}]*\}');
+  static final RegExp _assContentSniffRegExp = RegExp(
+    r'^\s*(?:\[script info\]|\[v4\+? styles\]|\[events\])',
+    caseSensitive: false,
+    multiLine: true,
+  );
 
   /// Strips ASS/SSA override tags like {\an8}, {\pos(...)}, {\c&H...&}, etc.
   static String stripAssTags(String text) => text.contains('{')
@@ -175,10 +184,33 @@ class SubtitleParserFacade {
 
   List<TranscriptLine> parseWithHint(String content, {String? fileName}) {
     final lower = fileName?.toLowerCase() ?? '';
+    if (lower.endsWith('.ass') || lower.endsWith('.ssa')) {
+      return ass.parse(content);
+    }
     if (lower.endsWith('.vtt')) return vtt.parse(content);
     if (lower.endsWith('.srt')) return srt.parse(content);
-    if (content.trimLeft().startsWith('WEBVTT')) return vtt.parse(content);
+    final trimmed = content.trimLeft();
+    if (trimmed.startsWith('WEBVTT')) return vtt.parse(content);
+    if (_looksLikeAss(trimmed)) return ass.parse(content);
     return srt.parse(content);
+  }
+
+  static bool _looksLikeAss(String trimmed) {
+    final head = trimmed.length > 2048 ? trimmed.substring(0, 2048) : trimmed;
+    if (!_assContentSniffRegExp.hasMatch(head)) return false;
+    return head.contains(
+          RegExp(r'^\s*dialogue\s*:', caseSensitive: false, multiLine: true),
+        ) ||
+        head.contains(
+          RegExp(r'^\s*\[script info\]', caseSensitive: false, multiLine: true),
+        ) ||
+        head.contains(
+          RegExp(
+            r'^\s*\[v4\+? styles\]',
+            caseSensitive: false,
+            multiLine: true,
+          ),
+        );
   }
 
   List<TranscriptLine> parse(String content) =>

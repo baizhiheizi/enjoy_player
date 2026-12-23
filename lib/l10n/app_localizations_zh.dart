@@ -4813,6 +4813,111 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
+
+  @override
+  String get subtitlesImportPreviewTitle => '预览双语字幕';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条',
+      one: '1 条',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '拆分为学习主轨 + 译文副轨';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '保留为单轨';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学习主轨语言';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '译文副轨语言';
+
+  @override
+  String get subtitlesImportSwapTracks => '交换主副轨';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学习';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '译文';
+
+  @override
+  String get subtitlesImportSameLanguageError => '请为学习主轨和译文副轨选择不同的语言。';
+
+  @override
+  String get subtitlesImportPreviewHint => '译文行会放到独立的副轨中，跟读评分与听写仅比对学习主轨。';
+
+  @override
+  String get asrPreflightTitle => '生成 AI 字幕？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检测到 $count 条本地字幕并自动导入，无需启动 AI 转写。',
+      one: '已检测到 1 条本地字幕并自动导入，无需启动 AI 转写。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '约 $seconds 秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '约 $minutes 分钟';
+  }
+
+  @override
+  String get importFailureTitle => '导入未能完成';
+
+  @override
+  String get importFailureChooseSubtitle => '手动选择字幕';
+
+  @override
+  String get importFailureTrySample => '先练样片';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '正在导入第 $current/$total 个…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个文件',
+      one: '已导入 1 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '已导入 $succeeded/$total 个，$failed 个失败。';
+  }
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8856,4 +8961,109 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get authDeleteAccountSubscriptionLinkFailed => '无法打开订阅管理设置。';
+
+  @override
+  String get subtitlesImportPreviewTitle => '预览双语字幕';
+
+  @override
+  String subtitlesImportPreviewMeta(String encoding, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条',
+      one: '1 条',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get subtitlesImportSplitModeSplit => '拆分为学习主轨 + 译文副轨';
+
+  @override
+  String get subtitlesImportSplitModeSingle => '保留为单轨';
+
+  @override
+  String get subtitlesImportPrimaryLanguageLabel => '学习主轨语言';
+
+  @override
+  String get subtitlesImportSecondaryLanguageLabel => '译文副轨语言';
+
+  @override
+  String get subtitlesImportSwapTracks => '交换主副轨';
+
+  @override
+  String get subtitlesImportPreviewPrimaryLabel => '学习';
+
+  @override
+  String get subtitlesImportPreviewTranslationLabel => '译文';
+
+  @override
+  String get subtitlesImportSameLanguageError => '请为学习主轨和译文副轨选择不同的语言。';
+
+  @override
+  String get subtitlesImportPreviewHint => '译文行会放到独立的副轨中，跟读评分与听写仅比对学习主轨。';
+
+  @override
+  String get asrPreflightTitle => '生成 AI 字幕？';
+
+  @override
+  String asrPreflightBody(String eta, int credits) {
+    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
+  }
+
+  @override
+  String asrPreflightBodyLong(int minutes, String eta, int credits) {
+    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
+  }
+
+  @override
+  String asrPreflightLocalSubtitlesFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检测到 $count 条本地字幕并自动导入，无需启动 AI 转写。',
+      one: '已检测到 1 条本地字幕并自动导入，无需启动 AI 转写。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String asrEtaSeconds(int seconds) {
+    return '约 $seconds 秒';
+  }
+
+  @override
+  String asrEtaMinutes(int minutes) {
+    return '约 $minutes 分钟';
+  }
+
+  @override
+  String get importFailureTitle => '导入未能完成';
+
+  @override
+  String get importFailureChooseSubtitle => '手动选择字幕';
+
+  @override
+  String get importFailureTrySample => '先练样片';
+
+  @override
+  String importBatchProgress(int current, int total) {
+    return '正在导入第 $current/$total 个…';
+  }
+
+  @override
+  String importBatchSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个文件',
+      one: '已导入 1 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBatchPartialFailure(int succeeded, int total, int failed) {
+    return '已导入 $succeeded/$total 个，$failed 个失败。';
+  }
 }

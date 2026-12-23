@@ -9,6 +9,7 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -24,6 +25,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 
 final DateTime _epoch = DateTime.utc(2024);
+
+final class _FakePrefsCtrl extends AppPreferencesCtrl {
+  @override
+  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
+}
 
 final class _RecordingAnalytics implements Analytics {
   final List<({String name, Map<String, Object>? properties})> captures = [];
@@ -139,6 +145,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
         transcriptRepositoryProvider.overrideWithValue(repo),
         analyticsProvider.overrideWithValue(analytics),
       ],
@@ -158,6 +165,7 @@ void main() {
       hostRef,
       mediaId,
       pickFile: () async => path == null ? null : (path: path, name: name),
+      readBytes: (p) async => File(p).readAsBytesSync(),
     );
     await tester.pumpAndSettle();
   }

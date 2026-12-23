@@ -24,7 +24,11 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       mediaId: mediaId,
     );
     try {
-      await _importSidecarSubtitles(mediaId);
+      await _importSidecarSubtitles(
+        mediaId,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
     } on Object catch (e, st) {
       _log.warning('sidecar subtitle import failed for $mediaId', e, st);
     }
@@ -33,6 +37,23 @@ extension _TranscriptRepositoryResolve on TranscriptRepository {
       targetType: tt,
       mediaId: mediaId,
     );
+
+    final afterSidecar = await _db.transcriptDao.listForTarget(tt, mediaId);
+    if (afterSidecar.isEmpty && tt == 'Video') {
+      final uri = await resolvePlayableSourceUri(_db, mediaId);
+      final parsedUri = uri == null ? null : Uri.tryParse(uri);
+      if (uri != null && parsedUri != null && parsedUri.scheme == 'file') {
+        try {
+          await _extractEmbeddedTracks(mediaId: mediaId, sourceUri: uri);
+        } on Object catch (e, st) {
+          _log.warning(
+            'embedded subtitle auto-extract failed for $mediaId',
+            e,
+            st,
+          );
+        }
+      }
+    }
 
     TranscriptCloudFetchResult cloud = const TranscriptCloudFetchResult(
       status: TranscriptCloudFetchStatus.skipped,
