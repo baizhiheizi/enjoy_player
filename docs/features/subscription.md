@@ -4,6 +4,8 @@
 
 ## Behavior
 
+The credits wallet summary refreshes on account changes even while watched, so a new checkout does not inherit another account’s permanent balance.
+
 External prepaid, auto-renew and credits checkout belong to the account session that started them. A switch or sign-out cancels outstanding work, including a return to the same account. Subscription baselines are captured before requesting the link. Only a successful browser launch in the same session registers a pending purchase or shows the redirect notice.
 
 Signed-in users open **Subscription** from any of:

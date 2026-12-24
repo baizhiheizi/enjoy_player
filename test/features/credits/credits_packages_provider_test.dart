@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
+import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/data/credits_packages_repository.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/subscription/application/external_checkout.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +58,14 @@ ApiClient _testApiClient() => ApiClient(
   getAccessToken: () async => null,
 );
 
+class _Wallet extends CreditsApi {
+  _Wallet() : super(_testApiClient());
+  int calls = 0;
+
+  @override
+  Future<CreditsSummary> getSummary() async => _summary(permanent: ++calls);
+}
+
 class _FakeCreditsPackagesRepository extends CreditsPackagesRepository {
   _FakeCreditsPackagesRepository({
     this.packages = const [],
@@ -70,6 +81,8 @@ class _FakeCreditsPackagesRepository extends CreditsPackagesRepository {
 
   int listPackagesCalls = 0;
   int startPurchaseCalls = 0;
+  final requested = Completer<void>();
+  Completer<CreditsPackagePurchaseSession>? response;
   String? lastPackageId;
 
   @override
@@ -84,6 +97,8 @@ class _FakeCreditsPackagesRepository extends CreditsPackagesRepository {
     required String packageId,
   }) async {
     startPurchaseCalls++;
+    if (!requested.isCompleted) requested.complete();
+    if (response != null) return response!.future;
     lastPackageId = packageId;
     if (startPurchaseError != null) throw startPurchaseError!;
     return startPurchaseResult!;
@@ -159,6 +174,103 @@ void main() {
   setUp(() {
     fakeUrlLauncher = _FakeUrlLauncherPlatform();
     UrlLauncherPlatform.instance = fakeUrlLauncher;
+  });
+
+  test('cancelled link clears loading while the account is current', () async {
+    final container = _container(repo: _FakeCreditsPackagesRepository());
+    addTearDown(container.dispose);
+    final states = <AsyncValue<void>>[];
+    final attempt = Provider(
+      (ref) => runExternalCheckout<String>(ref, states.add, (_) async => null),
+    );
+    expect(await container.read(attempt), isNull);
+    expect(states, [const AsyncLoading<void>(), const AsyncData<void>(null)]);
+    expect(fakeUrlLauncher.lastLaunchedUrl, isNull);
+  });
+
+  for (final failure in ['none', 'request', 'launch']) {
+    test(
+      'late credits result ($failure) preserves the next account checkout',
+      () async {
+        final first = Completer<CreditsPackagePurchaseSession>();
+        final repo = _FakeCreditsPackagesRepository()..response = first;
+        final container = _container(repo: repo);
+        addTearDown(container.dispose);
+        final account =
+            container.read(accountSessionCtrlProvider.notifier)
+                as CheckoutAccount;
+        Future<CreditsPackagePurchaseSession?> buy() => container
+            .read(creditsPackagePurchaseCtrlProvider.notifier)
+            .purchaseExternal(packageId: 'pkg-1', expectedCredits: 100000);
+        final stale = buy();
+        await repo.requested.future;
+        if (failure == 'launch') {
+          fakeUrlLauncher.delayed = Completer<bool>();
+          first.complete(_validSession);
+          await fakeUrlLauncher.launched.future;
+        }
+        account.switchTo('B');
+        final second = Completer<CreditsPackagePurchaseSession>();
+        repo.response = second;
+        final active = buy();
+        if (failure == 'launch') {
+          fakeUrlLauncher.delayed!.completeError(
+            StateError('late browser failure'),
+          );
+        } else if (failure == 'request') {
+          first.completeError(StateError('late request failure'));
+        } else {
+          first.complete(_validSession);
+        }
+        expect(await stale, isNull);
+        if (failure != 'launch') {
+          expect(fakeUrlLauncher.lastLaunchedUrl, isNull);
+        }
+        expect(
+          container.read(creditsPackagePurchaseCtrlProvider),
+          const AsyncLoading<void>(),
+        );
+        expect(
+          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          isFalse,
+        );
+        fakeUrlLauncher.delayed = null;
+        second.complete(_validSession);
+        expect(await active, _validSession);
+        expect(
+          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          isTrue,
+        );
+      },
+    );
+  }
+
+  test('a watched credits baseline refreshes across account changes', () async {
+    final wallet = _Wallet();
+    final container = ProviderContainer(
+      overrides: [
+        creditsApiProvider.overrideWithValue(wallet),
+        accountSessionCtrlProvider.overrideWith(CheckoutAccount.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(creditsSummaryProvider, (_, _) {});
+    final account =
+        container.read(accountSessionCtrlProvider.notifier) as CheckoutAccount;
+    expect(
+      (await container.read(creditsSummaryProvider.future)).permanentAvailable,
+      1,
+    );
+    account.switchTo('B');
+    expect(
+      (await container.read(creditsSummaryProvider.future)).permanentAvailable,
+      2,
+    );
+    account.switchTo('A');
+    expect(
+      (await container.read(creditsSummaryProvider.future)).permanentAvailable,
+      3,
+    );
   });
 
   for (final duringLaunch in [false, true]) {

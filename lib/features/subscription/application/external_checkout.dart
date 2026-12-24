@@ -16,7 +16,11 @@ Future<T?> runExternalCheckout<T>(
   publish(const AsyncLoading());
   try {
     final link = await start(current);
-    if (!current() || link == null) return null;
+    if (!current()) return null;
+    if (link == null) {
+      publish(const AsyncData(null));
+      return null;
+    }
     await launchPayUrl(link.url);
     if (!current()) return null;
     link.register();

@@ -46,4 +46,4 @@ final class CreditsSummaryProvider
   }
 }
 
-String _$creditsSummaryHash() => r'ea2ccd0fda8c0d8d422f558276a6af7579db6fee';
+String _$creditsSummaryHash() => r'f63cedc1083453df43f56f1d4b68873ac9beda19';
