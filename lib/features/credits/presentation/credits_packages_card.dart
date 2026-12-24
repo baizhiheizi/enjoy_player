@@ -58,10 +58,10 @@ class CreditsPackagesCard extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref
+      final result = await ref
           .read(creditsPackagePurchaseCtrlProvider.notifier)
           .purchaseExternal(packageId: pkg.id, expectedCredits: pkg.credits);
-      if (!context.mounted) return;
+      if (!context.mounted || result == null) return;
       AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
     } catch (e) {
       if (!context.mounted) return;

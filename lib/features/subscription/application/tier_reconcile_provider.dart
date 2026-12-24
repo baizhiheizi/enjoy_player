@@ -128,13 +128,10 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   /// auto-renew state to advance past the baseline). When omitted, any paid
   /// tier confirms — preserving the store-driven refresh behavior.
   void markPurchasePending({SubscriptionTier? targetTier}) {
-    _pendingKind = PendingPurchaseKind.subscription;
-    _pendingSubscriptionTargetTier = targetTier;
-    _clearPackagePendingState();
-    _captureSubscriptionBaseline();
+    prepareSubscriptionCheckout()(targetTier);
   }
 
-  void _captureSubscriptionBaseline() {
+  void Function(SubscriptionTier?) prepareSubscriptionCheckout() {
     SubscriptionStatus? status;
     if (ref.read(subscriptionStatusProvider.exists)) {
       status = ref.read(subscriptionStatusProvider).valueOrNull;
@@ -146,13 +143,18 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
         profile = auth.profile;
       }
     }
-    _pendingSubscriptionHasBaselineStatus = status != null;
-    _pendingSubscriptionBaselineTier =
-        status?.effectiveTier ?? profile?.subscriptionTier;
-    _pendingSubscriptionBaselineExpireDate =
-        status?.subscriptionExpireDate ?? profile?.subscriptionExpireDate;
-    _pendingSubscriptionBaselineAutoRenew = status?.autoRenew;
-    _subscriptionLastSample = null;
+    return (targetTier) {
+      _pendingKind = PendingPurchaseKind.subscription;
+      _pendingSubscriptionTargetTier = targetTier;
+      _clearPackagePendingState();
+      _pendingSubscriptionHasBaselineStatus = status != null;
+      _pendingSubscriptionBaselineTier =
+          status?.effectiveTier ?? profile?.subscriptionTier;
+      _pendingSubscriptionBaselineExpireDate =
+          status?.subscriptionExpireDate ?? profile?.subscriptionExpireDate;
+      _pendingSubscriptionBaselineAutoRenew = status?.autoRenew;
+      _subscriptionLastSample = null;
+    };
   }
 
   void _clearSubscriptionPendingState() {

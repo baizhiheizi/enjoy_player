@@ -3,7 +3,8 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/utils/launch_pay_url.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/subscription/application/external_checkout.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/data/credits_packages_repository.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
@@ -19,14 +20,18 @@ Future<List<CreditsPackage>> creditsPackages(Ref ref) {
 @Riverpod(keepAlive: true)
 class CreditsPackagePurchaseCtrl extends _$CreditsPackagePurchaseCtrl {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(accountSessionCtrlProvider);
+    return const AsyncData(null);
+  }
 
   Future<CreditsPackagePurchaseSession?> purchaseExternal({
     required String packageId,
     required int expectedCredits,
-  }) async {
-    state = const AsyncLoading();
-    try {
+  }) => runExternalCheckout<CreditsPackagePurchaseSession>(
+    ref,
+    (value) => state = value,
+    (current) async {
       var baseline = ref
           .read(creditsSummaryProvider)
           .asData
@@ -34,10 +39,12 @@ class CreditsPackagePurchaseCtrl extends _$CreditsPackagePurchaseCtrl {
           .permanentAvailable;
       if (baseline == null) {
         for (var attempt = 0; attempt < 3 && baseline == null; attempt++) {
+          if (!current()) return null;
           try {
             if (attempt > 0) {
               ref.invalidate(creditsSummaryProvider);
               await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+              if (!current()) return null;
             }
             baseline = (await ref.read(
               creditsSummaryProvider.future,
@@ -46,22 +53,20 @@ class CreditsPackagePurchaseCtrl extends _$CreditsPackagePurchaseCtrl {
         }
       }
 
+      if (!current()) return null;
       final repo = ref.read(creditsPackagesRepositoryProvider);
       final session = await repo.startPurchase(packageId: packageId);
-      state = const AsyncData(null);
-
-      await launchPayUrl(session.payUrl);
-      ref
-          .read(tierReconcileCtrlProvider.notifier)
-          .markPackagePurchasePending(
-            packageId: packageId,
-            expectedCredits: expectedCredits,
-            baselinePermanent: baseline,
-          );
-      return session;
-    } catch (e, st) {
-      state = AsyncError(e, st);
-      rethrow;
-    }
-  }
+      return (
+        result: session,
+        url: session.payUrl,
+        register: () => ref
+            .read(tierReconcileCtrlProvider.notifier)
+            .markPackagePurchasePending(
+              packageId: packageId,
+              expectedCredits: expectedCredits,
+              baselinePermanent: baseline,
+            ),
+      );
+    },
+  );
 }

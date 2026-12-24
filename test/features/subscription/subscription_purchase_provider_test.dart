@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -15,11 +18,15 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../../helpers/checkout_account.dart';
+
 class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
   _FakeUrlLauncherPlatform({this.launchResult = true});
 
   final bool launchResult;
   String? lastLaunchedUrl;
+  final launched = Completer<void>();
+  Completer<bool>? delayed;
 
   @override
   LinkDelegate? get linkDelegate => null;
@@ -27,6 +34,8 @@ class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     lastLaunchedUrl = url;
+    if (!launched.isCompleted) launched.complete();
+    if (delayed != null) return delayed!.future;
     return launchResult;
   }
 
@@ -170,9 +179,12 @@ class _RecordingTierReconcileCtrl extends TierReconcileCtrl {
   void build() {}
 
   @override
-  void markPurchasePending({SubscriptionTier? targetTier}) {
-    lastTargetTier = targetTier;
-    super.markPurchasePending(targetTier: targetTier);
+  void Function(SubscriptionTier?) prepareSubscriptionCheckout() {
+    final register = super.prepareSubscriptionCheckout();
+    return (targetTier) {
+      lastTargetTier = targetTier;
+      register(targetTier);
+    };
   }
 }
 
@@ -188,7 +200,10 @@ const _autoRenewLiteResult = AutoRenewStartResult(
 
 ProviderContainer _container({required _FakeSubscriptionRepository repo}) {
   return ProviderContainer(
-    overrides: [subscriptionRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      accountSessionCtrlProvider.overrideWith(CheckoutAccount.new),
+      subscriptionRepositoryProvider.overrideWithValue(repo),
+    ],
   );
 }
 
@@ -201,6 +216,55 @@ void main() {
     fakeUrlLauncher = _FakeUrlLauncherPlatform();
     UrlLauncherPlatform.instance = fakeUrlLauncher;
   });
+
+  for (final renew in [false, true]) {
+    for (final duringLaunch in [false, true]) {
+      test(
+        'discard stale checkout renew=$renew duringLaunch=$duringLaunch',
+        () async {
+          final container = _container(
+            repo: _FakeSubscriptionRepository(
+              purchaseResult: _validSession,
+              startAutoRenewResult: _autoRenewResult,
+            ),
+          );
+          addTearDown(container.dispose);
+          final ctrl = container.read(
+            subscriptionPurchaseCtrlProvider.notifier,
+          );
+          final account =
+              container.read(accountSessionCtrlProvider.notifier)
+                  as CheckoutAccount;
+          if (duringLaunch) fakeUrlLauncher.delayed = Completer<bool>();
+          final Future<Object?> pending = renew
+              ? ctrl.startAutoRenewExternal(planId: 'monthly')
+              : ctrl.purchaseExternal(
+                  months: 1,
+                  processor: PaymentProcessor.stripe,
+                  tier: 'pro',
+                );
+          if (duringLaunch) await fakeUrlLauncher.launched.future;
+          account.switchTo('B');
+          if (duringLaunch) {
+            account.switchTo('A');
+            fakeUrlLauncher.delayed!.complete(true);
+          }
+          expect(await pending, isNull);
+          if (!duringLaunch) expect(fakeUrlLauncher.lastLaunchedUrl, isNull);
+          expect(
+            container
+                .read(tierReconcileCtrlProvider.notifier)
+                .hasPendingPurchase,
+            isFalse,
+          );
+          expect(
+            container.read(subscriptionPurchaseCtrlProvider),
+            const AsyncData<void>(null),
+          );
+        },
+      );
+    }
+  }
 
   group('SubscriptionPurchaseCtrl.purchaseExternal', () {
     test('initial state is AsyncData(null)', () {
@@ -247,6 +311,7 @@ void main() {
       final spy = _RecordingTierReconcileCtrl();
       final container = ProviderContainer(
         overrides: [
+          accountSessionCtrlProvider.overrideWith(CheckoutAccount.new),
           subscriptionRepositoryProvider.overrideWithValue(repo),
           tierReconcileCtrlProvider.overrideWith(() => spy),
         ],
@@ -400,6 +465,7 @@ void main() {
       final spy = _RecordingTierReconcileCtrl();
       final container = ProviderContainer(
         overrides: [
+          accountSessionCtrlProvider.overrideWith(CheckoutAccount.new),
           subscriptionRepositoryProvider.overrideWithValue(repo),
           tierReconcileCtrlProvider.overrideWith(() => spy),
         ],

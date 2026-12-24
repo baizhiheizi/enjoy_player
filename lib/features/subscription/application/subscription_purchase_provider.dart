@@ -7,6 +7,8 @@ import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/utils/launch_pay_url.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/subscription/application/external_checkout.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
@@ -28,67 +30,66 @@ SubscriptionTier? _paidTierFromString(String? value) {
 @Riverpod(keepAlive: true)
 class SubscriptionPurchaseCtrl extends _$SubscriptionPurchaseCtrl {
   @override
-  AsyncValue<void> build() => const AsyncData(null);
+  AsyncValue<void> build() {
+    ref.watch(accountSessionCtrlProvider);
+    return const AsyncData(null);
+  }
+
+  Future<T?> _checkout<T>(
+    Future<T> Function() request,
+    String? Function(T) url,
+    String Function(T) resolveTier,
+  ) => runExternalCheckout<T>(ref, (value) => state = value, (current) async {
+    final register = ref
+        .read(tierReconcileCtrlProvider.notifier)
+        .prepareSubscriptionCheckout();
+    final result = await request();
+    if (!current()) return null;
+    final tier = resolveTier(result);
+    ref
+        .read(analyticsProvider)
+        .capture(
+          AnalyticsEvents.subscriptionPurchaseStarted,
+          properties: AnalyticsEvents.purchaseStarted(tier: tier),
+        );
+    return (
+      result: result,
+      url: url(result),
+      register: () => register(_paidTierFromString(tier)),
+    );
+  });
 
   Future<PaymentSession?> purchaseExternal({
     required int months,
     required PaymentProcessor processor,
     required String tier,
-  }) async {
-    state = const AsyncLoading();
-    try {
-      final repo = ref.read(subscriptionRepositoryProvider);
-      final session = await repo.purchase(
-        PurchaseRequest(months: months, processor: processor, tier: tier),
-      );
-      state = const AsyncData(null);
-      ref
-          .read(analyticsProvider)
-          .capture(
-            AnalyticsEvents.subscriptionPurchaseStarted,
-            properties: AnalyticsEvents.purchaseStarted(tier: tier),
-          );
-      await launchPayUrl(session.payUrl);
-      ref
-          .read(tierReconcileCtrlProvider.notifier)
-          .markPurchasePending(targetTier: _paidTierFromString(tier));
-      return session;
-    } catch (e, st) {
-      state = AsyncError(e, st);
-      rethrow;
-    }
-  }
+  }) => _checkout<PaymentSession>(
+    () => ref
+        .read(subscriptionRepositoryProvider)
+        .purchase(
+          PurchaseRequest(months: months, processor: processor, tier: tier),
+        ),
+    (session) => session.payUrl,
+    (_) => tier,
+  );
 
   Future<AutoRenewStartResult?> startAutoRenewExternal({
     required String planId,
-  }) async {
-    state = const AsyncLoading();
-    try {
-      final repo = ref.read(subscriptionRepositoryProvider);
-      final result = await repo.startAutoRenew(planId: planId);
-      state = const AsyncData(null);
+  }) => _checkout<AutoRenewStartResult>(
+    () =>
+        ref.read(subscriptionRepositoryProvider).startAutoRenew(planId: planId),
+    (result) => result.payUrl,
+    (result) {
       final plans =
           ref.read(subscriptionPlansProvider).valueOrNull ??
           const <SubscriptionPlan>[];
-      final tier =
-          plans.where((p) => p.id == planId).map((p) => p.tier).firstOrNull ??
+      return plans
+              .where((p) => p.id == planId)
+              .map((p) => p.tier)
+              .firstOrNull ??
           result.tier;
-      ref
-          .read(analyticsProvider)
-          .capture(
-            AnalyticsEvents.subscriptionPurchaseStarted,
-            properties: AnalyticsEvents.purchaseStarted(tier: tier),
-          );
-      await launchPayUrl(result.payUrl);
-      ref
-          .read(tierReconcileCtrlProvider.notifier)
-          .markPurchasePending(targetTier: _paidTierFromString(tier));
-      return result;
-    } catch (e, st) {
-      state = AsyncError(e, st);
-      rethrow;
-    }
-  }
+    },
+  );
 
   Future<void> cancelAutoRenew() async {
     state = const AsyncLoading();
