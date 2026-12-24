@@ -6,6 +6,8 @@ Craft listens to `accountSessionCtrlProvider` for resource cleanup. Async action
 
 ## Craft 2.0 (Enjoy Cloud Native)
 
+Legacy `/craft?from=player&mediaId=…` links redirect to `/player/:mediaId/craft` with their timing, line and quote before the screen opens. Missing or blank media IDs leave the ordinary Craft tab visible.
+
 During Mini-Echo capture the input dock keeps typing and the text composer available while disabling the voice prompt microphone.
 
 `/craft` (localized as **随口练** in Simplified Chinese) is a single-screen Duet workbench. Short text and voice requests stream rewrites and audio from **Enjoy Cloud**; they do not use the BYOK modality settings. The workbench stores entries in the per-user `craft_entries` table (introduced in schema v23).

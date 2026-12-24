@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:enjoy_player/features/player/presentation/root_shell.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -165,6 +166,7 @@ GoRouter _router({required String initial}) {
           ),
           GoRoute(
             path: '/craft',
+            redirect: (_, state) => redirectLegacyCraft(state.uri),
             builder: (_, _) => const Scaffold(body: Text('craft-page')),
           ),
         ],
@@ -514,6 +516,24 @@ void main() {
       );
 
       expect(find.byType(EnjoyBottomNav), findsNothing);
+      expect(find.text('contextual-craft-page'), findsOneWidget);
+      expect(router.state.uri.path, '/player/abc/craft');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('player-page'), findsOneWidget);
+    });
+
+    shellTest('incomplete player link keeps Craft tab navigation', (
+      tester,
+    ) async {
+      final router = _router(initial: '/craft?from=player');
+      await _pump(
+        tester,
+        router: router,
+        overrides: _shellOverrides(db),
+        surface: const Size(400, 900),
+      );
+      expect(find.byType(EnjoyBottomNav), findsOneWidget);
       expect(find.text('craft-page'), findsOneWidget);
     });
 

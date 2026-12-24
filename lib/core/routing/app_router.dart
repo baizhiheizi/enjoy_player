@@ -240,9 +240,9 @@ GoRouter appRouter(Ref ref) {
           ),
           GoRoute(
             name: 'craft',
-            path: '/craft',
-            builder: (context, state) =>
-                CraftScreen(returnContext: parseCraftReturnContext(state.uri)),
+            path: kCraftBottomNavRoutePath,
+            redirect: (_, state) => redirectLegacyCraft(state.uri),
+            builder: (_, _) => const CraftScreen(),
           ),
           GoRoute(
             name: 'settings',

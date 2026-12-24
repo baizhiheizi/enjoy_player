@@ -107,7 +107,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final path = uri.path;
     final onPlayer = path.startsWith('/player/');
     final onReview = path.startsWith('/vocabulary/review');
-    final onContextualCraft = isContextualCraftUri(uri);
+    final onContextualCraft = parseCraftReturnContext(uri) != null;
 
     return OnboardingShowcaseHost(
       child: TierReconcileHost(
