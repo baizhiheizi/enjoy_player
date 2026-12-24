@@ -2,6 +2,15 @@ import 'package:enjoy_player/features/craft/domain/craft_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('invalid timing cannot break a redirect or reach the player', () {
+    for (final value in ['Infinity', '-Infinity', 'NaN', '1e309']) {
+      final legacy = Uri.parse(
+        '/craft?from=player&mediaId=m1&pos=$value&end=$value',
+      );
+      expect(redirectLegacyCraft(legacy), '/player/m1/craft');
+    }
+    expect(parseCraftReturnContext(Uri.parse('/player/%20/craft')), isNull);
+  });
   test('only a complete legacy player link redirects, exactly once', () {
     for (final query in [
       '',

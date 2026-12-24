@@ -64,6 +64,7 @@ CraftReturnContext? parseCraftReturnContext(Uri uri) {
     }
   }
   if (mediaId == null ||
+      mediaId.trim().isEmpty ||
       mediaId == '.' ||
       mediaId == '..' ||
       mediaId.contains('/')) {
@@ -73,11 +74,16 @@ CraftReturnContext? parseCraftReturnContext(Uri uri) {
   final quote = q['quote']?.trim();
   return CraftReturnContext(
     mediaId: mediaId,
-    positionSec: double.tryParse(q['pos'] ?? ''),
-    endSec: double.tryParse(q['end'] ?? ''),
+    positionSec: _parseSec(q['pos']),
+    endSec: _parseSec(q['end']),
     lineIndex: int.tryParse(q['line'] ?? ''),
     quoteText: (quote == null || quote.isEmpty) ? null : quote,
   );
+}
+
+double? _parseSec(String? raw) {
+  final value = double.tryParse(raw ?? '');
+  return value != null && value.isFinite ? value : null;
 }
 
 String _formatSec(double value) => value == value.roundToDouble()
