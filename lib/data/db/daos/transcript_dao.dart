@@ -217,6 +217,12 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  Future<bool> insertIfAbsent(TranscriptRow row) => transaction(() async {
+    if (await _readUpdatedAt(row.id) != null) return false;
+    await into(transcripts).insert(row);
+    return true;
+  });
+
   /// Bulk variant of [upsert] with the same revision guarantee.
   Future<void> upsertAll(List<TranscriptRow> rows) async {
     if (rows.isEmpty) return;

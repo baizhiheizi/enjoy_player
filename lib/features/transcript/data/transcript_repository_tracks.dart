@@ -16,7 +16,7 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
   /// keyed on the row's `(updatedAt, jsonLength)` revision, so the next read
   /// re-decodes the stored timeline anyway; the eviction keeps that guarantee
   /// independent of the revision key.
-  Future<void> _upsertTranscriptTrack({
+  Future<bool> _upsertTranscriptTrack({
     required String id,
     required String targetType,
     required String targetId,
@@ -30,26 +30,31 @@ extension _TranscriptRepositoryTracks on TranscriptRepository {
     int? trackIndex,
     String syncStatus = 'local',
     DateTime? serverUpdatedAt,
+    bool insertOnly = false,
   }) async {
     final timelineJson = await encodeTimelineJsonGated(lines);
-    await _db.transcriptDao.upsert(
-      buildTranscriptRow(
-        id: id,
-        targetType: targetType,
-        targetId: targetId,
-        language: language,
-        source: source,
-        timelineJson: timelineJson,
-        referenceId: referenceId,
-        label: label,
-        trackIndex: trackIndex,
-        syncStatus: syncStatus,
-        serverUpdatedAt: serverUpdatedAt,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      ),
+    final row = buildTranscriptRow(
+      id: id,
+      targetType: targetType,
+      targetId: targetId,
+      language: language,
+      source: source,
+      timelineJson: timelineJson,
+      referenceId: referenceId,
+      label: label,
+      trackIndex: trackIndex,
+      syncStatus: syncStatus,
+      serverUpdatedAt: serverUpdatedAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
+    if (insertOnly) {
+      if (!await _db.transcriptDao.insertIfAbsent(row)) return false;
+    } else {
+      await _db.transcriptDao.upsert(row);
+    }
     _linesCache.remove(id);
+    return true;
   }
 
   Future<String?> _upsertAsrGeneratedTrack({
