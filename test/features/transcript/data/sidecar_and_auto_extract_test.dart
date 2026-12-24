@@ -426,89 +426,106 @@ Dialogue: 0,0:00:04.00,0:00:06.00,Default,,0,0,0,,请等一下\\NPlease wait a s
     },
   );
 
-  test(
-    'sidecar adds English without replacing the selected user Chinese track',
-    () async {
-      final videoFile = File('${tempDir.path}/reread.mkv');
-      await videoFile.writeAsBytes(const [0, 1, 2]);
-      await File('${tempDir.path}/reread.en.ass').writeAsString('''
+  for (final savedLanguage in ['en', 'zh']) {
+    test(
+      'sidecar adds missing track without replacing selected $savedLanguage',
+      () async {
+        final videoFile = File('${tempDir.path}/reread.mkv');
+        await videoFile.writeAsBytes(const [0, 1, 2]);
+        await File('${tempDir.path}/reread.en.ass').writeAsString('''
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,你好世界\\NHello world
 Dialogue: 0,0:00:04.00,0:00:06.00,Default,,0,0,0,,请等一下\\NPlease wait a second
 ''');
-      await db.videoDao.insertRow(
-        VideoRow(
-          id: 'vid-reread',
-          vid: 'local-reread',
-          provider: 'user',
-          title: 'Reread',
-          durationSeconds: 30,
-          language: 'en',
-          localUri: videoFile.path,
-          createdAt: _epoch,
-          updatedAt: _epoch,
-        ),
-      );
+        await db.videoDao.insertRow(
+          VideoRow(
+            id: 'vid-reread',
+            vid: 'local-reread',
+            provider: 'user',
+            title: 'Reread',
+            durationSeconds: 30,
+            language: 'en',
+            localUri: videoFile.path,
+            createdAt: _epoch,
+            updatedAt: _epoch,
+          ),
+        );
 
-      var readCount = 0;
-      final repo = TranscriptRepository(
-        db,
-        readSidecarBytes: (path) async {
-          readCount++;
-          return File(path).readAsBytes();
-        },
-      );
+        var readCount = 0;
+        final repo = TranscriptRepository(
+          db,
+          readSidecarBytes: (path) async {
+            readCount++;
+            return File(path).readAsBytes();
+          },
+        );
 
-      Future<void> save(String text) => repo.importSubtitleLines(
-        mediaId: 'vid-reread',
-        primaryLanguage: 'zh',
-        primaryLabel: 'Personal',
-        primaryLines: [
-          TranscriptLine(text: text, startMs: 0, durationMs: 1000),
-        ],
-      );
-      await save('我的字幕');
-      final saved = (await db.transcriptDao.listForTarget(
-        'Video',
-        'vid-reread',
-      )).single;
-      await repo.resolveOnOpen(
-        'vid-reread',
-        fetchCloud: false,
-        learningLanguage: 'en',
-        nativeLanguage: 'zh',
-      );
-      expect(readCount, 1);
+        Future<void> save(String text) => repo.importSubtitleLines(
+          mediaId: 'vid-reread',
+          primaryLanguage: savedLanguage,
+          primaryLabel: 'Personal',
+          primaryLines: [
+            TranscriptLine(text: text, startMs: 0, durationMs: 1000),
+          ],
+        );
+        await save('我的字幕');
+        final saved = (await db.transcriptDao.listForTarget(
+          'Video',
+          'vid-reread',
+        )).single;
+        expect(
+          await db.transcriptDao.insertIfAbsent(
+            saved.copyWith(label: 'Collision'),
+          ),
+          isFalse,
+        );
+        expect(await db.transcriptDao.getById(saved.id), saved);
+        await repo.resolveOnOpen(
+          'vid-reread',
+          fetchCloud: false,
+          learningLanguage: 'en',
+          nativeLanguage: 'zh',
+        );
+        expect(readCount, 1);
 
-      readCount = 0;
-      await repo.resolveOnOpen(
-        'vid-reread',
-        fetchCloud: false,
-        learningLanguage: 'en',
-        nativeLanguage: 'zh',
-      );
-      expect(readCount, 0);
-      final rows = await db.transcriptDao.listForTarget('Video', 'vid-reread');
-      expect(rows.map((row) => row.language), unorderedEquals(['en', 'zh']));
-      expect(await db.transcriptDao.getById(saved.id), saved);
-      final session = await db.echoSessionDao.getLatestForTarget(
-        'Video',
-        'vid-reread',
-      );
-      expect(session?.transcriptId, saved.id);
-      expect(session?.secondaryTranscriptId, isNot(saved.id));
-      await save('新版');
-      expect(
-        repo
-            .linesForRow((await db.transcriptDao.getById(saved.id))!)
-            .single
-            .text,
-        '新版',
-      );
-    },
-  );
-
+        readCount = 0;
+        await repo.resolveOnOpen(
+          'vid-reread',
+          fetchCloud: false,
+          learningLanguage: 'en',
+          nativeLanguage: 'zh',
+        );
+        expect(readCount, 0);
+        final rows = await db.transcriptDao.listForTarget(
+          'Video',
+          'vid-reread',
+        );
+        expect(rows.map((row) => row.language), unorderedEquals(['en', 'zh']));
+        expect(await db.transcriptDao.getById(saved.id), saved);
+        final session = await db.echoSessionDao.getLatestForTarget(
+          'Video',
+          'vid-reread',
+        );
+        expect(session?.transcriptId, saved.id);
+        expect(session?.secondaryTranscriptId, isNot(saved.id));
+        if (savedLanguage == 'en') {
+          expect(
+            session?.secondaryTranscriptId,
+            rows.singleWhere((r) => r.language == 'zh').id,
+          );
+        }
+        await save('新版');
+        expect(
+          repo
+              .linesForRow((await db.transcriptDao.getById(saved.id))!)
+              .single
+              .text,
+          '新版',
+        );
+      },
+    );
+  }
   test(
     'reopening media with a language-less bilingual sidecar does not re-read it',
     () async {

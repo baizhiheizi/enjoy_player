@@ -41,17 +41,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
         final name = p.basename(file.path);
         final language = languageHintFromSubtitleFileName(name);
         final baseLabel = p.basenameWithoutExtension(name);
-        const trackSource = 'user';
-        final id = enjoyTranscriptId(
-          targetType: tt,
-          targetId: mediaId,
-          language: language,
-          source: trackSource,
-        );
-        if (existingIds.contains(id) ||
-            (language == 'und' && existingLabels.contains(baseLabel))) {
-          continue;
-        }
+        if (existingLabels.contains(baseLabel)) continue;
 
         final readSidecarBytes = _readSidecarBytes;
         final bytes = readSidecarBytes != null
@@ -161,23 +151,23 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
       source: source,
     );
     final now = DateTime.now();
-    if (sidecarIds?.contains(primaryId) ?? false) return false;
-    final added = await _upsertTranscriptTrack(
-      insertOnly: sidecarIds != null,
-      id: primaryId,
-      targetType: tt,
-      targetId: mediaId,
-      language: primaryLanguage,
-      source: source,
-      lines: primaryLines,
-      label: primaryLabel ?? '',
-      createdAt: now,
-    );
+    final primaryAdded =
+        !(sidecarIds?.contains(primaryId) ?? false) &&
+        await _upsertTranscriptTrack(
+          insertOnly: sidecarIds != null,
+          id: primaryId,
+          targetType: tt,
+          targetId: mediaId,
+          language: primaryLanguage,
+          source: source,
+          lines: primaryLines,
+          label: primaryLabel ?? '',
+          createdAt: now,
+        );
     sidecarIds?.add(primaryId);
-    if (!added) return false;
-    if (overrideActiveTracks) {
+    if (primaryAdded && overrideActiveTracks) {
       await setActiveTranscript(mediaId, primaryId);
-    } else {
+    } else if (primaryAdded) {
       await selectAndAssignPrimaryTranscript(
         _db,
         targetType: tt,
@@ -200,7 +190,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
         language: resolvedSecondaryLang,
         source: source,
       );
-      if (sidecarIds?.contains(secondaryId) ?? false) return true;
+      if (sidecarIds?.contains(secondaryId) ?? false) return primaryAdded;
       final secondaryAdded = await _upsertTranscriptTrack(
         insertOnly: sidecarIds != null,
         id: secondaryId,
@@ -213,7 +203,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
         createdAt: now,
       );
       sidecarIds?.add(secondaryId);
-      if (!secondaryAdded) return true;
+      if (!secondaryAdded) return primaryAdded;
       if (overrideActiveTracks) {
         await setSecondaryTranscript(mediaId, secondaryId);
       } else {
@@ -226,12 +216,13 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
             currentSecondaryId != null &&
             currentSecondaryId.isNotEmpty &&
             await _db.transcriptDao.getById(currentSecondaryId) != null;
-        if (!hasExistingSecondary) {
+        if (!hasExistingSecondary && session?.transcriptId != secondaryId) {
           await setSecondaryTranscript(mediaId, secondaryId);
         }
       }
+      return true;
     }
-    return true;
+    return primaryAdded;
   }
 
   Future<int> _autoDetectLocalSubtitlesIfMissing(
