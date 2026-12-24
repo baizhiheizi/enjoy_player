@@ -1,5 +1,7 @@
 # Feature: Transcript
 
+Manual preview and sidecar discovery share [`prepareSubtitle`](../../lib/data/subtitle/subtitle_preparation.dart) for gated decoding, parsing and bilingual splitting. ASS/SSA retains dialogue events for splitting and builds the unsplit preview lines only on demand.
+
 ## MVP behavior
 
 Automatic sidecar import only adds missing user tracks. A new primary track can be added without replacing a saved translation with the same ID. Confirmed manual imports can still replace either track.

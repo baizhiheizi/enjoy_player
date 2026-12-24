@@ -36,7 +36,7 @@ import '../../../data/db/media_registry.dart';
 import '../../../data/db/media_target_resolver.dart';
 import '../../../data/files/local_uri_trust.dart';
 import '../../../data/files/security_scoped_bookmark.dart';
-import '../../../data/subtitle/bilingual_subtitle_splitter.dart';
+import '../../../data/subtitle/subtitle_preparation.dart';
 import '../../../data/subtitle/embedded_subtitle_service.dart';
 import '../../../data/subtitle/subtitle_encoding.dart';
 import '../../../data/subtitle/subtitle_parser.dart';

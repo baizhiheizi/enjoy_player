@@ -11,10 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
-import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
 
 import 'import_subtitle_language_dialog.dart';
 import 'import_subtitle_preview_dialog.dart';
@@ -38,33 +35,15 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   final bytes = readBytes != null
       ? await readBytes(path)
       : await file.readAsBytes();
-  final decoded = await decodeSubtitleBytesGated(bytes);
-  final lower = name.toLowerCase();
-  final isAss = lower.endsWith('.ass') || lower.endsWith('.ssa');
-
-  final List<TranscriptLine> singleLines;
-  final BilingualSplitResult split;
-  if (isAss) {
-    final events = await SubtitleParserFacade.parseAssEventsGated(decoded.text);
-    singleLines = [for (final event in events) event.toTranscriptLine()];
-    split = await splitBilingualAssEventsGated(
-      events,
-      learningLanguage: learningLanguage,
-      nativeLanguage: nativeLanguage,
-    );
-  } else {
-    singleLines = await const SubtitleParserFacade().parseWithHintGated(
-      decoded.text,
-      fileName: name,
-    );
-    split = await splitBilingualLinesGated(
-      singleLines,
-      learningLanguage: learningLanguage,
-      nativeLanguage: nativeLanguage,
-    );
-  }
+  final prepared = await prepareSubtitle(
+    bytes,
+    fileName: name,
+    learningLanguage: learningLanguage,
+    nativeLanguage: nativeLanguage,
+  );
 
   if (!context.mounted) return null;
+  final split = prepared.split;
 
   final fileHint = languageHintFromSubtitleFileName(name);
   if (!split.isBilingual) {
@@ -77,8 +56,8 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
     if (trimmed.isEmpty) return null;
     return SubtitleImportPlan(
       primaryLanguage: trimmed,
-      primaryLines: singleLines,
-      encoding: decoded.encoding,
+      primaryLines: prepared.originalLines,
+      encoding: prepared.encoding,
     );
   }
 
@@ -94,8 +73,8 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   return showImportSubtitlePreviewDialog(
     context,
     fileName: name,
-    encoding: decoded.encoding,
-    singleTrackLines: singleLines,
+    encoding: prepared.encoding,
+    singleTrackLines: prepared.originalLines,
     split: split,
     initialPrimaryLanguage: initialPrimary,
     initialSecondaryLanguage: initialSecondary,
