@@ -21,19 +21,10 @@ final class CraftReturnContext {
   String get normalizedQuote => (quoteText ?? '').trim();
 }
 
-bool isContextualCraftUri(Uri uri) {
-  final segments = uri.pathSegments;
-  if (segments.length == 3 &&
-      segments[0] == 'player' &&
-      segments[1].isNotEmpty &&
-      segments[2] == 'craft') {
-    return true;
-  }
-  if (uri.path == kCraftBottomNavRoutePath &&
-      uri.queryParameters['from'] == 'player') {
-    return true;
-  }
-  return false;
+String? redirectLegacyCraft(Uri uri) {
+  if (uri.path != kCraftBottomNavRoutePath) return null;
+  final context = parseCraftReturnContext(uri);
+  return context == null ? null : craftContextualRoutePath(context);
 }
 
 String craftContextualRoutePath(CraftReturnContext context) {
@@ -52,7 +43,7 @@ String craftContextualRoutePath(CraftReturnContext context) {
     params['quote'] = quote;
   }
   return Uri(
-    path: '/player/${context.mediaId}/craft',
+    pathSegments: ['', 'player', context.mediaId, 'craft'],
     queryParameters: params.isEmpty ? null : params,
   ).toString();
 }
@@ -72,16 +63,27 @@ CraftReturnContext? parseCraftReturnContext(Uri uri) {
       mediaId = paramId;
     }
   }
-  if (mediaId == null) return null;
+  if (mediaId == null ||
+      mediaId.trim().isEmpty ||
+      mediaId == '.' ||
+      mediaId == '..' ||
+      mediaId.contains('/')) {
+    return null;
+  }
   final q = uri.queryParameters;
   final quote = q['quote']?.trim();
   return CraftReturnContext(
     mediaId: mediaId,
-    positionSec: double.tryParse(q['pos'] ?? ''),
-    endSec: double.tryParse(q['end'] ?? ''),
+    positionSec: _parseSec(q['pos']),
+    endSec: _parseSec(q['end']),
     lineIndex: int.tryParse(q['line'] ?? ''),
     quoteText: (quote == null || quote.isEmpty) ? null : quote,
   );
+}
+
+double? _parseSec(String? raw) {
+  final value = double.tryParse(raw ?? '');
+  return value != null && value.isFinite ? value : null;
 }
 
 String _formatSec(double value) => value == value.roundToDouble()
