@@ -68,10 +68,10 @@ class UnifiedPurchaseSheetBodyState
   Future<void> _startAutoRenew(SubscriptionPlan plan) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      await ref
+      final result = await ref
           .read(subscriptionPurchaseCtrlProvider.notifier)
           .startAutoRenewExternal(planId: plan.id);
-      if (!mounted) return;
+      if (!mounted || result == null) return;
       Navigator.pop(context);
       AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
     } catch (e) {
@@ -89,14 +89,14 @@ class UnifiedPurchaseSheetBodyState
   Future<void> _startPrepaidPurchase() async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      await ref
+      final result = await ref
           .read(subscriptionPurchaseCtrlProvider.notifier)
           .purchaseExternal(
             months: _months,
             processor: _processor,
             tier: widget.initialTier.name,
           );
-      if (!mounted) return;
+      if (!mounted || result == null) return;
       Navigator.pop(context);
       AppNotice.info(context, l10n.subscriptionRedirectingToPayment);
     } catch (e) {

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
@@ -12,11 +15,15 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../../helpers/checkout_account.dart';
+
 class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
   _FakeUrlLauncherPlatform({this.launchResult = true});
 
   final bool launchResult;
   String? lastLaunchedUrl;
+  final launched = Completer<void>();
+  Completer<bool>? delayed;
 
   @override
   LinkDelegate? get linkDelegate => null;
@@ -24,6 +31,8 @@ class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
     lastLaunchedUrl = url;
+    if (!launched.isCompleted) launched.complete();
+    if (delayed != null) return delayed!.future;
     return launchResult;
   }
 
@@ -132,6 +141,7 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
+      accountSessionCtrlProvider.overrideWith(CheckoutAccount.new),
       creditsPackagesRepositoryProvider.overrideWithValue(repo),
       creditsSummaryProvider.overrideWith((ref) async {
         if (summaryError != null) throw summaryError;
@@ -150,6 +160,45 @@ void main() {
     fakeUrlLauncher = _FakeUrlLauncherPlatform();
     UrlLauncherPlatform.instance = fakeUrlLauncher;
   });
+
+  for (final duringLaunch in [false, true]) {
+    test(
+      'account switch discards credits checkout duringLaunch=$duringLaunch',
+      () async {
+        final repo = _FakeCreditsPackagesRepository(
+          startPurchaseResult: _validSession,
+        );
+        final container = _container(repo: repo);
+        addTearDown(container.dispose);
+        final account =
+            container.read(accountSessionCtrlProvider.notifier)
+                as CheckoutAccount;
+        if (duringLaunch) fakeUrlLauncher.delayed = Completer<bool>();
+        final pending = container
+            .read(creditsPackagePurchaseCtrlProvider.notifier)
+            .purchaseExternal(packageId: 'pkg-1', expectedCredits: 100000);
+        if (duringLaunch) await fakeUrlLauncher.launched.future;
+        account.switchTo('B');
+        if (duringLaunch) {
+          account.switchTo('A');
+          fakeUrlLauncher.delayed!.complete(true);
+        }
+        expect(await pending, isNull);
+        if (!duringLaunch) {
+          expect(repo.startPurchaseCalls, 0);
+          expect(fakeUrlLauncher.lastLaunchedUrl, isNull);
+        }
+        expect(
+          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          isFalse,
+        );
+        expect(
+          container.read(creditsPackagePurchaseCtrlProvider),
+          const AsyncData<void>(null),
+        );
+      },
+    );
+  }
 
   group('creditsPackages provider', () {
     test('returns packages from repository', () async {

@@ -4,6 +4,8 @@
 
 ## Behavior
 
+External prepaid, auto-renew and credits checkout belong to the account session that started them. A switch or sign-out cancels outstanding work, including a return to the same account. Subscription baselines are captured before requesting the link. Only a successful browser launch in the same session registers a pending purchase or shows the redirect notice.
+
 Signed-in users open **Subscription** from any of:
 
 - Sidebar account row — Free users see an inline **Upgrade** pill that routes to `/subscription`.
