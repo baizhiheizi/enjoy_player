@@ -82,15 +82,28 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
             nativeLanguage: nativeLanguage,
           );
         }
+        if (split.isBilingual) {
+          final primaryLang = split.detectedPrimaryLanguage ?? language;
+          final added = await _importSubtitleLines(
+            mediaId: mediaId,
+            primaryLines: split.primaryLines,
+            primaryLanguage: primaryLang,
+            primaryLabel: baseLabel,
+            secondaryLines: split.secondaryLines,
+            secondaryLanguage:
+                split.detectedSecondaryLanguage ?? nativeLanguage,
+            overrideActiveTracks: false,
+            sidecarIds: existingIds,
+          );
+          if (added) imported++;
+          continue;
+        }
+
         final added = await _importSubtitleLines(
           mediaId: mediaId,
           primaryLines: split.primaryLines,
-          primaryLanguage: split.isBilingual
-              ? split.detectedPrimaryLanguage ?? language
-              : language,
+          primaryLanguage: language,
           primaryLabel: baseLabel,
-          secondaryLines: split.isBilingual ? split.secondaryLines : null,
-          secondaryLanguage: split.detectedSecondaryLanguage ?? nativeLanguage,
           overrideActiveTracks: false,
           sidecarIds: existingIds,
         );
