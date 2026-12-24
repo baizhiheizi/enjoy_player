@@ -65,10 +65,7 @@ void main() {
         );
         expect(prepared.encoding, SubtitleEncoding.utf8);
         expect(prepared.originalLines, hasLength(size));
-        expect(
-          prepared.originalLines.map((l) => l.text),
-          lines.map((l) => l.text),
-        );
+        expect(prepared.originalLines, lines);
         expect(prepared.split.isBilingual, isTrue);
         _expectSameSplit(
           prepared.split,
@@ -87,6 +84,35 @@ void main() {
       });
     }
   }
+
+  test('UTF-16 ASS retains simultaneous dialogue layers and timings', () async {
+    const text = '''[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:01.00,0:00:03.00,Translation,,0,0,0,,你好
+Dialogue: 0,0:00:01.00,0:00:03.00,Original,,0,0,0,,Hello
+Dialogue: 1,0:00:04.00,0:00:06.00,Translation,,0,0,0,,再见
+Dialogue: 0,0:00:04.00,0:00:06.00,Original,,0,0,0,,Goodbye
+''';
+    final result = await prepareSubtitle(
+      Uint8List.fromList([255, 254, ..._utf16LeBytes(text)]),
+      fileName: 'pair.ass',
+      learningLanguage: 'en',
+      nativeLanguage: 'zh',
+    );
+    expect(result.encoding, SubtitleEncoding.utf16Le);
+    expect(result.originalLines, const AssParser().parse(text));
+    expect(result.split.primaryLines.map((l) => l.text), ['Hello', 'Goodbye']);
+    expect(result.split.secondaryLines.map((l) => l.text), ['你好', '再见']);
+  });
+
+  test('monolingual ASS reuses the original cues', () async {
+    final result = await prepareSubtitle(
+      utf8.encode(smallAss.replaceAll(r'\N你好', '').replaceAll(r'\N第二行', '')),
+      fileName: 'mono.ass',
+    );
+    expect(result.split.isBilingual, isFalse);
+    expect(result.originalLines, same(result.split.primaryLines));
+  });
 
   group('parseAssEventsGated', () {
     test('matches the synchronous parse below the threshold', () async {

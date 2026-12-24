@@ -32,7 +32,9 @@ Future<PreparedSubtitle> prepareSubtitle(
     return PreparedSubtitle._(
       decoded.encoding,
       split,
-      () => [for (final event in events) event.toTranscriptLine()],
+      () => split.isBilingual
+          ? [for (final event in events) event.toTranscriptLine()]
+          : split.primaryLines,
     );
   }
   final lines = await const SubtitleParserFacade().parseWithHintGated(
