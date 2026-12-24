@@ -1,5 +1,7 @@
 # Feature: Transcript
 
+Manual preview and sidecar discovery share [`prepareSubtitle`](../../lib/data/subtitle/subtitle_preparation.dart) for gated decoding, parsing and bilingual splitting. ASS/SSA retains dialogue events for splitting and builds the unsplit preview lines only on demand.
+
 ## MVP behavior
 
 - Primary transcript = `echo_sessions.transcript_id` for the latest session on `(targetType, targetId)` (same id as library media row).

@@ -6,6 +6,7 @@ import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/gb18030_table.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +37,55 @@ void main() {
       );
     }
     return buf.toString();
+  }
+
+  for (final ext in ['ass', 'SSA', 'srt', 'VTT']) {
+    for (final size in [2, 500]) {
+      test('prepare $ext with $size cues preserves original and split', () async {
+        final ass = ext == 'ass' || ext == 'SSA';
+        final vtt = ext == 'VTT';
+        final separator = vtt ? '.' : ',';
+        final text = ass
+            ? assAtScale(size - 2)
+            : [
+                if (vtt) 'WEBVTT\n',
+                for (var i = 0; i < size; i++)
+                  '${i + 1}\n00:${_two(i ~/ 60)}:${_two(i % 60)}${separator}000 --> 00:${_two((i + 1) ~/ 60)}:${_two((i + 1) % 60)}${separator}000\nEnglish practice sentence number $i\n第 $i 行练习文本\n',
+              ].join('\n');
+        final name = 'lesson.$ext';
+        final prepared = await prepareSubtitle(
+          utf8.encode(text),
+          fileName: name,
+          learningLanguage: 'en',
+          nativeLanguage: 'zh',
+        );
+        final lines = const SubtitleParserFacade().parseWithHint(
+          text,
+          fileName: name,
+        );
+        expect(prepared.encoding, SubtitleEncoding.utf8);
+        expect(prepared.originalLines, hasLength(size));
+        expect(
+          prepared.originalLines.map((l) => l.text),
+          lines.map((l) => l.text),
+        );
+        expect(prepared.split.isBilingual, isTrue);
+        _expectSameSplit(
+          prepared.split,
+          ass
+              ? splitBilingualAssEvents(
+                  const AssParser().parseEvents(text),
+                  learningLanguage: 'en',
+                  nativeLanguage: 'zh',
+                )
+              : splitBilingualLines(
+                  lines,
+                  learningLanguage: 'en',
+                  nativeLanguage: 'zh',
+                ),
+        );
+      });
+    }
   }
 
   group('parseAssEventsGated', () {

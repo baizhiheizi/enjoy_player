@@ -57,31 +57,13 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
         final bytes = readSidecarBytes != null
             ? await readSidecarBytes(file.path)
             : await file.readAsBytes();
-        final decoded = await decodeSubtitleBytesGated(bytes);
-        final lower = name.toLowerCase();
-        final isAss = lower.endsWith('.ass') || lower.endsWith('.ssa');
-
-        final BilingualSplitResult split;
-        if (isAss) {
-          final events = await SubtitleParserFacade.parseAssEventsGated(
-            decoded.text,
-          );
-          split = await splitBilingualAssEventsGated(
-            events,
-            learningLanguage: learningLanguage,
-            nativeLanguage: nativeLanguage,
-          );
-        } else {
-          final lines = await const SubtitleParserFacade().parseWithHintGated(
-            decoded.text,
-            fileName: name,
-          );
-          split = await splitBilingualLinesGated(
-            lines,
-            learningLanguage: learningLanguage,
-            nativeLanguage: nativeLanguage,
-          );
-        }
+        final prepared = await prepareSubtitle(
+          bytes,
+          fileName: name,
+          learningLanguage: learningLanguage,
+          nativeLanguage: nativeLanguage,
+        );
+        final split = prepared.split;
         if (split.isBilingual) {
           final primaryLang = split.detectedPrimaryLanguage ?? language;
           final primaryId = enjoyTranscriptId(
