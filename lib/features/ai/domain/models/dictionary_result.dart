@@ -1,22 +1,9 @@
 /// Worker `/dictionary/query` result (camelCase JSON).
-final class DictionaryResult {
-  factory DictionaryResult.fromJson(Map<String, dynamic> json) {
-    final sensesRaw = json['senses'] as List<dynamic>? ?? const [];
-    return DictionaryResult(
-      word: json['word'] as String? ?? '',
-      sourceLanguage: json['sourceLanguage'] as String? ?? '',
-      targetLanguage: json['targetLanguage'] as String? ?? '',
-      lemma: json['lemma'] as String?,
-      ipa: json['ipa'] as String?,
-      senses: sensesRaw
-          .map(
-            (e) =>
-                DictionarySense.fromJson(Map<String, dynamic>.from(e as Map)),
-          )
-          .toList(),
-    );
-  }
+library;
 
+import 'package:enjoy_player/core/json/json_cast.dart';
+
+final class DictionaryResult {
   const DictionaryResult({
     required this.word,
     required this.sourceLanguage,
@@ -26,6 +13,22 @@ final class DictionaryResult {
     required this.senses,
   });
 
+  factory DictionaryResult.fromJson(JsonMap json) {
+    final sensesRaw = json['senses'] as List<Object?>? ?? const <Object?>[];
+    return DictionaryResult(
+      word: json['word'] as String? ?? '',
+      sourceLanguage: json['sourceLanguage'] as String? ?? '',
+      targetLanguage: json['targetLanguage'] as String? ?? '',
+      lemma: json['lemma'] as String?,
+      ipa: json['ipa'] as String?,
+      senses: sensesRaw
+          .map(castJsonObjectOrNull)
+          .whereType<JsonMap>()
+          .map(DictionarySense.fromJson)
+          .toList(),
+    );
+  }
+
   final String word;
   final String sourceLanguage;
   final String targetLanguage;
@@ -33,7 +36,7 @@ final class DictionaryResult {
   final String? ipa;
   final List<DictionarySense> senses;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
+  JsonMap toJson() => {
     'word': word,
     'sourceLanguage': sourceLanguage,
     'targetLanguage': targetLanguage,
@@ -44,22 +47,6 @@ final class DictionaryResult {
 }
 
 final class DictionarySense {
-  factory DictionarySense.fromJson(Map<String, dynamic> json) {
-    final ex = json['examples'] as List<dynamic>?;
-    return DictionarySense(
-      definition: json['definition'] as String? ?? '',
-      translation: json['translation'] as String?,
-      partOfSpeech: json['partOfSpeech'] as String?,
-      notes: json['notes'] as String?,
-      examples: ex
-          ?.map(
-            (e) =>
-                DictionaryExample.fromJson(Map<String, dynamic>.from(e as Map)),
-          )
-          .toList(),
-    );
-  }
-
   const DictionarySense({
     required this.definition,
     this.translation,
@@ -68,13 +55,28 @@ final class DictionarySense {
     this.notes,
   });
 
+  factory DictionarySense.fromJson(JsonMap json) {
+    final ex = json['examples'] as List<Object?>?;
+    return DictionarySense(
+      definition: json['definition'] as String? ?? '',
+      translation: json['translation'] as String?,
+      partOfSpeech: json['partOfSpeech'] as String?,
+      notes: json['notes'] as String?,
+      examples: ex
+          ?.map(castJsonObjectOrNull)
+          .whereType<JsonMap>()
+          .map(DictionaryExample.fromJson)
+          .toList(),
+    );
+  }
+
   final String definition;
   final String? translation;
   final String? partOfSpeech;
   final List<DictionaryExample>? examples;
   final String? notes;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
+  JsonMap toJson() => {
     'definition': definition,
     if (translation != null) 'translation': translation,
     if (partOfSpeech != null) 'partOfSpeech': partOfSpeech,
@@ -84,20 +86,17 @@ final class DictionarySense {
 }
 
 final class DictionaryExample {
-  factory DictionaryExample.fromJson(Map<String, dynamic> json) {
+  const DictionaryExample({required this.source, this.target});
+
+  factory DictionaryExample.fromJson(JsonMap json) {
     return DictionaryExample(
       source: json['source'] as String? ?? '',
       target: json['target'] as String?,
     );
   }
 
-  const DictionaryExample({required this.source, this.target});
-
   final String source;
   final String? target;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'source': source,
-    if (target != null) 'target': target,
-  };
+  JsonMap toJson() => {'source': source, if (target != null) 'target': target};
 }

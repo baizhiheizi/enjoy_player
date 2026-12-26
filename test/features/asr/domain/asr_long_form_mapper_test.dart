@@ -1,5 +1,6 @@
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_mapper.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +12,8 @@ void main() {
         language: 'en',
         actualDurationSeconds: 3,
         segments: [
-          {'start': 0.0, 'end': 1.5, 'text': 'Hello'},
-          {'start': 1.5, 'end': 3.0, 'text': 'world'},
+          AsrSegment(start: 0.0, end: 1.5, text: 'Hello'),
+          AsrSegment(start: 1.5, end: 3.0, text: 'world'),
         ],
       ),
     );
@@ -28,9 +29,9 @@ void main() {
         text: 'Hello there friend',
         language: 'en',
         words: [
-          {'word': 'Hello', 'start': 0.0, 'end': 0.4},
-          {'word': 'there', 'start': 0.45, 'end': 0.8},
-          {'word': 'friend', 'start': 0.9, 'end': 1.3},
+          AsrWord(word: 'Hello', start: 0.0, end: 0.4),
+          AsrWord(word: 'there', start: 0.45, end: 0.8),
+          AsrWord(word: 'friend', start: 0.9, end: 1.3),
         ],
       ),
     );

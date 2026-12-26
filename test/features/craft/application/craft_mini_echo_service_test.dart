@@ -158,6 +158,45 @@ CraftEntryModel _entry(String id) => CraftEntryModel(
   updatedAt: DateTime.utc(2026, 12, 7, 9),
 );
 
+CraftMiniEchoService _buildMiniEchoService({
+  required CraftSessionEnv env,
+  required RecordingPreviewPlayback Function() readPreviewPlayer,
+  required AssessmentService Function() readAssessmentService,
+  required Future<void> Function() beforePreview,
+  required void Function(String entryId) focusEntry,
+  required CraftEntryModel? Function(String entryId) readKnownEntry,
+  required void Function(CraftEntryModel entry) updateKnownEntry,
+  required bool Function() isCaptureBusy,
+  required bool Function(String entryId) hasPendingTombstoneTimer,
+  required Future<void> Function(String userId, AppDatabase db)
+  recoverPendingTombstones,
+  Future<Directory> Function()? resolveSupportDirectory,
+}) {
+  final takes = CraftMiniEchoTakeStore(
+    env: env,
+    readKnownEntry: readKnownEntry,
+    hasPendingTombstoneTimer: hasPendingTombstoneTimer,
+    recoverPendingTombstones: recoverPendingTombstones,
+    resolveSupportDirectory: resolveSupportDirectory,
+  );
+  final preview = CraftMiniEchoTakePreview(
+    env: env,
+    readPreviewPlayer: readPreviewPlayer,
+    beforePreview: beforePreview,
+    focusEntry: focusEntry,
+    takePathFor: takes.takePathFor,
+  );
+  return CraftMiniEchoService(
+    env: env,
+    takes: takes,
+    preview: preview,
+    readAssessmentService: readAssessmentService,
+    focusEntry: focusEntry,
+    updateKnownEntry: updateKnownEntry,
+    isCaptureBusy: isCaptureBusy,
+  );
+}
+
 void main() {
   test(
     'retainEchoTake stages .part, sweep removes unreferenced files, and pending delete survives until finalized',
@@ -184,7 +223,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final service = CraftMiniEchoService(
+      final service = _buildMiniEchoService(
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),
@@ -201,7 +240,7 @@ void main() {
 
       final srcWav = File(p.join(root.path, 'temp.wav'))
         ..writeAsBytesSync([1, 2, 3, 4]);
-      final retained = await service.retainEchoTake(
+      final retained = await service.takes.retainEchoTake(
         entry.id,
         srcWav.path,
         userId: 'u1',
@@ -226,20 +265,20 @@ void main() {
         p.join(root.path, 'craft_takes', 'u1', 'craft_echo_pending.wav'),
       )..writeAsBytesSync([7]);
       pendingTimers.add('pending-1');
-      service.recordPendingDelete(
+      service.takes.recordPendingDelete(
         'pending-1',
         userId: 'u1',
         takePath: pendingFile.path,
       );
 
-      await service.sweepOrphanedTakes();
+      await service.takes.sweepOrphanedTakes();
 
       expect(await File(retained).exists(), isTrue);
       expect(await pendingFile.exists(), isTrue);
       expect(await orphan.exists(), isFalse);
       expect(await partOrphan.exists(), isFalse);
 
-      await service.deleteRetainedTakeFile('pending-1');
+      await service.takes.deleteRetainedTakeFile('pending-1');
       expect(await pendingFile.exists(), isFalse);
     },
   );
@@ -270,7 +309,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final service = CraftMiniEchoService(
+      final service = _buildMiniEchoService(
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),
@@ -289,18 +328,18 @@ void main() {
       addTearDown(service.dispose);
 
       stopGate.complete();
-      await service.toggleTakePreview(entry);
+      await service.preview.toggle(entry);
       expect(cardStopCalls, 1);
       expect(preview.playCalls, 1);
       expect(env.state.playingTakeEntryId, entry.id);
 
-      await service.toggleTakePreview(entry);
+      await service.preview.toggle(entry);
       expect(preview.pauseCalls, 1);
       await pumpEventQueue();
       expect(env.state.playingTakeEntryId, isNull);
 
       env.userId = 'u2';
-      final future = service.toggleTakePreview(entry);
+      final future = service.preview.toggle(entry);
       env.userId = 'u1';
       await future;
       expect(preview.playCalls, 1);
@@ -328,7 +367,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final service = CraftMiniEchoService(
+      final service = _buildMiniEchoService(
         env: env,
         readPreviewPlayer: () => preview,
         readAssessmentService: () => container.read(assessmentServiceProvider),

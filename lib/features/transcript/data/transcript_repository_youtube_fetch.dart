@@ -1,5 +1,22 @@
 part of 'transcript_repository.dart';
 
+typedef _YoutubeFetchContext = ({
+  String mediaId,
+  VideoRow video,
+  String workerVideoId,
+  String videoLanguage,
+  String? workerLanguage,
+  bool preferVideoLanguagePrimary,
+  String? learningLanguage,
+});
+
+typedef _WorkerCacheLookup = ({
+  TranscriptCloudFetchResult? hit,
+  List<Map<String, dynamic>> fallbackTracks,
+});
+
+const _emptyCachedTracks = <Map<String, dynamic>>[];
+
 /// YouTube transcript fetching for [TranscriptRepository]: the three-tier
 /// fallback chain (worker cache → direct InnerTube fetch), worker id /
 /// caption-language resolution, and the post-fetch primary picker.
@@ -40,189 +57,242 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
     bool preferVideoLanguagePrimary = false,
     String? learningLanguage,
   }) async {
-    final workerVideoId = _workerYoutubeVideoId(video);
-    final videoLanguage = video.language.trim();
-    final workerLanguage = _workerCaptionLanguage(video);
-    var fallbackCachedTracks = const <Map<String, dynamic>>[];
+    final ctx = (
+      mediaId: mediaId,
+      video: video,
+      workerVideoId: _workerYoutubeVideoId(video),
+      videoLanguage: video.language.trim(),
+      workerLanguage: _workerCaptionLanguage(video),
+      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
+      learningLanguage: learningLanguage,
+    );
+    var fallbackCachedTracks = _emptyCachedTracks;
 
     if (!bypassCache) {
-      if (workerLanguage != null) {
-        _log.info(
-          'YouTube Tier 1 (worker cache) GET '
-          '$workerVideoId/$workerLanguage',
-        );
-        final cached = await _fetchWorkerCachedTranscript(
-          videoId: workerVideoId,
-          language: workerLanguage,
-        );
-        if (cached != null) {
-          final result = await _upsertWorkerCachedTranscript(
-            mediaId: mediaId,
-            response: cached,
-            fallbackNow: DateTime.now(),
-          );
-          if (result) {
-            _log.info(
-              'YouTube Tier 1 hit for $workerVideoId/$workerLanguage — '
-              'using cached transcript (skipping InnerTube)',
-            );
-            return _finalizeYoutubeTracks(
-              mediaId: mediaId,
-              fallbackVideo: video,
-              storedCount: 1,
-              learningLanguage: learningLanguage,
-              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-            );
-          }
-          _log.info(
-            'YouTube Tier 1 returned a body but stored 0 lines for '
-            '$workerVideoId/$workerLanguage — checking worker cache list',
-          );
-        }
+      final tier1 = await _lookupYoutubeWorkerCache(ctx);
+      if (tier1.hit != null) return tier1.hit!;
+      fallbackCachedTracks = tier1.fallbackTracks;
+    }
 
-        final listed = await _listWorkerCachedTranscripts(
-          videoId: workerVideoId,
-        );
-        if (listed.isNotEmpty) {
-          final hasLanguageMatch = listed.any((track) {
-            final trackLang = (track['language'] as String?)?.trim() ?? '';
-            return trackLang.isNotEmpty &&
-                matchesLanguageBroad(trackLang, videoLanguage);
-          });
-          if (hasLanguageMatch) {
-            final storedCount = await _upsertWorkerCachedTranscriptList(
-              mediaId: mediaId,
-              responses: listed,
-              fallbackNow: DateTime.now(),
-            );
-            if (storedCount > 0) {
-              _log.info(
-                'YouTube Tier 1 list hit for $workerVideoId/$videoLanguage — '
-                'stored $storedCount track(s) (skipping InnerTube)',
-              );
-              return _finalizeYoutubeTracks(
-                mediaId: mediaId,
-                fallbackVideo: video,
-                storedCount: storedCount,
-                learningLanguage: learningLanguage,
-                preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-              );
-            }
-          } else {
-            fallbackCachedTracks = listed;
-            _log.info(
-              'YouTube Tier 1 list for $workerVideoId had ${listed.length} '
-              'track(s) without $videoLanguage — trying direct InnerTube',
-            );
-          }
-        } else {
-          _log.info(
-            'YouTube Tier 1 miss for $workerVideoId/$workerLanguage — '
-            'falling through to direct InnerTube fetch',
-          );
-        }
-      } else {
+    return _fetchYoutubeDirect(ctx, fallbackCachedTracks);
+  }
+
+  Future<_WorkerCacheLookup> _lookupYoutubeWorkerCache(
+    _YoutubeFetchContext ctx,
+  ) {
+    final workerLanguage = ctx.workerLanguage;
+    if (workerLanguage != null) {
+      return _lookupWorkerCacheWithLanguage(ctx, workerLanguage);
+    }
+    return _lookupWorkerCacheUnknownLanguage(ctx);
+  }
+
+  Future<_WorkerCacheLookup> _lookupWorkerCacheWithLanguage(
+    _YoutubeFetchContext ctx,
+    String workerLanguage,
+  ) async {
+    final workerVideoId = ctx.workerVideoId;
+    final videoLanguage = ctx.videoLanguage;
+    _log.info(
+      'YouTube Tier 1 (worker cache) GET '
+      '$workerVideoId/$workerLanguage',
+    );
+    final cached = await _fetchWorkerCachedTranscript(
+      videoId: workerVideoId,
+      language: workerLanguage,
+    );
+    if (cached != null) {
+      final stored = await _upsertWorkerCachedTranscript(
+        mediaId: ctx.mediaId,
+        response: cached,
+        fallbackNow: DateTime.now(),
+      );
+      if (stored) {
         _log.info(
-          'YouTube Tier 1 (worker cache) list GET $workerVideoId — '
-          'videos.language is empty/"und"',
+          'YouTube Tier 1 hit for $workerVideoId/$workerLanguage — '
+          'using cached transcript (skipping InnerTube)',
         );
-        final listed = await _listWorkerCachedTranscripts(
-          videoId: workerVideoId,
-        );
-        if (listed.isNotEmpty) {
-          final storedCount = await _upsertWorkerCachedTranscriptList(
-            mediaId: mediaId,
-            responses: listed,
-            fallbackNow: DateTime.now(),
-          );
-          if (storedCount > 0) {
-            _log.info(
-              'YouTube Tier 1 list hit for $workerVideoId — '
-              'stored $storedCount track(s) (skipping InnerTube)',
-            );
-            return _finalizeYoutubeTracks(
-              mediaId: mediaId,
-              fallbackVideo: video,
-              storedCount: storedCount,
-              learningLanguage: learningLanguage,
-              preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-            );
-          }
-        }
-        _log.info(
-          'YouTube Tier 1 list miss for $workerVideoId — '
-          'falling through to direct InnerTube fetch',
+        return (
+          hit: await _finalizeYoutubeTracks(ctx, 1),
+          fallbackTracks: _emptyCachedTracks,
         );
       }
+      _log.info(
+        'YouTube Tier 1 returned a body but stored 0 lines for '
+        '$workerVideoId/$workerLanguage — checking worker cache list',
+      );
+    }
+
+    final listed = await _listWorkerCachedTranscripts(videoId: workerVideoId);
+    if (listed.isEmpty) {
+      _log.info(
+        'YouTube Tier 1 miss for $workerVideoId/$workerLanguage — '
+        'falling through to direct InnerTube fetch',
+      );
+      return (hit: null, fallbackTracks: _emptyCachedTracks);
+    }
+
+    final hasLanguageMatch = listed.any((track) {
+      final trackLang = (track['language'] as String?)?.trim() ?? '';
+      return trackLang.isNotEmpty &&
+          matchesLanguageBroad(trackLang, videoLanguage);
+    });
+    if (!hasLanguageMatch) {
+      _log.info(
+        'YouTube Tier 1 list for $workerVideoId had ${listed.length} '
+        'track(s) without $videoLanguage — trying direct InnerTube',
+      );
+      return (hit: null, fallbackTracks: listed);
+    }
+
+    final storedCount = await _upsertWorkerCachedTranscriptList(
+      mediaId: ctx.mediaId,
+      responses: listed,
+      fallbackNow: DateTime.now(),
+    );
+    if (storedCount > 0) {
+      _log.info(
+        'YouTube Tier 1 list hit for $workerVideoId/$videoLanguage — '
+        'stored $storedCount track(s) (skipping InnerTube)',
+      );
+      return (
+        hit: await _finalizeYoutubeTracks(ctx, storedCount),
+        fallbackTracks: _emptyCachedTracks,
+      );
+    }
+
+    return (hit: null, fallbackTracks: _emptyCachedTracks);
+  }
+
+  Future<_WorkerCacheLookup> _lookupWorkerCacheUnknownLanguage(
+    _YoutubeFetchContext ctx,
+  ) async {
+    final workerVideoId = ctx.workerVideoId;
+    _log.info(
+      'YouTube Tier 1 (worker cache) list GET $workerVideoId — '
+      'videos.language is empty/"und"',
+    );
+    final listed = await _listWorkerCachedTranscripts(videoId: workerVideoId);
+    if (listed.isNotEmpty) {
+      final storedCount = await _upsertWorkerCachedTranscriptList(
+        mediaId: ctx.mediaId,
+        responses: listed,
+        fallbackNow: DateTime.now(),
+      );
+      if (storedCount > 0) {
+        _log.info(
+          'YouTube Tier 1 list hit for $workerVideoId — '
+          'stored $storedCount track(s) (skipping InnerTube)',
+        );
+        return (
+          hit: await _finalizeYoutubeTracks(ctx, storedCount),
+          fallbackTracks: _emptyCachedTracks,
+        );
+      }
+    }
+    _log.info(
+      'YouTube Tier 1 list miss for $workerVideoId — '
+      'falling through to direct InnerTube fetch',
+    );
+    return (hit: null, fallbackTracks: _emptyCachedTracks);
+  }
+
+  Future<TranscriptCloudFetchResult> _fetchYoutubeDirect(
+    _YoutubeFetchContext ctx,
+    List<Map<String, dynamic>> fallbackCachedTracks,
+  ) async {
+    Future<TranscriptCloudFetchResult> fallbackOr(
+      TranscriptCloudFetchResult Function() onNoFallback,
+    ) async {
+      final fallbackResult = await _serveFallbackCachedTracks(
+        ctx,
+        fallbackCachedTracks,
+      );
+      return fallbackResult ?? onNoFallback();
     }
 
     final fetcher = _youtubeFetcher;
     if (fetcher == null) {
-      final fallbackResult = await _serveFallbackCachedTracks(
-        mediaId: mediaId,
-        video: video,
-        tracks: fallbackCachedTracks,
-        learningLanguage: learningLanguage,
-        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-      );
-      if (fallbackResult != null) return fallbackResult;
-      _log.warning(
-        'YouTube Tier 2 unavailable: YoutubeCaptionFetcher is not wired',
-      );
-      return const TranscriptCloudFetchResult(
-        status: TranscriptCloudFetchStatus.skipped,
-      );
+      return fallbackOr(() {
+        _log.warning(
+          'YouTube Tier 2 unavailable: YoutubeCaptionFetcher is not wired',
+        );
+        return const TranscriptCloudFetchResult(
+          status: TranscriptCloudFetchStatus.skipped,
+        );
+      });
     }
 
+    final learningLanguage = ctx.learningLanguage;
     final preferredLang =
-        workerLanguage ??
+        ctx.workerLanguage ??
         (learningLanguage != null &&
                 !isUnknownMediaLanguageTag(learningLanguage)
             ? workerLanguageBase(learningLanguage)
             : '');
     final allResult = await fetcher.fetchAllSubtitles(
-      videoId: workerVideoId,
+      videoId: ctx.workerVideoId,
       preferredLang: preferredLang,
     );
 
     if (!allResult.isSuccess) {
-      final fallbackResult = await _serveFallbackCachedTracks(
-        mediaId: mediaId,
-        video: video,
-        tracks: fallbackCachedTracks,
-        learningLanguage: learningLanguage,
-        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-      );
-      if (fallbackResult != null) return fallbackResult;
-      _log.warning(
-        'YouTube Tier 2 (direct InnerTube) failed for '
-        '$workerVideoId/$preferredLang: ${allResult.error}',
-      );
-      return TranscriptCloudFetchResult(
-        status: TranscriptCloudFetchStatus.error,
-        errorMessage: allResult.error ?? 'No captions available',
-        failureReason: _youtubeCaptionFailureReason(allResult.error),
-      );
+      return fallbackOr(() {
+        _log.warning(
+          'YouTube Tier 2 (direct InnerTube) failed for '
+          '${ctx.workerVideoId}/$preferredLang: ${allResult.error}',
+        );
+        return TranscriptCloudFetchResult(
+          status: TranscriptCloudFetchStatus.error,
+          errorMessage: allResult.error ?? 'No captions available',
+          failureReason: _youtubeCaptionFailureReason(allResult.error),
+        );
+      });
     }
 
+    final storedCount = await _storeDirectYoutubeTracks(ctx, allResult.results);
+    if (storedCount == 0) {
+      return fallbackOr(() {
+        _log.info(
+          'YouTube Tier 2 succeeded profile=${allResult.fetchProfile} '
+          'but stored 0 valid tracks for ${ctx.workerVideoId}/$preferredLang',
+        );
+        return const TranscriptCloudFetchResult(
+          status: TranscriptCloudFetchStatus.empty,
+        );
+      });
+    }
+
+    _log.info(
+      'YouTube Tier 2 stored $storedCount track(s) via '
+      'profile=${allResult.fetchProfile} for ${ctx.workerVideoId}/$preferredLang; '
+      'uploads dispatched to worker',
+    );
+
+    return _finalizeYoutubeTracks(ctx, storedCount);
+  }
+
+  Future<int> _storeDirectYoutubeTracks(
+    _YoutubeFetchContext ctx,
+    List<CaptionFetchResult> tracks,
+  ) async {
     final now = DateTime.now();
     var storedCount = 0;
 
-    for (final trackResult in allResult.results) {
+    for (final trackResult in tracks) {
       if (!trackResult.isSuccess || trackResult.subtitles.isEmpty) continue;
       if (trackResult.language.isEmpty) continue;
 
       final source = _normalizeSource(trackResult.source);
       final id = enjoyTranscriptId(
         targetType: 'Video',
-        targetId: mediaId,
+        targetId: ctx.mediaId,
         language: trackResult.language,
         source: source,
       );
       await _upsertTranscriptTrack(
         id: id,
         targetType: 'Video',
-        targetId: mediaId,
+        targetId: ctx.mediaId,
         language: trackResult.language,
         source: source,
         lines: trackResult.subtitles,
@@ -232,99 +302,56 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       storedCount++;
 
       _uploadToWorkerAfterDirectFetch(
-        videoId: workerVideoId,
+        videoId: ctx.workerVideoId,
         language: trackResult.language,
         source: source,
         lines: trackResult.subtitles,
       );
     }
 
-    if (storedCount == 0) {
-      final fallbackResult = await _serveFallbackCachedTracks(
-        mediaId: mediaId,
-        video: video,
-        tracks: fallbackCachedTracks,
-        learningLanguage: learningLanguage,
-        preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-      );
-      if (fallbackResult != null) return fallbackResult;
-      _log.info(
-        'YouTube Tier 2 succeeded profile=${allResult.fetchProfile} '
-        'but stored 0 valid tracks for $workerVideoId/$preferredLang',
-      );
-      return const TranscriptCloudFetchResult(
-        status: TranscriptCloudFetchStatus.empty,
-      );
-    }
-
-    _log.info(
-      'YouTube Tier 2 stored $storedCount track(s) via '
-      'profile=${allResult.fetchProfile} for $workerVideoId/$preferredLang; '
-      'uploads dispatched to worker',
-    );
-
-    return _finalizeYoutubeTracks(
-      mediaId: mediaId,
-      fallbackVideo: video,
-      storedCount: storedCount,
-      learningLanguage: learningLanguage,
-      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-    );
+    return storedCount;
   }
 
-  Future<TranscriptCloudFetchResult?> _serveFallbackCachedTracks({
-    required String mediaId,
-    required VideoRow video,
-    required List<Map<String, dynamic>> tracks,
-    required String? learningLanguage,
-    bool preferVideoLanguagePrimary = false,
-  }) async {
+  Future<TranscriptCloudFetchResult?> _serveFallbackCachedTracks(
+    _YoutubeFetchContext ctx,
+    List<Map<String, dynamic>> tracks,
+  ) async {
     if (tracks.isEmpty) return null;
     final storedCount = await _upsertWorkerCachedTranscriptList(
-      mediaId: mediaId,
+      mediaId: ctx.mediaId,
       responses: tracks,
       fallbackNow: DateTime.now(),
     );
     if (storedCount == 0) return null;
     _log.info(
       'YouTube Tier 1 fallback served $storedCount cached track(s) for '
-      '$mediaId after Tier 2 miss/failure',
+      '${ctx.mediaId} after Tier 2 miss/failure',
     );
-    return _finalizeYoutubeTracks(
-      mediaId: mediaId,
-      fallbackVideo: video,
-      storedCount: storedCount,
-      learningLanguage: learningLanguage,
-      preferVideoLanguagePrimary: preferVideoLanguagePrimary,
-      isPartialFallback: true,
-    );
+    return _finalizeYoutubeTracks(ctx, storedCount, isPartialFallback: true);
   }
 
-  Future<TranscriptCloudFetchResult> _finalizeYoutubeTracks({
-    required String mediaId,
-    required VideoRow fallbackVideo,
-    required int storedCount,
-    required String? learningLanguage,
-    bool preferVideoLanguagePrimary = false,
+  Future<TranscriptCloudFetchResult> _finalizeYoutubeTracks(
+    _YoutubeFetchContext ctx,
+    int storedCount, {
     bool isPartialFallback = false,
   }) async {
     final freshVideo =
-        await MediaRegistry(_db).getVideoById(mediaId) ?? fallbackVideo;
+        await MediaRegistry(_db).getVideoById(ctx.mediaId) ?? ctx.video;
     final freshLang = freshVideo.language.trim();
     final selection = await selectAndAssignPrimaryTranscript(
       _db,
       targetType: 'Video',
-      mediaId: mediaId,
+      mediaId: ctx.mediaId,
       preferredLanguage: freshLang.isEmpty ? null : freshLang,
-      fallbackLanguage: learningLanguage,
+      fallbackLanguage: ctx.learningLanguage,
       canUpgradeCurrentPrimary: () async {
-        if (preferVideoLanguagePrimary) return true;
-        final currentFetchState = await _readCloudFetchState(mediaId);
+        if (ctx.preferVideoLanguagePrimary) return true;
+        final currentFetchState = await _readCloudFetchState(ctx.mediaId);
         return currentFetchState?.lastStatus == 'fallback';
       },
     );
     final detectedLanguage = await _maybeBackfillVideoLanguage(
-      mediaId: mediaId,
+      mediaId: ctx.mediaId,
       picked: selection.row,
     );
     return TranscriptCloudFetchResult(

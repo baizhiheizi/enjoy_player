@@ -5,51 +5,22 @@ import 'package:drift/drift.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/bulk_pk_rows_mixin.dart';
 import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
+import 'package:enjoy_player/features/sync/domain/sync_errors.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 
+export 'package:enjoy_player/features/sync/domain/sync_errors.dart';
+
 final _log = logNamed('sync.upload');
-
-/// Thrown when a server upload response omits the required `updatedAt` field.
-///
-/// Without `updatedAt` we cannot trust [serverUpdatedAt] — defaulting to
-/// `DateTime.now()` would silently make the local row appear newer than the
-/// server and trigger spurious re-uploads that could clobber concurrent
-/// server-side edits. The row is left untouched and the sync queue will retry.
-class SyncMissingUpdatedAtError extends Error {
-  SyncMissingUpdatedAtError(this.entity, this.id);
-
-  final String entity;
-  final String id;
-
-  @override
-  String toString() =>
-      'SyncMissingUpdatedAtError($entity $id): server response missing updatedAt';
-}
-
-/// Server reported the entity already exists, but GET-by-id returned 404.
-///
-/// Retries will not recover (create keeps failing as duplicate; fetch keeps
-/// 404). The sync engine marks the queue row permanently failed.
-class SyncDuplicateMissingError extends Error {
-  SyncDuplicateMissingError(this.entity, this.id);
-
-  final String entity;
-  final String id;
-
-  @override
-  String toString() =>
-      'SyncDuplicateMissingError($entity $id): '
-      'create said already exists but GET returned 404';
-}
 
 /// Uploads local rows to the Enjoy API (metadata only), persisting the
 /// server-acked state back into Drift.
@@ -93,6 +64,69 @@ class SyncUploadService {
     });
   }
 
+  /// Creates [entity], recovers duplicate rows via [fetch] (treating 404 as
+  /// [SyncDuplicateMissingError]), validates the payload, and marks [dao]
+  /// synced.
+  ///
+  /// [ensureUpdatedAtOnCreate] covers vocabulary endpoints that may answer a
+  /// create with `{ success: true }`. [recoverFromDuplicate] is `false` for
+  /// recordings, whose duplicate error propagates to the sync engine.
+  Future<void> _uploadAndMarkSynced<R extends Insertable<R>>({
+    required Future<Map<String, dynamic>> Function() upload,
+    required Future<Map<String, dynamic>> Function() fetch,
+    required String entity,
+    required String id,
+    required BulkPkRowsMixin<AppDatabase, R> dao,
+    required DateTime expectedUpdatedAt,
+    String? envelopeKey,
+    Future<bool> Function()? beforeAck,
+    void Function(Map<String, dynamic> inner)? validateResponse,
+    (String column, String jsonKey, String? localValue)? syncUrl,
+    bool ensureUpdatedAtOnCreate = false,
+    bool recoverFromDuplicate = true,
+  }) async {
+    final key = envelopeKey ?? entity;
+    Map<String, dynamic> inner;
+    try {
+      final created = unwrapEntity(await upload(), key);
+      if (!ensureUpdatedAtOnCreate ||
+          parseIsoDate(created['updatedAt']) != null) {
+        inner = created;
+      } else {
+        _log.info(
+          '$entity $id: upload ok but response missing updatedAt; fetching row',
+        );
+        inner = unwrapEntity(await fetch(), key);
+      }
+    } on ApiException catch (e) {
+      if (!recoverFromDuplicate || !e.isDuplicateEntity) rethrow;
+      _log.fine('$entity $id already on server; fetching existing row');
+      try {
+        inner = unwrapEntity(await fetch(), key);
+      } on ApiException catch (fetchError) {
+        if (fetchError.statusCode == 404) {
+          throw SyncDuplicateMissingError(entity, id);
+        }
+        rethrow;
+      }
+    }
+    validateResponse?.call(inner);
+    final serverUpdated = _requireServerUpdated(inner, entity: entity, id: id);
+    final serverUrl = syncUrl == null ? null : inner[syncUrl.$2] as String?;
+    await _persistSynced(
+      beforeAck: beforeAck,
+      write: () => dao.markSyncedFields(
+        id,
+        serverUpdated,
+        expectedUpdatedAt: expectedUpdatedAt,
+        extraColumns: <String, Expression>{
+          if (syncUrl != null && serverUrl != null && serverUrl != syncUrl.$3)
+            syncUrl.$1: Variable<String>(serverUrl),
+        },
+      ),
+    );
+  }
+
   Future<void> uploadAudio(
     AudioRow row, {
     Future<bool> Function()? beforeAck,
@@ -102,241 +136,98 @@ class SyncUploadService {
       signedId = await _craftAudioCloudUploader.uploadIfNeeded(row);
     }
 
-    final inner = await _uploadOrRecover(
+    await _uploadAndMarkSynced(
       upload: () => _audioApi.uploadAudio(
         prepareForSyncAudioMap(row, signedId: signedId),
       ),
       fetch: () => _audioApi.audio(row.id),
       entity: 'audio',
       id: row.id,
-      envelopeKey: 'audio',
-    );
-
-    final serverMediaUrl = inner['mediaUrl'] as String? ?? row.mediaUrl;
-    if (row.provider == 'craft' &&
-        signedId != null &&
-        (serverMediaUrl == null || serverMediaUrl.isEmpty)) {
-      _log.warning(
-        'craft_audio_attach_unsupported media_id=${row.id} '
-        'server_returned_no_media_url; row stays pending for retry',
-      );
-      throw StateError(
-        'craft_audio_attach_unsupported media_id=${row.id} '
-        'server_returned_no_media_url',
-      );
-    }
-
-    final serverUpdated = _requireServerUpdated(
-      inner,
-      entity: 'audio',
-      id: row.id,
-    );
-    await _persistSynced(
+      dao: _db.audioDao,
+      expectedUpdatedAt: row.updatedAt,
       beforeAck: beforeAck,
-      write: () => _db.audioDao.markSyncedFields(
-        row.id,
-        serverUpdated,
-        expectedUpdatedAt: row.updatedAt,
-        extraColumns: {
-          if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
-            'media_url': Variable<String>(serverMediaUrl),
-        },
-      ),
+      validateResponse: (inner) {
+        final serverMediaUrl = inner['mediaUrl'] as String? ?? row.mediaUrl;
+        if (row.provider == 'craft' &&
+            signedId != null &&
+            (serverMediaUrl == null || serverMediaUrl.isEmpty)) {
+          _log.warning(
+            'craft_audio_attach_unsupported media_id=${row.id} '
+            'server_returned_no_media_url; row stays pending for retry',
+          );
+          throw StateError(
+            'craft_audio_attach_unsupported media_id=${row.id} '
+            'server_returned_no_media_url',
+          );
+        }
+      },
+      syncUrl: ('media_url', 'mediaUrl', row.mediaUrl),
     );
   }
 
   Future<void> uploadVideo(
     VideoRow row, {
     Future<bool> Function()? beforeAck,
-  }) async {
-    final inner = await _uploadVideoPayload(row);
-    await _persistSyncedVideo(row, inner, beforeAck: beforeAck);
-  }
-
-  Future<Map<String, dynamic>> _uploadVideoPayload(VideoRow row) {
-    return _uploadOrRecover(
-      upload: () => _videoApi.uploadVideo(prepareForSyncVideoMap(row)),
-      fetch: () => _videoApi.video(row.id),
-      entity: 'video',
-      id: row.id,
-      envelopeKey: 'video',
-    );
-  }
-
-  Future<void> _persistSyncedVideo(
-    VideoRow row,
-    Map<String, dynamic> inner, {
-    Future<bool> Function()? beforeAck,
-  }) async {
-    final serverUpdated = _requireServerUpdated(
-      inner,
-      entity: 'video',
-      id: row.id,
-    );
-    final serverMediaUrl = inner['mediaUrl'] as String? ?? row.mediaUrl;
-    await _persistSynced(
-      beforeAck: beforeAck,
-      write: () => _db.videoDao.markSyncedFields(
-        row.id,
-        serverUpdated,
-        expectedUpdatedAt: row.updatedAt,
-        extraColumns: {
-          if (serverMediaUrl != row.mediaUrl && serverMediaUrl != null)
-            'media_url': Variable<String>(serverMediaUrl),
-        },
-      ),
-    );
-  }
+  }) => _uploadAndMarkSynced(
+    upload: () => _videoApi.uploadVideo(prepareForSyncVideoMap(row)),
+    fetch: () => _videoApi.video(row.id),
+    entity: 'video',
+    id: row.id,
+    dao: _db.videoDao,
+    expectedUpdatedAt: row.updatedAt,
+    beforeAck: beforeAck,
+    syncUrl: ('media_url', 'mediaUrl', row.mediaUrl),
+  );
 
   Future<void> uploadRecording(
     RecordingRow row, {
     Future<bool> Function()? beforeAck,
-  }) async {
-    final inner = await _uploadOrRecover(
-      upload: () =>
-          _recordingApi.uploadRecording(prepareForSyncRecordingMap(row)),
-      fetch: () => _recordingApi.recording(row.id),
-      entity: 'recording',
-      id: row.id,
-      envelopeKey: 'recording',
-      recoverFromDuplicate: false,
-    );
-    final serverUpdated = _requireServerUpdated(
-      inner,
-      entity: 'recording',
-      id: row.id,
-    );
-    final serverAudioUrl = inner['audioUrl'] as String? ?? row.audioUrl;
-    await _persistSynced(
-      beforeAck: beforeAck,
-      write: () => _db.recordingDao.markSyncedFields(
-        row.id,
-        serverUpdated,
-        expectedUpdatedAt: row.updatedAt,
-        extraColumns: {
-          if (serverAudioUrl != row.audioUrl && serverAudioUrl != null)
-            'audio_url': Variable<String>(serverAudioUrl),
-        },
-      ),
-    );
-  }
+  }) => _uploadAndMarkSynced(
+    upload: () =>
+        _recordingApi.uploadRecording(prepareForSyncRecordingMap(row)),
+    fetch: () => _recordingApi.recording(row.id),
+    entity: 'recording',
+    id: row.id,
+    dao: _db.recordingDao,
+    expectedUpdatedAt: row.updatedAt,
+    recoverFromDuplicate: false,
+    beforeAck: beforeAck,
+    syncUrl: ('audio_url', 'audioUrl', row.audioUrl),
+  );
 
   Future<void> uploadVocabularyItem(
     VocabularyItemRow row, {
     Future<bool> Function()? beforeAck,
-  }) async {
-    final inner = await _uploadOrRecover(
-      upload: () => _vocabularyApi.uploadVocabularyItem(
-        prepareForSyncVocabularyItemMap(row),
-      ),
-      fetch: () => _vocabularyApi.vocabularyItem(row.id),
-      entity: 'vocabulary_item',
-      id: row.id,
-      envelopeKey: 'vocabularyItem',
-      ensureUpdatedAtOnCreate: true,
-    );
-    final serverUpdated = _requireServerUpdated(
-      inner,
-      entity: 'vocabulary_item',
-      id: row.id,
-    );
-    await _persistSynced(
-      beforeAck: beforeAck,
-      write: () => _db.vocabularyItemDao.markSyncedFields(
-        row.id,
-        serverUpdated,
-        expectedUpdatedAt: row.updatedAt,
-      ),
-    );
-  }
+  }) => _uploadAndMarkSynced(
+    upload: () => _vocabularyApi.uploadVocabularyItem(
+      prepareForSyncVocabularyItemMap(row),
+    ),
+    fetch: () => _vocabularyApi.vocabularyItem(row.id),
+    entity: 'vocabulary_item',
+    id: row.id,
+    envelopeKey: 'vocabularyItem',
+    dao: _db.vocabularyItemDao,
+    expectedUpdatedAt: row.updatedAt,
+    ensureUpdatedAtOnCreate: true,
+    beforeAck: beforeAck,
+  );
 
   Future<void> uploadVocabularyContext(
     VocabularyContextRow row, {
     Future<bool> Function()? beforeAck,
-  }) async {
-    final inner = await _uploadOrRecover(
-      upload: () => _vocabularyApi.uploadVocabularyContext(
-        prepareForSyncVocabularyContextMap(row),
-      ),
-      fetch: () => _vocabularyApi.vocabularyContext(row.id),
-      entity: 'vocabulary_context',
-      id: row.id,
-      envelopeKey: 'vocabularyContext',
-      ensureUpdatedAtOnCreate: true,
-    );
-    final serverUpdated = _requireServerUpdated(
-      inner,
-      entity: 'vocabulary_context',
-      id: row.id,
-    );
-    await _persistSynced(
-      beforeAck: beforeAck,
-      write: () => _db.vocabularyContextDao.markSyncedFields(
-        row.id,
-        serverUpdated,
-        expectedUpdatedAt: row.updatedAt,
-      ),
-    );
-  }
-
-  /// Creates [entity] and recovers the server row when the create reports a
-  /// duplicate: refetch by id, and treat a 404 as [SyncDuplicateMissingError].
-  ///
-  /// [ensureUpdatedAtOnCreate] covers the vocabulary endpoints that may answer
-  /// a create with `{ success: true }`; the duplicate refetch never needs it
-  /// because the fetched row is the server row itself.
-  ///
-  /// [recoverFromDuplicate] is `false` for recordings, whose create endpoint
-  /// has no by-id refetch policy — the duplicate propagates to the sync engine.
-  Future<Map<String, dynamic>> _uploadOrRecover({
-    required Future<Map<String, dynamic>> Function() upload,
-    required Future<Map<String, dynamic>> Function() fetch,
-    required String entity,
-    required String id,
-    required String envelopeKey,
-    bool ensureUpdatedAtOnCreate = false,
-    bool recoverFromDuplicate = true,
-  }) async {
-    try {
-      final inner = unwrapEntity(await upload(), envelopeKey);
-      if (!ensureUpdatedAtOnCreate) return inner;
-      return await _ensureUpdatedAt(
-        inner,
-        entity: entity,
-        id: id,
-        fetchById: fetch,
-        envelopeKey: envelopeKey,
-      );
-    } on ApiException catch (e) {
-      if (!recoverFromDuplicate || !e.isDuplicateEntity) rethrow;
-      _log.fine('$entity $id already on server; fetching existing row');
-      try {
-        return unwrapEntity(await fetch(), envelopeKey);
-      } on ApiException catch (fetchError) {
-        if (fetchError.statusCode == 404) {
-          throw SyncDuplicateMissingError(entity, id);
-        }
-        rethrow;
-      }
-    }
-  }
-
-  /// Older mine vocabulary create endpoints returned `{ success: true }`
-  /// without the row. Refetch by id so sync can stamp [serverUpdatedAt].
-  Future<Map<String, dynamic>> _ensureUpdatedAt(
-    Map<String, dynamic> inner, {
-    required String entity,
-    required String id,
-    required Future<Map<String, dynamic>> Function() fetchById,
-    required String envelopeKey,
-  }) async {
-    if (parseIsoDate(inner['updatedAt']) != null) return inner;
-    _log.info(
-      '$entity $id: upload ok but response missing updatedAt; fetching row',
-    );
-    final response = await fetchById();
-    return unwrapEntity(response, envelopeKey);
-  }
+  }) => _uploadAndMarkSynced(
+    upload: () => _vocabularyApi.uploadVocabularyContext(
+      prepareForSyncVocabularyContextMap(row),
+    ),
+    fetch: () => _vocabularyApi.vocabularyContext(row.id),
+    entity: 'vocabulary_context',
+    id: row.id,
+    envelopeKey: 'vocabularyContext',
+    dao: _db.vocabularyContextDao,
+    expectedUpdatedAt: row.updatedAt,
+    ensureUpdatedAtOnCreate: true,
+    beforeAck: beforeAck,
+  );
 
   DateTime _requireServerUpdated(
     Map<String, dynamic> inner, {

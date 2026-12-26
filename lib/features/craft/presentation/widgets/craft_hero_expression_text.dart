@@ -249,34 +249,16 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         final sentenceOffset = sentenceTapsActive && seg.text.trim().isNotEmpty
             ? _sentenceOffsetForRange(sentences, segStart, segEnd)
             : null;
-        if (flagged) {
-          final recognizer = _acquireRecognizer(
-            recognizerCount++,
-            () => widget.onTapFlaggedWord(azureIdx),
-          );
-          spans.add(
-            TextSpan(
-              text: seg.text,
-              recognizer: recognizer,
-              style: baseStyle.copyWith(
-                decoration: TextDecoration.underline,
-                decorationStyle: TextDecorationStyle.wavy,
-                decorationColor: t.you,
-                decorationThickness: 2,
-              ),
-            ),
-          );
-        } else if (sentenceOffset != null) {
-          final recognizer = _acquireRecognizer(
-            recognizerCount++,
-            () => widget.onTapSentence!(sentenceOffset),
-          );
-          spans.add(
-            TextSpan(text: seg.text, recognizer: recognizer, style: baseStyle),
-          );
-        } else {
-          spans.add(TextSpan(text: seg.text, style: baseStyle));
-        }
+        recognizerCount = _appendTokenSpan(
+          spans,
+          text: seg.text,
+          baseStyle: baseStyle,
+          t: t,
+          flagged: flagged,
+          azureWordIndex: azureIdx,
+          sentenceOffset: sentenceOffset,
+          recognizerCount: recognizerCount,
+        );
       }
       _trimUnusedRecognizers(recognizerCount);
       return SelectableText.rich(TextSpan(children: spans));
@@ -292,34 +274,16 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
       final sentenceOffset = sentenceTapsActive && token.trim().isNotEmpty
           ? _sentenceOffsetForRange(sentences, tokenStart, tokenEnd)
           : null;
-      if (flagged) {
-        final recognizer = _acquireRecognizer(
-          recognizerCount++,
-          () => widget.onTapFlaggedWord(null),
-        );
-        spans.add(
-          TextSpan(
-            text: token,
-            recognizer: recognizer,
-            style: baseStyle.copyWith(
-              decoration: TextDecoration.underline,
-              decorationStyle: TextDecorationStyle.wavy,
-              decorationColor: t.you,
-              decorationThickness: 2,
-            ),
-          ),
-        );
-      } else if (sentenceOffset != null) {
-        final recognizer = _acquireRecognizer(
-          recognizerCount++,
-          () => widget.onTapSentence!(sentenceOffset),
-        );
-        spans.add(
-          TextSpan(text: token, recognizer: recognizer, style: baseStyle),
-        );
-      } else {
-        spans.add(TextSpan(text: token, style: baseStyle));
-      }
+      recognizerCount = _appendTokenSpan(
+        spans,
+        text: token,
+        baseStyle: baseStyle,
+        t: t,
+        flagged: flagged,
+        azureWordIndex: null,
+        sentenceOffset: sentenceOffset,
+        recognizerCount: recognizerCount,
+      );
     }
     if (offset < widget.text.length) {
       spans.add(
@@ -328,6 +292,47 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     }
     _trimUnusedRecognizers(recognizerCount);
     return SelectableText.rich(TextSpan(children: spans));
+  }
+
+  int _appendTokenSpan(
+    List<InlineSpan> spans, {
+    required String text,
+    required TextStyle baseStyle,
+    required EnjoyThemeTokens t,
+    required bool flagged,
+    required int? azureWordIndex,
+    required Duration? sentenceOffset,
+    required int recognizerCount,
+  }) {
+    if (flagged) {
+      final recognizer = _acquireRecognizer(
+        recognizerCount,
+        () => widget.onTapFlaggedWord(azureWordIndex),
+      );
+      spans.add(
+        TextSpan(
+          text: text,
+          recognizer: recognizer,
+          style: baseStyle.copyWith(
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.wavy,
+            decorationColor: t.you,
+            decorationThickness: 2,
+          ),
+        ),
+      );
+      return recognizerCount + 1;
+    }
+    if (sentenceOffset != null) {
+      final recognizer = _acquireRecognizer(
+        recognizerCount,
+        () => widget.onTapSentence!(sentenceOffset),
+      );
+      spans.add(TextSpan(text: text, recognizer: recognizer, style: baseStyle));
+      return recognizerCount + 1;
+    }
+    spans.add(TextSpan(text: text, style: baseStyle));
+    return recognizerCount;
   }
 
   Widget _buildAlignedWord({

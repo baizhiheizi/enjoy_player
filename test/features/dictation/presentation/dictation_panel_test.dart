@@ -23,7 +23,11 @@ void main() {
     ),
   );
 
-  Widget panel(ProviderContainer container, {VoidCallback? onNextLine}) {
+  Widget panel(
+    ProviderContainer container, {
+    VoidCallback? onNextLine,
+    VoidCallback? onRecordToggle,
+  }) {
     return UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
@@ -36,6 +40,7 @@ void main() {
                 state: state,
                 controller: ctrl,
                 onNextLine: onNextLine ?? () {},
+                onRecordToggle: onRecordToggle ?? () {},
               );
             },
           ),
@@ -55,9 +60,14 @@ void main() {
       addTearDown(container.dispose);
       container.listen(provider, (_, _) {});
       var nextLineCalls = 0;
+      var recordToggleCalls = 0;
 
       await tester.pumpWidget(
-        panel(container, onNextLine: () => nextLineCalls++),
+        panel(
+          container,
+          onNextLine: () => nextLineCalls++,
+          onRecordToggle: () => recordToggleCalls++,
+        ),
       );
 
       expect(find.text('Record retelling'), findsOneWidget);
@@ -66,6 +76,9 @@ void main() {
         find.text('Listen and retell by voice. Tap Record when ready.'),
         findsOneWidget,
       );
+      await tester.tap(find.text('Record retelling'));
+      await tester.pump();
+      expect(recordToggleCalls, 1);
 
       final ctrl = container.read(provider.notifier);
       ctrl.setInputMode(DictationInputMode.text);

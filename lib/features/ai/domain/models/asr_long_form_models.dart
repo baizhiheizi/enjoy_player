@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/json/json_cast.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 
 enum AsrLongFormJobStatus {
   accepted,
@@ -41,7 +42,7 @@ final class AsrLongFormFailure {
     this.message,
   });
 
-  factory AsrLongFormFailure.fromJson(Map<String, dynamic> json) {
+  factory AsrLongFormFailure.fromJson(JsonMap json) {
     return AsrLongFormFailure(
       category: json['category'] as String? ?? 'provider_failure',
       retryable: json['retryable'] as bool? ?? false,
@@ -60,7 +61,7 @@ final class AsrLongFormUsage {
     required this.creditsCharged,
   });
 
-  factory AsrLongFormUsage.fromJson(Map<String, dynamic> json) {
+  factory AsrLongFormUsage.fromJson(JsonMap json) {
     return AsrLongFormUsage(
       actualDurationSeconds:
           (json['actualDurationSeconds'] as num?)?.toDouble() ??
@@ -88,9 +89,9 @@ final class AsrLongFormTranscript {
     this.model,
   });
 
-  factory AsrLongFormTranscript.fromJson(Map<String, dynamic> json) {
-    final segs = json['segments'] as List<dynamic>?;
-    final words = json['words'] as List<dynamic>?;
+  factory AsrLongFormTranscript.fromJson(JsonMap json) {
+    final segs = json['segments'] as List<Object?>?;
+    final words = json['words'] as List<Object?>?;
     return AsrLongFormTranscript(
       text: json['text'] as String? ?? '',
       language: json['language'] as String?,
@@ -99,14 +100,16 @@ final class AsrLongFormTranscript {
           (json['actual_duration_seconds'] as num?)?.toDouble(),
       segments:
           segs
-              ?.map((e) => castJsonObjectOrNull(e))
-              .whereType<Map<String, dynamic>>()
+              ?.map(castJsonObjectOrNull)
+              .whereType<JsonMap>()
+              .map(AsrSegment.fromJson)
               .toList() ??
           const [],
       words:
           words
-              ?.map((e) => castJsonObjectOrNull(e))
-              .whereType<Map<String, dynamic>>()
+              ?.map(castJsonObjectOrNull)
+              .whereType<JsonMap>()
+              .map(AsrWord.fromJson)
               .toList() ??
           const [],
       provider: json['provider'] as String?,
@@ -117,8 +120,8 @@ final class AsrLongFormTranscript {
   final String text;
   final String? language;
   final double? actualDurationSeconds;
-  final List<Map<String, dynamic>> segments;
-  final List<Map<String, dynamic>> words;
+  final List<AsrSegment> segments;
+  final List<AsrWord> words;
   final String? provider;
   final String? model;
 }
@@ -135,7 +138,7 @@ final class AsrLongFormJob {
     this.transcript,
   });
 
-  factory AsrLongFormJob.fromJson(Map<String, dynamic> json) {
+  factory AsrLongFormJob.fromJson(JsonMap json) {
     final failureMap = castJsonObjectOrNull(json['failure']);
     final usageMap = castJsonObjectOrNull(json['usage']);
     final transcriptMap = castJsonObjectOrNull(json['transcript']);
@@ -184,7 +187,7 @@ final class AsrLongFormAttempt {
     this.mediaReference,
   });
 
-  factory AsrLongFormAttempt.fromJson(Map<String, dynamic> json) {
+  factory AsrLongFormAttempt.fromJson(JsonMap json) {
     return AsrLongFormAttempt(
       mediaId: json['mediaId'] as String? ?? '',
       idempotencyKey: json['idempotencyKey'] as String? ?? '',
@@ -207,7 +210,7 @@ final class AsrLongFormAttempt {
   final String? mediaReference;
   final DateTime startedAt;
 
-  Map<String, dynamic> toJson() => {
+  JsonMap toJson() => {
     'mediaId': mediaId,
     'idempotencyKey': idempotencyKey,
     if (jobId != null) 'jobId': jobId,

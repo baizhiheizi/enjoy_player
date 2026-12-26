@@ -1,4 +1,5 @@
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -194,12 +195,8 @@ void main() {
         text: 'Hello world',
         language: 'en',
         actualDurationSeconds: 30.0,
-        segments: [
-          {'start': 0.0, 'end': 1.0, 'text': 'Hello'},
-        ],
-        words: [
-          {'word': 'Hello', 'start': 0.0, 'end': 1.0},
-        ],
+        segments: [AsrSegment(start: 0.0, end: 1.0, text: 'Hello')],
+        words: [AsrWord(word: 'Hello', start: 0.0, end: 1.0)],
         provider: 'deepgram',
         model: 'nova-2',
       );
@@ -262,7 +259,7 @@ void main() {
         ],
       });
       expect(transcript.segments.length, 1);
-      expect(transcript.segments[0]['text'], 'Valid');
+      expect(transcript.segments[0].text, 'Valid');
     });
 
     test('fromJson handles snake_case for actualDurationSeconds', () {

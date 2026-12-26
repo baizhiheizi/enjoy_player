@@ -3,154 +3,31 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/analytics/analytics_events.dart';
-import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
-import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session_state.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_take_ops.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
 
+export 'package:enjoy_player/features/shadow_reading/application/echo_practice_session_state.dart';
+
 part 'echo_practice_session.g.dart';
 
 final _log = logNamed('EchoPracticeSession');
-
-String shortEchoSaveError(Object e) {
-  final s = collapseWhitespace(e.toString());
-  if (s.length <= 180) return s;
-  return '${s.substring(0, 177)}…';
-}
-
-enum EchoRecordingPhase { idle, pendingPermission, recording }
-
-enum EchoPracticeNoticeKind {
-  micDenied,
-  silentTake,
-  fileNotFound,
-  saveFailed,
-  playbackFailed,
-}
-
-@immutable
-class EchoPracticeNotice {
-  const EchoPracticeNotice({required this.kind, this.detail});
-
-  final EchoPracticeNoticeKind kind;
-  final String? detail;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is EchoPracticeNotice &&
-          runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          detail == other.detail;
-
-  @override
-  int get hashCode => Object.hash(kind, detail);
-}
-
-@immutable
-class EchoPracticeSessionState {
-  const EchoPracticeSessionState({
-    this.activeRegion,
-    this.echoActive = false,
-    this.dictate = false,
-    this.analyticsSurface = AnalyticsEvents.surfaceShadowReading,
-    this.phase = EchoRecordingPhase.idle,
-    this.selectedTakeId,
-    this.pitchContourVisible = false,
-    this.assessmentRequestTick = 0,
-    this.feedback,
-  });
-
-  final EchoRegionKey? activeRegion;
-  final bool echoActive;
-  final bool dictate;
-  final String analyticsSurface;
-  final EchoRecordingPhase phase;
-  final String? selectedTakeId;
-  final bool pitchContourVisible;
-  final int assessmentRequestTick;
-  final ({int seq, EchoPracticeNotice notice})? feedback;
-
-  bool get isRecordingActive => phase != EchoRecordingPhase.idle;
-
-  EchoPracticeSessionState copyWith({
-    EchoRegionKey? activeRegion,
-    bool clearActiveRegion = false,
-    bool? echoActive,
-    bool? dictate,
-    String? analyticsSurface,
-    EchoRecordingPhase? phase,
-    String? selectedTakeId,
-    bool clearSelectedTakeId = false,
-    bool? pitchContourVisible,
-    int? assessmentRequestTick,
-    ({int seq, EchoPracticeNotice notice})? feedback,
-    bool clearFeedback = false,
-  }) {
-    return EchoPracticeSessionState(
-      activeRegion: clearActiveRegion
-          ? null
-          : (activeRegion ?? this.activeRegion),
-      echoActive: echoActive ?? this.echoActive,
-      dictate: dictate ?? this.dictate,
-      analyticsSurface: analyticsSurface ?? this.analyticsSurface,
-      phase: phase ?? this.phase,
-      selectedTakeId: clearSelectedTakeId
-          ? null
-          : (selectedTakeId ?? this.selectedTakeId),
-      pitchContourVisible: pitchContourVisible ?? this.pitchContourVisible,
-      assessmentRequestTick:
-          assessmentRequestTick ?? this.assessmentRequestTick,
-      feedback: clearFeedback ? null : (feedback ?? this.feedback),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is EchoPracticeSessionState &&
-          runtimeType == other.runtimeType &&
-          activeRegion == other.activeRegion &&
-          echoActive == other.echoActive &&
-          dictate == other.dictate &&
-          analyticsSurface == other.analyticsSurface &&
-          phase == other.phase &&
-          selectedTakeId == other.selectedTakeId &&
-          pitchContourVisible == other.pitchContourVisible &&
-          assessmentRequestTick == other.assessmentRequestTick &&
-          feedback == other.feedback;
-
-  @override
-  int get hashCode => Object.hash(
-    activeRegion,
-    echoActive,
-    dictate,
-    analyticsSurface,
-    phase,
-    selectedTakeId,
-    pitchContourVisible,
-    assessmentRequestTick,
-    feedback,
-  );
-}
 
 @Riverpod(keepAlive: true)
 class EchoPracticeSession extends _$EchoPracticeSession {
@@ -221,13 +98,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     _keepAliveWithPlayerEcho = false;
     await cancelRecording();
     if (!ref.mounted) return;
-    state = state.copyWith(
-      clearActiveRegion: true,
-      echoActive: false,
-      dictate: false,
-      clearSelectedTakeId: true,
-      pitchContourVisible: false,
-    );
+    state = state.clearedTarget();
   }
 
   /// Binds an active practice surface ([token]) to [region].
@@ -270,13 +141,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     _keepAliveWithPlayerEcho = false;
     await cancelRecording();
     if (!ref.mounted || _boundToken != null) return;
-    state = state.copyWith(
-      clearActiveRegion: true,
-      echoActive: false,
-      dictate: false,
-      clearSelectedTakeId: true,
-      pitchContourVisible: false,
-    );
+    state = state.clearedTarget();
   }
 
   void _emitNotice(EchoPracticeNoticeKind kind, {String? detail}) {
@@ -301,56 +166,48 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     if (!state.echoActive || region == null) return;
 
     if (state.phase == EchoRecordingPhase.recording) {
-      final take = _activeTake!;
-      _clearRecordingFlags();
-      TakePersistResult outcome;
-      try {
-        outcome = await _takeStore.stopAndPersist(region: take.region);
-      } catch (e) {
-        if (!ref.mounted) return;
-        if (e is TakeFileMissingException) {
-          _emitNotice(EchoPracticeNoticeKind.fileNotFound);
-        } else {
-          _emitNotice(
-            EchoPracticeNoticeKind.saveFailed,
-            detail: shortEchoSaveError(e),
-          );
-        }
-        return;
-      }
-      if (ref.mounted) {
-        ref.invalidate(
-          echoRegionRecordingsOnceProvider(
-            EchoRegionRecordingsQuery.of(take.region),
-          ),
-        );
-      }
-      final transcribe = take.transcribe;
-      if (transcribe != null) {
-        unawaited(transcribe(take.region, outcome.row));
-      }
-      if (!ref.mounted) return;
-      if (outcome.looksSilent) {
-        _emitNotice(EchoPracticeNoticeKind.silentTake);
-      }
-      if (state.activeRegion == take.region) {
-        selectTake(outcome.row.id);
-      }
-      ref
-          .read(analyticsProvider)
-          .capture(
-            AnalyticsEvents.practiceSessionCompleted,
-            properties: AnalyticsEvents.practiceCompleted(
-              surface: take.analyticsSurface,
-              durationSeconds: (outcome.row.duration / 1000).round(),
-              itemsCompleted: 1,
-            ),
-          );
-      return;
+      return _stopRecording();
     }
 
     if (state.phase == EchoRecordingPhase.pendingPermission) return;
 
+    return _startRecording(region);
+  }
+
+  Future<void> _stopRecording() async {
+    final take = _activeTake!;
+    _clearRecordingFlags();
+    TakePersistResult outcome;
+    try {
+      outcome = await _takeStore.stopAndPersist(region: take.region);
+    } catch (e) {
+      if (!ref.mounted) return;
+      final notice = echoTakeStopErrorNotice(e);
+      _emitNotice(notice.kind, detail: notice.detail);
+      return;
+    }
+    if (ref.mounted) {
+      invalidateEchoRegionRecordings(ref, take.region);
+    }
+    final transcribe = take.transcribe;
+    if (transcribe != null) {
+      unawaited(transcribe(take.region, outcome.row));
+    }
+    if (!ref.mounted) return;
+    if (outcome.looksSilent) {
+      _emitNotice(EchoPracticeNoticeKind.silentTake);
+    }
+    if (state.activeRegion == take.region) {
+      selectTake(outcome.row.id);
+    }
+    captureEchoPracticeCompleted(
+      ref,
+      surface: take.analyticsSurface,
+      durationMs: outcome.row.duration,
+    );
+  }
+
+  Future<void> _startRecording(EchoRegionKey region) async {
     final opGen = ++_recordingOpGen;
     final take = (
       region: region,
@@ -413,15 +270,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       phase: EchoRecordingPhase.recording,
       pitchContourVisible: false,
     );
-    ref
-        .read(analyticsProvider)
-        .capture(
-          AnalyticsEvents.practiceSessionStarted,
-          properties: AnalyticsEvents.practiceStarted(
-            surface: take.analyticsSurface,
-            itemCount: 1,
-          ),
-        );
+    captureEchoPracticeStarted(ref, surface: take.analyticsSurface);
   }
 
   /// Discards any pending or active capture without persisting to the library.
@@ -440,12 +289,11 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     if (!ref.mounted) return null;
     final region = state.activeRegion;
     if (!state.echoActive || region == null) return null;
-    final query = EchoRegionRecordingsQuery.of(region);
-    final list = await ref.refresh(
-      echoRegionRecordingsOnceProvider(query).future,
+    return fetchSelectedEchoTake(
+      ref,
+      region: region,
+      selectedTakeId: state.selectedTakeId,
     );
-    if (!ref.mounted) return null;
-    return resolveSelectedTake(list, state.selectedTakeId);
   }
 
   Future<void> playOrPauseSelectedTake() async {
@@ -458,13 +306,9 @@ class EchoPracticeSession extends _$EchoPracticeSession {
 
   Future<void> playOrPauseTake(String path) async {
     if (!ref.mounted) return;
-    try {
-      await ref.read(recordingPreviewPlayerProvider).playOrPauseTake(path);
-    } catch (e, st) {
-      _log.warning('shadow take playback failed', e, st);
-      if (ref.mounted) {
-        _emitNotice(EchoPracticeNoticeKind.playbackFailed);
-      }
+    final ok = await playOrPauseEchoTake(ref, path, log: _log);
+    if (!ok && ref.mounted) {
+      _emitNotice(EchoPracticeNoticeKind.playbackFailed);
     }
   }
 
@@ -477,24 +321,11 @@ class EchoPracticeSession extends _$EchoPracticeSession {
 
   Future<void> deleteTake(RecordingRow row) async {
     if (!ref.mounted) return;
-    final preview = ref.read(recordingPreviewPlayerProvider);
-    final lp = row.localPath;
-    if (lp != null && lp.isNotEmpty) {
-      try {
-        if (preview.loadedPath == File(lp).absolute.path) {
-          await preview.stop();
-        }
-      } on Object catch (e, st) {
-        _log.warning('preview stop before delete failed', e, st);
-      }
-    }
-    await _takeStore.deleteTake(row);
+    await deleteEchoTake(ref, takeStore: _takeStore, row: row, log: _log);
     if (!ref.mounted) return;
     final region = state.activeRegion;
     if (region != null) {
-      ref.invalidate(
-        echoRegionRecordingsOnceProvider(EchoRegionRecordingsQuery.of(region)),
-      );
+      invalidateEchoRegionRecordings(ref, region);
     }
     selectTake(null);
   }
@@ -572,22 +403,6 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     _consumedFeedbackSeq = seq;
     return true;
   }
-}
-
-/// Picks the take whose assessment drives the region's underlines: the
-/// [selectedId] take when scored, otherwise the newest scored take in
-/// [takes], which must be newest-first as the recording DAO returns them.
-RecordingRow? scoredTakeForRegion(
-  List<RecordingRow> takes,
-  String? selectedId,
-) {
-  RecordingRow? newest;
-  for (final row in takes) {
-    if (row.assessmentJson?.trim().isNotEmpty != true) continue;
-    if (row.id == selectedId) return row;
-    newest ??= row;
-  }
-  return newest;
 }
 
 @riverpod

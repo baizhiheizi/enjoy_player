@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:enjoy_player/features/shadow_reading/domain/waveform_envelope.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/yin_fft_plan.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/yin_pitch.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -132,55 +133,15 @@ List<double?> _legacyEstimatePitchAtEnvelopeTimes({
   return out;
 }
 
-YinPitchSeries _legacyEstimatePitchYin(
-  Float32List samples,
-  double sampleRate, {
-  int frameSize = 4096,
-  int hopSize = 128,
-  double yinThreshold = 0.15,
-  double minHz = 55.0,
-  double maxHz = 600.0,
-}) {
-  final padded = samples.length < frameSize ? Float32List(frameSize) : samples;
-  if (samples.length < frameSize) {
-    padded.setRange(0, samples.length, samples);
+Float64List _prefixSquareSums(Float32List buf) {
+  final out = Float64List(buf.length + 1);
+  var acc = 0.0;
+  for (var i = 0; i < buf.length; i++) {
+    final v = buf[i];
+    acc += v * v;
+    out[i + 1] = acc;
   }
-  final buf = padded;
-  final nHop = 1 + ((buf.length - frameSize) / hopSize).floor();
-  final pitches = List<double?>.filled(nHop, null);
-  final probs = List<double>.filled(nHop, 0);
-  final half = frameSize ~/ 2;
-  final maxPossibleTau = half - 1;
-  final boundedMax = minHz > 0
-      ? math.min(maxPossibleTau, (sampleRate / minHz).ceil() + 2)
-      : maxPossibleTau;
-  final tauMin = maxHz > 0 ? math.max(2, (sampleRate / maxHz).floor()) : 2;
-  final yinScratch = Float64List(boundedMax + 1);
-  final voicedProbValue = (1.0 - yinThreshold).clamp(0.0, 1.0);
-  for (var fi = 0; fi < nHop; fi++) {
-    final start = fi * hopSize;
-    if (start + frameSize > buf.length) break;
-    final tauEstimate = _legacyYinTauForFrame(
-      buf,
-      start,
-      frameSize,
-      tauMin,
-      boundedMax,
-      yinThreshold,
-      yinScratch,
-    );
-    if (tauEstimate != null && tauEstimate > 1) {
-      pitches[fi] = sampleRate / tauEstimate;
-      probs[fi] = voicedProbValue;
-    }
-  }
-  return YinPitchSeries(
-    sampleRate: sampleRate,
-    frameSize: frameSize,
-    hopSize: hopSize,
-    pitchHz: pitches,
-    voicedProb: probs,
-  );
+  return out;
 }
 
 Float32List _syntheticSpeechClip({
@@ -252,7 +213,7 @@ void main() {
     );
 
     test(
-      'estimatePitchYin matches legacy naive YIN on 4096-sample frames and odd sizes',
+      'estimatePitchAtEnvelopeTimes matches legacy naive YIN at 16 kHz without decimation',
       () {
         const sampleRate = 16000.0;
         final samples = _syntheticSpeechClip(
@@ -260,45 +221,71 @@ void main() {
           durationSec: 1.5,
           seed: 99,
         );
+        final envelope = computePeakEnvelope(samples, sampleRate, points: 240);
 
-        final fastDefault = estimatePitchYin(samples, sampleRate, hopSize: 512);
-        final legacyDefault = _legacyEstimatePitchYin(
-          samples,
-          sampleRate,
-          hopSize: 512,
+        final fast = estimatePitchAtEnvelopeTimes(
+          samples: samples,
+          sampleRate: sampleRate,
+          envelope: envelope,
         );
-        expect(fastDefault.pitchHz.length, legacyDefault.pitchHz.length);
-        for (var i = 0; i < fastDefault.pitchHz.length; i++) {
-          final a = fastDefault.pitchHz[i];
-          final b = legacyDefault.pitchHz[i];
+        final legacy = _legacyEstimatePitchAtEnvelopeTimes(
+          samples: samples,
+          sampleRate: sampleRate,
+          envelope: envelope,
+        );
+
+        expect(fast.length, legacy.length);
+        for (var i = 0; i < fast.length; i++) {
+          final a = fast[i];
+          final b = legacy[i];
           if (a == null || b == null) {
-            expect(a, b, reason: 'default hop $i');
+            expect(a, b, reason: '16kHz mismatch at index $i');
           } else {
-            expect(a, closeTo(b, 1e-4), reason: 'default hop $i');
+            expect(a, closeTo(b, 1e-4), reason: '16kHz drift at index $i');
           }
-          expect(fastDefault.voicedProb[i], legacyDefault.voicedProb[i]);
         }
+      },
+    );
 
-        final fastOdd = estimatePitchYin(
-          samples,
-          sampleRate,
-          frameSize: 1367,
-          hopSize: 683,
+    test(
+      'YinFftPlan.differenceFunction matches naive difference on 4096 and odd frames',
+      () {
+        const sampleRate = 16000.0;
+        final samples = _syntheticSpeechClip(
+          sampleRate: sampleRate,
+          durationSec: 1.5,
+          seed: 99,
         );
-        final legacyOdd = _legacyEstimatePitchYin(
-          samples,
-          sampleRate,
-          frameSize: 1367,
-          hopSize: 683,
-        );
-        expect(fastOdd.pitchHz.length, legacyOdd.pitchHz.length);
-        for (var i = 0; i < fastOdd.pitchHz.length; i++) {
-          final a = fastOdd.pitchHz[i];
-          final b = legacyOdd.pitchHz[i];
-          if (a == null || b == null) {
-            expect(a, b, reason: 'odd hop $i');
-          } else {
-            expect(a, closeTo(b, 1e-4), reason: 'odd hop $i');
+        final prefixSq = _prefixSquareSums(samples);
+
+        for (final (frameLen, offset) in const [(4096, 512), (1367, 683)]) {
+          final tauMax = math.min(
+            frameLen ~/ 2 - 1,
+            (sampleRate / 55.0).ceil() + 2,
+          );
+          final plan = YinFftPlan.forSizes(frameLen: frameLen, tauMax: tauMax)!;
+          final fftYin = Float64List(tauMax + 1);
+          plan.differenceFunction(
+            buf: samples,
+            offset: offset,
+            frameLen: frameLen,
+            tauMax: tauMax,
+            prefixSq: prefixSq,
+            yin: fftYin,
+          );
+
+          for (var tau = 1; tau <= tauMax; tau++) {
+            var naive = 0.0;
+            final limit = frameLen - tau;
+            for (var i = 0; i < limit; i++) {
+              final delta = samples[offset + i] - samples[offset + i + tau];
+              naive += delta * delta;
+            }
+            expect(
+              fftYin[tau],
+              closeTo(naive, 1e-4),
+              reason: 'frameLen=$frameLen tau=$tau',
+            );
           }
         }
       },

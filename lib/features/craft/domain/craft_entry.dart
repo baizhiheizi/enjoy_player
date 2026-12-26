@@ -7,9 +7,11 @@ import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry_codecs.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry_types.dart';
+import 'package:enjoy_player/features/craft/domain/craft_playback_speed.dart';
 
 export 'package:enjoy_player/features/craft/domain/craft_entry_codecs.dart';
 export 'package:enjoy_player/features/craft/domain/craft_entry_types.dart';
+export 'package:enjoy_player/features/craft/domain/craft_playback_speed.dart';
 
 final class CraftEntryModel {
   const CraftEntryModel({
@@ -171,20 +173,20 @@ final class CraftEntryModel {
   static String audioVariantKey({
     required CraftVariant variant,
     required String voice,
-    double speed = 1.0,
+    double speed = kCraftNormalSpeed,
   }) {
-    final speedTag = (speed - 0.85).abs() < 0.01 ? '85' : '100';
+    final speedTag = isCraftSlowSpeed(speed) ? '85' : '100';
     return '${variant.wireName}:$voice:$speedTag';
   }
 
   CraftAudioVariantMeta? resolveAudioVariant({
     CraftVariant? variant,
     String? voiceOverride,
-    double speed = 1.0,
+    double speed = kCraftNormalSpeed,
   }) {
     final v = variant ?? activeVariant;
     final targetVoice = (voiceOverride ?? voice ?? '').trim();
-    final speedTag = (speed - 0.85).abs() < 0.01 ? '85' : '100';
+    final speedTag = isCraftSlowSpeed(speed) ? '85' : '100';
     if (targetVoice.isNotEmpty) {
       final exact = audioVariants['${v.wireName}:$targetVoice:$speedTag'];
       if (exact != null && exact.audioUrl.isNotEmpty) return exact;

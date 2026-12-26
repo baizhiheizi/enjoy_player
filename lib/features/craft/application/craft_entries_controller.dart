@@ -29,6 +29,7 @@ import 'package:enjoy_player/features/craft/application/craft_capture_coordinato
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
+import 'package:enjoy_player/features/craft/application/craft_entry_export_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_tombstone_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
@@ -40,16 +41,13 @@ import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/application/craft_sse_stream_runner.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
-
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
-import 'package:enjoy_player/features/craft/domain/craft_sentence_splitter.dart';
 import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 
 export 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart'
@@ -57,6 +55,7 @@ export 'package:enjoy_player/features/craft/application/craft_capture_coordinato
 
 part 'craft_entries_controller_actions.dart';
 part 'craft_entries_controller_lifecycle.dart';
+part 'craft_entries_controller_submit.dart';
 
 final _log = logNamed('craft.entries');
 
@@ -178,20 +177,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       );
 
   CraftMiniEchoService get _miniEchoService =>
-      _miniEcho ??= CraftMiniEchoService(
-        env: _sessionEnv,
-        readPreviewPlayer: () => _ref.read(recordingPreviewPlayerProvider),
-        readAssessmentService: () => _ref.read(assessmentServiceProvider),
-        beforePreview: _audio.beforePreview,
-        focusEntry: focusEntry,
-        readKnownEntry: (id) => _knownEntries[id],
-        updateKnownEntry: (entry) =>
-            _knownEntries = {..._knownEntries, entry.id: entry},
-        isCaptureBusy: () => _capture?.isBusy ?? false,
-        hasPendingTombstoneTimer: (id) =>
-            _tombstoneCoordinator.hasPendingTimer(id),
-        recoverPendingTombstones: _recoverPendingTombstones,
-      );
+      _miniEcho ??= _createMiniEchoService();
 
   CraftSseStreamRunner get _sseRunner => _streamRunner ??= CraftSseStreamRunner(
     env: _sessionEnv,
@@ -211,7 +197,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         ),
         timerFactory: (duration, callback) =>
             tombstoneTimerFactory(duration, callback),
-        onDeleteFinalized: (id) => _miniEchoService.deleteRetainedTakeFile(id),
+        onDeleteFinalized: (id) =>
+            _miniEchoService.takes.deleteRetainedTakeFile(id),
       );
 
   CraftEntryPlaybackCoordinator get _playbackCoordinator =>
@@ -254,7 +241,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       if (next.valueOrNull is AuthSignedIn) {
         unawaited(
           Future<void>.microtask(() async {
-            if (ref.mounted) await _miniEchoService.sweepOrphanedTakes();
+            if (ref.mounted) await _miniEchoService.takes.sweepOrphanedTakes();
           }),
         );
       }
@@ -394,11 +381,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _miniEchoService.assessRetained(entry);
 
   Future<void> stopTakePlayback() =>
-      _miniEcho?.stopTakePreview() ?? Future<void>.value();
+      _miniEcho?.preview.stop() ?? Future<void>.value();
 
   Future<void> toggleTakePlayback(CraftEntryModel entry) async {
     if (_state.canPreviewTake && !(_capture?.isBusy ?? false)) {
-      await _miniEchoService.toggleTakePreview(entry);
+      await _miniEchoService.preview.toggle(entry);
     }
   }
 
@@ -428,7 +415,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       _softDeleteEntryImpl(entry);
 
   Future<void> undoDelete(String entryId) {
-    _miniEchoService.clearPendingDelete(entryId);
+    _miniEchoService.takes.clearPendingDelete(entryId);
     return _tombstoneCoordinator.undo(entryId);
   }
 

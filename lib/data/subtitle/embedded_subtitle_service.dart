@@ -17,10 +17,10 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
+import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
-import 'subtitle_encoding.dart';
-import 'subtitle_parser.dart';
-import 'transcript_line.dart';
 
 part 'embedded_subtitle_ffmpeg.dart';
 part 'embedded_subtitle_srt.dart';
@@ -64,6 +64,13 @@ bool isTextSubtitleCodec(String? codec) {
 
 typedef EmbeddedSubtitleProcessRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
+
+typedef _ExtractedTrackSpec = ({
+  int streamOrdinal,
+  int labelIndex,
+  String? title,
+  String? language,
+});
 
 final _log = logNamed('EmbeddedSubtitleService');
 
@@ -157,8 +164,7 @@ class EmbeddedSubtitleService {
       return const [];
     }
 
-    final candidates =
-        <({int trackListIndex, int streamOrdinal, SubtitleTrack track})>[];
+    final specs = <_ExtractedTrackSpec>[];
 
     /// `media_kit` prepends [auto] and [no] entries; `-map 0:s:N` is N-th
     /// **subtitle** stream in the file (0-based), not the list index.
@@ -168,10 +174,11 @@ class EmbeddedSubtitleService {
       if (track.id == 'auto' || track.id == 'no') continue;
       if (track.uri || track.data) continue;
       if (!existingTrackIndices.contains(ffmpegSubtitleOrdinal)) {
-        candidates.add((
-          trackListIndex: i,
+        specs.add((
           streamOrdinal: ffmpegSubtitleOrdinal,
-          track: track,
+          labelIndex: i,
+          title: track.title,
+          language: track.language,
         ));
       }
       ffmpegSubtitleOrdinal++;
@@ -180,53 +187,17 @@ class EmbeddedSubtitleService {
     final extractedByOrdinal = await _extractManyAsSrt(
       ffmpegExe: ffmpegExe,
       mediaInput: mediaInput,
-      streamIndices: [for (final c in candidates) c.streamOrdinal],
+      streamIndices: [for (final spec in specs) spec.streamOrdinal],
     );
 
-    final nonEmpty =
-        <
-          ({
-            ({int trackListIndex, int streamOrdinal, SubtitleTrack track})
-            candidate,
-            String srtText,
-          })
-        >[];
-    for (final c in candidates) {
-      final srtText = extractedByOrdinal[c.streamOrdinal];
-      if (srtText == null || srtText.trim().isEmpty) continue;
-      nonEmpty.add((candidate: c, srtText: srtText));
-    }
-
-    final parsedPayloads = await _parseCleanAndEncodeBatch([
-      for (final item in nonEmpty) item.srtText,
-    ]);
-
-    final results = <TranscriptRow>[];
-    final seenLanguages = <String>{};
-    for (var i = 0; i < nonEmpty.length; i++) {
-      final parsed = parsedPayloads[i];
-      if (parsed.isEmpty) continue;
-
-      final c = nonEmpty[i].candidate;
-      final language = c.track.language ?? 'und';
-      if (!seenLanguages.add(language)) continue;
-
-      final label = trackLabelFromParts(
-        c.track.title,
-        c.track.language,
-        c.trackListIndex,
-      );
-      results.add(
-        _rowFromEncodedSubtitle(
-          targetId: targetId,
-          targetTypeDexie: targetTypeDexie,
-          language: language,
-          label: label,
-          trackIndex: c.streamOrdinal,
-          timelineJson: parsed.timelineJson,
-        ),
-      );
-    }
+    final results = await _buildRowsFromExtractedSrt(
+      targetId: targetId,
+      targetTypeDexie: targetTypeDexie,
+      specs: specs,
+      extractedByOrdinal: extractedByOrdinal,
+      disambiguateLanguages: false,
+      logEmptyStreams: false,
+    );
 
     if (results.isEmpty) {
       return _extractTracksViaFfmpegProbe(
@@ -262,57 +233,92 @@ class EmbeddedSubtitleService {
       return const [];
     }
 
-    final streamIndices = <int>[
+    final specs = <_ExtractedTrackSpec>[
       for (final stream in probe)
         if (stream.isTextSubtitle &&
             !existingTrackIndices.contains(stream.index))
-          stream.index,
+          (
+            streamOrdinal: stream.index,
+            labelIndex: stream.index,
+            title: stream.title,
+            language: stream.language,
+          ),
     ];
-    if (streamIndices.isEmpty) return const [];
-    final probeByIndex = <int, EmbeddedSubtitleStreamInfo>{
-      for (final stream in probe) stream.index: stream,
-    };
+    if (specs.isEmpty) return const [];
+
     final extractedByOrdinal = await _extractManyAsSrt(
       ffmpegExe: ffmpegExe,
       mediaInput: mediaInput,
-      streamIndices: streamIndices,
+      streamIndices: [for (final spec in specs) spec.streamOrdinal],
     );
 
-    final nonEmpty = <({int streamIndex, String srtText})>[];
-    for (final i in streamIndices) {
-      final srtText = extractedByOrdinal[i];
+    return _buildRowsFromExtractedSrt(
+      targetId: targetId,
+      targetTypeDexie: targetTypeDexie,
+      specs: specs,
+      extractedByOrdinal: extractedByOrdinal,
+      disambiguateLanguages: true,
+      logEmptyStreams: true,
+    );
+  }
+
+  Future<List<TranscriptRow>> _buildRowsFromExtractedSrt({
+    required String targetId,
+    required String targetTypeDexie,
+    required List<_ExtractedTrackSpec> specs,
+    required Map<int, String?> extractedByOrdinal,
+    required bool disambiguateLanguages,
+    required bool logEmptyStreams,
+  }) async {
+    final nonEmpty = <({_ExtractedTrackSpec spec, String srtText})>[];
+    for (final spec in specs) {
+      final srtText = extractedByOrdinal[spec.streamOrdinal];
       if (srtText == null || srtText.trim().isEmpty) {
-        _log.warning('Embedded subtitle stream $i produced no SRT text');
+        if (logEmptyStreams) {
+          _log.warning(
+            'Embedded subtitle stream ${spec.streamOrdinal} produced no SRT text',
+          );
+        }
         continue;
       }
-      nonEmpty.add((streamIndex: i, srtText: srtText));
+      nonEmpty.add((spec: spec, srtText: srtText));
     }
 
     final parsedPayloads = await _parseCleanAndEncodeBatch([
       for (final item in nonEmpty) item.srtText,
-    ], includeEmptyPreview: true);
+    ], includeEmptyPreview: logEmptyStreams);
 
     final results = <TranscriptRow>[];
     final seenLanguages = <String>{};
-
-    for (var j = 0; j < nonEmpty.length; j++) {
-      final i = nonEmpty[j].streamIndex;
-      final parsed = parsedPayloads[j];
+    for (var i = 0; i < nonEmpty.length; i++) {
+      final parsed = parsedPayloads[i];
+      final spec = nonEmpty[i].spec;
       if (parsed.isEmpty) {
-        _log.warning(
-          'Embedded subtitle stream $i parsed to 0 cues. Preview: ${parsed.emptyPreview}',
-        );
+        if (logEmptyStreams) {
+          _log.warning(
+            'Embedded subtitle stream ${spec.streamOrdinal} parsed to 0 cues. '
+            'Preview: ${parsed.emptyPreview}',
+          );
+        }
         continue;
       }
 
-      final stream = probeByIndex[i];
-      var language = stream?.language ?? 'und';
-      language = allocateLanguageCode(language, seenLanguages);
+      final rawLanguage = spec.language ?? 'und';
+      final String language;
+      final String? labelLanguage;
+      if (disambiguateLanguages) {
+        language = allocateLanguageCode(rawLanguage, seenLanguages);
+        labelLanguage = language == 'und' ? null : language;
+      } else {
+        language = rawLanguage;
+        if (!seenLanguages.add(language)) continue;
+        labelLanguage = spec.language;
+      }
 
       final label = trackLabelFromParts(
-        stream?.title,
-        language == 'und' ? null : language,
-        i,
+        spec.title,
+        labelLanguage,
+        spec.labelIndex,
       );
       results.add(
         _rowFromEncodedSubtitle(
@@ -320,7 +326,7 @@ class EmbeddedSubtitleService {
           targetTypeDexie: targetTypeDexie,
           language: language,
           label: label,
-          trackIndex: i,
+          trackIndex: spec.streamOrdinal,
           timelineJson: parsed.timelineJson,
         ),
       );

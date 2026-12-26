@@ -1,148 +1,13 @@
 part of 'craft_entries_controller.dart';
 
 extension _CraftEntriesActions on CraftEntriesController {
-  Future<String?> _submitTextImpl(String rawText) async {
-    final normalized = normalizeCraftText(rawText);
-    if (!meetsCraftMinTextLength(normalized)) return null;
-
-    final userId = _currentUserId();
-    if (userId == null) {
-      _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
-      return null;
-    }
-
-    if (isCraftLongText(normalized)) {
-      return _routeLongTextToLibrary(normalized, userId);
-    }
-
-    final nativeLang = _ref
-        .read(appPreferencesCtrlProvider)
-        .valueOrNull
-        ?.effectiveNativeLanguage;
-    await _sseRunner.run(
-      inputKind: CraftInputKind.text,
-      initialSourceText: normalized,
-      targetLanguage: _state.targetLanguage,
-      originatingUserId: userId,
-      streamFactory: () => _ref
-          .read(craftAiApiProvider)
-          .streamCraftText(
-            text: normalized,
-            targetLanguage: _state.targetLanguage,
-            nativeLanguage: nativeLang,
-            voice: _state.selectedVoiceId,
-          ),
-    );
-    return null;
-  }
-
-  Future<String?> _routeLongTextToLibrary(String text, String userId) async {
-    final currentSession = _sessionEnv.guard(userId);
-    _setState(_state.copyWith(isRoutingLongText: true, clearFailure: true));
-    try {
-      final truncated = text.length > craftMaxTextLength
-          ? text.substring(0, craftMaxTextLength)
-          : text;
-      final synth = await _ref
-          .read(craftSynthesizerProvider)
-          .synthesize(
-            text: truncated,
-            language: _state.targetLanguage,
-            voice: _state.selectedVoiceId,
-          );
-      if (!currentSession()) return null;
-      final timelineJson030 = await buildCraftPrimaryTimelineJsonGated(
-        synth.wordBoundaries,
-        language: _state.targetLanguage,
-      );
-      if (!currentSession()) return null;
-      final enriched = await _ref
-          .read(craftTimelineEnricherProvider)
-          .enrich(
-            timelineJson: timelineJson030,
-            audioBytes: synth.audioBytes,
-            language: _state.targetLanguage,
-          );
-      if (!currentSession()) return null;
-      final mediaId = await _ref
-          .read(craftLibraryRepositoryProvider)
-          .importCraftedFromText(
-            audioBytes: synth.audioBytes,
-            audioFormat: synth.format,
-            learningLanguage: _state.targetLanguage,
-            text: truncated,
-            normalizedText: truncated,
-            primaryTimelineJson: enriched,
-            voice: _state.selectedVoiceId,
-            sourceFlag: 'craft-direct',
-            signedInUserId: userId,
-          );
-      if (!currentSession()) return null;
-      _setState(_state.copyWith(isRoutingLongText: false));
-      return mediaId;
-    } on Object catch (e, st) {
-      _log.warning('long-text library route failed: $e', e, st);
-      if (currentSession()) {
-        _setState(
-          _state.copyWith(
-            isRoutingLongText: false,
-            failure: mapCraftFailure(e, isVoice: false),
-          ),
-        );
-      }
-      return null;
-    }
-  }
-
-  Future<void> _submitVoiceStream(
-    String audioPath,
-    String originatingUserId,
-  ) async {
-    final nativeLang = _ref
-        .read(appPreferencesCtrlProvider)
-        .valueOrNull
-        ?.effectiveNativeLanguage;
-    await _sseRunner.run(
-      inputKind: CraftInputKind.voice,
-      initialSourceText: '...',
-      targetLanguage: _state.targetLanguage,
-      originatingUserId: originatingUserId,
-      streamFactory: () => _ref
-          .read(craftAiApiProvider)
-          .streamCraftVoice(
-            audioFilePath: audioPath,
-            audioFilename: p.basename(audioPath),
-            targetLanguage: _state.targetLanguage,
-            nativeLanguage: nativeLang,
-            voice: _state.selectedVoiceId,
-          ),
-    );
-  }
-
-  Future<void> _persistStreamDone(CraftEntryModel entry, String ownerId) async {
-    final currentSession = _sessionEnv.guard(ownerId);
-    await _ref
-        .read(appDatabaseProvider)
-        .craftEntryDao
-        .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
-    if (!currentSession()) return;
-    _knownEntries = {..._knownEntries, entry.id: entry};
-    _setState(
-      _state.copyWith(
-        clearStreamingEntry: true,
-        clearStreamingStatus: true,
-        focusedEntryId: entry.id,
-      ),
-    );
-    unawaited(
-      _playbackCoordinator.playEntryAudioAndAlign(
-        entry,
-        speed: 1.0,
-        selectedVoiceId: _state.selectedVoiceId,
-        defaultVoiceId: _state.activeVoice?.id,
-      ),
-    );
-  }
+  CraftEntryExportService get _exportService => CraftEntryExportService(
+    env: _sessionEnv,
+    ensureEntryAudioFile: _playbackCoordinator.ensureEntryAudioFile,
+    readTimelineEnricher: () => _ref.read(craftTimelineEnricherProvider),
+    readLibraryRepository: () => _ref.read(craftLibraryRepositoryProvider),
+    readSaveOrShareFile: () => saveOrShareFileFn,
+  );
 
   Future<void> _togglePlayImpl(
     CraftEntryModel entry, {
@@ -178,127 +43,19 @@ extension _CraftEntriesActions on CraftEntriesController {
     );
   }
 
-  Future<String?> _saveEntryToLibraryImpl(CraftEntryModel entry) async {
-    final userId = _currentUserId();
-    if (userId == null) {
-      _setState(_state.copyWith(failure: const CraftSignInRequiredFailure()));
-      return null;
-    }
-    final currentSession = _sessionEnv.guard(userId);
-    try {
-      final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
+  Future<String?> _saveEntryToLibraryImpl(CraftEntryModel entry) =>
+      _exportService.saveEntryToLibrary(
         entry,
-        variant: entry.activeVariant,
-        speed: 1.0,
         selectedVoiceId: _state.selectedVoiceId,
         defaultVoiceId: _state.activeVoice?.id,
       );
-      if (audioResult == null || !currentSession()) {
-        return null;
-      }
-      final (resolvedEntry, file) = audioResult;
-      final activeText = resolvedEntry.activeText;
-      if (activeText.trim().isEmpty) return null;
-      final audioBytes = await file.readAsBytes();
-      if (audioBytes.isEmpty || !currentSession()) {
-        return null;
-      }
-      final desiredVoice =
-          resolvedEntry.voice ??
-          _state.selectedVoiceId ??
-          _state.activeVoice?.id;
-      final primaryTimelineJson = await _buildEnrichedCardTimeline(
-        entry: resolvedEntry,
-        activeText: activeText,
-        audioBytes: audioBytes,
-        desiredVoice: desiredVoice,
-      );
-      if (!currentSession()) return null;
-      return await _ref
-          .read(craftLibraryRepositoryProvider)
-          .importCraftedFromText(
-            audioBytes: audioBytes,
-            audioFormat: 'mp3',
-            learningLanguage: resolvedEntry.targetLanguage,
-            text: resolvedEntry.sourceText,
-            normalizedText: activeText,
-            primaryTimelineJson: primaryTimelineJson,
-            voice: resolvedEntry.voice ?? _state.selectedVoiceId,
-            sourceFlag: 'craft-card',
-            signedInUserId: userId,
-          );
-    } on Object catch (e, st) {
-      _log.warning('saveEntryToLibrary failed: $e', e, st);
-      if (currentSession()) {
-        _setState(_state.copyWith(failure: mapCraftFailure(e, isVoice: false)));
-      }
-      return null;
-    }
-  }
 
-  Future<String?> _buildEnrichedCardTimeline({
-    required CraftEntryModel entry,
-    required String activeText,
-    required Uint8List audioBytes,
-    required String? desiredVoice,
-  }) async {
-    final sentences = splitCraftSentences(activeText);
-    if (sentences.isEmpty) return null;
-    final meta = entry.resolveAudioVariant(
-      variant: entry.activeVariant,
-      voiceOverride: desiredVoice,
-      speed: 1.0,
-    );
-    final initialSegments = _buildInitialCardSegments(
-      sentences,
-      meta?.durationMs,
-    );
-    final initialTimelineJson = segmentsToTimelineJson(initialSegments);
-    final enriched = await _ref
-        .read(craftTimelineEnricherProvider)
-        .enrich(
-          timelineJson: initialTimelineJson,
-          audioBytes: audioBytes,
-          language: entry.targetLanguage,
-        );
-    if (enriched == null || enriched == initialTimelineJson) return null;
-    final lines = tryDecodeTimelineJson(enriched);
-    if (lines == null || lines.isEmpty) return null;
-    final hasWordTimings = lines.any(
-      (line) => line.timeline != null && line.timeline!.isNotEmpty,
-    );
-    return hasWordTimings ? enriched : null;
-  }
-
-  Future<FileShareOutcome> _exportEntryAudioImpl(CraftEntryModel entry) async {
-    final originatingUserId = _currentUserId();
-    final currentSession = _sessionEnv.guard(originatingUserId);
-    final audioResult = await _playbackCoordinator.ensureEntryAudioFile(
-      entry,
-      variant: entry.activeVariant,
-      speed: 1.0,
-      selectedVoiceId: _state.selectedVoiceId,
-      defaultVoiceId: _state.activeVoice?.id,
-    );
-    if (audioResult == null || !currentSession()) {
-      return FileShareOutcome.failed;
-    }
-    final (resolvedEntry, file) = audioResult;
-    final fileName = _craftExportFileName(
-      resolvedEntry,
-      resolvedEntry.activeText,
-    );
-    try {
-      return await saveOrShareFileFn(
-        sourcePath: file.path,
-        fileName: fileName,
-        mimeType: 'audio/mpeg',
+  Future<FileShareOutcome> _exportEntryAudioImpl(CraftEntryModel entry) =>
+      _exportService.exportEntryAudio(
+        entry,
+        selectedVoiceId: _state.selectedVoiceId,
+        defaultVoiceId: _state.activeVoice?.id,
       );
-    } on Object catch (e, st) {
-      _log.warning('exportEntryAudio failed: $e', e, st);
-      return FileShareOutcome.failed;
-    }
-  }
 
   Future<void> _switchVariantImpl(
     CraftEntryModel entry,
@@ -321,29 +78,25 @@ extension _CraftEntriesActions on CraftEntriesController {
     };
   }
 
-  Future<void> _toggleFocusedPlayImpl() async {
+  Future<void> _withFocusedEntry(
+    Future<void> Function(CraftEntryModel entry) action,
+  ) async {
     final entryId = _state.effectiveFocusedEntryId;
     if (entryId == null) return;
     final entry = await resolveEntry(entryId);
     if (entry == null || !_ref.mounted) return;
-    await togglePlay(entry, speed: _audio.continuationSpeed(entry.id));
+    await action(entry);
   }
 
-  Future<void> _toggleFocusedMiniEchoImpl() async {
-    final entryId = _state.effectiveFocusedEntryId;
-    if (entryId == null) return;
-    final entry = await resolveEntry(entryId);
-    if (entry == null || !_ref.mounted) return;
-    await toggleMiniEcho(entry);
-  }
+  Future<void> _toggleFocusedPlayImpl() => _withFocusedEntry(
+    (entry) => togglePlay(entry, speed: _audio.continuationSpeed(entry.id)),
+  );
 
-  Future<void> _toggleFocusedTakePlaybackImpl() async {
-    final entryId = _state.effectiveFocusedEntryId;
-    if (entryId == null) return;
-    final entry = await resolveEntry(entryId);
-    if (entry == null || !_ref.mounted) return;
-    await toggleTakePlayback(entry);
-  }
+  Future<void> _toggleFocusedMiniEchoImpl() =>
+      _withFocusedEntry(toggleMiniEcho);
+
+  Future<void> _toggleFocusedTakePlaybackImpl() =>
+      _withFocusedEntry(toggleTakePlayback);
 
   Future<bool> _saveHighlightChunkImpl(
     CraftEntryModel entry,
@@ -401,7 +154,7 @@ extension _CraftEntriesActions on CraftEntriesController {
         }
       }
       unawaited(
-        _miniEchoService.deleteRetainedTake(
+        _miniEchoService.takes.deleteRetainedTake(
           entry,
           feedbackTakePath: _state.echoFeedbackByEntry[entry.id]?.takePath,
         ),
@@ -436,9 +189,9 @@ extension _CraftEntriesActions on CraftEntriesController {
     final takePathToDelete =
         entry.lastTakePath ??
         _state.echoFeedbackByEntry[entry.id]?.takePath ??
-        _miniEcho?.liveTakePathFor(entry.id) ??
+        _miniEcho?.takes.liveTakePathFor(entry.id) ??
         _knownEntries[entry.id]?.lastTakePath;
-    _miniEchoService.recordPendingDelete(
+    _miniEchoService.takes.recordPendingDelete(
       entry.id,
       userId: _currentUserId(),
       takePath: takePathToDelete,
@@ -500,58 +253,4 @@ extension _CraftEntriesActions on CraftEntriesController {
       }
     }
   }
-}
-
-final RegExp _craftExportUnsafeChars = RegExp(r'[\\/:*?"<>|\r\n]+');
-final RegExp _craftExportEdgeDotsOrSpaces = RegExp(r'^[.\s]+|[.\s]+$');
-
-List<TranscriptSegment> _buildInitialCardSegments(
-  List<String> sentences,
-  int? totalDurationMs,
-) {
-  if (totalDurationMs == null || totalDurationMs <= 0) {
-    return [
-      for (final sentence in sentences)
-        TranscriptSegment(text: sentence, startMs: 0, durationMs: 0),
-    ];
-  }
-  final totalChars = sentences.fold<int>(0, (sum, s) => sum + s.length);
-  final segments = <TranscriptSegment>[];
-  var cursorMs = 0;
-  for (var i = 0; i < sentences.length; i++) {
-    final sentence = sentences[i];
-    final isLast = i == sentences.length - 1;
-    final remainingMs = totalDurationMs - cursorMs;
-    final allocatedMs = isLast
-        ? (remainingMs > 0 ? remainingMs : 0)
-        : (totalChars > 0
-              ? ((totalDurationMs * sentence.length) / totalChars).round()
-              : (totalDurationMs / sentences.length).round());
-    final durationMs = allocatedMs > 0 ? allocatedMs : 0;
-    segments.add(
-      TranscriptSegment(
-        text: sentence,
-        startMs: cursorMs,
-        durationMs: durationMs,
-      ),
-    );
-    cursorMs += durationMs;
-  }
-  return segments;
-}
-
-String _craftExportFileName(CraftEntryModel entry, String activeText) {
-  final cleaned = activeText
-      .replaceAll(_craftExportUnsafeChars, ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-  final truncated = cleaned.length > 40
-      ? String.fromCharCodes(cleaned.runes.take(40)).trim()
-      : cleaned;
-  final fallback = 'craft-${entry.id}'.replaceAll(_craftExportUnsafeChars, '-');
-  final prefix = truncated.isEmpty ? fallback : truncated;
-  final safePrefix = prefix
-      .replaceAll(_craftExportUnsafeChars, '-')
-      .replaceAll(_craftExportEdgeDotsOrSpaces, '');
-  return '${safePrefix.isEmpty ? 'craft-audio' : safePrefix}.mp3';
 }

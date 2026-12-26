@@ -95,27 +95,27 @@ class CraftEntryCard extends StatefulWidget {
 
 class _CraftEntryCardState extends State<CraftEntryCard> {
   bool _notesExpanded = true;
-  double _preferredSpeed = 1.0;
+  double _preferredSpeed = kCraftNormalSpeed;
   final Set<String> _savedPhrases = {};
 
   @override
   void didUpdateWidget(CraftEntryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isPlaying && !oldWidget.isPlaying) {
-      _preferredSpeed = (widget.playingSpeed - 0.85).abs() < 0.01 ? 0.85 : 1.0;
+      _preferredSpeed = normalizeCraftPlaybackSpeed(widget.playingSpeed);
     }
   }
 
   void _triggerPrimaryPlay() {
     if (widget.isPlaying) {
-      if ((widget.playingSpeed - 0.85).abs() < 0.01) {
+      if (isCraftSlowSpeed(widget.playingSpeed)) {
         widget.onPlaySlow();
       } else {
         widget.onPlay();
       }
       return;
     }
-    if (_preferredSpeed < 1.0) {
+    if (isCraftSlowSpeed(_preferredSpeed)) {
       widget.onPlaySlow();
     } else {
       widget.onPlay();
@@ -123,10 +123,12 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
   }
 
   void _toggleSpeed() {
-    final next = _preferredSpeed < 1.0 ? 1.0 : 0.85;
+    final next = isCraftSlowSpeed(_preferredSpeed)
+        ? kCraftNormalSpeed
+        : kCraftSlowSpeed;
     setState(() => _preferredSpeed = next);
     if (widget.isPlaying) {
-      if (next < 1.0) {
+      if (isCraftSlowSpeed(next)) {
         widget.onPlaySlow();
       } else {
         widget.onPlay();
@@ -138,7 +140,9 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
     final onTap = widget.onTapSentence;
     final onTapSlow = widget.onTapSentenceSlow;
     if (onTap == null && onTapSlow == null) return null;
-    if (!widget.isPlaying && _preferredSpeed < 1.0 && onTapSlow != null) {
+    if (!widget.isPlaying &&
+        isCraftSlowSpeed(_preferredSpeed) &&
+        onTapSlow != null) {
       return onTapSlow;
     }
     return onTap ?? onTapSlow;
@@ -209,8 +213,8 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
       if (entry.formalText.isNotEmpty) CraftVariant.formal,
     ];
     final speedIsSlow = widget.isPlaying
-        ? (widget.playingSpeed - 0.85).abs() < 0.01
-        : _preferredSpeed < 1.0;
+        ? isCraftSlowSpeed(widget.playingSpeed)
+        : isCraftSlowSpeed(_preferredSpeed);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
