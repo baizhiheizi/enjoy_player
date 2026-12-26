@@ -120,6 +120,20 @@ final class _ResultAsrCapability implements AsrCapability {
   }
 }
 
+/// Pumps frames inside a `runAsync` callback until [finder] matches or the
+/// real-time budget runs out.
+Future<void> _pumpRealAsyncUntilFound(
+  WidgetTester tester,
+  Finder finder,
+) async {
+  final stopwatch = Stopwatch()..start();
+  while (finder.evaluate().isEmpty) {
+    if (stopwatch.elapsed >= const Duration(seconds: 10)) return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await tester.pump();
+  }
+}
+
 void main() {
   late AppDatabase db;
   late TranscriptRepository repo;
@@ -238,6 +252,15 @@ void main() {
       }
     });
 
+    Future<void> tapAndPumpUntilFound(
+      WidgetTester tester, {
+      required Finder tapTarget,
+      required Finder expected,
+    }) => tester.runAsync(() async {
+      await tester.tap(tapTarget);
+      await _pumpRealAsyncUntilFound(tester, expected);
+    });
+
     Future<ProviderContainer> pumpTapAndDialog(
       WidgetTester tester,
       String mediaId,
@@ -252,10 +275,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(container: container, child: const SizedBox(), mediaId: mediaId),
       );
-      await tester.runAsync(() async {
-        await tester.tap(find.text('launch'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
+      await tapAndPumpUntilFound(
+        tester,
+        tapTarget: find.text('launch'),
+        expected: find.byType(AlertDialog),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       return container;
@@ -277,10 +301,11 @@ void main() {
       final row = await db.videoDao.getById('refresh-1');
       await db.videoDao.insertRow(row!.copyWith(durationSeconds: 1200));
 
-      await tester.runAsync(() async {
-        await tester.tap(find.text('OK'));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      });
+      await tapAndPumpUntilFound(
+        tester,
+        tapTarget: find.text('OK'),
+        expected: find.text('This may take a while'),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('This may take a while'), findsOneWidget);
@@ -301,12 +326,15 @@ void main() {
 
         await db.videoDao.deleteId('gone-1');
 
-        await tester.runAsync(() async {
-          await tester.tap(find.text('OK'));
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-        });
+        const unsupported = "This source isn't supported";
+        await tapAndPumpUntilFound(
+          tester,
+          tapTarget: find.text('OK'),
+          expected: find.text(unsupported),
+        );
         await tester.pumpAndSettle();
 
+        expect(find.text(unsupported), findsOneWidget);
         expect(find.text('This may take a while'), findsNothing);
         expect(
           container.read(asrGenerationControllerProvider('gone-1')).valueOrNull,
