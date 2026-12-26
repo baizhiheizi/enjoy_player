@@ -7,6 +7,7 @@ import 'package:showcaseview/showcaseview.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
+import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 final _log = logNamed('OnboardingShowcaseHost');
@@ -24,9 +25,14 @@ class OnboardingShowcaseHost extends ConsumerStatefulWidget {
 
 class _OnboardingShowcaseHostState
     extends ConsumerState<OnboardingShowcaseHost> {
+  static const _driver = ShowcaseViewOnboardingDriver();
+  late final OnboardingController _controller;
+
   @override
   void initState() {
     super.initState();
+    _controller = ref.read(onboardingControllerProvider.notifier);
+    _controller.attachDriver(_driver);
     ShowcaseView.register(
       enableAutoScroll: true,
       skipIfTargetNotPresent: false,
@@ -64,6 +70,7 @@ class _OnboardingShowcaseHostState
 
   @override
   void dispose() {
+    _controller.detachDriver(_driver);
     try {
       ShowcaseView.get().unregister();
     } on Object catch (e, st) {

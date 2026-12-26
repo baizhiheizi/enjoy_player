@@ -82,7 +82,9 @@ final class ByokAsrAzureCapability extends ByokAzureSpeechCapability
         if (path == null) continue;
         try {
           await File(path).delete();
-        } catch (_) {}
+        } catch (e, st) {
+          _log.fine('Failed to delete temp file $path', e, st);
+        }
       }
     }
   }

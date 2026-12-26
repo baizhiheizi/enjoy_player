@@ -106,6 +106,18 @@ class RecordingDao extends DatabaseAccessor<AppDatabase>
     echoEndMs: echoEndMs,
   ).get();
 
+  Future<List<RecordingRow>> listRecordingsForTarget({
+    required String targetType,
+    required String targetId,
+  }) =>
+      (select(recordings)
+            ..where(
+              (t) =>
+                  t.targetType.equals(targetType) & t.targetId.equals(targetId),
+            )
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+          .get();
+
   Future<RecordingRow?> getById(String id) =>
       (select(recordings)..where((t) => t.id.equals(id))).getSingleOrNull();
 

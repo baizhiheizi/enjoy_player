@@ -17,7 +17,7 @@ import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import '../application/transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'download_transcript_format_dialog.dart';
 
 /// Resolves the lines of the active primary transcript for a media id.

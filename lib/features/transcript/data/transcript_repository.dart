@@ -42,7 +42,7 @@ import '../../../data/subtitle/subtitle_encoding.dart';
 import '../../../data/subtitle/subtitle_parser.dart';
 import '../../../data/subtitle/transcript_line.dart';
 import '../../../data/subtitle/subtitle_filename.dart';
-import '../../player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import '../domain/auto_translate.dart';
 import '../domain/transcript_content.dart';
 import '../domain/transcript_fetch_status.dart';
@@ -53,7 +53,7 @@ import '../../sync/domain/sync_types.dart';
 import 'auto_translate_write_buffer.dart';
 import 'sidecar_subtitle_discovery.dart';
 import 'transcript_primary_selector.dart';
-import 'transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'transcript_timeline_parse.dart';
 import 'youtube_caption_fetcher.dart';
 

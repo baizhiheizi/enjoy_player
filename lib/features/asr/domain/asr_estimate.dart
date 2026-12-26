@@ -1,7 +1,7 @@
 /// Client-side duration and credits estimates shown before starting cloud ASR.
 library;
 
-import 'asr_long_form_constants.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
 
 /// Approximate cloud ASR credits per billed minute used for pre-flight display.
 const int kEstimatedAsrCreditsPerMinute = 640;

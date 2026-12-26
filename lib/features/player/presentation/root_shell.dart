@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/notices/root_shell_bottom_inset.dart';
-import 'package:enjoy_player/core/platform/linux_desktop_bridge.dart';
+import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/app_background.dart';

@@ -21,8 +21,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_ca
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 

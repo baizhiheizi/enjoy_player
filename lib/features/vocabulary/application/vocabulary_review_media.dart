@@ -1,10 +1,13 @@
 /// Media clip helpers for vocabulary review (single Player).
 library;
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+
+final _log = logNamed('VocabularyReviewMedia');
 
 /// Time window for a [MediaLocator] in seconds.
 typedef MediaClipWindow = ({double startSec, double endSec});
@@ -50,7 +53,9 @@ Future<void> openVocabularyClipWindow({
   } else {
     try {
       await player.activeEngine.pause();
-    } catch (_) {}
+    } on Object catch (e, st) {
+      _log.fine('pause after clip open failed: $e', e, st);
+    }
   }
 }
 

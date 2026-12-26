@@ -3,7 +3,7 @@ part of 'transcript_repository.dart';
 /// Module-private helpers shared by the [TranscriptRepository] part files:
 /// track-summary mapping, source normalization / ordering, and robust server
 /// date parsing. (Timeline decoding, cache keying, and the preload threshold
-/// live in `transcript_timeline_codec.dart` — issue #766.)
+/// live in `lib/data/subtitle/transcript_timeline_codec.dart` — issue #766.)
 
 TranscriptTrack _trackFromSummary(TranscriptTrackSummary summary) {
   return TranscriptTrack(

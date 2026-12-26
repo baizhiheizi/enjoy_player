@@ -10,7 +10,7 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 
-import '../enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({

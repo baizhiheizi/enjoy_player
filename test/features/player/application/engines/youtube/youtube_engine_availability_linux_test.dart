@@ -1,6 +1,6 @@
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/player/domain/youtube_playback_unavailable_exception.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_stage_resolver.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_host.dart';

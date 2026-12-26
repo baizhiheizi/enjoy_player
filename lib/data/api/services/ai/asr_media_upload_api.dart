@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:enjoy_player/data/api/rest_api.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
 
 class AsrMediaUploadApi extends RestApi {
   AsrMediaUploadApi(super.client);

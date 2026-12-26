@@ -1,5 +1,5 @@
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_job_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

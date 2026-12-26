@@ -6,7 +6,7 @@
 /// branch on with `is` (issue #720).
 library;
 
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 
 /// Optional metadata capability of an engine (issue #664).
 ///

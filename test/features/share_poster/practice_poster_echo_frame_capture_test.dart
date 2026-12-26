@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/share_poster/application/practice_poster_echo_frame_capture.dart';
 import 'package:flutter_test/flutter_test.dart';

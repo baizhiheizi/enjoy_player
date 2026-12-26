@@ -18,7 +18,7 @@ import 'package:enjoy_player/data/files/local_media_post_write.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/craft/domain/craft_edit_source.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 
 /// Decodes a transcript row's timeline through the shared codec (memoized +
 /// isolate-gated in production via `TranscriptRepository.linesForRowPreloaded`).

@@ -5,7 +5,7 @@ import 'package:enjoy_player/features/player/application/engines/youtube/youtube
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_events.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_video_stage.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;

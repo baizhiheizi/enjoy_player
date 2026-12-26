@@ -5,7 +5,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
   ///
   /// Used for Worker media upload (`PUT /audio/media/:ref`). Returns decoded
   /// JSON object with camelCase keys when the body is a JSON object.
-  Future<Map<String, dynamic>> putBytesJson(
+  Future<JsonMap> putBytesJson(
     String path, {
     required List<int> bytes,
     required String contentType,
@@ -31,7 +31,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
   }
 
   /// Streams a file from disk via PUT without materializing its bytes in RAM.
-  Future<Map<String, dynamic>> putFileJson(
+  Future<JsonMap> putFileJson(
     String path, {
     required String filePath,
     required String contentType,
@@ -91,7 +91,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
   }
 
   /// Multipart POST (e.g. Whisper) returning a JSON object with camelCase keys.
-  Future<Map<String, dynamic>> postMultipartJson(
+  Future<JsonMap> postMultipartJson(
     String path, {
     required String fileFieldName,
     List<int>? fileBytes,
@@ -142,7 +142,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
   /// Sends a JSON or multipart POST expecting a `text/event-stream` response.
   Future<http.StreamedResponse> postSseStream(
     String path, {
-    Map<String, dynamic>? body,
+    JsonMap? body,
     String? fileFieldName,
     String? filePath,
     List<int>? fileBytes,

@@ -27,7 +27,7 @@ import 'package:enjoy_player/features/lookup/presentation/sections/dictionary_lo
 import 'package:enjoy_player/features/lookup/presentation/sections/translation_lookup_section.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_ai_section_card.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_shimmer.dart';
-import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
+import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';

@@ -155,7 +155,7 @@ Call sites in tree (capacities are what the code uses today):
 - [`AiResultCache` L1 tier](../lib/features/ai/application/ai_result_cache.dart) — 256 entries / 30 min TTL per AI modality, see [ADR-0045](decisions/0045-ai-result-cache-hierarchy.md).
 - [`DiscoverRepository`](../lib/features/discover/data/discover_repository.dart) — channel-avatar URL cache, 256 entries / 6 h TTL, see [features/discover.md § Channel avatar cache](features/discover.md#channel-avatar-cache).
 - [`youtubeProfiles`](../lib/features/transcript/data/youtube_profiles_provider.dart) — worker client-profile list, 1 entry / 24 h TTL.
-- [`TranscriptTimelineCache`](../lib/features/transcript/data/transcript_timeline_codec.dart) — decoded `timelineJson` memo, 8 rows / no TTL (invalidation is revision based: `(updatedAt, jsonLength)` guarded by the DAO's same-second upsert nudge), see [features/transcript.md](features/transcript.md).
+- [`TranscriptTimelineCache`](../lib/data/subtitle/transcript_timeline_codec.dart) — decoded `timelineJson` memo, 8 rows / no TTL (invalidation is revision based: `(updatedAt, jsonLength)` guarded by the DAO's same-second upsert nudge), see [features/transcript.md](features/transcript.md).
 - [`remoteThumbnailForCard`](../lib/core/utils/remote_thumbnail_url.dart) — card-artwork URL memos keyed by path or by source tuple.
 - [`CraftEntryModel.fromRow`](../lib/features/craft/domain/craft_entry.dart) — decoded JSON payload memos, 128 entries.
 - [`TranscriptBlurText`](../lib/features/transcript/presentation/transcript_blur_text.dart) — word-shape widths, 512 entries.

@@ -3,7 +3,7 @@ library;
 
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 
 /// Fast matcher for [transcriptMatchSecondary] when many primaries are resolved
 /// against the same [secondary] list (e.g. virtualized transcript rows).

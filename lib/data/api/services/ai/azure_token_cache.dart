@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/application/in_flight_op.dart';
+import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/services/ai/azure_token_api.dart';
 import 'package:meta/meta.dart';
 
@@ -9,8 +10,7 @@ import 'package:meta/meta.dart';
 final class AzureTokenCache {
   AzureTokenCache({
     AzureTokenApi? api,
-    @visibleForTesting
-    Future<Map<String, dynamic>> Function()? debugOverrideFetch,
+    @visibleForTesting Future<JsonMap> Function()? debugOverrideFetch,
   }) : assert(
          api != null || debugOverrideFetch != null,
          'Provide api or debugOverrideFetch',
@@ -19,7 +19,7 @@ final class AzureTokenCache {
        _debugOverrideFetch = debugOverrideFetch;
 
   final AzureTokenApi? _api;
-  final Future<Map<String, dynamic>> Function()? _debugOverrideFetch;
+  final Future<JsonMap> Function()? _debugOverrideFetch;
 
   static const Duration _ttl = Duration(minutes: 9);
 

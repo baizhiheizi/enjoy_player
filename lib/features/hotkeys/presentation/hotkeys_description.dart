@@ -1,8 +1,8 @@
 /// Maps hotkey definition `descriptionKey` → [AppLocalizations] getter.
 library;
 
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_definition.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import '../domain/hotkey_definition.dart';
 
 String hotkeyDescription(AppLocalizations l10n, HotkeyDefinition d) {
   switch (d.descriptionKey) {

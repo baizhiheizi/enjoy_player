@@ -10,7 +10,7 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_more_me
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
-import 'package:enjoy_player/features/transcript/application/video_row_for_media_provider.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 

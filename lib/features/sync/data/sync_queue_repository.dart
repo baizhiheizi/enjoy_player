@@ -2,49 +2,14 @@
 library;
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/features/sync/data/sync_retry_queries.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_retry_policy.dart';
-
-/// Live counts + capped rows for sync status UI.
-final class SyncQueueSnapshot {
-  const SyncQueueSnapshot({
-    required this.retryablePending,
-    required this.permanentlyFailed,
-    required this.detailRows,
-  });
-
-  /// Rows still eligible for retry — `retryCount` below
-  /// [SyncRetryPolicy.maxRetries].
-  final int retryablePending;
-
-  /// Exhausted retries — `retryCount` at
-  /// [SyncRetryPolicy.maxRetries].
-  final int permanentlyFailed;
-
-  /// Oldest-first subset for expandable UI (capped).
-  final List<SyncQueueRow> detailRows;
-
-  bool get isFullyCaughtUp => retryablePending == 0 && permanentlyFailed == 0;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SyncQueueSnapshot &&
-          other.retryablePending == retryablePending &&
-          other.permanentlyFailed == permanentlyFailed &&
-          listEquals(other.detailRows, detailRows);
-
-  @override
-  int get hashCode => Object.hash(
-    retryablePending,
-    permanentlyFailed,
-    Object.hashAll(detailRows),
-  );
-}
 
 class SyncQueueRepository {
   /// [retryPolicy] supplies the threshold every predicate below derives
@@ -127,47 +92,62 @@ class SyncQueueRepository {
         .distinct();
   }
 
-  /// Watch queue for live status (counts + capped detail list without `payloadJson`).
-  Stream<SyncQueueSnapshot> watchSnapshot({int detailLimit = 50}) {
+  Stream<List<SyncQueueRow>> _watchDetailRows(int detailLimit) {
     final q = _db.syncQueue;
-    final detailStream =
-        (_db.selectOnly(q)
-              ..addColumns([
-                q.id,
-                q.entityType,
-                q.entityId,
-                q.action,
-                q.retryCount,
-                q.lastAttempt,
-                q.error,
-                q.createdAt,
-              ])
-              ..orderBy([OrderingTerm.asc(q.createdAt)])
-              ..limit(detailLimit))
-            .watch()
-            .map(
-              (rows) => [
-                for (final row in rows)
-                  SyncQueueRow(
-                    id: row.read(q.id)!,
-                    entityType: row.read(q.entityType)!,
-                    entityId: row.read(q.entityId)!,
-                    action: row.read(q.action)!,
-                    payloadJson: null,
-                    retryCount: row.read(q.retryCount)!,
-                    lastAttempt: row.read(q.lastAttempt),
-                    error: row.read(q.error),
-                    createdAt: row.read(q.createdAt)!,
-                  ),
-              ],
-            );
+    return (_db.selectOnly(q)
+          ..addColumns([
+            q.id,
+            q.entityType,
+            q.entityId,
+            q.action,
+            q.retryCount,
+            q.lastAttempt,
+            q.error,
+            q.createdAt,
+          ])
+          ..orderBy([OrderingTerm.asc(q.createdAt)])
+          ..limit(detailLimit))
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              SyncQueueRow(
+                id: row.read(q.id)!,
+                entityType: row.read(q.entityType)!,
+                entityId: row.read(q.entityId)!,
+                action: row.read(q.action)!,
+                payloadJson: null,
+                retryCount: row.read(q.retryCount)!,
+                lastAttempt: row.read(q.lastAttempt),
+                error: row.read(q.error),
+                createdAt: row.read(q.createdAt)!,
+              ),
+          ],
+        );
+  }
+
+  /// Maps a Drift [SyncQueueRow] into a pure domain [SyncQueueDetailItem].
+  SyncQueueDetailItem toDetailItem(SyncQueueRow row) => SyncQueueDetailItem(
+    id: row.id,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    action: row.action,
+    retryCount: row.retryCount,
+    lastAttempt: row.lastAttempt,
+    error: row.error,
+    createdAt: row.createdAt,
+    isPermanentlyFailed: _retryPolicy.isPermanentlyFailed(row.retryCount),
+  );
+
+  /// Watch queue as pure domain snapshot items with precomputed failure state.
+  Stream<SyncQueueSnapshot> watchDomainSnapshot({int detailLimit = 50}) {
     return combineLatest2(
       watchCounts(),
-      detailStream,
+      _watchDetailRows(detailLimit),
       (counts, detail) => SyncQueueSnapshot(
         retryablePending: counts.retryablePending,
         permanentlyFailed: counts.permanentlyFailed,
-        detailRows: detail,
+        detailItems: [for (final row in detail) toDetailItem(row)],
       ),
     ).distinct();
   }
@@ -204,7 +184,7 @@ class SyncQueueRepository {
 
   /// Marks the row permanently failed by writing the policy's
   /// [SyncRetryPolicy.maxRetries] as its `retryCount`, so it agrees with
-  /// [pendingItems] / [watchSnapshot] / [resetFailed] by construction
+  /// [pendingItems] / [watchDomainSnapshot] / [resetFailed] by construction
   /// (issue #752).
   Future<void> markPermanentlyFailed(int id, {String? error}) =>
       _db.syncQueueDao.markPermanentlyFailed(

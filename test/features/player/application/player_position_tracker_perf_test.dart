@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/features/transcript/application/word_practice_session.dart';
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 
 const int _kWarmupPasses = 200;
 const int _kSamples = 30;

@@ -1,7 +1,7 @@
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
-import 'package:enjoy_player/features/ai/application/ai_modality_configs.dart';
+import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
@@ -64,6 +64,9 @@ class AiModalityConfigRepository {
   }
 
   Future<bool> hasApiKey(ModalityKind modality) => _secrets.hasApiKey(modality);
+
+  Future<String?> readApiKey(ModalityKind modality) =>
+      _secrets.readApiKey(modality);
 
   AIServiceConfig _enjoyConfigFor(ModalityKind modality) =>
       const AIServiceConfig(provider: AIProvider.enjoy);

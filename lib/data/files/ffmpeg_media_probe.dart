@@ -4,9 +4,12 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/duration_parsing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+
+final _log = logNamed('data.ffmpeg_media_probe');
 
 /// Shared helpers for FFmpeg executable resolution, input classification, and
 /// probe output parsing.
@@ -52,7 +55,9 @@ class FfmpegMediaProbe {
     try {
       final r = await Process.run('ffmpeg', ['-version']);
       if (r.exitCode == 0) return 'ffmpeg';
-    } on Object catch (_) {}
+    } on Object catch (e, st) {
+      _log.fine('ffmpeg -version probe failed', e, st);
+    }
     return null;
   }
 

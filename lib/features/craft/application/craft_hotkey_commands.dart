@@ -13,7 +13,6 @@ import 'dart:async';
 import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
-import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessment.dart';
 import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 
@@ -124,24 +123,9 @@ class CraftToggleAssessmentCommand extends HotkeyCommand {
 
   @override
   void execute(HotkeyCtx ctx) {
-    unawaited(_show(ctx));
-  }
-
-  Future<void> _show(HotkeyCtx ctx) async {
-    final navContext = ctx.routerNavigatorContext;
-    if (navContext == null) return;
-    final controller = ctx.read(craftEntriesControllerProvider.notifier);
-    final entryId = ctx
-        .read(craftEntriesControllerProvider)
-        .effectiveFocusedEntryId;
-    if (entryId == null) return;
-    final entry = await controller.resolveEntry(entryId);
-    if (entry == null || !navContext.mounted) return;
-    await showCraftMiniEchoAssessment(
-      context: navContext,
-      read: ctx.read,
-      entry: entry,
-    );
+    ctx
+        .read(craftEntriesControllerProvider.notifier)
+        .requestFocusedAssessment();
   }
 }
 

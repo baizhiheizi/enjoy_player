@@ -1,7 +1,7 @@
 /// Resolved playback binding for a library row (local file, remote URL, or YouTube id).
 library;
 
-/// Source passed to [PlayerEngine.open].
+/// Source passed to a playback engine's open method.
 sealed class PlayableSource {
   const PlayableSource();
 }

@@ -8,27 +8,27 @@ import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_feed_api.dart';
+import 'package:enjoy_player/features/discover/data/youtube_feed_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:http/http.dart' as http;
 
-import '../domain/discover_channel.dart';
-import '../domain/feed_entry.dart';
-import '../domain/recommended_channel.dart';
-import '../domain/youtube_source.dart';
-import 'discover_feed_refresh.dart';
-import 'recommended_channels_loader.dart';
-import 'youtube_url_parser.dart';
+import 'package:enjoy_player/features/discover/data/discover_feed_refresh.dart';
+import 'package:enjoy_player/features/discover/data/recommended_channels_loader.dart';
+import 'package:enjoy_player/features/discover/data/youtube_url_parser.dart';
+import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
+import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
+import 'package:enjoy_player/features/discover/domain/recommended_channel.dart';
+import 'package:enjoy_player/features/discover/domain/youtube_source.dart';
 
-export 'discover_feed_refresh.dart'
+export 'package:enjoy_player/features/discover/data/discover_feed_refresh.dart'
     show DiscoverRefreshResult, YoutubeFeedFetchException;
 
 final _log = logNamed('discover.repository');
 
 /// Maximum number of distinct channel avatars to keep in memory.
-/// LinkedHashMap-based LRU; oldest unread entry is evicted on insert.
+/// [L1Store]-based LRU; oldest unread entry is evicted on insert.
 const int _kAvatarCacheCapacity = 256;
 
 class DiscoverRepository {
@@ -37,14 +37,12 @@ class DiscoverRepository {
   /// exist unwired until something called it (issue #764 candidate 6).
   DiscoverRepository(
     this._db, {
-    required MediaLibraryRepository libraryRepository,
+    required this._libraryRepository,
     http.Client? httpClient,
     RecommendedChannelsLoader? recommendedLoader,
     YoutubeFeedClient? feedClient,
     YoutubeUrlParser? urlParser,
-    // ignore: prefer_initializing_formals
-  }) : _libraryRepository = libraryRepository,
-       _recommendedLoader = recommendedLoader ?? RecommendedChannelsLoader(),
+  }) : _recommendedLoader = recommendedLoader ?? RecommendedChannelsLoader(),
        _feedClient = feedClient ?? YoutubeFeedClient(httpClient: httpClient),
        _urlParser = urlParser ?? YoutubeUrlParser();
 

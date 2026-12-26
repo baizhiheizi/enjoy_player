@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,7 @@ import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
@@ -26,9 +29,14 @@ class _TestShowcaseHost extends ConsumerStatefulWidget {
 }
 
 class _TestShowcaseHostState extends ConsumerState<_TestShowcaseHost> {
+  static const _driver = ShowcaseViewOnboardingDriver();
+  late final OnboardingController _controller;
+
   @override
   void initState() {
     super.initState();
+    _controller = ref.read(onboardingControllerProvider.notifier);
+    _controller.attachDriver(_driver);
     ShowcaseView.register(
       enableAutoScroll: false,
       disableMovingAnimation: true,
@@ -61,6 +69,7 @@ class _TestShowcaseHostState extends ConsumerState<_TestShowcaseHost> {
 
   @override
   void dispose() {
+    _controller.detachDriver(_driver);
     try {
       ShowcaseView.get().unregister();
     } on Object {} // ignore: empty_catches

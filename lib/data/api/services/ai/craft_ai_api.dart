@@ -110,7 +110,7 @@ class CraftAiApi extends RestApi {
     String? nativeLanguage,
     String? voice,
     String? contextChunk,
-    Map<String, dynamic>? contextRef,
+    JsonMap? contextRef,
   }) => _streamRequest(
     body: {
       'text': text,
@@ -133,7 +133,7 @@ class CraftAiApi extends RestApi {
     String? sourceLanguage,
     String? voice,
     String? contextChunk,
-    Map<String, dynamic>? contextRef,
+    JsonMap? contextRef,
   }) => _streamRequest(
     fileFieldName: 'audio',
     filePath: audioFilePath,
@@ -154,7 +154,7 @@ class CraftAiApi extends RestApi {
   );
 
   Stream<CraftStreamEvent> _streamRequest({
-    Map<String, dynamic>? body,
+    JsonMap? body,
     String? fileFieldName,
     String? filePath,
     List<int>? fileBytes,
@@ -215,7 +215,7 @@ Stream<CraftStreamEvent> parseCraftSseByteStream(
 
 CraftStreamEvent? parseCraftSseEvent(String eventName, String rawData) {
   if (rawData.isEmpty) return null;
-  Map<String, dynamic>? decoded;
+  JsonMap? decoded;
   try {
     decoded = castJsonObjectOrNull(jsonDecode(rawData));
   } on FormatException {

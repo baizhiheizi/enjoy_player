@@ -12,12 +12,12 @@ import 'package:media_kit/media_kit.dart' show SubtitleTrack;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../core/ids/enjoy_ids.dart';
-import '../../core/logging/log.dart';
-import '../../features/transcript/data/transcript_timeline_codec.dart';
-import '../db/app_database.dart';
-import '../db/transcript_row.dart';
-import '../files/ffmpeg_media_probe.dart';
+import 'package:enjoy_player/core/ids/enjoy_ids.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/transcript_row.dart';
+import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'subtitle_encoding.dart';
 import 'subtitle_parser.dart';
 import 'transcript_line.dart';

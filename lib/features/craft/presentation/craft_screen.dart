@@ -11,6 +11,7 @@ import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
@@ -18,6 +19,7 @@ import 'package:enjoy_player/features/craft/application/craft_entries_controller
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessment.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_daily_echo_banner.dart';
@@ -158,10 +160,32 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     );
   }
 
+  Future<void> _openFocusedAssessment() async {
+    final controller = ref.read(craftEntriesControllerProvider.notifier);
+    final entryId = ref
+        .read(craftEntriesControllerProvider)
+        .effectiveFocusedEntryId;
+    if (entryId == null) return;
+    final entry = await controller.resolveEntry(entryId);
+    if (entry == null || !mounted) return;
+    await showCraftMiniEchoAssessmentFromWidgetRef(
+      context: context,
+      ref: ref,
+      entry: entry,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    ref.listen<int>(
+      craftEntriesControllerProvider.select((s) => s.assessmentRequestTick),
+      (prev, next) {
+        if (prev == next) return;
+        unawaited(_openFocusedAssessment());
+      },
+    );
     final state = ref.watch(craftEntriesControllerProvider);
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
     final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
@@ -357,7 +381,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             ? null
             : (
                 label: l10n.subscriptionUpgradeShort,
-                onPressed: () => unawaited(router.push('/subscription')),
+                onPressed: () => unawaited(router.push(kSubscriptionRoutePath)),
               ),
       );
       return;

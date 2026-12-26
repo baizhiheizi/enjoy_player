@@ -1,6 +1,8 @@
 /// Recursive camelCase ↔ snake_case for JSON-like structures.
 library;
 
+import 'package:enjoy_player/core/json/json_cast.dart';
+
 /// CamelCase → snake_case for a single token. Exported so query-parameter
 /// translation shares the exact body-key semantics (non-ASCII tokens are
 /// returned unchanged).
@@ -60,7 +62,7 @@ dynamic _convertKeysRecursive(
   String Function(String) transform,
   Map<String, String> keyCache,
 ) {
-  if (value is Map<String, dynamic>) {
+  if (value is JsonMap) {
     final out = <String, dynamic>{};
     for (final entry in value.entries) {
       final k = entry.key;

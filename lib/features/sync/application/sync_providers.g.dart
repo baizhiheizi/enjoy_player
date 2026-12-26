@@ -130,7 +130,7 @@ final class SyncQueueSnapshotProvider
   }
 }
 
-String _$syncQueueSnapshotHash() => r'f584b6e742df5204218c7e3306e22a500c637000';
+String _$syncQueueSnapshotHash() => r'5ede11836c23ec6d20d98d65e86216d6a3f67445';
 
 @ProviderFor(craftAudioCloudUploader)
 final craftAudioCloudUploaderProvider = CraftAudioCloudUploaderProvider._();

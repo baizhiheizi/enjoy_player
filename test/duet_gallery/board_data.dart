@@ -23,7 +23,7 @@ import 'package:enjoy_player/features/subscription/application/subscription_stat
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
-import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
@@ -422,20 +422,21 @@ final boardCreditPackages = [
 final boardSyncQueue = SyncQueueSnapshot(
   retryablePending: 3,
   permanentlyFailed: 1,
-  detailRows: [
+  detailItems: [
     for (final (i, (type, id, action, retries)) in [
       ('recording', 'take-4', 'create', 0),
       ('vocabulary_item', 'w0', 'update', 0),
       ('video', 'lv7', 'update', 0),
       ('audio', 'la3', 'create', 5),
     ].indexed)
-      SyncQueueRow(
+      SyncQueueDetailItem(
         id: i,
         entityType: type,
         entityId: id,
         action: action,
         retryCount: retries,
         createdAt: _now.subtract(Duration(minutes: i * 2)),
+        isPermanentlyFailed: retries >= 5,
       ),
   ],
 );

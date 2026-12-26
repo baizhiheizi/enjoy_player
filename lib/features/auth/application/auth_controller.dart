@@ -2,28 +2,31 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:material_ui/material_ui.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_repository_provider.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
-import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/domain/auth_callback.dart';
 import 'package:enjoy_player/features/auth/domain/auth_platform_support.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/pkce.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
+
+export 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 part 'auth_controller.g.dart';
 
@@ -34,7 +37,7 @@ const _pkceFlowTimeout = Duration(minutes: 5);
 @Riverpod(keepAlive: true)
 class AuthCtrl extends _$AuthCtrl {
   Timer? _pkceTimeoutTimer;
-  int _flowGeneration = 0;
+  final SingleFlightGate _flowGate = SingleFlightGate();
 
   @override
   Future<AuthState> build() async {
@@ -61,7 +64,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   void cancelSignIn() {
-    _flowGeneration++;
+    _flowGate.bump();
     _cancelPkceTimeout();
     final current = state.valueOrNull;
     if (authFlowInProgress(current ?? const AuthSignedOut())) {
@@ -72,19 +75,19 @@ class AuthCtrl extends _$AuthCtrl {
   Future<void> signInWithGoogle() async {
     final google = ref.read(googleSignInServiceProvider);
     final repo = ref.read(authRepositoryProvider);
-    final gen = ++_flowGeneration;
+    final gen = _flowGate.bump();
     try {
       final idToken = await google.signInForIdToken();
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       if (idToken == null) return;
       final profile = await repo.signInGoogle(idToken: idToken);
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       state = AsyncData(AuthSignedIn(profile: profile));
     } on AuthFailure {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       rethrow;
     } catch (e, st) {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _log.warning('google sign-in failed', e, st);
       throw AuthFailure('$e', code: AuthFailureCode.unknown);
     }
@@ -93,21 +96,21 @@ class AuthCtrl extends _$AuthCtrl {
   Future<void> signInWithApple() async {
     final apple = ref.read(appleSignInServiceProvider);
     final repo = ref.read(authRepositoryProvider);
-    final gen = ++_flowGeneration;
+    final gen = _flowGate.bump();
     try {
       final credentials = await apple.signIn();
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       if (credentials == null) return;
       final profile = await repo.signInApple(
         identityToken: credentials.identityToken,
         authorizationCode: credentials.authorizationCode,
         fullName: credentials.fullName,
       );
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       state = AsyncData(AuthSignedIn(profile: profile));
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return;
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _log.warning(
         'apple sign-in authorization failed: ${e.code} ${e.message}',
       );
@@ -115,7 +118,7 @@ class AuthCtrl extends _$AuthCtrl {
     } on AuthFailure {
       rethrow;
     } catch (e, st) {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _log.warning('apple sign-in failed', e, st);
       throw AuthFailure('$e', code: AuthFailureCode.unknown);
     }
@@ -123,10 +126,10 @@ class AuthCtrl extends _$AuthCtrl {
 
   Future<void> sendOtp({required String email}) async {
     final repo = ref.read(authRepositoryProvider);
-    final gen = ++_flowGeneration;
+    final gen = _flowGate.bump();
     _cancelPkceTimeout();
     final response = await repo.sendOtp(email: email);
-    if (gen != _flowGeneration) return;
+    if (_flowGate.isStale(gen)) return;
     state = AsyncData(
       AuthAwaitingOtp(
         requestId: response.requestId,
@@ -143,13 +146,13 @@ class AuthCtrl extends _$AuthCtrl {
       throw const AuthFailure('No OTP sign-in in progress');
     }
     final repo = ref.read(authRepositoryProvider);
-    final gen = ++_flowGeneration;
+    final gen = _flowGate.bump();
     final profile = await repo.verifyOtp(
       requestId: current.requestId,
       email: current.email,
       code: code,
     );
-    if (gen != _flowGeneration) return;
+    if (_flowGate.isStale(gen)) return;
     state = AsyncData(AuthSignedIn(profile: profile));
   }
 
@@ -161,7 +164,7 @@ class AuthCtrl extends _$AuthCtrl {
 
   Future<void> startWebPkceSignIn() async {
     final repo = ref.read(authRepositoryProvider);
-    final gen = ++_flowGeneration;
+    final gen = _flowGate.bump();
     _cancelPkceTimeout();
     final pkce = generatePkcePair();
     final oauthState = generateOAuthState();
@@ -171,7 +174,7 @@ class AuthCtrl extends _$AuthCtrl {
       codeChallenge: pkce.challenge,
       state: oauthState,
     );
-    if (gen != _flowGeneration) return;
+    if (_flowGate.isStale(gen)) return;
     state = AsyncData(
       AuthSigningInWebPkce(
         oauthState: oauthState,
@@ -181,7 +184,7 @@ class AuthCtrl extends _$AuthCtrl {
       ),
     );
     _pkceTimeoutTimer = Timer(_pkceFlowTimeout, () {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       final s = state.valueOrNull;
       if (s is AuthSigningInWebPkce) {
         state = const AsyncData(AuthSignedOut());
@@ -195,7 +198,7 @@ class AuthCtrl extends _$AuthCtrl {
       mode: LaunchMode.externalApplication,
     );
     if (!launched) {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       throw const AuthFailure('Could not open sign-in browser');
@@ -217,7 +220,7 @@ class AuthCtrl extends _$AuthCtrl {
       _log.warning('auth callback ignored: state mismatch');
       return;
     }
-    final gen = _flowGeneration;
+    final gen = _flowGate.generation;
     final repo = ref.read(authRepositoryProvider);
     try {
       final profile = await repo.exchangePkceCode(
@@ -225,16 +228,16 @@ class AuthCtrl extends _$AuthCtrl {
         codeVerifier: current.codeVerifier,
         redirectUri: current.redirectUri,
       );
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = AsyncData(AuthSignedIn(profile: profile));
     } on AuthFailure {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       rethrow;
     } catch (e, st) {
-      if (gen != _flowGeneration) return;
+      if (_flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       _log.warning('web PKCE callback failed', e, st);
@@ -243,7 +246,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> signOut() async {
-    _flowGeneration++;
+    _flowGate.bump();
     _cancelPkceTimeout();
     final repo = ref.read(authRepositoryProvider);
     String? refreshToken;
@@ -273,23 +276,23 @@ class AuthCtrl extends _$AuthCtrl {
       );
     }
     final userId = current.profile.id;
-    final generation = _flowGeneration;
+    final generation = _flowGate.generation;
     final repo = ref.read(authRepositoryProvider);
     try {
       await repo.deleteAccount();
     } on AuthFailure catch (e) {
       if (e.code == AuthFailureCode.sessionRevoked &&
-          generation == _flowGeneration &&
+          !_flowGate.isStale(generation) &&
           ref.mounted) {
-        _flowGeneration++;
+        _flowGate.bump();
         _cancelPkceTimeout();
         state = const AsyncData(AuthSignedOut());
       }
       rethrow;
     }
-    final isCurrentFlow = generation == _flowGeneration && ref.mounted;
+    final isCurrentFlow = !_flowGate.isStale(generation) && ref.mounted;
     if (isCurrentFlow) {
-      _flowGeneration++;
+      _flowGate.bump();
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
     }
@@ -317,9 +320,9 @@ class AuthCtrl extends _$AuthCtrl {
   Future<void> refreshProfile() async {
     final cur = state.valueOrNull;
     if (cur is! AuthSignedIn) return;
-    final generation = _flowGeneration;
+    final generation = _flowGate.generation;
     final profile = await ref.read(authRepositoryProvider).fetchProfile();
-    if (generation == _flowGeneration && ref.mounted) {
+    if (!_flowGate.isStale(generation) && ref.mounted) {
       state = AsyncData(AuthSignedIn(profile: profile));
     }
   }
@@ -332,11 +335,11 @@ class AuthCtrl extends _$AuthCtrl {
         code: AuthFailureCode.sessionRevoked,
       );
     }
-    final generation = _flowGeneration;
+    final generation = _flowGate.generation;
     final profile = await ref
         .read(authRepositoryProvider)
         .updateProfile(request);
-    if (generation == _flowGeneration && ref.mounted) {
+    if (!_flowGate.isStale(generation) && ref.mounted) {
       state = AsyncData(AuthSignedIn(profile: profile));
     }
   }
@@ -353,7 +356,7 @@ class AuthCtrl extends _$AuthCtrl {
         code: AuthFailureCode.sessionRevoked,
       );
     }
-    final generation = _flowGeneration;
+    final generation = _flowGate.generation;
     final profile = await ref
         .read(authRepositoryProvider)
         .updateAvatar(
@@ -361,7 +364,7 @@ class AuthCtrl extends _$AuthCtrl {
           filename: filename,
           contentType: contentType,
         );
-    if (generation == _flowGeneration && ref.mounted) {
+    if (!_flowGate.isStale(generation) && ref.mounted) {
       state = AsyncData(AuthSignedIn(profile: profile));
     }
   }
@@ -380,53 +383,8 @@ class AuthCtrl extends _$AuthCtrl {
   }
 }
 
-/// Whether the session is signed in, leaf-scoped off [AuthCtrl] so
-/// profile refreshes (credits, avatar, name) do not rebuild consumers —
-/// one definition of the projection instead of a `select` per call site
-/// (issue #827 C1).
-@Riverpod(keepAlive: true)
-bool authIsSignedIn(Ref ref) =>
-    ref.watch(authCtrlProvider).valueOrNull is AuthSignedIn;
-
-final class AccountSession {
-  AccountSession(this.userId, {this.epoch = 0});
-  final String? userId;
-  final int epoch;
-  final _end = Completer<void>();
-  Future<void> get ended => _end.future;
-  bool get isCurrent => !_end.isCompleted;
-  void _close() {
-    if (isCurrent) _end.complete();
-  }
-
-  AccountSession transition(String? next) {
-    if (next == userId) return this;
-    _close();
-    return AccountSession(next, epoch: epoch + 1);
-  }
-}
-
 String? accountId(AuthState? auth) {
   if (auth is! AuthSignedIn) return null;
   final id = auth.profile.id.trim();
   return id.isEmpty ? null : id;
-}
-
-@Riverpod(keepAlive: true)
-class AccountSessionCtrl extends _$AccountSessionCtrl {
-  @override
-  AccountSession build() {
-    var current = AccountSession(
-      accountId(ref.read(authCtrlProvider).valueOrNull),
-    );
-    ref.onDispose(() => current._close());
-    ref.listen(authCtrlProvider, (_, next) {
-      if (next.isLoading && !next.hasValue) return;
-      final updated = current.transition(accountId(next.valueOrNull));
-      if (identical(updated, current)) return;
-      current = updated;
-      state = updated;
-    });
-    return current;
-  }
 }

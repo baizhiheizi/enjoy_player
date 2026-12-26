@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -14,7 +13,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_ca
 import 'package:enjoy_player/features/settings/presentation/sync_status_screen.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
-import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -79,7 +78,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -105,7 +104,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -147,7 +146,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -188,7 +187,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -219,8 +218,8 @@ void main() {
     });
 
     testWidgets('shows non-zero queue counts with detail rows', (tester) async {
-      final detailRows = [
-        SyncQueueRow(
+      final detailItems = [
+        SyncQueueDetailItem(
           id: 1,
           entityType: 'vocabulary',
           entityId: 'v-123',
@@ -228,8 +227,9 @@ void main() {
           retryCount: 2,
           error: 'network timeout',
           createdAt: DateTime(2025, 1, 10),
+          isPermanentlyFailed: false,
         ),
-        SyncQueueRow(
+        SyncQueueDetailItem(
           id: 2,
           entityType: 'recording',
           entityId: 'r-456',
@@ -237,6 +237,7 @@ void main() {
           retryCount: 5,
           error: null,
           createdAt: DateTime(2025, 1, 11),
+          isPermanentlyFailed: true,
         ),
       ];
 
@@ -249,7 +250,7 @@ void main() {
                 SyncQueueSnapshot(
                   retryablePending: 3,
                   permanentlyFailed: 2,
-                  detailRows: detailRows,
+                  detailItems: detailItems,
                 ),
               ),
             ),
@@ -288,7 +289,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -318,7 +319,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 1,
                   permanentlyFailed: 4,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),
@@ -374,7 +375,7 @@ void main() {
                 const SyncQueueSnapshot(
                   retryablePending: 0,
                   permanentlyFailed: 0,
-                  detailRows: [],
+                  detailItems: [],
                 ),
               ),
             ),

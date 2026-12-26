@@ -206,5 +206,7 @@ Future<void> _deleteIfExists(String path) async {
   try {
     final file = File(path);
     if (file.existsSync()) await file.delete();
-  } on Object catch (_) {}
+  } on Object catch (e, st) {
+    _log.fine('failed to delete temp output $path', e, st);
+  }
 }

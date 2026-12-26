@@ -1,7 +1,7 @@
 /// Riverpod: credits usage query + fetch from Worker.
 library;
 
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';

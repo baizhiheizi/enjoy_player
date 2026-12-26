@@ -8,6 +8,10 @@
 /// "accept the fast-path type, else re-key by `.toString()`" coercion.
 library;
 
+/// Shared alias for decoded JSON objects; import from here instead of
+/// redeclaring per service file.
+typedef JsonMap = Map<String, dynamic>;
+
 /// Returns [value] as a `Map<String, dynamic>`, re-keying a
 /// `Map<dynamic, dynamic>` via `.toString()` on each key. Returns `null` if
 /// [value] is not a [Map] at all (including `null`).

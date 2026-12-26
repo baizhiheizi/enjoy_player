@@ -104,6 +104,7 @@ class PlayerSurfaceRegistry extends Notifier<PlayerSurfaceAttachment?> {
   }
 
   void detach(String id, Object owner) {
+    if (!ref.mounted) return;
     final before = _targets.length;
     _targets.removeWhere(
       (entry) => entry.id == id && identical(entry.owner, owner),

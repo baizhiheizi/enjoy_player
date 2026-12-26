@@ -10,7 +10,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
-import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
 
@@ -29,13 +28,12 @@ class GlobalHelpHotkeyCommand extends HotkeyCommand {
 
   @override
   void execute(HotkeyCtx ctx) {
-    final navCtx = ctx.routerNavigatorContext!;
     if (hotkeysCheatsheetOpen.value) {
       final rootNav = ctx.rootNavigatorState;
       if (rootNav != null) unawaited(rootNav.maybePop());
       return;
     }
-    unawaited(showHotkeysHelpDialog(navCtx));
+    ctx.read(hotkeysHelpDialogRequestProvider.notifier).pulse();
   }
 }
 

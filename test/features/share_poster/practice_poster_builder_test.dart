@@ -178,8 +178,7 @@ void main() {
           ),
         );
       }
-      final rows = await listRecordingsForTarget(
-        db,
+      final rows = await db.recordingDao.listRecordingsForTarget(
         targetType: 'Video',
         targetId: 'v1',
       );
@@ -192,8 +191,7 @@ void main() {
 
     test('returns empty when no recordings', () async {
       await db.videoDao.insertRow(_video(id: 'v1'));
-      final rows = await listRecordingsForTarget(
-        db,
+      final rows = await db.recordingDao.listRecordingsForTarget(
         targetType: 'Video',
         targetId: 'v1',
       );

@@ -45,7 +45,9 @@ Future<void> _deleteIfExists(String path) async {
   try {
     final f = File(path);
     if (f.existsSync()) await f.delete();
-  } on Object catch (_) {}
+  } on Object catch (e, st) {
+    _log.fine('Failed to delete temp WAV $path', e, st);
+  }
 }
 
 bool _looksSilent(WavPeakScan scan) {

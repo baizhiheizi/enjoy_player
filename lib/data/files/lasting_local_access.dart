@@ -5,7 +5,10 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'app_directories.dart';
+
+final _log = logNamed('files.lasting_local_access');
 
 /// True when [absolutePath] is a durable filesystem path suitable for storing
 /// as `localUri` without copying into app `media/`.
@@ -45,11 +48,15 @@ Future<List<String>> _ephemeralRoots() async {
   final roots = <String>[];
   try {
     roots.add(p.normalize((await cachedTemporaryDirectory()).path));
-  } on Object {} // ignore: empty_catches
+  } on Object catch (e, st) {
+    _log.fine('failed to resolve temporary directory', e, st);
+  }
   try {
     final cache = await cachedApplicationCacheDirectory();
     roots.add(p.normalize(cache.path));
-  } on Object {} // ignore: empty_catches
+  } on Object catch (e, st) {
+    _log.fine('failed to resolve application cache directory', e, st);
+  }
   return roots;
 }
 

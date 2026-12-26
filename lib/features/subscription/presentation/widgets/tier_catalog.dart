@@ -22,22 +22,22 @@ import 'package:enjoy_player/features/subscription/application/membership_action
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
+import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/store_compliance_footer.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_free_card.dart';
-import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval_toggle.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_paid_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-export 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval.dart'
+export 'package:enjoy_player/features/subscription/domain/catalog_interval.dart'
     show CatalogInterval, catalogIntervalFromString, catalogIntervalWire;
 export 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart'
     show resolveCatalogPlan;

@@ -7,18 +7,15 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/validation/trim_trailing_slashes.dart';
-import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/api/services/auth_api.dart';
 import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/data/auth_failure_mapper.dart';
 import 'package:enjoy_player/features/auth/data/auth_session_revalidator.dart';
 import 'package:enjoy_player/features/auth/domain/auth_platform_support.dart';
@@ -31,38 +28,7 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 export 'package:enjoy_player/features/auth/data/auth_failure_mapper.dart'
     show authFailureCodeForApiException;
 
-part 'auth_repository.g.dart';
-
 final Logger _log = logNamed('auth');
-
-@Riverpod(keepAlive: true)
-AuthRepository authRepository(Ref ref) {
-  final userClient = ref.watch(apiClientProvider);
-  final repo = AuthRepository(
-    authApi: AuthApi(
-      authClient: ref.watch(authApiClientProvider),
-      userClient: userClient,
-    ),
-    directUploadsApi: DirectUploadsApi(userClient),
-    tokenStore: ref.watch(secureTokenStoreProvider),
-    getBaseUrl: () => ref.read(apiBaseUrlProvider.future),
-    onSessionLost: () => ref.invalidate(authCtrlProvider),
-  );
-
-  registerOn401RefreshCallback(() async {
-    final ok = await repo.refreshSession();
-    if (!ok) {
-      final hasToken = await repo.hasAccessToken();
-      if (!hasToken) {
-        ref.invalidate(authCtrlProvider);
-      }
-    }
-    return ok;
-  });
-  ref.onDispose(clearOn401RefreshCallback);
-
-  return repo;
-}
 
 class AuthRepository {
   AuthRepository({

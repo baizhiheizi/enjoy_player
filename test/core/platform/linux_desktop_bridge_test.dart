@@ -5,76 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const videoChrome = (
-    mediaId: 'vid-1',
-    dexieTargetType: 'Video',
-    mediaType: 'video',
-    mediaTitle: 'Demo Video',
-    thumbnailUrl: 'https://example.com/thumb.jpg',
-    durationSeconds: 120.5,
-    language: 'en',
-  );
-
-  const audioChrome = (
-    mediaId: 'aud-1',
-    dexieTargetType: 'Audio',
-    mediaType: 'audio',
-    mediaTitle: 'Demo Audio',
-    thumbnailUrl: null,
-    durationSeconds: 45.0,
-    language: 'en',
-  );
-
-  group('shouldInhibitScreenSaver', () {
-    test('inhibits only during active video playback', () {
-      expect(
-        shouldInhibitScreenSaver(isPlaying: true, chrome: videoChrome),
-        isTrue,
-      );
-      expect(
-        shouldInhibitScreenSaver(isPlaying: false, chrome: videoChrome),
-        isFalse,
-      );
-      expect(
-        shouldInhibitScreenSaver(isPlaying: true, chrome: audioChrome),
-        isFalse,
-      );
-      expect(shouldInhibitScreenSaver(isPlaying: true, chrome: null), isFalse);
-    });
-  });
-
-  group('buildMprisMetadata', () {
-    test(
-      'maps stopped, playing, and paused states with microsecond length',
-      () {
-        expect(
-          buildMprisMetadata(isPlaying: false, chrome: null),
-          LinuxMprisMetadata.stopped,
-        );
-
-        final playing = buildMprisMetadata(
-          isPlaying: true,
-          chrome: videoChrome,
-        );
-        expect(playing.status, 'Playing');
-        expect(playing.title, 'Demo Video');
-        expect(playing.mediaId, 'vid-1');
-        expect(playing.durationUs, 120500000);
-        expect(playing.artUrl, 'https://example.com/thumb.jpg');
-        expect(playing.canNavigate, isTrue);
-
-        final paused = buildMprisMetadata(
-          isPlaying: false,
-          chrome: audioChrome,
-        );
-        expect(paused.status, 'Paused');
-        expect(paused.durationUs, 45000000);
-        expect(paused.artUrl, isNull);
-        expect(paused.canNavigate, isTrue);
-      },
-    );
-  });
-
   group('LinuxDesktopBridge', () {
     test(
       'deduplicates idle inhibit and MPRIS updates over method channel',
@@ -100,7 +30,14 @@ void main() {
         await bridge.setIdleInhibit(inhibit: true, reason: 'Playing Video');
         await bridge.setIdleInhibit(inhibit: false, reason: 'Paused');
 
-        final snap = buildMprisMetadata(isPlaying: true, chrome: videoChrome);
+        const snap = LinuxMprisMetadata(
+          status: 'Playing',
+          title: 'Demo Video',
+          mediaId: 'vid-1',
+          durationUs: 120500000,
+          artUrl: 'https://example.com/thumb.jpg',
+          canNavigate: true,
+        );
         await bridge.updateMpris(snap);
         await bridge.updateMpris(snap);
 

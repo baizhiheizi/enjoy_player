@@ -1,7 +1,7 @@
 /// Request payload for transcript dictionary / translation lookup sheet.
 library;
 
-import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
+import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 
 final class LookupRequest {
   const LookupRequest({

@@ -1,10 +1,5 @@
 /// Billing interval for the catalog's price toggle, plus the wire-format
-/// translation shared by the catalog cards and the unified purchase sheet.
-///
-/// Lives in its own leaf module so the catalog cards can depend on the
-/// interval vocabulary without importing the [TierCatalog] hub that composes
-/// them — see [`tier_catalog.dart`](tier_catalog.dart), which re-exports
-/// this library to keep its importable surface unchanged.
+/// translation shared by the catalog cards, IAP SKU catalog, and purchase sheet.
 library;
 
 /// Billing interval for the catalog's price toggle.
@@ -16,9 +11,7 @@ CatalogInterval _intervalFromString(String s) =>
 String _intervalToString(CatalogInterval interval) =>
     interval == CatalogInterval.year ? 'year' : 'month';
 
-/// Public helper so callers (e.g. the unified purchase modal) can translate
-/// the catalog's [CatalogInterval] into the wire-format string the backend
-/// expects (`month` / `year`).
+/// Translates [interval] into the wire-format string (`month` / `year`).
 String catalogIntervalWire(CatalogInterval interval) =>
     _intervalToString(interval);
 

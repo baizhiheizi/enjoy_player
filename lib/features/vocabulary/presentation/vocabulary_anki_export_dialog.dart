@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
@@ -25,6 +26,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_filters.dart'
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_l10n.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+final _log = logNamed('VocabularyAnkiExportDialog');
 
 Future<void> showVocabularyAnkiExportDialog(BuildContext context) {
   return showEnjoyDialog<void>(
@@ -271,7 +274,8 @@ class _VocabularyAnkiExportDialogState
       } else {
         AppNotice.error(context, l10n.vocabularyExportError);
       }
-    } on Object {
+    } on Object catch (e, st) {
+      _log.warning('Anki export failed: $e', e, st);
       if (!context.mounted) return;
       AppNotice.error(context, l10n.vocabularyExportError);
     } finally {

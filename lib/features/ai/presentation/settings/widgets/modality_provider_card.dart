@@ -11,8 +11,6 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/validation/byok_secret_mask.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
@@ -115,19 +113,13 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
   }
 
   Future<void> _loadKeyHint() async {
-    final store = ref.read(byokSecretStoreProvider);
-    final hasKey = await store.hasApiKey(widget.modality);
-    String? preview;
-    if (hasKey) {
-      final key = await store.readApiKey(widget.modality);
-      if (key != null && key.isNotEmpty) {
-        preview = maskByokApiKey(key);
-      }
-    }
+    final hint = await ref
+        .read(aiModalityConfigCtrlProvider.notifier)
+        .loadKeyHint(widget.modality);
     if (mounted) {
       setState(() {
-        _hasExistingKey = hasKey;
-        _maskedApiKeyPreview = preview;
+        _hasExistingKey = hint.hasKey;
+        _maskedApiKeyPreview = hint.maskedPreview;
       });
     }
   }
@@ -193,6 +185,15 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                               hasExistingKey: _hasExistingKey,
                               presetId: _presetId,
                               maskedApiKeyPreview: _maskedApiKeyPreview,
+                              onFetchModels:
+                                  ({required baseUrl, required apiKey}) => ref
+                                      .read(
+                                        aiModalityConfigCtrlProvider.notifier,
+                                      )
+                                      .fetchModels(
+                                        baseUrl: baseUrl,
+                                        apiKey: apiKey,
+                                      ),
                               onSpecChanged: (spec) => setState(() {
                                 _apiSpec = spec;
                                 _presetId = null;

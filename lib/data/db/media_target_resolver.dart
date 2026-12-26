@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
 import 'package:enjoy_player/data/files/local_uri_trust.dart';
 import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 
 import 'app_database.dart';
 import 'media_registry.dart';

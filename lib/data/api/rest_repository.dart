@@ -47,9 +47,9 @@ mixin RestRepository {
   /// Parses the list at [field] in an API response, skipping entries that are
   /// not JSON objects. Returns an empty list when the field is absent.
   List<T> parseJsonListField<T>(
-    Map<String, dynamic> json,
+    JsonMap json,
     String field,
-    T Function(Map<String, dynamic>) fromJson,
+    T Function(JsonMap) fromJson,
   ) {
     final raw = json[field];
     if (raw is! List) return const [];

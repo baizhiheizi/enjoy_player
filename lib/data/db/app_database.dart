@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:flutter/foundation.dart';
 
-import '../../core/utils/stream_distinct.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 

@@ -106,5 +106,7 @@ Future<void> _deleteTempDir(Directory parent) async {
     if (parent.existsSync()) {
       await parent.delete(recursive: true);
     }
-  } on Object catch (_) {}
+  } on Object catch (e, st) {
+    _log.fine('failed to delete temp dir ${parent.path}', e, st);
+  }
 }

@@ -226,7 +226,9 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     } finally {
       try {
         if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
-      } on Object catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('failed to delete temp dir ${tmpDir.path}', e, st);
+      }
     }
   }
 
@@ -287,7 +289,9 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     } finally {
       try {
         if (await batchDir.exists()) await batchDir.delete(recursive: true);
-      } on Object catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('failed to delete temp dir ${batchDir.path}', e, st);
+      }
     }
   }
 
@@ -374,7 +378,9 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       try {
         final f = File(outPath);
         if (await f.exists()) await f.delete();
-      } on Object catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('failed to delete temp subtitle $outPath', e, st);
+      }
     }
   }
 }

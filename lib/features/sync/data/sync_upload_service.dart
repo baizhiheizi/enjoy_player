@@ -12,7 +12,7 @@ import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
-import 'package:enjoy_player/features/craft/application/craft_audio_cloud_uploader.dart';
+import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 

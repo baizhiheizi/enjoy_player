@@ -7,7 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_target_resolver.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enricher.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';

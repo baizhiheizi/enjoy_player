@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -359,7 +359,9 @@ Future<T> _withTempDir<T>(
   } finally {
     try {
       await dir.delete(recursive: true);
-    } on Object catch (_) {}
+    } on Object catch (e, st) {
+      _log.fine('failed to delete temp dir ${dir.path}', e, st);
+    }
   }
 }
 

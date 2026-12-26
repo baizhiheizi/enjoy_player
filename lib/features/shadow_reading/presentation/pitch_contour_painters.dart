@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/echo_region_analysis.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'pitch_contour_chart.dart';
 
 class StaticPitchContourPainter extends CustomPainter {

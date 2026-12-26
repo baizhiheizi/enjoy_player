@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_json.dart';
 
 /// Above this payload size the assessment JSON decodes off the UI isolate.

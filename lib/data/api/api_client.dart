@@ -18,6 +18,8 @@ import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/case_conversion.dart';
 import 'package:enjoy_player/data/api/json_isolate.dart';
 
+export 'package:enjoy_player/core/json/json_cast.dart' show JsonMap;
+
 part 'api_client_decoding.dart';
 part 'api_client_dispatch.dart';
 part 'api_client_uploads.dart';
@@ -33,10 +35,6 @@ void _apiHttpTrace(String message) {
 typedef GetBaseUrl = Future<String> Function();
 typedef GetAccessToken = Future<String?> Function();
 typedef RefreshAccessToken = Future<bool> Function();
-
-/// Shared alias for decoded JSON objects; import from here instead of
-/// redeclaring per service file.
-typedef JsonMap = Map<String, dynamic>;
 
 class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
   ApiClient({
@@ -55,7 +53,7 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
   @override
   final RefreshAccessToken? refreshAccessToken;
 
-  Future<Map<String, dynamic>> getJson(
+  Future<JsonMap> getJson(
     String path, {
     Map<String, String>? queryParameters,
     bool requireAuth = true,
@@ -67,7 +65,7 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
   );
 
   /// For endpoints that return a JSON array (e.g. Rails `render json: @items`).
-  Future<List<Map<String, dynamic>>> getJsonList(
+  Future<List<JsonMap>> getJsonList(
     String path, {
     Map<String, String>? queryParameters,
     bool requireAuth = true,
@@ -78,9 +76,9 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
     requireAuth: requireAuth,
   );
 
-  Future<Map<String, dynamic>> postJson(
+  Future<JsonMap> postJson(
     String path, {
-    Map<String, dynamic>? body,
+    JsonMap? body,
     bool requireAuth = true,
     bool allowEmptyBody = false,
   }) => _sendMapWithOptionalRefresh(
@@ -91,9 +89,9 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
     allowEmptyBody: allowEmptyBody,
   );
 
-  Future<Map<String, dynamic>> patchJson(
+  Future<JsonMap> patchJson(
     String path, {
-    Map<String, dynamic>? body,
+    JsonMap? body,
     bool requireAuth = true,
   }) => _sendMapWithOptionalRefresh(
     method: 'PATCH',
@@ -102,9 +100,9 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
     requireAuth: requireAuth,
   );
 
-  Future<Map<String, dynamic>> putJson(
+  Future<JsonMap> putJson(
     String path, {
-    Map<String, dynamic>? body,
+    JsonMap? body,
     bool requireAuth = true,
   }) => _sendMapWithOptionalRefresh(
     method: 'PUT',
@@ -113,13 +111,11 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
     requireAuth: requireAuth,
   );
 
-  Future<Map<String, dynamic>> deleteJson(
-    String path, {
-    bool requireAuth = true,
-  }) => _sendMapWithOptionalRefresh(
-    method: 'DELETE',
-    path: path,
-    requireAuth: requireAuth,
-    allowEmptyBody: true,
-  );
+  Future<JsonMap> deleteJson(String path, {bool requireAuth = true}) =>
+      _sendMapWithOptionalRefresh(
+        method: 'DELETE',
+        path: path,
+        requireAuth: requireAuth,
+        allowEmptyBody: true,
+      );
 }

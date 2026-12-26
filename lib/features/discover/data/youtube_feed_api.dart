@@ -11,7 +11,7 @@ import 'package:logging/logging.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/discover/data/json_feed_parser.dart';
-import 'package:enjoy_player/features/discover/data/worker_feed_exception.dart';
+import 'package:enjoy_player/features/discover/domain/worker_feed_exception.dart';
 
 final Logger _log = logNamed('discover.worker');
 

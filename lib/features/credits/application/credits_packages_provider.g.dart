@@ -84,7 +84,7 @@ final class CreditsPackagePurchaseCtrlProvider
 }
 
 String _$creditsPackagePurchaseCtrlHash() =>
-    r'2f53ee82acf28e71cbc3f8fc3c700f922d9992ae';
+    r'5efc7de4dc558c3ba4903dc0b9249dc1a2eb9231';
 
 abstract class _$CreditsPackagePurchaseCtrl
     extends $Notifier<AsyncValue<void>> {

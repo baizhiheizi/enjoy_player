@@ -1,9 +1,11 @@
 /// Credits packages catalog + purchase checkout.
 library;
 
+import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/application/external_checkout.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/data/credits_packages_repository.dart';
@@ -11,6 +13,8 @@ import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 
 part 'credits_packages_provider.g.dart';
+
+final Logger _log = logNamed('credits.packages');
 
 @Riverpod(keepAlive: false)
 Future<List<CreditsPackage>> creditsPackages(Ref ref) {
@@ -49,7 +53,9 @@ class CreditsPackagePurchaseCtrl extends _$CreditsPackagePurchaseCtrl {
             baseline = (await ref.read(
               creditsSummaryProvider.future,
             )).permanentAvailable;
-          } catch (_) {}
+          } catch (e, st) {
+            _log.fine('credits baseline fetch attempt $attempt failed', e, st);
+          }
         }
       }
 

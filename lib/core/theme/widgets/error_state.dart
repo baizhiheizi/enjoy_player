@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import '../enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
 class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.message, this.onRetry});

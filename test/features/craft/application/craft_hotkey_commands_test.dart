@@ -22,6 +22,7 @@ final class _SpyCraftController extends CraftEntriesController {
   var togglePlayCalls = 0;
   var toggleRecordingCalls = 0;
   var playRecordingCalls = 0;
+  var requestAssessmentCalls = 0;
 
   @override
   CraftEntriesState build() => CraftEntriesState(
@@ -42,6 +43,11 @@ final class _SpyCraftController extends CraftEntriesController {
   @override
   Future<void> toggleFocusedTakePlayback() async {
     playRecordingCalls++;
+  }
+
+  @override
+  void requestFocusedAssessment() {
+    requestAssessmentCalls++;
   }
 
   @override
@@ -128,11 +134,13 @@ void main() {
     commandFor('craft.togglePlay').execute(ctx);
     commandFor('craft.toggleRecording').execute(ctx);
     commandFor('craft.playRecording').execute(ctx);
+    commandFor('craft.toggleAssessment').execute(ctx);
     await tester.pump();
 
     expect(h.spy.togglePlayCalls, 1);
     expect(h.spy.toggleRecordingCalls, 1);
     expect(h.spy.playRecordingCalls, 1);
+    expect(h.spy.requestAssessmentCalls, 1);
   });
 
   testWidgets('off the craft route no command applies', (tester) async {

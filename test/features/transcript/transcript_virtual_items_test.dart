@@ -1,5 +1,5 @@
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_virtual_items.dart';
 import 'package:flutter_test/flutter_test.dart';
 

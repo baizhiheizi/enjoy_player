@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../domain/recommended_channel.dart';
+import 'package:enjoy_player/features/discover/domain/recommended_channel.dart';
 
 class RecommendedChannelsLoader {
   RecommendedChannelsLoader({AssetBundle? bundle})

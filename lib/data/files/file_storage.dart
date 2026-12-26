@@ -12,10 +12,20 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/logging/log.dart';
 import 'app_directories.dart';
 import 'chunked_file_hash.dart';
 import 'lasting_local_access.dart';
 import 'security_scoped_bookmark.dart';
+
+final _log = logNamed('data.file_storage');
+
+final class _ImportCleanupFailure implements Exception {
+  const _ImportCleanupFailure(this.original, this.cleanupError);
+
+  final Object original;
+  final String cleanupError;
+}
 
 class FileImportResult {
   const FileImportResult({
@@ -125,11 +135,16 @@ _ImportIsolateResult _importMediaFileInIsolate(_ImportIsolateArgs args) {
       fileSize: writtenLength,
       title: args.title,
     );
-  } catch (_) {
+  } on Object catch (error, stackTrace) {
     if (tempFile.existsSync()) {
       try {
         tempFile.deleteSync();
-      } on Object catch (_) {}
+      } on Object catch (cleanupError) {
+        Error.throwWithStackTrace(
+          _ImportCleanupFailure(error, '$cleanupError'),
+          stackTrace,
+        );
+      }
     }
     rethrow;
   }
@@ -197,6 +212,13 @@ class FileStorage {
         bookmarkData: bookmarkData,
       );
     } catch (e, st) {
+      if (e is _ImportCleanupFailure) {
+        _log.fine('failed to clean up temp import file: ${e.cleanupError}');
+        Error.throwWithStackTrace(
+          FileFailure('Import failed: ${e.original}'),
+          st,
+        );
+      }
       if (e is FileFailure) {
         Error.throwWithStackTrace(e, st);
       }
@@ -220,7 +242,9 @@ class FileStorage {
       if (await file.exists()) {
         await file.delete();
       }
-    } on Object {} // ignore: empty_catches
+    } on Object catch (e, st) {
+      _log.fine('failed to delete app-managed media $fileUri', e, st);
+    }
   }
 
   /// Reads the bytes of an app-managed media file off the main isolate.

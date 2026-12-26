@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -24,11 +25,11 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:enjoy_player/features/player/application/video_poster_capture_service.dart';
 import 'package:enjoy_player/features/player/domain/media_relocate_exception.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/youtube_playback_unavailable_exception.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/data/subtitle/transcript_cue_lookup.dart';
 
 final _openLog = logNamed('PlayerOpenCoordinator');
 
@@ -307,12 +308,10 @@ class PlayerOpenCoordinator {
             echoEndMs: persisted.echoEndMs ?? 0,
           );
         } else {
-          final rows = await ref
-              .read(appDatabaseProvider)
-              .transcriptDao
-              .listForTarget(dexie, mediaId);
+          final transcriptRepo = ref.read(transcriptRepositoryProvider);
+          final rows = await transcriptRepo.transcriptRowsForMedia(mediaId);
           final lines = rows.isNotEmpty
-              ? await decodeTimelineJsonGated(rows.first.timelineJson)
+              ? await transcriptRepo.linesForRowPreloaded(rows.first)
               : const <TranscriptLine>[];
           if (openGate.isStale(gen)) {
             throw const OpenSupersededException('decode blur echo timeline');

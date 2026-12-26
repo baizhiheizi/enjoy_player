@@ -1,6 +1,6 @@
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TranscriptLine _line(String text, {int startMs = 0, int durationMs = 1000}) =>

@@ -66,9 +66,7 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
         final oldId = oldWidget.id;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && widget.id == oldId && widget.enabled) return;
-          try {
-            _registry.detach(oldId, _owner);
-          } on Object {} // ignore: empty_catches
+          _registry.detach(oldId, _owner);
         });
       }
       WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
@@ -80,9 +78,7 @@ class _PlayerSurfaceTargetState extends ConsumerState<PlayerSurfaceTarget> {
     final id = widget.id;
     final owner = _owner;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        _registry.detach(id, owner);
-      } on Object {} // ignore: empty_catches
+      _registry.detach(id, owner);
     });
     super.dispose();
   }

@@ -8,7 +8,7 @@ import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
 import 'package:enjoy_player/features/transcript/data/sidecar_subtitle_discovery.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 

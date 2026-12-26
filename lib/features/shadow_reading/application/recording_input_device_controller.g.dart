@@ -38,7 +38,7 @@ final class RecordingInputDeviceCtrlProvider
 }
 
 String _$recordingInputDeviceCtrlHash() =>
-    r'645aa06a11ddc340deefa8b8ac7a2c477cedd810';
+    r'af637cd0f30a9b6857386ebd8b99ad42fbf042a7';
 
 abstract class _$RecordingInputDeviceCtrl
     extends $AsyncNotifier<RecordingInputDeviceState> {

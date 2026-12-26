@@ -8,6 +8,54 @@ part of 'discover_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+
+@ProviderFor(youtubeFeedClient)
+final youtubeFeedClientProvider = YoutubeFeedClientProvider._();
+
+final class YoutubeFeedClientProvider
+    extends
+        $FunctionalProvider<
+          YoutubeFeedClient,
+          YoutubeFeedClient,
+          YoutubeFeedClient
+        >
+    with $Provider<YoutubeFeedClient> {
+  YoutubeFeedClientProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'youtubeFeedClientProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$youtubeFeedClientHash();
+
+  @$internal
+  @override
+  $ProviderElement<YoutubeFeedClient> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  YoutubeFeedClient create(Ref ref) {
+    return youtubeFeedClient(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(YoutubeFeedClient value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<YoutubeFeedClient>(value),
+    );
+  }
+}
+
+String _$youtubeFeedClientHash() => r'd28aca6b39b2bc326064de722e03ac2b2602dea8';
+
 /// The library dependency is a constructor argument (issue #764 candidate 6),
 /// not a later `bindLibraryRepository` call: a runtime rebind is invisible to
 /// in-flight subscribers and left the repository in a half-wired state until
@@ -600,7 +648,7 @@ final class DiscoverRefreshStateProvider
 }
 
 String _$discoverRefreshStateHash() =>
-    r'b4ded4ff642ff740385f05492ef3a8103945aa6e';
+    r'2db94f83eb32dc36c15fe760f76ae5016557a942';
 
 abstract class _$DiscoverRefreshState extends $Notifier<bool> {
   bool build();
