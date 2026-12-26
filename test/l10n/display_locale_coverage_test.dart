@@ -6,12 +6,14 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _displayArbFiles = <String, String>{
+  'zh_CN': 'app_zh_CN.arb',
   'ja_JP': 'app_ja_JP.arb',
   'ko_KR': 'app_ko_KR.arb',
   'ar_EG': 'app_ar_EG.arb',
 };
 
 const _baseArbFiles = <String, String>{
+  'zh_CN': 'app_zh.arb',
   'ja_JP': 'app_ja.arb',
   'ko_KR': 'app_ko.arb',
   'ar_EG': 'app_ar.arb',

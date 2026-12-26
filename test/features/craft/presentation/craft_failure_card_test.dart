@@ -93,43 +93,6 @@ void main() {
     expect(find.byType(EnjoyButton), findsNothing);
   });
 
-  testWidgets(
-    'CraftInlineFailure routes to /settings/ai-providers for openAiSettings',
-    (tester) async {
-      final router = GoRouter(
-        initialLocation: '/',
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => Scaffold(
-              body: CraftInlineFailure(
-                failure: const CraftTtsFailure(
-                  action: CraftFailureAction.openAiSettings,
-                ),
-                l10n: AppLocalizationsEn(),
-              ),
-            ),
-          ),
-          GoRoute(
-            path: '/settings/ai-providers',
-            builder: (_, _) =>
-                const Scaffold(body: Text('ai-providers destination')),
-          ),
-        ],
-      );
-
-      await tester.pumpWidget(wrap(const SizedBox.shrink(), router: router));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Open AI settings'), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(EnjoyButton, 'Open AI settings'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('ai-providers destination'), findsOneWidget);
-    },
-  );
-
   testWidgets('CraftInlineFailure routes to /sign-in for signIn failure', (
     tester,
   ) async {

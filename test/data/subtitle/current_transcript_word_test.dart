@@ -144,28 +144,6 @@ void main() {
     });
   });
 
-  group('wordIndexAtPlainOffset', () {
-    const words = [
-      TranscriptWord(text: 'Hello', startMs: 0, durationMs: 500),
-      TranscriptWord(text: 'world', startMs: 500, durationMs: 500),
-    ];
-
-    test('hits timed tokens inside sequential ranges', () {
-      const plain = 'Hello world';
-      expect(wordIndexAtPlainOffset(plain, words, 0), 0);
-      expect(wordIndexAtPlainOffset(plain, words, 4), 0);
-      expect(wordIndexAtPlainOffset(plain, words, 6), 1);
-      expect(wordIndexAtPlainOffset(plain, words, 10), 1);
-    });
-
-    test('space, gap, and untimed offsets return null', () {
-      const plain = 'Hello world';
-      expect(wordIndexAtPlainOffset(plain, words, 5), isNull);
-      expect(wordIndexAtPlainOffset(plain, const [], 0), isNull);
-      expect(wordIndexAtPlainOffset(plain, null, 0), isNull);
-    });
-  });
-
   group('wordMediaWindowMs', () {
     test('uses line start plus relative word ms', () {
       final line = _line(

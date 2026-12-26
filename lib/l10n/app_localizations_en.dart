@@ -21,18 +21,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySourceCloud => 'Cloud';
 
   @override
-  String get librarySourceCloudEyebrow => 'Cloud';
-
-  @override
-  String get librarySourceSwitchSemantics => 'Library source';
-
-  @override
-  String get librarySourceToggleToCloud => 'Switch to cloud';
-
-  @override
-  String get librarySourceToggleToLocal => 'Switch to local';
-
-  @override
   String get homeTitle => 'Home';
 
   @override
@@ -57,11 +45,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeContinuePracticing => 'Continue practicing';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent percent complete';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -184,10 +167,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Audio extraction isn\'t available on this device';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'Install ffmpeg or use a different video file.';
-
-  @override
   String get asrErrorNoAudioTrack => 'This file has no audio to transcribe';
 
   @override
@@ -217,15 +196,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set up your AI provider to generate a transcript';
 
   @override
-  String get asrErrorByokMissingHint =>
-      'Open Settings → AI Providers to add credentials.';
-
-  @override
   String get asrErrorCreditsExhausted => 'You\'ve used all your Enjoy credits';
-
-  @override
-  String get asrErrorCreditsExhaustedHint =>
-      'Upgrade your plan to keep generating transcripts.';
 
   @override
   String get asrErrorProviderAuth =>
@@ -254,18 +225,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrLongMediaConfirmTitle => 'This may take a while';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return 'Generating a transcript for $minutes minutes of audio may take several minutes and consume significant credits. Continue?';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => 'Continue';
 
   @override
   String get asrLongMediaConfirmCancel => 'Cancel';
-
-  @override
-  String get actionOpenFiles => 'Open file(s)';
 
   @override
   String get actionImport => 'Import';
@@ -280,16 +243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverTitle => 'Discover';
 
   @override
-  String get discoverBrowseAction => 'Browse Discover';
-
-  @override
   String get discoverRecommendedHeading => 'Recommended';
-
-  @override
-  String get discoverSubscriptionsHeading => 'Subscriptions';
-
-  @override
-  String get discoverTimelineHeading => 'Recent uploads';
 
   @override
   String get discoverSubscribeTitle => 'Subscribe to channel';
@@ -307,9 +261,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverSubscribed => 'Subscribed to channel';
 
   @override
-  String get discoverSubscribedLabel => 'Subscribed';
-
-  @override
   String get discoverSubscribeFailed => 'Could not subscribe to that channel.';
 
   @override
@@ -319,12 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverUnsubscribed => 'Unsubscribed from channel';
 
   @override
-  String get discoverViewFeed => 'View feed';
-
-  @override
-  String get discoverAddToLibrary => 'Add to library';
-
-  @override
   String get discoverAddedToLibrary => 'Added to your library';
 
   @override
@@ -332,9 +277,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoverInLibrary => 'In library';
-
-  @override
-  String get discoverPlay => 'Play';
 
   @override
   String get discoverFeedEmptyTitle => 'No videos in feed yet';
@@ -351,10 +293,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoverRetry => 'Retry';
-
-  @override
-  String get discoverRefreshPartialFailed =>
-      'Some channel feeds could not be refreshed.';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -395,35 +333,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoverRecommendedAllSubscribed =>
       'You are subscribed to all recommended channels.';
-
-  @override
-  String get discoverSourceNotFound =>
-      'This YouTube source could not be found.';
-
-  @override
-  String get discoverSourceUnavailable =>
-      'This source is no longer available (deleted or private).';
-
-  @override
-  String get discoverNetworkError =>
-      'No internet connection. Check your network and try again.';
-
-  @override
-  String get discoverWorkerError =>
-      'Could not reach the feed server. Try again later.';
-
-  @override
-  String get discoverInvalidUrl =>
-      'Could not read a valid YouTube URL. Try a channel, @handle, or playlist link.';
-
-  @override
-  String get discoverAlreadySubscribed => 'Already subscribed to this source.';
-
-  @override
-  String get discoverSourceTypeChannel => 'Channel';
-
-  @override
-  String get discoverSourceTypePlaylist => 'Playlist';
 
   @override
   String get youtubeImportTitle => 'Import YouTube video';
@@ -483,28 +392,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This GPU cannot render YouTube video. Relaunch the app to restore video with software rendering.';
 
   @override
-  String get searchHint => 'Search';
-
-  @override
-  String get transportRepeat => 'Repeat';
-
-  @override
   String get transportFullscreen => 'Fullscreen';
 
   @override
   String get transportExitFullscreen => 'Exit fullscreen';
 
   @override
-  String get transportMore => 'More';
-
-  @override
-  String get transportCollapse => 'Collapse player';
-
-  @override
   String get settingsTitle => 'Settings';
-
-  @override
-  String get importMedia => 'Import media';
 
   @override
   String get importingMedia => 'Importing media…';
@@ -515,12 +409,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importUnsupportedFileType =>
       'This file type isn’t supported. Choose an audio or video file.';
-
-  @override
-  String get noMediaYet => 'No media yet';
-
-  @override
-  String get tapImportToAdd => 'Import audio or video from the toolbar.';
 
   @override
   String get navMainLabel => 'Primary navigation';
@@ -535,13 +423,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
-  String get settingsSectionAppearance => 'Appearance';
-
-  @override
-  String get settingsAppearanceSubtitle =>
-      'Theme follows your system settings.';
-
-  @override
   String get settingsSectionAbout => 'About';
 
   @override
@@ -549,19 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enjoy Player — local transcripts and shadow reading.';
 
   @override
-  String get settingsThemeRowTitle => 'Theme';
-
-  @override
   String get settingsThemeDarkLocked => 'Follows your system appearance.';
-
-  @override
-  String get settingsThemeSystem => 'System';
-
-  @override
-  String get settingsThemeLight => 'Light';
-
-  @override
-  String get settingsThemeDark => 'Dark';
 
   @override
   String get play => 'Play';
@@ -579,13 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replayLine => 'Replay line';
 
   @override
-  String get echoMode => 'Echo mode';
-
-  @override
   String get playerListenModeTitle => 'Listen';
-
-  @override
-  String get playerDockHideText => 'Hide text';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -596,46 +459,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerDockLooping => '· looping';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return 'Lines $start–$end of $total';
-  }
-
-  @override
-  String get exitEchoMode => 'Exit echo mode';
-
-  @override
-  String get transcript => 'Transcript';
-
-  @override
-  String get transcriptNowReading => 'Now reading';
-
-  @override
   String get playerTranscriptResizeHint =>
       'Drag to resize the transcript panel';
-
-  @override
-  String get importSubtitle => 'Import subtitle';
 
   @override
   String get noTranscript => 'No transcript yet';
 
   @override
   String get transcriptEmptyOverline => 'Transcript';
-
-  @override
-  String get transcriptEmptyGenerateDesc =>
-      'Transcribe the speech in this item. Uses credits.';
-
-  @override
-  String get transcriptEmptyExtractDesc =>
-      'Use the subtitle tracks inside the file, if it has any.';
-
-  @override
-  String get transcriptEmptyImportDesc =>
-      'Import an .srt or .vtt file and choose its language.';
-
-  @override
-  String get importSrtOrVtt => 'Import an .srt or .vtt file.';
 
   @override
   String get loading => 'Loading…';
@@ -658,21 +489,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get volume => 'Volume';
 
   @override
-  String get transportMute => 'Mute';
-
-  @override
-  String get transportUnmute => 'Unmute';
-
-  @override
-  String get repeatNone => 'Repeat off';
-
-  @override
-  String get repeatSegment => 'Repeat segment';
-
-  @override
-  String get settingsPlaceholder => 'Player preferences will appear here.';
-
-  @override
   String get subtitles => 'Subtitles';
 
   @override
@@ -686,9 +502,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitlesNotSelected => 'Not selected';
-
-  @override
-  String get subtitlesImportFile => 'Import subtitle file…';
 
   @override
   String get subtitlesDeleteTrack => 'Delete track';
@@ -712,18 +525,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcriptEmptyGenerate => 'AI transcript';
-
-  @override
-  String get subtitlesGenerate => 'AI transcript';
-
-  @override
-  String get subtitlesRegenerate => 'Re-generate transcript';
-
-  @override
-  String get subtitlesExtractEmbedded => 'Extract embedded subtitles';
-
-  @override
-  String get subtitlesRefreshCloud => 'Refresh transcripts from cloud';
 
   @override
   String get subtitlesImportLanguageTitle => 'Subtitle language';
@@ -825,18 +626,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not resolve a playable file for this item.';
 
   @override
-  String get expandEchoBackward => 'Expand echo backward';
-
-  @override
-  String get expandEchoForward => 'Expand echo forward';
-
-  @override
-  String get shrinkEchoBackward => 'Shrink echo backward';
-
-  @override
-  String get shrinkEchoForward => 'Shrink echo forward';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'LOOP · LINE $range · $seconds S';
   }
@@ -852,14 +641,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shadowReadingTitle => 'Shadow reading';
-
-  @override
   String get shadowReadingHint =>
       'Practice speaking along this segment. Record your voice and compare pitch with the reference.';
-
-  @override
-  String get shadowReadingReferenceSnippet => 'Reference';
 
   @override
   String get pitchContourTitle => 'Pitch contour';
@@ -880,16 +663,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pitchContourAnalyzing => 'Analyzing pitch…';
 
   @override
-  String get shadowRecordingExisting => 'Saved takes';
-
-  @override
   String get shadowRecordingEmpty => 'No recordings for this segment yet.';
 
   @override
   String get shadowRecordingTake => 'Take';
-
-  @override
-  String get shadowTakesLabel => 'Takes';
 
   @override
   String get shadowTakesEmptyPrefix =>
@@ -900,9 +677,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shadowRecordingPlay => 'Play';
-
-  @override
-  String get shadowRecordingPause => 'Pause';
 
   @override
   String get shadowRecordingChooseTake => 'Switch take';
@@ -1148,49 +922,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Microphone used for shadow-reading takes.';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'Enrich Craft word timings';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      'When on, Craft save stores word and phone times from on-device alignment. Off (default) keeps today’s synthesis line timings.';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => 'Highlight current word';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle =>
-      'Highlight the spoken word when word timings exist.';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => 'Show pronunciation (IPA)';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      'Show IPA under words; tap to play.';
-
-  @override
-  String get transcriptDisplaySettingsTitle => 'Transcript display';
-
-  @override
-  String get transcriptIpaUnavailableHint => 'Generate pronunciation first.';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => 'Generate word timings first.';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       'Karaoke needs word timings from a local file.';
 
   @override
-  String get transcriptEnrichOwnedTitle =>
-      'Generate word timings and pronunciation';
-
-  @override
   String get transcriptEnrichOwnedSubtitle =>
       'Uses this item\'s audio. Playback stays available.';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => 'Generate pronunciation';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -1204,9 +941,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcriptEnrichFailed => 'Couldn\'t generate. Tap to try again.';
-
-  @override
-  String get transcriptEnrichWorking => 'Generating…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -1277,9 +1011,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hotkeysSectionKeyboard => 'Keyboard shortcuts';
-
-  @override
-  String get hotkeysResetBinding => 'Reset';
 
   @override
   String get hotkeysResetAll => 'Reset all shortcuts';
@@ -1429,9 +1160,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assessmentPronunciationAnalysis => 'Pronunciation analysis';
 
   @override
-  String get assessmentAccuracyScore => 'Accuracy score';
-
-  @override
   String get assessmentSyllables => 'Syllables';
 
   @override
@@ -1519,9 +1247,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Listen line by line, echo every sentence, and hear how close you are.';
 
   @override
-  String get authSignInCta => 'Continue';
-
-  @override
   String get authContinueWithGoogle => 'Continue with Google';
 
   @override
@@ -1550,14 +1275,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authOtpTitle => 'Enter verification code';
-
-  @override
-  String authOtpSentTo(String email) {
-    return 'Code sent to $email';
-  }
-
-  @override
-  String get authOtpLabel => '6-digit code';
 
   @override
   String get authOtpInputSemantics => 'One-time passcode';
@@ -1591,28 +1308,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authWebSignInWaiting => 'Complete sign-in in your browser…';
 
   @override
-  String get authWaitingForApproval => 'Finishing sign-in…';
-
-  @override
   String get authCancel => 'Cancel';
 
   @override
   String get authSignedInSuccess => 'Signed in successfully';
 
   @override
-  String get authReloadSignInPage => 'Reload sign-in page';
-
-  @override
-  String get authOpenInSystemBrowser => 'Open in system browser';
-
-  @override
   String get authSignOut => 'Sign out';
 
   @override
   String get profileTitle => 'Profile';
-
-  @override
-  String get profileRefreshTooltip => 'Refresh profile';
 
   @override
   String get profileFieldName => 'Username';
@@ -1682,11 +1387,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSubscriptionPro => 'Pro';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return 'Credits today: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => 'Today';
 
   @override
@@ -1699,21 +1399,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSectionPractice => 'Practice';
 
   @override
-  String get profileSectionPracticeHint =>
-      'Synced practice time from your account';
-
-  @override
   String get profileCreditsUsageTile => 'Credits usage';
 
   @override
   String get profileCreditsUsageSubtitle =>
       'View AI credits consumption from your account';
-
-  @override
-  String get profileSectionAccount => 'Account';
-
-  @override
-  String get profileSectionAccountHint => 'Daily credits and usage history';
 
   @override
   String get profileSectionPreferences => 'Preferences';
@@ -1739,23 +1429,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionTitle => 'Subscription';
 
   @override
-  String get subscriptionDescription =>
-      'Manage your subscription plan and Pro benefits.';
-
-  @override
   String get subscriptionErrorLoading => 'Failed to load subscription status';
 
   @override
-  String get subscriptionStatusCardTitle => 'Subscription status';
-
-  @override
   String get subscriptionCurrentPlan => 'Current plan';
-
-  @override
-  String get subscriptionStatusTier => 'Tier';
-
-  @override
-  String get subscriptionStatusActive => 'Status';
 
   @override
   String get subscriptionActive => 'Active';
@@ -1764,26 +1441,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionInactive => 'Inactive';
 
   @override
-  String get subscriptionStatusExpiration => 'Expiration';
-
-  @override
   String get subscriptionNeverExpires => 'Never expires';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return 'Expires on $date';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => 'Daily credits limit';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '$count credits';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => 'Choose your plan';
 
   @override
   String get subscriptionTierFreeName => 'Free';
@@ -1838,16 +1501,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionUpgradeShort => 'Upgrade';
 
   @override
-  String get subscriptionRecommendedPlan => 'Recommended';
-
-  @override
   String get subscriptionExtend => 'Extend subscription';
-
-  @override
-  String get subscriptionPurchaseTitle => 'Purchase Pro subscription';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => 'Select duration';
 
   @override
   String get subscriptionPurchaseDuration => 'Duration';
@@ -1873,11 +1527,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get subscriptionPurchaseCustomMonthsHelper =>
       'Enter between 1 and 12 months';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count months';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => 'Payment method';
@@ -1949,13 +1598,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'In-app purchase on iOS and Android is not available yet. If you already have Pro from the web or desktop app, your status appears above.';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'AI credits limit reached. Upgrade for higher limits.';
-
-  @override
-  String get subscriptionViewPlans => 'View plans';
-
-  @override
   String get subscriptionUpgradedToPro => 'You\'re now Pro — enjoy!';
 
   @override
@@ -1967,10 +1609,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsUsageTitle => 'Credits usage';
-
-  @override
-  String get creditsUsageDescription =>
-      'Records of credits checks on the Enjoy AI worker (UTC dates).';
 
   @override
   String get creditsUsageStartDate => 'Start date';
@@ -2081,10 +1719,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeysSectionKeyboardHint => 'Reference and customize shortcuts';
 
   @override
-  String get settingsSectionAdvancedHint =>
-      'API endpoints and experimental toggles';
-
-  @override
   String get settingsSectionDeveloperHint => 'Diagnostics and internal tooling';
 
   @override
@@ -2143,33 +1777,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudScreenTitle => 'Cloud';
 
   @override
-  String get cloudTabAudio => 'Audio';
-
-  @override
-  String get cloudTabVideo => 'Video';
-
-  @override
   String get cloudSignedOutBody =>
       'Sign in to browse media saved to your Enjoy account.';
 
   @override
-  String get cloudAddToLibrary => 'Add to library';
-
-  @override
-  String get cloudAlreadyInLibrary => 'Already in library';
-
-  @override
   String get cloudAddedToLibrary => 'Added to your local library.';
-
-  @override
-  String get cloudEmpty => 'No items in this list.';
-
-  @override
-  String get cloudHasMediaUrlHint => 'Streams from your saved URL when opened.';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      'No remote file URL — use Locate file in the player when you open this item.';
 
   @override
   String get cloudRefreshTooltip => 'Refresh this tab';
@@ -2206,9 +1818,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncQueueEmpty => 'Nothing in the queue.';
 
   @override
-  String get settingsSectionAdvanced => 'Advanced';
-
-  @override
   String get settingsApiBaseUrl => 'API base URL';
 
   @override
@@ -2234,12 +1843,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI API now follows the main API URL.';
 
   @override
-  String get settingsAccountSignedOut => 'Not signed in';
-
-  @override
-  String get settingsAccountOpenProfile => 'Open profile';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return '$tier plan';
   }
@@ -2249,9 +1852,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNetwork => 'Network error';
-
-  @override
-  String get errorUnauthorized => 'Session expired — please sign in again';
 
   @override
   String get communityActivity => 'Community Activity';
@@ -2264,9 +1864,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePracticeTime => 'Practice time';
-
-  @override
-  String get homeActiveLearners => 'Active Learners';
 
   @override
   String homePeopleLearning(int count) {
@@ -2287,9 +1884,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeMinutes => 'min';
-
-  @override
-  String get homeCompleted => 'completed';
 
   @override
   String get homeGoalCompleted => 'Goal completed! Great job!';
@@ -2344,9 +1938,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryMediaDeleted => 'Removed from library.';
-
-  @override
-  String get libraryDeleteMediaFailed => 'Could not remove this item.';
 
   @override
   String get cloudSyncBadgeSynced => 'Synced to cloud';
@@ -2460,9 +2051,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get youtubePasteFromClipboard => 'Paste';
 
   @override
-  String get settingsSubtitle => 'Tune Enjoy to fit how you study.';
-
-  @override
   String get settingsAuthLoadFailed =>
       'We couldn\'t refresh your account. Check your connection and try again.';
 
@@ -2471,9 +2059,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppearanceTheme => 'Theme';
-
-  @override
-  String get settingsAppearanceThemeValue => 'Dark · Cinematic';
 
   @override
   String get settingsAppearanceThemeSystem => 'System';
@@ -2492,10 +2077,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppearanceNativeLanguage => 'Native language';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile =>
-      'Synced from your account profile';
 
   @override
   String get settingsLanguageSubtitleSignedIn =>
@@ -2624,11 +2205,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsKeyboardCustomizeTitle => 'Customize shortcuts';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return 'Press $key anytime to open this list.';
-  }
 
   @override
   String get hotkeysHelpSearchHint => 'Search shortcuts';
@@ -2816,9 +2392,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookupSectionDictionary => 'Definition';
 
   @override
-  String get lookupLoading => 'Loading…';
-
-  @override
   String get lookupErrorRetry => 'Retry';
 
   @override
@@ -2826,12 +2399,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lookupLemma => 'Lemma';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => 'Examples';
 
   @override
   String get lookupClose => 'Close';
@@ -2866,48 +2433,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lookupCloudRequiresSignIn =>
       'Sign in under Settings to use cloud dictionary, translation, and contextual translation.';
-
-  @override
-  String get lookupLanguageEnUs => 'English';
-
-  @override
-  String get lookupLanguageEnGb => 'English (UK)';
-
-  @override
-  String get lookupLanguageZhCn => '中文';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'Español (España)';
-
-  @override
-  String get lookupLanguageEsMx => 'Español (México)';
-
-  @override
-  String get lookupLanguageFrFr => 'Français (France)';
-
-  @override
-  String get lookupLanguageFrCa => 'Français (Canada)';
-
-  @override
-  String get lookupLanguageDeDe => 'Deutsch';
-
-  @override
-  String get lookupLanguageItIt => 'Italiano';
-
-  @override
-  String get lookupLanguagePtBr => 'Português (Brasil)';
-
-  @override
-  String get lookupLanguagePtPt => 'Português (Portugal)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning =>
@@ -2983,12 +2508,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyAllWords => 'All Words';
 
   @override
-  String get vocabularyTotal => 'Total';
-
-  @override
-  String get vocabularyDue => 'Due';
-
-  @override
   String get vocabularyStatusNew => 'New';
 
   @override
@@ -3020,9 +2539,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vocabularyNoMatchesDescription =>
       'Try a different search or clear the status and language filters.';
-
-  @override
-  String get vocabularyListLoadFailed => 'Could not load your vocabulary.';
 
   @override
   String get vocabularyCustomReview => 'Custom review';
@@ -3081,9 +2597,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyExitReview => 'Exit review';
 
   @override
-  String get vocabularyHowWellDoYouKnow => 'How well do you know this?';
-
-  @override
   String get vocabularyDontKnow => 'Don\'t Know';
 
   @override
@@ -3102,14 +2615,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return '$count remaining';
-  }
-
-  @override
-  String get vocabularyFlipBack => 'Flip back';
 
   @override
   String get vocabularyReviewComplete => 'Review complete';
@@ -3134,19 +2639,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyFilterAll => 'All';
 
   @override
-  String get vocabularyFilters => 'Filters';
-
-  @override
   String get vocabularyContext => 'Context';
 
   @override
   String get vocabularyDictionary => 'Dictionary';
-
-  @override
-  String get vocabularyNotes => 'Notes';
-
-  @override
-  String get vocabularyNotesPlaceholder => 'Notes coming soon';
 
   @override
   String get vocabularyNoContextAvailable => 'No context available';
@@ -3182,20 +2678,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      'Shortcuts: Space flip/back · 1/2/3 rate · ← previous · → skip · Esc exit';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '$count contexts';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '$count reviews';
-  }
-
-  @override
   String get vocabularyFlipHint => 'Tap to flip';
 
   @override
@@ -3215,13 +2697,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Opening the player will end this review session. Your ratings so far are saved.';
 
   @override
-  String get vocabularyShadowReading => 'Shadow reading';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      'Continue to the player for shadow reading? This ends the review session. Your ratings so far are saved.';
-
-  @override
   String get vocabularyEchoReading => 'Echo reading';
 
   @override
@@ -3229,12 +2704,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabularyPracticePause => 'Pause';
-
-  @override
-  String get vocabularyStatsExpand => 'Show status breakdown';
-
-  @override
-  String get vocabularyStatsCollapse => 'Hide status breakdown';
 
   @override
   String get vocabularyPreviousContext => 'Previous context';
@@ -3260,9 +2729,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabularyFetching => 'Loading…';
 
   @override
-  String get vocabularyAiUnavailable => 'Sign in to use AI lookup';
-
-  @override
   String get vocabularyAiFetchFailed =>
       'Could not load. Try again when online.';
 
@@ -3278,9 +2744,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabularyConfirmContinue => 'Continue';
-
-  @override
-  String get vocabularySourceLabel => 'Source';
 
   @override
   String get vocabularyUnknownSource => 'Unknown source';
@@ -3451,39 +2914,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSearchClear => 'Clear search';
 
   @override
-  String get settingsSectionExpandSemantics => 'Expand section';
-
-  @override
-  String get settingsSectionCollapseSemantics => 'Collapse section';
-
-  @override
-  String get settingsSectionNeedsAttention => 'Needs attention';
-
-  @override
-  String get transcriptBlurDisplayTitle => 'Hide transcript text';
-
-  @override
-  String get transcriptBlurToggleTooltip =>
-      'Blur practice (focus on listening)';
-
-  @override
-  String get transcriptBlurToggleOn => 'Listening-focus mode on';
-
-  @override
-  String get transcriptBlurToggleOff => 'Listening-focus mode off';
-
-  @override
-  String get transcriptBlurEmptyTooltip =>
-      'No transcript lines to practice with';
-
-  @override
-  String get transcriptBlurSemanticsOn =>
-      'Blur practice on. Tap or hover to reveal a line.';
-
-  @override
-  String get transcriptBlurSemanticsOff => 'Blur practice off.';
-
-  @override
   String get importCraftFromText => 'Craft…';
 
   @override
@@ -3494,13 +2924,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftPasteFromClipboard => 'Paste from clipboard';
-
-  @override
-  String get craftCraftingProgress => 'Crafting your audio…';
-
-  @override
-  String get craftSameLanguageHint =>
-      'Looks like this is already in your learning language.';
 
   @override
   String get craftOfflineBanner =>
@@ -3521,38 +2944,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t translate the text. Try again or switch to Speak directly.';
 
   @override
-  String get craftFailureSave =>
-      'The audio was generated but couldn\'t be saved. Free up space and try again.';
-
-  @override
-  String get craftOpenAiSettings => 'Open AI settings';
-
-  @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftStyleLiteral => 'Literal';
-
-  @override
-  String get craftStyleNatural => 'Natural';
-
-  @override
-  String get craftStyleCasual => 'Casual';
-
-  @override
-  String get craftStyleFormal => 'Formal';
-
-  @override
-  String get craftStyleSimplified => 'Simplified';
-
-  @override
-  String get craftStyleDetailed => 'Detailed';
-
-  @override
-  String get craftStyleCustom => 'Custom';
 
   @override
   String get craftCopiedToClipboard => 'Copied to clipboard';
@@ -3567,9 +2962,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftCaptureCancel => 'Cancel';
 
   @override
-  String get craftStyleAuto => '✨ Auto';
-
-  @override
   String get craftFailureAsr =>
       'We couldn\'t hear you clearly. Try recording again.';
 
@@ -3580,9 +2972,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorGenericLoadFailed =>
       'Something went wrong. Please try again.';
-
-  @override
-  String get subscriptionAutoRenewTitle => 'Auto-renew Pro';
 
   @override
   String get subscriptionAutoRenewMonthly => 'Monthly';
@@ -3601,19 +2990,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => 'Subscribe with auto-renew';
-
-  @override
   String get subscriptionAutoRenewOn => 'Auto-renew on';
-
-  @override
-  String get subscriptionAutoRenewOff => 'Auto-renew off';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => 'Monthly plan';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => 'Yearly plan';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -3658,28 +3035,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionProMemberTitle => 'You\'re on Pro';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return 'Renews on $date';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return 'Access until $date';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon =>
       'Auto-renew is off — Pro continues until the date above';
-
-  @override
-  String get subscriptionIncludedWithPro => 'Included with Pro';
-
-  @override
-  String get subscriptionPayOnceTitle => 'Pay for months once';
-
-  @override
-  String get subscriptionPayOnceSubtitle =>
-      'One-time prepaid months (no auto-renew)';
 
   @override
   String get creditsPackagesTitle => 'Credits packages';
@@ -3687,11 +3044,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creditsPackagesSubtitle =>
       'One-time permanent credits — not a subscription';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · $credits permanent credits';
-  }
 
   @override
   String get creditsPackageBuy => 'Buy credits';
@@ -3766,10 +3118,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronounceFailed => 'Couldn\'t play pronunciation';
 
   @override
-  String get pronounceCreditsExhausted =>
-      'Not enough credits to generate pronunciation';
-
-  @override
   String get pronounceSignInRequired => 'Sign in to hear pronunciation';
 
   @override
@@ -3789,9 +3137,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assessmentClipUnavailable => 'No recording clip for this word';
-
-  @override
-  String get subscriptionTierCatalogTitle => 'Choose your plan';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -4220,9 +3565,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'Vocabulary item';
-
-  @override
-  String get assessmentWordsSection => 'Words';
 
   @override
   String get assessmentMarginOverline => 'Pronunciation';

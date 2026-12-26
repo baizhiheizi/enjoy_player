@@ -33,6 +33,7 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
+import 'package:enjoy_player/features/sample/application/starter_sample_launcher.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -205,7 +206,7 @@ Future<void> _importLocalMediaBatch(
         if (onTrySample != null) {
           onTrySample();
         } else {
-          context.go('/?sample=1');
+          context.go(kStarterSampleLaunchPath);
         }
       case null:
         break;

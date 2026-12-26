@@ -93,59 +93,6 @@ void main() {
     await db.close();
   });
 
-  group('isInLibrary', () {
-    test('returns false for an unknown audio id', () async {
-      expect(await addToLibrary.isInLibrary(_item(_Kind.audio, 'a1')), isFalse);
-    });
-
-    test('returns false for an unknown video id', () async {
-      expect(await addToLibrary.isInLibrary(_item(_Kind.video, 'v1')), isFalse);
-    });
-
-    test('returns true after the same audio id is added', () async {
-      await addToLibrary.add(_item(_Kind.audio, 'a1'));
-      expect(await addToLibrary.isInLibrary(_item(_Kind.audio, 'a1')), isTrue);
-    });
-
-    test('returns true after the same video id is added', () async {
-      await addToLibrary.add(_item(_Kind.video, 'v1'));
-      expect(await addToLibrary.isInLibrary(_item(_Kind.video, 'v1')), isTrue);
-    });
-
-    test('an audio probe does not read a video row with the same id', () async {
-      await addToLibrary.add(_item(_Kind.video, 'shared'));
-      expect(
-        await addToLibrary.isInLibrary(_item(_Kind.audio, 'shared')),
-        isFalse,
-      );
-    });
-
-    test('a video probe does not read an audio row with the same id', () async {
-      await addToLibrary.add(_item(_Kind.audio, 'shared'));
-      expect(
-        await addToLibrary.isInLibrary(_item(_Kind.video, 'shared')),
-        isFalse,
-      );
-    });
-
-    test(
-      'both kinds stay in library when one id lands in both tables',
-      () async {
-        await addToLibrary.add(_item(_Kind.audio, 'shared'));
-        await addToLibrary.add(_item(_Kind.video, 'shared'));
-
-        expect(
-          await addToLibrary.isInLibrary(_item(_Kind.audio, 'shared')),
-          isTrue,
-        );
-        expect(
-          await addToLibrary.isInLibrary(_item(_Kind.video, 'shared')),
-          isTrue,
-        );
-      },
-    );
-  });
-
   group('add', () {
     test('inserts an audio row with the server fields preserved', () async {
       final raw = _serverJson(

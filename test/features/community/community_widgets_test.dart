@@ -7,32 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('initials', () {
-    test('returns "U" for empty or whitespace-only names', () {
-      expect(initials(''), 'U');
-      expect(initials('   '), 'U');
-    });
-
-    test('takes the first letter of the first whitespace-separated token', () {
-      expect(initials('Alice'), 'A');
-      expect(initials('  Alice  '), 'A');
-    });
-
-    test('takes the first two letters of a multi-token name', () {
-      expect(initials('Alice Bob'), 'AB');
-      expect(initials('alice BOB'), 'aB');
-    });
-
-    test('caps at two letters', () {
-      expect(initials('Alice Bob Carol'), 'AB');
-    });
-
-    test('returns U when name has no alnum characters', () {
-      expect(initials('!!!'), 'U');
-      expect(initials('-- --'), 'U');
-    });
-  });
-
   group('ActiveUser.fromJson', () {
     test('reads id/name and rasterizes DiceBear svg URLs', () {
       final u = ActiveUser.fromJson(const {
@@ -113,50 +87,6 @@ void main() {
         home: Builder(builder: build),
       );
     }
-
-    testWidgets('AvatarWrap renders +N chip when over capacity', (
-      tester,
-    ) async {
-      final users = List.generate(
-        10,
-        (i) => ActiveUser(id: '$i', name: 'User $i'),
-      );
-      await tester.pumpWidget(
-        localized(
-          (ctx) => Scaffold(
-            body: AvatarWrap(
-              users: users,
-              totalCount: 10,
-              dense: true,
-              maxShown: 3,
-            ),
-          ),
-        ),
-      );
-      expect(find.text('+7'), findsOneWidget);
-      expect(find.byType(Wrap), findsOneWidget);
-    });
-
-    testWidgets('AvatarWrap shows no chip when count fits', (tester) async {
-      final users = List.generate(
-        3,
-        (i) => ActiveUser(id: '$i', name: 'User $i'),
-      );
-      await tester.pumpWidget(
-        localized(
-          (ctx) => Scaffold(
-            body: AvatarWrap(
-              users: users,
-              totalCount: 3,
-              dense: false,
-              maxShown: 5,
-            ),
-          ),
-        ),
-      );
-      expect(find.textContaining('+'), findsNothing);
-      expect(find.byType(Wrap), findsOneWidget);
-    });
 
     testWidgets(
       'OverlappingAvatarStack paints +extra chip when over capacity',

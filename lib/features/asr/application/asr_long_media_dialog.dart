@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/asr/domain/asr_estimate.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 String formatAsrEta(AppLocalizations l10n, int estimatedSeconds) {
@@ -43,19 +42,5 @@ Future<bool?> showAsrPreflightDialog(
     message: message,
     confirmLabel: l10n.asrLongMediaConfirmContinue,
     cancelLabel: l10n.asrLongMediaConfirmCancel,
-  );
-}
-
-/// Pre-flight confirmation dialog for long media (>= [kLongFormMinDurationSeconds]).
-Future<bool?> showAsrLongMediaConfirmDialog(
-  BuildContext context, {
-  required int mediaDurationSeconds,
-}) {
-  if (mediaDurationSeconds < kLongFormMinDurationSeconds) {
-    return Future.value(true);
-  }
-  return showAsrPreflightDialog(
-    context,
-    mediaDurationSeconds: mediaDurationSeconds,
   );
 }

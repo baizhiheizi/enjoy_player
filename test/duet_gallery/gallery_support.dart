@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../support/test_path_provider.dart';
@@ -54,13 +53,12 @@ enum GalleryFrame {
 
 final _boundaryKey = GlobalKey();
 
-/// Offline harness bootstrap: Phosphor from the asset manifest, google_fonts
-/// from the bundled assets (`allowRuntimeFetching = false`), both themes built.
+/// Offline harness bootstrap: bundled fonts from the asset manifest, both
+/// themes built.
 Future<void> setUpGallery() async {
   final scratch = Directory.systemTemp.createTempSync('enjoy-gallery');
   addTearDown(() => deleteTempDir(scratch));
   PathProviderPlatform.instance = TestPathProvider(scratch.path);
-  GoogleFonts.config.allowRuntimeFetching = false;
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
         const MethodChannel('com.llfbandit.record/messages'),
@@ -74,15 +72,6 @@ Future<void> setUpGallery() async {
   await _loadHostCjkFonts();
   buildAppTheme(Brightness.dark);
   buildAppTheme(Brightness.light);
-  for (final weight in [FontWeight.w400, FontWeight.w500, FontWeight.w600]) {
-    GoogleFonts.geist(fontWeight: weight);
-    GoogleFonts.literata(fontWeight: weight);
-  }
-  for (final weight in [FontWeight.w500, FontWeight.w600]) {
-    GoogleFonts.geistMono(fontWeight: weight);
-  }
-  GoogleFonts.notoSans();
-  await GoogleFonts.pendingFonts();
 }
 
 /// Registers the host's Noto CJK Simplified Chinese faces under every CJK
@@ -160,8 +149,8 @@ Future<void> _loadManifestFonts() async {
   }
 }
 
-/// Google-font asset loads and image streams finish outside the fake async
-/// zone; pump real time until typography and layout stop changing.
+/// Image streams finish outside the fake async zone; pump real time until
+/// typography and layout stop changing.
 Future<void> settleGallery(WidgetTester tester, {int rounds = 12}) async {
   for (var i = 0; i < rounds; i++) {
     await tester.pump(const Duration(milliseconds: 60));

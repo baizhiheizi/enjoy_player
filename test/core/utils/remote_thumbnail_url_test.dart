@@ -64,13 +64,6 @@ void main() {
     });
   });
 
-  group('localThumbnailFileForCard', () {
-    test('null for remote urls so cards use Image.network', () {
-      expect(localThumbnailFileForCard('https://x/a.jpg'), isNull);
-      expect(localThumbnailFileForCard('http://x/a.jpg'), isNull);
-    });
-  });
-
   group('localThumbnailPathForCard', () {
     test('passes local paths through, drops remote and missing', () {
       expect(localThumbnailPathForCard('/tmp/a.jpg'), '/tmp/a.jpg');

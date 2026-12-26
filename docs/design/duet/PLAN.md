@@ -292,7 +292,7 @@ Already done: `docs/design/duet/`, ADR-0093, this plan, `STATUS.md`, the Literat
 
 #### D1.7 Generated covers + media cards
 - **Boards:** `Home`, `Library`, `LibraryAudio`, `Discover`, `CraftHistory`.
-- **Code:** `lib/core/theme/generative_media_cover.dart` and `lib/core/theme/widgets/media_card/` (`tile.dart`, `row.dart`, `helpers.dart`, `thumbnail.dart`, `mono_chips.dart`, `glass_overlays.dart`, `meta_badges.dart`).
+- **Code:** `lib/core/theme/generative_media_cover.dart` and `lib/core/theme/widgets/media_card/` (`tile.dart`, `row.dart`, `helpers.dart`, `thumbnail.dart`, `mono_chips.dart`, `glass_overlays.dart`).
 - **Change:**
   - Replace the generative painter with the logo-plane recipe in `tokens.json → generatedCover`. Pick the palette by a stable hash of the media id.
   - Tiles: radius 14, mono duration pill, language chip, Craft / YouTube labels as drawn.
@@ -377,7 +377,7 @@ Read [player.md](../../features/player.md), [transcript.md](../../features/trans
 
 #### D3.2 Dock
 - **Boards:** `Main` (Listen), `DEcho` (Echo), `DRecording` (Recording), `DVideo` (fullscreen), `Phone`, `PEcho`, `PRecording`.
-- **Code:** `widgets/global_transport_bar.dart` (including `NarrowTransportBudget`), `widgets/transport/` (`transport_play_ring_button.dart`, `transport_volume_button.dart`, `transport_cc_fullscreen.dart`, `transport_meta_row.dart`, `transport_playback_rate.dart`), `lib/features/shadow_reading/presentation/widgets/shadow_record_fab.dart`.
+- **Code:** `widgets/global_transport_bar.dart` (including `NarrowTransportBudget`), `widgets/transport/` (`transport_volume_button.dart`, `transport_cc_fullscreen.dart`, `transport_playback_rate.dart`), `lib/features/shadow_reading/presentation/widgets/shadow_record_fab.dart`.
 - **Change:** a solid `paper` dock: ruler row (D3.3) over a controls row.
   - **Listen:**
     - left: Hide text (`H` keycap) and `Line 6 of 14`;
@@ -418,7 +418,7 @@ Read [player.md](../../features/player.md), [transcript.md](../../features/trans
 
 #### D3.4 Listen lens (transcript reading)
 - **Boards:** `Main`, `DDark`, `Phone`, `PDark`.
-- **Code:** `lib/features/transcript/presentation/transcript_line_tile.dart`, `transcript_scrollable_list.dart`, `transcript_panel.dart`, `transcript_word_ipa_layer.dart`, `transcript_line_recording_badge.dart`, `transcript_markup.dart`.
+- **Code:** `lib/features/transcript/presentation/transcript_line_tile.dart`, `transcript_scrollable_list.dart`, `transcript_panel.dart`, `transcript_word_ipa_layer.dart`, `transcript_markup.dart`.
 - **Change:**
   - Line: Literata 20 (phone 18). Active line: 26 / 500 (phone 23).
   - Mono timestamps in the gutter.

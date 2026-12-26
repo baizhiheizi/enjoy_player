@@ -238,7 +238,6 @@ void main() {
 
       schedulePlayerOpenSideEffects(
         _ref(container),
-        openGeneration: 1,
         isStale: () => false,
         mediaId: 'media-1',
         dexieTargetType: 'Video',
@@ -258,7 +257,6 @@ void main() {
 
       schedulePlayerOpenSideEffects(
         _ref(container),
-        openGeneration: 1,
         isStale: () => false,
         mediaId: 'media-2',
         dexieTargetType: 'Audio',
@@ -280,7 +278,6 @@ void main() {
 
       schedulePlayerOpenSideEffects(
         _ref(container),
-        openGeneration: 1,
         isStale: () => true,
         mediaId: 'media-3',
         dexieTargetType: 'Video',
@@ -300,7 +297,6 @@ void main() {
 
       schedulePlayerOpenSideEffects(
         _ref(container),
-        openGeneration: 1,
         isStale: () => false,
         mediaId: 'media-4',
         dexieTargetType: 'Video',
@@ -320,7 +316,6 @@ void main() {
 
       schedulePlayerOpenSideEffects(
         _ref(container),
-        openGeneration: 1,
         isStale: () => false,
         mediaId: 'media-5',
         dexieTargetType: 'Audio',

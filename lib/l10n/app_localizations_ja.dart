@@ -21,18 +21,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get librarySourceCloud => '雲';
 
   @override
-  String get librarySourceCloudEyebrow => '雲';
-
-  @override
-  String get librarySourceSwitchSemantics => 'ライブラリソース';
-
-  @override
-  String get librarySourceToggleToCloud => 'クラウドに切り替える';
-
-  @override
-  String get librarySourceToggleToLocal => 'ローカルに切り替える';
-
-  @override
   String get homeTitle => 'ホーム';
 
   @override
@@ -57,11 +45,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeContinuePracticing => '練習を続ける';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent パーセント完了';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -179,10 +162,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get asrErrorFfmpegUnavailable => 'このデバイスでは音声抽出は利用できません';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ffmpeg をインストールするか、別のビデオ ファイルを使用してください。';
-
-  @override
   String get asrErrorNoAudioTrack => 'このファイルには文字起こしする音声がありません';
 
   @override
@@ -207,14 +186,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get asrErrorByokMissing => 'AI プロバイダーをセットアップしてトランスクリプトを生成する';
 
   @override
-  String get asrErrorByokMissingHint => '[設定] → [AI プロバイダー] を開いて資格情報を追加します。';
-
-  @override
   String get asrErrorCreditsExhausted => 'Enjoy クレジットをすべて使い切りました';
-
-  @override
-  String get asrErrorCreditsExhaustedHint =>
-      'トランスクリプトを継続的に生成するには、プランをアップグレードしてください。';
 
   @override
   String get asrErrorProviderAuth =>
@@ -240,18 +212,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get asrLongMediaConfirmTitle => 'しばらく時間がかかる場合があります';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return '$minutes 分の音声のトランスクリプトを生成するには数分かかり、大量のクレジットを消費する場合があります。続く？';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => '続く';
 
   @override
   String get asrLongMediaConfirmCancel => 'キャンセル';
-
-  @override
-  String get actionOpenFiles => 'ファイルを開く';
 
   @override
   String get actionImport => '輸入';
@@ -266,16 +230,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoverTitle => 'ディスカバー';
 
   @override
-  String get discoverBrowseAction => '閲覧する 発見する';
-
-  @override
   String get discoverRecommendedHeading => '推奨';
-
-  @override
-  String get discoverSubscriptionsHeading => '定期購入';
-
-  @override
-  String get discoverTimelineHeading => '最近のアップロード';
 
   @override
   String get discoverSubscribeTitle => 'チャンネル登録する';
@@ -293,9 +248,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoverSubscribed => 'チャンネル登録しました';
 
   @override
-  String get discoverSubscribedLabel => '購読しました';
-
-  @override
   String get discoverSubscribeFailed => 'そのチャンネルを購読できませんでした。';
 
   @override
@@ -305,12 +257,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoverUnsubscribed => 'チャンネル登録を解除しました';
 
   @override
-  String get discoverViewFeed => 'フィードを見る';
-
-  @override
-  String get discoverAddToLibrary => 'ライブラリに追加';
-
-  @override
   String get discoverAddedToLibrary => 'ライブラリに追加されました';
 
   @override
@@ -318,9 +264,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get discoverInLibrary => '図書館内';
-
-  @override
-  String get discoverPlay => '遊ぶ';
 
   @override
   String get discoverFeedEmptyTitle => 'フィードにまだ動画がありません';
@@ -336,9 +279,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get discoverRetry => 'リトライ';
-
-  @override
-  String get discoverRefreshPartialFailed => '一部のチャンネル フィードを更新できませんでした。';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -375,31 +315,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get discoverRecommendedAllSubscribed => 'すべてのおすすめチャンネルに登録されています。';
-
-  @override
-  String get discoverSourceNotFound => 'この YouTube ソースが見つかりませんでした。';
-
-  @override
-  String get discoverSourceUnavailable => 'このソースはもう利用できません (削除または非公開)。';
-
-  @override
-  String get discoverNetworkError => 'インターネット接続がありません。ネットワークを確認して、もう一度試してください。';
-
-  @override
-  String get discoverWorkerError => 'フィード サーバーに到達できませんでした。後でもう一度試してください。';
-
-  @override
-  String get discoverInvalidUrl =>
-      '有効な YouTube URL を読み取れませんでした。チャンネル、@ハンドル、またはプレイリストのリンクを試してください。';
-
-  @override
-  String get discoverAlreadySubscribed => 'すでにこのソースを購読しています。';
-
-  @override
-  String get discoverSourceTypeChannel => 'チャネル';
-
-  @override
-  String get discoverSourceTypePlaylist => 'プレイリスト';
 
   @override
   String get youtubeImportTitle => 'YouTube ビデオをインポートする';
@@ -458,28 +373,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'この GPU は YouTube ビデオをレンダリングできません。アプリを再起動して、ソフトウェア レンダリングでビデオを復元します。';
 
   @override
-  String get searchHint => '検索';
-
-  @override
-  String get transportRepeat => '繰り返す';
-
-  @override
   String get transportFullscreen => '全画面表示';
 
   @override
   String get transportExitFullscreen => '全画面表示を終了する';
 
   @override
-  String get transportMore => 'もっと';
-
-  @override
-  String get transportCollapse => 'プレーヤーを折りたたむ';
-
-  @override
   String get settingsTitle => '設定';
-
-  @override
-  String get importMedia => 'メディアをインポートする';
 
   @override
   String get importingMedia => 'メディアをインポート中…';
@@ -490,12 +390,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get importUnsupportedFileType =>
       'このファイル形式はサポートされていません。オーディオまたはビデオ ファイルを選択します。';
-
-  @override
-  String get noMediaYet => 'まだメディアがありません';
-
-  @override
-  String get tapImportToAdd => 'ツールバーからオーディオまたはビデオをインポートします。';
 
   @override
   String get navMainLabel => 'プライマリナビゲーション';
@@ -510,31 +404,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get retry => 'リトライ';
 
   @override
-  String get settingsSectionAppearance => '外観';
-
-  @override
-  String get settingsAppearanceSubtitle => 'テーマはシステム設定に従います。';
-
-  @override
   String get settingsSectionAbout => 'について';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — ローカルトランスクリプトとシャドウリーディング。';
 
   @override
-  String get settingsThemeRowTitle => 'テーマ';
-
-  @override
   String get settingsThemeDarkLocked => 'システムの外観に従います。';
-
-  @override
-  String get settingsThemeSystem => 'システム';
-
-  @override
-  String get settingsThemeLight => 'ライト';
-
-  @override
-  String get settingsThemeDark => '暗い';
 
   @override
   String get play => '遊ぶ';
@@ -552,13 +428,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get replayLine => 'リプレイライン';
 
   @override
-  String get echoMode => 'エコーモード';
-
-  @override
   String get playerListenModeTitle => '聞く';
-
-  @override
-  String get playerDockHideText => 'テキストを隠す';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -569,43 +439,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerDockLooping => '· ループ';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return '$total の $start ～ $end 行';
-  }
-
-  @override
-  String get exitEchoMode => 'エコーモードを終了する';
-
-  @override
-  String get transcript => '成績証明書';
-
-  @override
-  String get transcriptNowReading => '今読んでいます';
-
-  @override
   String get playerTranscriptResizeHint => 'ドラッグしてトランスクリプトパネルのサイズを変更します';
-
-  @override
-  String get importSubtitle => '字幕をインポートする';
 
   @override
   String get noTranscript => 'トランスクリプトはまだありません';
 
   @override
   String get transcriptEmptyOverline => '成績証明書';
-
-  @override
-  String get transcriptEmptyGenerateDesc => 'この項目のスピーチを書き起こします。クレジットを使用します。';
-
-  @override
-  String get transcriptEmptyExtractDesc => 'ファイル内に字幕トラックがある場合は、それを使用します。';
-
-  @override
-  String get transcriptEmptyImportDesc =>
-      '.srt または .vtt ファイルをインポートし、その言語を選択します。';
-
-  @override
-  String get importSrtOrVtt => '.srt または .vtt ファイルをインポートします。';
 
   @override
   String get loading => '読み込み中…';
@@ -628,21 +468,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get volume => '音量';
 
   @override
-  String get transportMute => 'ミュート';
-
-  @override
-  String get transportUnmute => 'ミュートを解除する';
-
-  @override
-  String get repeatNone => 'リピートオフ';
-
-  @override
-  String get repeatSegment => 'セグメントのリピート';
-
-  @override
-  String get settingsPlaceholder => 'プレイヤーの設定がここに表示されます。';
-
-  @override
   String get subtitles => '字幕';
 
   @override
@@ -656,9 +481,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subtitlesNotSelected => '未選択';
-
-  @override
-  String get subtitlesImportFile => '字幕ファイルをインポートします…';
 
   @override
   String get subtitlesDeleteTrack => 'トラックの削除';
@@ -682,18 +504,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get transcriptEmptyGenerate => 'AI トランスクリプト';
-
-  @override
-  String get subtitlesGenerate => 'AI トランスクリプト';
-
-  @override
-  String get subtitlesRegenerate => 'トランスクリプトを再生成する';
-
-  @override
-  String get subtitlesExtractEmbedded => '埋め込まれた字幕を抽出する';
-
-  @override
-  String get subtitlesRefreshCloud => 'クラウドからトランスクリプトを更新する';
 
   @override
   String get subtitlesImportLanguageTitle => '字幕言語';
@@ -793,18 +603,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subtitlesNoPlayableUri => 'このアイテムの再生可能なファイルを解決できませんでした。';
 
   @override
-  String get expandEchoBackward => 'エコーを後方に展開する';
-
-  @override
-  String get expandEchoForward => 'エコーを前方に展開する';
-
-  @override
-  String get shrinkEchoBackward => 'エコーを後方に縮小';
-
-  @override
-  String get shrinkEchoForward => 'エコーを前方に縮小';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'ループ・ライン $range・$seconds S';
   }
@@ -820,14 +618,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get shadowReadingTitle => '影読み';
-
-  @override
   String get shadowReadingHint =>
       'このセグメントに沿って話す練習をしてください。自分の声を録音し、ピッチを基準と比較します。';
-
-  @override
-  String get shadowReadingReferenceSnippet => '参照';
 
   @override
   String get pitchContourTitle => 'ピッチコンター';
@@ -848,16 +640,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pitchContourAnalyzing => 'ピッチを分析中…';
 
   @override
-  String get shadowRecordingExisting => '保存されたテイク';
-
-  @override
   String get shadowRecordingEmpty => 'このセグメントの録画はまだありません。';
 
   @override
   String get shadowRecordingTake => '取る';
-
-  @override
-  String get shadowTakesLabel => 'かかる';
 
   @override
   String get shadowTakesEmptyPrefix => 'このセグメントの録画はまだありません。プレス';
@@ -867,9 +653,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shadowRecordingPlay => '遊ぶ';
-
-  @override
-  String get shadowRecordingPause => '一時停止';
 
   @override
   String get shadowRecordingChooseTake => 'スイッチテイク';
@@ -1104,47 +887,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionRecordingHint => 'シャドウリーディングテイクに使用されるマイク。';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'クラフトワードのタイミングを豊かにする';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      'オンにすると、Craft Save はデバイス上の位置合わせから単語と電話の時間を保存します。オフ (デフォルト) では、今日の合成ラインのタイミングが維持されます。';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => '現在の単語を強調表示する';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle =>
-      '単語のタイミングが存在する場合、話された単語を強調表示します。';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => '発音を表示 (IPA)';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      '単語の下に IPA を表示します。タップして再生します。';
-
-  @override
-  String get transcriptDisplaySettingsTitle => 'トランスクリプト表示';
-
-  @override
-  String get transcriptIpaUnavailableHint => '最初に発音を生成します。';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => '最初に単語のタイミングを生成します。';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       'カラオケにはローカル ファイルからの単語のタイミングが必要です。';
 
   @override
-  String get transcriptEnrichOwnedTitle => '単語のタイミングと発音を生成する';
-
-  @override
   String get transcriptEnrichOwnedSubtitle => 'このアイテムの音声を使用します。再生は引き続き可能です。';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => '発音を生成する';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -1158,9 +905,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get transcriptEnrichFailed => '生成できませんでした。タップしてもう一度試してください。';
-
-  @override
-  String get transcriptEnrichWorking => '生成中…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -1231,9 +975,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get hotkeysSectionKeyboard => 'キーボードショートカット';
-
-  @override
-  String get hotkeysResetBinding => 'リセット';
 
   @override
   String get hotkeysResetAll => 'すべてのショートカットをリセット';
@@ -1381,9 +1122,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get assessmentPronunciationAnalysis => '発音分析';
 
   @override
-  String get assessmentAccuracyScore => '精度スコア';
-
-  @override
   String get assessmentSyllables => '音節';
 
   @override
@@ -1462,9 +1200,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get authBrandBody => '一行ずつ聞いて、すべての文をエコーし​​て、どれだけ近づいているかを聞いてください。';
 
   @override
-  String get authSignInCta => '続く';
-
-  @override
   String get authContinueWithGoogle => 'Google を続ける';
 
   @override
@@ -1493,14 +1228,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authOtpTitle => '確認コードを入力してください';
-
-  @override
-  String authOtpSentTo(String email) {
-    return '$email にコードが送信されました';
-  }
-
-  @override
-  String get authOtpLabel => '6桁のコード';
 
   @override
   String get authOtpInputSemantics => 'ワンタイムパスコード';
@@ -1534,28 +1261,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get authWebSignInWaiting => 'ブラウザでサインインを完了してください…';
 
   @override
-  String get authWaitingForApproval => 'サインインを終了しています…';
-
-  @override
   String get authCancel => 'キャンセル';
 
   @override
   String get authSignedInSuccess => '正常にサインインしました';
 
   @override
-  String get authReloadSignInPage => 'サインインページをリロードする';
-
-  @override
-  String get authOpenInSystemBrowser => 'システムブラウザで開く';
-
-  @override
   String get authSignOut => 'サインアウト';
 
   @override
   String get profileTitle => 'プロフィール';
-
-  @override
-  String get profileRefreshTooltip => 'プロファイルを更新する';
 
   @override
   String get profileFieldName => 'ユーザー名';
@@ -1625,11 +1340,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileSubscriptionPro => 'プロ';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return '今日のクレジット: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => '今日';
 
   @override
@@ -1642,19 +1352,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileSectionPractice => '練習する';
 
   @override
-  String get profileSectionPracticeHint => 'アカウントから練習時間を同期';
-
-  @override
   String get profileCreditsUsageTile => 'クレジットの使用量';
 
   @override
   String get profileCreditsUsageSubtitle => 'アカウントの AI クレジット消費を表示する';
-
-  @override
-  String get profileSectionAccount => 'アカウント';
-
-  @override
-  String get profileSectionAccountHint => '毎日のクレジットと使用履歴';
 
   @override
   String get profileSectionPreferences => '設定';
@@ -1679,22 +1380,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionTitle => 'サブスクリプション';
 
   @override
-  String get subscriptionDescription => 'サブスクリプション プランと Pro の特典を管理します。';
-
-  @override
   String get subscriptionErrorLoading => 'サブスクリプションステータスの読み込みに失敗しました';
 
   @override
-  String get subscriptionStatusCardTitle => '購読ステータス';
-
-  @override
   String get subscriptionCurrentPlan => '現在の計画';
-
-  @override
-  String get subscriptionStatusTier => '階層';
-
-  @override
-  String get subscriptionStatusActive => '状態';
 
   @override
   String get subscriptionActive => 'アクティブ';
@@ -1703,26 +1392,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionInactive => '非アクティブ';
 
   @override
-  String get subscriptionStatusExpiration => '有効期限';
-
-  @override
   String get subscriptionNeverExpires => '有効期限はありません';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return '$date に期限切れになります';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => '1 日あたりのクレジット制限';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '$count クレジット';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => 'プランを選択してください';
 
   @override
   String get subscriptionTierFreeName => '無料';
@@ -1776,16 +1451,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionUpgradeShort => 'アップグレード';
 
   @override
-  String get subscriptionRecommendedPlan => '推奨';
-
-  @override
   String get subscriptionExtend => 'サブスクリプションを延長する';
-
-  @override
-  String get subscriptionPurchaseTitle => 'Pro サブスクリプションを購入する';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => '期間を選択してください';
 
   @override
   String get subscriptionPurchaseDuration => '間隔';
@@ -1810,11 +1476,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => '1～12か月の間で入力してください';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count月';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => '支払方法';
@@ -1886,13 +1547,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'iOS と Android でのアプリ内購入はまだ利用できません。すでに Web アプリまたはデスクトップ アプリから Pro を所有している場合は、ステータスが上に表示されます。';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'AI クレジットの制限に達しました。アップグレードして上限を高めます。';
-
-  @override
-  String get subscriptionViewPlans => 'プランを見る';
-
-  @override
   String get subscriptionUpgradedToPro => 'これであなたもプロです - 楽しんでください!';
 
   @override
@@ -1904,9 +1558,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creditsUsageTitle => 'クレジットの使用量';
-
-  @override
-  String get creditsUsageDescription => 'Enjoy AI ワーカーの信用調査の記録 (UTC 日付)。';
 
   @override
   String get creditsUsageStartDate => '開始日';
@@ -2014,9 +1665,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hotkeysSectionKeyboardHint => 'ショートカットの参照とカスタマイズ';
 
   @override
-  String get settingsSectionAdvancedHint => 'API エンドポイントと実験的な切り替え';
-
-  @override
   String get settingsSectionDeveloperHint => '診断と内部ツール';
 
   @override
@@ -2074,32 +1722,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cloudScreenTitle => '雲';
 
   @override
-  String get cloudTabAudio => 'オーディオ';
-
-  @override
-  String get cloudTabVideo => 'ビデオ';
-
-  @override
   String get cloudSignedOutBody => 'サインインして、Enjoy アカウントに保存されたメディアを参照します。';
 
   @override
-  String get cloudAddToLibrary => 'ライブラリに追加';
-
-  @override
-  String get cloudAlreadyInLibrary => 'すでに図書館にあります';
-
-  @override
   String get cloudAddedToLibrary => 'ローカルのライブラリに追加されました。';
-
-  @override
-  String get cloudEmpty => 'このリストには項目がありません。';
-
-  @override
-  String get cloudHasMediaUrlHint => '開いたときに保存した URL からストリーミングします。';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      'リモート ファイル URL なし — このアイテムを開くときは、プレーヤーでファイルの検索を使用します。';
 
   @override
   String get cloudRefreshTooltip => 'このタブを更新する';
@@ -2134,9 +1760,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncQueueEmpty => 'キューには何もありません。';
 
   @override
-  String get settingsSectionAdvanced => '高度な';
-
-  @override
   String get settingsApiBaseUrl => 'APIベースURL';
 
   @override
@@ -2161,12 +1784,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAiApiBaseUrlCleared => 'AI API はメイン API URL に従うようになりました。';
 
   @override
-  String get settingsAccountSignedOut => 'サインインしていません';
-
-  @override
-  String get settingsAccountOpenProfile => 'プロフィールを開く';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return '$tierプラン';
   }
@@ -2176,9 +1793,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorNetwork => 'ネットワークエラー';
-
-  @override
-  String get errorUnauthorized => 'セッションが期限切れになりました - もう一度サインインしてください';
 
   @override
   String get communityActivity => 'コミュニティ活動';
@@ -2191,9 +1805,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homePracticeTime => '練習時間';
-
-  @override
-  String get homeActiveLearners => 'アクティブラーナー';
 
   @override
   String homePeopleLearning(int count) {
@@ -2213,9 +1824,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeMinutes => '分';
-
-  @override
-  String get homeCompleted => '完了しました';
 
   @override
   String get homeGoalCompleted => 'ゴール完了！素晴らしい仕事だ！';
@@ -2270,9 +1878,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryMediaDeleted => 'ライブラリから削除されました。';
-
-  @override
-  String get libraryDeleteMediaFailed => 'このアイテムを削除できませんでした。';
 
   @override
   String get cloudSyncBadgeSynced => 'クラウドに同期';
@@ -2384,9 +1989,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get youtubePasteFromClipboard => 'ペースト';
 
   @override
-  String get settingsSubtitle => 'Enjoy を学習方法に合わせて調整してください。';
-
-  @override
   String get settingsAuthLoadFailed => 'アカウントを更新できませんでした。接続を確認して、もう一度試してください。';
 
   @override
@@ -2394,9 +1996,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAppearanceTheme => 'テーマ';
-
-  @override
-  String get settingsAppearanceThemeValue => 'ダーク・シネマティック';
 
   @override
   String get settingsAppearanceThemeSystem => 'システム';
@@ -2415,9 +2014,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAppearanceNativeLanguage => '母国語';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => 'アカウントプロフィールから同期されました';
 
   @override
   String get settingsLanguageSubtitleSignedIn => 'オンライン時に Enjoy プロフィールも更新します。';
@@ -2539,11 +2135,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsKeyboardCustomizeTitle => 'ショートカットをカスタマイズする';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return '$key を押すと、いつでもこのリストを開くことができます。';
-  }
 
   @override
   String get hotkeysHelpSearchHint => '検索ショートカット';
@@ -2720,9 +2311,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lookupSectionDictionary => '意味';
 
   @override
-  String get lookupLoading => '読み込み中…';
-
-  @override
   String get lookupErrorRetry => 'リトライ';
 
   @override
@@ -2730,12 +2318,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lookupLemma => '補題';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => '例';
 
   @override
   String get lookupClose => '近い';
@@ -2770,48 +2352,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get lookupCloudRequiresSignIn =>
       'クラウド辞書、翻訳、およびコンテキスト翻訳を使用するには、[設定] でサインインします。';
-
-  @override
-  String get lookupLanguageEnUs => '英語';
-
-  @override
-  String get lookupLanguageEnGb => '英語(イギリス)';
-
-  @override
-  String get lookupLanguageZhCn => '中国語';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'スペイン語 (エスパーニャ)';
-
-  @override
-  String get lookupLanguageEsMx => 'スペイン語 (メキシコ)';
-
-  @override
-  String get lookupLanguageFrFr => 'フランセ (フランス)';
-
-  @override
-  String get lookupLanguageFrCa => 'フランセ (カナダ)';
-
-  @override
-  String get lookupLanguageDeDe => 'ドイツ語';
-
-  @override
-  String get lookupLanguageItIt => 'イタリアーノ';
-
-  @override
-  String get lookupLanguagePtBr => 'ポルトガル語 (ブラジル)';
-
-  @override
-  String get lookupLanguagePtPt => 'ポルトガル語 (ポルトガル)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning => 'ソース言語を学習デフォルトにリセット';
@@ -2885,12 +2425,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabularyAllWords => 'すべての言葉';
 
   @override
-  String get vocabularyTotal => '合計';
-
-  @override
-  String get vocabularyDue => '期限';
-
-  @override
   String get vocabularyStatusNew => '新しい';
 
   @override
@@ -2922,9 +2456,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get vocabularyNoMatchesDescription =>
       '別の検索を試すか、ステータス フィルターと言語フィルターをクリアしてください。';
-
-  @override
-  String get vocabularyListLoadFailed => '語彙をロードできませんでした。';
 
   @override
   String get vocabularyCustomReview => 'カスタムレビュー';
@@ -2980,9 +2511,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabularyExitReview => 'レビューを終了する';
 
   @override
-  String get vocabularyHowWellDoYouKnow => 'あなたはこれをどのくらい知っていますか?';
-
-  @override
   String get vocabularyDontKnow => '分からない';
 
   @override
@@ -3001,14 +2529,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return '$count残り';
-  }
-
-  @override
-  String get vocabularyFlipBack => 'フリップバック';
 
   @override
   String get vocabularyReviewComplete => 'レビュー完了';
@@ -3032,19 +2552,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabularyFilterAll => '全て';
 
   @override
-  String get vocabularyFilters => 'フィルター';
-
-  @override
   String get vocabularyContext => 'コンテクスト';
 
   @override
   String get vocabularyDictionary => '辞書';
-
-  @override
-  String get vocabularyNotes => '注意事項';
-
-  @override
-  String get vocabularyNotesPlaceholder => 'ノートは近日公開予定';
 
   @override
   String get vocabularyNoContextAvailable => '利用可能なコンテキストがありません';
@@ -3079,20 +2590,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      'ショートカット: スペース反転/戻る · 1/2/3 レート · ← 前へ · → スキップ · Esc 終了';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '$count コンテキスト';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '$countのレビュー';
-  }
-
-  @override
   String get vocabularyFlipHint => 'タップして反転します';
 
   @override
@@ -3112,13 +2609,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'プレーヤーを開くと、このレビュー セッションが終了します。これまでの評価は保存されます。';
 
   @override
-  String get vocabularyShadowReading => '影読み';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      'プレーヤーでシャドウリーディングを続けますか?これで検討会は終了となります。これまでの評価は保存されます。';
-
-  @override
   String get vocabularyEchoReading => 'エコー読み取り';
 
   @override
@@ -3126,12 +2616,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vocabularyPracticePause => '一時停止';
-
-  @override
-  String get vocabularyStatsExpand => 'ステータスの内訳を表示';
-
-  @override
-  String get vocabularyStatsCollapse => 'ステータスの内訳を非表示にする';
 
   @override
   String get vocabularyPreviousContext => '以前のコンテキスト';
@@ -3157,9 +2641,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vocabularyFetching => '読み込み中…';
 
   @override
-  String get vocabularyAiUnavailable => 'AI ルックアップを使用するにはサインインしてください';
-
-  @override
   String get vocabularyAiFetchFailed => 'ロードできませんでした。オンライン時にもう一度お試しください。';
 
   @override
@@ -3173,9 +2654,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vocabularyConfirmContinue => '続く';
-
-  @override
-  String get vocabularySourceLabel => 'ソース';
 
   @override
   String get vocabularyUnknownSource => '出典不明';
@@ -3344,36 +2822,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSearchClear => '検索をクリア';
 
   @override
-  String get settingsSectionExpandSemantics => 'セクションを展開する';
-
-  @override
-  String get settingsSectionCollapseSemantics => 'セクションを折りたたむ';
-
-  @override
-  String get settingsSectionNeedsAttention => '注意が必要です';
-
-  @override
-  String get transcriptBlurDisplayTitle => 'トランスクリプトのテキストを非表示にする';
-
-  @override
-  String get transcriptBlurToggleTooltip => 'ぼかし練習（聞くことに集中）';
-
-  @override
-  String get transcriptBlurToggleOn => 'リスニングフォーカスモードオン';
-
-  @override
-  String get transcriptBlurToggleOff => 'リスニングフォーカスモードオフ';
-
-  @override
-  String get transcriptBlurEmptyTooltip => '練習するトランスクリプト行はありません';
-
-  @override
-  String get transcriptBlurSemanticsOn => 'ぼかし練習オン。タップまたはホバーすると線が表示されます。';
-
-  @override
-  String get transcriptBlurSemanticsOff => 'ぼかし練習オフ。';
-
-  @override
   String get importCraftFromText => 'クラフト…';
 
   @override
@@ -3384,12 +2832,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftPasteFromClipboard => 'クリップボードから貼り付け';
-
-  @override
-  String get craftCraftingProgress => 'オーディオを作成中…';
-
-  @override
-  String get craftSameLanguageHint => 'これはすでにあなたの学習言語に組み込まれているようです。';
 
   @override
   String get craftOfflineBanner => 'オフラインです。 Craft にはインターネット接続が必要です。';
@@ -3408,37 +2850,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftFailureTranslate => 'テキストを翻訳できませんでした。もう一度試すか、直接話すに切り替えてください。';
 
   @override
-  String get craftFailureSave => '音声は生成されましたが、保存できませんでした。スペースを解放して、再試行してください。';
-
-  @override
-  String get craftOpenAiSettings => 'AI設定を開く';
-
-  @override
   String get libraryProviderCraftBadge => 'クラフト';
 
   @override
   String get craftScreenTitle => 'クラフト';
-
-  @override
-  String get craftStyleLiteral => 'リテラル';
-
-  @override
-  String get craftStyleNatural => '自然';
-
-  @override
-  String get craftStyleCasual => 'カジュアル';
-
-  @override
-  String get craftStyleFormal => 'フォーマル';
-
-  @override
-  String get craftStyleSimplified => '簡略化';
-
-  @override
-  String get craftStyleDetailed => '詳細';
-
-  @override
-  String get craftStyleCustom => 'カスタム';
 
   @override
   String get craftCopiedToClipboard => 'クリップボードにコピーされました';
@@ -3453,9 +2868,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftCaptureCancel => 'キャンセル';
 
   @override
-  String get craftStyleAuto => '✨オート';
-
-  @override
   String get craftFailureAsr => 'はっきりと聞こえませんでした。もう一度録音してみてください。';
 
   @override
@@ -3463,9 +2875,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorGenericLoadFailed => '何か問題が発生しました。もう一度試してください。';
-
-  @override
-  String get subscriptionAutoRenewTitle => '自動更新プロ';
 
   @override
   String get subscriptionAutoRenewMonthly => '毎月';
@@ -3484,19 +2893,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => '自動更新で購読する';
-
-  @override
   String get subscriptionAutoRenewOn => '自動更新オン';
-
-  @override
-  String get subscriptionAutoRenewOff => '自動更新オフ';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => '月額プラン';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => '年間計画';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -3539,37 +2936,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionProMemberTitle => 'あなたはプロです';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return '$date で更新';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return '$dateまでアクセス可能';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon => '自動更新はオフです — Pro は上記の日付まで継続します';
-
-  @override
-  String get subscriptionIncludedWithPro => 'プロに付属';
-
-  @override
-  String get subscriptionPayOnceTitle => '数か月分を一度に支払う';
-
-  @override
-  String get subscriptionPayOnceSubtitle => '1 回限りの前払い月 (自動更新なし)';
 
   @override
   String get creditsPackagesTitle => 'クレジットパッケージ';
 
   @override
   String get creditsPackagesSubtitle => '1 回限りの永久クレジット — サブスクリプションではありません';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · $credits 永久クレジット';
-  }
 
   @override
   String get creditsPackageBuy => 'クレジットを購入する';
@@ -3643,9 +3016,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pronounceFailed => '発音を再生できませんでした';
 
   @override
-  String get pronounceCreditsExhausted => '発音を生成するのに十分なクレジットがありません';
-
-  @override
   String get pronounceSignInRequired => 'サインインして発音を聞く';
 
   @override
@@ -3665,9 +3035,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get assessmentClipUnavailable => 'この単語の録音クリップはありません';
-
-  @override
-  String get subscriptionTierCatalogTitle => 'プランを選択してください';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -4084,9 +3451,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '語彙項目';
-
-  @override
-  String get assessmentWordsSection => '言葉';
 
   @override
   String get assessmentMarginOverline => '発音';
@@ -5148,18 +4512,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get librarySourceCloud => '雲';
 
   @override
-  String get librarySourceCloudEyebrow => '雲';
-
-  @override
-  String get librarySourceSwitchSemantics => 'ライブラリソース';
-
-  @override
-  String get librarySourceToggleToCloud => 'クラウドに切り替える';
-
-  @override
-  String get librarySourceToggleToLocal => 'ローカルに切り替える';
-
-  @override
   String get homeTitle => 'ホーム';
 
   @override
@@ -5184,11 +4536,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get homeContinuePracticing => '練習を続ける';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent パーセント完了';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -5306,10 +4653,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get asrErrorFfmpegUnavailable => 'このデバイスでは音声抽出は利用できません';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ffmpeg をインストールするか、別のビデオ ファイルを使用してください。';
-
-  @override
   String get asrErrorNoAudioTrack => 'このファイルには文字起こしする音声がありません';
 
   @override
@@ -5334,14 +4677,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get asrErrorByokMissing => 'AI プロバイダーをセットアップしてトランスクリプトを生成する';
 
   @override
-  String get asrErrorByokMissingHint => '[設定] → [AI プロバイダー] を開いて資格情報を追加します。';
-
-  @override
   String get asrErrorCreditsExhausted => 'Enjoy クレジットをすべて使い切りました';
-
-  @override
-  String get asrErrorCreditsExhaustedHint =>
-      'トランスクリプトを継続的に生成するには、プランをアップグレードしてください。';
 
   @override
   String get asrErrorProviderAuth =>
@@ -5367,18 +4703,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get asrLongMediaConfirmTitle => 'しばらく時間がかかる場合があります';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return '$minutes 分の音声のトランスクリプトを生成するには数分かかり、大量のクレジットを消費する場合があります。続く？';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => '続く';
 
   @override
   String get asrLongMediaConfirmCancel => 'キャンセル';
-
-  @override
-  String get actionOpenFiles => 'ファイルを開く';
 
   @override
   String get actionImport => '輸入';
@@ -5393,16 +4721,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get discoverTitle => 'ディスカバー';
 
   @override
-  String get discoverBrowseAction => '閲覧する 発見する';
-
-  @override
   String get discoverRecommendedHeading => '推奨';
-
-  @override
-  String get discoverSubscriptionsHeading => '定期購入';
-
-  @override
-  String get discoverTimelineHeading => '最近のアップロード';
 
   @override
   String get discoverSubscribeTitle => 'チャンネル登録する';
@@ -5420,9 +4739,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get discoverSubscribed => 'チャンネル登録しました';
 
   @override
-  String get discoverSubscribedLabel => '購読しました';
-
-  @override
   String get discoverSubscribeFailed => 'そのチャンネルを購読できませんでした。';
 
   @override
@@ -5432,12 +4748,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get discoverUnsubscribed => 'チャンネル登録を解除しました';
 
   @override
-  String get discoverViewFeed => 'フィードを見る';
-
-  @override
-  String get discoverAddToLibrary => 'ライブラリに追加';
-
-  @override
   String get discoverAddedToLibrary => 'ライブラリに追加されました';
 
   @override
@@ -5445,9 +4755,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get discoverInLibrary => '図書館内';
-
-  @override
-  String get discoverPlay => '遊ぶ';
 
   @override
   String get discoverFeedEmptyTitle => 'フィードにまだ動画がありません';
@@ -5463,9 +4770,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get discoverRetry => 'リトライ';
-
-  @override
-  String get discoverRefreshPartialFailed => '一部のチャンネル フィードを更新できませんでした。';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -5502,31 +4806,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get discoverRecommendedAllSubscribed => 'すべてのおすすめチャンネルに登録されています。';
-
-  @override
-  String get discoverSourceNotFound => 'この YouTube ソースが見つかりませんでした。';
-
-  @override
-  String get discoverSourceUnavailable => 'このソースはもう利用できません (削除または非公開)。';
-
-  @override
-  String get discoverNetworkError => 'インターネット接続がありません。ネットワークを確認して、もう一度試してください。';
-
-  @override
-  String get discoverWorkerError => 'フィード サーバーに到達できませんでした。後でもう一度試してください。';
-
-  @override
-  String get discoverInvalidUrl =>
-      '有効な YouTube URL を読み取れませんでした。チャンネル、@ハンドル、またはプレイリストのリンクを試してください。';
-
-  @override
-  String get discoverAlreadySubscribed => 'すでにこのソースを購読しています。';
-
-  @override
-  String get discoverSourceTypeChannel => 'チャネル';
-
-  @override
-  String get discoverSourceTypePlaylist => 'プレイリスト';
 
   @override
   String get youtubeImportTitle => 'YouTube ビデオをインポートする';
@@ -5585,28 +4864,13 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
       'この GPU は YouTube ビデオをレンダリングできません。アプリを再起動して、ソフトウェア レンダリングでビデオを復元します。';
 
   @override
-  String get searchHint => '検索';
-
-  @override
-  String get transportRepeat => '繰り返す';
-
-  @override
   String get transportFullscreen => '全画面表示';
 
   @override
   String get transportExitFullscreen => '全画面表示を終了する';
 
   @override
-  String get transportMore => 'もっと';
-
-  @override
-  String get transportCollapse => 'プレーヤーを折りたたむ';
-
-  @override
   String get settingsTitle => '設定';
-
-  @override
-  String get importMedia => 'メディアをインポートする';
 
   @override
   String get importingMedia => 'メディアをインポート中…';
@@ -5617,12 +4881,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   @override
   String get importUnsupportedFileType =>
       'このファイル形式はサポートされていません。オーディオまたはビデオ ファイルを選択します。';
-
-  @override
-  String get noMediaYet => 'まだメディアがありません';
-
-  @override
-  String get tapImportToAdd => 'ツールバーからオーディオまたはビデオをインポートします。';
 
   @override
   String get navMainLabel => 'プライマリナビゲーション';
@@ -5637,31 +4895,13 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get retry => 'リトライ';
 
   @override
-  String get settingsSectionAppearance => '外観';
-
-  @override
-  String get settingsAppearanceSubtitle => 'テーマはシステム設定に従います。';
-
-  @override
   String get settingsSectionAbout => 'について';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — ローカルトランスクリプトとシャドウリーディング。';
 
   @override
-  String get settingsThemeRowTitle => 'テーマ';
-
-  @override
   String get settingsThemeDarkLocked => 'システムの外観に従います。';
-
-  @override
-  String get settingsThemeSystem => 'システム';
-
-  @override
-  String get settingsThemeLight => 'ライト';
-
-  @override
-  String get settingsThemeDark => '暗い';
 
   @override
   String get play => '遊ぶ';
@@ -5679,13 +4919,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get replayLine => 'リプレイライン';
 
   @override
-  String get echoMode => 'エコーモード';
-
-  @override
   String get playerListenModeTitle => '聞く';
-
-  @override
-  String get playerDockHideText => 'テキストを隠す';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -5696,43 +4930,13 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get playerDockLooping => '· ループ';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return '$total の $start ～ $end 行';
-  }
-
-  @override
-  String get exitEchoMode => 'エコーモードを終了する';
-
-  @override
-  String get transcript => '成績証明書';
-
-  @override
-  String get transcriptNowReading => '今読んでいます';
-
-  @override
   String get playerTranscriptResizeHint => 'ドラッグしてトランスクリプトパネルのサイズを変更します';
-
-  @override
-  String get importSubtitle => '字幕をインポートする';
 
   @override
   String get noTranscript => 'トランスクリプトはまだありません';
 
   @override
   String get transcriptEmptyOverline => '成績証明書';
-
-  @override
-  String get transcriptEmptyGenerateDesc => 'この項目のスピーチを書き起こします。クレジットを使用します。';
-
-  @override
-  String get transcriptEmptyExtractDesc => 'ファイル内に字幕トラックがある場合は、それを使用します。';
-
-  @override
-  String get transcriptEmptyImportDesc =>
-      '.srt または .vtt ファイルをインポートし、その言語を選択します。';
-
-  @override
-  String get importSrtOrVtt => '.srt または .vtt ファイルをインポートします。';
 
   @override
   String get loading => '読み込み中…';
@@ -5755,21 +4959,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get volume => '音量';
 
   @override
-  String get transportMute => 'ミュート';
-
-  @override
-  String get transportUnmute => 'ミュートを解除する';
-
-  @override
-  String get repeatNone => 'リピートオフ';
-
-  @override
-  String get repeatSegment => 'セグメントのリピート';
-
-  @override
-  String get settingsPlaceholder => 'プレイヤーの設定がここに表示されます。';
-
-  @override
   String get subtitles => '字幕';
 
   @override
@@ -5783,9 +4972,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get subtitlesNotSelected => '未選択';
-
-  @override
-  String get subtitlesImportFile => '字幕ファイルをインポートします…';
 
   @override
   String get subtitlesDeleteTrack => 'トラックの削除';
@@ -5809,18 +4995,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get transcriptEmptyGenerate => 'AI トランスクリプト';
-
-  @override
-  String get subtitlesGenerate => 'AI トランスクリプト';
-
-  @override
-  String get subtitlesRegenerate => 'トランスクリプトを再生成する';
-
-  @override
-  String get subtitlesExtractEmbedded => '埋め込まれた字幕を抽出する';
-
-  @override
-  String get subtitlesRefreshCloud => 'クラウドからトランスクリプトを更新する';
 
   @override
   String get subtitlesImportLanguageTitle => '字幕言語';
@@ -5920,18 +5094,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subtitlesNoPlayableUri => 'このアイテムの再生可能なファイルを解決できませんでした。';
 
   @override
-  String get expandEchoBackward => 'エコーを後方に展開する';
-
-  @override
-  String get expandEchoForward => 'エコーを前方に展開する';
-
-  @override
-  String get shrinkEchoBackward => 'エコーを後方に縮小';
-
-  @override
-  String get shrinkEchoForward => 'エコーを前方に縮小';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'ループ・ライン $range・$seconds S';
   }
@@ -5947,14 +5109,8 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   }
 
   @override
-  String get shadowReadingTitle => '影読み';
-
-  @override
   String get shadowReadingHint =>
       'このセグメントに沿って話す練習をしてください。自分の声を録音し、ピッチを基準と比較します。';
-
-  @override
-  String get shadowReadingReferenceSnippet => '参照';
 
   @override
   String get pitchContourTitle => 'ピッチコンター';
@@ -5975,16 +5131,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get pitchContourAnalyzing => 'ピッチを分析中…';
 
   @override
-  String get shadowRecordingExisting => '保存されたテイク';
-
-  @override
   String get shadowRecordingEmpty => 'このセグメントの録画はまだありません。';
 
   @override
   String get shadowRecordingTake => '取る';
-
-  @override
-  String get shadowTakesLabel => 'かかる';
 
   @override
   String get shadowTakesEmptyPrefix => 'このセグメントの録画はまだありません。プレス';
@@ -5994,9 +5144,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get shadowRecordingPlay => '遊ぶ';
-
-  @override
-  String get shadowRecordingPause => '一時停止';
 
   @override
   String get shadowRecordingChooseTake => 'スイッチテイク';
@@ -6231,47 +5378,11 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get settingsSectionRecordingHint => 'シャドウリーディングテイクに使用されるマイク。';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'クラフトワードのタイミングを豊かにする';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      'オンにすると、Craft Save はデバイス上の位置合わせから単語と電話の時間を保存します。オフ (デフォルト) では、今日の合成ラインのタイミングが維持されます。';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => '現在の単語を強調表示する';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle =>
-      '単語のタイミングが存在する場合、話された単語を強調表示します。';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => '発音を表示 (IPA)';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      '単語の下に IPA を表示します。タップして再生します。';
-
-  @override
-  String get transcriptDisplaySettingsTitle => 'トランスクリプト表示';
-
-  @override
-  String get transcriptIpaUnavailableHint => '最初に発音を生成します。';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => '最初に単語のタイミングを生成します。';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       'カラオケにはローカル ファイルからの単語のタイミングが必要です。';
 
   @override
-  String get transcriptEnrichOwnedTitle => '単語のタイミングと発音を生成する';
-
-  @override
   String get transcriptEnrichOwnedSubtitle => 'このアイテムの音声を使用します。再生は引き続き可能です。';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => '発音を生成する';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -6285,9 +5396,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get transcriptEnrichFailed => '生成できませんでした。タップしてもう一度試してください。';
-
-  @override
-  String get transcriptEnrichWorking => '生成中…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -6358,9 +5466,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get hotkeysSectionKeyboard => 'キーボードショートカット';
-
-  @override
-  String get hotkeysResetBinding => 'リセット';
 
   @override
   String get hotkeysResetAll => 'すべてのショートカットをリセット';
@@ -6508,9 +5613,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get assessmentPronunciationAnalysis => '発音分析';
 
   @override
-  String get assessmentAccuracyScore => '精度スコア';
-
-  @override
   String get assessmentSyllables => '音節';
 
   @override
@@ -6589,9 +5691,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get authBrandBody => '一行ずつ聞いて、すべての文をエコーし​​て、どれだけ近づいているかを聞いてください。';
 
   @override
-  String get authSignInCta => '続く';
-
-  @override
   String get authContinueWithGoogle => 'Google を続ける';
 
   @override
@@ -6620,14 +5719,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get authOtpTitle => '確認コードを入力してください';
-
-  @override
-  String authOtpSentTo(String email) {
-    return '$email にコードが送信されました';
-  }
-
-  @override
-  String get authOtpLabel => '6桁のコード';
 
   @override
   String get authOtpInputSemantics => 'ワンタイムパスコード';
@@ -6661,28 +5752,16 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get authWebSignInWaiting => 'ブラウザでサインインを完了してください…';
 
   @override
-  String get authWaitingForApproval => 'サインインを終了しています…';
-
-  @override
   String get authCancel => 'キャンセル';
 
   @override
   String get authSignedInSuccess => '正常にサインインしました';
 
   @override
-  String get authReloadSignInPage => 'サインインページをリロードする';
-
-  @override
-  String get authOpenInSystemBrowser => 'システムブラウザで開く';
-
-  @override
   String get authSignOut => 'サインアウト';
 
   @override
   String get profileTitle => 'プロフィール';
-
-  @override
-  String get profileRefreshTooltip => 'プロファイルを更新する';
 
   @override
   String get profileFieldName => 'ユーザー名';
@@ -6752,11 +5831,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get profileSubscriptionPro => 'プロ';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return '今日のクレジット: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => '今日';
 
   @override
@@ -6769,19 +5843,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get profileSectionPractice => '練習する';
 
   @override
-  String get profileSectionPracticeHint => 'アカウントから練習時間を同期';
-
-  @override
   String get profileCreditsUsageTile => 'クレジットの使用量';
 
   @override
   String get profileCreditsUsageSubtitle => 'アカウントの AI クレジット消費を表示する';
-
-  @override
-  String get profileSectionAccount => 'アカウント';
-
-  @override
-  String get profileSectionAccountHint => '毎日のクレジットと使用履歴';
 
   @override
   String get profileSectionPreferences => '設定';
@@ -6806,22 +5871,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subscriptionTitle => 'サブスクリプション';
 
   @override
-  String get subscriptionDescription => 'サブスクリプション プランと Pro の特典を管理します。';
-
-  @override
   String get subscriptionErrorLoading => 'サブスクリプションステータスの読み込みに失敗しました';
 
   @override
-  String get subscriptionStatusCardTitle => '購読ステータス';
-
-  @override
   String get subscriptionCurrentPlan => '現在の計画';
-
-  @override
-  String get subscriptionStatusTier => '階層';
-
-  @override
-  String get subscriptionStatusActive => '状態';
 
   @override
   String get subscriptionActive => 'アクティブ';
@@ -6830,26 +5883,12 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subscriptionInactive => '非アクティブ';
 
   @override
-  String get subscriptionStatusExpiration => '有効期限';
-
-  @override
   String get subscriptionNeverExpires => '有効期限はありません';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return '$date に期限切れになります';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => '1 日あたりのクレジット制限';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '$count クレジット';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => 'プランを選択してください';
 
   @override
   String get subscriptionTierFreeName => '無料';
@@ -6903,16 +5942,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subscriptionUpgradeShort => 'アップグレード';
 
   @override
-  String get subscriptionRecommendedPlan => '推奨';
-
-  @override
   String get subscriptionExtend => 'サブスクリプションを延長する';
-
-  @override
-  String get subscriptionPurchaseTitle => 'Pro サブスクリプションを購入する';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => '期間を選択してください';
 
   @override
   String get subscriptionPurchaseDuration => '間隔';
@@ -6937,11 +5967,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => '1～12か月の間で入力してください';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count月';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => '支払方法';
@@ -7013,13 +6038,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
       'iOS と Android でのアプリ内購入はまだ利用できません。すでに Web アプリまたはデスクトップ アプリから Pro を所有している場合は、ステータスが上に表示されます。';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'AI クレジットの制限に達しました。アップグレードして上限を高めます。';
-
-  @override
-  String get subscriptionViewPlans => 'プランを見る';
-
-  @override
   String get subscriptionUpgradedToPro => 'これであなたもプロです - 楽しんでください!';
 
   @override
@@ -7031,9 +6049,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get creditsUsageTitle => 'クレジットの使用量';
-
-  @override
-  String get creditsUsageDescription => 'Enjoy AI ワーカーの信用調査の記録 (UTC 日付)。';
 
   @override
   String get creditsUsageStartDate => '開始日';
@@ -7141,9 +6156,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get hotkeysSectionKeyboardHint => 'ショートカットの参照とカスタマイズ';
 
   @override
-  String get settingsSectionAdvancedHint => 'API エンドポイントと実験的な切り替え';
-
-  @override
   String get settingsSectionDeveloperHint => '診断と内部ツール';
 
   @override
@@ -7201,32 +6213,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get cloudScreenTitle => '雲';
 
   @override
-  String get cloudTabAudio => 'オーディオ';
-
-  @override
-  String get cloudTabVideo => 'ビデオ';
-
-  @override
   String get cloudSignedOutBody => 'サインインして、Enjoy アカウントに保存されたメディアを参照します。';
 
   @override
-  String get cloudAddToLibrary => 'ライブラリに追加';
-
-  @override
-  String get cloudAlreadyInLibrary => 'すでに図書館にあります';
-
-  @override
   String get cloudAddedToLibrary => 'ローカルのライブラリに追加されました。';
-
-  @override
-  String get cloudEmpty => 'このリストには項目がありません。';
-
-  @override
-  String get cloudHasMediaUrlHint => '開いたときに保存した URL からストリーミングします。';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      'リモート ファイル URL なし — このアイテムを開くときは、プレーヤーでファイルの検索を使用します。';
 
   @override
   String get cloudRefreshTooltip => 'このタブを更新する';
@@ -7261,9 +6251,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get syncQueueEmpty => 'キューには何もありません。';
 
   @override
-  String get settingsSectionAdvanced => '高度な';
-
-  @override
   String get settingsApiBaseUrl => 'APIベースURL';
 
   @override
@@ -7288,12 +6275,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get settingsAiApiBaseUrlCleared => 'AI API はメイン API URL に従うようになりました。';
 
   @override
-  String get settingsAccountSignedOut => 'サインインしていません';
-
-  @override
-  String get settingsAccountOpenProfile => 'プロフィールを開く';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return '$tierプラン';
   }
@@ -7303,9 +6284,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get errorNetwork => 'ネットワークエラー';
-
-  @override
-  String get errorUnauthorized => 'セッションが期限切れになりました - もう一度サインインしてください';
 
   @override
   String get communityActivity => 'コミュニティ活動';
@@ -7318,9 +6296,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get homePracticeTime => '練習時間';
-
-  @override
-  String get homeActiveLearners => 'アクティブラーナー';
 
   @override
   String homePeopleLearning(int count) {
@@ -7340,9 +6315,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get homeMinutes => '分';
-
-  @override
-  String get homeCompleted => '完了しました';
 
   @override
   String get homeGoalCompleted => 'ゴール完了！素晴らしい仕事だ！';
@@ -7397,9 +6369,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get libraryMediaDeleted => 'ライブラリから削除されました。';
-
-  @override
-  String get libraryDeleteMediaFailed => 'このアイテムを削除できませんでした。';
 
   @override
   String get cloudSyncBadgeSynced => 'クラウドに同期';
@@ -7511,9 +6480,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get youtubePasteFromClipboard => 'ペースト';
 
   @override
-  String get settingsSubtitle => 'Enjoy を学習方法に合わせて調整してください。';
-
-  @override
   String get settingsAuthLoadFailed => 'アカウントを更新できませんでした。接続を確認して、もう一度試してください。';
 
   @override
@@ -7521,9 +6487,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get settingsAppearanceTheme => 'テーマ';
-
-  @override
-  String get settingsAppearanceThemeValue => 'ダーク・シネマティック';
 
   @override
   String get settingsAppearanceThemeSystem => 'システム';
@@ -7542,9 +6505,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get settingsAppearanceNativeLanguage => '母国語';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => 'アカウントプロフィールから同期されました';
 
   @override
   String get settingsLanguageSubtitleSignedIn => 'オンライン時に Enjoy プロフィールも更新します。';
@@ -7666,11 +6626,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get settingsKeyboardCustomizeTitle => 'ショートカットをカスタマイズする';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return '$key を押すと、いつでもこのリストを開くことができます。';
-  }
 
   @override
   String get hotkeysHelpSearchHint => '検索ショートカット';
@@ -7847,9 +6802,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get lookupSectionDictionary => '意味';
 
   @override
-  String get lookupLoading => '読み込み中…';
-
-  @override
   String get lookupErrorRetry => 'リトライ';
 
   @override
@@ -7857,12 +6809,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get lookupLemma => '補題';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => '例';
 
   @override
   String get lookupClose => '近い';
@@ -7897,48 +6843,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   @override
   String get lookupCloudRequiresSignIn =>
       'クラウド辞書、翻訳、およびコンテキスト翻訳を使用するには、[設定] でサインインします。';
-
-  @override
-  String get lookupLanguageEnUs => '英語';
-
-  @override
-  String get lookupLanguageEnGb => '英語(イギリス)';
-
-  @override
-  String get lookupLanguageZhCn => '中国語';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'スペイン語 (エスパーニャ)';
-
-  @override
-  String get lookupLanguageEsMx => 'スペイン語 (メキシコ)';
-
-  @override
-  String get lookupLanguageFrFr => 'フランセ (フランス)';
-
-  @override
-  String get lookupLanguageFrCa => 'フランセ (カナダ)';
-
-  @override
-  String get lookupLanguageDeDe => 'ドイツ語';
-
-  @override
-  String get lookupLanguageItIt => 'イタリアーノ';
-
-  @override
-  String get lookupLanguagePtBr => 'ポルトガル語 (ブラジル)';
-
-  @override
-  String get lookupLanguagePtPt => 'ポルトガル語 (ポルトガル)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning => 'ソース言語を学習デフォルトにリセット';
@@ -8012,12 +6916,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get vocabularyAllWords => 'すべての言葉';
 
   @override
-  String get vocabularyTotal => '合計';
-
-  @override
-  String get vocabularyDue => '期限';
-
-  @override
   String get vocabularyStatusNew => '新しい';
 
   @override
@@ -8049,9 +6947,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   @override
   String get vocabularyNoMatchesDescription =>
       '別の検索を試すか、ステータス フィルターと言語フィルターをクリアしてください。';
-
-  @override
-  String get vocabularyListLoadFailed => '語彙をロードできませんでした。';
 
   @override
   String get vocabularyCustomReview => 'カスタムレビュー';
@@ -8107,9 +7002,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get vocabularyExitReview => 'レビューを終了する';
 
   @override
-  String get vocabularyHowWellDoYouKnow => 'あなたはこれをどのくらい知っていますか?';
-
-  @override
   String get vocabularyDontKnow => '分からない';
 
   @override
@@ -8128,14 +7020,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return '$count残り';
-  }
-
-  @override
-  String get vocabularyFlipBack => 'フリップバック';
 
   @override
   String get vocabularyReviewComplete => 'レビュー完了';
@@ -8159,19 +7043,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get vocabularyFilterAll => '全て';
 
   @override
-  String get vocabularyFilters => 'フィルター';
-
-  @override
   String get vocabularyContext => 'コンテクスト';
 
   @override
   String get vocabularyDictionary => '辞書';
-
-  @override
-  String get vocabularyNotes => '注意事項';
-
-  @override
-  String get vocabularyNotesPlaceholder => 'ノートは近日公開予定';
 
   @override
   String get vocabularyNoContextAvailable => '利用可能なコンテキストがありません';
@@ -8206,20 +7081,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      'ショートカット: スペース反転/戻る · 1/2/3 レート · ← 前へ · → スキップ · Esc 終了';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '$count コンテキスト';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '$countのレビュー';
-  }
-
-  @override
   String get vocabularyFlipHint => 'タップして反転します';
 
   @override
@@ -8239,13 +7100,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
       'プレーヤーを開くと、このレビュー セッションが終了します。これまでの評価は保存されます。';
 
   @override
-  String get vocabularyShadowReading => '影読み';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      'プレーヤーでシャドウリーディングを続けますか?これで検討会は終了となります。これまでの評価は保存されます。';
-
-  @override
   String get vocabularyEchoReading => 'エコー読み取り';
 
   @override
@@ -8253,12 +7107,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get vocabularyPracticePause => '一時停止';
-
-  @override
-  String get vocabularyStatsExpand => 'ステータスの内訳を表示';
-
-  @override
-  String get vocabularyStatsCollapse => 'ステータスの内訳を非表示にする';
 
   @override
   String get vocabularyPreviousContext => '以前のコンテキスト';
@@ -8284,9 +7132,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get vocabularyFetching => '読み込み中…';
 
   @override
-  String get vocabularyAiUnavailable => 'AI ルックアップを使用するにはサインインしてください';
-
-  @override
   String get vocabularyAiFetchFailed => 'ロードできませんでした。オンライン時にもう一度お試しください。';
 
   @override
@@ -8300,9 +7145,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get vocabularyConfirmContinue => '続く';
-
-  @override
-  String get vocabularySourceLabel => 'ソース';
 
   @override
   String get vocabularyUnknownSource => '出典不明';
@@ -8471,36 +7313,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get settingsSearchClear => '検索をクリア';
 
   @override
-  String get settingsSectionExpandSemantics => 'セクションを展開する';
-
-  @override
-  String get settingsSectionCollapseSemantics => 'セクションを折りたたむ';
-
-  @override
-  String get settingsSectionNeedsAttention => '注意が必要です';
-
-  @override
-  String get transcriptBlurDisplayTitle => 'トランスクリプトのテキストを非表示にする';
-
-  @override
-  String get transcriptBlurToggleTooltip => 'ぼかし練習（聞くことに集中）';
-
-  @override
-  String get transcriptBlurToggleOn => 'リスニングフォーカスモードオン';
-
-  @override
-  String get transcriptBlurToggleOff => 'リスニングフォーカスモードオフ';
-
-  @override
-  String get transcriptBlurEmptyTooltip => '練習するトランスクリプト行はありません';
-
-  @override
-  String get transcriptBlurSemanticsOn => 'ぼかし練習オン。タップまたはホバーすると線が表示されます。';
-
-  @override
-  String get transcriptBlurSemanticsOff => 'ぼかし練習オフ。';
-
-  @override
   String get importCraftFromText => 'クラフト…';
 
   @override
@@ -8511,12 +7323,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get craftPasteFromClipboard => 'クリップボードから貼り付け';
-
-  @override
-  String get craftCraftingProgress => 'オーディオを作成中…';
-
-  @override
-  String get craftSameLanguageHint => 'これはすでにあなたの学習言語に組み込まれているようです。';
 
   @override
   String get craftOfflineBanner => 'オフラインです。 Craft にはインターネット接続が必要です。';
@@ -8535,37 +7341,10 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get craftFailureTranslate => 'テキストを翻訳できませんでした。もう一度試すか、直接話すに切り替えてください。';
 
   @override
-  String get craftFailureSave => '音声は生成されましたが、保存できませんでした。スペースを解放して、再試行してください。';
-
-  @override
-  String get craftOpenAiSettings => 'AI設定を開く';
-
-  @override
   String get libraryProviderCraftBadge => 'クラフト';
 
   @override
   String get craftScreenTitle => 'クラフト';
-
-  @override
-  String get craftStyleLiteral => 'リテラル';
-
-  @override
-  String get craftStyleNatural => '自然';
-
-  @override
-  String get craftStyleCasual => 'カジュアル';
-
-  @override
-  String get craftStyleFormal => 'フォーマル';
-
-  @override
-  String get craftStyleSimplified => '簡略化';
-
-  @override
-  String get craftStyleDetailed => '詳細';
-
-  @override
-  String get craftStyleCustom => 'カスタム';
 
   @override
   String get craftCopiedToClipboard => 'クリップボードにコピーされました';
@@ -8580,9 +7359,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get craftCaptureCancel => 'キャンセル';
 
   @override
-  String get craftStyleAuto => '✨オート';
-
-  @override
   String get craftFailureAsr => 'はっきりと聞こえませんでした。もう一度録音してみてください。';
 
   @override
@@ -8590,9 +7366,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get errorGenericLoadFailed => '何か問題が発生しました。もう一度試してください。';
-
-  @override
-  String get subscriptionAutoRenewTitle => '自動更新プロ';
 
   @override
   String get subscriptionAutoRenewMonthly => '毎月';
@@ -8611,19 +7384,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => '自動更新で購読する';
-
-  @override
   String get subscriptionAutoRenewOn => '自動更新オン';
-
-  @override
-  String get subscriptionAutoRenewOff => '自動更新オフ';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => '月額プラン';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => '年間計画';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -8666,37 +7427,13 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get subscriptionProMemberTitle => 'あなたはプロです';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return '$date で更新';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return '$dateまでアクセス可能';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon => '自動更新はオフです — Pro は上記の日付まで継続します';
-
-  @override
-  String get subscriptionIncludedWithPro => 'プロに付属';
-
-  @override
-  String get subscriptionPayOnceTitle => '数か月分を一度に支払う';
-
-  @override
-  String get subscriptionPayOnceSubtitle => '1 回限りの前払い月 (自動更新なし)';
 
   @override
   String get creditsPackagesTitle => 'クレジットパッケージ';
 
   @override
   String get creditsPackagesSubtitle => '1 回限りの永久クレジット — サブスクリプションではありません';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · $credits 永久クレジット';
-  }
 
   @override
   String get creditsPackageBuy => 'クレジットを購入する';
@@ -8770,9 +7507,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get pronounceFailed => '発音を再生できませんでした';
 
   @override
-  String get pronounceCreditsExhausted => '発音を生成するのに十分なクレジットがありません';
-
-  @override
   String get pronounceSignInRequired => 'サインインして発音を聞く';
 
   @override
@@ -8792,9 +7526,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get assessmentClipUnavailable => 'この単語の録音クリップはありません';
-
-  @override
-  String get subscriptionTierCatalogTitle => 'プランを選択してください';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -9211,9 +7942,6 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get syncEntityVocabulary => '語彙項目';
-
-  @override
-  String get assessmentWordsSection => '言葉';
 
   @override
   String get assessmentMarginOverline => '発音';

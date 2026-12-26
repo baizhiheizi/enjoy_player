@@ -129,30 +129,6 @@ abstract class AppLocalizations {
   /// **'Cloud'**
   String get librarySourceCloud;
 
-  /// No description provided for @librarySourceCloudEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud'**
-  String get librarySourceCloudEyebrow;
-
-  /// No description provided for @librarySourceSwitchSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'Library source'**
-  String get librarySourceSwitchSemantics;
-
-  /// No description provided for @librarySourceToggleToCloud.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch to cloud'**
-  String get librarySourceToggleToCloud;
-
-  /// No description provided for @librarySourceToggleToLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch to local'**
-  String get librarySourceToggleToLocal;
-
   /// No description provided for @homeTitle.
   ///
   /// In en, this message translates to:
@@ -200,12 +176,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue practicing'**
   String get homeContinuePracticing;
-
-  /// No description provided for @homeContinueProgressSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent} percent complete'**
-  String homeContinueProgressSemantics(int percent);
 
   /// No description provided for @homeContinueOpenSemantics.
   ///
@@ -411,12 +381,6 @@ abstract class AppLocalizations {
   /// **'Audio extraction isn\'t available on this device'**
   String get asrErrorFfmpegUnavailable;
 
-  /// No description provided for @asrErrorFfmpegUnavailableHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Install ffmpeg or use a different video file.'**
-  String get asrErrorFfmpegUnavailableHint;
-
   /// No description provided for @asrErrorNoAudioTrack.
   ///
   /// In en, this message translates to:
@@ -465,23 +429,11 @@ abstract class AppLocalizations {
   /// **'Set up your AI provider to generate a transcript'**
   String get asrErrorByokMissing;
 
-  /// No description provided for @asrErrorByokMissingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Settings → AI Providers to add credentials.'**
-  String get asrErrorByokMissingHint;
-
   /// No description provided for @asrErrorCreditsExhausted.
   ///
   /// In en, this message translates to:
   /// **'You\'ve used all your Enjoy credits'**
   String get asrErrorCreditsExhausted;
-
-  /// No description provided for @asrErrorCreditsExhaustedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade your plan to keep generating transcripts.'**
-  String get asrErrorCreditsExhaustedHint;
 
   /// No description provided for @asrErrorProviderAuth.
   ///
@@ -525,12 +477,6 @@ abstract class AppLocalizations {
   /// **'This may take a while'**
   String get asrLongMediaConfirmTitle;
 
-  /// No description provided for @asrLongMediaConfirmBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating a transcript for {minutes} minutes of audio may take several minutes and consume significant credits. Continue?'**
-  String asrLongMediaConfirmBody(int minutes);
-
   /// No description provided for @asrLongMediaConfirmContinue.
   ///
   /// In en, this message translates to:
@@ -542,12 +488,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get asrLongMediaConfirmCancel;
-
-  /// No description provided for @actionOpenFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Open file(s)'**
-  String get actionOpenFiles;
 
   /// No description provided for @actionImport.
   ///
@@ -573,29 +513,11 @@ abstract class AppLocalizations {
   /// **'Discover'**
   String get discoverTitle;
 
-  /// No description provided for @discoverBrowseAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse Discover'**
-  String get discoverBrowseAction;
-
   /// No description provided for @discoverRecommendedHeading.
   ///
   /// In en, this message translates to:
   /// **'Recommended'**
   String get discoverRecommendedHeading;
-
-  /// No description provided for @discoverSubscriptionsHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscriptions'**
-  String get discoverSubscriptionsHeading;
-
-  /// No description provided for @discoverTimelineHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent uploads'**
-  String get discoverTimelineHeading;
 
   /// No description provided for @discoverSubscribeTitle.
   ///
@@ -627,12 +549,6 @@ abstract class AppLocalizations {
   /// **'Subscribed to channel'**
   String get discoverSubscribed;
 
-  /// No description provided for @discoverSubscribedLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribed'**
-  String get discoverSubscribedLabel;
-
   /// No description provided for @discoverSubscribeFailed.
   ///
   /// In en, this message translates to:
@@ -651,18 +567,6 @@ abstract class AppLocalizations {
   /// **'Unsubscribed from channel'**
   String get discoverUnsubscribed;
 
-  /// No description provided for @discoverViewFeed.
-  ///
-  /// In en, this message translates to:
-  /// **'View feed'**
-  String get discoverViewFeed;
-
-  /// No description provided for @discoverAddToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to library'**
-  String get discoverAddToLibrary;
-
   /// No description provided for @discoverAddedToLibrary.
   ///
   /// In en, this message translates to:
@@ -680,12 +584,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In library'**
   String get discoverInLibrary;
-
-  /// No description provided for @discoverPlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Play'**
-  String get discoverPlay;
 
   /// No description provided for @discoverFeedEmptyTitle.
   ///
@@ -716,12 +614,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get discoverRetry;
-
-  /// No description provided for @discoverRefreshPartialFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Some channel feeds could not be refreshed.'**
-  String get discoverRefreshPartialFailed;
 
   /// No description provided for @discoverRefreshPartialFailedDetail.
   ///
@@ -776,54 +668,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You are subscribed to all recommended channels.'**
   String get discoverRecommendedAllSubscribed;
-
-  /// No description provided for @discoverSourceNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'This YouTube source could not be found.'**
-  String get discoverSourceNotFound;
-
-  /// No description provided for @discoverSourceUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This source is no longer available (deleted or private).'**
-  String get discoverSourceUnavailable;
-
-  /// No description provided for @discoverNetworkError.
-  ///
-  /// In en, this message translates to:
-  /// **'No internet connection. Check your network and try again.'**
-  String get discoverNetworkError;
-
-  /// No description provided for @discoverWorkerError.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not reach the feed server. Try again later.'**
-  String get discoverWorkerError;
-
-  /// No description provided for @discoverInvalidUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not read a valid YouTube URL. Try a channel, @handle, or playlist link.'**
-  String get discoverInvalidUrl;
-
-  /// No description provided for @discoverAlreadySubscribed.
-  ///
-  /// In en, this message translates to:
-  /// **'Already subscribed to this source.'**
-  String get discoverAlreadySubscribed;
-
-  /// No description provided for @discoverSourceTypeChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'Channel'**
-  String get discoverSourceTypeChannel;
-
-  /// No description provided for @discoverSourceTypePlaylist.
-  ///
-  /// In en, this message translates to:
-  /// **'Playlist'**
-  String get discoverSourceTypePlaylist;
 
   /// No description provided for @youtubeImportTitle.
   ///
@@ -927,18 +771,6 @@ abstract class AppLocalizations {
   /// **'This GPU cannot render YouTube video. Relaunch the app to restore video with software rendering.'**
   String get youtubeVideoStallRelaunch;
 
-  /// No description provided for @searchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get searchHint;
-
-  /// No description provided for @transportRepeat.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat'**
-  String get transportRepeat;
-
   /// No description provided for @transportFullscreen.
   ///
   /// In en, this message translates to:
@@ -951,29 +783,11 @@ abstract class AppLocalizations {
   /// **'Exit fullscreen'**
   String get transportExitFullscreen;
 
-  /// No description provided for @transportMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get transportMore;
-
-  /// No description provided for @transportCollapse.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse player'**
-  String get transportCollapse;
-
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
-
-  /// No description provided for @importMedia.
-  ///
-  /// In en, this message translates to:
-  /// **'Import media'**
-  String get importMedia;
 
   /// No description provided for @importingMedia.
   ///
@@ -992,18 +806,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file type isn’t supported. Choose an audio or video file.'**
   String get importUnsupportedFileType;
-
-  /// No description provided for @noMediaYet.
-  ///
-  /// In en, this message translates to:
-  /// **'No media yet'**
-  String get noMediaYet;
-
-  /// No description provided for @tapImportToAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Import audio or video from the toolbar.'**
-  String get tapImportToAdd;
 
   /// No description provided for @navMainLabel.
   ///
@@ -1029,18 +831,6 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
-  /// No description provided for @settingsSectionAppearance.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance'**
-  String get settingsSectionAppearance;
-
-  /// No description provided for @settingsAppearanceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme follows your system settings.'**
-  String get settingsAppearanceSubtitle;
-
   /// No description provided for @settingsSectionAbout.
   ///
   /// In en, this message translates to:
@@ -1053,35 +843,11 @@ abstract class AppLocalizations {
   /// **'Enjoy Player — local transcripts and shadow reading.'**
   String get settingsAboutSubtitle;
 
-  /// No description provided for @settingsThemeRowTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme'**
-  String get settingsThemeRowTitle;
-
   /// No description provided for @settingsThemeDarkLocked.
   ///
   /// In en, this message translates to:
   /// **'Follows your system appearance.'**
   String get settingsThemeDarkLocked;
-
-  /// No description provided for @settingsThemeSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get settingsThemeSystem;
-
-  /// No description provided for @settingsThemeLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Light'**
-  String get settingsThemeLight;
-
-  /// No description provided for @settingsThemeDark.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark'**
-  String get settingsThemeDark;
 
   /// No description provided for @play.
   ///
@@ -1113,23 +879,11 @@ abstract class AppLocalizations {
   /// **'Replay line'**
   String get replayLine;
 
-  /// No description provided for @echoMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Echo mode'**
-  String get echoMode;
-
   /// Player top-bar segmented option for reading along (the non-echo mode).
   ///
   /// In en, this message translates to:
   /// **'Listen'**
   String get playerListenModeTitle;
-
-  /// Dock pill that toggles hiding the transcript text (blur practice).
-  ///
-  /// In en, this message translates to:
-  /// **'Hide text'**
-  String get playerDockHideText;
 
   /// Dock readout of the active transcript line.
   ///
@@ -1143,41 +897,11 @@ abstract class AppLocalizations {
   /// **'· looping'**
   String get playerDockLooping;
 
-  /// Dock readout when the Echo loop spans several lines.
-  ///
-  /// In en, this message translates to:
-  /// **'Lines {start}–{end} of {total}'**
-  String playerDockLinesSpanPosition(int start, int end, int total);
-
-  /// No description provided for @exitEchoMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Exit echo mode'**
-  String get exitEchoMode;
-
-  /// No description provided for @transcript.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript'**
-  String get transcript;
-
-  /// No description provided for @transcriptNowReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Now reading'**
-  String get transcriptNowReading;
-
   /// No description provided for @playerTranscriptResizeHint.
   ///
   /// In en, this message translates to:
   /// **'Drag to resize the transcript panel'**
   String get playerTranscriptResizeHint;
-
-  /// No description provided for @importSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Import subtitle'**
-  String get importSubtitle;
 
   /// No description provided for @noTranscript.
   ///
@@ -1190,30 +914,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transcript'**
   String get transcriptEmptyOverline;
-
-  /// Empty-state row description for the AI transcript action.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcribe the speech in this item. Uses credits.'**
-  String get transcriptEmptyGenerateDesc;
-
-  /// Empty-state row description for the extract action.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the subtitle tracks inside the file, if it has any.'**
-  String get transcriptEmptyExtractDesc;
-
-  /// Empty-state row description for the import action.
-  ///
-  /// In en, this message translates to:
-  /// **'Import an .srt or .vtt file and choose its language.'**
-  String get transcriptEmptyImportDesc;
-
-  /// No description provided for @importSrtOrVtt.
-  ///
-  /// In en, this message translates to:
-  /// **'Import an .srt or .vtt file.'**
-  String get importSrtOrVtt;
 
   /// No description provided for @loading.
   ///
@@ -1251,36 +951,6 @@ abstract class AppLocalizations {
   /// **'Volume'**
   String get volume;
 
-  /// No description provided for @transportMute.
-  ///
-  /// In en, this message translates to:
-  /// **'Mute'**
-  String get transportMute;
-
-  /// No description provided for @transportUnmute.
-  ///
-  /// In en, this message translates to:
-  /// **'Unmute'**
-  String get transportUnmute;
-
-  /// No description provided for @repeatNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat off'**
-  String get repeatNone;
-
-  /// No description provided for @repeatSegment.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat segment'**
-  String get repeatSegment;
-
-  /// No description provided for @settingsPlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Player preferences will appear here.'**
-  String get settingsPlaceholder;
-
   /// No description provided for @subtitles.
   ///
   /// In en, this message translates to:
@@ -1310,12 +980,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not selected'**
   String get subtitlesNotSelected;
-
-  /// No description provided for @subtitlesImportFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Import subtitle file…'**
-  String get subtitlesImportFile;
 
   /// No description provided for @subtitlesDeleteTrack.
   ///
@@ -1358,30 +1022,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI transcript'**
   String get transcriptEmptyGenerate;
-
-  /// No description provided for @subtitlesGenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'AI transcript'**
-  String get subtitlesGenerate;
-
-  /// No description provided for @subtitlesRegenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-generate transcript'**
-  String get subtitlesRegenerate;
-
-  /// No description provided for @subtitlesExtractEmbedded.
-  ///
-  /// In en, this message translates to:
-  /// **'Extract embedded subtitles'**
-  String get subtitlesExtractEmbedded;
-
-  /// No description provided for @subtitlesRefreshCloud.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh transcripts from cloud'**
-  String get subtitlesRefreshCloud;
 
   /// No description provided for @subtitlesImportLanguageTitle.
   ///
@@ -1557,30 +1197,6 @@ abstract class AppLocalizations {
   /// **'Could not resolve a playable file for this item.'**
   String get subtitlesNoPlayableUri;
 
-  /// No description provided for @expandEchoBackward.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand echo backward'**
-  String get expandEchoBackward;
-
-  /// No description provided for @expandEchoForward.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand echo forward'**
-  String get expandEchoForward;
-
-  /// No description provided for @shrinkEchoBackward.
-  ///
-  /// In en, this message translates to:
-  /// **'Shrink echo backward'**
-  String get shrinkEchoBackward;
-
-  /// No description provided for @shrinkEchoForward.
-  ///
-  /// In en, this message translates to:
-  /// **'Shrink echo forward'**
-  String get shrinkEchoForward;
-
   /// Echo loop caption for a single line.
   ///
   /// In en, this message translates to:
@@ -1599,23 +1215,11 @@ abstract class AppLocalizations {
   /// **'RECORDING TAKE {count}'**
   String echoLoopCaptionRecording(int count);
 
-  /// No description provided for @shadowReadingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shadow reading'**
-  String get shadowReadingTitle;
-
   /// No description provided for @shadowReadingHint.
   ///
   /// In en, this message translates to:
   /// **'Practice speaking along this segment. Record your voice and compare pitch with the reference.'**
   String get shadowReadingHint;
-
-  /// No description provided for @shadowReadingReferenceSnippet.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference'**
-  String get shadowReadingReferenceSnippet;
 
   /// No description provided for @pitchContourTitle.
   ///
@@ -1653,12 +1257,6 @@ abstract class AppLocalizations {
   /// **'Analyzing pitch…'**
   String get pitchContourAnalyzing;
 
-  /// No description provided for @shadowRecordingExisting.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved takes'**
-  String get shadowRecordingExisting;
-
   /// No description provided for @shadowRecordingEmpty.
   ///
   /// In en, this message translates to:
@@ -1670,12 +1268,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take'**
   String get shadowRecordingTake;
-
-  /// No description provided for @shadowTakesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Takes'**
-  String get shadowTakesLabel;
 
   /// No description provided for @shadowTakesEmptyPrefix.
   ///
@@ -1694,12 +1286,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get shadowRecordingPlay;
-
-  /// No description provided for @shadowRecordingPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause'**
-  String get shadowRecordingPause;
 
   /// No description provided for @shadowRecordingChooseTake.
   ///
@@ -2133,83 +1719,17 @@ abstract class AppLocalizations {
   /// **'Microphone used for shadow-reading takes.'**
   String get settingsSectionRecordingHint;
 
-  /// Settings switch title for opt-in Craft timeline enrichment.
-  ///
-  /// In en, this message translates to:
-  /// **'Enrich Craft word timings'**
-  String get settingsTranscriptEnrichmentTitle;
-
-  /// Settings switch subtitle explaining Craft timeline enrichment.
-  ///
-  /// In en, this message translates to:
-  /// **'When on, Craft save stores word and phone times from on-device alignment. Off (default) keeps today’s synthesis line timings.'**
-  String get settingsTranscriptEnrichmentSubtitle;
-
-  /// Settings switch title for opt-in karaoke word highlight in the transcript panel.
-  ///
-  /// In en, this message translates to:
-  /// **'Highlight current word'**
-  String get settingsTranscriptKaraokeTitle;
-
-  /// Settings switch subtitle explaining karaoke word highlight.
-  ///
-  /// In en, this message translates to:
-  /// **'Highlight the spoken word when word timings exist.'**
-  String get settingsTranscriptKaraokeSubtitle;
-
-  /// Settings switch title for opt-in stored IPA overlay on transcript words.
-  ///
-  /// In en, this message translates to:
-  /// **'Show pronunciation (IPA)'**
-  String get settingsTranscriptIpaOverlayTitle;
-
-  /// Settings switch subtitle explaining stored IPA overlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Show IPA under words; tap to play.'**
-  String get settingsTranscriptIpaOverlaySubtitle;
-
-  /// Section title for karaoke and IPA toggles in the subtitle track picker.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript display'**
-  String get transcriptDisplaySettingsTitle;
-
-  /// Hint when IPA toggle is unavailable because the transcript has no phones.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate pronunciation first.'**
-  String get transcriptIpaUnavailableHint;
-
-  /// Hint when karaoke is off because the primary track has no timed words.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate word timings first.'**
-  String get transcriptKaraokeUnavailableHint;
-
   /// Hint when karaoke stays off for YouTube or other non-extractable media.
   ///
   /// In en, this message translates to:
   /// **'Karaoke needs word timings from a local file.'**
   String get transcriptKaraokeUnavailableRemoteHint;
 
-  /// CC-sheet tile title to align words + IPA from this item's local audio.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate word timings and pronunciation'**
-  String get transcriptEnrichOwnedTitle;
-
   /// CC-sheet tile subtitle for owned-media transcript enrichment.
   ///
   /// In en, this message translates to:
   /// **'Uses this item\'s audio. Playback stays available.'**
   String get transcriptEnrichOwnedSubtitle;
-
-  /// CC-sheet tile title to phonemize YouTube captions without downloading video.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate pronunciation'**
-  String get transcriptEnrichYoutubeTitle;
 
   /// CC-sheet tile subtitle for YouTube IPA-only enrichment.
   ///
@@ -2234,12 +1754,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t generate. Tap to try again.'**
   String get transcriptEnrichFailed;
-
-  /// Busy enrich tile subtitle before the first cue reports progress.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating…'**
-  String get transcriptEnrichWorking;
 
   /// Busy enrich tile subtitle while aligning cues on a long transcript.
   ///
@@ -2354,12 +1868,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keyboard shortcuts'**
   String get hotkeysSectionKeyboard;
-
-  /// No description provided for @hotkeysResetBinding.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get hotkeysResetBinding;
 
   /// No description provided for @hotkeysResetAll.
   ///
@@ -2649,12 +2157,6 @@ abstract class AppLocalizations {
   /// **'Pronunciation analysis'**
   String get assessmentPronunciationAnalysis;
 
-  /// No description provided for @assessmentAccuracyScore.
-  ///
-  /// In en, this message translates to:
-  /// **'Accuracy score'**
-  String get assessmentAccuracyScore;
-
   /// No description provided for @assessmentSyllables.
   ///
   /// In en, this message translates to:
@@ -2805,12 +2307,6 @@ abstract class AppLocalizations {
   /// **'Listen line by line, echo every sentence, and hear how close you are.'**
   String get authBrandBody;
 
-  /// No description provided for @authSignInCta.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get authSignInCta;
-
   /// No description provided for @authContinueWithGoogle.
   ///
   /// In en, this message translates to:
@@ -2871,18 +2367,6 @@ abstract class AppLocalizations {
   /// **'Enter verification code'**
   String get authOtpTitle;
 
-  /// No description provided for @authOtpSentTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Code sent to {email}'**
-  String authOtpSentTo(String email);
-
-  /// No description provided for @authOtpLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'6-digit code'**
-  String get authOtpLabel;
-
   /// Accessibility label for the 6-digit OTP input field.
   ///
   /// In en, this message translates to:
@@ -2937,12 +2421,6 @@ abstract class AppLocalizations {
   /// **'Complete sign-in in your browser…'**
   String get authWebSignInWaiting;
 
-  /// No description provided for @authWaitingForApproval.
-  ///
-  /// In en, this message translates to:
-  /// **'Finishing sign-in…'**
-  String get authWaitingForApproval;
-
   /// No description provided for @authCancel.
   ///
   /// In en, this message translates to:
@@ -2955,18 +2433,6 @@ abstract class AppLocalizations {
   /// **'Signed in successfully'**
   String get authSignedInSuccess;
 
-  /// No description provided for @authReloadSignInPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Reload sign-in page'**
-  String get authReloadSignInPage;
-
-  /// No description provided for @authOpenInSystemBrowser.
-  ///
-  /// In en, this message translates to:
-  /// **'Open in system browser'**
-  String get authOpenInSystemBrowser;
-
   /// No description provided for @authSignOut.
   ///
   /// In en, this message translates to:
@@ -2978,12 +2444,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile'**
   String get profileTitle;
-
-  /// No description provided for @profileRefreshTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh profile'**
-  String get profileRefreshTooltip;
 
   /// No description provided for @profileFieldName.
   ///
@@ -3117,12 +2577,6 @@ abstract class AppLocalizations {
   /// **'Pro'**
   String get profileSubscriptionPro;
 
-  /// No description provided for @profileCreditsAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Credits today: {available} / {limit}'**
-  String profileCreditsAvailable(String available, String limit);
-
   /// No description provided for @profileStatTodayTitle.
   ///
   /// In en, this message translates to:
@@ -3147,12 +2601,6 @@ abstract class AppLocalizations {
   /// **'Practice'**
   String get profileSectionPractice;
 
-  /// No description provided for @profileSectionPracticeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced practice time from your account'**
-  String get profileSectionPracticeHint;
-
   /// No description provided for @profileCreditsUsageTile.
   ///
   /// In en, this message translates to:
@@ -3164,18 +2612,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View AI credits consumption from your account'**
   String get profileCreditsUsageSubtitle;
-
-  /// No description provided for @profileSectionAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get profileSectionAccount;
-
-  /// No description provided for @profileSectionAccountHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily credits and usage history'**
-  String get profileSectionAccountHint;
 
   /// No description provided for @profileSectionPreferences.
   ///
@@ -3219,41 +2655,17 @@ abstract class AppLocalizations {
   /// **'Subscription'**
   String get subscriptionTitle;
 
-  /// No description provided for @subscriptionDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage your subscription plan and Pro benefits.'**
-  String get subscriptionDescription;
-
   /// No description provided for @subscriptionErrorLoading.
   ///
   /// In en, this message translates to:
   /// **'Failed to load subscription status'**
   String get subscriptionErrorLoading;
 
-  /// No description provided for @subscriptionStatusCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription status'**
-  String get subscriptionStatusCardTitle;
-
   /// No description provided for @subscriptionCurrentPlan.
   ///
   /// In en, this message translates to:
   /// **'Current plan'**
   String get subscriptionCurrentPlan;
-
-  /// No description provided for @subscriptionStatusTier.
-  ///
-  /// In en, this message translates to:
-  /// **'Tier'**
-  String get subscriptionStatusTier;
-
-  /// No description provided for @subscriptionStatusActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get subscriptionStatusActive;
 
   /// No description provided for @subscriptionActive.
   ///
@@ -3267,41 +2679,17 @@ abstract class AppLocalizations {
   /// **'Inactive'**
   String get subscriptionInactive;
 
-  /// No description provided for @subscriptionStatusExpiration.
-  ///
-  /// In en, this message translates to:
-  /// **'Expiration'**
-  String get subscriptionStatusExpiration;
-
   /// No description provided for @subscriptionNeverExpires.
   ///
   /// In en, this message translates to:
   /// **'Never expires'**
   String get subscriptionNeverExpires;
 
-  /// No description provided for @subscriptionExpiresOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires on {date}'**
-  String subscriptionExpiresOn(String date);
-
-  /// No description provided for @subscriptionStatusCreditsLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily credits limit'**
-  String get subscriptionStatusCreditsLimit;
-
   /// No description provided for @subscriptionDailyCredits.
   ///
   /// In en, this message translates to:
   /// **'{count} credits'**
   String subscriptionDailyCredits(String count);
-
-  /// No description provided for @subscriptionTierComparisonTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your plan'**
-  String get subscriptionTierComparisonTitle;
 
   /// No description provided for @subscriptionTierFreeName.
   ///
@@ -3405,29 +2793,11 @@ abstract class AppLocalizations {
   /// **'Upgrade'**
   String get subscriptionUpgradeShort;
 
-  /// No description provided for @subscriptionRecommendedPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Recommended'**
-  String get subscriptionRecommendedPlan;
-
   /// No description provided for @subscriptionExtend.
   ///
   /// In en, this message translates to:
   /// **'Extend subscription'**
   String get subscriptionExtend;
-
-  /// No description provided for @subscriptionPurchaseTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase Pro subscription'**
-  String get subscriptionPurchaseTitle;
-
-  /// No description provided for @subscriptionPurchaseSelectDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Select duration'**
-  String get subscriptionPurchaseSelectDuration;
 
   /// No description provided for @subscriptionPurchaseDuration.
   ///
@@ -3476,12 +2846,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter between 1 and 12 months'**
   String get subscriptionPurchaseCustomMonthsHelper;
-
-  /// No description provided for @subscriptionPurchaseMonths.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} months'**
-  String subscriptionPurchaseMonths(int count);
 
   /// No description provided for @subscriptionPurchasePaymentMethod.
   ///
@@ -3615,18 +2979,6 @@ abstract class AppLocalizations {
   /// **'In-app purchase on iOS and Android is not available yet. If you already have Pro from the web or desktop app, your status appears above.'**
   String get subscriptionMobilePurchaseMessage;
 
-  /// No description provided for @subscriptionCreditsLimitMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'AI credits limit reached. Upgrade for higher limits.'**
-  String get subscriptionCreditsLimitMessage;
-
-  /// No description provided for @subscriptionViewPlans.
-  ///
-  /// In en, this message translates to:
-  /// **'View plans'**
-  String get subscriptionViewPlans;
-
   /// Celebration snackbar shown when the tier flips from Free to Pro.
   ///
   /// In en, this message translates to:
@@ -3650,12 +3002,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Credits usage'**
   String get creditsUsageTitle;
-
-  /// No description provided for @creditsUsageDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Records of credits checks on the Enjoy AI worker (UTC dates).'**
-  String get creditsUsageDescription;
 
   /// No description provided for @creditsUsageStartDate.
   ///
@@ -3855,12 +3201,6 @@ abstract class AppLocalizations {
   /// **'Reference and customize shortcuts'**
   String get hotkeysSectionKeyboardHint;
 
-  /// No description provided for @settingsSectionAdvancedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'API endpoints and experimental toggles'**
-  String get settingsSectionAdvancedHint;
-
   /// No description provided for @settingsSectionDeveloperHint.
   ///
   /// In en, this message translates to:
@@ -3969,59 +3309,17 @@ abstract class AppLocalizations {
   /// **'Cloud'**
   String get cloudScreenTitle;
 
-  /// No description provided for @cloudTabAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio'**
-  String get cloudTabAudio;
-
-  /// No description provided for @cloudTabVideo.
-  ///
-  /// In en, this message translates to:
-  /// **'Video'**
-  String get cloudTabVideo;
-
   /// No description provided for @cloudSignedOutBody.
   ///
   /// In en, this message translates to:
   /// **'Sign in to browse media saved to your Enjoy account.'**
   String get cloudSignedOutBody;
 
-  /// No description provided for @cloudAddToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to library'**
-  String get cloudAddToLibrary;
-
-  /// No description provided for @cloudAlreadyInLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Already in library'**
-  String get cloudAlreadyInLibrary;
-
   /// No description provided for @cloudAddedToLibrary.
   ///
   /// In en, this message translates to:
   /// **'Added to your local library.'**
   String get cloudAddedToLibrary;
-
-  /// No description provided for @cloudEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No items in this list.'**
-  String get cloudEmpty;
-
-  /// No description provided for @cloudHasMediaUrlHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Streams from your saved URL when opened.'**
-  String get cloudHasMediaUrlHint;
-
-  /// No description provided for @cloudNoMediaUrlHint.
-  ///
-  /// In en, this message translates to:
-  /// **'No remote file URL — use Locate file in the player when you open this item.'**
-  String get cloudNoMediaUrlHint;
 
   /// No description provided for @cloudRefreshTooltip.
   ///
@@ -4083,12 +3381,6 @@ abstract class AppLocalizations {
   /// **'Nothing in the queue.'**
   String get syncQueueEmpty;
 
-  /// No description provided for @settingsSectionAdvanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced'**
-  String get settingsSectionAdvanced;
-
   /// No description provided for @settingsApiBaseUrl.
   ///
   /// In en, this message translates to:
@@ -4137,18 +3429,6 @@ abstract class AppLocalizations {
   /// **'AI API now follows the main API URL.'**
   String get settingsAiApiBaseUrlCleared;
 
-  /// No description provided for @settingsAccountSignedOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Not signed in'**
-  String get settingsAccountSignedOut;
-
-  /// No description provided for @settingsAccountOpenProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Open profile'**
-  String get settingsAccountOpenProfile;
-
   /// Sidebar account chip subtitle naming the subscription tier.
   ///
   /// In en, this message translates to:
@@ -4166,12 +3446,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network error'**
   String get errorNetwork;
-
-  /// No description provided for @errorUnauthorized.
-  ///
-  /// In en, this message translates to:
-  /// **'Session expired — please sign in again'**
-  String get errorUnauthorized;
 
   /// No description provided for @communityActivity.
   ///
@@ -4197,12 +3471,6 @@ abstract class AppLocalizations {
   /// **'Practice time'**
   String get homePracticeTime;
 
-  /// No description provided for @homeActiveLearners.
-  ///
-  /// In en, this message translates to:
-  /// **'Active Learners'**
-  String get homeActiveLearners;
-
   /// Headline for how many people are learning in the community.
   ///
   /// In en, this message translates to:
@@ -4226,12 +3494,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'min'**
   String get homeMinutes;
-
-  /// No description provided for @homeCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'completed'**
-  String get homeCompleted;
 
   /// No description provided for @homeGoalCompleted.
   ///
@@ -4328,12 +3590,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Removed from library.'**
   String get libraryMediaDeleted;
-
-  /// No description provided for @libraryDeleteMediaFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not remove this item.'**
-  String get libraryDeleteMediaFailed;
 
   /// Tooltip/label shown on library items whose crafted audio is synced to cloud storage and playable from any signed-in device.
   ///
@@ -4545,12 +3801,6 @@ abstract class AppLocalizations {
   /// **'Paste'**
   String get youtubePasteFromClipboard;
 
-  /// No description provided for @settingsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tune Enjoy to fit how you study.'**
-  String get settingsSubtitle;
-
   /// No description provided for @settingsAuthLoadFailed.
   ///
   /// In en, this message translates to:
@@ -4568,12 +3818,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme'**
   String get settingsAppearanceTheme;
-
-  /// No description provided for @settingsAppearanceThemeValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark · Cinematic'**
-  String get settingsAppearanceThemeValue;
 
   /// No description provided for @settingsAppearanceThemeSystem.
   ///
@@ -4610,12 +3854,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Native language'**
   String get settingsAppearanceNativeLanguage;
-
-  /// No description provided for @settingsAppearanceSyncedFromProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced from your account profile'**
-  String get settingsAppearanceSyncedFromProfile;
 
   /// No description provided for @settingsLanguageSubtitleSignedIn.
   ///
@@ -4856,12 +4094,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customize shortcuts'**
   String get settingsKeyboardCustomizeTitle;
-
-  /// No description provided for @hotkeysHelpSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Press {key} anytime to open this list.'**
-  String hotkeysHelpSubtitle(String key);
 
   /// No description provided for @hotkeysHelpSearchHint.
   ///
@@ -5187,12 +4419,6 @@ abstract class AppLocalizations {
   /// **'Definition'**
   String get lookupSectionDictionary;
 
-  /// No description provided for @lookupLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading…'**
-  String get lookupLoading;
-
   /// No description provided for @lookupErrorRetry.
   ///
   /// In en, this message translates to:
@@ -5210,18 +4436,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lemma'**
   String get lookupLemma;
-
-  /// No description provided for @lookupIpa.
-  ///
-  /// In en, this message translates to:
-  /// **'IPA'**
-  String get lookupIpa;
-
-  /// No description provided for @lookupExamples.
-  ///
-  /// In en, this message translates to:
-  /// **'Examples'**
-  String get lookupExamples;
 
   /// No description provided for @lookupClose.
   ///
@@ -5288,90 +4502,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in under Settings to use cloud dictionary, translation, and contextual translation.'**
   String get lookupCloudRequiresSignIn;
-
-  /// No description provided for @lookupLanguageEnUs.
-  ///
-  /// In en, this message translates to:
-  /// **'English'**
-  String get lookupLanguageEnUs;
-
-  /// No description provided for @lookupLanguageEnGb.
-  ///
-  /// In en, this message translates to:
-  /// **'English (UK)'**
-  String get lookupLanguageEnGb;
-
-  /// No description provided for @lookupLanguageZhCn.
-  ///
-  /// In en, this message translates to:
-  /// **'中文'**
-  String get lookupLanguageZhCn;
-
-  /// No description provided for @lookupLanguageJaJp.
-  ///
-  /// In en, this message translates to:
-  /// **'日本語'**
-  String get lookupLanguageJaJp;
-
-  /// No description provided for @lookupLanguageKoKr.
-  ///
-  /// In en, this message translates to:
-  /// **'한국어'**
-  String get lookupLanguageKoKr;
-
-  /// No description provided for @lookupLanguageEsEs.
-  ///
-  /// In en, this message translates to:
-  /// **'Español (España)'**
-  String get lookupLanguageEsEs;
-
-  /// No description provided for @lookupLanguageEsMx.
-  ///
-  /// In en, this message translates to:
-  /// **'Español (México)'**
-  String get lookupLanguageEsMx;
-
-  /// No description provided for @lookupLanguageFrFr.
-  ///
-  /// In en, this message translates to:
-  /// **'Français (France)'**
-  String get lookupLanguageFrFr;
-
-  /// No description provided for @lookupLanguageFrCa.
-  ///
-  /// In en, this message translates to:
-  /// **'Français (Canada)'**
-  String get lookupLanguageFrCa;
-
-  /// No description provided for @lookupLanguageDeDe.
-  ///
-  /// In en, this message translates to:
-  /// **'Deutsch'**
-  String get lookupLanguageDeDe;
-
-  /// No description provided for @lookupLanguageItIt.
-  ///
-  /// In en, this message translates to:
-  /// **'Italiano'**
-  String get lookupLanguageItIt;
-
-  /// No description provided for @lookupLanguagePtBr.
-  ///
-  /// In en, this message translates to:
-  /// **'Português (Brasil)'**
-  String get lookupLanguagePtBr;
-
-  /// No description provided for @lookupLanguagePtPt.
-  ///
-  /// In en, this message translates to:
-  /// **'Português (Portugal)'**
-  String get lookupLanguagePtPt;
-
-  /// No description provided for @lookupLanguageRuRu.
-  ///
-  /// In en, this message translates to:
-  /// **'Русский'**
-  String get lookupLanguageRuRu;
 
   /// No description provided for @lookupSourceResetToLearning.
   ///
@@ -5505,18 +4635,6 @@ abstract class AppLocalizations {
   /// **'All Words'**
   String get vocabularyAllWords;
 
-  /// No description provided for @vocabularyTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Total'**
-  String get vocabularyTotal;
-
-  /// No description provided for @vocabularyDue.
-  ///
-  /// In en, this message translates to:
-  /// **'Due'**
-  String get vocabularyDue;
-
   /// No description provided for @vocabularyStatusNew.
   ///
   /// In en, this message translates to:
@@ -5576,12 +4694,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a different search or clear the status and language filters.'**
   String get vocabularyNoMatchesDescription;
-
-  /// No description provided for @vocabularyListLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load your vocabulary.'**
-  String get vocabularyListLoadFailed;
 
   /// No description provided for @vocabularyCustomReview.
   ///
@@ -5685,12 +4797,6 @@ abstract class AppLocalizations {
   /// **'Exit review'**
   String get vocabularyExitReview;
 
-  /// No description provided for @vocabularyHowWellDoYouKnow.
-  ///
-  /// In en, this message translates to:
-  /// **'How well do you know this?'**
-  String get vocabularyHowWellDoYouKnow;
-
   /// No description provided for @vocabularyDontKnow.
   ///
   /// In en, this message translates to:
@@ -5726,18 +4832,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{current} / {total}'**
   String vocabularyProgress(int current, int total);
-
-  /// No description provided for @vocabularyRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} remaining'**
-  String vocabularyRemaining(int count);
-
-  /// No description provided for @vocabularyFlipBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Flip back'**
-  String get vocabularyFlipBack;
 
   /// No description provided for @vocabularyReviewComplete.
   ///
@@ -5781,12 +4875,6 @@ abstract class AppLocalizations {
   /// **'All'**
   String get vocabularyFilterAll;
 
-  /// No description provided for @vocabularyFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Filters'**
-  String get vocabularyFilters;
-
   /// No description provided for @vocabularyContext.
   ///
   /// In en, this message translates to:
@@ -5798,18 +4886,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dictionary'**
   String get vocabularyDictionary;
-
-  /// No description provided for @vocabularyNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes'**
-  String get vocabularyNotes;
-
-  /// No description provided for @vocabularyNotesPlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Notes coming soon'**
-  String get vocabularyNotesPlaceholder;
 
   /// No description provided for @vocabularyNoContextAvailable.
   ///
@@ -5871,24 +4947,6 @@ abstract class AppLocalizations {
   /// **'In {days} days'**
   String vocabularyInDays(int days);
 
-  /// No description provided for @vocabularyKeyboardShortcuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Shortcuts: Space flip/back · 1/2/3 rate · ← previous · → skip · Esc exit'**
-  String get vocabularyKeyboardShortcuts;
-
-  /// No description provided for @vocabularyContextsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} contexts'**
-  String vocabularyContextsCount(int count);
-
-  /// No description provided for @vocabularyReviewsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} reviews'**
-  String vocabularyReviewsCount(int count);
-
   /// No description provided for @vocabularyFlipHint.
   ///
   /// In en, this message translates to:
@@ -5925,18 +4983,6 @@ abstract class AppLocalizations {
   /// **'Opening the player will end this review session. Your ratings so far are saved.'**
   String get vocabularyOpenInPlayerDescription;
 
-  /// No description provided for @vocabularyShadowReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Shadow reading'**
-  String get vocabularyShadowReading;
-
-  /// No description provided for @vocabularyShadowReadingDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue to the player for shadow reading? This ends the review session. Your ratings so far are saved.'**
-  String get vocabularyShadowReadingDescription;
-
   /// No description provided for @vocabularyEchoReading.
   ///
   /// In en, this message translates to:
@@ -5954,18 +5000,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause'**
   String get vocabularyPracticePause;
-
-  /// No description provided for @vocabularyStatsExpand.
-  ///
-  /// In en, this message translates to:
-  /// **'Show status breakdown'**
-  String get vocabularyStatsExpand;
-
-  /// No description provided for @vocabularyStatsCollapse.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide status breakdown'**
-  String get vocabularyStatsCollapse;
 
   /// No description provided for @vocabularyPreviousContext.
   ///
@@ -6009,12 +5043,6 @@ abstract class AppLocalizations {
   /// **'Loading…'**
   String get vocabularyFetching;
 
-  /// No description provided for @vocabularyAiUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to use AI lookup'**
-  String get vocabularyAiUnavailable;
-
   /// No description provided for @vocabularyAiFetchFailed.
   ///
   /// In en, this message translates to:
@@ -6044,12 +5072,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get vocabularyConfirmContinue;
-
-  /// No description provided for @vocabularySourceLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get vocabularySourceLabel;
 
   /// No description provided for @vocabularyUnknownSource.
   ///
@@ -6357,66 +5379,6 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get settingsSearchClear;
 
-  /// No description provided for @settingsSectionExpandSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand section'**
-  String get settingsSectionExpandSemantics;
-
-  /// No description provided for @settingsSectionCollapseSemantics.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse section'**
-  String get settingsSectionCollapseSemantics;
-
-  /// No description provided for @settingsSectionNeedsAttention.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs attention'**
-  String get settingsSectionNeedsAttention;
-
-  /// No description provided for @transcriptBlurDisplayTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide transcript text'**
-  String get transcriptBlurDisplayTitle;
-
-  /// No description provided for @transcriptBlurToggleTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Blur practice (focus on listening)'**
-  String get transcriptBlurToggleTooltip;
-
-  /// No description provided for @transcriptBlurToggleOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Listening-focus mode on'**
-  String get transcriptBlurToggleOn;
-
-  /// No description provided for @transcriptBlurToggleOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Listening-focus mode off'**
-  String get transcriptBlurToggleOff;
-
-  /// No description provided for @transcriptBlurEmptyTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'No transcript lines to practice with'**
-  String get transcriptBlurEmptyTooltip;
-
-  /// No description provided for @transcriptBlurSemanticsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Blur practice on. Tap or hover to reveal a line.'**
-  String get transcriptBlurSemanticsOn;
-
-  /// No description provided for @transcriptBlurSemanticsOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Blur practice off.'**
-  String get transcriptBlurSemanticsOff;
-
   /// No description provided for @importCraftFromText.
   ///
   /// In en, this message translates to:
@@ -6440,18 +5402,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste from clipboard'**
   String get craftPasteFromClipboard;
-
-  /// No description provided for @craftCraftingProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Crafting your audio…'**
-  String get craftCraftingProgress;
-
-  /// No description provided for @craftSameLanguageHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Looks like this is already in your learning language.'**
-  String get craftSameLanguageHint;
 
   /// No description provided for @craftOfflineBanner.
   ///
@@ -6483,18 +5433,6 @@ abstract class AppLocalizations {
   /// **'We couldn\'t translate the text. Try again or switch to Speak directly.'**
   String get craftFailureTranslate;
 
-  /// No description provided for @craftFailureSave.
-  ///
-  /// In en, this message translates to:
-  /// **'The audio was generated but couldn\'t be saved. Free up space and try again.'**
-  String get craftFailureSave;
-
-  /// No description provided for @craftOpenAiSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open AI settings'**
-  String get craftOpenAiSettings;
-
   /// No description provided for @libraryProviderCraftBadge.
   ///
   /// In en, this message translates to:
@@ -6506,48 +5444,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Craft'**
   String get craftScreenTitle;
-
-  /// No description provided for @craftStyleLiteral.
-  ///
-  /// In en, this message translates to:
-  /// **'Literal'**
-  String get craftStyleLiteral;
-
-  /// No description provided for @craftStyleNatural.
-  ///
-  /// In en, this message translates to:
-  /// **'Natural'**
-  String get craftStyleNatural;
-
-  /// No description provided for @craftStyleCasual.
-  ///
-  /// In en, this message translates to:
-  /// **'Casual'**
-  String get craftStyleCasual;
-
-  /// No description provided for @craftStyleFormal.
-  ///
-  /// In en, this message translates to:
-  /// **'Formal'**
-  String get craftStyleFormal;
-
-  /// No description provided for @craftStyleSimplified.
-  ///
-  /// In en, this message translates to:
-  /// **'Simplified'**
-  String get craftStyleSimplified;
-
-  /// No description provided for @craftStyleDetailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Detailed'**
-  String get craftStyleDetailed;
-
-  /// No description provided for @craftStyleCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get craftStyleCustom;
 
   /// No description provided for @craftCopiedToClipboard.
   ///
@@ -6573,12 +5469,6 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get craftCaptureCancel;
 
-  /// No description provided for @craftStyleAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'✨ Auto'**
-  String get craftStyleAuto;
-
   /// No description provided for @craftFailureAsr.
   ///
   /// In en, this message translates to:
@@ -6596,12 +5486,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get errorGenericLoadFailed;
-
-  /// No description provided for @subscriptionAutoRenewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto-renew Pro'**
-  String get subscriptionAutoRenewTitle;
 
   /// No description provided for @subscriptionAutoRenewMonthly.
   ///
@@ -6627,35 +5511,11 @@ abstract class AppLocalizations {
   /// **'{amount}/year'**
   String subscriptionAutoRenewPriceYear(String amount);
 
-  /// No description provided for @subscriptionAutoRenewSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe with auto-renew'**
-  String get subscriptionAutoRenewSubscribe;
-
   /// No description provided for @subscriptionAutoRenewOn.
   ///
   /// In en, this message translates to:
   /// **'Auto-renew on'**
   String get subscriptionAutoRenewOn;
-
-  /// No description provided for @subscriptionAutoRenewOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto-renew off'**
-  String get subscriptionAutoRenewOff;
-
-  /// No description provided for @subscriptionAutoRenewIntervalMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly plan'**
-  String get subscriptionAutoRenewIntervalMonth;
-
-  /// No description provided for @subscriptionAutoRenewIntervalYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly plan'**
-  String get subscriptionAutoRenewIntervalYear;
 
   /// No description provided for @subscriptionAutoRenewProvider.
   ///
@@ -6723,41 +5583,11 @@ abstract class AppLocalizations {
   /// **'You\'re on Pro'**
   String get subscriptionProMemberTitle;
 
-  /// No description provided for @subscriptionRenewsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Renews on {date}'**
-  String subscriptionRenewsOn(String date);
-
-  /// No description provided for @subscriptionAccessUntil.
-  ///
-  /// In en, this message translates to:
-  /// **'Access until {date}'**
-  String subscriptionAccessUntil(String date);
-
   /// No description provided for @subscriptionAutoRenewEndingSoon.
   ///
   /// In en, this message translates to:
   /// **'Auto-renew is off — Pro continues until the date above'**
   String get subscriptionAutoRenewEndingSoon;
-
-  /// No description provided for @subscriptionIncludedWithPro.
-  ///
-  /// In en, this message translates to:
-  /// **'Included with Pro'**
-  String get subscriptionIncludedWithPro;
-
-  /// No description provided for @subscriptionPayOnceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay for months once'**
-  String get subscriptionPayOnceTitle;
-
-  /// No description provided for @subscriptionPayOnceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'One-time prepaid months (no auto-renew)'**
-  String get subscriptionPayOnceSubtitle;
 
   /// No description provided for @creditsPackagesTitle.
   ///
@@ -6770,12 +5600,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One-time permanent credits — not a subscription'**
   String get creditsPackagesSubtitle;
-
-  /// No description provided for @creditsPackagePriceCredits.
-  ///
-  /// In en, this message translates to:
-  /// **'{price} · {credits} permanent credits'**
-  String creditsPackagePriceCredits(String price, String credits);
 
   /// No description provided for @creditsPackageBuy.
   ///
@@ -6897,12 +5721,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t play pronunciation'**
   String get pronounceFailed;
 
-  /// No description provided for @pronounceCreditsExhausted.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough credits to generate pronunciation'**
-  String get pronounceCreditsExhausted;
-
   /// No description provided for @pronounceSignInRequired.
   ///
   /// In en, this message translates to:
@@ -6944,12 +5762,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recording clip for this word'**
   String get assessmentClipUnavailable;
-
-  /// No description provided for @subscriptionTierCatalogTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your plan'**
-  String get subscriptionTierCatalogTitle;
 
   /// No description provided for @subscriptionTierCatalogDescription.
   ///
@@ -7631,12 +6443,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary item'**
   String get syncEntityVocabulary;
-
-  /// No description provided for @assessmentWordsSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Words'**
-  String get assessmentWordsSection;
 
   /// No description provided for @assessmentMarginOverline.
   ///

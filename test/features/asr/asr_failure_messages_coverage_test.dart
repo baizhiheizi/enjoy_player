@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
-import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
 import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -330,65 +329,6 @@ void main() {
       expect(
         asrProviderFailureMessageKey(StateError('boom')),
         'asrErrorGeneric',
-      );
-    });
-  });
-
-  group('asrPhaseMessageKey', () {
-    test('maps idle to empty string', () {
-      expect(asrPhaseMessageKey(AsrGenerationPhase.idle), '');
-    });
-
-    test('maps extracting', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.extracting),
-        'asrStatusExtracting',
-      );
-    });
-
-    test('maps uploading', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.uploading),
-        'asrStatusUploading',
-      );
-    });
-
-    test('maps recognizing', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.recognizing),
-        'asrStatusRecognizing',
-      );
-    });
-
-    test('maps polling', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.polling),
-        'asrStatusPolling',
-      );
-    });
-
-    test('maps persisting', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.persisting),
-        'asrStatusSaving',
-      );
-    });
-
-    test('maps success', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.success),
-        'asrStatusSuccess',
-      );
-    });
-
-    test('maps error', () {
-      expect(asrPhaseMessageKey(AsrGenerationPhase.error), 'asrErrorGeneric');
-    });
-
-    test('maps cancelled', () {
-      expect(
-        asrPhaseMessageKey(AsrGenerationPhase.cancelled),
-        'asrStatusCancelled',
       );
     });
   });

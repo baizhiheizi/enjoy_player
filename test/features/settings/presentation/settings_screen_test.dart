@@ -220,10 +220,6 @@ void main() {
         expect(find.text(l10n.settingsAiPlaygroundTileTitle), findsOneWidget);
         expect(find.text(l10n.settingsApiBaseUrl), findsOneWidget);
 
-        expect(find.text(l10n.settingsTranscriptEnrichmentTitle), findsNothing);
-        expect(find.text(l10n.settingsTranscriptKaraokeTitle), findsNothing);
-        expect(find.text(l10n.settingsTranscriptIpaOverlayTitle), findsNothing);
-
         expect(tester.takeException(), isNull);
       },
     );

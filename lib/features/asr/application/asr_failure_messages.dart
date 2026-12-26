@@ -11,7 +11,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
-import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
 import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -96,31 +95,6 @@ String asrLongFormFailureMessageKey(AsrLongFormJobException e) {
       return 'asrStatusCancelled';
     default:
       return e.retryable ? 'asrErrorProviderRetryable' : 'asrErrorGeneric';
-  }
-}
-
-/// The localized message key for a terminal [AsrGenerationPhase.error]
-/// or `cancelled` state. Returns the ARB key, never raw exception text.
-String asrPhaseMessageKey(AsrGenerationPhase phase) {
-  switch (phase) {
-    case AsrGenerationPhase.error:
-      return 'asrErrorGeneric';
-    case AsrGenerationPhase.cancelled:
-      return 'asrStatusCancelled';
-    case AsrGenerationPhase.success:
-      return 'asrStatusSuccess';
-    case AsrGenerationPhase.extracting:
-      return 'asrStatusExtracting';
-    case AsrGenerationPhase.uploading:
-      return 'asrStatusUploading';
-    case AsrGenerationPhase.recognizing:
-      return 'asrStatusRecognizing';
-    case AsrGenerationPhase.polling:
-      return 'asrStatusPolling';
-    case AsrGenerationPhase.persisting:
-      return 'asrStatusSaving';
-    case AsrGenerationPhase.idle:
-      return '';
   }
 }
 

@@ -259,45 +259,6 @@ final class DiscoverSubscriptionsProvider
 String _$discoverSubscriptionsHash() =>
     r'30c532b4d8eb38cd4f39d8efe3333d6b41ce5ce4';
 
-@ProviderFor(discoverTimeline)
-final discoverTimelineProvider = DiscoverTimelineProvider._();
-
-final class DiscoverTimelineProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<FeedEntry>>,
-          List<FeedEntry>,
-          Stream<List<FeedEntry>>
-        >
-    with $FutureModifier<List<FeedEntry>>, $StreamProvider<List<FeedEntry>> {
-  DiscoverTimelineProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'discoverTimelineProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$discoverTimelineHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<List<FeedEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<List<FeedEntry>> create(Ref ref) {
-    return discoverTimeline(ref);
-  }
-}
-
-String _$discoverTimelineHash() => r'3e942de2ba42045ba9935cc68b25c1d12896de33';
-
 /// The Discover feed with library membership and channel display fields
 /// already resolved.
 ///
@@ -358,82 +319,6 @@ final class DiscoverFeedItemsProvider
 }
 
 String _$discoverFeedItemsHash() => r'188545e931bdc73070a19fc1b226b9fe5cb5374b';
-
-@ProviderFor(discoverChannelFeed)
-final discoverChannelFeedProvider = DiscoverChannelFeedFamily._();
-
-final class DiscoverChannelFeedProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<FeedEntry>>,
-          List<FeedEntry>,
-          Stream<List<FeedEntry>>
-        >
-    with $FutureModifier<List<FeedEntry>>, $StreamProvider<List<FeedEntry>> {
-  DiscoverChannelFeedProvider._({
-    required DiscoverChannelFeedFamily super.from,
-    required String super.argument,
-  }) : super(
-         retry: null,
-         name: r'discoverChannelFeedProvider',
-         isAutoDispose: false,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$discoverChannelFeedHash();
-
-  @override
-  String toString() {
-    return r'discoverChannelFeedProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $StreamProviderElement<List<FeedEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<List<FeedEntry>> create(Ref ref) {
-    final argument = this.argument as String;
-    return discoverChannelFeed(ref, argument);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is DiscoverChannelFeedProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$discoverChannelFeedHash() =>
-    r'7b4a4c6a9ed00b845c1464128ccc361ea96b0f92';
-
-final class DiscoverChannelFeedFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<FeedEntry>>, String> {
-  DiscoverChannelFeedFamily._()
-    : super(
-        retry: null,
-        name: r'discoverChannelFeedProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: false,
-      );
-
-  DiscoverChannelFeedProvider call(String channelId) =>
-      DiscoverChannelFeedProvider._(argument: channelId, from: this);
-
-  @override
-  String toString() => r'discoverChannelFeedProvider';
-}
 
 /// Channel feed with library membership and channel display fields already
 /// resolved — the same join as [discoverFeedItemsProvider], so a

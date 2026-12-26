@@ -1,6 +1,8 @@
 /// Default shortcuts for enjoy_player (subset of web `HOTKEY_DEFINITIONS`).
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'hotkey_definition.dart';
 
 final List<HotkeyDefinition> hotkeyDefinitions = [
@@ -237,5 +239,6 @@ final Map<String, HotkeyDefinition> hotkeyDefinitionMap = {
   for (final d in hotkeyDefinitions) d.id: d,
 };
 
+@visibleForTesting
 List<HotkeyDefinition> hotkeysByScope(HotkeyScope scope) =>
     hotkeyDefinitions.where((d) => d.scope == scope).toList();

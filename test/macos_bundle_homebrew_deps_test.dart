@@ -239,6 +239,8 @@ class _Sandbox {
     Directory('${app.path}/$relativePath').createSync(recursive: true);
   }
 
+  /// Pins `ENJOY_MACOS_COMPAT_PREFIX` to a sandbox path so the build machine's
+  /// real compat prefix never leaks into fixture resolution.
   ProcessResult runBundler() {
     return Process.runSync(
       'bash',
@@ -250,8 +252,6 @@ class _Sandbox {
         'FAKE_PREFIX': opt.path,
         'CONFIGURATION': 'Debug',
         'CODE_SIGNING_ALLOWED': 'NO',
-        // Pinned to a sandbox path so a build machine's real compat prefix
-        // never leaks into the fixture resolution.
         'ENJOY_MACOS_COMPAT_PREFIX': '${root.path}/compat-prefix',
       },
       workingDirectory: Directory.current.path,

@@ -3,6 +3,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 
@@ -10,6 +12,7 @@ import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 ///
 /// Same rule as web transcript lines and echo-region queries:
 /// `max(startA, startB) < min(endA, endB)`.
+@visibleForTesting
 bool recordingOverlapsLine(RecordingRow recording, TranscriptLine line) {
   final recStart = recording.referenceStart;
   final recEnd = recording.referenceStart + recording.referenceDuration;

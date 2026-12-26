@@ -15,6 +15,7 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
@@ -38,6 +39,17 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
+
+bool _legacyIsSameLocalDay(DateTime a, DateTime b) =>
+    craftLocalDayKey(a) == craftLocalDayKey(b);
+
+String _legacyDayHeaderFor(
+  BuildContext context,
+  DateTime createdAt,
+  AppLocalizations l10n,
+) {
+  return craftDayHeaderForLocal(context, createdAt.toLocal(), l10n);
+}
 
 class _SignedInAuth extends AuthCtrl {
   @override
@@ -128,7 +140,7 @@ void main() {
 
       final fast = countCraftEntriesOnLocalDay(entries, reference: nowLocal);
       final legacy = entries
-          .where((e) => craftIsSameLocalDay(e.createdAt, nowLocal))
+          .where((e) => _legacyIsSameLocalDay(e.createdAt, nowLocal))
           .length;
 
       expect(fast, 3);
@@ -274,12 +286,12 @@ void main() {
         if (mode == 'legacy') {
           var todayCount = 0;
           for (final e in entries) {
-            if (craftIsSameLocalDay(e.createdAt, now)) todayCount++;
+            if (_legacyIsSameLocalDay(e.createdAt, now)) todayCount++;
           }
           sink += todayCount;
           String? lastHeader;
           for (final e in entries) {
-            final header = craftDayHeaderFor(
+            final header = _legacyDayHeaderFor(
               capturedContext,
               e.createdAt,
               l10n,

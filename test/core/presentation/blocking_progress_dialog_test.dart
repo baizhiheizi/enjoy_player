@@ -62,7 +62,7 @@ void main() {
           onPress: (context) async {
             final result = await runWithBlockingProgress<String>(
               context: context,
-              label: (l10n) => l10n.craftCraftingProgress,
+              label: (l10n) => l10n.loading,
               work: () {
                 workStarted = true;
                 return workGate.future;
@@ -77,7 +77,7 @@ void main() {
       await tester.tap(find.text('Start'));
       await tester.pump();
       expect(workStarted, isTrue);
-      expect(find.text('Crafting your audio…'), findsOneWidget);
+      expect(find.text('Loading…'), findsOneWidget);
       expect(find.byType(AlertDialog), findsOneWidget);
 
       workGate.complete('media-id');
@@ -117,7 +117,7 @@ void main() {
             try {
               await runWithBlockingProgress<void>(
                 context: context,
-                label: (l10n) => l10n.craftCraftingProgress,
+                label: (l10n) => l10n.loading,
                 work: () => workGate.future,
               );
             } catch (e) {

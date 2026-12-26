@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
@@ -19,14 +18,6 @@ class CraftPreviewController implements CraftCardAudioEngine {
     final player = _player ??= _createPlayer();
     await player.stop();
     await player.play(DeviceFileSource(path));
-  }
-
-  @override
-  Future<void> playBytes(Uint8List bytes) async {
-    if (_disposed) return;
-    final player = _player ??= _createPlayer();
-    await player.stop();
-    await player.play(BytesSource(bytes));
   }
 
   @override

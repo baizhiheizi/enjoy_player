@@ -160,7 +160,7 @@ void main() {
 
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.subscriptionTitle), findsWidgets);
-    expect(find.text(l10n.subscriptionTierCatalogTitle), findsOneWidget);
+    expect(find.text(l10n.subscriptionChoosePlan), findsOneWidget);
     expect(find.text(l10n.subscriptionTierFreeName), findsWidgets);
     expect(find.text(l10n.subscriptionTierLiteName), findsWidgets);
     expect(find.text(l10n.subscriptionTierProName), findsWidgets);
@@ -243,8 +243,6 @@ void main() {
       final l10n = lookupAppLocalizations(const Locale('en'));
       expect(find.text(l10n.subscriptionProMemberTitle), findsOneWidget);
       expect(find.text(l10n.subscriptionAutoRenewCancel), findsOneWidget);
-      expect(find.text(l10n.subscriptionPayOnceTitle), findsNothing);
-      expect(find.text(l10n.subscriptionTierCatalogTitle), findsNothing);
       expect(find.text(l10n.subscriptionTierCatalogChoosePro), findsNothing);
     },
   );
@@ -583,7 +581,6 @@ void main() {
       expect(manageButton, findsOneWidget);
       expect(find.text(l10n.subscriptionAutoRenewCancel), findsNothing);
       expect(find.text(l10n.subscriptionManageBilling), findsNothing);
-      expect(find.text(l10n.subscriptionTierCatalogTitle), findsNothing);
 
       await tester.tap(manageButton);
       await tester.pumpAndSettle();
@@ -638,7 +635,6 @@ void main() {
       expect(manageButton, findsOneWidget);
       expect(find.text(l10n.subscriptionAutoRenewCancel), findsNothing);
       expect(find.text(l10n.subscriptionManageBilling), findsNothing);
-      expect(find.text(l10n.subscriptionTierCatalogTitle), findsNothing);
 
       await tester.tap(manageButton);
       await tester.pumpAndSettle();

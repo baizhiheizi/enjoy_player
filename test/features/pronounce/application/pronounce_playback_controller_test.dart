@@ -6,9 +6,9 @@ import 'package:http/testing.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
-import 'package:enjoy_player/features/pronounce/application/pronounce_audio_engine.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
+import '../helpers/fake_pronounce_audio_engine.dart';
 
 PronounceApi _stubApi({
   required String audioUrl,
@@ -41,17 +41,16 @@ void main() {
 
   setUp(() {
     engine = FakePronounceAudioEngine();
-    PronouncePlaybackController.debugEngineFactory = () => engine;
   });
 
   tearDown(() {
-    PronouncePlaybackController.debugEngineFactory = null;
     container.dispose();
   });
 
   ProviderContainer makeContainer({PronounceApi? api}) {
     return ProviderContainer(
       overrides: [
+        pronounceAudioEngineFactoryProvider.overrideWithValue(() => engine),
         pronounceApiProvider.overrideWithValue(
           api ?? _stubApi(audioUrl: 'https://worker.example/a.mp3'),
         ),

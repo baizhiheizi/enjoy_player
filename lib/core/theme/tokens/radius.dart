@@ -9,9 +9,7 @@ final class _RadiusTokens {
     required this.radiusFull,
     required this.radiusXs,
     required this.radius2xl,
-    required this.panelRadius,
     required this.radiusKeycap,
-    required this.radiusBadge,
     required this.radiusSegmentThumb,
     required this.radiusControl,
     required this.radiusTile,
@@ -29,9 +27,7 @@ final class _RadiusTokens {
     radiusFull: 999,
     radiusXs: 6,
     radius2xl: 30,
-    panelRadius: 0,
     radiusKeycap: 5,
-    radiusBadge: 7,
     radiusSegmentThumb: 9,
     radiusControl: 12,
     radiusTile: 14,
@@ -52,11 +48,7 @@ final class _RadiusTokens {
 
   /// Hero artwork, sheets, and large modal corners.
   final double radius2xl;
-
-  /// Legacy floating content panel corner radius; 0 in Duet.
-  final double panelRadius;
   final double radiusKeycap;
-  final double radiusBadge;
   final double radiusSegmentThumb;
   final double radiusControl;
   final double radiusTile;
@@ -73,9 +65,7 @@ final class _RadiusTokens {
     double? radiusFull,
     double? radiusXs,
     double? radius2xl,
-    double? panelRadius,
     double? radiusKeycap,
-    double? radiusBadge,
     double? radiusSegmentThumb,
     double? radiusControl,
     double? radiusTile,
@@ -92,9 +82,7 @@ final class _RadiusTokens {
       radiusFull: radiusFull ?? this.radiusFull,
       radiusXs: radiusXs ?? this.radiusXs,
       radius2xl: radius2xl ?? this.radius2xl,
-      panelRadius: panelRadius ?? this.panelRadius,
       radiusKeycap: radiusKeycap ?? this.radiusKeycap,
-      radiusBadge: radiusBadge ?? this.radiusBadge,
       radiusSegmentThumb: radiusSegmentThumb ?? this.radiusSegmentThumb,
       radiusControl: radiusControl ?? this.radiusControl,
       radiusTile: radiusTile ?? this.radiusTile,
@@ -114,9 +102,7 @@ final class _RadiusTokens {
       radiusFull: lerpDouble(radiusFull, other.radiusFull, t)!,
       radiusXs: lerpDouble(radiusXs, other.radiusXs, t)!,
       radius2xl: lerpDouble(radius2xl, other.radius2xl, t)!,
-      panelRadius: lerpDouble(panelRadius, other.panelRadius, t)!,
       radiusKeycap: lerpDouble(radiusKeycap, other.radiusKeycap, t)!,
-      radiusBadge: lerpDouble(radiusBadge, other.radiusBadge, t)!,
       radiusSegmentThumb: lerpDouble(
         radiusSegmentThumb,
         other.radiusSegmentThumb,
@@ -140,9 +126,7 @@ extension RadiusTokenAccessors on EnjoyThemeTokens {
   double get radiusFull => _radii.radiusFull;
   double get radiusXs => _radii.radiusXs;
   double get radius2xl => _radii.radius2xl;
-  double get panelRadius => _radii.panelRadius;
   double get radiusKeycap => _radii.radiusKeycap;
-  double get radiusBadge => _radii.radiusBadge;
   double get radiusSegmentThumb => _radii.radiusSegmentThumb;
   double get radiusControl => _radii.radiusControl;
   double get radiusTile => _radii.radiusTile;

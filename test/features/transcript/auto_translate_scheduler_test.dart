@@ -1,26 +1,7 @@
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('pendingLineIndexes finds empty texts only', () {
-    const lines = [
-      TranscriptLine(text: 'done', startMs: 0, durationMs: 1000),
-      TranscriptLine(text: '', startMs: 1000, durationMs: 500),
-      TranscriptLine(text: '   ', startMs: 1500, durationMs: 500),
-    ];
-    expect(pendingLineIndexes(lines), [1, 2]);
-  });
-
-  test('pendingLineIndexes excludes exhausted failures', () {
-    const lines = [
-      TranscriptLine(text: '', startMs: 0, durationMs: 1000),
-      TranscriptLine(text: '', startMs: 1000, durationMs: 500),
-      TranscriptLine(text: '', startMs: 1500, durationMs: 500),
-    ];
-    expect(pendingLineIndexes(lines, exclude: {0, 2}), [1]);
-  });
-
   test('ui state tracks in-flight and failed line indexes', () {
     const a = AutoTranslateUiState(
       status: AutoTranslateStatus.active,

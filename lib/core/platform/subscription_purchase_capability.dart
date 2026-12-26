@@ -27,27 +27,3 @@ PurchaseChannel resolvePurchaseChannel({
     TargetPlatform.iOS || TargetPlatform.fuchsia => PurchaseChannel.storeIap,
   };
 }
-
-/// Whether external browser checkout is enabled for [platform] and
-/// [distributionChannel].
-bool supportsExternalSubscriptionPurchase({
-  TargetPlatform? platform,
-  DistributionChannel? distributionChannel,
-}) =>
-    resolvePurchaseChannel(
-      platform: platform,
-      distributionChannel: distributionChannel,
-    ) ==
-    PurchaseChannel.externalCheckout;
-
-/// Whether store IAP deferral applies for [platform] and
-/// [distributionChannel].
-bool showsMobilePurchaseUnavailable({
-  TargetPlatform? platform,
-  DistributionChannel? distributionChannel,
-}) =>
-    resolvePurchaseChannel(
-      platform: platform,
-      distributionChannel: distributionChannel,
-    ) ==
-    PurchaseChannel.storeIap;

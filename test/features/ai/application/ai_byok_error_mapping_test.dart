@@ -39,18 +39,6 @@ void main() {
     expect(aiProvidersSettingsPath, '/settings/ai-providers');
   });
 
-  test('isByokNotConfiguredFailure matches only ByokNotConfiguredFailure', () {
-    expect(
-      isByokNotConfiguredFailure(
-        const ByokNotConfiguredFailure(ModalityKind.llm),
-      ),
-      isTrue,
-    );
-    expect(isByokNotConfiguredFailure(StateError('other')), isFalse);
-    expect(isByokNotConfiguredFailure('a string'), isFalse);
-    expect(isByokNotConfiguredFailure(Object()), isFalse);
-  });
-
   testWidgets('formatByokNotConfiguredWithSettingsHint appends settings hint', (
     tester,
   ) async {

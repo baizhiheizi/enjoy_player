@@ -119,7 +119,6 @@ void main() {
 
       expect(find.byType(RefreshIndicator), findsOneWidget);
       expect(find.byType(ListView), findsOneWidget);
-      expect(find.byTooltip(l10n.profileRefreshTooltip), findsNothing);
 
       await _scrollUntilVisible(tester, find.text(l10n.authSignOut));
       expect(find.text(l10n.authSignOut), findsOneWidget);

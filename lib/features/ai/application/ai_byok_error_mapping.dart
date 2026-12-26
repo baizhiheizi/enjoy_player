@@ -5,9 +5,6 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 /// Settings route for BYOK configuration.
 const aiProvidersSettingsPath = '/settings/ai-providers';
 
-bool isByokNotConfiguredFailure(Object error) =>
-    error is ByokNotConfiguredFailure;
-
 String formatByokNotConfiguredMessage(
   ByokNotConfiguredFailure failure,
   AppLocalizations l10n,

@@ -4,10 +4,6 @@
   "libraryTitle": "Library",
   "librarySourceLocal": "Local",
   "librarySourceCloud": "Cloud",
-  "librarySourceCloudEyebrow": "Cloud",
-  "librarySourceSwitchSemantics": "Library source",
-  "librarySourceToggleToCloud": "Switch to cloud",
-  "librarySourceToggleToLocal": "Switch to local",
   "homeTitle": "Home",
   "homeRecentMedia": "Recent media",
   "homeGreetingMorning": "Good morning",
@@ -27,14 +23,6 @@
   },
   "homeEmptyTitle": "No recent media",
   "homeContinuePracticing": "Continue practicing",
-  "homeContinueProgressSemantics": "{percent} percent complete",
-  "@homeContinueProgressSemantics": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "homeContinueOpenSemantics": "Continue practicing, {title}",
   "@homeContinueOpenSemantics": {
     "placeholders": {
@@ -93,7 +81,6 @@
   "asrStatusCancelled": "Cancelled",
   "asrErrorGeneric": "Couldn't generate transcript",
   "asrErrorFfmpegUnavailable": "Audio extraction isn't available on this device",
-  "asrErrorFfmpegUnavailableHint": "Install ffmpeg or use a different video file.",
   "asrErrorNoAudioTrack": "This file has no audio to transcribe",
   "asrErrorExtractionFailed": "Couldn't extract audio. Please try again.",
   "asrErrorFileTooLarge": "This file is too large to transcribe",
@@ -102,9 +89,7 @@
   "asrErrorProviderTimeout": "Transcription timed out. Please try again.",
   "asrErrorProviderRetryable": "Transcription failed. Please try again.",
   "asrErrorByokMissing": "Set up your AI provider to generate a transcript",
-  "asrErrorByokMissingHint": "Open Settings → AI Providers to add credentials.",
   "asrErrorCreditsExhausted": "You've used all your Enjoy credits",
-  "asrErrorCreditsExhaustedHint": "Upgrade your plan to keep generating transcripts.",
   "asrErrorProviderAuth": "Your AI provider rejected these credentials. Open Settings → AI Providers to check your key.",
   "asrErrorSessionExpired": "Your session has expired. Please sign in again.",
   "asrErrorRateLimited": "Too many requests. Please wait a moment and try again.",
@@ -112,46 +97,29 @@
   "asrErrorNetwork": "Network error. Please check your connection and retry.",
   "asrErrorNoSpeech": "No speech detected in this audio",
   "asrLongMediaConfirmTitle": "This may take a while",
-  "asrLongMediaConfirmBody": "Generating a transcript for {minutes} minutes of audio may take several minutes and consume significant credits. Continue?",
-  "@asrLongMediaConfirmBody": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "asrLongMediaConfirmContinue": "Continue",
   "asrLongMediaConfirmCancel": "Cancel",
-  "actionOpenFiles": "Open file(s)",
   "actionImport": "Import",
   "importFromFile": "From file…",
   "importFromYoutube": "From YouTube URL…",
   "discoverTitle": "Discover",
-  "discoverBrowseAction": "Browse Discover",
   "discoverRecommendedHeading": "Recommended",
-  "discoverSubscriptionsHeading": "Subscriptions",
-  "discoverTimelineHeading": "Recent uploads",
   "discoverSubscribeTitle": "Subscribe to channel",
   "discoverSubscribeHint": "Paste a YouTube channel URL or @handle.",
   "discoverSubscribePlaceholder": "https://www.youtube.com/@channel",
   "discoverSubscribeAction": "Subscribe",
   "discoverSubscribed": "Subscribed to channel",
-  "discoverSubscribedLabel": "Subscribed",
   "discoverSubscribeFailed": "Could not subscribe to that channel.",
   "discoverUnsubscribeAction": "Unsubscribe",
   "discoverUnsubscribed": "Unsubscribed from channel",
-  "discoverViewFeed": "View feed",
-  "discoverAddToLibrary": "Add to library",
   "discoverAddedToLibrary": "Added to your library",
   "discoverAddFailed": "Could not add this video.",
   "discoverInLibrary": "In library",
-  "discoverPlay": "Play",
   "discoverFeedEmptyTitle": "No videos in feed yet",
   "discoverFeedEmptyHint": "Subscribe to a channel and refresh to load recent uploads.",
   "discoverFeedErrorTitle": "Could not load feed",
   "discoverFeedErrorHint": "Check your connection and try again.",
   "discoverRetry": "Retry",
-  "discoverRefreshPartialFailed": "Some channel feeds could not be refreshed.",
   "discoverRefreshPartialFailedDetail": "Could not refresh {count, plural, one{1 channel} other{{count} channels}}: {names}",
   "@discoverRefreshPartialFailedDetail": {
     "placeholders": {
@@ -171,14 +139,6 @@
   "discoverFilterAll": "All",
   "discoverYourChannelsHeading": "Your channels",
   "discoverRecommendedAllSubscribed": "You are subscribed to all recommended channels.",
-  "discoverSourceNotFound": "This YouTube source could not be found.",
-  "discoverSourceUnavailable": "This source is no longer available (deleted or private).",
-  "discoverNetworkError": "No internet connection. Check your network and try again.",
-  "discoverWorkerError": "Could not reach the feed server. Try again later.",
-  "discoverInvalidUrl": "Could not read a valid YouTube URL. Try a channel, @handle, or playlist link.",
-  "discoverAlreadySubscribed": "Already subscribed to this source.",
-  "discoverSourceTypeChannel": "Channel",
-  "discoverSourceTypePlaylist": "Playlist",
   "youtubeImportTitle": "Import YouTube video",
   "youtubeImportHint": "Paste a YouTube link or video ID",
   "youtubeImportInvalid": "Could not read a valid YouTube video ID.",
@@ -202,43 +162,25 @@
   "@youtubeVideoStallRelaunch": {
     "description": "Notice shown when the frame watchdog arms software rendering for the next launch"
   },
-  "searchHint": "Search",
-  "transportRepeat": "Repeat",
   "transportFullscreen": "Fullscreen",
   "transportExitFullscreen": "Exit fullscreen",
-  "transportMore": "More",
-  "transportCollapse": "Collapse player",
   "settingsTitle": "Settings",
-  "importMedia": "Import media",
   "importingMedia": "Importing media…",
   "importMediaFailed": "Could not import this file.",
   "importUnsupportedFileType": "This file type isn’t supported. Choose an audio or video file.",
-  "noMediaYet": "No media yet",
-  "tapImportToAdd": "Import audio or video from the toolbar.",
   "navMainLabel": "Primary navigation",
   "miniPlayerMediaVideo": "Video",
   "miniPlayerMediaAudio": "Audio",
   "retry": "Retry",
-  "settingsSectionAppearance": "Appearance",
-  "settingsAppearanceSubtitle": "Theme follows your system settings.",
   "settingsSectionAbout": "About",
   "settingsAboutSubtitle": "Enjoy Player — local transcripts and shadow reading.",
-  "settingsThemeRowTitle": "Theme",
   "settingsThemeDarkLocked": "Follows your system appearance.",
-  "settingsThemeSystem": "System",
-  "settingsThemeLight": "Light",
-  "settingsThemeDark": "Dark",
   "play": "Play",
   "pause": "Pause",
   "previousLine": "Previous line",
   "nextLine": "Next line",
   "replayLine": "Replay line",
-  "echoMode": "Echo mode",
   "playerListenModeTitle": "Listen",
-  "playerDockHideText": "Hide text",
-  "@playerDockHideText": {
-    "description": "Dock pill that toggles hiding the transcript text (blur practice)."
-  },
   "playerDockLinePosition": "Line {line} of {total}",
   "@playerDockLinePosition": {
     "description": "Dock readout of the active transcript line.",
@@ -252,50 +194,18 @@
     }
   },
   "playerDockLooping": "· looping",
-  "playerDockLinesSpanPosition": "Lines {start}–{end} of {total}",
-  "@playerDockLinesSpanPosition": {
-    "description": "Dock readout when the Echo loop spans several lines.",
-    "placeholders": {
-      "start": {
-        "type": "int"
-      },
-      "end": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "@playerDockLooping": {
     "description": "Suffix shown in the dock while the Echo loop is active."
   },
   "@playerListenModeTitle": {
     "description": "Player top-bar segmented option for reading along (the non-echo mode)."
   },
-  "exitEchoMode": "Exit echo mode",
-  "transcript": "Transcript",
-  "transcriptNowReading": "Now reading",
   "playerTranscriptResizeHint": "Drag to resize the transcript panel",
-  "importSubtitle": "Import subtitle",
   "noTranscript": "No transcript yet",
   "transcriptEmptyOverline": "Transcript",
   "@transcriptEmptyOverline": {
     "description": "Overline above the empty-transcript title."
   },
-  "transcriptEmptyGenerateDesc": "Transcribe the speech in this item. Uses credits.",
-  "@transcriptEmptyGenerateDesc": {
-    "description": "Empty-state row description for the AI transcript action."
-  },
-  "transcriptEmptyExtractDesc": "Use the subtitle tracks inside the file, if it has any.",
-  "@transcriptEmptyExtractDesc": {
-    "description": "Empty-state row description for the extract action."
-  },
-  "transcriptEmptyImportDesc": "Import an .srt or .vtt file and choose its language.",
-  "@transcriptEmptyImportDesc": {
-    "description": "Empty-state row description for the import action."
-  },
-  "importSrtOrVtt": "Import an .srt or .vtt file.",
   "loading": "Loading…",
   "error": "Error",
   "playerOpenGenericError": "Could not open this item.",
@@ -309,17 +219,11 @@
   },
   "speed": "Speed",
   "volume": "Volume",
-  "transportMute": "Mute",
-  "transportUnmute": "Unmute",
-  "repeatNone": "Repeat off",
-  "repeatSegment": "Repeat segment",
-  "settingsPlaceholder": "Player preferences will appear here.",
   "subtitles": "Subtitles",
   "subtitlesPrimary": "Primary",
   "subtitlesTranslation": "Translation (optional)",
   "subtitlesNone": "None",
   "subtitlesNotSelected": "Not selected",
-  "subtitlesImportFile": "Import subtitle file…",
   "subtitlesDeleteTrack": "Delete track",
   "importSubtitleSuccess": "Subtitle imported",
   "noTranscriptHint": "Add a subtitle file, extract embedded captions, or create an AI transcript.",
@@ -327,10 +231,6 @@
   "transcriptEmptyExtract": "Extract",
   "transcriptEmptyAddSubtitle": "Add subtitle",
   "transcriptEmptyGenerate": "AI transcript",
-  "subtitlesGenerate": "AI transcript",
-  "subtitlesRegenerate": "Re-generate transcript",
-  "subtitlesExtractEmbedded": "Extract embedded subtitles",
-  "subtitlesRefreshCloud": "Refresh transcripts from cloud",
   "subtitlesImportLanguageTitle": "Subtitle language",
   "subtitlesImportLanguageHint": "BCP-47 code (e.g. en, zh-TW). Use und if unknown.",
   "subtitlesImportLanguageFieldLabel": "Language code",
@@ -398,10 +298,6 @@
     "description": "Notice when saving or sharing the transcript file failed."
   },
   "subtitlesNoPlayableUri": "Could not resolve a playable file for this item.",
-  "expandEchoBackward": "Expand echo backward",
-  "expandEchoForward": "Expand echo forward",
-  "shrinkEchoBackward": "Shrink echo backward",
-  "shrinkEchoForward": "Shrink echo forward",
   "echoLoopCaptionLine": "LOOP · LINE {range} · {seconds} S",
   "@echoLoopCaptionLine": {
     "description": "Echo loop caption for a single line.",
@@ -435,23 +331,18 @@
       }
     }
   },
-  "shadowReadingTitle": "Shadow reading",
   "shadowReadingHint": "Practice speaking along this segment. Record your voice and compare pitch with the reference.",
-  "shadowReadingReferenceSnippet": "Reference",
   "pitchContourTitle": "Pitch contour",
   "pitchContourError": "Could not analyze pitch for this segment.",
   "pitchContourWaveform": "Waveform",
   "pitchContourReference": "Original pitch",
   "pitchContourUser": "Your pitch",
   "pitchContourAnalyzing": "Analyzing pitch…",
-  "shadowRecordingExisting": "Saved takes",
   "shadowRecordingEmpty": "No recordings for this segment yet.",
   "shadowRecordingTake": "Take",
-  "shadowTakesLabel": "Takes",
   "shadowTakesEmptyPrefix": "No recordings for this segment yet. Press",
   "shadowTakesEmptySuffix": "and say it back.",
   "shadowRecordingPlay": "Play",
-  "shadowRecordingPause": "Pause",
   "shadowRecordingChooseTake": "Switch take",
   "shadowRecordingDelete": "Delete",
   "shadowRecordingDeleteConfirmTitle": "Delete this take?",
@@ -738,57 +629,13 @@
   "@settingsSectionRecordingHint": {
     "description": "Subtitle under the recording section header."
   },
-  "settingsTranscriptEnrichmentTitle": "Enrich Craft word timings",
-  "@settingsTranscriptEnrichmentTitle": {
-    "description": "Settings switch title for opt-in Craft timeline enrichment."
-  },
-  "settingsTranscriptEnrichmentSubtitle": "When on, Craft save stores word and phone times from on-device alignment. Off (default) keeps today’s synthesis line timings.",
-  "@settingsTranscriptEnrichmentSubtitle": {
-    "description": "Settings switch subtitle explaining Craft timeline enrichment."
-  },
-  "settingsTranscriptKaraokeTitle": "Highlight current word",
-  "@settingsTranscriptKaraokeTitle": {
-    "description": "Settings switch title for opt-in karaoke word highlight in the transcript panel."
-  },
-  "settingsTranscriptKaraokeSubtitle": "Highlight the spoken word when word timings exist.",
-  "@settingsTranscriptKaraokeSubtitle": {
-    "description": "Settings switch subtitle explaining karaoke word highlight."
-  },
-  "settingsTranscriptIpaOverlayTitle": "Show pronunciation (IPA)",
-  "@settingsTranscriptIpaOverlayTitle": {
-    "description": "Settings switch title for opt-in stored IPA overlay on transcript words."
-  },
-  "settingsTranscriptIpaOverlaySubtitle": "Show IPA under words; tap to play.",
-  "@settingsTranscriptIpaOverlaySubtitle": {
-    "description": "Settings switch subtitle explaining stored IPA overlay."
-  },
-  "transcriptDisplaySettingsTitle": "Transcript display",
-  "@transcriptDisplaySettingsTitle": {
-    "description": "Section title for karaoke and IPA toggles in the subtitle track picker."
-  },
-  "transcriptIpaUnavailableHint": "Generate pronunciation first.",
-  "@transcriptIpaUnavailableHint": {
-    "description": "Hint when IPA toggle is unavailable because the transcript has no phones."
-  },
-  "transcriptKaraokeUnavailableHint": "Generate word timings first.",
-  "@transcriptKaraokeUnavailableHint": {
-    "description": "Hint when karaoke is off because the primary track has no timed words."
-  },
   "transcriptKaraokeUnavailableRemoteHint": "Karaoke needs word timings from a local file.",
   "@transcriptKaraokeUnavailableRemoteHint": {
     "description": "Hint when karaoke stays off for YouTube or other non-extractable media."
   },
-  "transcriptEnrichOwnedTitle": "Generate word timings and pronunciation",
-  "@transcriptEnrichOwnedTitle": {
-    "description": "CC-sheet tile title to align words + IPA from this item's local audio."
-  },
   "transcriptEnrichOwnedSubtitle": "Uses this item's audio. Playback stays available.",
   "@transcriptEnrichOwnedSubtitle": {
     "description": "CC-sheet tile subtitle for owned-media transcript enrichment."
-  },
-  "transcriptEnrichYoutubeTitle": "Generate pronunciation",
-  "@transcriptEnrichYoutubeTitle": {
-    "description": "CC-sheet tile title to phonemize YouTube captions without downloading video."
   },
   "transcriptEnrichYoutubeSubtitle": "Karaoke stays unavailable. The video is not downloaded.",
   "@transcriptEnrichYoutubeSubtitle": {
@@ -805,10 +652,6 @@
   "transcriptEnrichFailed": "Couldn't generate. Tap to try again.",
   "@transcriptEnrichFailed": {
     "description": "Inline error on the enrich tile after failure or cancel."
-  },
-  "transcriptEnrichWorking": "Generating…",
-  "@transcriptEnrichWorking": {
-    "description": "Busy enrich tile subtitle before the first cue reports progress."
   },
   "transcriptEnrichProgress": "{completed} of {total}",
   "@transcriptEnrichProgress": {
@@ -919,7 +762,6 @@
   "hotkeysHintFooter": "Press Shift+/ (?) to open this list.",
   "hotkeysCustomizedBadge": "Custom",
   "hotkeysSectionKeyboard": "Keyboard shortcuts",
-  "hotkeysResetBinding": "Reset",
   "hotkeysResetAll": "Reset all shortcuts",
   "hotkeysResetAllConfirmTitle": "Reset all shortcuts?",
   "hotkeysResetAllConfirmMessage": "This restores every shortcut to its default binding. Custom bindings cannot be undone.",
@@ -968,7 +810,6 @@
   "assessmentFluency": "Fluency",
   "assessmentProsody": "Prosody",
   "assessmentPronunciationAnalysis": "Pronunciation analysis",
-  "assessmentAccuracyScore": "Accuracy score",
   "assessmentSyllables": "Syllables",
   "assessmentPhonemes": "Phonemes",
   "assessmentNoRecording": "Recording file is missing or empty.",
@@ -1007,7 +848,6 @@
   "@authBrandBody": {
     "description": "Sign-in brand panel body (wide windows)."
   },
-  "authSignInCta": "Continue",
   "authContinueWithGoogle": "Continue with Google",
   "authContinueWithApple": "Continue with Apple",
   "authContinueWithEmail": "Continue with Email",
@@ -1018,15 +858,6 @@
   "authEmailInvalid": "Enter a valid email address.",
   "authSendOtp": "Send code",
   "authOtpTitle": "Enter verification code",
-  "authOtpSentTo": "Code sent to {email}",
-  "@authOtpSentTo": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "authOtpLabel": "6-digit code",
   "authOtpInputSemantics": "One-time passcode",
   "@authOtpInputSemantics": {
     "description": "Accessibility label for the 6-digit OTP input field."
@@ -1053,14 +884,10 @@
   },
   "authOtpResumeAction": "Continue verification",
   "authWebSignInWaiting": "Complete sign-in in your browser…",
-  "authWaitingForApproval": "Finishing sign-in…",
   "authCancel": "Cancel",
   "authSignedInSuccess": "Signed in successfully",
-  "authReloadSignInPage": "Reload sign-in page",
-  "authOpenInSystemBrowser": "Open in system browser",
   "authSignOut": "Sign out",
   "profileTitle": "Profile",
-  "profileRefreshTooltip": "Refresh profile",
   "profileFieldName": "Username",
   "profileFieldEmail": "Email",
   "profileFieldEnjoyId": "Enjoy ID",
@@ -1083,26 +910,12 @@
   "profileSaveSuccess": "Profile saved",
   "profileSubscriptionFree": "Free",
   "profileSubscriptionPro": "Pro",
-  "profileCreditsAvailable": "Credits today: {available} / {limit}",
-  "@profileCreditsAvailable": {
-    "placeholders": {
-      "available": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
   "profileStatTodayTitle": "Today",
   "profileStatWeekTitle": "This week",
   "profileStatMonthTitle": "This month",
   "profileSectionPractice": "Practice",
-  "profileSectionPracticeHint": "Synced practice time from your account",
   "profileCreditsUsageTile": "Credits usage",
   "profileCreditsUsageSubtitle": "View AI credits consumption from your account",
-  "profileSectionAccount": "Account",
-  "profileSectionAccountHint": "Daily credits and usage history",
   "profileSectionPreferences": "Preferences",
   "profileSectionPreferencesHint": "Daily goal and language settings",
   "profileSignOutConfirmTitle": "Sign out?",
@@ -1110,25 +923,11 @@
   "profileSubscriptionTile": "Subscription",
   "profileSubscriptionSubtitle": "View your plan and upgrade to Pro",
   "subscriptionTitle": "Subscription",
-  "subscriptionDescription": "Manage your subscription plan and Pro benefits.",
   "subscriptionErrorLoading": "Failed to load subscription status",
-  "subscriptionStatusCardTitle": "Subscription status",
   "subscriptionCurrentPlan": "Current plan",
-  "subscriptionStatusTier": "Tier",
-  "subscriptionStatusActive": "Status",
   "subscriptionActive": "Active",
   "subscriptionInactive": "Inactive",
-  "subscriptionStatusExpiration": "Expiration",
   "subscriptionNeverExpires": "Never expires",
-  "subscriptionExpiresOn": "Expires on {date}",
-  "@subscriptionExpiresOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "subscriptionStatusCreditsLimit": "Daily credits limit",
   "subscriptionDailyCredits": "{count} credits",
   "@subscriptionDailyCredits": {
     "placeholders": {
@@ -1137,7 +936,6 @@
       }
     }
   },
-  "subscriptionTierComparisonTitle": "Choose your plan",
   "subscriptionTierFreeName": "Free",
   "subscriptionTierFreeDescription": "Perfect for light usage",
   "subscriptionTierFreePrice": "Free",
@@ -1155,10 +953,7 @@
   "subscriptionFeaturePaidMoreComing": "More features coming",
   "subscriptionUpgrade": "Upgrade to Pro",
   "subscriptionUpgradeShort": "Upgrade",
-  "subscriptionRecommendedPlan": "Recommended",
   "subscriptionExtend": "Extend subscription",
-  "subscriptionPurchaseTitle": "Purchase Pro subscription",
-  "subscriptionPurchaseSelectDuration": "Select duration",
   "subscriptionPurchaseDuration": "Duration",
   "subscriptionPurchaseOneMonth": "1 month",
   "subscriptionPurchaseOneSeason": "1 season",
@@ -1167,14 +962,6 @@
   "subscriptionPurchaseCustomMonthsLabel": "Number of months",
   "subscriptionPurchaseCustomMonthsHint": "1–12",
   "subscriptionPurchaseCustomMonthsHelper": "Enter between 1 and 12 months",
-  "subscriptionPurchaseMonths": "{count} months",
-  "@subscriptionPurchaseMonths": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "subscriptionPurchasePaymentMethod": "Payment method",
   "subscriptionProcessorStripe": "Stripe",
   "subscriptionProcessorMixin": "Cryptocurrency",
@@ -1204,8 +991,6 @@
   "subscriptionPurchaseFailed": "Purchase failed",
   "subscriptionMobilePurchaseTitle": "Mobile purchase coming soon",
   "subscriptionMobilePurchaseMessage": "In-app purchase on iOS and Android is not available yet. If you already have Pro from the web or desktop app, your status appears above.",
-  "subscriptionCreditsLimitMessage": "AI credits limit reached. Upgrade for higher limits.",
-  "subscriptionViewPlans": "View plans",
   "subscriptionUpgradedToPro": "You're now Pro — enjoy!",
   "@subscriptionUpgradedToPro": {
     "description": "Celebration snackbar shown when the tier flips from Free to Pro."
@@ -1219,7 +1004,6 @@
     "description": "Shown when eager purchase polling times out without confirming Pro."
   },
   "creditsUsageTitle": "Credits usage",
-  "creditsUsageDescription": "Records of credits checks on the Enjoy AI worker (UTC dates).",
   "creditsUsageStartDate": "Start date",
   "creditsUsageEndDate": "End date",
   "creditsUsageServiceType": "Service",
@@ -1267,7 +1051,6 @@
   "settingsSectionSyncHint": "Upload queue, offline state, and manual sync",
   "settingsSectionAppearanceLanguageHint": "Theme, and the languages you read, learn, and speak",
   "hotkeysSectionKeyboardHint": "Reference and customize shortcuts",
-  "settingsSectionAdvancedHint": "API endpoints and experimental toggles",
   "settingsSectionDeveloperHint": "Diagnostics and internal tooling",
   "settingsSectionAboutHint": "Version, licenses, and links",
   "settingsSectionSync": "Cloud sync",
@@ -1297,15 +1080,8 @@
   "syncScreenSignedOutBody": "Sign in with your Enjoy account to sync metadata across devices.",
   "syncScreenGoSignIn": "Sign in",
   "cloudScreenTitle": "Cloud",
-  "cloudTabAudio": "Audio",
-  "cloudTabVideo": "Video",
   "cloudSignedOutBody": "Sign in to browse media saved to your Enjoy account.",
-  "cloudAddToLibrary": "Add to library",
-  "cloudAlreadyInLibrary": "Already in library",
   "cloudAddedToLibrary": "Added to your local library.",
-  "cloudEmpty": "No items in this list.",
-  "cloudHasMediaUrlHint": "Streams from your saved URL when opened.",
-  "cloudNoMediaUrlHint": "No remote file URL — use Locate file in the player when you open this item.",
   "cloudRefreshTooltip": "Refresh this tab",
   "cloudAddToLibraryTooltip": "Add to library",
   "cloudEmptyAudioTitle": "No cloud audio yet",
@@ -1326,7 +1102,6 @@
   },
   "syncQueueDetails": "Queue details",
   "syncQueueEmpty": "Nothing in the queue.",
-  "settingsSectionAdvanced": "Advanced",
   "settingsApiBaseUrl": "API base URL",
   "settingsApiBaseUrlHint": "Example: https://enjoy.bot",
   "settingsApiBaseUrlSave": "Save API URL",
@@ -1335,8 +1110,6 @@
   "settingsAiApiBaseUrlSave": "Save AI API URL",
   "settingsAiApiBaseUrlUseDefault": "Use API URL",
   "settingsAiApiBaseUrlCleared": "AI API now follows the main API URL.",
-  "settingsAccountSignedOut": "Not signed in",
-  "settingsAccountOpenProfile": "Open profile",
   "sidebarPlanSubtitle": "{tier} plan",
   "@sidebarPlanSubtitle": {
     "description": "Sidebar account chip subtitle naming the subscription tier.",
@@ -1348,12 +1121,10 @@
   },
   "settingsAccountSignIn": "Sign in",
   "errorNetwork": "Network error",
-  "errorUnauthorized": "Session expired — please sign in again",
   "communityActivity": "Community Activity",
   "communityToday": "Community today",
   "homeRecordingsToday": "Recordings",
   "homePracticeTime": "Practice time",
-  "homeActiveLearners": "Active Learners",
   "homePeopleLearning": "{count, plural, one{{count} person learning} other{{count} people learning}}",
   "@homePeopleLearning": {
     "description": "Headline for how many people are learning in the community.",
@@ -1366,7 +1137,6 @@
   "homeNoActiveUsers": "No active users",
   "homeTodaysGoal": "Today's Goal",
   "homeMinutes": "min",
-  "homeCompleted": "completed",
   "homeGoalCompleted": "Goal completed! Great job!",
   "homeGoalAlmostThere": "Almost there! Keep going!",
   "homeGoalHalfway": "Halfway there! You can do it!",
@@ -1397,7 +1167,6 @@
   },
   "libraryDeleteMediaTooltip": "Delete from library",
   "libraryMediaDeleted": "Removed from library.",
-  "libraryDeleteMediaFailed": "Could not remove this item.",
   "cloudSyncBadgeSynced": "Synced to cloud",
   "@cloudSyncBadgeSynced": {
     "description": "Tooltip/label shown on library items whose crafted audio is synced to cloud storage and playable from any signed-in device."
@@ -1451,18 +1220,15 @@
   "aiPlaygroundSectionDictionary": "Dictionary",
   "aiPlaygroundSectionTtsAssessment": "TTS / Assessment",
   "youtubePasteFromClipboard": "Paste",
-  "settingsSubtitle": "Tune Enjoy to fit how you study.",
   "settingsAuthLoadFailed": "We couldn't refresh your account. Check your connection and try again.",
   "settingsSectionAppearanceLanguage": "Appearance & Language",
   "settingsAppearanceTheme": "Theme",
-  "settingsAppearanceThemeValue": "Dark · Cinematic",
   "settingsAppearanceThemeSystem": "System",
   "settingsAppearanceThemeLight": "Light",
   "settingsAppearanceThemeDark": "Dark",
   "settingsAppearanceDisplayLanguage": "Display language",
   "settingsAppearanceLearningLanguage": "Learning language",
   "settingsAppearanceNativeLanguage": "Native language",
-  "settingsAppearanceSyncedFromProfile": "Synced from your account profile",
   "settingsLanguageSubtitleSignedIn": "Also updates your Enjoy profile when online.",
   "settingsLanguageSubtitleDeviceOnly": "Stored on this device until you sign in.",
   "settingsNativeLanguageGateSubtitle": "Only one native language is available for your learning language.",
@@ -1521,15 +1287,6 @@
   "settingsKeyboardOpenCheatsheet": "Open shortcuts cheatsheet",
   "settingsKeyboardOpenCheatsheetSubtitle": "Browse and customize every shortcut",
   "settingsKeyboardCustomizeTitle": "Customize shortcuts",
-  "hotkeysHelpSubtitle": "Press {key} anytime to open this list.",
-  "@hotkeysHelpSubtitle": {
-    "placeholders": {
-      "key": {
-        "type": "String",
-        "example": "?"
-      }
-    }
-  },
   "hotkeysHelpSearchHint": "Search shortcuts",
   "hotkeysHelpEmpty": "No matching shortcuts",
   "hotkeysHelpCustomize": "Customize shortcuts",
@@ -1616,12 +1373,9 @@
   "lookupSectionTranslation": "Translation",
   "lookupSectionContextualTranslation": "Contextual translation",
   "lookupSectionDictionary": "Definition",
-  "lookupLoading": "Loading…",
   "lookupErrorRetry": "Retry",
   "lookupEmpty": "No result.",
   "lookupLemma": "Lemma",
-  "lookupIpa": "IPA",
-  "lookupExamples": "Examples",
   "lookupClose": "Close",
   "lookupCopy": "Copy",
   "lookupCopySuccess": "Copied to clipboard",
@@ -1633,20 +1387,6 @@
   "lookupPickTargetTitle": "Choose target language",
   "lookupRefresh": "Refresh",
   "lookupCloudRequiresSignIn": "Sign in under Settings to use cloud dictionary, translation, and contextual translation.",
-  "lookupLanguageEnUs": "English",
-  "lookupLanguageEnGb": "English (UK)",
-  "lookupLanguageZhCn": "中文",
-  "lookupLanguageJaJp": "日本語",
-  "lookupLanguageKoKr": "한국어",
-  "lookupLanguageEsEs": "Español (España)",
-  "lookupLanguageEsMx": "Español (México)",
-  "lookupLanguageFrFr": "Français (France)",
-  "lookupLanguageFrCa": "Français (Canada)",
-  "lookupLanguageDeDe": "Deutsch",
-  "lookupLanguageItIt": "Italiano",
-  "lookupLanguagePtBr": "Português (Brasil)",
-  "lookupLanguagePtPt": "Português (Portugal)",
-  "lookupLanguageRuRu": "Русский",
   "lookupSourceResetToLearning": "Source language reset to learning default",
   "lookupCreditsRemainingLabel": "{n} left today",
   "@lookupCreditsRemainingLabel": {
@@ -1688,8 +1428,6 @@
   "vocabularyProfileEntryHint": "Review saved words and flashcards",
   "vocabularyReview": "Review",
   "vocabularyAllWords": "All Words",
-  "vocabularyTotal": "Total",
-  "vocabularyDue": "Due",
   "vocabularyStatusNew": "New",
   "vocabularyStatusLearning": "Learning",
   "vocabularyStatusReviewing": "Reviewing",
@@ -1700,7 +1438,6 @@
   "vocabularyNoDueItemsDescription": "You can still start a custom review of all words, by status, language, or a random set.",
   "vocabularyNoMatches": "No matching words",
   "vocabularyNoMatchesDescription": "Try a different search or clear the status and language filters.",
-  "vocabularyListLoadFailed": "Could not load your vocabulary.",
   "vocabularyCustomReview": "Custom review",
   "vocabularySelectReviewItems": "Choose what to review",
   "vocabularyReviewDueItems": "Due items",
@@ -1725,7 +1462,6 @@
   "vocabularyStartReview": "Start review",
   "vocabularyEmptyQueue": "No words match this selection.",
   "vocabularyExitReview": "Exit review",
-  "vocabularyHowWellDoYouKnow": "How well do you know this?",
   "vocabularyDontKnow": "Don't Know",
   "vocabularyKnow": "Know",
   "vocabularyKnowWell": "Know Well",
@@ -1742,15 +1478,6 @@
       }
     }
   },
-  "vocabularyRemaining": "{count} remaining",
-  "@vocabularyRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vocabularyFlipBack": "Flip back",
   "vocabularyReviewComplete": "Review complete",
   "vocabularyReviewCompleteDescription": "Nice work. Your ratings are saved.",
   "vocabularyDone": "Done",
@@ -1758,11 +1485,8 @@
   "vocabularyFilterStatus": "Status",
   "vocabularyFilterLanguage": "Language",
   "vocabularyFilterAll": "All",
-  "vocabularyFilters": "Filters",
   "vocabularyContext": "Context",
   "vocabularyDictionary": "Dictionary",
-  "vocabularyNotes": "Notes",
-  "vocabularyNotesPlaceholder": "Notes coming soon",
   "vocabularyNoContextAvailable": "No context available",
   "vocabularyAddSentence": "Add sentence (optional)",
   "vocabularySentenceAdded": "Sentence added",
@@ -1780,36 +1504,15 @@
       }
     }
   },
-  "vocabularyKeyboardShortcuts": "Shortcuts: Space flip/back · 1/2/3 rate · ← previous · → skip · Esc exit",
-  "vocabularyContextsCount": "{count} contexts",
-  "@vocabularyContextsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vocabularyReviewsCount": "{count} reviews",
-  "@vocabularyReviewsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "vocabularyFlipHint": "Tap to flip",
   "vocabularyPronounce": "Pronounce",
   "vocabularyFlipHintShortcuts": "Space to flip · 1 / 2 / 3 to rate",
   "vocabularyPlaySegment": "Play segment",
   "vocabularyOpenInPlayer": "Open in player",
   "vocabularyOpenInPlayerDescription": "Opening the player will end this review session. Your ratings so far are saved.",
-  "vocabularyShadowReading": "Shadow reading",
-  "vocabularyShadowReadingDescription": "Continue to the player for shadow reading? This ends the review session. Your ratings so far are saved.",
   "vocabularyEchoReading": "Echo reading",
   "vocabularyPracticeDismiss": "Close practice",
   "vocabularyPracticePause": "Pause",
-  "vocabularyStatsExpand": "Show status breakdown",
-  "vocabularyStatsCollapse": "Hide status breakdown",
   "vocabularyPreviousContext": "Previous context",
   "vocabularyNextContext": "Next context",
   "vocabularyContextOfTotal": "{current} of {total}",
@@ -1827,13 +1530,11 @@
   "vocabularyFetchDictionary": "Look up dictionary",
   "vocabularyFetchContextual": "Translate context",
   "vocabularyFetching": "Loading…",
-  "vocabularyAiUnavailable": "Sign in to use AI lookup",
   "vocabularyAiFetchFailed": "Could not load. Try again when online.",
   "vocabularyMediaUnavailable": "Media actions unavailable for this context",
   "vocabularyMediaPlayFailed": "Could not play this segment",
   "vocabularyMediaOpenFailed": "Could not open this media",
   "vocabularyConfirmContinue": "Continue",
-  "vocabularySourceLabel": "Source",
   "vocabularyUnknownSource": "Unknown source",
   "vocabularyLocatorLabel": "{start}s · {duration}s",
   "@vocabularyLocatorLabel": {
@@ -1902,50 +1603,27 @@
   "settingsSearchNoResultsTitle": "No matching settings",
   "settingsSearchNoResultsHint": "Try a different word, or clear your search to browse everything.",
   "settingsSearchClear": "Clear search",
-  "settingsSectionExpandSemantics": "Expand section",
-  "settingsSectionCollapseSemantics": "Collapse section",
-  "settingsSectionNeedsAttention": "Needs attention",
-  "transcriptBlurDisplayTitle": "Hide transcript text",
-  "transcriptBlurToggleTooltip": "Blur practice (focus on listening)",
-  "transcriptBlurToggleOn": "Listening-focus mode on",
-  "transcriptBlurToggleOff": "Listening-focus mode off",
-  "transcriptBlurEmptyTooltip": "No transcript lines to practice with",
-  "transcriptBlurSemanticsOn": "Blur practice on. Tap or hover to reveal a line.",
-  "transcriptBlurSemanticsOff": "Blur practice off.",
   "importCraftFromText": "Craft…",
   "homeCraftAction": "Craft",
   "craftTargetLanguageLabel": "Learning language",
   "craftPasteFromClipboard": "Paste from clipboard",
-  "craftCraftingProgress": "Crafting your audio…",
-  "craftSameLanguageHint": "Looks like this is already in your learning language.",
   "craftOfflineBanner": "You're offline. Craft needs an internet connection.",
   "craftSignInRequired": "Sign in to use Craft",
   "craftSignInCta": "Sign in",
   "craftFailureTts": "We couldn't turn the text into audio. Check your TTS provider settings or try again.",
   "craftFailureTranslate": "We couldn't translate the text. Try again or switch to Speak directly.",
-  "craftFailureSave": "The audio was generated but couldn't be saved. Free up space and try again.",
-  "craftOpenAiSettings": "Open AI settings",
   "libraryProviderCraftBadge": "Craft",
   "craftScreenTitle": "Craft",
-  "craftStyleLiteral": "Literal",
-  "craftStyleNatural": "Natural",
-  "craftStyleCasual": "Casual",
-  "craftStyleFormal": "Formal",
-  "craftStyleSimplified": "Simplified",
-  "craftStyleDetailed": "Detailed",
-  "craftStyleCustom": "Custom",
   "craftCopiedToClipboard": "Copied to clipboard",
   "craftVoiceLabel": "Voice",
   "craftCaptureStop": "Stop",
   "craftCaptureCancel": "Cancel",
-  "craftStyleAuto": "✨ Auto",
   "craftFailureAsr": "We couldn't hear you clearly. Try recording again.",
   "craftFailureEmptyTranscript": "That was too short. Try speaking a bit longer.",
   "errorGenericLoadFailed": "Something went wrong. Please try again.",
   "@errorGenericLoadFailed": {
     "description": "Generic fallback message when loading data fails in an unexpected way."
   },
-  "subscriptionAutoRenewTitle": "Auto-renew Pro",
   "subscriptionAutoRenewMonthly": "Monthly",
   "subscriptionAutoRenewYearly": "Yearly",
   "subscriptionAutoRenewPriceMonth": "{amount}/month",
@@ -1964,11 +1642,7 @@
       }
     }
   },
-  "subscriptionAutoRenewSubscribe": "Subscribe with auto-renew",
   "subscriptionAutoRenewOn": "Auto-renew on",
-  "subscriptionAutoRenewOff": "Auto-renew off",
-  "subscriptionAutoRenewIntervalMonth": "Monthly plan",
-  "subscriptionAutoRenewIntervalYear": "Yearly plan",
   "subscriptionAutoRenewProvider": "Billed via {provider}",
   "@subscriptionAutoRenewProvider": {
     "placeholders": {
@@ -2001,39 +1675,9 @@
   "subscriptionAutoRenewConflict": "You already have an active auto-renew subscription.",
   "subscriptionAutoRenewPlansUnavailable": "Auto-renew plans are not available right now.",
   "subscriptionProMemberTitle": "You're on Pro",
-  "subscriptionRenewsOn": "Renews on {date}",
-  "@subscriptionRenewsOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "subscriptionAccessUntil": "Access until {date}",
-  "@subscriptionAccessUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionAutoRenewEndingSoon": "Auto-renew is off — Pro continues until the date above",
-  "subscriptionIncludedWithPro": "Included with Pro",
-  "subscriptionPayOnceTitle": "Pay for months once",
-  "subscriptionPayOnceSubtitle": "One-time prepaid months (no auto-renew)",
   "creditsPackagesTitle": "Credits packages",
   "creditsPackagesSubtitle": "One-time permanent credits — not a subscription",
-  "creditsPackagePriceCredits": "{price} · {credits} permanent credits",
-  "@creditsPackagePriceCredits": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      },
-      "credits": {
-        "type": "String"
-      }
-    }
-  },
   "creditsPackageBuy": "Buy credits",
   "creditsPackageConfirmTitle": "Buy credits package?",
   "creditsPackageConfirmMessage": "Pay {price} for {credits} permanent credits. This does not change your subscription.",
@@ -2088,7 +1732,6 @@
   "pronounceUnavailableLanguage": "Pronunciation unavailable for this language",
   "pronounceTextTooLong": "Text is too long to pronounce",
   "pronounceFailed": "Couldn't play pronunciation",
-  "pronounceCreditsExhausted": "Not enough credits to generate pronunciation",
   "pronounceSignInRequired": "Sign in to hear pronunciation",
   "assessmentPlayMyRecording": "Play my recording",
   "@assessmentPlayMyRecording": {
@@ -2114,7 +1757,6 @@
   "@assessmentClipUnavailable": {
     "description": "Tooltip when word timing is missing, omitted, or zero duration."
   },
-  "subscriptionTierCatalogTitle": "Choose your plan",
   "subscriptionTierCatalogDescription": "All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.",
   "subscriptionTierCatalogRecommended": "Recommended",
   "subscriptionTierCatalogChoosePro": "Choose Pro",
@@ -2566,8 +2208,6 @@
   "@syncEntityVocabulary": {
     "placeholders": {}
   },
-  "assessmentWordsSection": "Words",
-  "@assessmentWordsSection": {},
   "assessmentMarginOverline": "Pronunciation",
   "assessmentLevelExcellent": "Excellent",
   "@assessmentLevelExcellent": {

@@ -93,11 +93,6 @@ Future<void> waitForDiscoverSubscription(
   );
 }
 
-@Riverpod(keepAlive: true)
-Stream<List<FeedEntry>> discoverTimeline(Ref ref) {
-  return ref.watch(discoverRepositoryProvider).watchTimeline();
-}
-
 /// The Discover feed with library membership and channel display fields
 /// already resolved.
 ///
@@ -112,11 +107,6 @@ Stream<List<DiscoverFeedItem>> discoverFeedItems(Ref ref) {
     ref.watch(discoverRepositoryProvider).watchSubscriptions(),
     projectDiscoverFeedItems,
   ).distinctBy(listEquals);
-}
-
-@Riverpod(keepAlive: true)
-Stream<List<FeedEntry>> discoverChannelFeed(Ref ref, String channelId) {
-  return ref.watch(discoverRepositoryProvider).watchChannelFeed(channelId);
 }
 
 /// Channel feed with library membership and channel display fields already

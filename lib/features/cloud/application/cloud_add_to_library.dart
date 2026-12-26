@@ -13,13 +13,6 @@ class CloudAddToLibrary {
 
   final AppDatabase _db;
 
-  Future<bool> isInLibrary(RemoteLibraryItem item) {
-    final registry = MediaRegistry(_db);
-    return item.isVideo
-        ? registry.existsVideoById(item.id)
-        : registry.existsAudioById(item.id);
-  }
-
   Stream<Set<String>> watchLibraryIds({required bool isVideo}) {
     final registry = MediaRegistry(_db);
     return registry.watchAllIds(isVideo ? MediaKind.video : MediaKind.audio);

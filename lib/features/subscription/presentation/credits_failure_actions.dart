@@ -103,21 +103,6 @@ AppNoticeAction creditsCtaAction(GoRouter router, AppLocalizations l10n) => (
   onPressed: () => router.push(kSubscriptionRoutePath),
 );
 
-/// Shows the credits error as an [AppNotice.error] snackbar with the
-/// one-tap CTA to the subscription screen (plans + credits packages).
-void showCreditsFailureNotice(BuildContext context, CreditsFailure failure) {
-  final l10n = AppLocalizations.of(context)!;
-  final router = GoRouter.of(context);
-  AppNotice.error(
-    context,
-    creditsFailureMessage(failure, l10n),
-    action: (
-      label: creditsCtaLabel(l10n),
-      onPressed: () => router.push(kSubscriptionRoutePath),
-    ),
-  );
-}
-
 /// Maps [error] from a subscription or credits checkout/cancel flow to a
 /// localized user-facing message.
 ///

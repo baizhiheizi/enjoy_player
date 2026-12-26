@@ -33,7 +33,6 @@ class AzureVoice {
 /// Static catalog of Azure Neural voices, ported from
 /// `packages/ai/src/utils/azure/azure-voices.ts` in the Enjoy web app.
 ///
-/// Filtered at runtime by [voicesForLanguage].
 const List<AzureVoice> kAzureVoices = [
   AzureVoice(
     id: 'en-US-JennyNeural',
@@ -239,19 +238,3 @@ const List<AzureVoice> kAzureVoices = [
     baseLang: 'ru',
   ),
 ];
-
-/// Returns voices whose [AzureVoice.baseLang] matches the given base code.
-List<AzureVoice> voicesForLanguage(String baseLang) {
-  final lower = baseLang.toLowerCase();
-  return kAzureVoices.where((v) => v.baseLang == lower).toList();
-}
-
-/// Returns the default voice for a language (first female voice, or first voice).
-AzureVoice? defaultVoiceForLanguage(String baseLang) {
-  final voices = voicesForLanguage(baseLang);
-  if (voices.isEmpty) return null;
-  return voices.firstWhere(
-    (v) => v.gender == 'female',
-    orElse: () => voices.first,
-  );
-}

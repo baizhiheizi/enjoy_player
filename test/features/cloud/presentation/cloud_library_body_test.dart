@@ -52,9 +52,6 @@ class _PendingCloudAddToLibrary extends CloudAddToLibrary {
   final Completer<bool> completer;
 
   @override
-  Future<bool> isInLibrary(RemoteLibraryItem item) => completer.future;
-
-  @override
   Stream<Set<String>> watchLibraryIds({required bool isVideo}) =>
       Stream.fromFuture(
         completer.future.then(

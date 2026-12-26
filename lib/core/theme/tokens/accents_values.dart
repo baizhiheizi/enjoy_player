@@ -3,17 +3,12 @@ part of '../enjoy_tokens.dart';
 final class _AccentColors {
   const _AccentColors({
     required this.echoActive,
-    required this.blurActive,
     required this.scoreGood,
     required this.scoreWarn,
     required this.scoreBad,
     required this.scoreGoodContainer,
     required this.scoreWarnContainer,
     required this.scoreBadContainer,
-    required this.accentSoft,
-    required this.accentInk,
-    required this.intelligenceInk,
-    required this.echoInk,
     required this.ccBadge,
     required this.original,
     required this.originalInk,
@@ -40,19 +35,12 @@ final class _AccentColors {
     required ColorScheme scheme,
   }) => _AccentColors(
     echoActive: light ? AppColors.youLight : AppColors.youDark,
-    blurActive: light ? AppColors.inkLight : AppColors.inkDark,
     scoreGood: light ? AppColors.scoreGoodLight : AppColors.scoreGoodDark,
     scoreWarn: light ? AppColors.scoreWarnLight : AppColors.scoreWarnDark,
     scoreBad: light ? AppColors.dangerLight : AppColors.dangerDark,
     scoreGoodContainer: AppColors.scoreGoodContainer,
     scoreWarnContainer: AppColors.scoreWarnContainer,
     scoreBadContainer: AppColors.scoreBadContainer,
-    accentSoft: light ? AppColors.brandSoftLight : AppColors.brandSoftDark,
-    accentInk: light ? AppColors.brandInkLight : AppColors.brandInkDark,
-    intelligenceInk: light
-        ? AppColors.originalInkLight
-        : AppColors.originalInkDark,
-    echoInk: light ? AppColors.youInkLight : AppColors.youInkDark,
     ccBadge: scheme.primary,
     original: light ? AppColors.originalLight : AppColors.originalDark,
     originalInk: light ? AppColors.originalInkLight : AppColors.originalInkDark,
@@ -86,9 +74,6 @@ final class _AccentColors {
 
   final Color echoActive;
 
-  /// Accent used for the listening-focus (hide text) toggle when active.
-  final Color blurActive;
-
   /// Evaluation & assessment good color (ink in Duet — scores are uncolored).
   final Color scoreGood;
 
@@ -100,18 +85,6 @@ final class _AccentColors {
   final Color scoreGoodContainer;
   final Color scoreWarnContainer;
   final Color scoreBadContainer;
-
-  /// Soft translucent brand accent background.
-  final Color accentSoft;
-
-  /// Violet used as text/icon ink (deep on paper, bright on graphite).
-  final Color accentInk;
-
-  /// Original-speaker blue ink.
-  final Color intelligenceInk;
-
-  /// Learner violet ink.
-  final Color echoInk;
   final Color ccBadge;
 
   /// Original-speaker blue: playback, spoken word, reference pitch, Listen.
@@ -164,17 +137,12 @@ final class _AccentColors {
 
   _AccentColors copyWith({
     Color? echoActive,
-    Color? blurActive,
     Color? scoreGood,
     Color? scoreWarn,
     Color? scoreBad,
     Color? scoreGoodContainer,
     Color? scoreWarnContainer,
     Color? scoreBadContainer,
-    Color? accentSoft,
-    Color? accentInk,
-    Color? intelligenceInk,
-    Color? echoInk,
     Color? ccBadge,
     Color? original,
     Color? originalInk,
@@ -197,17 +165,12 @@ final class _AccentColors {
   }) {
     return _AccentColors(
       echoActive: echoActive ?? this.echoActive,
-      blurActive: blurActive ?? this.blurActive,
       scoreGood: scoreGood ?? this.scoreGood,
       scoreWarn: scoreWarn ?? this.scoreWarn,
       scoreBad: scoreBad ?? this.scoreBad,
       scoreGoodContainer: scoreGoodContainer ?? this.scoreGoodContainer,
       scoreWarnContainer: scoreWarnContainer ?? this.scoreWarnContainer,
       scoreBadContainer: scoreBadContainer ?? this.scoreBadContainer,
-      accentSoft: accentSoft ?? this.accentSoft,
-      accentInk: accentInk ?? this.accentInk,
-      intelligenceInk: intelligenceInk ?? this.intelligenceInk,
-      echoInk: echoInk ?? this.echoInk,
       ccBadge: ccBadge ?? this.ccBadge,
       original: original ?? this.original,
       originalInk: originalInk ?? this.originalInk,
@@ -233,7 +196,6 @@ final class _AccentColors {
   _AccentColors lerp(_AccentColors other, double t) {
     return _AccentColors(
       echoActive: Color.lerp(echoActive, other.echoActive, t)!,
-      blurActive: Color.lerp(blurActive, other.blurActive, t)!,
       scoreGood: Color.lerp(scoreGood, other.scoreGood, t)!,
       scoreWarn: Color.lerp(scoreWarn, other.scoreWarn, t)!,
       scoreBad: Color.lerp(scoreBad, other.scoreBad, t)!,
@@ -252,10 +214,6 @@ final class _AccentColors {
         other.scoreBadContainer,
         t,
       )!,
-      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
-      accentInk: Color.lerp(accentInk, other.accentInk, t)!,
-      intelligenceInk: Color.lerp(intelligenceInk, other.intelligenceInk, t)!,
-      echoInk: Color.lerp(echoInk, other.echoInk, t)!,
       ccBadge: Color.lerp(ccBadge, other.ccBadge, t)!,
       original: Color.lerp(original, other.original, t)!,
       originalInk: Color.lerp(originalInk, other.originalInk, t)!,

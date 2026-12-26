@@ -16,8 +16,6 @@ import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
-import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
-import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 
 part 'craft_preferences_provider.g.dart';
 
@@ -90,28 +88,6 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
 
     _persistQueue = task.then((_) {}, onError: (_) {});
     return task;
-  }
-
-  Future<void> setScreenMode(CraftScreenMode mode) async {
-    _mutation++;
-    state = state.copyWith(screenMode: mode);
-    await _persist();
-  }
-
-  Future<void> setStyleFor(CraftScreenMode mode, TranslationStyle style) async {
-    _mutation++;
-    state = mode == CraftScreenMode.express
-        ? state.copyWith(expressStyle: style)
-        : state.copyWith(advancedStyle: style);
-    await _persist();
-  }
-
-  Future<void> setCustomPrompt(String? prompt) async {
-    _mutation++;
-    state = prompt == null || prompt.isEmpty
-        ? state.copyWith(clearCustomPrompt: true)
-        : state.copyWith(customPrompt: prompt);
-    await _persist();
   }
 
   /// Remembers the voice the user picked for [baseLang] (e.g. `'en'`).

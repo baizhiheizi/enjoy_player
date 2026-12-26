@@ -176,7 +176,6 @@ class PlayerOpenCoordinator {
 
       schedulePlayerOpenSideEffects(
         ref,
-        openGeneration: gen,
         isStale: () => openGate.isStale(gen),
         mediaId: mediaId,
         dexieTargetType: dexie,

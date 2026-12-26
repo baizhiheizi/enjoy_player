@@ -4,12 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('kRootShellTransportSnackClearance', () {
-    test('is a positive constant (>=64 logical px)', () {
-      expect(kRootShellTransportSnackClearance, greaterThanOrEqualTo(64));
-    });
-  });
-
   group('rootShellBottomNavClearance', () {
     Widget host({double bottomInset = 0}) {
       return MaterialApp(

@@ -2,19 +2,9 @@ part of '../enjoy_tokens.dart';
 
 final class _SurfaceColors {
   const _SurfaceColors({
-    required this.glassTint,
-    required this.glassBorder,
-    required this.gradientStart,
-    required this.gradientEnd,
-    required this.canvas,
-    required this.card,
-    required this.popover,
-    required this.hairline,
     required this.fill,
-    required this.textFaint,
     required this.logoStart,
     required this.logoEnd,
-    required this.topHighlight,
     required this.ground,
     required this.paper,
     required this.raised,
@@ -30,19 +20,9 @@ final class _SurfaceColors {
   });
 
   factory _SurfaceColors.build({required bool light}) => _SurfaceColors(
-    glassTint: light ? AppColors.paperLight : AppColors.paperDark,
-    glassBorder: light ? AppColors.lineLight : AppColors.lineDark,
-    gradientStart: light ? AppColors.groundLight : AppColors.groundDark,
-    gradientEnd: light ? AppColors.groundLight : AppColors.groundDark,
-    canvas: light ? AppColors.groundLight : AppColors.groundDark,
-    card: light ? AppColors.paperLight : AppColors.paperDark,
-    popover: light ? AppColors.raisedLight : AppColors.raisedDark,
-    hairline: light ? AppColors.lineLight : AppColors.lineDark,
     fill: light ? AppColors.sunkLight : AppColors.sunkDark,
-    textFaint: light ? AppColors.ink3Light : AppColors.ink3Dark,
     logoStart: AppColors.logoStart,
     logoEnd: AppColors.logoEnd,
-    topHighlight: Colors.transparent,
     ground: light ? AppColors.groundLight : AppColors.groundDark,
     paper: light ? AppColors.paperLight : AppColors.paperDark,
     raised: light ? AppColors.raisedLight : AppColors.raisedDark,
@@ -57,37 +37,14 @@ final class _SurfaceColors {
     video: light ? AppColors.videoLight : AppColors.videoDark,
   );
 
-  final Color glassTint;
-  final Color glassBorder;
-  final Color gradientStart;
-  final Color gradientEnd;
-
-  /// Window canvas behind the sidebar and the content area.
-  final Color canvas;
-
-  /// Card / grouped-list surface.
-  final Color card;
-
-  /// Menus, popovers, dialogs, and sheets.
-  final Color popover;
-
-  /// 1px separators and card outlines.
-  final Color hairline;
-
   /// Subtle control fill (search fields, segmented tracks, chips).
   final Color fill;
-
-  /// Tertiary text (timestamps, hints).
-  final Color textFaint;
 
   /// Logo gradient start (original blue).
   final Color logoStart;
 
   /// Logo gradient end (you violet).
   final Color logoEnd;
-
-  /// Legacy dark-surface lit edge; transparent in Duet.
-  final Color topHighlight;
 
   /// Page and sidebar ground.
   final Color ground;
@@ -126,19 +83,9 @@ final class _SurfaceColors {
   final Color video;
 
   _SurfaceColors copyWith({
-    Color? glassTint,
-    Color? glassBorder,
-    Color? gradientStart,
-    Color? gradientEnd,
-    Color? canvas,
-    Color? card,
-    Color? popover,
-    Color? hairline,
     Color? fill,
-    Color? textFaint,
     Color? logoStart,
     Color? logoEnd,
-    Color? topHighlight,
     Color? ground,
     Color? paper,
     Color? raised,
@@ -153,19 +100,9 @@ final class _SurfaceColors {
     Color? video,
   }) {
     return _SurfaceColors(
-      glassTint: glassTint ?? this.glassTint,
-      glassBorder: glassBorder ?? this.glassBorder,
-      gradientStart: gradientStart ?? this.gradientStart,
-      gradientEnd: gradientEnd ?? this.gradientEnd,
-      canvas: canvas ?? this.canvas,
-      card: card ?? this.card,
-      popover: popover ?? this.popover,
-      hairline: hairline ?? this.hairline,
       fill: fill ?? this.fill,
-      textFaint: textFaint ?? this.textFaint,
       logoStart: logoStart ?? this.logoStart,
       logoEnd: logoEnd ?? this.logoEnd,
-      topHighlight: topHighlight ?? this.topHighlight,
       ground: ground ?? this.ground,
       paper: paper ?? this.paper,
       raised: raised ?? this.raised,
@@ -183,19 +120,9 @@ final class _SurfaceColors {
 
   _SurfaceColors lerp(_SurfaceColors other, double t) {
     return _SurfaceColors(
-      glassTint: Color.lerp(glassTint, other.glassTint, t)!,
-      glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
-      gradientStart: Color.lerp(gradientStart, other.gradientStart, t)!,
-      gradientEnd: Color.lerp(gradientEnd, other.gradientEnd, t)!,
-      canvas: Color.lerp(canvas, other.canvas, t)!,
-      card: Color.lerp(card, other.card, t)!,
-      popover: Color.lerp(popover, other.popover, t)!,
-      hairline: Color.lerp(hairline, other.hairline, t)!,
       fill: Color.lerp(fill, other.fill, t)!,
-      textFaint: Color.lerp(textFaint, other.textFaint, t)!,
       logoStart: Color.lerp(logoStart, other.logoStart, t)!,
       logoEnd: Color.lerp(logoEnd, other.logoEnd, t)!,
-      topHighlight: Color.lerp(topHighlight, other.topHighlight, t)!,
       ground: Color.lerp(ground, other.ground, t)!,
       paper: Color.lerp(paper, other.paper, t)!,
       raised: Color.lerp(raised, other.raised, t)!,
@@ -213,19 +140,9 @@ final class _SurfaceColors {
 }
 
 extension PaletteTokenAccessors on EnjoyThemeTokens {
-  Color get glassTint => _palette.glassTint;
-  Color get glassBorder => _palette.glassBorder;
-  Color get gradientStart => _palette.gradientStart;
-  Color get gradientEnd => _palette.gradientEnd;
-  Color get canvas => _palette.canvas;
-  Color get card => _palette.card;
-  Color get popover => _palette.popover;
-  Color get hairline => _palette.hairline;
   Color get fill => _palette.fill;
-  Color get textFaint => _palette.textFaint;
   Color get logoStart => _palette.logoStart;
   Color get logoEnd => _palette.logoEnd;
-  Color get topHighlight => _palette.topHighlight;
   Color get ground => _palette.ground;
   Color get paper => _palette.paper;
   Color get raised => _palette.raised;

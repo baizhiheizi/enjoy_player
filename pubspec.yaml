@@ -17,7 +17,6 @@ dependencies:
   crypto: ^3.0.6
   cupertino_ui: ^1.1.7
   archive: ^4.0.7
-  async: ^2.13.0
   azure_speech:
     path: packages/azure_speech
   forced_alignment:
@@ -27,14 +26,11 @@ dependencies:
   # Pre-release dep (single-publisher supply chain) — pinned exactly so a
   # fresh `pub get` cannot upgrade without an explicit PR. See ADR-0029.
   file_picker: ^12.0.0
-  freezed_annotation: ^3.1.0
   flutter_riverpod: ^3.3.2
   flutter_secure_storage: ^10.2.0
   go_router: ^17.2.3
   http: ^1.4.0
-  google_fonts: ^8.1.0
   intl: ^0.20.2
-  json_annotation: ^4.12.0
   logging: ^1.3.0
   material_ui: ^1.11.1
   meta: ^1.16.0
@@ -71,8 +67,6 @@ dependencies:
   flutter_svg: ^2.2.3
   qr_flutter: ^4.1.0
   share_plus: ^13.3.0
-  # FFI setenv for the Linux webview software-GL fallback (ADR-0098).
-  ffi: ^2.1.0
   showcaseview: ^5.1.0
   window_manager: ^0.5.1
   ai_sdk_dart: ^1.2.0
@@ -109,8 +103,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.16.2
   drift_dev: ^2.35.1
-  freezed: ^4.0.3
-  json_serializable: ^6.14.0
   riverpod_generator: ^4.0.9
   flutter_launcher_icons: ^0.14.4
 
@@ -122,13 +114,6 @@ flutter:
     - assets/discover/recommended_channels.json
     - assets/sample/manifest.json
     - assets/sample/starter_sample.mp3
-    # Aurora text faces (ADR-0089), bundled in the google_fonts asset layout so
-    # the first theme build loads them from the bundle instead of fetching
-    # fonts.gstatic.com (FOUT + full-app relayout + wrong fonts offline).
-    # Only the weights/styles the app requests ship; CJK Noto SC/Kr/Jp variant
-    # fallbacks stay on-demand runtime fetches (~40 MB, platform fonts cover
-    # offline). OFL-*.txt carry each family's license.
-    - assets/fonts/google_fonts/
     # Vendored eSpeak-NG voices/dicts; extracted to disk on Android at startup
     # (espeak_android_provisioner) because eSpeak fopens real files.
     # Flutter does not recurse: each directory needs its own entry or `lang/`

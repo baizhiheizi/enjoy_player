@@ -9,7 +9,6 @@ import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
 
 const int kTodayFiveTotalTarget = 5;
 const int kTodayFiveYesterdayTarget = 2;
-const int kTodayFiveStruggleTarget = 1;
 const int kTodayFiveFreshTarget = 2;
 const double kTodayFiveStruggleScoreCeiling = 85.0;
 

@@ -10,8 +10,7 @@ import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.
 /// Record FAB with a circular countdown ring + over-target pulse animation.
 ///
 /// Extracted from `shadow_reading_panel.dart` — see issue #180. The ring and
-/// the lit inner button ride the aurora signature kit
-/// ([EnjoyProgressRingPainter]).
+/// the lit inner button reuse [EnjoyProgressRingPainter].
 ///
 /// The ring is static ([ringProgress]) for the idle FAB, or driven per vsync
 /// by a live elapsed-seconds animation ([ringElapsedSec] +

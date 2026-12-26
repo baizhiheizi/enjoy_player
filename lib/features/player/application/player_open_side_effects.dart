@@ -20,7 +20,6 @@ import 'package:enjoy_player/features/transcript/application/transcript_fetch_co
 
 void schedulePlayerOpenSideEffects(
   Ref ref, {
-  required int openGeneration,
   required bool Function() isStale,
   required String mediaId,
   required String dexieTargetType,

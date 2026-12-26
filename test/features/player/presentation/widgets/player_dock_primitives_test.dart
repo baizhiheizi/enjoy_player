@@ -4,15 +4,12 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
-import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_meta_row.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
@@ -452,71 +449,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1500));
 
       expect(find.text('1.5'), findsOneWidget);
-    });
-  });
-
-  group('TransportMetaRow', () {
-    testWidgets('sub-second ticks do not rebuild title or readout Text', (
-      tester,
-    ) async {
-      final posCtrl = StreamController<Duration>.broadcast();
-      addTearDown(posCtrl.close);
-      const PlaybackChrome chrome = (
-        mediaId: 'm-meta',
-        dexieTargetType: 'Audio',
-        mediaType: 'audio',
-        mediaTitle: 'Episode One',
-        thumbnailUrl: null,
-        durationSeconds: 120,
-        language: 'en',
-      );
-      final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            displayPositionProvider.overrideWith((_) => posCtrl.stream),
-          ],
-          child: MaterialApp(
-            theme: ThemeData(
-              colorScheme: scheme,
-              useMaterial3: true,
-              extensions: [EnjoyThemeTokens.build(scheme)],
-            ),
-            home: const Scaffold(body: TransportMetaRow(chrome: chrome)),
-          ),
-        ),
-      );
-
-      posCtrl.add(const Duration(milliseconds: 1100));
-      await tester.pump();
-      await tester.pump();
-
-      final titleBefore = tester.widget<Text>(find.text('Episode One'));
-      final readoutBefore = tester.widget<Text>(find.text('0:01 / 2:00'));
-
-      posCtrl.add(const Duration(milliseconds: 1500));
-      await tester.pump();
-      await tester.pump();
-
-      expect(
-        identical(tester.widget<Text>(find.text('Episode One')), titleBefore),
-        isTrue,
-      );
-      expect(
-        identical(tester.widget<Text>(find.text('0:01 / 2:00')), readoutBefore),
-        isTrue,
-      );
-
-      posCtrl.add(const Duration(milliseconds: 2100));
-      await tester.pump();
-      await tester.pump();
-
-      expect(
-        identical(tester.widget<Text>(find.text('Episode One')), titleBefore),
-        isTrue,
-      );
-      expect(find.text('0:02 / 2:00'), findsOneWidget);
     });
   });
 }

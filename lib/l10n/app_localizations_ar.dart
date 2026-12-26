@@ -21,18 +21,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get librarySourceCloud => 'السحابة';
 
   @override
-  String get librarySourceCloudEyebrow => 'السحابة';
-
-  @override
-  String get librarySourceSwitchSemantics => 'مصدر المكتبة';
-
-  @override
-  String get librarySourceToggleToCloud => 'التبديل إلى السحابة';
-
-  @override
-  String get librarySourceToggleToLocal => 'التبديل إلى المحلي';
-
-  @override
   String get homeTitle => 'الرئيسية';
 
   @override
@@ -57,11 +45,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeContinuePracticing => 'متابعة التدريب';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent بالمائة مكتمل';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -185,10 +168,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'استخراج الصوت غير متاح على هذا الجهاز';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ثبّت ffmpeg أو استخدم ملف فيديو آخر.';
-
-  @override
   String get asrErrorNoAudioTrack => 'لا يحتوي هذا الملف على صوت للنسخ';
 
   @override
@@ -214,14 +193,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get asrErrorByokMissing => 'أعدّ مزوّد الذكاء الاصطناعي لإنشاء نص';
 
   @override
-  String get asrErrorByokMissingHint =>
-      'افتح الإعدادات ← مزوّدو الذكاء الاصطناعي لإضافة بيانات الاعتماد.';
-
-  @override
   String get asrErrorCreditsExhausted => 'لقد استنفدت رصيد Enjoy الخاص بك';
-
-  @override
-  String get asrErrorCreditsExhaustedHint => 'رقِّ خطتك لمواصلة إنشاء النصوص.';
 
   @override
   String get asrErrorProviderAuth =>
@@ -248,18 +220,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get asrLongMediaConfirmTitle => 'قد يستغرق هذا بعض الوقت';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق ويستهلك رصيدًا كبيرًا. هل تتابع؟';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => 'متابعة';
 
   @override
   String get asrLongMediaConfirmCancel => 'إلغاء';
-
-  @override
-  String get actionOpenFiles => 'فتح ملف (ملفات)';
 
   @override
   String get actionImport => 'استيراد';
@@ -274,16 +238,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discoverTitle => 'اكتشف';
 
   @override
-  String get discoverBrowseAction => 'تصفّح اكتشف';
-
-  @override
   String get discoverRecommendedHeading => 'موصى به';
-
-  @override
-  String get discoverSubscriptionsHeading => 'الاشتراكات';
-
-  @override
-  String get discoverTimelineHeading => 'أحدث المقاطع';
 
   @override
   String get discoverSubscribeTitle => 'الاشتراك في القناة';
@@ -301,9 +256,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discoverSubscribed => 'تم الاشتراك في القناة';
 
   @override
-  String get discoverSubscribedLabel => 'مشترك';
-
-  @override
   String get discoverSubscribeFailed => 'تعذّر الاشتراك في تلك القناة.';
 
   @override
@@ -313,12 +265,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discoverUnsubscribed => 'تم إلغاء الاشتراك في القناة';
 
   @override
-  String get discoverViewFeed => 'عرض الخلاصة';
-
-  @override
-  String get discoverAddToLibrary => 'إضافة إلى المكتبة';
-
-  @override
   String get discoverAddedToLibrary => 'أُضيف إلى مكتبتك';
 
   @override
@@ -326,9 +272,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get discoverInLibrary => 'في المكتبة';
-
-  @override
-  String get discoverPlay => 'تشغيل';
 
   @override
   String get discoverFeedEmptyTitle => 'لا فيديوهات في الخلاصة بعد';
@@ -345,9 +288,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get discoverRetry => 'إعادة المحاولة';
-
-  @override
-  String get discoverRefreshPartialFailed => 'تعذّر تحديث بعض خلاصات القنوات.';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -391,34 +331,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get discoverRecommendedAllSubscribed =>
       'أنت مشترك في جميع القنوات الموصى بها.';
-
-  @override
-  String get discoverSourceNotFound => 'تعذّر العثور على مصدر YouTube هذا.';
-
-  @override
-  String get discoverSourceUnavailable =>
-      'هذا المصدر لم يعد متاحًا (محذوف أو خاص).';
-
-  @override
-  String get discoverNetworkError =>
-      'لا اتصال بالإنترنت. تحقق من شبكتك وحاول مرة أخرى.';
-
-  @override
-  String get discoverWorkerError =>
-      'تعذّر الوصول إلى خادم الخلاصة. حاول لاحقًا.';
-
-  @override
-  String get discoverInvalidUrl =>
-      'تعذّر قراءة رابط YouTube صالح. جرّب رابط قناة أو @معرّف أو قائمة تشغيل.';
-
-  @override
-  String get discoverAlreadySubscribed => 'مشترك مسبقًا في هذا المصدر.';
-
-  @override
-  String get discoverSourceTypeChannel => 'قناة';
-
-  @override
-  String get discoverSourceTypePlaylist => 'قائمة تشغيل';
 
   @override
   String get youtubeImportTitle => 'استيراد فيديو YouTube';
@@ -477,28 +389,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تستطيع وحدة GPU هذه عرض فيديو YouTube. أعد تشغيل التطبيق لاستعادة الفيديو بالعرض البرمجي.';
 
   @override
-  String get searchHint => 'بحث';
-
-  @override
-  String get transportRepeat => 'تكرار';
-
-  @override
   String get transportFullscreen => 'ملء الشاشة';
 
   @override
   String get transportExitFullscreen => 'خروج من ملء الشاشة';
 
   @override
-  String get transportMore => 'المزيد';
-
-  @override
-  String get transportCollapse => 'طي المشغّل';
-
-  @override
   String get settingsTitle => 'الإعدادات';
-
-  @override
-  String get importMedia => 'استيراد وسائط';
 
   @override
   String get importingMedia => 'جارٍ استيراد الوسائط…';
@@ -509,12 +406,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get importUnsupportedFileType =>
       'نوع الملف هذا غير مدعوم. اختر ملف صوت أو فيديو.';
-
-  @override
-  String get noMediaYet => 'لا وسائط بعد';
-
-  @override
-  String get tapImportToAdd => 'استورد صوتًا أو فيديو من شريط الأدوات.';
 
   @override
   String get navMainLabel => 'التنقل الرئيسي';
@@ -529,31 +420,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
-  String get settingsSectionAppearance => 'المظهر';
-
-  @override
-  String get settingsAppearanceSubtitle => 'السمة تتبع إعدادات نظامك.';
-
-  @override
   String get settingsSectionAbout => 'حول';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — نصوص محلية وقراءة ظلية.';
 
   @override
-  String get settingsThemeRowTitle => 'السمة';
-
-  @override
   String get settingsThemeDarkLocked => 'تتبع مظهر نظامك.';
-
-  @override
-  String get settingsThemeSystem => 'النظام';
-
-  @override
-  String get settingsThemeLight => 'فاتح';
-
-  @override
-  String get settingsThemeDark => 'داكن';
 
   @override
   String get play => 'تشغيل';
@@ -571,13 +444,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get replayLine => 'إعادة تشغيل السطر';
 
   @override
-  String get echoMode => 'وضع الصدى';
-
-  @override
   String get playerListenModeTitle => 'استماع';
-
-  @override
-  String get playerDockHideText => 'إخفاء النص';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -588,44 +455,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerDockLooping => '· قيد التكرار';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return 'الأسطر $start–$end من $total';
-  }
-
-  @override
-  String get exitEchoMode => 'خروج من وضع الصدى';
-
-  @override
-  String get transcript => 'النص المكتوب';
-
-  @override
-  String get transcriptNowReading => 'يُقرأ الآن';
-
-  @override
   String get playerTranscriptResizeHint => 'اسحب لتغيير حجم لوحة النص';
-
-  @override
-  String get importSubtitle => 'استيراد الترجمة';
 
   @override
   String get noTranscript => 'لا نص بعد';
 
   @override
   String get transcriptEmptyOverline => 'النص المكتوب';
-
-  @override
-  String get transcriptEmptyGenerateDesc =>
-      'انسخ الكلام في هذا العنصر نصيًا. يستخدم الرصيد.';
-
-  @override
-  String get transcriptEmptyExtractDesc =>
-      'استخدم مسارات الترجمة داخل الملف، إن وجدت.';
-
-  @override
-  String get transcriptEmptyImportDesc => 'استورد ملف .srt أو .vtt واختر لغته.';
-
-  @override
-  String get importSrtOrVtt => 'استورد ملف .srt أو .vtt.';
 
   @override
   String get loading => 'جارٍ التحميل…';
@@ -648,21 +484,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get volume => 'مستوى الصوت';
 
   @override
-  String get transportMute => 'كتم';
-
-  @override
-  String get transportUnmute => 'إلغاء الكتم';
-
-  @override
-  String get repeatNone => 'التكرار متوقف';
-
-  @override
-  String get repeatSegment => 'تكرار المقطع';
-
-  @override
-  String get settingsPlaceholder => 'ستظهر تفضيلات المشغّل هنا.';
-
-  @override
   String get subtitles => 'الترجمات';
 
   @override
@@ -676,9 +497,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subtitlesNotSelected => 'غير محدد';
-
-  @override
-  String get subtitlesImportFile => 'استيراد ملف ترجمة…';
 
   @override
   String get subtitlesDeleteTrack => 'حذف المسار';
@@ -702,18 +520,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get transcriptEmptyGenerate => 'نص الذكاء الاصطناعي';
-
-  @override
-  String get subtitlesGenerate => 'نص الذكاء الاصطناعي';
-
-  @override
-  String get subtitlesRegenerate => 'إعادة إنشاء النص';
-
-  @override
-  String get subtitlesExtractEmbedded => 'استخراج الترجمات المدمجة';
-
-  @override
-  String get subtitlesRefreshCloud => 'تحديث النصوص من السحابة';
 
   @override
   String get subtitlesImportLanguageTitle => 'لغة الترجمة';
@@ -815,18 +621,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر العثور على ملف قابل للتشغيل لهذا العنصر.';
 
   @override
-  String get expandEchoBackward => 'توسيع الصدى للخلف';
-
-  @override
-  String get expandEchoForward => 'توسيع الصدى للأمام';
-
-  @override
-  String get shrinkEchoBackward => 'تقليص الصدى للخلف';
-
-  @override
-  String get shrinkEchoForward => 'تقليص الصدى للأمام';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'LOOP · LINE $range · $seconds S';
   }
@@ -842,14 +636,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get shadowReadingTitle => 'القراءة الظلية';
-
-  @override
   String get shadowReadingHint =>
       'تدرّب على النطق مع هذا المقطع. سجّل صوتك وقارن النبرة بالمرجع.';
-
-  @override
-  String get shadowReadingReferenceSnippet => 'المرجع';
 
   @override
   String get pitchContourTitle => 'منحنى النبرة';
@@ -870,16 +658,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pitchContourAnalyzing => 'جارٍ تحليل النبرة…';
 
   @override
-  String get shadowRecordingExisting => 'المحاولات المحفوظة';
-
-  @override
   String get shadowRecordingEmpty => 'لا تسجيلات لهذا المقطع بعد.';
 
   @override
   String get shadowRecordingTake => 'محاولة';
-
-  @override
-  String get shadowTakesLabel => 'محاولات';
 
   @override
   String get shadowTakesEmptyPrefix => 'لا تسجيلات لهذا المقطع بعد. اضغط';
@@ -889,9 +671,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shadowRecordingPlay => 'تشغيل';
-
-  @override
-  String get shadowRecordingPause => 'إيقاف مؤقت';
 
   @override
   String get shadowRecordingChooseTake => 'تبديل المحاولة';
@@ -1133,48 +912,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'الميكروفون المستخدم لمحاولات القراءة الظلية.';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'إثراء توقيتات كلمات Craft';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      'عند التشغيل، يحفظ Craft أوقات الكلمات والأصوات من المحاذاة على الجهاز. الإيقاف (الافتراضي) يبقي توقيتات أسطر التوليف الحالية.';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => 'تمييز الكلمة الحالية';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle =>
-      'ميّز الكلمة المنطوقة عند وجود توقيتات كلمات.';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => 'إظهار النطق (IPA)';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      'أظهر IPA تحت الكلمات؛ انقر للتشغيل.';
-
-  @override
-  String get transcriptDisplaySettingsTitle => 'عرض النص';
-
-  @override
-  String get transcriptIpaUnavailableHint => 'أنشئ النطق أولًا.';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => 'أنشئ توقيتات الكلمات أولًا.';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       'الكاريوكي يحتاج توقيتات كلمات من ملف محلي.';
 
   @override
-  String get transcriptEnrichOwnedTitle => 'إنشاء توقيتات الكلمات والنطق';
-
-  @override
   String get transcriptEnrichOwnedSubtitle =>
       'يستخدم صوت هذا العنصر. التشغيل يبقى متاحًا.';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => 'إنشاء النطق';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -1188,9 +931,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get transcriptEnrichFailed => 'تعذّر الإنشاء. انقر للمحاولة مرة أخرى.';
-
-  @override
-  String get transcriptEnrichWorking => 'جارٍ الإنشاء…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -1262,9 +1002,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hotkeysSectionKeyboard => 'اختصارات لوحة المفاتيح';
-
-  @override
-  String get hotkeysResetBinding => 'إعادة تعيين';
 
   @override
   String get hotkeysResetAll => 'إعادة تعيين جميع الاختصارات';
@@ -1413,9 +1150,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assessmentPronunciationAnalysis => 'تحليل النطق';
 
   @override
-  String get assessmentAccuracyScore => 'نتيجة الدقة';
-
-  @override
   String get assessmentSyllables => 'المقاطع';
 
   @override
@@ -1500,9 +1234,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'استمع سطرًا بسطر، وردّد كل جملة، واسمع مدى قربك.';
 
   @override
-  String get authSignInCta => 'متابعة';
-
-  @override
   String get authContinueWithGoogle => 'المتابعة مع Google';
 
   @override
@@ -1531,14 +1262,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authOtpTitle => 'أدخل رمز التحقق';
-
-  @override
-  String authOtpSentTo(String email) {
-    return 'أُرسل الرمز إلى $email';
-  }
-
-  @override
-  String get authOtpLabel => 'رمز من 6 أرقام';
 
   @override
   String get authOtpInputSemantics => 'رمز مرور لمرة واحدة';
@@ -1572,28 +1295,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authWebSignInWaiting => 'أكمل تسجيل الدخول في متصفحك…';
 
   @override
-  String get authWaitingForApproval => 'جارٍ إنهاء تسجيل الدخول…';
-
-  @override
   String get authCancel => 'إلغاء';
 
   @override
   String get authSignedInSuccess => 'تم تسجيل الدخول بنجاح';
 
   @override
-  String get authReloadSignInPage => 'إعادة تحميل صفحة الدخول';
-
-  @override
-  String get authOpenInSystemBrowser => 'فتح في متصفح النظام';
-
-  @override
   String get authSignOut => 'تسجيل الخروج';
 
   @override
   String get profileTitle => 'الملف الشخصي';
-
-  @override
-  String get profileRefreshTooltip => 'تحديث الملف الشخصي';
 
   @override
   String get profileFieldName => 'اسم المستخدم';
@@ -1666,11 +1377,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSubscriptionPro => 'Pro';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return 'رصيد اليوم: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => 'اليوم';
 
   @override
@@ -1683,20 +1389,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSectionPractice => 'التدريب';
 
   @override
-  String get profileSectionPracticeHint => 'وقت التدريب المزامَن من حسابك';
-
-  @override
   String get profileCreditsUsageTile => 'استخدام الرصيد';
 
   @override
   String get profileCreditsUsageSubtitle =>
       'عرض استهلاك رصيد الذكاء الاصطناعي من حسابك';
-
-  @override
-  String get profileSectionAccount => 'الحساب';
-
-  @override
-  String get profileSectionAccountHint => 'رصيد يومي وسجل الاستخدام';
 
   @override
   String get profileSectionPreferences => 'التفضيلات';
@@ -1721,22 +1418,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionTitle => 'الاشتراك';
 
   @override
-  String get subscriptionDescription => 'إدارة خطة اشتراكك ومزايا Pro.';
-
-  @override
   String get subscriptionErrorLoading => 'فشل تحميل حالة الاشتراك';
 
   @override
-  String get subscriptionStatusCardTitle => 'حالة الاشتراك';
-
-  @override
   String get subscriptionCurrentPlan => 'الخطة الحالية';
-
-  @override
-  String get subscriptionStatusTier => 'الفئة';
-
-  @override
-  String get subscriptionStatusActive => 'الحالة';
 
   @override
   String get subscriptionActive => 'نشط';
@@ -1745,26 +1430,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionInactive => 'غير نشط';
 
   @override
-  String get subscriptionStatusExpiration => 'الانتهاء';
-
-  @override
   String get subscriptionNeverExpires => 'لا ينتهي أبدًا';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return 'ينتهي في $date';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => 'حد الرصيد اليومي';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '$count رصيد';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => 'اختر خطتك';
 
   @override
   String get subscriptionTierFreeName => 'مجاني';
@@ -1818,16 +1489,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionUpgradeShort => 'ترقية';
 
   @override
-  String get subscriptionRecommendedPlan => 'موصى به';
-
-  @override
   String get subscriptionExtend => 'تمديد الاشتراك';
-
-  @override
-  String get subscriptionPurchaseTitle => 'شراء اشتراك Pro';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => 'اختر المدة';
 
   @override
   String get subscriptionPurchaseDuration => 'المدة';
@@ -1852,11 +1514,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => 'أدخل بين 1 و12 شهرًا';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count شهر';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => 'طريقة الدفع';
@@ -1928,13 +1585,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'الشراء داخل التطبيق على iOS وAndroid غير متاح بعد. إذا كان لديك Pro مسبقًا من الويب أو تطبيق سطح المكتب، فستظهر حالتك أعلاه.';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'تم الوصول إلى حد رصيد الذكاء الاصطناعي. رقِّ لحدود أعلى.';
-
-  @override
-  String get subscriptionViewPlans => 'عرض الخطط';
-
-  @override
   String get subscriptionUpgradedToPro => 'أنت الآن Pro — استمتع!';
 
   @override
@@ -1946,10 +1596,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsUsageTitle => 'استخدام الرصيد';
-
-  @override
-  String get creditsUsageDescription =>
-      'سجلات فحوصات الرصيد على عامل Enjoy AI (تواريخ UTC).';
 
   @override
   String get creditsUsageStartDate => 'تاريخ البدء';
@@ -2060,10 +1706,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hotkeysSectionKeyboardHint => 'مرجع الاختصارات وتخصيصها';
 
   @override
-  String get settingsSectionAdvancedHint =>
-      'نقاط نهاية API والمفاتيح التجريبية';
-
-  @override
   String get settingsSectionDeveloperHint => 'التشخيصات والأدوات الداخلية';
 
   @override
@@ -2122,33 +1764,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cloudScreenTitle => 'السحابة';
 
   @override
-  String get cloudTabAudio => 'صوت';
-
-  @override
-  String get cloudTabVideo => 'فيديو';
-
-  @override
   String get cloudSignedOutBody =>
       'سجّل الدخول لتصفّح الوسائط المحفوظة في حساب Enjoy الخاص بك.';
 
   @override
-  String get cloudAddToLibrary => 'إضافة إلى المكتبة';
-
-  @override
-  String get cloudAlreadyInLibrary => 'موجود مسبقًا في المكتبة';
-
-  @override
   String get cloudAddedToLibrary => 'أُضيف إلى مكتبتك المحلية.';
-
-  @override
-  String get cloudEmpty => 'لا عناصر في هذه القائمة.';
-
-  @override
-  String get cloudHasMediaUrlHint => 'يُبثّ من رابطك المحفوظ عند الفتح.';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      'لا رابط ملف بعيد — استخدم «تحديد الملف» في المشغّل عند فتح هذا العنصر.';
 
   @override
   String get cloudRefreshTooltip => 'تحديث هذا التبويب';
@@ -2185,9 +1805,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncQueueEmpty => 'لا شيء في القائمة.';
 
   @override
-  String get settingsSectionAdvanced => 'متقدم';
-
-  @override
   String get settingsApiBaseUrl => 'رابط أساس API';
 
   @override
@@ -2213,12 +1830,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'AI API يتبع الآن رابط API الرئيسي.';
 
   @override
-  String get settingsAccountSignedOut => 'غير مسجّل الدخول';
-
-  @override
-  String get settingsAccountOpenProfile => 'فتح الملف الشخصي';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return 'خطة $tier';
   }
@@ -2228,9 +1839,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorNetwork => 'خطأ في الشبكة';
-
-  @override
-  String get errorUnauthorized => 'انتهت الجلسة — سجّل الدخول مرة أخرى';
 
   @override
   String get communityActivity => 'نشاط المجتمع';
@@ -2243,9 +1851,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homePracticeTime => 'وقت التدريب';
-
-  @override
-  String get homeActiveLearners => 'المتعلّمون النشطون';
 
   @override
   String homePeopleLearning(int count) {
@@ -2270,9 +1875,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeMinutes => 'دقيقة';
-
-  @override
-  String get homeCompleted => 'مكتمل';
 
   @override
   String get homeGoalCompleted => 'اكتمل الهدف! أحسنت!';
@@ -2327,9 +1929,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get libraryMediaDeleted => 'أُزيل من المكتبة.';
-
-  @override
-  String get libraryDeleteMediaFailed => 'تعذّرت إزالة هذا العنصر.';
 
   @override
   String get cloudSyncBadgeSynced => 'تمت مزامنته إلى السحابة';
@@ -2442,9 +2041,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get youtubePasteFromClipboard => 'لصق';
 
   @override
-  String get settingsSubtitle => 'اضبط Enjoy ليناسب طريقة دراستك.';
-
-  @override
   String get settingsAuthLoadFailed =>
       'تعذّر تحديث حسابك. تحقق من اتصالك وحاول مرة أخرى.';
 
@@ -2453,9 +2049,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsAppearanceTheme => 'السمة';
-
-  @override
-  String get settingsAppearanceThemeValue => 'داكن · سينمائي';
 
   @override
   String get settingsAppearanceThemeSystem => 'النظام';
@@ -2474,9 +2067,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsAppearanceNativeLanguage => 'اللغة الأم';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => 'تمت مزامنته من ملف حسابك';
 
   @override
   String get settingsLanguageSubtitleSignedIn =>
@@ -2603,11 +2193,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsKeyboardCustomizeTitle => 'تخصيص الاختصارات';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return 'اضغط $key في أي وقت لفتح هذه القائمة.';
-  }
 
   @override
   String get hotkeysHelpSearchHint => 'بحث الاختصارات';
@@ -2792,9 +2377,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lookupSectionDictionary => 'تعريف';
 
   @override
-  String get lookupLoading => 'جارٍ التحميل…';
-
-  @override
   String get lookupErrorRetry => 'إعادة المحاولة';
 
   @override
@@ -2802,12 +2384,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lookupLemma => 'الجذر';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => 'أمثلة';
 
   @override
   String get lookupClose => 'إغلاق';
@@ -2842,48 +2418,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get lookupCloudRequiresSignIn =>
       'سجّل الدخول ضمن الإعدادات لاستخدام القاموس السحابي والترجمة والترجمة السياقية.';
-
-  @override
-  String get lookupLanguageEnUs => 'English';
-
-  @override
-  String get lookupLanguageEnGb => 'الإنجليزية (بريطانيا)';
-
-  @override
-  String get lookupLanguageZhCn => '中文';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'Español (España)';
-
-  @override
-  String get lookupLanguageEsMx => 'Español (México)';
-
-  @override
-  String get lookupLanguageFrFr => 'Français (France)';
-
-  @override
-  String get lookupLanguageFrCa => 'Français (Canada)';
-
-  @override
-  String get lookupLanguageDeDe => 'Deutsch';
-
-  @override
-  String get lookupLanguageItIt => 'Italiano';
-
-  @override
-  String get lookupLanguagePtBr => 'Português (Brasil)';
-
-  @override
-  String get lookupLanguagePtPt => 'Português (Portugal)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning =>
@@ -2959,12 +2493,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vocabularyAllWords => 'كل الكلمات';
 
   @override
-  String get vocabularyTotal => 'المجموع';
-
-  @override
-  String get vocabularyDue => 'مستحق';
-
-  @override
   String get vocabularyStatusNew => 'جديد';
 
   @override
@@ -2996,9 +2524,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get vocabularyNoMatchesDescription =>
       'جرّب بحثًا مختلفًا أو امسح مرشحي الحالة واللغة.';
-
-  @override
-  String get vocabularyListLoadFailed => 'تعذّر تحميل مفرداتك.';
 
   @override
   String get vocabularyCustomReview => 'مراجعة مخصصة';
@@ -3056,9 +2581,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vocabularyExitReview => 'خروج من المراجعة';
 
   @override
-  String get vocabularyHowWellDoYouKnow => 'ما مدى معرفتك بهذا؟';
-
-  @override
   String get vocabularyDontKnow => 'لا أعرف';
 
   @override
@@ -3077,14 +2599,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return 'تبقّى $count';
-  }
-
-  @override
-  String get vocabularyFlipBack => 'قلب للخلف';
 
   @override
   String get vocabularyReviewComplete => 'اكتملت المراجعة';
@@ -3109,19 +2623,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vocabularyFilterAll => 'الكل';
 
   @override
-  String get vocabularyFilters => 'المرشحات';
-
-  @override
   String get vocabularyContext => 'السياق';
 
   @override
   String get vocabularyDictionary => 'القاموس';
-
-  @override
-  String get vocabularyNotes => 'ملاحظات';
-
-  @override
-  String get vocabularyNotesPlaceholder => 'ملاحظات قريبًا';
 
   @override
   String get vocabularyNoContextAvailable => 'لا سياق متاح';
@@ -3157,20 +2662,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      'اختصارات: Space قلب/عودة · 1/2/3 تقييم · ← السابق · → تخطّي · Esc خروج';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '$count سياق';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '$count مراجعة';
-  }
-
-  @override
   String get vocabularyFlipHint => 'انقر للقلب';
 
   @override
@@ -3190,13 +2681,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'فتح المشغّل سينهي جلسة المراجعة هذه. تقييماتك حتى الآن محفوظة.';
 
   @override
-  String get vocabularyShadowReading => 'القراءة الظلية';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      'المتابعة إلى المشغّل للقراءة الظلية؟ هذا ينهي جلسة المراجعة. تقييماتك حتى الآن محفوظة.';
-
-  @override
   String get vocabularyEchoReading => 'قراءة الصدى';
 
   @override
@@ -3204,12 +2688,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get vocabularyPracticePause => 'إيقاف مؤقت';
-
-  @override
-  String get vocabularyStatsExpand => 'إظهار تفصيل الحالة';
-
-  @override
-  String get vocabularyStatsCollapse => 'إخفاء تفصيل الحالة';
 
   @override
   String get vocabularyPreviousContext => 'السياق السابق';
@@ -3235,10 +2713,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vocabularyFetching => 'جارٍ التحميل…';
 
   @override
-  String get vocabularyAiUnavailable =>
-      'سجّل الدخول لاستخدام بحث الذكاء الاصطناعي';
-
-  @override
   String get vocabularyAiFetchFailed =>
       'تعذّر التحميل. حاول مرة أخرى عند الاتصال.';
 
@@ -3254,9 +2728,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get vocabularyConfirmContinue => 'متابعة';
-
-  @override
-  String get vocabularySourceLabel => 'المصدر';
 
   @override
   String get vocabularyUnknownSource => 'مصدر غير معروف';
@@ -3427,38 +2898,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsSearchClear => 'مسح البحث';
 
   @override
-  String get settingsSectionExpandSemantics => 'توسيع القسم';
-
-  @override
-  String get settingsSectionCollapseSemantics => 'طي القسم';
-
-  @override
-  String get settingsSectionNeedsAttention => 'يحتاج انتباهًا';
-
-  @override
-  String get transcriptBlurDisplayTitle => 'إخفاء نص النص المكتوب';
-
-  @override
-  String get transcriptBlurToggleTooltip =>
-      'تدريب التمويه (التركيز على الاستماع)';
-
-  @override
-  String get transcriptBlurToggleOn => 'وضع تركيز الاستماع مفعّل';
-
-  @override
-  String get transcriptBlurToggleOff => 'وضع تركيز الاستماع معطّل';
-
-  @override
-  String get transcriptBlurEmptyTooltip => 'لا أسطر نص للتدريب بها';
-
-  @override
-  String get transcriptBlurSemanticsOn =>
-      'تدريب التمويه مفعّل. انقر أو مرّر لإظهار سطر.';
-
-  @override
-  String get transcriptBlurSemanticsOff => 'تدريب التمويه معطّل.';
-
-  @override
   String get importCraftFromText => 'Craft…';
 
   @override
@@ -3469,12 +2908,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftPasteFromClipboard => 'لصق من الحافظة';
-
-  @override
-  String get craftCraftingProgress => 'جارٍ صياغة صوتك…';
-
-  @override
-  String get craftSameLanguageHint => 'يبدو أن هذا بلغة تعلّمك مسبقًا.';
 
   @override
   String get craftOfflineBanner =>
@@ -3495,38 +2928,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّرت ترجمة النص. حاول مرة أخرى أو بدّل إلى النطق المباشر.';
 
   @override
-  String get craftFailureSave =>
-      'تم إنشاء الصوت لكن تعذّر حفظه. حرّر مساحة وحاول مرة أخرى.';
-
-  @override
-  String get craftOpenAiSettings => 'فتح إعدادات الذكاء الاصطناعي';
-
-  @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftStyleLiteral => 'حرفي';
-
-  @override
-  String get craftStyleNatural => 'طبيعي';
-
-  @override
-  String get craftStyleCasual => 'غير رسمي';
-
-  @override
-  String get craftStyleFormal => 'رسمي';
-
-  @override
-  String get craftStyleSimplified => 'مبسّط';
-
-  @override
-  String get craftStyleDetailed => 'مفصّل';
-
-  @override
-  String get craftStyleCustom => 'مخصص';
 
   @override
   String get craftCopiedToClipboard => 'تم النسخ إلى الحافظة';
@@ -3541,9 +2946,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftCaptureCancel => 'إلغاء';
 
   @override
-  String get craftStyleAuto => '✨ تلقائي';
-
-  @override
   String get craftFailureAsr => 'تعذّر سماعك بوضوح. حاول التسجيل مرة أخرى.';
 
   @override
@@ -3552,9 +2954,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorGenericLoadFailed => 'حدث خطأ ما. حاول مرة أخرى.';
-
-  @override
-  String get subscriptionAutoRenewTitle => 'تجديد Pro التلقائي';
 
   @override
   String get subscriptionAutoRenewMonthly => 'شهري';
@@ -3573,19 +2972,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => 'اشترك مع التجديد التلقائي';
-
-  @override
   String get subscriptionAutoRenewOn => 'التجديد التلقائي مفعّل';
-
-  @override
-  String get subscriptionAutoRenewOff => 'التجديد التلقائي معطّل';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => 'الخطة الشهرية';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => 'الخطة السنوية';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -3632,39 +3019,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionProMemberTitle => 'أنت على Pro';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return 'يتجدد في $date';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return 'الوصول حتى $date';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon =>
       'التجديد التلقائي معطّل — يستمر Pro حتى التاريخ أعلاه';
-
-  @override
-  String get subscriptionIncludedWithPro => 'مضمّن مع Pro';
-
-  @override
-  String get subscriptionPayOnceTitle => 'ادفع لأشهر مرة واحدة';
-
-  @override
-  String get subscriptionPayOnceSubtitle =>
-      'أشهر مدفوعة مسبقًا لمرة واحدة (بلا تجديد تلقائي)';
 
   @override
   String get creditsPackagesTitle => 'حزم الرصيد';
 
   @override
   String get creditsPackagesSubtitle => 'رصيد دائم لمرة واحدة — ليس اشتراكًا';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · $credits رصيد دائم';
-  }
 
   @override
   String get creditsPackageBuy => 'شراء رصيد';
@@ -3738,9 +3100,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pronounceFailed => 'تعذّر تشغيل النطق';
 
   @override
-  String get pronounceCreditsExhausted => 'رصيد غير كافٍ لإنشاء النطق';
-
-  @override
   String get pronounceSignInRequired => 'سجّل الدخول لسماع النطق';
 
   @override
@@ -3760,9 +3119,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assessmentClipUnavailable => 'لا مقطع تسجيل لهذه الكلمة';
-
-  @override
-  String get subscriptionTierCatalogTitle => 'اختر خطتك';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -4196,9 +3552,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'عنصر مفردات';
-
-  @override
-  String get assessmentWordsSection => 'كلمات';
 
   @override
   String get assessmentMarginOverline => 'النطق';
@@ -5294,18 +4647,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get librarySourceCloud => 'السحابة';
 
   @override
-  String get librarySourceCloudEyebrow => 'السحابة';
-
-  @override
-  String get librarySourceSwitchSemantics => 'مصدر المكتبة';
-
-  @override
-  String get librarySourceToggleToCloud => 'التبديل إلى السحابة';
-
-  @override
-  String get librarySourceToggleToLocal => 'التبديل إلى المحلي';
-
-  @override
   String get homeTitle => 'الرئيسية';
 
   @override
@@ -5330,11 +4671,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get homeContinuePracticing => 'متابعة التدريب';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent بالمائة مكتمل';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -5458,10 +4794,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'استخراج الصوت غير متاح على هذا الجهاز';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ثبّت ffmpeg أو استخدم ملف فيديو آخر.';
-
-  @override
   String get asrErrorNoAudioTrack => 'لا يحتوي هذا الملف على صوت للنسخ';
 
   @override
@@ -5487,14 +4819,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get asrErrorByokMissing => 'أعدّ مزوّد الذكاء الاصطناعي لإنشاء نص';
 
   @override
-  String get asrErrorByokMissingHint =>
-      'افتح الإعدادات ← مزوّدو الذكاء الاصطناعي لإضافة بيانات الاعتماد.';
-
-  @override
   String get asrErrorCreditsExhausted => 'لقد استنفدت رصيد Enjoy الخاص بك';
-
-  @override
-  String get asrErrorCreditsExhaustedHint => 'رقِّ خطتك لمواصلة إنشاء النصوص.';
 
   @override
   String get asrErrorProviderAuth =>
@@ -5521,18 +4846,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get asrLongMediaConfirmTitle => 'قد يستغرق هذا بعض الوقت';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق ويستهلك رصيدًا كبيرًا. هل تتابع؟';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => 'متابعة';
 
   @override
   String get asrLongMediaConfirmCancel => 'إلغاء';
-
-  @override
-  String get actionOpenFiles => 'فتح ملف (ملفات)';
 
   @override
   String get actionImport => 'استيراد';
@@ -5547,16 +4864,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get discoverTitle => 'اكتشف';
 
   @override
-  String get discoverBrowseAction => 'تصفّح اكتشف';
-
-  @override
   String get discoverRecommendedHeading => 'موصى به';
-
-  @override
-  String get discoverSubscriptionsHeading => 'الاشتراكات';
-
-  @override
-  String get discoverTimelineHeading => 'أحدث المقاطع';
 
   @override
   String get discoverSubscribeTitle => 'الاشتراك في القناة';
@@ -5574,9 +4882,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get discoverSubscribed => 'تم الاشتراك في القناة';
 
   @override
-  String get discoverSubscribedLabel => 'مشترك';
-
-  @override
   String get discoverSubscribeFailed => 'تعذّر الاشتراك في تلك القناة.';
 
   @override
@@ -5586,12 +4891,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get discoverUnsubscribed => 'تم إلغاء الاشتراك في القناة';
 
   @override
-  String get discoverViewFeed => 'عرض الخلاصة';
-
-  @override
-  String get discoverAddToLibrary => 'إضافة إلى المكتبة';
-
-  @override
   String get discoverAddedToLibrary => 'أُضيف إلى مكتبتك';
 
   @override
@@ -5599,9 +4898,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get discoverInLibrary => 'في المكتبة';
-
-  @override
-  String get discoverPlay => 'تشغيل';
 
   @override
   String get discoverFeedEmptyTitle => 'لا فيديوهات في الخلاصة بعد';
@@ -5618,9 +4914,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get discoverRetry => 'إعادة المحاولة';
-
-  @override
-  String get discoverRefreshPartialFailed => 'تعذّر تحديث بعض خلاصات القنوات.';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -5664,34 +4957,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get discoverRecommendedAllSubscribed =>
       'أنت مشترك في جميع القنوات الموصى بها.';
-
-  @override
-  String get discoverSourceNotFound => 'تعذّر العثور على مصدر YouTube هذا.';
-
-  @override
-  String get discoverSourceUnavailable =>
-      'هذا المصدر لم يعد متاحًا (محذوف أو خاص).';
-
-  @override
-  String get discoverNetworkError =>
-      'لا اتصال بالإنترنت. تحقق من شبكتك وحاول مرة أخرى.';
-
-  @override
-  String get discoverWorkerError =>
-      'تعذّر الوصول إلى خادم الخلاصة. حاول لاحقًا.';
-
-  @override
-  String get discoverInvalidUrl =>
-      'تعذّر قراءة رابط YouTube صالح. جرّب رابط قناة أو @معرّف أو قائمة تشغيل.';
-
-  @override
-  String get discoverAlreadySubscribed => 'مشترك مسبقًا في هذا المصدر.';
-
-  @override
-  String get discoverSourceTypeChannel => 'قناة';
-
-  @override
-  String get discoverSourceTypePlaylist => 'قائمة تشغيل';
 
   @override
   String get youtubeImportTitle => 'استيراد فيديو YouTube';
@@ -5750,28 +5015,13 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'لا تستطيع وحدة GPU هذه عرض فيديو YouTube. أعد تشغيل التطبيق لاستعادة الفيديو بالعرض البرمجي.';
 
   @override
-  String get searchHint => 'بحث';
-
-  @override
-  String get transportRepeat => 'تكرار';
-
-  @override
   String get transportFullscreen => 'ملء الشاشة';
 
   @override
   String get transportExitFullscreen => 'خروج من ملء الشاشة';
 
   @override
-  String get transportMore => 'المزيد';
-
-  @override
-  String get transportCollapse => 'طي المشغّل';
-
-  @override
   String get settingsTitle => 'الإعدادات';
-
-  @override
-  String get importMedia => 'استيراد وسائط';
 
   @override
   String get importingMedia => 'جارٍ استيراد الوسائط…';
@@ -5782,12 +5032,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get importUnsupportedFileType =>
       'نوع الملف هذا غير مدعوم. اختر ملف صوت أو فيديو.';
-
-  @override
-  String get noMediaYet => 'لا وسائط بعد';
-
-  @override
-  String get tapImportToAdd => 'استورد صوتًا أو فيديو من شريط الأدوات.';
 
   @override
   String get navMainLabel => 'التنقل الرئيسي';
@@ -5802,31 +5046,13 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get retry => 'إعادة المحاولة';
 
   @override
-  String get settingsSectionAppearance => 'المظهر';
-
-  @override
-  String get settingsAppearanceSubtitle => 'السمة تتبع إعدادات نظامك.';
-
-  @override
   String get settingsSectionAbout => 'حول';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — نصوص محلية وقراءة ظلية.';
 
   @override
-  String get settingsThemeRowTitle => 'السمة';
-
-  @override
   String get settingsThemeDarkLocked => 'تتبع مظهر نظامك.';
-
-  @override
-  String get settingsThemeSystem => 'النظام';
-
-  @override
-  String get settingsThemeLight => 'فاتح';
-
-  @override
-  String get settingsThemeDark => 'داكن';
 
   @override
   String get play => 'تشغيل';
@@ -5844,13 +5070,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get replayLine => 'إعادة تشغيل السطر';
 
   @override
-  String get echoMode => 'وضع الصدى';
-
-  @override
   String get playerListenModeTitle => 'استماع';
-
-  @override
-  String get playerDockHideText => 'إخفاء النص';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -5861,44 +5081,13 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get playerDockLooping => '· قيد التكرار';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return 'الأسطر $start–$end من $total';
-  }
-
-  @override
-  String get exitEchoMode => 'خروج من وضع الصدى';
-
-  @override
-  String get transcript => 'النص المكتوب';
-
-  @override
-  String get transcriptNowReading => 'يُقرأ الآن';
-
-  @override
   String get playerTranscriptResizeHint => 'اسحب لتغيير حجم لوحة النص';
-
-  @override
-  String get importSubtitle => 'استيراد الترجمة';
 
   @override
   String get noTranscript => 'لا نص بعد';
 
   @override
   String get transcriptEmptyOverline => 'النص المكتوب';
-
-  @override
-  String get transcriptEmptyGenerateDesc =>
-      'انسخ الكلام في هذا العنصر نصيًا. يستخدم الرصيد.';
-
-  @override
-  String get transcriptEmptyExtractDesc =>
-      'استخدم مسارات الترجمة داخل الملف، إن وجدت.';
-
-  @override
-  String get transcriptEmptyImportDesc => 'استورد ملف .srt أو .vtt واختر لغته.';
-
-  @override
-  String get importSrtOrVtt => 'استورد ملف .srt أو .vtt.';
 
   @override
   String get loading => 'جارٍ التحميل…';
@@ -5921,21 +5110,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get volume => 'مستوى الصوت';
 
   @override
-  String get transportMute => 'كتم';
-
-  @override
-  String get transportUnmute => 'إلغاء الكتم';
-
-  @override
-  String get repeatNone => 'التكرار متوقف';
-
-  @override
-  String get repeatSegment => 'تكرار المقطع';
-
-  @override
-  String get settingsPlaceholder => 'ستظهر تفضيلات المشغّل هنا.';
-
-  @override
   String get subtitles => 'الترجمات';
 
   @override
@@ -5949,9 +5123,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get subtitlesNotSelected => 'غير محدد';
-
-  @override
-  String get subtitlesImportFile => 'استيراد ملف ترجمة…';
 
   @override
   String get subtitlesDeleteTrack => 'حذف المسار';
@@ -5975,18 +5146,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get transcriptEmptyGenerate => 'نص الذكاء الاصطناعي';
-
-  @override
-  String get subtitlesGenerate => 'نص الذكاء الاصطناعي';
-
-  @override
-  String get subtitlesRegenerate => 'إعادة إنشاء النص';
-
-  @override
-  String get subtitlesExtractEmbedded => 'استخراج الترجمات المدمجة';
-
-  @override
-  String get subtitlesRefreshCloud => 'تحديث النصوص من السحابة';
 
   @override
   String get subtitlesImportLanguageTitle => 'لغة الترجمة';
@@ -6088,18 +5247,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'تعذّر العثور على ملف قابل للتشغيل لهذا العنصر.';
 
   @override
-  String get expandEchoBackward => 'توسيع الصدى للخلف';
-
-  @override
-  String get expandEchoForward => 'توسيع الصدى للأمام';
-
-  @override
-  String get shrinkEchoBackward => 'تقليص الصدى للخلف';
-
-  @override
-  String get shrinkEchoForward => 'تقليص الصدى للأمام';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'LOOP · LINE $range · $seconds S';
   }
@@ -6115,14 +5262,8 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   }
 
   @override
-  String get shadowReadingTitle => 'القراءة الظلية';
-
-  @override
   String get shadowReadingHint =>
       'تدرّب على النطق مع هذا المقطع. سجّل صوتك وقارن النبرة بالمرجع.';
-
-  @override
-  String get shadowReadingReferenceSnippet => 'المرجع';
 
   @override
   String get pitchContourTitle => 'منحنى النبرة';
@@ -6143,16 +5284,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get pitchContourAnalyzing => 'جارٍ تحليل النبرة…';
 
   @override
-  String get shadowRecordingExisting => 'المحاولات المحفوظة';
-
-  @override
   String get shadowRecordingEmpty => 'لا تسجيلات لهذا المقطع بعد.';
 
   @override
   String get shadowRecordingTake => 'محاولة';
-
-  @override
-  String get shadowTakesLabel => 'محاولات';
 
   @override
   String get shadowTakesEmptyPrefix => 'لا تسجيلات لهذا المقطع بعد. اضغط';
@@ -6162,9 +5297,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get shadowRecordingPlay => 'تشغيل';
-
-  @override
-  String get shadowRecordingPause => 'إيقاف مؤقت';
 
   @override
   String get shadowRecordingChooseTake => 'تبديل المحاولة';
@@ -6406,48 +5538,12 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'الميكروفون المستخدم لمحاولات القراءة الظلية.';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'إثراء توقيتات كلمات Craft';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      'عند التشغيل، يحفظ Craft أوقات الكلمات والأصوات من المحاذاة على الجهاز. الإيقاف (الافتراضي) يبقي توقيتات أسطر التوليف الحالية.';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => 'تمييز الكلمة الحالية';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle =>
-      'ميّز الكلمة المنطوقة عند وجود توقيتات كلمات.';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => 'إظهار النطق (IPA)';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      'أظهر IPA تحت الكلمات؛ انقر للتشغيل.';
-
-  @override
-  String get transcriptDisplaySettingsTitle => 'عرض النص';
-
-  @override
-  String get transcriptIpaUnavailableHint => 'أنشئ النطق أولًا.';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => 'أنشئ توقيتات الكلمات أولًا.';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       'الكاريوكي يحتاج توقيتات كلمات من ملف محلي.';
 
   @override
-  String get transcriptEnrichOwnedTitle => 'إنشاء توقيتات الكلمات والنطق';
-
-  @override
   String get transcriptEnrichOwnedSubtitle =>
       'يستخدم صوت هذا العنصر. التشغيل يبقى متاحًا.';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => 'إنشاء النطق';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -6461,9 +5557,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get transcriptEnrichFailed => 'تعذّر الإنشاء. انقر للمحاولة مرة أخرى.';
-
-  @override
-  String get transcriptEnrichWorking => 'جارٍ الإنشاء…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -6535,9 +5628,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get hotkeysSectionKeyboard => 'اختصارات لوحة المفاتيح';
-
-  @override
-  String get hotkeysResetBinding => 'إعادة تعيين';
 
   @override
   String get hotkeysResetAll => 'إعادة تعيين جميع الاختصارات';
@@ -6686,9 +5776,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get assessmentPronunciationAnalysis => 'تحليل النطق';
 
   @override
-  String get assessmentAccuracyScore => 'نتيجة الدقة';
-
-  @override
   String get assessmentSyllables => 'المقاطع';
 
   @override
@@ -6773,9 +5860,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'استمع سطرًا بسطر، وردّد كل جملة، واسمع مدى قربك.';
 
   @override
-  String get authSignInCta => 'متابعة';
-
-  @override
   String get authContinueWithGoogle => 'المتابعة مع Google';
 
   @override
@@ -6804,14 +5888,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get authOtpTitle => 'أدخل رمز التحقق';
-
-  @override
-  String authOtpSentTo(String email) {
-    return 'أُرسل الرمز إلى $email';
-  }
-
-  @override
-  String get authOtpLabel => 'رمز من 6 أرقام';
 
   @override
   String get authOtpInputSemantics => 'رمز مرور لمرة واحدة';
@@ -6845,28 +5921,16 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get authWebSignInWaiting => 'أكمل تسجيل الدخول في متصفحك…';
 
   @override
-  String get authWaitingForApproval => 'جارٍ إنهاء تسجيل الدخول…';
-
-  @override
   String get authCancel => 'إلغاء';
 
   @override
   String get authSignedInSuccess => 'تم تسجيل الدخول بنجاح';
 
   @override
-  String get authReloadSignInPage => 'إعادة تحميل صفحة الدخول';
-
-  @override
-  String get authOpenInSystemBrowser => 'فتح في متصفح النظام';
-
-  @override
   String get authSignOut => 'تسجيل الخروج';
 
   @override
   String get profileTitle => 'الملف الشخصي';
-
-  @override
-  String get profileRefreshTooltip => 'تحديث الملف الشخصي';
 
   @override
   String get profileFieldName => 'اسم المستخدم';
@@ -6939,11 +6003,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get profileSubscriptionPro => 'Pro';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return 'رصيد اليوم: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => 'اليوم';
 
   @override
@@ -6956,20 +6015,11 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get profileSectionPractice => 'التدريب';
 
   @override
-  String get profileSectionPracticeHint => 'وقت التدريب المزامَن من حسابك';
-
-  @override
   String get profileCreditsUsageTile => 'استخدام الرصيد';
 
   @override
   String get profileCreditsUsageSubtitle =>
       'عرض استهلاك رصيد الذكاء الاصطناعي من حسابك';
-
-  @override
-  String get profileSectionAccount => 'الحساب';
-
-  @override
-  String get profileSectionAccountHint => 'رصيد يومي وسجل الاستخدام';
 
   @override
   String get profileSectionPreferences => 'التفضيلات';
@@ -6994,22 +6044,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get subscriptionTitle => 'الاشتراك';
 
   @override
-  String get subscriptionDescription => 'إدارة خطة اشتراكك ومزايا Pro.';
-
-  @override
   String get subscriptionErrorLoading => 'فشل تحميل حالة الاشتراك';
 
   @override
-  String get subscriptionStatusCardTitle => 'حالة الاشتراك';
-
-  @override
   String get subscriptionCurrentPlan => 'الخطة الحالية';
-
-  @override
-  String get subscriptionStatusTier => 'الفئة';
-
-  @override
-  String get subscriptionStatusActive => 'الحالة';
 
   @override
   String get subscriptionActive => 'نشط';
@@ -7018,26 +6056,12 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get subscriptionInactive => 'غير نشط';
 
   @override
-  String get subscriptionStatusExpiration => 'الانتهاء';
-
-  @override
   String get subscriptionNeverExpires => 'لا ينتهي أبدًا';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return 'ينتهي في $date';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => 'حد الرصيد اليومي';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '$count رصيد';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => 'اختر خطتك';
 
   @override
   String get subscriptionTierFreeName => 'مجاني';
@@ -7091,16 +6115,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get subscriptionUpgradeShort => 'ترقية';
 
   @override
-  String get subscriptionRecommendedPlan => 'موصى به';
-
-  @override
   String get subscriptionExtend => 'تمديد الاشتراك';
-
-  @override
-  String get subscriptionPurchaseTitle => 'شراء اشتراك Pro';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => 'اختر المدة';
 
   @override
   String get subscriptionPurchaseDuration => 'المدة';
@@ -7125,11 +6140,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => 'أدخل بين 1 و12 شهرًا';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count شهر';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => 'طريقة الدفع';
@@ -7201,13 +6211,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'الشراء داخل التطبيق على iOS وAndroid غير متاح بعد. إذا كان لديك Pro مسبقًا من الويب أو تطبيق سطح المكتب، فستظهر حالتك أعلاه.';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'تم الوصول إلى حد رصيد الذكاء الاصطناعي. رقِّ لحدود أعلى.';
-
-  @override
-  String get subscriptionViewPlans => 'عرض الخطط';
-
-  @override
   String get subscriptionUpgradedToPro => 'أنت الآن Pro — استمتع!';
 
   @override
@@ -7219,10 +6222,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get creditsUsageTitle => 'استخدام الرصيد';
-
-  @override
-  String get creditsUsageDescription =>
-      'سجلات فحوصات الرصيد على عامل Enjoy AI (تواريخ UTC).';
 
   @override
   String get creditsUsageStartDate => 'تاريخ البدء';
@@ -7333,10 +6332,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get hotkeysSectionKeyboardHint => 'مرجع الاختصارات وتخصيصها';
 
   @override
-  String get settingsSectionAdvancedHint =>
-      'نقاط نهاية API والمفاتيح التجريبية';
-
-  @override
   String get settingsSectionDeveloperHint => 'التشخيصات والأدوات الداخلية';
 
   @override
@@ -7395,33 +6390,11 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get cloudScreenTitle => 'السحابة';
 
   @override
-  String get cloudTabAudio => 'صوت';
-
-  @override
-  String get cloudTabVideo => 'فيديو';
-
-  @override
   String get cloudSignedOutBody =>
       'سجّل الدخول لتصفّح الوسائط المحفوظة في حساب Enjoy الخاص بك.';
 
   @override
-  String get cloudAddToLibrary => 'إضافة إلى المكتبة';
-
-  @override
-  String get cloudAlreadyInLibrary => 'موجود مسبقًا في المكتبة';
-
-  @override
   String get cloudAddedToLibrary => 'أُضيف إلى مكتبتك المحلية.';
-
-  @override
-  String get cloudEmpty => 'لا عناصر في هذه القائمة.';
-
-  @override
-  String get cloudHasMediaUrlHint => 'يُبثّ من رابطك المحفوظ عند الفتح.';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      'لا رابط ملف بعيد — استخدم «تحديد الملف» في المشغّل عند فتح هذا العنصر.';
 
   @override
   String get cloudRefreshTooltip => 'تحديث هذا التبويب';
@@ -7458,9 +6431,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get syncQueueEmpty => 'لا شيء في القائمة.';
 
   @override
-  String get settingsSectionAdvanced => 'متقدم';
-
-  @override
   String get settingsApiBaseUrl => 'رابط أساس API';
 
   @override
@@ -7486,12 +6456,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'AI API يتبع الآن رابط API الرئيسي.';
 
   @override
-  String get settingsAccountSignedOut => 'غير مسجّل الدخول';
-
-  @override
-  String get settingsAccountOpenProfile => 'فتح الملف الشخصي';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return 'خطة $tier';
   }
@@ -7501,9 +6465,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get errorNetwork => 'خطأ في الشبكة';
-
-  @override
-  String get errorUnauthorized => 'انتهت الجلسة — سجّل الدخول مرة أخرى';
 
   @override
   String get communityActivity => 'نشاط المجتمع';
@@ -7516,9 +6477,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get homePracticeTime => 'وقت التدريب';
-
-  @override
-  String get homeActiveLearners => 'المتعلّمون النشطون';
 
   @override
   String homePeopleLearning(int count) {
@@ -7543,9 +6501,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get homeMinutes => 'دقيقة';
-
-  @override
-  String get homeCompleted => 'مكتمل';
 
   @override
   String get homeGoalCompleted => 'اكتمل الهدف! أحسنت!';
@@ -7600,9 +6555,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get libraryMediaDeleted => 'أُزيل من المكتبة.';
-
-  @override
-  String get libraryDeleteMediaFailed => 'تعذّرت إزالة هذا العنصر.';
 
   @override
   String get cloudSyncBadgeSynced => 'تمت مزامنته إلى السحابة';
@@ -7715,9 +6667,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get youtubePasteFromClipboard => 'لصق';
 
   @override
-  String get settingsSubtitle => 'اضبط Enjoy ليناسب طريقة دراستك.';
-
-  @override
   String get settingsAuthLoadFailed =>
       'تعذّر تحديث حسابك. تحقق من اتصالك وحاول مرة أخرى.';
 
@@ -7726,9 +6675,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get settingsAppearanceTheme => 'السمة';
-
-  @override
-  String get settingsAppearanceThemeValue => 'داكن · سينمائي';
 
   @override
   String get settingsAppearanceThemeSystem => 'النظام';
@@ -7747,9 +6693,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get settingsAppearanceNativeLanguage => 'اللغة الأم';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => 'تمت مزامنته من ملف حسابك';
 
   @override
   String get settingsLanguageSubtitleSignedIn =>
@@ -7876,11 +6819,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get settingsKeyboardCustomizeTitle => 'تخصيص الاختصارات';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return 'اضغط $key في أي وقت لفتح هذه القائمة.';
-  }
 
   @override
   String get hotkeysHelpSearchHint => 'بحث الاختصارات';
@@ -8065,9 +7003,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get lookupSectionDictionary => 'تعريف';
 
   @override
-  String get lookupLoading => 'جارٍ التحميل…';
-
-  @override
   String get lookupErrorRetry => 'إعادة المحاولة';
 
   @override
@@ -8075,12 +7010,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get lookupLemma => 'الجذر';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => 'أمثلة';
 
   @override
   String get lookupClose => 'إغلاق';
@@ -8115,48 +7044,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get lookupCloudRequiresSignIn =>
       'سجّل الدخول ضمن الإعدادات لاستخدام القاموس السحابي والترجمة والترجمة السياقية.';
-
-  @override
-  String get lookupLanguageEnUs => 'English';
-
-  @override
-  String get lookupLanguageEnGb => 'الإنجليزية (بريطانيا)';
-
-  @override
-  String get lookupLanguageZhCn => '中文';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'Español (España)';
-
-  @override
-  String get lookupLanguageEsMx => 'Español (México)';
-
-  @override
-  String get lookupLanguageFrFr => 'Français (France)';
-
-  @override
-  String get lookupLanguageFrCa => 'Français (Canada)';
-
-  @override
-  String get lookupLanguageDeDe => 'Deutsch';
-
-  @override
-  String get lookupLanguageItIt => 'Italiano';
-
-  @override
-  String get lookupLanguagePtBr => 'Português (Brasil)';
-
-  @override
-  String get lookupLanguagePtPt => 'Português (Portugal)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning =>
@@ -8232,12 +7119,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get vocabularyAllWords => 'كل الكلمات';
 
   @override
-  String get vocabularyTotal => 'المجموع';
-
-  @override
-  String get vocabularyDue => 'مستحق';
-
-  @override
   String get vocabularyStatusNew => 'جديد';
 
   @override
@@ -8269,9 +7150,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get vocabularyNoMatchesDescription =>
       'جرّب بحثًا مختلفًا أو امسح مرشحي الحالة واللغة.';
-
-  @override
-  String get vocabularyListLoadFailed => 'تعذّر تحميل مفرداتك.';
 
   @override
   String get vocabularyCustomReview => 'مراجعة مخصصة';
@@ -8329,9 +7207,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get vocabularyExitReview => 'خروج من المراجعة';
 
   @override
-  String get vocabularyHowWellDoYouKnow => 'ما مدى معرفتك بهذا؟';
-
-  @override
   String get vocabularyDontKnow => 'لا أعرف';
 
   @override
@@ -8350,14 +7225,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return 'تبقّى $count';
-  }
-
-  @override
-  String get vocabularyFlipBack => 'قلب للخلف';
 
   @override
   String get vocabularyReviewComplete => 'اكتملت المراجعة';
@@ -8382,19 +7249,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get vocabularyFilterAll => 'الكل';
 
   @override
-  String get vocabularyFilters => 'المرشحات';
-
-  @override
   String get vocabularyContext => 'السياق';
 
   @override
   String get vocabularyDictionary => 'القاموس';
-
-  @override
-  String get vocabularyNotes => 'ملاحظات';
-
-  @override
-  String get vocabularyNotesPlaceholder => 'ملاحظات قريبًا';
 
   @override
   String get vocabularyNoContextAvailable => 'لا سياق متاح';
@@ -8430,20 +7288,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      'اختصارات: Space قلب/عودة · 1/2/3 تقييم · ← السابق · → تخطّي · Esc خروج';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '$count سياق';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '$count مراجعة';
-  }
-
-  @override
   String get vocabularyFlipHint => 'انقر للقلب';
 
   @override
@@ -8463,13 +7307,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'فتح المشغّل سينهي جلسة المراجعة هذه. تقييماتك حتى الآن محفوظة.';
 
   @override
-  String get vocabularyShadowReading => 'القراءة الظلية';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      'المتابعة إلى المشغّل للقراءة الظلية؟ هذا ينهي جلسة المراجعة. تقييماتك حتى الآن محفوظة.';
-
-  @override
   String get vocabularyEchoReading => 'قراءة الصدى';
 
   @override
@@ -8477,12 +7314,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get vocabularyPracticePause => 'إيقاف مؤقت';
-
-  @override
-  String get vocabularyStatsExpand => 'إظهار تفصيل الحالة';
-
-  @override
-  String get vocabularyStatsCollapse => 'إخفاء تفصيل الحالة';
 
   @override
   String get vocabularyPreviousContext => 'السياق السابق';
@@ -8508,10 +7339,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get vocabularyFetching => 'جارٍ التحميل…';
 
   @override
-  String get vocabularyAiUnavailable =>
-      'سجّل الدخول لاستخدام بحث الذكاء الاصطناعي';
-
-  @override
   String get vocabularyAiFetchFailed =>
       'تعذّر التحميل. حاول مرة أخرى عند الاتصال.';
 
@@ -8527,9 +7354,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get vocabularyConfirmContinue => 'متابعة';
-
-  @override
-  String get vocabularySourceLabel => 'المصدر';
 
   @override
   String get vocabularyUnknownSource => 'مصدر غير معروف';
@@ -8700,38 +7524,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get settingsSearchClear => 'مسح البحث';
 
   @override
-  String get settingsSectionExpandSemantics => 'توسيع القسم';
-
-  @override
-  String get settingsSectionCollapseSemantics => 'طي القسم';
-
-  @override
-  String get settingsSectionNeedsAttention => 'يحتاج انتباهًا';
-
-  @override
-  String get transcriptBlurDisplayTitle => 'إخفاء نص النص المكتوب';
-
-  @override
-  String get transcriptBlurToggleTooltip =>
-      'تدريب التمويه (التركيز على الاستماع)';
-
-  @override
-  String get transcriptBlurToggleOn => 'وضع تركيز الاستماع مفعّل';
-
-  @override
-  String get transcriptBlurToggleOff => 'وضع تركيز الاستماع معطّل';
-
-  @override
-  String get transcriptBlurEmptyTooltip => 'لا أسطر نص للتدريب بها';
-
-  @override
-  String get transcriptBlurSemanticsOn =>
-      'تدريب التمويه مفعّل. انقر أو مرّر لإظهار سطر.';
-
-  @override
-  String get transcriptBlurSemanticsOff => 'تدريب التمويه معطّل.';
-
-  @override
   String get importCraftFromText => 'Craft…';
 
   @override
@@ -8742,12 +7534,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get craftPasteFromClipboard => 'لصق من الحافظة';
-
-  @override
-  String get craftCraftingProgress => 'جارٍ صياغة صوتك…';
-
-  @override
-  String get craftSameLanguageHint => 'يبدو أن هذا بلغة تعلّمك مسبقًا.';
 
   @override
   String get craftOfflineBanner =>
@@ -8768,38 +7554,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'تعذّرت ترجمة النص. حاول مرة أخرى أو بدّل إلى النطق المباشر.';
 
   @override
-  String get craftFailureSave =>
-      'تم إنشاء الصوت لكن تعذّر حفظه. حرّر مساحة وحاول مرة أخرى.';
-
-  @override
-  String get craftOpenAiSettings => 'فتح إعدادات الذكاء الاصطناعي';
-
-  @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftStyleLiteral => 'حرفي';
-
-  @override
-  String get craftStyleNatural => 'طبيعي';
-
-  @override
-  String get craftStyleCasual => 'غير رسمي';
-
-  @override
-  String get craftStyleFormal => 'رسمي';
-
-  @override
-  String get craftStyleSimplified => 'مبسّط';
-
-  @override
-  String get craftStyleDetailed => 'مفصّل';
-
-  @override
-  String get craftStyleCustom => 'مخصص';
 
   @override
   String get craftCopiedToClipboard => 'تم النسخ إلى الحافظة';
@@ -8814,9 +7572,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get craftCaptureCancel => 'إلغاء';
 
   @override
-  String get craftStyleAuto => '✨ تلقائي';
-
-  @override
   String get craftFailureAsr => 'تعذّر سماعك بوضوح. حاول التسجيل مرة أخرى.';
 
   @override
@@ -8825,9 +7580,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get errorGenericLoadFailed => 'حدث خطأ ما. حاول مرة أخرى.';
-
-  @override
-  String get subscriptionAutoRenewTitle => 'تجديد Pro التلقائي';
 
   @override
   String get subscriptionAutoRenewMonthly => 'شهري';
@@ -8846,19 +7598,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => 'اشترك مع التجديد التلقائي';
-
-  @override
   String get subscriptionAutoRenewOn => 'التجديد التلقائي مفعّل';
-
-  @override
-  String get subscriptionAutoRenewOff => 'التجديد التلقائي معطّل';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => 'الخطة الشهرية';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => 'الخطة السنوية';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -8905,39 +7645,14 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get subscriptionProMemberTitle => 'أنت على Pro';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return 'يتجدد في $date';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return 'الوصول حتى $date';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon =>
       'التجديد التلقائي معطّل — يستمر Pro حتى التاريخ أعلاه';
-
-  @override
-  String get subscriptionIncludedWithPro => 'مضمّن مع Pro';
-
-  @override
-  String get subscriptionPayOnceTitle => 'ادفع لأشهر مرة واحدة';
-
-  @override
-  String get subscriptionPayOnceSubtitle =>
-      'أشهر مدفوعة مسبقًا لمرة واحدة (بلا تجديد تلقائي)';
 
   @override
   String get creditsPackagesTitle => 'حزم الرصيد';
 
   @override
   String get creditsPackagesSubtitle => 'رصيد دائم لمرة واحدة — ليس اشتراكًا';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · $credits رصيد دائم';
-  }
 
   @override
   String get creditsPackageBuy => 'شراء رصيد';
@@ -9011,9 +7726,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get pronounceFailed => 'تعذّر تشغيل النطق';
 
   @override
-  String get pronounceCreditsExhausted => 'رصيد غير كافٍ لإنشاء النطق';
-
-  @override
   String get pronounceSignInRequired => 'سجّل الدخول لسماع النطق';
 
   @override
@@ -9033,9 +7745,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get assessmentClipUnavailable => 'لا مقطع تسجيل لهذه الكلمة';
-
-  @override
-  String get subscriptionTierCatalogTitle => 'اختر خطتك';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -9469,9 +8178,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get syncEntityVocabulary => 'عنصر مفردات';
-
-  @override
-  String get assessmentWordsSection => 'كلمات';
 
   @override
   String get assessmentMarginOverline => 'النطق';

@@ -126,11 +126,6 @@ String? localThumbnailPathForCard(String? thumbnailPath) {
   return isRemoteThumbnailUrl(thumbnailPath) ? null : thumbnailPath;
 }
 
-/// Local file artwork for cards when [thumbnailPath] is not an `http(s)` URL.
-File? localThumbnailFileForCard(String? thumbnailPath) {
-  return localThumbnailFile(localThumbnailPathForCard(thumbnailPath));
-}
-
 /// Network artwork for a library [Media] row (YouTube prefers 16:9 CDN URLs).
 String? networkThumbnailForMedia(Media media) {
   return remoteThumbnailForCard(

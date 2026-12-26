@@ -115,20 +115,6 @@ void main() {
     expect(find.text(l10n.subtitlesNeedsWordTimingsBelow), findsNWidgets(2));
   });
 
-  testWidgets('the panel has no Hide text switch (Dictate lens owns it)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _harness(
-        karaoke: KaraokeHighlightSettingsOverride(false),
-        readiness: lineOnly,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text(l10n.transcriptBlurDisplayTitle), findsNothing);
-  });
-
   testWidgets('Book / Clean writes the transcript typeface', (tester) async {
     await tester.pumpWidget(
       _harness(

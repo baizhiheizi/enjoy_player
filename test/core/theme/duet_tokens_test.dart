@@ -27,9 +27,20 @@ Color _parseColor(String raw) {
   );
 }
 
+const Set<String> _unmappedRadiusKeys = {'badge'};
+const Set<String> _unmappedSizeKeys = {
+  'touchMin',
+  'chip',
+  'takeChip',
+  'tabBarHeight',
+  'tabBarSafeInset',
+  'subpageHeader',
+  'gutterPhone',
+};
+const Set<String> _unmappedStrokeKeys = {'referencePitch', 'yourPitch'};
+
 final Map<String, String> _radiusFieldNames = {
   'keycap': 'radiusKeycap',
-  'badge': 'radiusBadge',
   'control': 'radiusControl',
   'segmentTrack': 'radiusControl',
   'segmentThumb': 'radiusSegmentThumb',
@@ -43,25 +54,19 @@ final Map<String, String> _radiusFieldNames = {
 };
 
 final Map<String, String> _sizeFieldNames = {
-  'touchMin': 'touchTargetMin',
   'iconButton': 'iconButtonSize',
   'iconButtonPhone': 'iconButtonSizePhone',
   'button': 'controlHeight',
   'buttonSmall': 'controlHeightSm',
   'buttonLarge': 'controlHeightLg',
   'segmentHeight': 'segmentHeight',
-  'chip': 'chipHeight',
-  'takeChip': 'takeChipHeight',
   'playButton': 'playButtonSize',
   'playButtonPhone': 'playButtonSizePhone',
   'recordButton': 'recordButtonSize',
   'recordButtonPhone': 'recordButtonSizePhone',
   'originalButtonPhone': 'originalButtonPhoneSize',
   'sidebarWidth': 'sidebarWidth',
-  'tabBarHeight': 'tabBarHeight',
-  'tabBarSafeInset': 'tabBarSafeInset',
   'playerTopBar': 'playerTopBarHeight',
-  'subpageHeader': 'subpageHeaderHeight',
   'rulerHitHeight': 'rulerHitHeight',
   'marginWidth': 'marginWidth',
   'transcriptMaxListen': 'transcriptMaxListen',
@@ -71,7 +76,6 @@ final Map<String, String> _sizeFieldNames = {
   'pageMaxHub': 'pageMaxHub',
   'pageMaxForm': 'pageMaxForm',
   'gutter': 'gutter',
-  'gutterPhone': 'gutterPhone',
 };
 
 final Map<String, String> _breakpointFieldNames = {
@@ -112,7 +116,6 @@ final Map<String, Object? Function(EnjoyThemeTokens)> _tokenFields = {
   'vocabReviewing': (t) => t.vocabReviewing,
   'vocabMastered': (t) => t.vocabMastered,
   'radiusKeycap': (t) => t.radiusKeycap,
-  'radiusBadge': (t) => t.radiusBadge,
   'radiusSegmentThumb': (t) => t.radiusSegmentThumb,
   'radiusControl': (t) => t.radiusControl,
   'radiusTile': (t) => t.radiusTile,
@@ -121,15 +124,12 @@ final Map<String, Object? Function(EnjoyThemeTokens)> _tokenFields = {
   'radiusDialog': (t) => t.radiusDialog,
   'radiusSheet': (t) => t.radiusSheet,
   'radiusFull': (t) => t.radiusFull,
-  'touchTargetMin': (t) => t.touchTargetMin,
   'iconButtonSize': (t) => t.iconButtonSize,
   'iconButtonSizePhone': (t) => t.iconButtonSizePhone,
   'controlHeight': (t) => t.controlHeight,
   'controlHeightSm': (t) => t.controlHeightSm,
   'controlHeightLg': (t) => t.controlHeightLg,
   'segmentHeight': (t) => t.segmentHeight,
-  'chipHeight': (t) => t.chipHeight,
-  'takeChipHeight': (t) => t.takeChipHeight,
   'playButtonSize': (t) => t.playButtonSize,
   'playButtonSizePhone': (t) => t.playButtonSizePhone,
   'recordButtonSize': (t) => t.recordButtonSize,
@@ -138,10 +138,7 @@ final Map<String, Object? Function(EnjoyThemeTokens)> _tokenFields = {
   'originalPillHeight': (t) => t.originalPillHeight,
   'originalButtonPhoneSize': (t) => t.originalButtonPhoneSize,
   'sidebarWidth': (t) => t.sidebarWidth,
-  'tabBarHeight': (t) => t.tabBarHeight,
-  'tabBarSafeInset': (t) => t.tabBarSafeInset,
   'playerTopBarHeight': (t) => t.playerTopBarHeight,
-  'subpageHeaderHeight': (t) => t.subpageHeaderHeight,
   'rulerHitHeight': (t) => t.rulerHitHeight,
   'marginWidth': (t) => t.marginWidth,
   'transcriptMaxListen': (t) => t.transcriptMaxListen,
@@ -154,17 +151,12 @@ final Map<String, Object? Function(EnjoyThemeTokens)> _tokenFields = {
   'pageMaxHub': (t) => t.pageMaxHub,
   'pageMaxForm': (t) => t.pageMaxForm,
   'gutter': (t) => t.gutter,
-  'gutterPhone': (t) => t.gutterPhone,
   'breakpointCompact': (t) => t.breakpointCompact,
   'breakpointRail': (t) => t.breakpointRail,
   'breakpointMarginDrawer': (t) => t.breakpointMarginDrawer,
-  'motionLens': (t) => t.motionLens,
   'motionMargin': (t) => t.motionMargin,
   'motionFast': (t) => t.motionFast,
   'echoLensOpacity': (t) => t.echoLensOpacity,
-  'referencePitchOpacity': (t) => t.referencePitchOpacity,
-  'strokeReferencePitch': (t) => t.strokeReferencePitch,
-  'strokeYourPitch': (t) => t.strokeYourPitch,
   'strokeLoopBracket': (t) => t.strokeLoopBracket,
   'strokeRulerTrack': (t) => t.strokeRulerTrack,
   'focusRingWidth': (t) => t.focusRingWidth,
@@ -203,6 +195,7 @@ void _expectTokens(Map<String, dynamic> tokensJson, Brightness brightness) {
   });
 
   (tokensJson['radius'] as Map<String, dynamic>).forEach((key, value) {
+    if (_unmappedRadiusKeys.contains(key)) return;
     final field = _radiusFieldNames[key];
     expect(field, isNotNull, reason: 'radius.$key has no code mapping');
     expect(
@@ -213,6 +206,7 @@ void _expectTokens(Map<String, dynamic> tokensJson, Brightness brightness) {
   });
 
   (tokensJson['size'] as Map<String, dynamic>).forEach((key, value) {
+    if (_unmappedSizeKeys.contains(key)) return;
     if (key == 'originalPill') {
       final pill = value as Map<String, dynamic>;
       expect(tokens.originalPillWidth, (pill['width'] as num).toDouble());
@@ -250,13 +244,6 @@ void _expectTokens(Map<String, dynamic> tokensJson, Brightness brightness) {
 
   final motion = tokensJson['motion'] as Map<String, dynamic>;
   expect(
-    tokens.motionLens,
-    Duration(
-      milliseconds:
-          (motion['lens'] as Map<String, dynamic>)['durationMs'] as int,
-    ),
-  );
-  expect(
     tokens.motionMargin,
     Duration(
       milliseconds:
@@ -276,16 +263,11 @@ void _expectTokens(Map<String, dynamic> tokensJson, Brightness brightness) {
     tokens.echoLensOpacity,
     (opacity['echoLens'] as List<dynamic>).map((e) => (e as num).toDouble()),
   );
-  expect(
-    tokens.referencePitchOpacity,
-    (opacity['referencePitchBand'] as num).toDouble(),
-  );
 
   final strokes = tokensJson['stroke'] as Map<String, dynamic>;
   strokes.forEach((key, value) {
+    if (_unmappedStrokeKeys.contains(key)) return;
     final field = switch (key) {
-      'referencePitch' => 'strokeReferencePitch',
-      'yourPitch' => 'strokeYourPitch',
       'loopBracket' => 'strokeLoopBracket',
       'rulerTrack' => 'strokeRulerTrack',
       'focusRing' => 'focusRingWidth',
@@ -330,31 +312,11 @@ void main() {
     test('surfaces and inks (light)', () {
       final t = EnjoyThemeTokens.build(const ColorScheme.light());
 
-      expect(t.canvas, t.ground);
-      expect(t.card, t.paper);
-      expect(t.popover, t.raised);
       expect(t.fill, t.sunk);
-      expect(t.hairline, t.line);
-      expect(t.textFaint, t.ink3);
-      expect(t.accentInk, t.brandInk);
-      expect(t.accentSoft, t.brandSoft);
-      expect(t.intelligenceInk, t.originalInk);
       expect(t.echoActive, t.you);
-      expect(t.echoInk, t.youInk);
-      expect(t.blurActive, t.ink);
       expect(t.scoreBad, t.danger);
-      expect(t.glassTint, t.paper);
-      expect(t.glassBorder, t.line);
-      expect(t.gradientStart, t.ground);
-      expect(t.gradientEnd, t.ground);
-      expect(t.topHighlight, Colors.transparent);
-      expect(t.shellInset, 0);
-      expect(t.panelRadius, 0);
       expect(t.sidebarWidth, 244);
       expect(t.pageGutter, t.gutter);
-      expect(t.pageGutterCompact, t.gutterPhone);
-      expect(t.contentMaxWidth, t.transcriptMaxListen);
-      expect(t.formMaxWidth, t.pageMaxForm);
       expect(t.hubMaxWidth, t.pageMaxHub);
       expect(t.logoStart, AppColors.logoStart);
       expect(t.logoEnd, AppColors.logoEnd);
@@ -364,9 +326,7 @@ void main() {
     test('surfaces and inks (dark)', () {
       final t = EnjoyThemeTokens.build(const ColorScheme.dark());
 
-      expect(t.canvas, t.ground);
-      expect(t.card, t.paper);
-      expect(t.accentInk, AppColors.brandInkDark);
+      expect(t.brandInk, AppColors.brandInkDark);
       expect(t.you, AppColors.youDark);
       expect(t.scoreBad, AppColors.dangerDark);
       expect(t.video, AppColors.videoDark);

@@ -235,7 +235,7 @@ class _RootShellState extends ConsumerState<RootShell> {
                     ? RootShellBottomInset(
                         bottomClearance: bottomClearance,
                         child: ColoredBox(
-                          color: tokens.canvas,
+                          color: tokens.ground,
                           child: Scaffold(
                             backgroundColor: Colors.transparent,
                             body: SafeArea(

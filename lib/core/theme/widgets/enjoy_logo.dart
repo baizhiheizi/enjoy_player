@@ -184,10 +184,3 @@ class _LogoMarkPainter extends CustomPainter {
   bool shouldRepaint(covariant _LogoMarkPainter oldDelegate) =>
       oldDelegate.opacity != opacity;
 }
-
-/// Resolves the painting shader for the cover painters.
-Shader logoMarkShader(Rect rect, List<Color> colors) => LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: colors,
-).createShader(rect);

@@ -1,8 +1,8 @@
 /// Text-only IPA labels from eSpeak (no source-audio alignment).
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import 'failures.dart';
 import 'language_map.dart';

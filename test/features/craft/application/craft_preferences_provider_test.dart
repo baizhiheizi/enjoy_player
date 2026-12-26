@@ -12,8 +12,6 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
-import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
-import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   _SignedInAuthCtrl(this.profile);
@@ -60,10 +58,8 @@ void main() {
   group('load', () {
     test('hydrates a persisted blob', () async {
       const persisted = CraftPreferences(
-        screenMode: CraftScreenMode.advanced,
-        advancedStyle: TranslationStyle.formal,
-        customPrompt: 'keep it short',
         voices: {'en': 'en-US-GuyNeural'},
+        showIpa: false,
       );
       await db.settingsDao.setValue(
         SettingsKeys.craftPreferencesV1.name,
@@ -119,64 +115,6 @@ void main() {
   });
 
   group('setters', () {
-    test('setScreenMode persists', () async {
-      final c = container();
-      addTearDown(c.dispose);
-      await c.read(authCtrlProvider.future);
-      final notifier = c.read(craftPreferencesCtrlProvider.notifier);
-      await notifier.setScreenMode(CraftScreenMode.advanced);
-      final prefs = c.read(craftPreferencesCtrlProvider);
-      expect(prefs.screenMode, CraftScreenMode.advanced);
-      expect(
-        CraftPreferences.fromJson(
-          jsonDecode((await storedRaw())!) as Map<String, dynamic>,
-        ),
-        prefs,
-      );
-    });
-
-    test('setStyleFor persists per mode', () async {
-      final c = container();
-      addTearDown(c.dispose);
-      await c.read(authCtrlProvider.future);
-      final notifier = c.read(craftPreferencesCtrlProvider.notifier);
-      await notifier.setStyleFor(
-        CraftScreenMode.express,
-        TranslationStyle.casual,
-      );
-      await notifier.setStyleFor(
-        CraftScreenMode.advanced,
-        TranslationStyle.formal,
-      );
-      final prefs = c.read(craftPreferencesCtrlProvider);
-      expect(prefs.expressStyle, TranslationStyle.casual);
-      expect(prefs.advancedStyle, TranslationStyle.formal);
-      expect(
-        CraftPreferences.fromJson(
-          jsonDecode((await storedRaw())!) as Map<String, dynamic>,
-        ),
-        prefs,
-      );
-    });
-
-    test('setCustomPrompt persists; empty clears', () async {
-      final c = container();
-      addTearDown(c.dispose);
-      await c.read(authCtrlProvider.future);
-      final notifier = c.read(craftPreferencesCtrlProvider.notifier);
-      await notifier.setCustomPrompt('be poetic');
-      expect(c.read(craftPreferencesCtrlProvider).customPrompt, 'be poetic');
-
-      await notifier.setCustomPrompt('');
-      expect(c.read(craftPreferencesCtrlProvider).customPrompt, isNull);
-      expect(
-        CraftPreferences.fromJson(
-          jsonDecode((await storedRaw())!) as Map<String, dynamic>,
-        ).customPrompt,
-        isNull,
-      );
-    });
-
     test('setVoice persists per base language; null removes', () async {
       final c = container();
       addTearDown(c.dispose);
@@ -205,19 +143,12 @@ void main() {
       addTearDown(c.dispose);
       await c.read(authCtrlProvider.future);
       final notifier = c.read(craftPreferencesCtrlProvider.notifier);
-      await notifier.setScreenMode(CraftScreenMode.advanced);
-      await notifier.setStyleFor(
-        CraftScreenMode.advanced,
-        TranslationStyle.formal,
-      );
-      expect(
-        c.read(craftPreferencesCtrlProvider).screenMode,
-        CraftScreenMode.advanced,
-      );
-      expect(
-        c.read(craftPreferencesCtrlProvider).advancedStyle,
-        TranslationStyle.formal,
-      );
+      await notifier.setVoice('en', 'en-US-GuyNeural');
+      await notifier.setShowIpa(false);
+      expect(c.read(craftPreferencesCtrlProvider).voices, {
+        'en': 'en-US-GuyNeural',
+      });
+      expect(c.read(craftPreferencesCtrlProvider).showIpa, isFalse);
       expect(await storedRaw(), isNull);
     });
   });

@@ -14,11 +14,6 @@ NumberFormat cachedDecimalPattern([String? locale]) {
   );
 }
 
-NumberFormat cachedNumberFormat(String pattern, [String? locale]) {
-  final key = '$pattern\u0000${Intl.canonicalizedLocale(locale)}';
-  return _patternCache.putIfAbsent(key, () => NumberFormat(pattern, locale));
-}
-
 /// The memoized [NumberFormat.simpleCurrency] for [name] in [locale].
 ///
 /// [name] defaults to the locale's default currency and [decimalDigits] to

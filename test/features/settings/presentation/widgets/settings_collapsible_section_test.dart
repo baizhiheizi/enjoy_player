@@ -61,8 +61,6 @@ void main() {
       ),
     );
 
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(find.text(l10n.settingsSectionNeedsAttention), findsNothing);
     expect(find.text('developer-content'), findsOneWidget);
   });
 

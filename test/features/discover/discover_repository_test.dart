@@ -277,39 +277,6 @@ void main() {
       });
     });
 
-    group('isVideoInLibrary', () {
-      test('returns false when video is not in library', () async {
-        final repo = DiscoverRepository(
-          db,
-          libraryRepository: MediaLibraryRepository(db, FileStorage()),
-        );
-        expect(await repo.isVideoInLibrary('dQw4w9WgXcQ'), isFalse);
-      });
-
-      test('returns true when video exists in library', () async {
-        final repo = DiscoverRepository(
-          db,
-          libraryRepository: MediaLibraryRepository(db, FileStorage()),
-        );
-        final now = DateTime.now();
-        await db.videoDao.insertRow(
-          VideoRow(
-            id: 'yt-dQw4w9WgXcQ',
-            vid: 'dQw4w9WgXcQ',
-            provider: 'youtube',
-            title: 'Test',
-            durationSeconds: 0,
-            mediaUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            language: 'und',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-
-        expect(await repo.isVideoInLibrary('dQw4w9WgXcQ'), isTrue);
-      });
-    });
-
     group('fetchChannelAvatarUrl', () {
       test('returns null when channel not found', () async {
         final repo = DiscoverRepository(
