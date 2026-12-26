@@ -176,12 +176,6 @@ void main() {
       expect(compareSemver('abc', 'abc'), 0);
       expect(compareSemver('abc', 'def'), lessThan(0));
     });
-
-    test('isVersionLessThanOrEqual', () {
-      expect(isVersionLessThanOrEqual('1.0.0', '1.0.0'), isTrue);
-      expect(isVersionLessThanOrEqual('1.0.0', '2.0.0'), isTrue);
-      expect(isVersionLessThanOrEqual('2.0.0', '1.0.0'), isFalse);
-    });
   });
 
   group('RelativeNextReviewInDays', () {
@@ -295,12 +289,6 @@ void main() {
   group('CraftFailure subclasses', () {
     test('CraftOfflineFailure has retry action', () {
       const failure = CraftOfflineFailure();
-      expect(failure.action, CraftFailureAction.retry);
-    });
-
-    test('CraftVendorUnsupportedLanguageFailure stores language', () {
-      const failure = CraftVendorUnsupportedLanguageFailure(language: 'xx');
-      expect(failure.language, 'xx');
       expect(failure.action, CraftFailureAction.retry);
     });
   });

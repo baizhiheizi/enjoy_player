@@ -1,5 +1,4 @@
-/// Avatar rendering for the community activity card: initials extraction,
-/// individual avatars, and avatar groups (wrap grid + overlapping stack).
+/// Avatar rendering for the community activity card: overlapping stack.
 library;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -8,47 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
-import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/features/community/domain/active_user.dart';
 
 const int kMaxAvatarsSummary = 4;
 const double kSummaryAvatarSize = 28;
 const double kSummaryAvatarOverlap = 7;
 
-/// Internal building block for `CommunityActivityCard`; not public API.
-String initials(String name) {
-  if (name.trim().isEmpty) return 'U';
-  final parts = name.trim().split(whitespaceRunRegExp);
-  final buf = StringBuffer();
-  for (final n in parts) {
-    if (n.isEmpty) continue;
-    final c = n[0];
-    final code = c.codeUnitAt(0);
-    final isAlnum =
-        (code >= 0x30 && code <= 0x39) ||
-        (code >= 0x41 && code <= 0x5a) ||
-        (code >= 0x61 && code <= 0x7a);
-    if (isAlnum) {
-      buf.write(c);
-    }
-    if (buf.length >= 2) break;
-  }
-  final s = buf.toString();
-  return s.isEmpty ? 'U' : s;
-}
-
-/// Internal building block for `CommunityActivityCard`; not public API.
-class UserAvatar extends StatelessWidget {
-  const UserAvatar({
-    super.key,
-    required this.user,
-    required this.size,
-    required this.fontSize,
-  });
+class _UserAvatar extends StatelessWidget {
+  const _UserAvatar({required this.user, required this.size});
 
   final ActiveUser user;
   final double size;
-  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -75,11 +44,9 @@ class UserAvatar extends StatelessWidget {
   }
 }
 
-/// Internal building block for `CommunityActivityCard`; not public API.
-class AvatarBorder extends StatelessWidget {
-  const AvatarBorder({super.key, required this.cs, required this.child});
+class _AvatarBorder extends StatelessWidget {
+  const _AvatarBorder({required this.child});
 
-  final ColorScheme cs;
   final Widget child;
 
   @override
@@ -87,7 +54,7 @@ class AvatarBorder extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: EnjoyThemeTokens.of(context).card, width: 2),
+        border: Border.all(color: EnjoyThemeTokens.of(context).paper, width: 2),
       ),
       child: child,
     );
@@ -128,20 +95,14 @@ class OverlappingAvatarStack extends StatelessWidget {
           for (var i = 0; i < shown.length; i++)
             PositionedDirectional(
               start: i * step,
-              child: AvatarBorder(
-                cs: cs,
-                child: UserAvatar(
-                  user: shown[i],
-                  size: kSummaryAvatarSize,
-                  fontSize: 10,
-                ),
+              child: _AvatarBorder(
+                child: _UserAvatar(user: shown[i], size: kSummaryAvatarSize),
               ),
             ),
           if (extra > 0)
             PositionedDirectional(
               start: shown.length * step,
-              child: AvatarBorder(
-                cs: cs,
+              child: _AvatarBorder(
                 child: Container(
                   width: kSummaryAvatarSize,
                   height: kSummaryAvatarSize,
@@ -163,54 +124,6 @@ class OverlappingAvatarStack extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Internal building block for `CommunityActivityCard`; not public API.
-class AvatarWrap extends StatelessWidget {
-  const AvatarWrap({
-    super.key,
-    required this.users,
-    required this.totalCount,
-    required this.dense,
-    required this.maxShown,
-  });
-
-  final List<ActiveUser> users;
-  final int totalCount;
-  final bool dense;
-  final int maxShown;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final size = dense ? 32.0 : 40.0;
-    final fontSize = dense ? 10.0 : 12.0;
-    final shown = users.take(maxShown).toList();
-    final extra = totalCount > maxShown ? totalCount - maxShown : 0;
-
-    return Wrap(
-      spacing: dense ? 6 : 8,
-      runSpacing: dense ? 6 : 8,
-      children: [
-        for (final u in shown)
-          UserAvatar(user: u, size: size, fontSize: fontSize),
-        if (extra > 0)
-          Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '+$extra',
-              style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600),
-            ),
-          ),
-      ],
     );
   }
 }

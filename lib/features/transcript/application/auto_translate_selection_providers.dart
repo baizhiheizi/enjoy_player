@@ -1,4 +1,4 @@
-/// Whether [secondaryId] is the auto-translate AI track for [mediaId].
+/// Predicted AI track id for auto-translate picker radio state.
 library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,23 +10,8 @@ import '../../../data/db/media_target_resolver.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_state.dart';
 import '../domain/auto_translate.dart';
-import 'transcript_repository_provider.dart';
 
 part 'auto_translate_selection_providers.g.dart';
-
-/// Whether [secondaryId] is the auto-translate AI track for [mediaId].
-@riverpod
-Future<bool> isAutoTranslateSecondary(
-  Ref ref,
-  String mediaId,
-  String? secondaryId,
-) async {
-  if (secondaryId == null) return false;
-  final row = await ref
-      .read(transcriptRepositoryProvider)
-      .transcriptRowById(secondaryId);
-  return row?.source == 'ai';
-}
 
 /// Predicted AI track id for picker radio value (may not exist in DB yet).
 @riverpod

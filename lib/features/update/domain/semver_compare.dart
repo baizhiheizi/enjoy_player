@@ -37,6 +37,3 @@ int compareSemver(String a, String b) {
 
 bool isVersionLessThan(String current, String other) =>
     compareSemver(current, other) < 0;
-
-bool isVersionLessThanOrEqual(String current, String other) =>
-    compareSemver(current, other) <= 0;

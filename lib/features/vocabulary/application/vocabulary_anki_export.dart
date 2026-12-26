@@ -3,15 +3,9 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
-import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
-import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
-import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_anki_csv.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_anki_export_filters.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_filters.dart';
@@ -24,15 +18,6 @@ bool vocabularyAnkiExportAllowedFrom({
 }) {
   if (subscriptionIsPaid != null) return subscriptionIsPaid;
   return tier != SubscriptionTier.free;
-}
-
-/// Convenience for Riverpod [Ref] / test containers.
-bool vocabularyAnkiExportAllowed(Ref ref) {
-  final status = ref.read(subscriptionStatusProvider).valueOrNull;
-  return vocabularyAnkiExportAllowedFrom(
-    tier: ref.read(currentTierProvider),
-    subscriptionIsPaid: status?.isPaidTier,
-  );
 }
 
 final class VocabularyAnkiExportBundle {
@@ -114,23 +99,5 @@ Future<FileShareOutcome> runVocabularyAnkiExport({
     fileName: name,
     mimeType: 'text/csv',
     dialogTitle: dialogTitle ?? 'Export to Anki',
-  );
-}
-
-/// Riverpod-wired export (for callers with a [Ref]).
-Future<FileShareOutcome> runVocabularyAnkiExportWithRef({
-  required Ref ref,
-  required VocabularyAnkiExportFilters filters,
-  String? dialogTitle,
-  void Function(double progress)? onProgress,
-}) {
-  final repo = ref.read(vocabularyRepositoryProvider);
-  return runVocabularyAnkiExport(
-    isPaid: vocabularyAnkiExportAllowed(ref),
-    listAll: repo.listAll,
-    getContextsForItems: repo.getContextsForItems,
-    filters: filters,
-    dialogTitle: dialogTitle,
-    onProgress: onProgress,
   );
 }

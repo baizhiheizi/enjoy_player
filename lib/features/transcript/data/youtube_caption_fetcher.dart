@@ -8,6 +8,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
@@ -42,6 +43,7 @@ final Logger _log = logNamed('YoutubeCaptionFetcher');
 String? _lastSuccessfulCaptionProfileKey;
 
 /// Clears the sticky caption profile (tests / forced reset).
+@visibleForTesting
 void resetLastSuccessfulCaptionProfile() {
   _lastSuccessfulCaptionProfileKey = null;
 }

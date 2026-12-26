@@ -1,6 +1,8 @@
 /// Stable tip identities and sequences for product onboarding.
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// Catalog tip id (persisted in global progress JSON).
 enum OnboardingTipId {
   homeImport('home.import'),
@@ -51,6 +53,7 @@ const List<OnboardingTipId> kHomeEntriesOrder = [
 ];
 
 /// Practice showcase order.
+@visibleForTesting
 const List<OnboardingTipId> kPracticeOrder = [
   OnboardingTipId.playerEcho,
   OnboardingTipId.playerRecord,

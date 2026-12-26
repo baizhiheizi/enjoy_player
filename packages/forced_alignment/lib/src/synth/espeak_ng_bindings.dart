@@ -50,12 +50,6 @@ typedef EspeakCallbackNative =
       Int32 numsamples,
       Pointer<EspeakEvent> events,
     );
-typedef EspeakCallbackDart =
-    int Function(
-      Pointer<Int16> wav,
-      int numsamples,
-      Pointer<EspeakEvent> events,
-    );
 
 typedef InitializeNative =
     Int32 Function(

@@ -14,14 +14,6 @@ Color enjoyModalBarrierColor([BuildContext? context]) {
   return light ? AppColors.scrimLight : AppColors.scrimDark;
 }
 
-/// Aurora dialog motion: a quick soft fade (Material's dialog transition with
-/// the Aurora curve and timing).
-const AnimationStyle enjoyDialogAnimationStyle = AnimationStyle(
-  duration: Duration(milliseconds: 220),
-  reverseDuration: Duration(milliseconds: 150),
-  curve: EnjoyThemeTokens.ease,
-);
-
 /// Whether [context] should use a compact bottom sheet vs a centered modal.
 ///
 /// Uses [EnjoyThemeTokens.breakpointCompact] (600) against the current width.

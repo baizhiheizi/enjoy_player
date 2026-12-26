@@ -5,10 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/widgets/enjoy_bottom_nav.dart';
 
-/// Estimated total height of the player dock (ruler + control row +
-/// padding). Slightly conservative so notices sit fully above the bar.
-const double kRootShellTransportSnackClearance = 128;
-
 /// Bottom nav bar content height + system home-indicator inset (Duet tab bar).
 double rootShellBottomNavClearance(BuildContext context) =>
     EnjoyBottomNav.contentHeight + MediaQuery.paddingOf(context).bottom;

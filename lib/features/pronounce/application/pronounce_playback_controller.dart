@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
@@ -16,6 +17,11 @@ part 'pronounce_playback_controller.g.dart';
 
 const _kUrlCacheMax = 32;
 
+final pronounceAudioEngineFactoryProvider =
+    Provider<PronounceAudioEngine Function()>(
+      (ref) => AudioplayersPronounceEngine.new,
+    );
+
 @Riverpod(keepAlive: true)
 class PronouncePlaybackController extends _$PronouncePlaybackController {
   static final _log = logNamed('Pronounce');
@@ -24,10 +30,6 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   StreamSubscription<void>? _completeSub;
   int _generation = 0;
   final L1Store<String, String> _urlCache = L1Store(capacity: _kUrlCacheMax);
-
-  /// Override in tests via [PronouncePlaybackController.new] is not available;
-  /// use [debugEngineFactory] before first play.
-  static PronounceAudioEngine Function()? debugEngineFactory;
 
   @override
   PronouncePlaybackState build() {
@@ -40,7 +42,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   PronounceAudioEngine _ensureEngine() {
     final existing = _engine;
     if (existing != null) return existing;
-    final created = debugEngineFactory?.call() ?? AudioplayersPronounceEngine();
+    final created = ref.read(pronounceAudioEngineFactoryProvider)();
     _engine = created;
     _completeSub = created.onComplete.listen((_) {
       if (state.isPlaying) {

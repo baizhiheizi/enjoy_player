@@ -175,32 +175,6 @@ RecordingRow recordingRowFromServerJson(Map<String, dynamic> json) {
 }
 
 /// Server wins on ties (`>=`), matching web `resolveConflict`.
-AudioRow mergeAudioLastWriteWins({
-  required AudioRow? local,
-  required Map<String, dynamic> server,
-}) {
-  final serverRow = audioRowFromServerJson(server);
-  if (local == null) return serverRow;
-  if (local.updatedAt.isAfter(serverRow.updatedAt)) return local;
-  return serverRow.copyWith(
-    localUri: Value(local.localUri),
-    localMtimeMs: Value(local.localMtimeMs),
-  );
-}
-
-VideoRow mergeVideoLastWriteWins({
-  required VideoRow? local,
-  required Map<String, dynamic> server,
-}) {
-  final serverRow = videoRowFromServerJson(server);
-  if (local == null) return serverRow;
-  if (local.updatedAt.isAfter(serverRow.updatedAt)) return local;
-  return serverRow.copyWith(
-    localUri: Value(local.localUri),
-    localMtimeMs: Value(local.localMtimeMs),
-  );
-}
-
 RecordingRow mergeRecordingLastWriteWins({
   required RecordingRow? local,
   required Map<String, dynamic> server,

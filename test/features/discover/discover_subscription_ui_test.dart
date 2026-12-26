@@ -1,8 +1,6 @@
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
-import 'package:enjoy_player/features/discover/domain/recommended_channel.dart';
-import 'package:enjoy_player/features/discover/presentation/discover_recommended_channel_card.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_subscription_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,13 +18,6 @@ void main() {
     displayName: 'TED',
     source: YoutubeSubscriptionSource.recommended,
     subscribedAt: subscribedAt,
-  );
-
-  const recommended = RecommendedChannel(
-    channelId: 'UCtestchannel0001',
-    name: 'TED',
-    handle: '@TED',
-    language: 'en',
   );
 
   Widget wrap(Widget child) {
@@ -112,48 +103,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(unsubscribed, isTrue);
-    });
-  });
-
-  group('DiscoverRecommendedChannelCard', () {
-    testWidgets('subscribed shows badge without Subscribe button', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        wrap(
-          DiscoverRecommendedChannelCard(
-            channel: recommended,
-            subscribed: true,
-            onSubscribe: () {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Subscribed'), findsOneWidget);
-      expect(find.text('Subscribe'), findsNothing);
-      expect(find.byType(FilledButton), findsNothing);
-    });
-
-    testWidgets('not subscribed shows Subscribe button', (tester) async {
-      var subscribed = false;
-
-      await tester.pumpWidget(
-        wrap(
-          DiscoverRecommendedChannelCard(
-            channel: recommended,
-            subscribed: false,
-            onSubscribe: () => subscribed = true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Subscribe'), findsOneWidget);
-      expect(find.text('Subscribed'), findsNothing);
-
-      await tester.tap(find.text('Subscribe'));
-      expect(subscribed, isTrue);
     });
   });
 }

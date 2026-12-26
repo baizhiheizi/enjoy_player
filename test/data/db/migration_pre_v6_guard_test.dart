@@ -104,12 +104,16 @@ void main() {
       expect(message, contains('recoverable snapshot'));
       expect(message, contains('relaunch'));
 
-      // Read the file directly: another `AppDatabase` would re-run the same
-      // failing migration instead of letting the assertion see the stored state.
       final raw = sqlite3.sqlite3.open(dbFile.path);
       addTearDown(raw.close);
       final rows = raw.select('SELECT * FROM videos');
-      expect(rows, hasLength(1), reason: 'the legacy row must survive');
+      expect(
+        rows,
+        hasLength(1),
+        reason:
+            'the legacy row must survive; read directly because reopening '
+            'AppDatabase would re-run the failing migration',
+      );
       expect(rows.single['id'], 'v-1');
     },
   );

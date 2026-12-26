@@ -157,19 +157,6 @@ String autoTranslateAiTrackId({
   source: 'ai',
 );
 
-/// Returns indexes with empty [text] in [aiLines], excluding [exclude].
-List<int> pendingLineIndexes(
-  List<TranscriptLine> aiLines, {
-  Set<int> exclude = const {},
-}) {
-  final out = <int>[];
-  for (var i = 0; i < aiLines.length; i++) {
-    if (exclude.contains(i)) continue;
-    if (aiLines[i].text.trim().isEmpty) out.add(i);
-  }
-  return out;
-}
-
 /// Whether [aiLines] no longer matches [primaryLines] timings/count or [primaryId].
 bool isAutoTranslateTimelineStale({
   required String? referencePrimaryId,

@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kDebugMode, kProfileMode, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
@@ -36,7 +35,6 @@ Future<void> _bootstrap() async {
     installReleaseWidgetErrorBuilder();
   }
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  GoogleFonts.config.allowRuntimeFetching = false;
   await setupAppLogging();
   final proxyCoordinator = installSystemProxyOverrides();
   if (defaultTargetPlatform == TargetPlatform.windows) {

@@ -206,7 +206,6 @@ void main() {
       expect(find.byType(SubtitleToggleTile), findsNWidgets(2));
       expect(find.text(l10n.subtitlesHighlightSpokenWord), findsOneWidget);
       expect(find.text(l10n.subtitlesIpaUnderWords), findsOneWidget);
-      expect(find.text(l10n.transcriptBlurDisplayTitle), findsNothing);
       expect(find.text(l10n.subtitlesManageFromMore), findsOneWidget);
     },
   );

@@ -98,14 +98,14 @@ On Linux the app **self-registers** a user-level handler (desktop entry + `xdg-m
 ## Platform notes
 
 - **Windows**: native Google hidden; email OTP + PKCE fallback.
-- **Linux**: native Google hidden (`googleSignInAvailableOnLinux = false`, [ADR-0084](../decisions/0084-linux-google-signin-off-and-pkce-deeplink.md)); email OTP + PKCE fallback. See [deep links](#deep-links-pkce-callback) and [Linux PKCE troubleshooting](linux-platform.md#sign-in-redirect-cant-find-the-app).
+- **Linux**: native Google hidden (`googleSignInAvailableOnLinux = false`, [ADR-0084](../decisions/0084-linux-google-signin-off-and-pkce-deeplink.md)); email OTP + PKCE fallback. See [deep links](#deep-links-pkce-callback--checkout-return) and [Linux PKCE troubleshooting](linux-platform.md#sign-in-redirect-cant-find-the-app).
 - **Android**: no Apple button; Google OAuth client requires release SHA-1 in Google Cloud Console.
 - **iOS**: Sign in with Apple required when Google is offered. Enable the capability on App ID `ai.enjoy.player` in Apple Developer, and ship `ios/Runner/Runner.entitlements` with `com.apple.developer.applesignin` referenced from all Runner build configurations (`CODE_SIGN_ENTITLEMENTS`). Missing entitlements surface as `AuthorizationError error 1000` before any API call.
 - **macOS**: [`nativeAppleSignInSupported`](../../lib/features/auth/domain/auth_platform_support.dart) offers Apple sign-in only on the store channel. macOS ships as a Developer ID direct download, which hides that button; use Google, email OTP, or PKCE there. No macOS entitlements file carries Sign in with Apple, so add that capability to a store build before offering the button on it.
 
 ## Google OAuth client setup (manual, one-time)
 
-OAuth client IDs are public identifiers. Rotating them leaves the app's [`enjoyplayer://auth/callback`](#deep-links-pkce-callback) redirect unchanged.
+OAuth client IDs are public identifiers. Rotating them leaves the app's [`enjoyplayer://auth/callback`](#deep-links-pkce-callback--checkout-return) redirect unchanged.
 
 | Platform | Client and server configuration |
 | --- | --- |

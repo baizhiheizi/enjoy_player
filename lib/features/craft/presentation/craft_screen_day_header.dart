@@ -12,9 +12,6 @@ int craftLocalDayKey(DateTime dt) {
   return local.year * 10000 + local.month * 100 + local.day;
 }
 
-bool craftIsSameLocalDay(DateTime a, DateTime b) =>
-    craftLocalDayKey(a) == craftLocalDayKey(b);
-
 int countCraftEntriesOnLocalDay(
   List<CraftEntryModel> entries, {
   DateTime? reference,
@@ -49,12 +46,4 @@ String craftDayHeaderForLocal(
   if (entryKey == yestKey) return l10n.craftYesterdayLabel;
   final tag = localeTag ?? Localizations.localeOf(context).toLanguageTag();
   return cachedDateFormat('yMMMd', tag).format(localCreatedAt);
-}
-
-String craftDayHeaderFor(
-  BuildContext context,
-  DateTime createdAt,
-  AppLocalizations l10n,
-) {
-  return craftDayHeaderForLocal(context, createdAt.toLocal(), l10n);
 }

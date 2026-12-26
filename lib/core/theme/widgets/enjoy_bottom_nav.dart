@@ -50,8 +50,8 @@ class EnjoyBottomNav extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final List<EnjoyBottomNavDestination> destinations;
 
-  /// Content height above the safe inset — 84 − 26 (tokens.tabBarHeight −
-  /// tokens.tabBarSafeInset); the real bottom inset grows the bar.
+  /// Content height above the safe inset (84 − 26); the real bottom inset
+  /// grows the bar.
   static double get contentHeight => 58;
 
   @override

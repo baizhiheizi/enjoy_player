@@ -38,29 +38,6 @@ void main() {
     });
   });
 
-  group('isPassiveGoogleSignInUrl', () {
-    test('detects passive ServiceLogin', () {
-      const url =
-          'https://accounts.google.com/ServiceLogin?passive=true&'
-          'continue=https%3A%2F%2Fm.youtube.com%2Fsignin_passive';
-      expect(isPassiveGoogleSignInUrl(url), isTrue);
-    });
-
-    test('detects signin_passive in continue URL', () {
-      const url =
-          'https://accounts.google.com/v3/signin/identifier?'
-          'continue=https%3A%2F%2Fm.youtube.com%2Fsignin%3Fsignin_passive';
-      expect(isPassiveGoogleSignInUrl(url), isTrue);
-    });
-
-    test('returns false for non-Google URLs', () {
-      expect(
-        isPassiveGoogleSignInUrl('https://m.youtube.com/watch?v=abc12345678'),
-        isFalse,
-      );
-    });
-  });
-
   group('isYoutubePlaybackOrStaticAssetUrl', () {
     test('detects googlevideo CDN', () {
       expect(

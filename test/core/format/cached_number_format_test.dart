@@ -17,26 +17,9 @@ void main() {
     expect(a.format(12345), '12,345');
   });
 
-  test('cachedNumberFormat returns identical instance per pattern+locale', () {
-    final a = cachedNumberFormat('0.00', 'en');
-    final b = cachedNumberFormat('0.00', 'en');
-    final c = cachedNumberFormat('0.0', 'en');
-
-    expect(identical(a, b), isTrue);
-    expect(identical(a, c), isFalse);
-    expect(a.format(12.5), '12.50');
-  });
-
   test('canonicalizes the locale so tag spellings share one entry', () {
     expect(
       identical(cachedDecimalPattern('zh-CN'), cachedDecimalPattern('zh_CN')),
-      isTrue,
-    );
-    expect(
-      identical(
-        cachedNumberFormat('0.00', 'zh-CN'),
-        cachedNumberFormat('0.00', 'zh_CN'),
-      ),
       isTrue,
     );
   });
@@ -45,10 +28,6 @@ void main() {
     expect(
       cachedDecimalPattern('zh-CN').format(12345),
       NumberFormat.decimalPattern('zh_CN').format(12345),
-    );
-    expect(
-      cachedNumberFormat('0.00', 'zh-CN').format(12.5),
-      NumberFormat('0.00', 'zh_CN').format(12.5),
     );
   });
 

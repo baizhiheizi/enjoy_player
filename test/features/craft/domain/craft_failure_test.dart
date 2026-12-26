@@ -23,17 +23,6 @@ void main() {
       expect(f.detail, isNull);
     });
 
-    test('CraftTtsFailure can be raised with openAiSettings', () {
-      const f = CraftTtsFailure(action: CraftFailureAction.openAiSettings);
-      expect(f.action, CraftFailureAction.openAiSettings);
-    });
-
-    test('CraftSaveFailure uses retry', () {
-      const f = CraftSaveFailure(detail: 'disk full');
-      expect(f.action, CraftFailureAction.retry);
-      expect(f.detail, 'disk full');
-    });
-
     test('CraftSignInRequiredFailure uses signIn', () {
       const f = CraftSignInRequiredFailure();
       expect(f.action, CraftFailureAction.signIn);
@@ -42,17 +31,6 @@ void main() {
     test('CraftOfflineFailure uses retry', () {
       const f = CraftOfflineFailure();
       expect(f.action, CraftFailureAction.retry);
-    });
-
-    test('CraftSameLanguageFailure uses switchToSpeakDirectly', () {
-      const f = CraftSameLanguageFailure();
-      expect(f.action, CraftFailureAction.switchToSpeakDirectly);
-    });
-
-    test('CraftVendorUnsupportedLanguageFailure carries a language', () {
-      const f = CraftVendorUnsupportedLanguageFailure(language: 'fr');
-      expect(f.action, CraftFailureAction.retry);
-      expect(f.language, 'fr');
     });
 
     test('CraftAsrFailure uses retry', () {
@@ -77,11 +55,8 @@ void main() {
       final failures = <CraftFailure>[
         const CraftTranslateFailure(),
         const CraftTtsFailure(),
-        const CraftSaveFailure(),
         const CraftSignInRequiredFailure(),
         const CraftOfflineFailure(),
-        const CraftSameLanguageFailure(),
-        const CraftVendorUnsupportedLanguageFailure(language: 'fr'),
         const CraftAsrFailure(),
         const CraftEmptyTranscriptFailure(),
         const CraftCreditsFailure(
@@ -116,11 +91,6 @@ void main() {
       expect(msg, contains('200'));
       expect(msg, isNot(contains('HTTP 402')));
       expect(f.action, CraftFailureAction.retry);
-    });
-
-    test('CraftSameLanguageFailure uses the same-language hint string', () {
-      const f = CraftSameLanguageFailure();
-      expect(f.message(l10n), l10n.craftSameLanguageHint);
     });
   });
 }

@@ -88,30 +88,6 @@ void main() {
     });
   });
 
-  group('initials', () {
-    test('returns "U" for empty / whitespace input', () {
-      expect(initials(''), 'U');
-      expect(initials('   '), 'U');
-    });
-
-    test('returns first character when name has one word', () {
-      expect(initials('alice'), 'a');
-    });
-
-    test('returns up to two first-letters from multi-word names', () {
-      expect(initials('alice cooper'), 'ac');
-      expect(initials('Alice Cooper'), 'AC');
-    });
-
-    test('skips non-alphanumeric leading characters', () {
-      expect(initials('🎉 alice'), 'a');
-    });
-
-    test('falls back to "U" when no alnum letters are present', () {
-      expect(initials('🎉🎉'), 'U');
-    });
-  });
-
   group('InlineMetric', () {
     testWidgets('renders value + label', (tester) async {
       await tester.pumpWidget(
@@ -162,34 +138,6 @@ void main() {
         ),
       );
       expect(find.text('+46'), findsOneWidget);
-    });
-  });
-
-  group('AvatarWrap', () {
-    testWidgets('shows overflow chip when totalCount > maxShown', (
-      tester,
-    ) async {
-      final users = <ActiveUser>[
-        for (var i = 0; i < 10; i++) ActiveUser(id: 'u$i', name: 'User $i'),
-      ];
-      await tester.pumpWidget(
-        _harness(
-          AvatarWrap(users: users, totalCount: 30, dense: true, maxShown: 4),
-        ),
-      );
-      expect(find.text('+26'), findsOneWidget);
-    });
-
-    testWidgets('no overflow chip when totalCount <= maxShown', (tester) async {
-      final users = <ActiveUser>[
-        for (var i = 0; i < 3; i++) ActiveUser(id: 'u$i', name: 'User $i'),
-      ];
-      await tester.pumpWidget(
-        _harness(
-          AvatarWrap(users: users, totalCount: 3, dense: false, maxShown: 8),
-        ),
-      );
-      expect(find.textContaining(RegExp(r'^\+\d+$')), findsNothing);
     });
   });
 }

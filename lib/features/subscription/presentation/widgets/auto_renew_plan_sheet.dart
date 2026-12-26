@@ -15,19 +15,6 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/mobile_p
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/unified_purchase_sheet_body.dart';
 
-/// Opens the unified purchase modal in auto-renew-default mode.
-///
-/// Kept for backwards compatibility with callers that don't yet know the
-/// selected catalog interval (e.g. legacy upgrade CTAs). New code should call
-/// [showUnifiedPurchaseSheet] and pass the tier + interval chosen on the catalog.
-Future<void> showAutoRenewPlanSheet(BuildContext context) {
-  return showUnifiedPurchaseSheet(
-    context,
-    tier: SubscriptionTier.pro,
-    interval: CatalogInterval.month,
-  );
-}
-
 /// Opens the unified purchase modal at the chosen catalog tier + interval.
 ///
 /// On compact widths this is a bottom sheet; on wide widths it presents as a

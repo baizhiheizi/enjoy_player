@@ -3,15 +3,6 @@
 /// See ADR-0025 — blocks Google sign-in hijacks during watch-page playback.
 library;
 
-/// True when [url] is YouTube/Google silent sign-in (observed on `m.youtube.com`
-/// watch loads without existing session cookies).
-bool isPassiveGoogleSignInUrl(String url) {
-  if (!url.contains('accounts.google.com')) return false;
-  if (url.contains('passive=true')) return true;
-  if (url.contains('signin_passive')) return true;
-  return false;
-}
-
 /// True when [loadStopUrl] is a YouTube watch/consent surface worth treating as
 /// "page ready" (excludes `about:`, Google account, etc.).
 bool isYoutubeWatchPageLoadStopUrl(String? loadStopUrl) {

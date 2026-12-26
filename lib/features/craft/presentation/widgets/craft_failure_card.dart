@@ -31,17 +31,12 @@ class CraftInlineFailure extends StatelessWidget {
       );
     }
     switch (failure.action) {
-      case CraftFailureAction.openAiSettings:
-        return (
-          label: l10n.craftOpenAiSettings,
-          onPressed: () => unawaited(context.push('/settings/ai-providers')),
-        );
       case CraftFailureAction.signIn:
         return (
           label: l10n.craftSignInCta,
           onPressed: () => unawaited(context.push('/sign-in')),
         );
-      default:
+      case CraftFailureAction.retry:
         return null;
     }
   }

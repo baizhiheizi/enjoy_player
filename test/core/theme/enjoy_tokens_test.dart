@@ -17,7 +17,6 @@ void main() {
       expect(tokens.space24, 24);
       expect(tokens.space32, 32);
       expect(tokens.space40, 40);
-      expect(tokens.space48, 48);
 
       expect(tokens.radiusSm, 8);
       expect(tokens.radiusMd, 12);
@@ -27,97 +26,52 @@ void main() {
       expect(tokens.radiusXs, 6);
       expect(tokens.radius2xl, 30);
 
-      expect(tokens.elevationNone, 0);
-      expect(tokens.elevationCard, 1);
-      expect(tokens.elevationSheet, 3);
-      expect(tokens.elevationModal, 8);
-      expect(tokens.elevationBar, 2);
-      expect(tokens.elevationSurface, 1);
-
       expect(tokens.breakpointCompact, 600);
       expect(tokens.breakpointRail, 900);
-      expect(tokens.breakpointTranscriptSideBySide, 720);
 
       expect(tokens.motionFast, const Duration(milliseconds: 160));
       expect(tokens.motionStandard, const Duration(milliseconds: 280));
-      expect(tokens.motionEnter, const Duration(milliseconds: 260));
-      expect(tokens.motionExit, const Duration(milliseconds: 160));
       expect(tokens.motionMedium, const Duration(milliseconds: 220));
 
       expect(tokens.echoActive, AppColors.youDark);
-      expect(tokens.blurActive, AppColors.inkDark);
       expect(tokens.scoreGood, AppColors.scoreGoodDark);
       expect(tokens.scoreWarn, AppColors.scoreWarnDark);
       expect(tokens.scoreBad, AppColors.dangerDark);
       expect(tokens.scoreGoodContainer, AppColors.scoreGoodContainer);
       expect(tokens.scoreWarnContainer, AppColors.scoreWarnContainer);
       expect(tokens.scoreBadContainer, AppColors.scoreBadContainer);
-      expect(tokens.accentSoft, AppColors.brandSoftDark);
-      expect(tokens.accentInk, AppColors.brandInkDark);
-      expect(tokens.intelligenceInk, AppColors.originalInkDark);
-      expect(tokens.echoInk, AppColors.youInkDark);
       expect(tokens.ccBadge, scheme.primary);
-      expect(tokens.contentMaxWidth, 700);
-      expect(tokens.formMaxWidth, 680);
       expect(tokens.hubMaxWidth, 840);
       expect(tokens.pageGutterCompact, 16);
       expect(tokens.pageGutter, 40);
-      expect(tokens.miniBarBlurSigma, 24);
       expect(tokens.sidebarWidth, 244);
-      expect(tokens.sidebarBrandHeight, 52);
-      expect(tokens.transportHeight, 88);
-      expect(tokens.heroTitleLetterSpacing, -0.9);
       expect(tokens.bottomNavHeight, 64);
-      expect(tokens.desktopGutter, 24);
       expect(tokens.modalMaxWidth, 400);
       expect(tokens.modalMaxWidthLarge, 560);
       expect(tokens.focusRingWidth, 2);
-      expect(tokens.canvas, AppColors.groundDark);
-      expect(tokens.card, AppColors.paperDark);
-      expect(tokens.popover, AppColors.raisedDark);
-      expect(tokens.hairline, AppColors.lineDark);
       expect(tokens.fill, AppColors.sunkDark);
-      expect(tokens.textFaint, AppColors.ink3Dark);
       expect(tokens.logoStart, AppColors.logoStart);
       expect(tokens.logoEnd, AppColors.logoEnd);
-      expect(tokens.shellInset, 0);
-      expect(tokens.panelRadius, 0);
       expect(tokens.controlHeightSm, 32);
       expect(tokens.controlHeight, 40);
       expect(tokens.controlHeightLg, 50);
       expect(tokens.shadowLift, isNotEmpty);
       expect(tokens.shadowFloat, isNotEmpty);
-      expect(tokens.shadowPopover, isNotEmpty);
       expect(tokens.logo.colors, [AppColors.logoStart, AppColors.logoEnd]);
-
-      expect(
-        tokens.transcriptLinePadding,
-        const EdgeInsets.symmetric(horizontal: 16),
-      );
     });
 
-    test('dark glass aliases the Duet paper and line surfaces', () {
-      final tokens = EnjoyThemeTokens.build(const ColorScheme.dark());
-
-      expect(tokens.glassTint, AppColors.paperDark);
-      expect(tokens.glassBorder, AppColors.lineDark);
-      expect(tokens.topHighlight, Colors.transparent);
-    });
-
-    test('light palette uses porcelain inks and denser glass', () {
+    test('light palette uses porcelain inks and paper surfaces', () {
       const scheme = ColorScheme.light();
       final tokens = EnjoyThemeTokens.build(scheme);
 
-      expect(tokens.accentInk, AppColors.brandInkLight);
-      expect(tokens.intelligenceInk, AppColors.originalInkLight);
-      expect(tokens.echoInk, AppColors.youInkLight);
+      expect(tokens.brandInk, AppColors.brandInkLight);
+      expect(tokens.originalInk, AppColors.originalInkLight);
+      expect(tokens.youInk, AppColors.youInkLight);
       expect(tokens.scoreGood, AppColors.scoreGoodLight);
-      expect(tokens.glassTint, AppColors.paperLight);
-      expect(tokens.glassBorder, AppColors.lineLight);
-      expect(tokens.canvas, AppColors.groundLight);
-      expect(tokens.card, AppColors.paperLight);
+      expect(tokens.ground, AppColors.groundLight);
+      expect(tokens.paper, AppColors.paperLight);
+      expect(tokens.line, AppColors.lineLight);
       expect(tokens.radiusSm, 8);
-      expect(tokens.space48, 48);
     });
   });
 
@@ -186,34 +140,20 @@ void main() {
         motionFast: const Duration(milliseconds: 999),
         echoActive: const Color(0xFF112233),
         bottomNavHeight: 200,
-        desktopGutter: 99,
         modalMaxWidth: 500,
         modalMaxWidthLarge: 700,
         focusRingWidth: 5,
-        contentMaxWidth: 800,
-        formMaxWidth: 750,
         hubMaxWidth: 900,
         pageGutterCompact: 32,
         pageGutter: 48,
-        miniBarBlurSigma: 40,
         sidebarWidth: 300,
-        sidebarBrandHeight: 80,
-        transportHeight: 120,
-        heroTitleLetterSpacing: -2.0,
-        glassTint: const Color(0xAA000000),
-        glassBorder: const Color(0xBB111111),
-        gradientStart: const Color(0xFF222222),
-        gradientEnd: const Color(0xFF333333),
-        blurActive: const Color(0xFF445566),
         scoreGood: const Color(0xFF119955),
         scoreWarn: const Color(0xFF996611),
         scoreBad: const Color(0xFF991122),
         scoreGoodContainer: const Color(0x33119955),
         scoreWarnContainer: const Color(0x33996611),
         scoreBadContainer: const Color(0x33991122),
-        accentSoft: const Color(0x337B61FF),
         ccBadge: const Color(0xFF778899),
-        transcriptLinePadding: const EdgeInsets.all(20),
         space8: 18,
         space12: 22,
         space16: 26,
@@ -225,18 +165,9 @@ void main() {
         radiusLg: 18,
         radiusXl: 22,
         radiusFull: 1000,
-        elevationNone: 1,
-        elevationCard: 2,
-        elevationSheet: 4,
-        elevationModal: 10,
-        elevationBar: 3,
-        elevationSurface: 2,
         breakpointCompact: 700,
         breakpointRail: 1000,
-        breakpointTranscriptSideBySide: 800,
         motionStandard: const Duration(milliseconds: 300),
-        motionEnter: const Duration(milliseconds: 280),
-        motionExit: const Duration(milliseconds: 200),
         motionMedium: const Duration(milliseconds: 250),
       );
 
@@ -245,34 +176,20 @@ void main() {
       expect(copy.motionFast, const Duration(milliseconds: 999));
       expect(copy.echoActive, const Color(0xFF112233));
       expect(copy.bottomNavHeight, 200);
-      expect(copy.desktopGutter, 99);
       expect(copy.modalMaxWidth, 500);
       expect(copy.modalMaxWidthLarge, 700);
       expect(copy.focusRingWidth, 5);
-      expect(copy.contentMaxWidth, 800);
-      expect(copy.formMaxWidth, 750);
       expect(copy.hubMaxWidth, 900);
       expect(copy.pageGutterCompact, 32);
       expect(copy.pageGutter, 48);
-      expect(copy.miniBarBlurSigma, 40);
       expect(copy.sidebarWidth, 300);
-      expect(copy.sidebarBrandHeight, 80);
-      expect(copy.transportHeight, 120);
-      expect(copy.heroTitleLetterSpacing, -2.0);
-      expect(copy.glassTint, const Color(0xAA000000));
-      expect(copy.glassBorder, const Color(0xBB111111));
-      expect(copy.gradientStart, const Color(0xFF222222));
-      expect(copy.gradientEnd, const Color(0xFF333333));
-      expect(copy.blurActive, const Color(0xFF445566));
       expect(copy.scoreGood, const Color(0xFF119955));
       expect(copy.scoreWarn, const Color(0xFF996611));
       expect(copy.scoreBad, const Color(0xFF991122));
       expect(copy.scoreGoodContainer, const Color(0x33119955));
       expect(copy.scoreWarnContainer, const Color(0x33996611));
       expect(copy.scoreBadContainer, const Color(0x33991122));
-      expect(copy.accentSoft, const Color(0x337B61FF));
       expect(copy.ccBadge, const Color(0xFF778899));
-      expect(copy.transcriptLinePadding, const EdgeInsets.all(20));
       expect(copy.space8, 18);
       expect(copy.space12, 22);
       expect(copy.space16, 26);
@@ -284,18 +201,9 @@ void main() {
       expect(copy.radiusLg, 18);
       expect(copy.radiusXl, 22);
       expect(copy.radiusFull, 1000);
-      expect(copy.elevationNone, 1);
-      expect(copy.elevationCard, 2);
-      expect(copy.elevationSheet, 4);
-      expect(copy.elevationModal, 10);
-      expect(copy.elevationBar, 3);
-      expect(copy.elevationSurface, 2);
       expect(copy.breakpointCompact, 700);
       expect(copy.breakpointRail, 1000);
-      expect(copy.breakpointTranscriptSideBySide, 800);
       expect(copy.motionStandard, const Duration(milliseconds: 300));
-      expect(copy.motionEnter, const Duration(milliseconds: 280));
-      expect(copy.motionExit, const Duration(milliseconds: 200));
       expect(copy.motionMedium, const Duration(milliseconds: 250));
     });
   });
@@ -320,50 +228,24 @@ void main() {
         radiusLg: 32,
         radiusXl: 40,
         radiusFull: 1998,
-        elevationNone: 0,
-        elevationCard: 3,
-        elevationSheet: 7,
-        elevationModal: 16,
-        elevationBar: 4,
-        elevationSurface: 3,
         breakpointCompact: 1200,
         breakpointRail: 1800,
-        breakpointTranscriptSideBySide: 1440,
         motionFast: const Duration(milliseconds: 360),
         motionStandard: const Duration(milliseconds: 520),
-        motionEnter: const Duration(milliseconds: 480),
-        motionExit: const Duration(milliseconds: 320),
         motionMedium: const Duration(milliseconds: 440),
         echoActive: const Color(0xFF0000FF),
-        blurActive: const Color(0xFF00FF00),
         scoreGood: const Color(0xFF00EE88),
         scoreWarn: const Color(0xFFEEAA00),
         scoreBad: const Color(0xFFEE2233),
         scoreGoodContainer: const Color(0x4000EE88),
         scoreWarnContainer: const Color(0x40EEAA00),
         scoreBadContainer: const Color(0x40EE2233),
-        accentSoft: const Color(0x407B61FF),
         ccBadge: const Color(0xFFFF0000),
-        transcriptLinePadding: const EdgeInsets.symmetric(
-          horizontal: 32,
-          vertical: 20,
-        ),
-        contentMaxWidth: 1440,
-        formMaxWidth: 1360,
         hubMaxWidth: 1680,
         pageGutterCompact: 32,
         pageGutter: 48,
-        miniBarBlurSigma: 40,
         sidebarWidth: 496,
-        sidebarBrandHeight: 112,
-        transportHeight: 176,
-        heroTitleLetterSpacing: -2.4,
-        glassTint: const Color(0xFF000000),
-        glassBorder: const Color(0xFFFFFFFF),
-        gradientStart: const Color(0xFF303030),
-        gradientEnd: const Color(0xFF121212),
         bottomNavHeight: 136,
-        desktopGutter: 48,
         modalMaxWidth: 800,
         modalMaxWidthLarge: 1120,
         focusRingWidth: 4,
@@ -403,29 +285,14 @@ void main() {
       expect(result.radiusXl, 31);
       expect(result.radiusFull, 1498.5);
 
-      expect(result.elevationNone, 0);
-      expect(result.elevationCard, 2);
-      expect(result.elevationSheet, 5);
-      expect(result.elevationModal, 12);
-      expect(result.elevationBar, 3);
-      expect(result.elevationSurface, 2);
-
       expect(result.breakpointCompact, 900);
       expect(result.breakpointRail, 1350);
-      expect(result.breakpointTranscriptSideBySide, 1080);
 
-      expect(result.contentMaxWidth, 1070);
-      expect(result.formMaxWidth, 1020);
       expect(result.hubMaxWidth, 1260);
       expect(result.pageGutterCompact, 24);
       expect(result.pageGutter, 44);
-      expect(result.miniBarBlurSigma, 32);
       expect(result.sidebarWidth, 370);
-      expect(result.sidebarBrandHeight, 82);
-      expect(result.transportHeight, 132);
-      expect(result.heroTitleLetterSpacing, closeTo(-1.65, 1e-10));
       expect(result.bottomNavHeight, 100);
-      expect(result.desktopGutter, 36);
       expect(result.modalMaxWidth, 600);
       expect(result.modalMaxWidthLarge, 840);
       expect(result.focusRingWidth, 3);
@@ -436,8 +303,6 @@ void main() {
 
       expect(result.motionFast, const Duration(milliseconds: 260));
       expect(result.motionStandard, const Duration(milliseconds: 400));
-      expect(result.motionEnter, const Duration(milliseconds: 370));
-      expect(result.motionExit, const Duration(milliseconds: 240));
       expect(result.motionMedium, const Duration(milliseconds: 330));
     });
 
@@ -445,7 +310,6 @@ void main() {
       final result = a.lerp(b, 0.5) as EnjoyThemeTokens;
 
       expect(result.echoActive, Color.lerp(a.echoActive, b.echoActive, 0.5));
-      expect(result.blurActive, Color.lerp(a.blurActive, b.blurActive, 0.5));
       expect(result.scoreGood, Color.lerp(a.scoreGood, b.scoreGood, 0.5));
       expect(result.scoreWarn, Color.lerp(a.scoreWarn, b.scoreWarn, 0.5));
       expect(result.scoreBad, Color.lerp(a.scoreBad, b.scoreBad, 0.5));
@@ -461,24 +325,7 @@ void main() {
         result.scoreBadContainer,
         Color.lerp(a.scoreBadContainer, b.scoreBadContainer, 0.5),
       );
-      expect(result.accentSoft, Color.lerp(a.accentSoft, b.accentSoft, 0.5));
       expect(result.ccBadge, Color.lerp(a.ccBadge, b.ccBadge, 0.5));
-      expect(result.glassTint, Color.lerp(a.glassTint, b.glassTint, 0.5));
-      expect(result.glassBorder, Color.lerp(a.glassBorder, b.glassBorder, 0.5));
-      expect(
-        result.gradientStart,
-        Color.lerp(a.gradientStart, b.gradientStart, 0.5),
-      );
-      expect(result.gradientEnd, Color.lerp(a.gradientEnd, b.gradientEnd, 0.5));
-    });
-
-    test('t=0.5 lerps EdgeInsets', () {
-      final result = a.lerp(b, 0.5) as EnjoyThemeTokens;
-
-      expect(
-        result.transcriptLinePadding,
-        EdgeInsets.lerp(a.transcriptLinePadding, b.transcriptLinePadding, 0.5),
-      );
     });
 
     test('t=0.25 produces correct quarter-point values', () {

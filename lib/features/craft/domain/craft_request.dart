@@ -44,8 +44,6 @@ bool isCraftLongText(String input) {
   return sentences > craftShortMaxSentences;
 }
 
-int collapsedLength(String input) => normalizeCraftText(input).length;
-
 bool _isCjkOrKanaOrHangul(int rune) =>
     (rune >= 0x4E00 && rune <= 0x9FFF) ||
     (rune >= 0x3400 && rune <= 0x4DBF) ||

@@ -41,12 +41,6 @@ Future<bool> isAppManagedMediaPath(String pathOrFileUri) async {
   }
 }
 
-/// App documents `media/` directory path (creates nothing).
-Future<String> appManagedMediaDirectoryPath() async {
-  final docs = await cachedApplicationDocumentsDirectory();
-  return p.join(docs.path, 'media');
-}
-
 Future<List<String>> _ephemeralRoots() async {
   final roots = <String>[];
   try {

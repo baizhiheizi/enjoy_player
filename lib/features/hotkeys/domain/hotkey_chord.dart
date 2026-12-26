@@ -161,18 +161,8 @@ bool _modifiersMatchSnapshot(HotkeyEventSnapshot s, ParsedHotkey p) {
       p.meta == s.meta;
 }
 
-bool _isBareLetterPattern(ParsedHotkey p) {
-  if (p.ctrl || p.shift || p.alt || p.meta) return false;
-  if (p.mainToken.length != 1) return false;
-  final c = p.mainToken.codeUnitAt(0);
-  return c >= 0x61 && c <= 0x7a;
-}
-
 bool hotkeyMatchesParsedSnapshot(HotkeyEventSnapshot s, ParsedHotkey p) {
   if (!_modifiersMatchSnapshot(s, p)) return false;
-  if (_isBareLetterPattern(p)) {
-    if (s.ctrl || s.meta || s.alt || s.shift) return false;
-  }
   final target = p.targetKey;
   return target != null && s.baseKey == target;
 }
@@ -182,6 +172,7 @@ bool hotkeyMatchesParsed(KeyEvent event, ParsedHotkey p) {
   return hotkeyMatchesParsedSnapshot(HotkeyEventSnapshot.fromEvent(event), p);
 }
 
+@visibleForTesting
 bool hotkeyMatchesBinding(KeyEvent event, String binding) {
   try {
     return hotkeyMatchesParsed(event, parseHotkeyString(binding));
@@ -358,10 +349,6 @@ LogicalKeyboardKey? _logicalKeyForMainToken(String main) {
         return LogicalKeyboardKey.slash;
       case '`':
         return LogicalKeyboardKey.backquote;
-      case '[':
-        return LogicalKeyboardKey.bracketLeft;
-      case ']':
-        return LogicalKeyboardKey.bracketRight;
       case ',':
         return LogicalKeyboardKey.comma;
       case '.':

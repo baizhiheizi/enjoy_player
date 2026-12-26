@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
@@ -23,7 +24,17 @@ void main() {
           builder: (context, state) => Scaffold(
             body: Center(
               child: FilledButton(
-                onPressed: () => showCreditsFailureNotice(context, failure),
+                onPressed: () {
+                  final localizations = AppLocalizations.of(context)!;
+                  AppNotice.error(
+                    context,
+                    creditsFailureMessage(failure, localizations),
+                    action: creditsCtaAction(
+                      GoRouter.of(context),
+                      localizations,
+                    ),
+                  );
+                },
                 child: const Text('trigger'),
               ),
             ),

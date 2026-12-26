@@ -165,25 +165,6 @@ List<WordTextRange?> allWordTextRanges(
   return out;
 }
 
-/// Word index whose sequential plain-text range contains [offset], or null.
-int? wordIndexAtPlainOffset(
-  String plain,
-  List<TranscriptWord>? words,
-  int offset,
-) {
-  if (words == null || offset < 0 || offset > plain.length) return null;
-  final ranges = allWordTextRanges(plain, words);
-  int? last;
-  for (var i = 0; i < ranges.length; i++) {
-    final range = ranges[i];
-    if (range == null || !range.isValid) continue;
-    if (offset >= range.start && offset < range.end) {
-      last = i;
-    }
-  }
-  return last;
-}
-
 /// Media-timeline window `[start, end)` for a timed word, or null if the word
 /// is not a seek/loop target (empty text, non-positive duration, or entirely
 /// outside the parent line).

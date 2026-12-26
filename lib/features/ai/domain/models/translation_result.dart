@@ -1,22 +1,46 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:meta/meta.dart';
 
-part 'translation_result.freezed.dart';
-part 'translation_result.g.dart';
-
-@freezed
-abstract class TranslationResult with _$TranslationResult {
-  const factory TranslationResult({
-    required String translatedText,
-    String? sourceLanguage,
-    required String targetLanguage,
-  }) = _TranslationResult;
-
-  const TranslationResult._();
-
+@immutable
+final class TranslationResult {
   factory TranslationResult.fromJson(Map<String, dynamic> json) =>
-      _$TranslationResultFromJson(json);
+      TranslationResult(
+        translatedText: json['translatedText'] as String,
+        sourceLanguage: json['sourceLanguage'] as String?,
+        targetLanguage: json['targetLanguage'] as String,
+      );
+
+  const TranslationResult({
+    required this.translatedText,
+    this.sourceLanguage,
+    required this.targetLanguage,
+  });
+
+  final String translatedText;
+  final String? sourceLanguage;
+  final String targetLanguage;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'translatedText': translatedText,
+    'sourceLanguage': sourceLanguage,
+    'targetLanguage': targetLanguage,
+  };
 
   @override
-  Map<String, dynamic> toJson() =>
-      _$TranslationResultToJson(this as _TranslationResult);
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is TranslationResult &&
+            other.translatedText == translatedText &&
+            other.sourceLanguage == sourceLanguage &&
+            other.targetLanguage == targetLanguage);
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(translatedText, sourceLanguage, targetLanguage);
+
+  @override
+  String toString() {
+    return 'TranslationResult(translatedText: $translatedText, '
+        'sourceLanguage: $sourceLanguage, targetLanguage: $targetLanguage)';
+  }
 }

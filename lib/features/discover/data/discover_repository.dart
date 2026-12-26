@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_feed_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:http/http.dart' as http;
@@ -67,8 +66,6 @@ class DiscoverRepository {
   static const Duration _avatarCacheTtl = Duration(hours: 6);
 
   static const minRefreshInterval = Duration(hours: 1);
-  static const rssFeedBase =
-      'https://www.youtube.com/feeds/videos.xml?channel_id=';
 
   Future<List<RecommendedChannel>> loadRecommendedChannels() =>
       _recommendedLoader.load();
@@ -206,11 +203,6 @@ class DiscoverRepository {
     await _db.youtubeChannelSubscriptionDao.deleteChannelId(channelId);
     await _db.youtubeFeedEntryDao.deleteForChannel(channelId);
   });
-
-  Future<bool> isVideoInLibrary(String videoId) async {
-    final row = await MediaRegistry(_db).getYoutubeVideoByVid(videoId);
-    return row != null;
-  }
 
   /// Channel profile photo from the cached feed data.
   /// With the worker RSSHub proxy, avatars come from the feed `icon` field

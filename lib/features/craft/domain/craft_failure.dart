@@ -6,7 +6,7 @@ import 'package:enjoy_player/features/subscription/presentation/credits_failure_
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// What the learner can do next when a Craft failure occurs.
-enum CraftFailureAction { retry, openAiSettings, switchToSpeakDirectly, signIn }
+enum CraftFailureAction { retry, signIn }
 
 /// Sealed hierarchy of Craft pipeline failures.
 ///
@@ -40,14 +40,6 @@ final class CraftTtsFailure extends CraftFailure {
   String message(AppLocalizations l10n) => l10n.craftFailureTts;
 }
 
-final class CraftSaveFailure extends CraftFailure {
-  const CraftSaveFailure({this.detail}) : super(CraftFailureAction.retry);
-  final String? detail;
-
-  @override
-  String message(AppLocalizations l10n) => l10n.craftFailureSave;
-}
-
 final class CraftSignInRequiredFailure extends CraftFailure {
   const CraftSignInRequiredFailure() : super(CraftFailureAction.signIn);
 
@@ -60,23 +52,6 @@ final class CraftOfflineFailure extends CraftFailure {
 
   @override
   String message(AppLocalizations l10n) => l10n.craftOfflineBanner;
-}
-
-final class CraftSameLanguageFailure extends CraftFailure {
-  const CraftSameLanguageFailure()
-    : super(CraftFailureAction.switchToSpeakDirectly);
-
-  @override
-  String message(AppLocalizations l10n) => l10n.craftSameLanguageHint;
-}
-
-final class CraftVendorUnsupportedLanguageFailure extends CraftFailure {
-  const CraftVendorUnsupportedLanguageFailure({required this.language})
-    : super(CraftFailureAction.retry);
-  final String language;
-
-  @override
-  String message(AppLocalizations l10n) => l10n.craftFailureTts;
 }
 
 final class CraftAsrFailure extends CraftFailure {

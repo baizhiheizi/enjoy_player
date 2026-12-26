@@ -10,6 +10,7 @@ import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
@@ -101,9 +102,6 @@ final class _GatedPlayEngine implements CraftCardAudioEngine {
     if (playGate != null) await playGate!.future;
     playedPaths.add(path);
   }
-
-  @override
-  Future<void> playBytes(dynamic bytes) async {}
 
   @override
   Future<void> pause() async {

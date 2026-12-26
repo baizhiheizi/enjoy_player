@@ -1,97 +1,113 @@
-import 'dart:async';
+import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 
-const _bundledVariants = [
-  'Geist-Regular',
-  'Geist-Medium',
-  'Geist-SemiBold',
-  'GeistMono-Medium',
-  'GeistMono-SemiBold',
-  'Literata-Regular',
-  'Literata-Medium',
-  'Literata-SemiBold',
-  'NotoSans-Regular',
-];
+const _expectedBundledFamilies = <String, List<String>>{
+  kGeistFamily: [
+    'assets/fonts/google_fonts/Geist-Regular.ttf',
+    'assets/fonts/google_fonts/Geist-Medium.ttf',
+    'assets/fonts/google_fonts/Geist-SemiBold.ttf',
+  ],
+  kGeistMonoFamily: [
+    'assets/fonts/google_fonts/GeistMono-Medium.ttf',
+    'assets/fonts/google_fonts/GeistMono-SemiBold.ttf',
+  ],
+  kLiterataFamily: [
+    'assets/fonts/google_fonts/Literata-Regular.ttf',
+    'assets/fonts/google_fonts/Literata-Medium.ttf',
+    'assets/fonts/google_fonts/Literata-SemiBold.ttf',
+  ],
+  kNotoSansFamily: ['assets/fonts/google_fonts/NotoSans-Regular.ttf'],
+  kNotoSansArabicFamily: [
+    'assets/fonts/google_fonts/NotoSansArabic-Regular.ttf',
+    'assets/fonts/google_fonts/NotoSansArabic-Medium.ttf',
+    'assets/fonts/google_fonts/NotoSansArabic-SemiBold.ttf',
+  ],
+  kNotoNaskhArabicFamily: [
+    'assets/fonts/google_fonts/NotoNaskhArabic-Regular.ttf',
+    'assets/fonts/google_fonts/NotoNaskhArabic-Medium.ttf',
+    'assets/fonts/google_fonts/NotoNaskhArabic-SemiBold.ttf',
+  ],
+};
+
+Future<Map<String, List<String>>> _readFontManifest() async {
+  final raw = await rootBundle.loadString('FontManifest.json');
+  final decoded = json.decode(raw) as List<dynamic>;
+  return {
+    for (final entry in decoded)
+      (entry as Map<String, dynamic>)['family'] as String: [
+        for (final font in entry['fonts'] as List<dynamic>)
+          (font as Map<String, dynamic>)['asset'] as String,
+      ],
+  };
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late List<String> loadErrors;
-
-  setUp(() {
-    loadErrors = <String>[];
-    final originalDebugPrint = debugPrint;
-    debugPrint = (message, {int? wrapWidth}) {
-      if (message != null &&
-          message.contains('google_fonts was unable to load font')) {
-        loadErrors.add(message);
-      }
-    };
-    addTearDown(() {
-      debugPrint = originalDebugPrint;
-      GoogleFonts.config.allowRuntimeFetching = true;
-    });
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
   test(
-    'every variant the app requests resolves from the bundled assets',
+    'every declared bundled font family and asset loads from FontManifest',
     () async {
-      await runZonedGuarded(() async {
-        buildAppTheme(Brightness.light);
-        buildAppTheme(Brightness.dark);
-        GoogleFonts.notoSans(fontWeight: FontWeight.w400);
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }, (error, stackTrace) {});
+      final manifest = await _readFontManifest();
 
-      for (final variant in _bundledVariants) {
-        final missing = loadErrors
-            .where((error) => error.contains('unable to load font $variant '))
-            .toList();
+      for (final entry in _expectedBundledFamilies.entries) {
+        final family = entry.key;
+        final assets = entry.value;
         expect(
-          missing,
-          isEmpty,
-          reason:
-              '$variant is requested by the theme but did not load from '
-              'assets/fonts/google_fonts',
+          manifest,
+          contains(family),
+          reason: '$family must be declared in pubspec.yaml flutter.fonts',
         );
+        expect(
+          manifest[family],
+          containsAll(assets),
+          reason: '$family is missing one or more expected font assets',
+        );
+
+        final loader = FontLoader(family);
+        for (final asset in assets) {
+          final bytes = await rootBundle.load(asset);
+          expect(
+            bytes.lengthInBytes,
+            greaterThan(0),
+            reason: '$asset must be bundled and non-empty',
+          );
+          loader.addFont(Future.value(bytes));
+        }
+        await loader.load();
       }
     },
   );
 
   test(
-    'transcript typography requests no unbundled variant in either mode',
-    () async {
-      final theme = buildAppTheme(Brightness.light);
-
-      await runZonedGuarded(() async {
+    'theme and transcript typography reference declared bundled families',
+    () {
+      final families = _expectedBundledFamilies.keys;
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final theme = buildAppTheme(brightness);
+        expect(families, contains(theme.textTheme.displaySmall?.fontFamily));
+        expect(families, contains(theme.textTheme.bodyMedium?.fontFamily));
         for (final useSerif in [true, false]) {
-          TranscriptTypographyTokens.build(
+          final tokens = TranscriptTypographyTokens.build(
             useSerif: useSerif,
             base: theme.textTheme,
             scheme: theme.colorScheme,
           );
+          expect(families, contains(tokens.bodyStyle.fontFamily));
+          expect(families, contains(tokens.secondaryStyle.fontFamily));
+          expect(families, contains(tokens.timestampStyle.fontFamily));
+          expect(families, contains(tokens.monoStyle.fontFamily));
+          expect(families, contains(tokens.displaySerifStyle.fontFamily));
         }
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }, (error, stackTrace) {});
-
-      expect(
-        loadErrors,
-        isEmpty,
-        reason:
-            'transcript typography must not reach for a runtime-fetched font; '
-            'CJK is addressed through fontFamilyFallback names instead',
-      );
+      }
     },
   );
 
-  test('CJK fallbacks are name-only lookups the platform resolves', () {
+  test('CJK and Arabic fallbacks remain intact', () {
     final theme = buildAppTheme(Brightness.light);
 
     final tokens = TranscriptTypographyTokens.build(

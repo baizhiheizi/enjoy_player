@@ -292,8 +292,6 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     state = state.copyWith(focusedEntryId: entryId);
   }
 
-  CraftEntryModel? cachedEntry(String entryId) => _knownEntries[entryId];
-
   Future<CraftEntryModel?> resolveEntry(String entryId) =>
       _resolveEntryImpl(entryId);
 

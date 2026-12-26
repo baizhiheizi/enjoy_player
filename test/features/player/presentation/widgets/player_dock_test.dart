@@ -234,15 +234,11 @@ void main() {
     return container;
   }
 
-  testWidgets('Listen dock shows speed and the play ring, no Hide pill', (
-    tester,
-  ) async {
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+  testWidgets('Listen dock shows speed and the play ring', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpDock(tester);
 
-    expect(find.text(l10n.playerDockHideText), findsNothing);
     expect(find.byIcon(EnjoyIcons.play), findsOneWidget);
     expect(find.text('1.0×'), findsOneWidget);
     expect(find.byType(TransportVolumeButton), findsOneWidget);

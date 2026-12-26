@@ -79,10 +79,10 @@ void main() {
       tester.element(find.textContaining('body-')),
     );
     expect(metrics.kind, EnjoyPageKind.form);
-    expect(metrics.maxWidth, tokens.formMaxWidth);
+    expect(metrics.maxWidth, tokens.pageMaxForm);
     expect(
       metrics.horizontalInset,
-      closeTo(metrics.gutter + (1400 - tokens.formMaxWidth) / 2, 0.5),
+      closeTo(metrics.gutter + (1400 - tokens.pageMaxForm) / 2, 0.5),
     );
   });
 
@@ -136,7 +136,7 @@ void main() {
     final tokens = EnjoyThemeTokens.of(tester.element(find.text('narrow')));
     expect(metrics.paneWidth, 400);
     expect(metrics.gutter, tokens.pageGutterCompact);
-    expect(metrics.maxWidth, tokens.formMaxWidth);
+    expect(metrics.maxWidth, tokens.pageMaxForm);
     expect(metrics.horizontalInset, metrics.gutter);
   });
 
@@ -160,7 +160,7 @@ void main() {
     );
 
     final tokens = EnjoyThemeTokens.of(tester.element(find.text('exact')));
-    expect(metrics.paneWidth, tokens.formMaxWidth);
+    expect(metrics.paneWidth, tokens.pageMaxForm);
     expect(metrics.gutter, tokens.pageGutter);
     expect(metrics.horizontalInset, metrics.gutter);
   });
@@ -186,7 +186,7 @@ void main() {
 
       final tokens = EnjoyThemeTokens.of(tester.element(find.text('mid')));
       expect(metrics.paneWidth, 640);
-      expect(metrics.paneWidth, lessThan(tokens.formMaxWidth));
+      expect(metrics.paneWidth, lessThan(tokens.pageMaxForm));
       expect(metrics.gutter, tokens.pageGutter);
       expect(metrics.horizontalInset, metrics.gutter);
     },

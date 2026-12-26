@@ -1,19 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
-import 'package:enjoy_player/features/craft/domain/craft_screen_mode.dart';
-import 'package:enjoy_player/features/craft/domain/translation_style.dart';
 
 void main() {
   group('CraftPreferences defaults', () {
     test('toJson emits v1 with defaults and omits empty fields', () {
       final json = CraftPreferences.defaults.toJson();
       expect(json['v'], 1);
-      expect(json['screenMode'], 'express');
-      expect(json['expressStyle'], 'auto');
-      expect(json['advancedStyle'], 'natural');
-      expect(json.containsKey('customPrompt'), isFalse);
       expect(json.containsKey('voices'), isFalse);
+      expect(json.containsKey('showIpa'), isFalse);
     });
 
     test('fromJson of an empty map yields defaults', () {
@@ -24,10 +19,6 @@ void main() {
   group('CraftPreferences round-trip', () {
     test('preserves every field', () {
       const prefs = CraftPreferences(
-        screenMode: CraftScreenMode.advanced,
-        expressStyle: TranslationStyle.casual,
-        advancedStyle: TranslationStyle.formal,
-        customPrompt: 'keep it short',
         voices: {'en': 'en-US-GuyNeural', 'ja': 'ja-JP-NanamiNeural'},
         showIpa: false,
       );
@@ -41,12 +32,6 @@ void main() {
       expect(decoded.showIpa, isTrue);
     });
 
-    test('drops an empty customPrompt on encode', () {
-      final json = const CraftPreferences(customPrompt: '').toJson();
-      expect(json.containsKey('customPrompt'), isFalse);
-      expect(CraftPreferences.fromJson(json).customPrompt, isNull);
-    });
-
     test('drops an empty voices map on encode', () {
       final json = const CraftPreferences(voices: {}).toJson();
       expect(json.containsKey('voices'), isFalse);
@@ -58,59 +43,43 @@ void main() {
       expect(
         CraftPreferences.fromJson(const {
           'v': 2,
-          'screenMode': 'advanced',
-          'expressStyle': 'casual',
-          'advancedStyle': 'formal',
-          'customPrompt': 'x',
           'voices': {'en': 'en-US-GuyNeural'},
+          'showIpa': false,
         }),
         CraftPreferences.defaults,
       );
       expect(
-        CraftPreferences.fromJson(const {'screenMode': 'advanced'}),
+        CraftPreferences.fromJson(const {'showIpa': false}),
         CraftPreferences.defaults,
       );
     });
 
-    test('unknown style names fall back per field', () {
+    test('ignores legacy v1 keys while keeping active fields', () {
       final prefs = CraftPreferences.fromJson(const {
         'v': 1,
-        'expressStyle': 'nope',
+        'screenMode': 'advanced',
+        'expressStyle': 'casual',
         'advancedStyle': 'formal',
+        'customPrompt': 'x',
+        'voices': {'en': 'en-US-GuyNeural'},
+        'showIpa': false,
       });
-      expect(prefs.expressStyle, TranslationStyle.auto);
-      expect(prefs.advancedStyle, TranslationStyle.formal);
-    });
-
-    test('unknown screenMode falls back to express', () {
       expect(
-        CraftPreferences.fromJson(const {
-          'v': 1,
-          'screenMode': 'wizard',
-        }).screenMode,
-        CraftScreenMode.express,
+        prefs,
+        const CraftPreferences(
+          voices: {'en': 'en-US-GuyNeural'},
+          showIpa: false,
+        ),
       );
     });
 
     test('ill-typed fields fall back instead of throwing', () {
       final prefs = CraftPreferences.fromJson(const {
         'v': 1,
-        'screenMode': 42,
-        'expressStyle': true,
-        'customPrompt': 7,
         'voices': 'nope',
+        'showIpa': 'yes',
       });
       expect(prefs, CraftPreferences.defaults);
-    });
-
-    test('empty customPrompt decodes to null', () {
-      expect(
-        CraftPreferences.fromJson(const {
-          'v': 1,
-          'customPrompt': '',
-        }).customPrompt,
-        isNull,
-      );
     });
   });
 

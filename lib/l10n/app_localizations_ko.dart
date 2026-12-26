@@ -21,18 +21,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get librarySourceCloud => '클라우드';
 
   @override
-  String get librarySourceCloudEyebrow => '클라우드';
-
-  @override
-  String get librarySourceSwitchSemantics => '라이브러리 소스';
-
-  @override
-  String get librarySourceToggleToCloud => '클라우드로 전환';
-
-  @override
-  String get librarySourceToggleToLocal => '로컬로 전환';
-
-  @override
   String get homeTitle => '홈';
 
   @override
@@ -57,11 +45,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get homeContinuePracticing => '계속 연습하세요';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent% 완료';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -178,10 +161,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asrErrorFfmpegUnavailable => '이 기기에서는 오디오 추출을 사용할 수 없습니다.';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ffmpeg를 설치하거나 다른 비디오 파일을 사용하십시오.';
-
-  @override
   String get asrErrorNoAudioTrack => '이 파일에는 스크립트로 작성할 오디오가 없습니다.';
 
   @override
@@ -206,13 +185,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asrErrorByokMissing => '녹취록을 생성하도록 AI 공급자를 설정하세요.';
 
   @override
-  String get asrErrorByokMissingHint => '설정 → AI 공급자를 열어 자격 증명을 추가하세요.';
-
-  @override
   String get asrErrorCreditsExhausted => 'Enjoy 크레딧을 모두 사용했습니다.';
-
-  @override
-  String get asrErrorCreditsExhaustedHint => '계속해서 스크립트를 생성하려면 요금제를 업그레이드하세요.';
 
   @override
   String get asrErrorProviderAuth =>
@@ -238,18 +211,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asrLongMediaConfirmTitle => '시간이 좀 걸릴 수 있습니다.';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return '$minutes분 분량의 오디오 스크립트를 생성하는 데 몇 분이 걸릴 수 있으며 상당한 크레딧이 소모될 수 있습니다. 계속할까요?';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => '계속';
 
   @override
   String get asrLongMediaConfirmCancel => '취소';
-
-  @override
-  String get actionOpenFiles => '파일 열기';
 
   @override
   String get actionImport => '가져오기';
@@ -264,16 +229,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoverTitle => '탐색';
 
   @override
-  String get discoverBrowseAction => '탐색 둘러보기';
-
-  @override
   String get discoverRecommendedHeading => '추천';
-
-  @override
-  String get discoverSubscriptionsHeading => '구독';
-
-  @override
-  String get discoverTimelineHeading => '최근 업로드';
 
   @override
   String get discoverSubscribeTitle => '채널 구독';
@@ -291,9 +247,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoverSubscribed => '채널을 구독했습니다.';
 
   @override
-  String get discoverSubscribedLabel => '구독함';
-
-  @override
   String get discoverSubscribeFailed => '해당 채널을 구독할 수 없습니다.';
 
   @override
@@ -303,12 +256,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoverUnsubscribed => '채널 구독 취소됨';
 
   @override
-  String get discoverViewFeed => '피드 보기';
-
-  @override
-  String get discoverAddToLibrary => '라이브러리에 추가';
-
-  @override
   String get discoverAddedToLibrary => '라이브러리에 추가됨';
 
   @override
@@ -316,9 +263,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get discoverInLibrary => '라이브러리에 있음';
-
-  @override
-  String get discoverPlay => '재생';
 
   @override
   String get discoverFeedEmptyTitle => '아직 피드에 동영상이 없습니다.';
@@ -334,9 +278,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get discoverRetry => '다시 시도';
-
-  @override
-  String get discoverRefreshPartialFailed => '일부 채널 피드를 새로고침할 수 없습니다.';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -373,31 +314,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get discoverRecommendedAllSubscribed => '모든 추천 채널을 구독하고 있습니다.';
-
-  @override
-  String get discoverSourceNotFound => '이 YouTube 소스를 찾을 수 없습니다.';
-
-  @override
-  String get discoverSourceUnavailable => '이 소스는 더 이상 사용할 수 없습니다(삭제 또는 비공개).';
-
-  @override
-  String get discoverNetworkError => '인터넷에 연결되어 있지 않습니다. 네트워크를 확인하고 다시 시도하세요.';
-
-  @override
-  String get discoverWorkerError => '피드 서버에 연결할 수 없습니다. 나중에 다시 시도하세요.';
-
-  @override
-  String get discoverInvalidUrl =>
-      '유효한 YouTube URL을 읽을 수 없습니다. 채널, @handle 또는 재생목록 링크를 사용해 보세요.';
-
-  @override
-  String get discoverAlreadySubscribed => '이미 이 소스를 구독하고 있습니다.';
-
-  @override
-  String get discoverSourceTypeChannel => '채널';
-
-  @override
-  String get discoverSourceTypePlaylist => '재생목록';
 
   @override
   String get youtubeImportTitle => 'YouTube 비디오 가져오기';
@@ -456,28 +372,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 GPU는 YouTube 비디오를 렌더링할 수 없습니다. 소프트웨어 렌더링으로 비디오를 복원하려면 앱을 다시 실행하세요.';
 
   @override
-  String get searchHint => '검색';
-
-  @override
-  String get transportRepeat => '반복';
-
-  @override
   String get transportFullscreen => '전체 화면';
 
   @override
   String get transportExitFullscreen => '전체 화면 종료';
 
   @override
-  String get transportMore => '더보기';
-
-  @override
-  String get transportCollapse => '플레이어 접기';
-
-  @override
   String get settingsTitle => '설정';
-
-  @override
-  String get importMedia => '미디어 가져오기';
 
   @override
   String get importingMedia => '미디어 가져오는 중...';
@@ -488,12 +389,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get importUnsupportedFileType =>
       '이 파일 형식은 지원되지 않습니다. 오디오 또는 비디오 파일을 선택합니다.';
-
-  @override
-  String get noMediaYet => '아직 미디어가 없습니다.';
-
-  @override
-  String get tapImportToAdd => '도구 모음에서 오디오 또는 비디오를 가져옵니다.';
 
   @override
   String get navMainLabel => '기본 탐색';
@@ -508,31 +403,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get retry => '다시 시도';
 
   @override
-  String get settingsSectionAppearance => '모양';
-
-  @override
-  String get settingsAppearanceSubtitle => '테마는 시스템 설정을 따릅니다.';
-
-  @override
   String get settingsSectionAbout => '정보';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — 로컬 대본 및 그림자 읽기.';
 
   @override
-  String get settingsThemeRowTitle => '테마';
-
-  @override
   String get settingsThemeDarkLocked => '시스템 모양을 따릅니다.';
-
-  @override
-  String get settingsThemeSystem => '시스템';
-
-  @override
-  String get settingsThemeLight => '라이트';
-
-  @override
-  String get settingsThemeDark => '다크';
 
   @override
   String get play => '재생';
@@ -550,13 +427,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get replayLine => '줄 다시 재생';
 
   @override
-  String get echoMode => '에코 모드';
-
-  @override
   String get playerListenModeTitle => '듣기';
-
-  @override
-  String get playerDockHideText => '텍스트 숨기기';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -567,42 +438,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playerDockLooping => '· 루핑';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return '$total줄 중 $start–$end줄';
-  }
-
-  @override
-  String get exitEchoMode => '에코 모드 종료';
-
-  @override
-  String get transcript => '스크립트';
-
-  @override
-  String get transcriptNowReading => '지금 읽는 중';
-
-  @override
   String get playerTranscriptResizeHint => '드래그하여 스크립트 패널 크기 조정';
-
-  @override
-  String get importSubtitle => '자막 가져오기';
 
   @override
   String get noTranscript => '아직 스크립트가 없습니다.';
 
   @override
   String get transcriptEmptyOverline => '스크립트';
-
-  @override
-  String get transcriptEmptyGenerateDesc => '이 항목의 연설을 옮겨 적으십시오. 크레딧을 사용합니다.';
-
-  @override
-  String get transcriptEmptyExtractDesc => '파일 내에 자막 트랙이 있는 경우 이를 사용하세요.';
-
-  @override
-  String get transcriptEmptyImportDesc => '.srt 또는 .vtt 파일을 가져오고 해당 언어를 선택합니다.';
-
-  @override
-  String get importSrtOrVtt => '.srt 또는 .vtt 파일을 가져오세요.';
 
   @override
   String get loading => '로딩 중…';
@@ -625,21 +467,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get volume => '볼륨';
 
   @override
-  String get transportMute => '무음';
-
-  @override
-  String get transportUnmute => '음소거 해제';
-
-  @override
-  String get repeatNone => '반복 끄기';
-
-  @override
-  String get repeatSegment => '세그먼트 반복';
-
-  @override
-  String get settingsPlaceholder => '플레이어 기본 설정이 여기에 표시됩니다.';
-
-  @override
   String get subtitles => '자막';
 
   @override
@@ -653,9 +480,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subtitlesNotSelected => '선택 안 됨';
-
-  @override
-  String get subtitlesImportFile => '자막 파일 가져오기…';
 
   @override
   String get subtitlesDeleteTrack => '트랙 삭제';
@@ -679,18 +503,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get transcriptEmptyGenerate => 'AI 스크립트';
-
-  @override
-  String get subtitlesGenerate => 'AI 스크립트';
-
-  @override
-  String get subtitlesRegenerate => '스크립트 다시 생성';
-
-  @override
-  String get subtitlesExtractEmbedded => '내장 자막 추출';
-
-  @override
-  String get subtitlesRefreshCloud => '클라우드에서 스크립트 새로고침';
 
   @override
   String get subtitlesImportLanguageTitle => '자막 언어';
@@ -789,18 +601,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subtitlesNoPlayableUri => '이 항목을 재생할 파일을 찾을 수 없습니다.';
 
   @override
-  String get expandEchoBackward => '에코 뒤로 확장';
-
-  @override
-  String get expandEchoForward => '에코 앞으로 확장';
-
-  @override
-  String get shrinkEchoBackward => '에코 뒤로 축소';
-
-  @override
-  String get shrinkEchoForward => '에코 앞으로 축소';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'LOOP · LINE $range · $seconds S';
   }
@@ -816,14 +616,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get shadowReadingTitle => '쉐도잉';
-
-  @override
   String get shadowReadingHint =>
       '이 구간을 따라 말하기 연습을 하세요. 목소리를 녹음하고 원음 피치와 비교해 보세요.';
-
-  @override
-  String get shadowReadingReferenceSnippet => '원음';
 
   @override
   String get pitchContourTitle => '피치 곡선';
@@ -844,16 +638,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pitchContourAnalyzing => '피치 분석 중…';
 
   @override
-  String get shadowRecordingExisting => '저장된 테이크';
-
-  @override
   String get shadowRecordingEmpty => '이 구간에 녹음이 아직 없습니다.';
 
   @override
   String get shadowRecordingTake => '테이크';
-
-  @override
-  String get shadowTakesLabel => '테이크';
 
   @override
   String get shadowTakesEmptyPrefix => '이 구간에 녹음이 아직 없습니다. ';
@@ -863,9 +651,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shadowRecordingPlay => '재생';
-
-  @override
-  String get shadowRecordingPause => '일시 정지';
 
   @override
   String get shadowRecordingChooseTake => '테이크 전환';
@@ -1098,46 +883,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSectionRecordingHint => '쉐도잉 테이크에 사용하는 마이크입니다.';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'Craft 단어 타이밍 보강';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      '켜면 Craft 저장 시 기기 내 정렬로 얻은 단어·음소 시간이 저장됩니다. 끄면 (기본값) 오늘의 합성 줄 타이밍을 유지합니다.';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => '현재 단어 강조';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle => '단어 타이밍이 있을 때 말하는 단어를 강조합니다.';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => '발음 (IPA) 표시';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      '단어 아래에 IPA를 표시합니다. 탭하면 재생됩니다.';
-
-  @override
-  String get transcriptDisplaySettingsTitle => '스크립트 표시';
-
-  @override
-  String get transcriptIpaUnavailableHint => '먼저 발음을 생성하세요.';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => '먼저 단어 타이밍을 생성하세요.';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       '카라오케에는 로컬 파일의 단어 타이밍이 필요합니다.';
 
   @override
-  String get transcriptEnrichOwnedTitle => '단어 타이밍과 발음 생성';
-
-  @override
   String get transcriptEnrichOwnedSubtitle => '이 항목의 오디오를 사용합니다. 재생은 계속 가능합니다.';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => '발음 생성';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -1151,9 +901,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get transcriptEnrichFailed => '생성할 수 없습니다. 탭하여 다시 시도하세요.';
-
-  @override
-  String get transcriptEnrichWorking => '생성 중…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -1224,9 +971,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get hotkeysSectionKeyboard => '키보드 단축키';
-
-  @override
-  String get hotkeysResetBinding => '초기화';
 
   @override
   String get hotkeysResetAll => '모든 단축키 초기화';
@@ -1374,9 +1118,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assessmentPronunciationAnalysis => '발음 분석';
 
   @override
-  String get assessmentAccuracyScore => '정확도 점수';
-
-  @override
   String get assessmentSyllables => '음절';
 
   @override
@@ -1456,9 +1197,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get authBrandBody => '줄별로 듣고 문장마다 따라 말하며 얼마나 가까운지 들어 보세요.';
 
   @override
-  String get authSignInCta => '계속';
-
-  @override
   String get authContinueWithGoogle => 'Google로 계속하기';
 
   @override
@@ -1487,14 +1225,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get authOtpTitle => '인증 코드 입력';
-
-  @override
-  String authOtpSentTo(String email) {
-    return '$email(으)로 코드를 보냈습니다';
-  }
-
-  @override
-  String get authOtpLabel => '6자리 코드';
 
   @override
   String get authOtpInputSemantics => '일회용 패스코드';
@@ -1528,28 +1258,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get authWebSignInWaiting => '브라우저에서 로그인을 완료하세요…';
 
   @override
-  String get authWaitingForApproval => '로그인 마무리 중…';
-
-  @override
   String get authCancel => '취소';
 
   @override
   String get authSignedInSuccess => '로그인되었습니다';
 
   @override
-  String get authReloadSignInPage => '로그인 페이지 새로고침';
-
-  @override
-  String get authOpenInSystemBrowser => '시스템 브라우저에서 열기';
-
-  @override
   String get authSignOut => '로그아웃';
 
   @override
   String get profileTitle => '프로필';
-
-  @override
-  String get profileRefreshTooltip => '프로필 새로고침';
 
   @override
   String get profileFieldName => '사용자 이름';
@@ -1618,11 +1336,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileSubscriptionPro => 'Pro';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return '오늘 크레딧: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => '오늘';
 
   @override
@@ -1635,19 +1348,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileSectionPractice => '연습';
 
   @override
-  String get profileSectionPracticeHint => '계정에서 동기화된 연습 시간';
-
-  @override
   String get profileCreditsUsageTile => '크레딧 사용량';
 
   @override
   String get profileCreditsUsageSubtitle => '계정의 AI 크레딧 사용 내역 보기';
-
-  @override
-  String get profileSectionAccount => '계정';
-
-  @override
-  String get profileSectionAccountHint => '일일 크레딧과 사용 기록';
 
   @override
   String get profileSectionPreferences => '환경 설정';
@@ -1671,22 +1375,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionTitle => '구독';
 
   @override
-  String get subscriptionDescription => '구독 요금제와 Pro 혜택 관리';
-
-  @override
   String get subscriptionErrorLoading => '구독 상태를 불러오지 못했습니다';
 
   @override
-  String get subscriptionStatusCardTitle => '구독 상태';
-
-  @override
   String get subscriptionCurrentPlan => '현재 요금제';
-
-  @override
-  String get subscriptionStatusTier => '등급';
-
-  @override
-  String get subscriptionStatusActive => '상태';
 
   @override
   String get subscriptionActive => '활성';
@@ -1695,26 +1387,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionInactive => '비활성';
 
   @override
-  String get subscriptionStatusExpiration => '만료';
-
-  @override
   String get subscriptionNeverExpires => '만료 없음';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return '$date에 만료';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => '일일 크레딧 한도';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '크레딧 $count개';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => '요금제 선택';
 
   @override
   String get subscriptionTierFreeName => '무료';
@@ -1768,16 +1446,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionUpgradeShort => '업그레이드';
 
   @override
-  String get subscriptionRecommendedPlan => '추천';
-
-  @override
   String get subscriptionExtend => '구독 연장';
-
-  @override
-  String get subscriptionPurchaseTitle => 'Pro 구독 구매';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => '기간 선택';
 
   @override
   String get subscriptionPurchaseDuration => '기간';
@@ -1802,11 +1471,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => '1~12개월 사이로 입력하세요';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count개월';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => '결제 수단';
@@ -1878,13 +1542,6 @@ class AppLocalizationsKo extends AppLocalizations {
       'iOS와 Android 인앱 구매는 아직 사용할 수 없습니다. 웹이나 데스크톱 앱에서 이미 Pro를 보유하고 있다면 상태가 위에 표시됩니다.';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'AI 크레딧 한도에 도달했습니다. 더 높은 한도를 위해 업그레이드하세요.';
-
-  @override
-  String get subscriptionViewPlans => '요금제 보기';
-
-  @override
   String get subscriptionUpgradedToPro => '이제 Pro입니다. 즐기세요!';
 
   @override
@@ -1896,9 +1553,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creditsUsageTitle => '크레딧 사용량';
-
-  @override
-  String get creditsUsageDescription => 'Enjoy AI 워커의 크레딧 확인 기록 (UTC 날짜)입니다.';
 
   @override
   String get creditsUsageStartDate => '시작 날짜';
@@ -2006,9 +1660,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hotkeysSectionKeyboardHint => '단축키 참조 및 사용자 지정';
 
   @override
-  String get settingsSectionAdvancedHint => 'API 엔드포인트와 실험 기능 토글';
-
-  @override
   String get settingsSectionDeveloperHint => '진단과 내부 도구';
 
   @override
@@ -2065,32 +1716,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cloudScreenTitle => '클라우드';
 
   @override
-  String get cloudTabAudio => '오디오';
-
-  @override
-  String get cloudTabVideo => '비디오';
-
-  @override
   String get cloudSignedOutBody => 'Enjoy 계정에 저장된 미디어를 보려면 로그인하세요.';
 
   @override
-  String get cloudAddToLibrary => '라이브러리에 추가';
-
-  @override
-  String get cloudAlreadyInLibrary => '이미 라이브러리에 있음';
-
-  @override
   String get cloudAddedToLibrary => '로컬 라이브러리에 추가되었습니다.';
-
-  @override
-  String get cloudEmpty => '이 목록에 항목이 없습니다.';
-
-  @override
-  String get cloudHasMediaUrlHint => '열면 저장한 URL에서 스트리밍합니다.';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      '원격 파일 URL이 없습니다. 이 항목을 열면 플레이어에서 파일을 찾아보세요.';
 
   @override
   String get cloudRefreshTooltip => '이 탭 새로고침';
@@ -2125,9 +1754,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get syncQueueEmpty => '대기열에 아무것도 없습니다.';
 
   @override
-  String get settingsSectionAdvanced => '고급';
-
-  @override
   String get settingsApiBaseUrl => 'API 베이스 URL';
 
   @override
@@ -2152,12 +1778,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsAiApiBaseUrlCleared => 'AI API가 이제 메인 API URL을 따릅니다.';
 
   @override
-  String get settingsAccountSignedOut => '로그인 안 됨';
-
-  @override
-  String get settingsAccountOpenProfile => '프로필 열기';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return '$tier 요금제';
   }
@@ -2167,9 +1787,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get errorNetwork => '네트워크 오류';
-
-  @override
-  String get errorUnauthorized => '세션이 만료되었습니다. 다시 로그인하세요';
 
   @override
   String get communityActivity => '커뮤니티 활동';
@@ -2182,9 +1799,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get homePracticeTime => '연습 시간';
-
-  @override
-  String get homeActiveLearners => '활성 학습자';
 
   @override
   String homePeopleLearning(int count) {
@@ -2204,9 +1818,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get homeMinutes => '분';
-
-  @override
-  String get homeCompleted => '완료';
 
   @override
   String get homeGoalCompleted => '목표 달성! 잘했어요!';
@@ -2261,9 +1872,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get libraryMediaDeleted => '라이브러리에서 제거되었습니다.';
-
-  @override
-  String get libraryDeleteMediaFailed => '이 항목을 제거할 수 없습니다.';
 
   @override
   String get cloudSyncBadgeSynced => '클라우드에 동기화됨';
@@ -2375,9 +1983,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get youtubePasteFromClipboard => '붙여넣기';
 
   @override
-  String get settingsSubtitle => '공부 방식에 맞게 Enjoy를 조정하세요.';
-
-  @override
   String get settingsAuthLoadFailed =>
       '계정을 새로고침할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.';
 
@@ -2386,9 +1991,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsAppearanceTheme => '테마';
-
-  @override
-  String get settingsAppearanceThemeValue => '다크 · 시네마틱';
 
   @override
   String get settingsAppearanceThemeSystem => '시스템';
@@ -2407,9 +2009,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsAppearanceNativeLanguage => '모국어';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => '계정 프로필에서 동기화됨';
 
   @override
   String get settingsLanguageSubtitleSignedIn =>
@@ -2532,11 +2131,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsKeyboardCustomizeTitle => '단축키 사용자 지정';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return '이 목록을 열려면 언제든지 $key를 누르세요.';
-  }
 
   @override
   String get hotkeysHelpSearchHint => '단축키 검색';
@@ -2713,9 +2307,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lookupSectionDictionary => '정의';
 
   @override
-  String get lookupLoading => '로딩 중…';
-
-  @override
   String get lookupErrorRetry => '다시 시도';
 
   @override
@@ -2723,12 +2314,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lookupLemma => '표제어';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => '예문';
 
   @override
   String get lookupClose => '닫기';
@@ -2763,48 +2348,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get lookupCloudRequiresSignIn =>
       '클라우드 사전, 번역, 문맥 번역을 사용하려면 Settings에서 로그인하세요.';
-
-  @override
-  String get lookupLanguageEnUs => 'English';
-
-  @override
-  String get lookupLanguageEnGb => '영어 (영국)';
-
-  @override
-  String get lookupLanguageZhCn => '中文';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'Español (España)';
-
-  @override
-  String get lookupLanguageEsMx => 'Español (México)';
-
-  @override
-  String get lookupLanguageFrFr => 'Français (France)';
-
-  @override
-  String get lookupLanguageFrCa => 'Français (Canada)';
-
-  @override
-  String get lookupLanguageDeDe => 'Deutsch';
-
-  @override
-  String get lookupLanguageItIt => 'Italiano';
-
-  @override
-  String get lookupLanguagePtBr => 'Português (Brasil)';
-
-  @override
-  String get lookupLanguagePtPt => 'Português (Portugal)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning => '원본 언어가 학습 기본값으로 초기화되었습니다';
@@ -2877,12 +2420,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabularyAllWords => '모든 단어';
 
   @override
-  String get vocabularyTotal => '합계';
-
-  @override
-  String get vocabularyDue => '복습 예정';
-
-  @override
   String get vocabularyStatusNew => '새 단어';
 
   @override
@@ -2914,9 +2451,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get vocabularyNoMatchesDescription =>
       '다른 검색어를 사용하거나 상태·언어 필터를 지워 보세요.';
-
-  @override
-  String get vocabularyListLoadFailed => '단어장을 불러올 수 없습니다.';
 
   @override
   String get vocabularyCustomReview => '사용자 지정 복습';
@@ -2972,9 +2506,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabularyExitReview => '복습 종료';
 
   @override
-  String get vocabularyHowWellDoYouKnow => '이 단어를 얼마나 잘 아나요?';
-
-  @override
   String get vocabularyDontKnow => '모름';
 
   @override
@@ -2993,14 +2524,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return '$count개 남음';
-  }
-
-  @override
-  String get vocabularyFlipBack => '뒤집어 돌아가기';
 
   @override
   String get vocabularyReviewComplete => '복습 완료';
@@ -3024,19 +2547,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabularyFilterAll => '전체';
 
   @override
-  String get vocabularyFilters => '필터';
-
-  @override
   String get vocabularyContext => '문맥';
 
   @override
   String get vocabularyDictionary => '사전';
-
-  @override
-  String get vocabularyNotes => '메모';
-
-  @override
-  String get vocabularyNotesPlaceholder => '메모 곧 제공 예정';
 
   @override
   String get vocabularyNoContextAvailable => '사용 가능한 문맥 없음';
@@ -3071,20 +2585,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      '단축키: Space 뒤집기/돌아가기 · 1/2/3 평가 · ← 이전 · → 건너뛰기 · Esc 종료';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '문맥 $count개';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '복습 $count회';
-  }
-
-  @override
   String get vocabularyFlipHint => '탭하여 뒤집기';
 
   @override
@@ -3104,13 +2604,6 @@ class AppLocalizationsKo extends AppLocalizations {
       '플레이어를 열면 이 복습 세션이 종료됩니다. 지금까지의 평가는 저장됩니다.';
 
   @override
-  String get vocabularyShadowReading => '쉐도잉';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      '쉐도잉을 위해 플레이어로 이동할까요? 복습 세션이 종료됩니다. 지금까지의 평가는 저장됩니다.';
-
-  @override
   String get vocabularyEchoReading => '에코 리딩';
 
   @override
@@ -3118,12 +2611,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vocabularyPracticePause => '일시 정지';
-
-  @override
-  String get vocabularyStatsExpand => '상태별 내역 표시';
-
-  @override
-  String get vocabularyStatsCollapse => '상태별 내역 숨기기';
 
   @override
   String get vocabularyPreviousContext => '이전 문맥';
@@ -3149,9 +2636,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vocabularyFetching => '로딩 중…';
 
   @override
-  String get vocabularyAiUnavailable => 'AI 조회를 사용하려면 로그인하세요';
-
-  @override
   String get vocabularyAiFetchFailed => '불러올 수 없습니다. 온라인 상태일 때 다시 시도하세요.';
 
   @override
@@ -3165,9 +2649,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vocabularyConfirmContinue => '계속';
-
-  @override
-  String get vocabularySourceLabel => '출처';
 
   @override
   String get vocabularyUnknownSource => '알 수 없는 출처';
@@ -3336,36 +2817,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSearchClear => '검색 지우기';
 
   @override
-  String get settingsSectionExpandSemantics => '섹션 펼치기';
-
-  @override
-  String get settingsSectionCollapseSemantics => '섹션 접기';
-
-  @override
-  String get settingsSectionNeedsAttention => '주의 필요';
-
-  @override
-  String get transcriptBlurDisplayTitle => '스크립트 텍스트 숨기기';
-
-  @override
-  String get transcriptBlurToggleTooltip => '흐림 연습 (듣기에 집중)';
-
-  @override
-  String get transcriptBlurToggleOn => '듣기 집중 모드 켜짐';
-
-  @override
-  String get transcriptBlurToggleOff => '듣기 집중 모드 꺼짐';
-
-  @override
-  String get transcriptBlurEmptyTooltip => '연습할 스크립트 줄이 없습니다';
-
-  @override
-  String get transcriptBlurSemanticsOn => '흐림 연습이 켜졌습니다. 줄을 보려면 탭하거나 호버하세요.';
-
-  @override
-  String get transcriptBlurSemanticsOff => '흐림 연습이 꺼졌습니다.';
-
-  @override
   String get importCraftFromText => 'Craft…';
 
   @override
@@ -3376,12 +2827,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftPasteFromClipboard => '클립보드에서 붙여넣기';
-
-  @override
-  String get craftCraftingProgress => '오디오를 만드는 중…';
-
-  @override
-  String get craftSameLanguageHint => '이미 학습 언어로 보입니다.';
 
   @override
   String get craftOfflineBanner => '오프라인 상태입니다. Craft에는 인터넷 연결이 필요합니다.';
@@ -3401,37 +2846,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '텍스트를 번역할 수 없습니다. 다시 시도하거나 바로 말하기로 전환하세요.';
 
   @override
-  String get craftFailureSave => '오디오가 생성되었지만 저장할 수 없습니다. 공간을 확보하고 다시 시도하세요.';
-
-  @override
-  String get craftOpenAiSettings => 'AI 설정 열기';
-
-  @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftStyleLiteral => '직역';
-
-  @override
-  String get craftStyleNatural => '자연스럽게';
-
-  @override
-  String get craftStyleCasual => '캐주얼';
-
-  @override
-  String get craftStyleFormal => '정중한';
-
-  @override
-  String get craftStyleSimplified => '간소화';
-
-  @override
-  String get craftStyleDetailed => '상세하게';
-
-  @override
-  String get craftStyleCustom => '사용자 지정';
 
   @override
   String get craftCopiedToClipboard => '클립보드에 복사했습니다';
@@ -3446,9 +2864,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftCaptureCancel => '취소';
 
   @override
-  String get craftStyleAuto => '✨ 자동';
-
-  @override
   String get craftFailureAsr => '목소리가 명확히 들리지 않았습니다. 다시 녹음해 보세요.';
 
   @override
@@ -3456,9 +2871,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get errorGenericLoadFailed => '문제가 발생했습니다. 다시 시도하세요.';
-
-  @override
-  String get subscriptionAutoRenewTitle => 'Pro 자동 갱신';
 
   @override
   String get subscriptionAutoRenewMonthly => '월간';
@@ -3477,19 +2889,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => '자동 갱신으로 구독';
-
-  @override
   String get subscriptionAutoRenewOn => '자동 갱신 켜짐';
-
-  @override
-  String get subscriptionAutoRenewOff => '자동 갱신 꺼짐';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => '월간 요금제';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => '연간 요금제';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -3533,38 +2933,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionProMemberTitle => 'Pro 이용 중';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return '$date에 갱신됨';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return '$date까지 이용 가능';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon =>
       '자동 갱신이 꺼져 있습니다. Pro는 위 날짜까지 계속됩니다';
-
-  @override
-  String get subscriptionIncludedWithPro => 'Pro에 포함됨';
-
-  @override
-  String get subscriptionPayOnceTitle => '개월 단위로 한 번 결제';
-
-  @override
-  String get subscriptionPayOnceSubtitle => '1회 선불 개월 (자동 갱신 없음)';
 
   @override
   String get creditsPackagesTitle => '크레딧 패키지';
 
   @override
   String get creditsPackagesSubtitle => '1회 영구 크레딧. 구독이 아닙니다';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · 영구 크레딧 $credits개';
-  }
 
   @override
   String get creditsPackageBuy => '크레딧 구매';
@@ -3638,9 +3014,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pronounceFailed => '발음을 재생할 수 없습니다';
 
   @override
-  String get pronounceCreditsExhausted => '발음을 생성할 크레딧이 부족합니다';
-
-  @override
   String get pronounceSignInRequired => '발음을 들으려면 로그인하세요';
 
   @override
@@ -3660,9 +3033,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assessmentClipUnavailable => '이 단어의 녹음 클립이 없습니다';
-
-  @override
-  String get subscriptionTierCatalogTitle => '요금제 선택';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -4077,9 +3447,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '단어장 항목';
-
-  @override
-  String get assessmentWordsSection => '단어';
 
   @override
   String get assessmentMarginOverline => '발음';
@@ -5143,18 +4510,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get librarySourceCloud => '클라우드';
 
   @override
-  String get librarySourceCloudEyebrow => '클라우드';
-
-  @override
-  String get librarySourceSwitchSemantics => '라이브러리 소스';
-
-  @override
-  String get librarySourceToggleToCloud => '클라우드로 전환';
-
-  @override
-  String get librarySourceToggleToLocal => '로컬로 전환';
-
-  @override
   String get homeTitle => '홈';
 
   @override
@@ -5179,11 +4534,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get homeContinuePracticing => '계속 연습하세요';
-
-  @override
-  String homeContinueProgressSemantics(int percent) {
-    return '$percent% 완료';
-  }
 
   @override
   String homeContinueOpenSemantics(String title) {
@@ -5300,10 +4650,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get asrErrorFfmpegUnavailable => '이 기기에서는 오디오 추출을 사용할 수 없습니다.';
 
   @override
-  String get asrErrorFfmpegUnavailableHint =>
-      'ffmpeg를 설치하거나 다른 비디오 파일을 사용하십시오.';
-
-  @override
   String get asrErrorNoAudioTrack => '이 파일에는 스크립트로 작성할 오디오가 없습니다.';
 
   @override
@@ -5328,13 +4674,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get asrErrorByokMissing => '녹취록을 생성하도록 AI 공급자를 설정하세요.';
 
   @override
-  String get asrErrorByokMissingHint => '설정 → AI 공급자를 열어 자격 증명을 추가하세요.';
-
-  @override
   String get asrErrorCreditsExhausted => 'Enjoy 크레딧을 모두 사용했습니다.';
-
-  @override
-  String get asrErrorCreditsExhaustedHint => '계속해서 스크립트를 생성하려면 요금제를 업그레이드하세요.';
 
   @override
   String get asrErrorProviderAuth =>
@@ -5360,18 +4700,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get asrLongMediaConfirmTitle => '시간이 좀 걸릴 수 있습니다.';
 
   @override
-  String asrLongMediaConfirmBody(int minutes) {
-    return '$minutes분 분량의 오디오 스크립트를 생성하는 데 몇 분이 걸릴 수 있으며 상당한 크레딧이 소모될 수 있습니다. 계속할까요?';
-  }
-
-  @override
   String get asrLongMediaConfirmContinue => '계속';
 
   @override
   String get asrLongMediaConfirmCancel => '취소';
-
-  @override
-  String get actionOpenFiles => '파일 열기';
 
   @override
   String get actionImport => '가져오기';
@@ -5386,16 +4718,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get discoverTitle => '탐색';
 
   @override
-  String get discoverBrowseAction => '탐색 둘러보기';
-
-  @override
   String get discoverRecommendedHeading => '추천';
-
-  @override
-  String get discoverSubscriptionsHeading => '구독';
-
-  @override
-  String get discoverTimelineHeading => '최근 업로드';
 
   @override
   String get discoverSubscribeTitle => '채널 구독';
@@ -5413,9 +4736,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get discoverSubscribed => '채널을 구독했습니다.';
 
   @override
-  String get discoverSubscribedLabel => '구독함';
-
-  @override
   String get discoverSubscribeFailed => '해당 채널을 구독할 수 없습니다.';
 
   @override
@@ -5425,12 +4745,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get discoverUnsubscribed => '채널 구독 취소됨';
 
   @override
-  String get discoverViewFeed => '피드 보기';
-
-  @override
-  String get discoverAddToLibrary => '라이브러리에 추가';
-
-  @override
   String get discoverAddedToLibrary => '라이브러리에 추가됨';
 
   @override
@@ -5438,9 +4752,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get discoverInLibrary => '라이브러리에 있음';
-
-  @override
-  String get discoverPlay => '재생';
 
   @override
   String get discoverFeedEmptyTitle => '아직 피드에 동영상이 없습니다.';
@@ -5456,9 +4767,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get discoverRetry => '다시 시도';
-
-  @override
-  String get discoverRefreshPartialFailed => '일부 채널 피드를 새로고침할 수 없습니다.';
 
   @override
   String discoverRefreshPartialFailedDetail(int count, String names) {
@@ -5495,31 +4803,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get discoverRecommendedAllSubscribed => '모든 추천 채널을 구독하고 있습니다.';
-
-  @override
-  String get discoverSourceNotFound => '이 YouTube 소스를 찾을 수 없습니다.';
-
-  @override
-  String get discoverSourceUnavailable => '이 소스는 더 이상 사용할 수 없습니다(삭제 또는 비공개).';
-
-  @override
-  String get discoverNetworkError => '인터넷에 연결되어 있지 않습니다. 네트워크를 확인하고 다시 시도하세요.';
-
-  @override
-  String get discoverWorkerError => '피드 서버에 연결할 수 없습니다. 나중에 다시 시도하세요.';
-
-  @override
-  String get discoverInvalidUrl =>
-      '유효한 YouTube URL을 읽을 수 없습니다. 채널, @handle 또는 재생목록 링크를 사용해 보세요.';
-
-  @override
-  String get discoverAlreadySubscribed => '이미 이 소스를 구독하고 있습니다.';
-
-  @override
-  String get discoverSourceTypeChannel => '채널';
-
-  @override
-  String get discoverSourceTypePlaylist => '재생목록';
 
   @override
   String get youtubeImportTitle => 'YouTube 비디오 가져오기';
@@ -5578,28 +4861,13 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
       '이 GPU는 YouTube 비디오를 렌더링할 수 없습니다. 소프트웨어 렌더링으로 비디오를 복원하려면 앱을 다시 실행하세요.';
 
   @override
-  String get searchHint => '검색';
-
-  @override
-  String get transportRepeat => '반복';
-
-  @override
   String get transportFullscreen => '전체 화면';
 
   @override
   String get transportExitFullscreen => '전체 화면 종료';
 
   @override
-  String get transportMore => '더보기';
-
-  @override
-  String get transportCollapse => '플레이어 접기';
-
-  @override
   String get settingsTitle => '설정';
-
-  @override
-  String get importMedia => '미디어 가져오기';
 
   @override
   String get importingMedia => '미디어 가져오는 중...';
@@ -5610,12 +4878,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   @override
   String get importUnsupportedFileType =>
       '이 파일 형식은 지원되지 않습니다. 오디오 또는 비디오 파일을 선택합니다.';
-
-  @override
-  String get noMediaYet => '아직 미디어가 없습니다.';
-
-  @override
-  String get tapImportToAdd => '도구 모음에서 오디오 또는 비디오를 가져옵니다.';
 
   @override
   String get navMainLabel => '기본 탐색';
@@ -5630,31 +4892,13 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get retry => '다시 시도';
 
   @override
-  String get settingsSectionAppearance => '모양';
-
-  @override
-  String get settingsAppearanceSubtitle => '테마는 시스템 설정을 따릅니다.';
-
-  @override
   String get settingsSectionAbout => '정보';
 
   @override
   String get settingsAboutSubtitle => 'Enjoy Player — 로컬 대본 및 그림자 읽기.';
 
   @override
-  String get settingsThemeRowTitle => '테마';
-
-  @override
   String get settingsThemeDarkLocked => '시스템 모양을 따릅니다.';
-
-  @override
-  String get settingsThemeSystem => '시스템';
-
-  @override
-  String get settingsThemeLight => '라이트';
-
-  @override
-  String get settingsThemeDark => '다크';
 
   @override
   String get play => '재생';
@@ -5672,13 +4916,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get replayLine => '줄 다시 재생';
 
   @override
-  String get echoMode => '에코 모드';
-
-  @override
   String get playerListenModeTitle => '듣기';
-
-  @override
-  String get playerDockHideText => '텍스트 숨기기';
 
   @override
   String playerDockLinePosition(int line, int total) {
@@ -5689,42 +4927,13 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get playerDockLooping => '· 루핑';
 
   @override
-  String playerDockLinesSpanPosition(int start, int end, int total) {
-    return '$total줄 중 $start–$end줄';
-  }
-
-  @override
-  String get exitEchoMode => '에코 모드 종료';
-
-  @override
-  String get transcript => '스크립트';
-
-  @override
-  String get transcriptNowReading => '지금 읽는 중';
-
-  @override
   String get playerTranscriptResizeHint => '드래그하여 스크립트 패널 크기 조정';
-
-  @override
-  String get importSubtitle => '자막 가져오기';
 
   @override
   String get noTranscript => '아직 스크립트가 없습니다.';
 
   @override
   String get transcriptEmptyOverline => '스크립트';
-
-  @override
-  String get transcriptEmptyGenerateDesc => '이 항목의 연설을 옮겨 적으십시오. 크레딧을 사용합니다.';
-
-  @override
-  String get transcriptEmptyExtractDesc => '파일 내에 자막 트랙이 있는 경우 이를 사용하세요.';
-
-  @override
-  String get transcriptEmptyImportDesc => '.srt 또는 .vtt 파일을 가져오고 해당 언어를 선택합니다.';
-
-  @override
-  String get importSrtOrVtt => '.srt 또는 .vtt 파일을 가져오세요.';
 
   @override
   String get loading => '로딩 중…';
@@ -5747,21 +4956,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get volume => '볼륨';
 
   @override
-  String get transportMute => '무음';
-
-  @override
-  String get transportUnmute => '음소거 해제';
-
-  @override
-  String get repeatNone => '반복 끄기';
-
-  @override
-  String get repeatSegment => '세그먼트 반복';
-
-  @override
-  String get settingsPlaceholder => '플레이어 기본 설정이 여기에 표시됩니다.';
-
-  @override
   String get subtitles => '자막';
 
   @override
@@ -5775,9 +4969,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get subtitlesNotSelected => '선택 안 됨';
-
-  @override
-  String get subtitlesImportFile => '자막 파일 가져오기…';
 
   @override
   String get subtitlesDeleteTrack => '트랙 삭제';
@@ -5801,18 +4992,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get transcriptEmptyGenerate => 'AI 스크립트';
-
-  @override
-  String get subtitlesGenerate => 'AI 스크립트';
-
-  @override
-  String get subtitlesRegenerate => '스크립트 다시 생성';
-
-  @override
-  String get subtitlesExtractEmbedded => '내장 자막 추출';
-
-  @override
-  String get subtitlesRefreshCloud => '클라우드에서 스크립트 새로고침';
 
   @override
   String get subtitlesImportLanguageTitle => '자막 언어';
@@ -5911,18 +5090,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subtitlesNoPlayableUri => '이 항목을 재생할 파일을 찾을 수 없습니다.';
 
   @override
-  String get expandEchoBackward => '에코 뒤로 확장';
-
-  @override
-  String get expandEchoForward => '에코 앞으로 확장';
-
-  @override
-  String get shrinkEchoBackward => '에코 뒤로 축소';
-
-  @override
-  String get shrinkEchoForward => '에코 앞으로 축소';
-
-  @override
   String echoLoopCaptionLine(String range, String seconds) {
     return 'LOOP · LINE $range · $seconds S';
   }
@@ -5938,14 +5105,8 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   }
 
   @override
-  String get shadowReadingTitle => '쉐도잉';
-
-  @override
   String get shadowReadingHint =>
       '이 구간을 따라 말하기 연습을 하세요. 목소리를 녹음하고 원음 피치와 비교해 보세요.';
-
-  @override
-  String get shadowReadingReferenceSnippet => '원음';
 
   @override
   String get pitchContourTitle => '피치 곡선';
@@ -5966,16 +5127,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get pitchContourAnalyzing => '피치 분석 중…';
 
   @override
-  String get shadowRecordingExisting => '저장된 테이크';
-
-  @override
   String get shadowRecordingEmpty => '이 구간에 녹음이 아직 없습니다.';
 
   @override
   String get shadowRecordingTake => '테이크';
-
-  @override
-  String get shadowTakesLabel => '테이크';
 
   @override
   String get shadowTakesEmptyPrefix => '이 구간에 녹음이 아직 없습니다. ';
@@ -5985,9 +5140,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get shadowRecordingPlay => '재생';
-
-  @override
-  String get shadowRecordingPause => '일시 정지';
 
   @override
   String get shadowRecordingChooseTake => '테이크 전환';
@@ -6220,46 +5372,11 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get settingsSectionRecordingHint => '쉐도잉 테이크에 사용하는 마이크입니다.';
 
   @override
-  String get settingsTranscriptEnrichmentTitle => 'Craft 단어 타이밍 보강';
-
-  @override
-  String get settingsTranscriptEnrichmentSubtitle =>
-      '켜면 Craft 저장 시 기기 내 정렬로 얻은 단어·음소 시간이 저장됩니다. 끄면 (기본값) 오늘의 합성 줄 타이밍을 유지합니다.';
-
-  @override
-  String get settingsTranscriptKaraokeTitle => '현재 단어 강조';
-
-  @override
-  String get settingsTranscriptKaraokeSubtitle => '단어 타이밍이 있을 때 말하는 단어를 강조합니다.';
-
-  @override
-  String get settingsTranscriptIpaOverlayTitle => '발음 (IPA) 표시';
-
-  @override
-  String get settingsTranscriptIpaOverlaySubtitle =>
-      '단어 아래에 IPA를 표시합니다. 탭하면 재생됩니다.';
-
-  @override
-  String get transcriptDisplaySettingsTitle => '스크립트 표시';
-
-  @override
-  String get transcriptIpaUnavailableHint => '먼저 발음을 생성하세요.';
-
-  @override
-  String get transcriptKaraokeUnavailableHint => '먼저 단어 타이밍을 생성하세요.';
-
-  @override
   String get transcriptKaraokeUnavailableRemoteHint =>
       '카라오케에는 로컬 파일의 단어 타이밍이 필요합니다.';
 
   @override
-  String get transcriptEnrichOwnedTitle => '단어 타이밍과 발음 생성';
-
-  @override
   String get transcriptEnrichOwnedSubtitle => '이 항목의 오디오를 사용합니다. 재생은 계속 가능합니다.';
-
-  @override
-  String get transcriptEnrichYoutubeTitle => '발음 생성';
 
   @override
   String get transcriptEnrichYoutubeSubtitle =>
@@ -6273,9 +5390,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get transcriptEnrichFailed => '생성할 수 없습니다. 탭하여 다시 시도하세요.';
-
-  @override
-  String get transcriptEnrichWorking => '생성 중…';
 
   @override
   String transcriptEnrichProgress(int completed, int total) {
@@ -6346,9 +5460,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get hotkeysSectionKeyboard => '키보드 단축키';
-
-  @override
-  String get hotkeysResetBinding => '초기화';
 
   @override
   String get hotkeysResetAll => '모든 단축키 초기화';
@@ -6496,9 +5607,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get assessmentPronunciationAnalysis => '발음 분석';
 
   @override
-  String get assessmentAccuracyScore => '정확도 점수';
-
-  @override
   String get assessmentSyllables => '음절';
 
   @override
@@ -6578,9 +5686,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get authBrandBody => '줄별로 듣고 문장마다 따라 말하며 얼마나 가까운지 들어 보세요.';
 
   @override
-  String get authSignInCta => '계속';
-
-  @override
   String get authContinueWithGoogle => 'Google로 계속하기';
 
   @override
@@ -6609,14 +5714,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get authOtpTitle => '인증 코드 입력';
-
-  @override
-  String authOtpSentTo(String email) {
-    return '$email(으)로 코드를 보냈습니다';
-  }
-
-  @override
-  String get authOtpLabel => '6자리 코드';
 
   @override
   String get authOtpInputSemantics => '일회용 패스코드';
@@ -6650,28 +5747,16 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get authWebSignInWaiting => '브라우저에서 로그인을 완료하세요…';
 
   @override
-  String get authWaitingForApproval => '로그인 마무리 중…';
-
-  @override
   String get authCancel => '취소';
 
   @override
   String get authSignedInSuccess => '로그인되었습니다';
 
   @override
-  String get authReloadSignInPage => '로그인 페이지 새로고침';
-
-  @override
-  String get authOpenInSystemBrowser => '시스템 브라우저에서 열기';
-
-  @override
   String get authSignOut => '로그아웃';
 
   @override
   String get profileTitle => '프로필';
-
-  @override
-  String get profileRefreshTooltip => '프로필 새로고침';
 
   @override
   String get profileFieldName => '사용자 이름';
@@ -6740,11 +5825,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get profileSubscriptionPro => 'Pro';
 
   @override
-  String profileCreditsAvailable(String available, String limit) {
-    return '오늘 크레딧: $available / $limit';
-  }
-
-  @override
   String get profileStatTodayTitle => '오늘';
 
   @override
@@ -6757,19 +5837,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get profileSectionPractice => '연습';
 
   @override
-  String get profileSectionPracticeHint => '계정에서 동기화된 연습 시간';
-
-  @override
   String get profileCreditsUsageTile => '크레딧 사용량';
 
   @override
   String get profileCreditsUsageSubtitle => '계정의 AI 크레딧 사용 내역 보기';
-
-  @override
-  String get profileSectionAccount => '계정';
-
-  @override
-  String get profileSectionAccountHint => '일일 크레딧과 사용 기록';
 
   @override
   String get profileSectionPreferences => '환경 설정';
@@ -6793,22 +5864,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subscriptionTitle => '구독';
 
   @override
-  String get subscriptionDescription => '구독 요금제와 Pro 혜택 관리';
-
-  @override
   String get subscriptionErrorLoading => '구독 상태를 불러오지 못했습니다';
 
   @override
-  String get subscriptionStatusCardTitle => '구독 상태';
-
-  @override
   String get subscriptionCurrentPlan => '현재 요금제';
-
-  @override
-  String get subscriptionStatusTier => '등급';
-
-  @override
-  String get subscriptionStatusActive => '상태';
 
   @override
   String get subscriptionActive => '활성';
@@ -6817,26 +5876,12 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subscriptionInactive => '비활성';
 
   @override
-  String get subscriptionStatusExpiration => '만료';
-
-  @override
   String get subscriptionNeverExpires => '만료 없음';
-
-  @override
-  String subscriptionExpiresOn(String date) {
-    return '$date에 만료';
-  }
-
-  @override
-  String get subscriptionStatusCreditsLimit => '일일 크레딧 한도';
 
   @override
   String subscriptionDailyCredits(String count) {
     return '크레딧 $count개';
   }
-
-  @override
-  String get subscriptionTierComparisonTitle => '요금제 선택';
 
   @override
   String get subscriptionTierFreeName => '무료';
@@ -6890,16 +5935,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subscriptionUpgradeShort => '업그레이드';
 
   @override
-  String get subscriptionRecommendedPlan => '추천';
-
-  @override
   String get subscriptionExtend => '구독 연장';
-
-  @override
-  String get subscriptionPurchaseTitle => 'Pro 구독 구매';
-
-  @override
-  String get subscriptionPurchaseSelectDuration => '기간 선택';
 
   @override
   String get subscriptionPurchaseDuration => '기간';
@@ -6924,11 +5960,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get subscriptionPurchaseCustomMonthsHelper => '1~12개월 사이로 입력하세요';
-
-  @override
-  String subscriptionPurchaseMonths(int count) {
-    return '$count개월';
-  }
 
   @override
   String get subscriptionPurchasePaymentMethod => '결제 수단';
@@ -7000,13 +6031,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
       'iOS와 Android 인앱 구매는 아직 사용할 수 없습니다. 웹이나 데스크톱 앱에서 이미 Pro를 보유하고 있다면 상태가 위에 표시됩니다.';
 
   @override
-  String get subscriptionCreditsLimitMessage =>
-      'AI 크레딧 한도에 도달했습니다. 더 높은 한도를 위해 업그레이드하세요.';
-
-  @override
-  String get subscriptionViewPlans => '요금제 보기';
-
-  @override
   String get subscriptionUpgradedToPro => '이제 Pro입니다. 즐기세요!';
 
   @override
@@ -7018,9 +6042,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get creditsUsageTitle => '크레딧 사용량';
-
-  @override
-  String get creditsUsageDescription => 'Enjoy AI 워커의 크레딧 확인 기록 (UTC 날짜)입니다.';
 
   @override
   String get creditsUsageStartDate => '시작 날짜';
@@ -7128,9 +6149,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get hotkeysSectionKeyboardHint => '단축키 참조 및 사용자 지정';
 
   @override
-  String get settingsSectionAdvancedHint => 'API 엔드포인트와 실험 기능 토글';
-
-  @override
   String get settingsSectionDeveloperHint => '진단과 내부 도구';
 
   @override
@@ -7187,32 +6205,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get cloudScreenTitle => '클라우드';
 
   @override
-  String get cloudTabAudio => '오디오';
-
-  @override
-  String get cloudTabVideo => '비디오';
-
-  @override
   String get cloudSignedOutBody => 'Enjoy 계정에 저장된 미디어를 보려면 로그인하세요.';
 
   @override
-  String get cloudAddToLibrary => '라이브러리에 추가';
-
-  @override
-  String get cloudAlreadyInLibrary => '이미 라이브러리에 있음';
-
-  @override
   String get cloudAddedToLibrary => '로컬 라이브러리에 추가되었습니다.';
-
-  @override
-  String get cloudEmpty => '이 목록에 항목이 없습니다.';
-
-  @override
-  String get cloudHasMediaUrlHint => '열면 저장한 URL에서 스트리밍합니다.';
-
-  @override
-  String get cloudNoMediaUrlHint =>
-      '원격 파일 URL이 없습니다. 이 항목을 열면 플레이어에서 파일을 찾아보세요.';
 
   @override
   String get cloudRefreshTooltip => '이 탭 새로고침';
@@ -7247,9 +6243,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get syncQueueEmpty => '대기열에 아무것도 없습니다.';
 
   @override
-  String get settingsSectionAdvanced => '고급';
-
-  @override
   String get settingsApiBaseUrl => 'API 베이스 URL';
 
   @override
@@ -7274,12 +6267,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get settingsAiApiBaseUrlCleared => 'AI API가 이제 메인 API URL을 따릅니다.';
 
   @override
-  String get settingsAccountSignedOut => '로그인 안 됨';
-
-  @override
-  String get settingsAccountOpenProfile => '프로필 열기';
-
-  @override
   String sidebarPlanSubtitle(String tier) {
     return '$tier 요금제';
   }
@@ -7289,9 +6276,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get errorNetwork => '네트워크 오류';
-
-  @override
-  String get errorUnauthorized => '세션이 만료되었습니다. 다시 로그인하세요';
 
   @override
   String get communityActivity => '커뮤니티 활동';
@@ -7304,9 +6288,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get homePracticeTime => '연습 시간';
-
-  @override
-  String get homeActiveLearners => '활성 학습자';
 
   @override
   String homePeopleLearning(int count) {
@@ -7326,9 +6307,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get homeMinutes => '분';
-
-  @override
-  String get homeCompleted => '완료';
 
   @override
   String get homeGoalCompleted => '목표 달성! 잘했어요!';
@@ -7383,9 +6361,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get libraryMediaDeleted => '라이브러리에서 제거되었습니다.';
-
-  @override
-  String get libraryDeleteMediaFailed => '이 항목을 제거할 수 없습니다.';
 
   @override
   String get cloudSyncBadgeSynced => '클라우드에 동기화됨';
@@ -7497,9 +6472,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get youtubePasteFromClipboard => '붙여넣기';
 
   @override
-  String get settingsSubtitle => '공부 방식에 맞게 Enjoy를 조정하세요.';
-
-  @override
   String get settingsAuthLoadFailed =>
       '계정을 새로고침할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.';
 
@@ -7508,9 +6480,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get settingsAppearanceTheme => '테마';
-
-  @override
-  String get settingsAppearanceThemeValue => '다크 · 시네마틱';
 
   @override
   String get settingsAppearanceThemeSystem => '시스템';
@@ -7529,9 +6498,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get settingsAppearanceNativeLanguage => '모국어';
-
-  @override
-  String get settingsAppearanceSyncedFromProfile => '계정 프로필에서 동기화됨';
 
   @override
   String get settingsLanguageSubtitleSignedIn =>
@@ -7654,11 +6620,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get settingsKeyboardCustomizeTitle => '단축키 사용자 지정';
-
-  @override
-  String hotkeysHelpSubtitle(String key) {
-    return '이 목록을 열려면 언제든지 $key를 누르세요.';
-  }
 
   @override
   String get hotkeysHelpSearchHint => '단축키 검색';
@@ -7835,9 +6796,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get lookupSectionDictionary => '정의';
 
   @override
-  String get lookupLoading => '로딩 중…';
-
-  @override
   String get lookupErrorRetry => '다시 시도';
 
   @override
@@ -7845,12 +6803,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get lookupLemma => '표제어';
-
-  @override
-  String get lookupIpa => 'IPA';
-
-  @override
-  String get lookupExamples => '예문';
 
   @override
   String get lookupClose => '닫기';
@@ -7885,48 +6837,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   @override
   String get lookupCloudRequiresSignIn =>
       '클라우드 사전, 번역, 문맥 번역을 사용하려면 Settings에서 로그인하세요.';
-
-  @override
-  String get lookupLanguageEnUs => 'English';
-
-  @override
-  String get lookupLanguageEnGb => '영어 (영국)';
-
-  @override
-  String get lookupLanguageZhCn => '中文';
-
-  @override
-  String get lookupLanguageJaJp => '日本語';
-
-  @override
-  String get lookupLanguageKoKr => '한국어';
-
-  @override
-  String get lookupLanguageEsEs => 'Español (España)';
-
-  @override
-  String get lookupLanguageEsMx => 'Español (México)';
-
-  @override
-  String get lookupLanguageFrFr => 'Français (France)';
-
-  @override
-  String get lookupLanguageFrCa => 'Français (Canada)';
-
-  @override
-  String get lookupLanguageDeDe => 'Deutsch';
-
-  @override
-  String get lookupLanguageItIt => 'Italiano';
-
-  @override
-  String get lookupLanguagePtBr => 'Português (Brasil)';
-
-  @override
-  String get lookupLanguagePtPt => 'Português (Portugal)';
-
-  @override
-  String get lookupLanguageRuRu => 'Русский';
 
   @override
   String get lookupSourceResetToLearning => '원본 언어가 학습 기본값으로 초기화되었습니다';
@@ -7999,12 +6909,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get vocabularyAllWords => '모든 단어';
 
   @override
-  String get vocabularyTotal => '합계';
-
-  @override
-  String get vocabularyDue => '복습 예정';
-
-  @override
   String get vocabularyStatusNew => '새 단어';
 
   @override
@@ -8036,9 +6940,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   @override
   String get vocabularyNoMatchesDescription =>
       '다른 검색어를 사용하거나 상태·언어 필터를 지워 보세요.';
-
-  @override
-  String get vocabularyListLoadFailed => '단어장을 불러올 수 없습니다.';
 
   @override
   String get vocabularyCustomReview => '사용자 지정 복습';
@@ -8094,9 +6995,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get vocabularyExitReview => '복습 종료';
 
   @override
-  String get vocabularyHowWellDoYouKnow => '이 단어를 얼마나 잘 아나요?';
-
-  @override
   String get vocabularyDontKnow => '모름';
 
   @override
@@ -8115,14 +7013,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String vocabularyProgress(int current, int total) {
     return '$current / $total';
   }
-
-  @override
-  String vocabularyRemaining(int count) {
-    return '$count개 남음';
-  }
-
-  @override
-  String get vocabularyFlipBack => '뒤집어 돌아가기';
 
   @override
   String get vocabularyReviewComplete => '복습 완료';
@@ -8146,19 +7036,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get vocabularyFilterAll => '전체';
 
   @override
-  String get vocabularyFilters => '필터';
-
-  @override
   String get vocabularyContext => '문맥';
 
   @override
   String get vocabularyDictionary => '사전';
-
-  @override
-  String get vocabularyNotes => '메모';
-
-  @override
-  String get vocabularyNotesPlaceholder => '메모 곧 제공 예정';
 
   @override
   String get vocabularyNoContextAvailable => '사용 가능한 문맥 없음';
@@ -8193,20 +7074,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   }
 
   @override
-  String get vocabularyKeyboardShortcuts =>
-      '단축키: Space 뒤집기/돌아가기 · 1/2/3 평가 · ← 이전 · → 건너뛰기 · Esc 종료';
-
-  @override
-  String vocabularyContextsCount(int count) {
-    return '문맥 $count개';
-  }
-
-  @override
-  String vocabularyReviewsCount(int count) {
-    return '복습 $count회';
-  }
-
-  @override
   String get vocabularyFlipHint => '탭하여 뒤집기';
 
   @override
@@ -8226,13 +7093,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
       '플레이어를 열면 이 복습 세션이 종료됩니다. 지금까지의 평가는 저장됩니다.';
 
   @override
-  String get vocabularyShadowReading => '쉐도잉';
-
-  @override
-  String get vocabularyShadowReadingDescription =>
-      '쉐도잉을 위해 플레이어로 이동할까요? 복습 세션이 종료됩니다. 지금까지의 평가는 저장됩니다.';
-
-  @override
   String get vocabularyEchoReading => '에코 리딩';
 
   @override
@@ -8240,12 +7100,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get vocabularyPracticePause => '일시 정지';
-
-  @override
-  String get vocabularyStatsExpand => '상태별 내역 표시';
-
-  @override
-  String get vocabularyStatsCollapse => '상태별 내역 숨기기';
 
   @override
   String get vocabularyPreviousContext => '이전 문맥';
@@ -8271,9 +7125,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get vocabularyFetching => '로딩 중…';
 
   @override
-  String get vocabularyAiUnavailable => 'AI 조회를 사용하려면 로그인하세요';
-
-  @override
   String get vocabularyAiFetchFailed => '불러올 수 없습니다. 온라인 상태일 때 다시 시도하세요.';
 
   @override
@@ -8287,9 +7138,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get vocabularyConfirmContinue => '계속';
-
-  @override
-  String get vocabularySourceLabel => '출처';
 
   @override
   String get vocabularyUnknownSource => '알 수 없는 출처';
@@ -8458,36 +7306,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get settingsSearchClear => '검색 지우기';
 
   @override
-  String get settingsSectionExpandSemantics => '섹션 펼치기';
-
-  @override
-  String get settingsSectionCollapseSemantics => '섹션 접기';
-
-  @override
-  String get settingsSectionNeedsAttention => '주의 필요';
-
-  @override
-  String get transcriptBlurDisplayTitle => '스크립트 텍스트 숨기기';
-
-  @override
-  String get transcriptBlurToggleTooltip => '흐림 연습 (듣기에 집중)';
-
-  @override
-  String get transcriptBlurToggleOn => '듣기 집중 모드 켜짐';
-
-  @override
-  String get transcriptBlurToggleOff => '듣기 집중 모드 꺼짐';
-
-  @override
-  String get transcriptBlurEmptyTooltip => '연습할 스크립트 줄이 없습니다';
-
-  @override
-  String get transcriptBlurSemanticsOn => '흐림 연습이 켜졌습니다. 줄을 보려면 탭하거나 호버하세요.';
-
-  @override
-  String get transcriptBlurSemanticsOff => '흐림 연습이 꺼졌습니다.';
-
-  @override
   String get importCraftFromText => 'Craft…';
 
   @override
@@ -8498,12 +7316,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get craftPasteFromClipboard => '클립보드에서 붙여넣기';
-
-  @override
-  String get craftCraftingProgress => '오디오를 만드는 중…';
-
-  @override
-  String get craftSameLanguageHint => '이미 학습 언어로 보입니다.';
 
   @override
   String get craftOfflineBanner => '오프라인 상태입니다. Craft에는 인터넷 연결이 필요합니다.';
@@ -8523,37 +7335,10 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
       '텍스트를 번역할 수 없습니다. 다시 시도하거나 바로 말하기로 전환하세요.';
 
   @override
-  String get craftFailureSave => '오디오가 생성되었지만 저장할 수 없습니다. 공간을 확보하고 다시 시도하세요.';
-
-  @override
-  String get craftOpenAiSettings => 'AI 설정 열기';
-
-  @override
   String get libraryProviderCraftBadge => 'Craft';
 
   @override
   String get craftScreenTitle => 'Craft';
-
-  @override
-  String get craftStyleLiteral => '직역';
-
-  @override
-  String get craftStyleNatural => '자연스럽게';
-
-  @override
-  String get craftStyleCasual => '캐주얼';
-
-  @override
-  String get craftStyleFormal => '정중한';
-
-  @override
-  String get craftStyleSimplified => '간소화';
-
-  @override
-  String get craftStyleDetailed => '상세하게';
-
-  @override
-  String get craftStyleCustom => '사용자 지정';
 
   @override
   String get craftCopiedToClipboard => '클립보드에 복사했습니다';
@@ -8568,9 +7353,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get craftCaptureCancel => '취소';
 
   @override
-  String get craftStyleAuto => '✨ 자동';
-
-  @override
   String get craftFailureAsr => '목소리가 명확히 들리지 않았습니다. 다시 녹음해 보세요.';
 
   @override
@@ -8578,9 +7360,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get errorGenericLoadFailed => '문제가 발생했습니다. 다시 시도하세요.';
-
-  @override
-  String get subscriptionAutoRenewTitle => 'Pro 자동 갱신';
 
   @override
   String get subscriptionAutoRenewMonthly => '월간';
@@ -8599,19 +7378,7 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   }
 
   @override
-  String get subscriptionAutoRenewSubscribe => '자동 갱신으로 구독';
-
-  @override
   String get subscriptionAutoRenewOn => '자동 갱신 켜짐';
-
-  @override
-  String get subscriptionAutoRenewOff => '자동 갱신 꺼짐';
-
-  @override
-  String get subscriptionAutoRenewIntervalMonth => '월간 요금제';
-
-  @override
-  String get subscriptionAutoRenewIntervalYear => '연간 요금제';
 
   @override
   String subscriptionAutoRenewProvider(String provider) {
@@ -8655,38 +7422,14 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get subscriptionProMemberTitle => 'Pro 이용 중';
 
   @override
-  String subscriptionRenewsOn(String date) {
-    return '$date에 갱신됨';
-  }
-
-  @override
-  String subscriptionAccessUntil(String date) {
-    return '$date까지 이용 가능';
-  }
-
-  @override
   String get subscriptionAutoRenewEndingSoon =>
       '자동 갱신이 꺼져 있습니다. Pro는 위 날짜까지 계속됩니다';
-
-  @override
-  String get subscriptionIncludedWithPro => 'Pro에 포함됨';
-
-  @override
-  String get subscriptionPayOnceTitle => '개월 단위로 한 번 결제';
-
-  @override
-  String get subscriptionPayOnceSubtitle => '1회 선불 개월 (자동 갱신 없음)';
 
   @override
   String get creditsPackagesTitle => '크레딧 패키지';
 
   @override
   String get creditsPackagesSubtitle => '1회 영구 크레딧. 구독이 아닙니다';
-
-  @override
-  String creditsPackagePriceCredits(String price, String credits) {
-    return '$price · 영구 크레딧 $credits개';
-  }
 
   @override
   String get creditsPackageBuy => '크레딧 구매';
@@ -8760,9 +7503,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
   String get pronounceFailed => '발음을 재생할 수 없습니다';
 
   @override
-  String get pronounceCreditsExhausted => '발음을 생성할 크레딧이 부족합니다';
-
-  @override
   String get pronounceSignInRequired => '발음을 들으려면 로그인하세요';
 
   @override
@@ -8782,9 +7522,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get assessmentClipUnavailable => '이 단어의 녹음 클립이 없습니다';
-
-  @override
-  String get subscriptionTierCatalogTitle => '요금제 선택';
 
   @override
   String get subscriptionTierCatalogDescription =>
@@ -9199,9 +7936,6 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get syncEntityVocabulary => '단어장 항목';
-
-  @override
-  String get assessmentWordsSection => '단어';
 
   @override
   String get assessmentMarginOverline => '발음';

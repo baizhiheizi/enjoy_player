@@ -5,7 +5,6 @@ import 'package:drift/drift.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
-import 'package:enjoy_player/data/db/media_target_resolver.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
@@ -112,19 +111,4 @@ Future<PracticePosterData?> buildPracticePosterData({
     sentencesPracticed: stats.sentencesPracticed,
     spokenDurationMs: stats.spokenDurationMs,
   );
-}
-
-/// Whether [mediaId] resolves and has at least one recording.
-Future<bool> mediaHasPracticeRecordings({
-  required AppDatabase db,
-  required String mediaId,
-}) async {
-  final tt = await dexieTargetTypeForId(db, mediaId);
-  if (tt == null) return false;
-  final rows = await listRecordingsForTarget(
-    db,
-    targetType: tt,
-    targetId: mediaId,
-  );
-  return rows.isNotEmpty;
 }

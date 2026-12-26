@@ -1,4 +1,4 @@
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_monotonic_clock.dart';
+import 'helpers/fake_monotonic_clock.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_play_retry_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:flutter_test/flutter_test.dart';
