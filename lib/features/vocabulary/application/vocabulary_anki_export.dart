@@ -72,6 +72,17 @@ Future<VocabularyAnkiExportBundle> buildVocabularyAnkiExport({
   );
 }
 
+/// Thrown when Anki CSV export is attempted without a paid subscription.
+final class VocabularyAnkiExportPaidRequiredException implements Exception {
+  const VocabularyAnkiExportPaidRequiredException();
+
+  @override
+  String toString() => 'VocabularyAnkiExportPaidRequiredException';
+}
+
+/// Exports filtered vocabulary as Anki CSV.
+///
+/// Throws [VocabularyAnkiExportPaidRequiredException] when [isPaid] is false.
 Future<FileShareOutcome> runVocabularyAnkiExport({
   required bool isPaid,
   required Future<List<VocabularyItem>> Function() listAll,
@@ -84,7 +95,7 @@ Future<FileShareOutcome> runVocabularyAnkiExport({
   void Function(double progress)? onProgress,
 }) async {
   if (!isPaid) {
-    throw StateError('paid_required');
+    throw const VocabularyAnkiExportPaidRequiredException();
   }
   final bundle = await buildVocabularyAnkiExport(
     listAll: listAll,

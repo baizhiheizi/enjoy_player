@@ -48,24 +48,21 @@ void main() {
   });
 
   group('runVocabularyAnkiExport', () {
-    test('throws paid_required when not paid', () async {
-      expect(
-        () => runVocabularyAnkiExport(
-          isPaid: false,
-          listAll: () async => const [],
-          getContextsForItems: (_) async =>
-              const <String, List<VocabularyContext>>{},
-          filters: const VocabularyAnkiExportFilters(),
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            'paid_required',
+    test(
+      'throws VocabularyAnkiExportPaidRequiredException when not paid',
+      () async {
+        expect(
+          () => runVocabularyAnkiExport(
+            isPaid: false,
+            listAll: () async => const [],
+            getContextsForItems: (_) async =>
+                const <String, List<VocabularyContext>>{},
+            filters: const VocabularyAnkiExportFilters(),
           ),
-        ),
-      );
-    });
+          throwsA(isA<VocabularyAnkiExportPaidRequiredException>()),
+        );
+      },
+    );
 
     test('throws no_items_to_export when filtered empty', () async {
       final now = DateTime.utc(2026, 1, 1);

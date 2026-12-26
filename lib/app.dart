@@ -224,8 +224,9 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
           : ConstrainedAppViewport(
               child: Scaffold(
                 body: Center(
-                  child: Text(
-                    AppLocalizations.of(context)!.errorGenericLoadFailed,
+                  child: Builder(
+                    builder: (ctx) =>
+                        Text(AppLocalizations.of(ctx)!.errorGenericLoadFailed),
                   ),
                 ),
               ),

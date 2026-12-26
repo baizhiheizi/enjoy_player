@@ -227,10 +227,10 @@ void main() {
   });
 
   group('runVocabularyAnkiExport', () {
-    test('returns cancelled when not paid and IO is not invoked', () async {
+    test('throws paid required when not paid and IO is not invoked', () async {
       var listAllCalled = false;
-      try {
-        await runVocabularyAnkiExport(
+      await expectLater(
+        runVocabularyAnkiExport(
           isPaid: false,
           listAll: () async {
             listAllCalled = true;
@@ -239,11 +239,9 @@ void main() {
           getContextsForItems: (_) async =>
               const <String, List<VocabularyContext>>{},
           filters: const VocabularyAnkiExportFilters(),
-        );
-        fail('expected StateError');
-      } on StateError catch (e) {
-        expect(e.message, 'paid_required');
-      }
+        ),
+        throwsA(isA<VocabularyAnkiExportPaidRequiredException>()),
+      );
       expect(listAllCalled, isFalse);
     });
 
@@ -273,17 +271,11 @@ void main() {
               const <String, List<VocabularyContext>>{},
           filters: const VocabularyAnkiExportFilters(),
         ),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            'paid_required',
-          ),
-        ),
+        throwsA(isA<VocabularyAnkiExportPaidRequiredException>()),
       );
     });
 
-    test('paid_required is the only error when isPaid is false', () async {
+    test('paid required is the only error when isPaid is false', () async {
       expect(
         () => runVocabularyAnkiExport(
           isPaid: false,
@@ -292,32 +284,23 @@ void main() {
               const <String, List<VocabularyContext>>{},
           filters: const VocabularyAnkiExportFilters(),
         ),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            'paid_required',
-          ),
-        ),
+        throwsA(isA<VocabularyAnkiExportPaidRequiredException>()),
       );
     });
 
     test('passes dialogTitle through to underlying IO layer', () async {
       const title = 'Export to Anki';
-      Future<void> probe() async {
-        try {
-          await runVocabularyAnkiExport(
-            isPaid: false,
-            listAll: () async => const <VocabularyItem>[],
-            getContextsForItems: (_) async =>
-                const <String, List<VocabularyContext>>{},
-            filters: const VocabularyAnkiExportFilters(),
-            dialogTitle: title,
-          );
-        } on StateError {} // ignore: empty_catches
-      }
-
-      await probe();
+      await expectLater(
+        runVocabularyAnkiExport(
+          isPaid: false,
+          listAll: () async => const <VocabularyItem>[],
+          getContextsForItems: (_) async =>
+              const <String, List<VocabularyContext>>{},
+          filters: const VocabularyAnkiExportFilters(),
+          dialogTitle: title,
+        ),
+        throwsA(isA<VocabularyAnkiExportPaidRequiredException>()),
+      );
     });
   });
 }

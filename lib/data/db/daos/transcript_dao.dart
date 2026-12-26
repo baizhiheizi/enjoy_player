@@ -209,11 +209,14 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
   /// second forward. Together with the JSON length this guarantees the
   /// `(updated_at, length)` pair changes on every content change — the key
   /// the timeline decode memo relies on (issue #810 D5).
-  Future<void> upsert(TranscriptRow row) async {
+  ///
+  /// Returns the whole-second `updatedAt` timestamp persisted in SQLite.
+  Future<DateTime> upsert(TranscriptRow row) async {
     final existingUpdatedAt = await _readUpdatedAt(row.id);
-    await into(transcripts).insert(
-      _withDistinctStoredSecond(row, existingUpdatedAt),
-      mode: InsertMode.insertOrReplace,
+    final persisted = _withDistinctStoredSecond(row, existingUpdatedAt);
+    await into(transcripts).insert(persisted, mode: InsertMode.insertOrReplace);
+    return DateTime.fromMillisecondsSinceEpoch(
+      (persisted.updatedAt.millisecondsSinceEpoch ~/ 1000) * 1000,
     );
   }
 

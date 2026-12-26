@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/transport_slider_position_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
@@ -129,4 +130,126 @@ void main() {
       '_RulerThumbPainter',
     ]);
   });
+
+  testWidgets(
+    'changing mediaId clears pending seek hold and cancels active drag',
+    (tester) async {
+      final positions = StreamController<Duration>.broadcast();
+      addTearDown(positions.close);
+      final seekFractions = <double>[];
+      const nextMediaId = 'm-ruler-next';
+      const nextChrome = (
+        mediaId: nextMediaId,
+        dexieTargetType: 'Audio',
+        mediaType: 'audio',
+        mediaTitle: 'Next test',
+        thumbnailUrl: null,
+        durationSeconds: 120.0,
+        language: 'en',
+      );
+      final container = ProviderContainer(
+        overrides: [
+          transportSliderPositionProvider.overrideWith(
+            (ref) => positions.stream,
+          ),
+          playerInteractionsProvider.overrideWith(
+            (ref) => _RecordingPlayerInteractions(ref, seekFractions),
+          ),
+          transcriptLinesForMediaProvider(_mediaId).overrideWith(
+            (ref) => Stream.value(const [
+              TranscriptLine(text: 'one', startMs: 0, durationMs: 4000),
+            ]),
+          ),
+          transcriptLinesForMediaProvider(nextMediaId).overrideWith(
+            (ref) => Stream.value(const [
+              TranscriptLine(text: 'next', startMs: 0, durationMs: 2000),
+            ]),
+          ),
+          transcriptLineRecordingCountsProvider(
+            _mediaId,
+          ).overrideWith((ref) => const <int, int>{}),
+          transcriptLineRecordingCountsProvider(
+            nextMediaId,
+          ).overrideWith((ref) => const <int, int>{}),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      Widget wrap(
+        ({
+          String mediaId,
+          String dexieTargetType,
+          String mediaType,
+          String mediaTitle,
+          String? thumbnailUrl,
+          double durationSeconds,
+          String language,
+        })
+        chrome,
+      ) {
+        final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+        return UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            home: Scaffold(
+              body: SizedBox(width: 400, child: SentenceRuler(chrome: chrome)),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(wrap(_chrome));
+      positions.add(const Duration(seconds: 10));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('0:10'), findsOneWidget);
+
+      final gestureFinder = find.descendant(
+        of: find.byType(SentenceRuler),
+        matching: find.byType(GestureDetector),
+      );
+      await tester.drag(gestureFinder, const Offset(150, 0));
+      await tester.pump();
+      expect(seekFractions, hasLength(1));
+      expect(find.text('0:10'), findsNothing);
+
+      await tester.pumpWidget(wrap(nextChrome));
+      await tester.pump();
+      expect(find.text('0:00'), findsOneWidget);
+      expect(find.text('2:00'), findsOneWidget);
+
+      final rect = tester.getRect(gestureFinder);
+      final gesture = await tester.startGesture(
+        rect.centerLeft + const Offset(20, 0),
+      );
+      await gesture.moveBy(const Offset(100, 0));
+      await tester.pump();
+      expect(find.text('0:00'), findsNothing);
+
+      await tester.pumpWidget(wrap(_chrome));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      expect(seekFractions, hasLength(1));
+      expect(find.text('0:00'), findsOneWidget);
+      expect(find.text('10:00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _RecordingPlayerInteractions extends PlayerInteractions {
+  _RecordingPlayerInteractions(super.ref, this.seekFractions);
+
+  final List<double> seekFractions;
+
+  @override
+  Future<void> seekToProgressFraction(double fraction) async {
+    seekFractions.add(fraction);
+  }
 }

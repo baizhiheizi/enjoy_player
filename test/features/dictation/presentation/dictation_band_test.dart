@@ -120,4 +120,139 @@ void main() {
     expect(find.text('[Missed]'), findsOneWidget);
     expect(find.text('Extra'), findsOneWidget);
   });
+
+  testWidgets('changing regionStartMs cancels active peek immediately', (
+    tester,
+  ) async {
+    const lines = [
+      TranscriptLine(startMs: 0, durationMs: 1000, text: 'Hello world'),
+    ];
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: lines,
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 0,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+
+    await tester.longPress(find.byType(DictationBand));
+    await tester.pump();
+    expect(find.textContaining('Hello world'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: lines,
+            fallbackReferenceText: '',
+            regionStartMs: 1000,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 1000,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('Hello world'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('changing lines cancels active peek immediately', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: [
+              TranscriptLine(startMs: 0, durationMs: 1000, text: 'First line'),
+            ],
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 0,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+
+    await tester.longPress(find.byType(DictationBand));
+    await tester.pump();
+    expect(find.textContaining('First line'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: [
+              TranscriptLine(startMs: 0, durationMs: 1000, text: 'Second line'),
+            ],
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 0,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('First line'), findsNothing);
+    expect(find.textContaining('Second line'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rebuilding with equal lines list preserves active peek', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: List.of(const [
+              TranscriptLine(startMs: 0, durationMs: 1000, text: 'Hello world'),
+            ]),
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 0,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+
+    await tester.longPress(find.byType(DictationBand));
+    await tester.pump();
+    expect(find.textContaining('Hello world'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DictationBand(
+            lines: List.of(const [
+              TranscriptLine(startMs: 0, durationMs: 1000, text: 'Hello world'),
+            ]),
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 250,
+            diffResult: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('Hello world'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.textContaining('Hello world'), findsNothing);
+  });
 }

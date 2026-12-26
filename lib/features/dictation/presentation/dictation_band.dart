@@ -7,6 +7,7 @@ import 'package:enjoy_player/features/dictation/domain/dictation_band_words.dart
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_blur.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 class DictationBand extends StatefulWidget {
@@ -65,16 +66,23 @@ class _DictationBandState extends State<DictationBand> {
   @override
   void didUpdateWidget(covariant DictationBand oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final regionOrLinesChanged =
+        oldWidget.regionStartMs != widget.regionStartMs ||
+        oldWidget.regionDurationMs != widget.regionDurationMs ||
+        oldWidget.fallbackReferenceText != widget.fallbackReferenceText ||
+        !listEquals(oldWidget.lines, widget.lines);
+    if (regionOrLinesChanged ||
+        (oldWidget.diffResult == null && widget.diffResult != null)) {
+      _peekTimer?.cancel();
+      _peekTimer = null;
+    }
     if (widget.prebuiltWords != null) {
       _cachedBandWords = widget.prebuiltWords;
     } else if (widget.diffResult != null) {
       _cachedBandWords = null;
     } else if (_cachedBandWords == null ||
         oldWidget.diffResult != null ||
-        !identical(oldWidget.lines, widget.lines) ||
-        oldWidget.fallbackReferenceText != widget.fallbackReferenceText ||
-        oldWidget.regionStartMs != widget.regionStartMs ||
-        oldWidget.regionDurationMs != widget.regionDurationMs) {
+        regionOrLinesChanged) {
       _syncBandWords();
     }
   }

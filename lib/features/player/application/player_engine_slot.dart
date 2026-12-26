@@ -247,7 +247,15 @@ class PlayerEngineSlot {
 
   /// Starts [previous]'s teardown without awaiting completion.
   void discardWithoutAwaiting(PlayerEngine previous) {
-    unawaited(previous.dispose());
+    unawaited(
+      previous.dispose().catchError((Object error, StackTrace stackTrace) {
+        _log.warning(
+          'discarded engine dispose failed (${previous.runtimeType})',
+          error,
+          stackTrace,
+        );
+      }),
+    );
   }
 
   Future<bool> _runSupersededSwapSteps({
@@ -268,13 +276,14 @@ class PlayerEngineSlot {
       await replacement.dispose();
     } on Object catch (error, stackTrace) {
       _log.warning(
-        'superseded replacement dispose failed '
-        '(${replacement.runtimeType}); restoring prior engine anyway',
+        'superseded replacement dispose failed (${replacement.runtimeType})',
         error,
         stackTrace,
       );
     }
-    setOwned(priorOwned);
+    if (identical(owned, replacement)) {
+      setOwned(priorOwned);
+    }
     return false;
   }
 

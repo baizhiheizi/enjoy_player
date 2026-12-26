@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -12,6 +15,26 @@ import 'package:enjoy_player/features/settings/presentation/widgets/about_sectio
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+
+class _FailingUrlLauncherPlatform extends UrlLauncherPlatform {
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async => false;
+
+  @override
+  Future<bool> canLaunch(String url) async => false;
+
+  @override
+  Future<void> closeWebView() async {}
+
+  @override
+  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+
+  @override
+  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
+}
 
 Widget _harness({required AppDatabase db}) {
   final scheme = ColorScheme.fromSeed(
@@ -88,5 +111,24 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('shows generic error notice when launching GitHub URL fails', (
+    tester,
+  ) async {
+    final previous = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = _FailingUrlLauncherPlatform();
+    addTearDown(() => UrlLauncherPlatform.instance = previous);
+
+    await tester.pumpWidget(_harness(db: db));
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.ensureVisible(find.text(l10n.settingsAboutOpenSourceTitle));
+    await tester.tap(find.text(l10n.settingsAboutOpenSourceTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.errorGenericLoadFailed), findsOneWidget);
+    expect(find.text(l10n.playerOpenGenericError), findsNothing);
   });
 }

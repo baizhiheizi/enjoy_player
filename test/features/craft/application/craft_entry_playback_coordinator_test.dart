@@ -1016,4 +1016,70 @@ void main() {
       expect(env.state.playingSpeed, 0.85);
     },
   );
+
+  test(
+    'stale onComplete from previous track does not clear newly started track',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_stale_cmp_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-stale-a');
+      final entryB = _entryWithAudio('entry-stale-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/stale-b.mp3',
+            durationMs: 1000,
+          ),
+        },
+      );
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+      final dlBStarted = Completer<void>();
+      final dlBGate = Completer<http.Response>();
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient((request) async {
+            if (request.url.path.endsWith('stale-b.mp3')) {
+              if (!dlBStarted.isCompleted) dlBStarted.complete();
+              return dlBGate.future;
+            }
+            return http.Response.bytes([73, 68, 51, 1], 200);
+          }),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.playEntryAudioAndAlign(entryA);
+      expect(env.state.playingEntryId, entryA.id);
+
+      final playB = coordinator.playEntryAudioAndAlign(entryB);
+      await dlBStarted.future;
+      expect(env.state.loadingAudioEntryId, entryB.id);
+
+      engine.emitComplete();
+      await pumpEventQueue();
+      expect(env.state.playingEntryId, entryA.id);
+      expect(env.state.loadingAudioEntryId, entryB.id);
+
+      dlBGate.complete(http.Response.bytes([73, 68, 51, 2], 200));
+      await playB;
+      expect(env.state.playingEntryId, entryB.id);
+
+      engine.emitComplete();
+      await pumpEventQueue();
+      expect(env.state.playingEntryId, isNull);
+    },
+  );
 }

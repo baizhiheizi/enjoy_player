@@ -508,9 +508,10 @@ class _CountingTranscriptDao extends TranscriptDao {
   final List<String> upsertedIds = <String>[];
 
   @override
-  Future<void> upsert(TranscriptRow row) async {
-    await super.upsert(row);
+  Future<DateTime> upsert(TranscriptRow row) async {
+    final persistedUpdatedAt = await super.upsert(row);
     upsertedIds.add(row.id);
+    return persistedUpdatedAt;
   }
 }
 

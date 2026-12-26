@@ -115,6 +115,7 @@ Future<void> showImportChooser(
         },
       ),
     );
+    if (!context.mounted) return;
     if (picked != null) options[picked].$3();
     return;
   }

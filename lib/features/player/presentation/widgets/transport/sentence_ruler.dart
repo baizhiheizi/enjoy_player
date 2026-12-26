@@ -74,6 +74,24 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   }
 
   @override
+  void didUpdateWidget(covariant SentenceRuler oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chrome.mediaId != widget.chrome.mediaId) {
+      _pendingSeekTimer?.cancel();
+      _pendingSeekTimer = null;
+      _pendingSeekFraction = null;
+      _dragFraction = null;
+      _scrubSecond = null;
+      _lastPosition = Duration.zero;
+      _durationSec = widget.chrome.durationSeconds > 0
+          ? widget.chrome.durationSeconds
+          : 1.0;
+      _applyFraction();
+      _updateElapsedText();
+    }
+  }
+
+  @override
   void dispose() {
     _pendingSeekTimer?.cancel();
     _fraction.dispose();

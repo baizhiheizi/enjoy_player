@@ -1,5 +1,17 @@
 part of 'dictation_panel.dart';
 
+String _dictationErrorText(AppLocalizations? l10n, DictationError error) =>
+    switch (error) {
+      DictationError.noSpeechDetected =>
+        l10n?.playerDictationNoSpeechDetected ?? 'No speech detected',
+      DictationError.transcriptionFailed =>
+        l10n?.asrErrorProviderRetryable ??
+            'Transcription failed. Please try again.',
+      DictationError.saveFailed =>
+        l10n?.errorGenericLoadFailed ??
+            'Something went wrong. Please try again.',
+    };
+
 class _DictationVoiceView extends StatelessWidget {
   const _DictationVoiceView({
     required this.state,
@@ -17,7 +29,7 @@ class _DictationVoiceView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final isTranscribing =
         state.status == DictationAttemptStatus.transcribingVoice;
-    final hasError = state.errorMessage != null;
+    final error = state.error;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -49,12 +61,12 @@ class _DictationVoiceView extends StatelessWidget {
                 ),
               ],
             )
-          else if (hasError)
+          else if (error != null)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  state.errorMessage ?? '',
+                  _dictationErrorText(l10n, error),
                   style: TextStyle(fontSize: 13, color: t.danger),
                 ),
                 const SizedBox(height: 8),

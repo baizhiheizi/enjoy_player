@@ -265,12 +265,13 @@ class _VocabularyAnkiExportDialogState
         case FileShareOutcome.failed:
           AppNotice.error(context, l10n.vocabularyExportError);
       }
+    } on VocabularyAnkiExportPaidRequiredException {
+      if (!context.mounted) return;
+      AppNotice.error(context, l10n.vocabularyProRequired);
     } on StateError catch (e) {
       if (!context.mounted) return;
       if (e.message == 'no_items_to_export') {
         AppNotice.error(context, l10n.vocabularyNoItemsToExport);
-      } else if (e.message == 'pro_required') {
-        AppNotice.error(context, l10n.vocabularyProRequired);
       } else {
         AppNotice.error(context, l10n.vocabularyExportError);
       }

@@ -52,7 +52,7 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
     if (!ok && context.mounted) {
       AppNotice.error(
         context,
-        AppLocalizations.of(context)!.playerOpenGenericError,
+        AppLocalizations.of(context)!.errorGenericLoadFailed,
       );
     }
   }

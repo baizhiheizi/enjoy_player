@@ -122,7 +122,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       status: DictationAttemptStatus.idle,
       activeDiff: () => null,
       selectedHistoricalAttempt: () => null,
-      errorMessage: () => null,
+      error: () => null,
     );
   }
 
@@ -158,7 +158,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       if (stillCurrent()) {
         state = state.copyWith(
           status: DictationAttemptStatus.failed,
-          errorMessage: () => e.toString(),
+          error: () => DictationError.saveFailed,
         );
       }
     } finally {
@@ -206,7 +206,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       status: DictationAttemptStatus.checked,
       activeDiff: () => diff,
       selectedHistoricalAttempt: () => row,
-      errorMessage: () => null,
+      error: () => null,
     );
   }
 
@@ -237,7 +237,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       status: DictationAttemptStatus.transcribingVoice,
       lastVoiceRecording: () => take,
       selectedTake: () => take,
-      errorMessage: () => null,
+      error: () => null,
     );
 
     try {
@@ -270,7 +270,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       if (recognizedText.isEmpty) {
         state = state.copyWith(
           status: DictationAttemptStatus.failed,
-          errorMessage: () => 'No speech detected',
+          error: () => DictationError.noSpeechDetected,
         );
         return;
       }
@@ -285,7 +285,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       if (!stillCurrent()) return;
       state = state.copyWith(
         status: DictationAttemptStatus.failed,
-        errorMessage: () => e.toString(),
+        error: () => DictationError.transcriptionFailed,
       );
     }
   }

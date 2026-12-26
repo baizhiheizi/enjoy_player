@@ -84,29 +84,39 @@ void main() {
   });
 
   group('CraftPreferences voice validation', () {
-    test('keeps entries whose voice exists and matches the key', () {
+    test('keeps valid voice entries including non-legacy and Pro voices', () {
       final prefs = CraftPreferences.fromJson(const {
         'v': 1,
-        'voices': {'en': 'en-US-GuyNeural', 'ja': 'ja-JP-NanamiNeural'},
+        'voices': {
+          'en': 'en-US-Andrew:DragonHDLatestNeural',
+          'ja': 'en-US-AvaMultilingualNeural',
+          'fr': 'provider-custom-voice-id',
+        },
       });
       expect(prefs.voices, {
-        'en': 'en-US-GuyNeural',
-        'ja': 'ja-JP-NanamiNeural',
+        'en': 'en-US-Andrew:DragonHDLatestNeural',
+        'ja': 'en-US-AvaMultilingualNeural',
+        'fr': 'provider-custom-voice-id',
       });
     });
 
-    test('drops unknown voice ids and base-lang mismatches', () {
+    test('drops empty or whitespace-only keys and voice ids', () {
       final prefs = CraftPreferences.fromJson(const {
         'v': 1,
-        'voices': {'en': 'xx-UnknownNeural', 'ja': 'en-US-GuyNeural'},
+        'voices': {
+          '': 'en-US-GuyNeural',
+          '   ': 'en-US-GuyNeural',
+          'en': '',
+          'ja': '   ',
+        },
       });
       expect(prefs.voices, isEmpty);
     });
 
-    test('normalizes uppercase keys to lowercase', () {
+    test('normalizes uppercase keys and trims surrounding whitespace', () {
       final prefs = CraftPreferences.fromJson(const {
         'v': 1,
-        'voices': {'EN': 'en-US-GuyNeural'},
+        'voices': {' EN ': ' en-US-GuyNeural '},
       });
       expect(prefs.voices, {'en': 'en-US-GuyNeural'});
     });

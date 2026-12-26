@@ -25,14 +25,14 @@ void invalidateEchoRegionRecordings(Ref ref, EchoRegionKey region) {
 Future<RecordingRow?> fetchSelectedEchoTake(
   Ref ref, {
   required EchoRegionKey region,
-  required String? selectedTakeId,
+  required String? Function() readSelectedTakeId,
 }) async {
   final query = EchoRegionRecordingsQuery.of(region);
   final list = await ref.refresh(
     echoRegionRecordingsOnceProvider(query).future,
   );
   if (!ref.mounted) return null;
-  return resolveSelectedTake(list, selectedTakeId);
+  return resolveSelectedTake(list, readSelectedTakeId());
 }
 
 EchoPracticeNotice echoTakeStopErrorNotice(Object error) {

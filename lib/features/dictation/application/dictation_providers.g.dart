@@ -59,7 +59,7 @@ final class DictationSessionCtrlProvider
 }
 
 String _$dictationSessionCtrlHash() =>
-    r'e3f9ece4844b8e54f3d9dd59877d66587e0bfc19';
+    r'cef232b4d099ad307fb1ae941581b0e8d9c0bca7';
 
 final class DictationSessionCtrlFamily extends $Family
     with
