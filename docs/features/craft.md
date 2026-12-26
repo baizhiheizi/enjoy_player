@@ -95,7 +95,7 @@ The legacy Craft 1.0 Express/Advanced flow (`CraftController`, stage widgets, `C
 ### Navigation & Preferences
 
 - **Entry points ([ADR-0061](../decisions/0061-craft-first-class-history.md) §1–2):** `/craft` is reachable from the Home header `Craft` action, the `global.craft` (`c`) hotkey (`GlobalCraftHotkeyCommand`, disabled on `/player/*` and `/youtube/*`), and the Import chooser (`Craft from text…`).
-- **Remembered preferences:** `CraftPreferencesCtrl` (keepAlive, per-user) persists a JSON blob under `SettingsKeys.craftPreferencesV1` (`craft.preferences_v1`) including `showIpa` and per-base-language Azure voice picks (validated against `kAzureVoices`).
+- **Remembered preferences:** `CraftPreferencesCtrl` (keepAlive, per-user) persists a JSON blob under `SettingsKeys.craftPreferencesV1` (`craft.preferences_v1`) including `showIpa` and per-base-language voice IDs (non-empty trimmed strings; validated against the live voice catalog when loaded).
 - **Text length gates:** [`craft_request.dart`](../../lib/features/craft/domain/craft_request.dart) defines `normalizeCraftText` (collapsing whitespace runs and trimming) and `meetsCraftMinTextLength` (at least 2 CJK/Kana/Hangul runes or 4 non-whitespace runes).
 
 ### Long-Text Library Synthesis & Alignment

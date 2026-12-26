@@ -13,6 +13,8 @@ enum DictationAttemptStatus {
 
 enum DictationWordDiffOp { correct, missed, extra }
 
+enum DictationError { noSpeechDetected, transcriptionFailed, saveFailed }
+
 @immutable
 class DictationScope {
   const DictationScope({
@@ -148,7 +150,7 @@ class DictationSessionState {
     this.selectedTake,
     this.selectedHistoricalAttempt,
     this.lastVoiceRecording,
-    this.errorMessage,
+    this.error,
   });
 
   final DictationInputMode mode;
@@ -158,7 +160,7 @@ class DictationSessionState {
   final RecordingRow? selectedTake;
   final DictationRow? selectedHistoricalAttempt;
   final RecordingRow? lastVoiceRecording;
-  final String? errorMessage;
+  final DictationError? error;
 
   DictationSessionState copyWith({
     DictationInputMode? mode,
@@ -168,7 +170,7 @@ class DictationSessionState {
     RecordingRow? Function()? selectedTake,
     DictationRow? Function()? selectedHistoricalAttempt,
     RecordingRow? Function()? lastVoiceRecording,
-    String? Function()? errorMessage,
+    DictationError? Function()? error,
   }) => DictationSessionState(
     mode: mode ?? this.mode,
     status: status ?? this.status,
@@ -181,6 +183,6 @@ class DictationSessionState {
     lastVoiceRecording: lastVoiceRecording != null
         ? lastVoiceRecording()
         : this.lastVoiceRecording,
-    errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+    error: error != null ? error() : this.error,
   );
 }

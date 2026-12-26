@@ -173,7 +173,10 @@ void main() {
 
       await ctrl.onVoiceTakeRecorded(take('rec-1', audioFile.path));
       expect(container.read(provider).status, DictationAttemptStatus.failed);
-      expect(container.read(provider).errorMessage, contains('ASR network'));
+      expect(
+        container.read(provider).error,
+        DictationError.transcriptionFailed,
+      );
       expect(container.read(provider).lastVoiceRecording, isNotNull);
 
       shouldFail = false;
@@ -182,7 +185,7 @@ void main() {
       final state = container.read(provider);
       expect(state.status, DictationAttemptStatus.checked);
       expect(state.activeDiff?.accuracy, 100);
-      expect(state.errorMessage, isNull);
+      expect(state.error, isNull);
 
       final saved = await db.dictationDao
           .watchByEchoRegion('video', 'v-1', 1000, 2000)
@@ -214,7 +217,7 @@ void main() {
 
       final state = container.read(provider);
       expect(state.status, DictationAttemptStatus.failed);
-      expect(state.errorMessage, 'No speech detected');
+      expect(state.error, DictationError.noSpeechDetected);
       expect(state.lastVoiceRecording?.id, 'rec-empty');
 
       final saved = await db.dictationDao
@@ -344,7 +347,7 @@ void main() {
 
       final state = container.read(provider);
       expect(state.status, DictationAttemptStatus.idle);
-      expect(state.errorMessage, isNull);
+      expect(state.error, isNull);
       expect(state.lastVoiceRecording, isNull);
     },
   );
@@ -427,6 +430,29 @@ void main() {
 
       completer.complete(const AsrResult(text: 'hello after dispose'));
       await expectLater(future, completes);
+    },
+  );
+
+  test(
+    'checkTextAnswer persistence failure reports DictationError.saveFailed',
+    () async {
+      final closedDb = AppDatabase(executor: NativeDatabase.memory());
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(closedDb)],
+      );
+      addTearDown(container.dispose);
+      container.listen(provider, (_, _) {});
+      final ctrl = container.read(provider.notifier);
+      ctrl.setInputMode(DictationInputMode.text);
+      ctrl.updateTextDraft('hello world');
+
+      await closedDb.customSelect('SELECT 1').get();
+      await closedDb.close();
+      await ctrl.checkTextAnswer();
+
+      final state = container.read(provider);
+      expect(state.status, DictationAttemptStatus.failed);
+      expect(state.error, DictationError.saveFailed);
     },
   );
 }

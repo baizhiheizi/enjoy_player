@@ -294,4 +294,129 @@ void main() {
       expect(guardedSlot.isOpenInFlight, isFalse);
     },
   );
+
+  test(
+    'superseded swap does not overwrite a newer engine installed during settle',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final openGate = SingleFlightGate();
+      final guardedSlot = PlayerEngineSlot(
+        bumpRev: () => container.read(playerEngineRevProvider.notifier).bump(),
+        testDouble: () => null,
+        allocateDefault: MediaKitPlayerEngine.new,
+        isDisposed: () => false,
+        currentOpenGeneration: () => openGate.generation,
+        abandonPendingOpen: openGate.bump,
+        hasSession: () => false,
+        resolveYoutubeAvailability: () async => const YouTubeAvailable(),
+      );
+      final prior = _GatedSwapFakeEngine();
+      final newer = makeFake();
+      fakes.add(prior);
+      guardedSlot.setOwned(prior);
+
+      final gen1 = openGate.bump();
+      final firstSwap = guardedSlot.ensureForPlayableSource(
+        playable: const YoutubePlayableSource('abcdefghijk'),
+        openGeneration: gen1,
+        youtubeAvailability: const YouTubeAvailable(),
+      );
+      await prior.detachEntered.future;
+
+      final replacement = guardedSlot.owned;
+      expect(replacement, isA<YoutubePlayerEngine>());
+
+      openGate.bump();
+      guardedSlot.setOwned(newer);
+      prior.surfaceDetachGate!.complete();
+
+      expect(await firstSwap, isFalse);
+      expect(identical(guardedSlot.owned, newer), isTrue);
+    },
+  );
+
+  test(
+    'superseded swap restores priorOwned when slot still holds replacement',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final openGate = SingleFlightGate();
+      final guardedSlot = PlayerEngineSlot(
+        bumpRev: () => container.read(playerEngineRevProvider.notifier).bump(),
+        testDouble: () => null,
+        allocateDefault: MediaKitPlayerEngine.new,
+        isDisposed: () => false,
+        currentOpenGeneration: () => openGate.generation,
+        abandonPendingOpen: openGate.bump,
+        hasSession: () => false,
+        resolveYoutubeAvailability: () async => const YouTubeAvailable(),
+      );
+      final prior = _GatedSwapFakeEngine();
+      fakes.add(prior);
+      guardedSlot.setOwned(prior);
+
+      final gen1 = openGate.bump();
+      final firstSwap = guardedSlot.ensureForPlayableSource(
+        playable: const YoutubePlayableSource('abcdefghijk'),
+        openGeneration: gen1,
+        youtubeAvailability: const YouTubeAvailable(),
+      );
+      await prior.detachEntered.future;
+
+      openGate.bump();
+      prior.surfaceDetachGate!.complete();
+
+      expect(await firstSwap, isFalse);
+      expect(identical(guardedSlot.owned, prior), isTrue);
+    },
+  );
+
+  test(
+    'discardWithoutAwaiting catches async dispose failure without leaking',
+    () async {
+      final errors = <Object>[];
+      final engine = _ThrowingDisposeFakeEngine();
+
+      await runZonedGuarded(
+        () async {
+          slot.discardWithoutAwaiting(engine);
+          await pumpEventQueue();
+        },
+        (error, _) {
+          errors.add(error);
+        },
+      );
+
+      expect(engine.disposeCalled, isTrue);
+      expect(errors, isEmpty);
+    },
+  );
+}
+
+class _GatedSwapFakeEngine extends FakePlayerEngine {
+  _GatedSwapFakeEngine() {
+    surfaceDetachGate = Completer<void>();
+  }
+
+  final Completer<void> detachEntered = Completer<void>();
+
+  @override
+  Future<void> awaitSurfaceDetached() async {
+    if (!detachEntered.isCompleted) detachEntered.complete();
+    await super.awaitSurfaceDetached();
+  }
+}
+
+class _ThrowingDisposeFakeEngine extends FakePlayerEngine {
+  bool disposeCalled = false;
+
+  @override
+  Future<void> dispose() async {
+    disposeCalled = true;
+    await super.dispose();
+    throw StateError('dispose boom');
+  }
 }

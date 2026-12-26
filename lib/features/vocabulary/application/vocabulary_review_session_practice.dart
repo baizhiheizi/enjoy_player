@@ -3,6 +3,17 @@ part of 'vocabulary_review_session.dart';
 /// Clip / echo practice overlay state machine.
 mixin VocabularyReviewSessionPractice
     on VocabularyReviewSessionBase, VocabularyReviewSessionLifecycle {
+  void _recordPracticeStarted() {
+    _practiceOpenedAt = DateTime.now();
+    _analytics.capture(
+      AnalyticsEvents.practiceSessionStarted,
+      properties: AnalyticsEvents.practiceStarted(
+        surface: AnalyticsEvents.surfaceFlashcard,
+        itemCount: 1,
+      ),
+    );
+  }
+
   /// Shows clip practice overlay in the opening phase (no surface claim yet).
   void preparePracticeClip() {
     final ctx = state.currentPrimaryContext;
@@ -13,6 +24,7 @@ mixin VocabularyReviewSessionPractice
         !vocabularyContextSupportsMediaActions(ctx)) {
       return;
     }
+    _recordPracticeStarted();
     state = state.copyWith(
       practicePhase: ReviewPracticePhase.clipOpening,
       clearMediaError: true,
@@ -41,6 +53,7 @@ mixin VocabularyReviewSessionPractice
     } catch (e, st) {
       _log.warning('Clip play failed', e, st);
       if (ref.mounted) {
+        _practiceOpenedAt = null;
         state = state.copyWith(
           practicePhase: ReviewPracticePhase.none,
           mediaError: 'play_failed',
@@ -56,20 +69,6 @@ mixin VocabularyReviewSessionPractice
     }
   }
 
-  /// Opens clip practice (sets opening phase then plays).
-  Future<void> openPracticeClip() async {
-    _practiceOpenedAt = DateTime.now();
-    _analytics.capture(
-      AnalyticsEvents.practiceSessionStarted,
-      properties: AnalyticsEvents.practiceStarted(
-        surface: AnalyticsEvents.surfaceFlashcard,
-        itemCount: 1,
-      ),
-    );
-    preparePracticeClip();
-    await startPracticeClipPlayback();
-  }
-
   /// Opens echo practice as a recorder-only overlay (no player session).
   Future<void> openPracticeEcho() async {
     final ctx = state.currentPrimaryContext;
@@ -82,14 +81,7 @@ mixin VocabularyReviewSessionPractice
       await clearPractice();
     }
     if (!ref.mounted) return;
-    _practiceOpenedAt = DateTime.now();
-    _analytics.capture(
-      AnalyticsEvents.practiceSessionStarted,
-      properties: AnalyticsEvents.practiceStarted(
-        surface: AnalyticsEvents.surfaceFlashcard,
-        itemCount: 1,
-      ),
-    );
+    _recordPracticeStarted();
     state = state.copyWith(
       practicePhase: ReviewPracticePhase.echo,
       clearMediaError: true,

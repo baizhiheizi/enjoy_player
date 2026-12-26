@@ -38,6 +38,8 @@ class EchoPracticeSession extends _$EchoPracticeSession {
   int _noticeSeq = 0;
   int _consumedAssessmentTick = 0;
   int _consumedFeedbackSeq = 0;
+  bool _stopping = false;
+  int _stopGen = 0;
 
   ({
     EchoRegionKey region,
@@ -74,6 +76,10 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       }
     });
     _consumedAssessmentTick = 0;
+    _consumedFeedbackSeq = 0;
+    _noticeSeq = 0;
+    _stopping = false;
+    _stopGen++;
     return const EchoPracticeSessionState();
   }
 
@@ -84,6 +90,8 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     if (!ref.mounted) return;
     ++_recordingOpGen;
     _activeTake = null;
+    _stopping = false;
+    _stopGen++;
     state = state.copyWith(phase: EchoRecordingPhase.idle);
     final store = _takeStoreInstance;
     _takeStoreInstance = null;
@@ -169,13 +177,18 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       return _stopRecording();
     }
 
-    if (state.phase == EchoRecordingPhase.pendingPermission) return;
+    if (state.phase == EchoRecordingPhase.pendingPermission || _stopping) {
+      return;
+    }
 
     return _startRecording(region);
   }
 
   Future<void> _stopRecording() async {
-    final take = _activeTake!;
+    final take = _activeTake;
+    if (take == null || _stopping) return;
+    _stopping = true;
+    final stopGen = ++_stopGen;
     _clearRecordingFlags();
     TakePersistResult outcome;
     try {
@@ -185,6 +198,10 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       final notice = echoTakeStopErrorNotice(e);
       _emitNotice(notice.kind, detail: notice.detail);
       return;
+    } finally {
+      if (stopGen == _stopGen) {
+        _stopping = false;
+      }
     }
     if (ref.mounted) {
       invalidateEchoRegionRecordings(ref, take.region);
@@ -292,7 +309,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     return fetchSelectedEchoTake(
       ref,
       region: region,
-      selectedTakeId: state.selectedTakeId,
+      readSelectedTakeId: () => state.selectedTakeId,
     );
   }
 

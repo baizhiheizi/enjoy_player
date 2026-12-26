@@ -42,6 +42,7 @@ class _FakeAuthRepository extends AuthRepository {
     this.initialStateError,
     this.signInGoogleError,
     this.signInAppleError,
+    this.signInAppleGate,
     this.verifyOtpError,
     this.exchangePkceError,
     this.fetchProfileResult,
@@ -63,6 +64,7 @@ class _FakeAuthRepository extends AuthRepository {
   final Object? initialStateError;
   final Object? signInGoogleError;
   final Object? signInAppleError;
+  final Completer<void>? signInAppleGate;
   final Object? verifyOtpError;
   final Object? exchangePkceError;
   final UserProfile? fetchProfileResult;
@@ -98,6 +100,7 @@ class _FakeAuthRepository extends AuthRepository {
     required String authorizationCode,
     Map<String, String>? fullName,
   }) async {
+    await signInAppleGate?.future;
     if (signInAppleError != null) throw signInAppleError!;
     return _profile;
   }
@@ -598,6 +601,38 @@ void main() {
 
       expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
     });
+
+    test(
+      'aborts silently when AuthFailure arrives after cancel mid-flight',
+      () async {
+        final gate = Completer<void>();
+        final repo = _FakeAuthRepository(
+          signInAppleGate: gate,
+          signInAppleError: const AuthFailure(
+            'server rejected',
+            code: AuthFailureCode.serverError,
+          ),
+        );
+        final apple = _FakeAppleSignInService(
+          credentials: const AppleSignInCredentials(
+            identityToken: 'id-tok',
+            authorizationCode: 'auth-code',
+          ),
+        );
+        final container = _container(repo: repo, apple: apple);
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final notifier = container.read(authCtrlProvider.notifier);
+
+        final future = notifier.signInWithApple();
+        notifier.cancelSignIn();
+        gate.complete();
+        await future;
+
+        expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+      },
+    );
   });
 
   group('sendOtp', () {

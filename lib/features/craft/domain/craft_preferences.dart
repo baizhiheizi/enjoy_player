@@ -3,8 +3,6 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import 'azure_voice.dart';
-
 /// User's last-used Craft choices, persisted across sessions.
 ///
 /// The language pair is deliberately absent — it always re-seeds from the
@@ -15,7 +13,7 @@ class CraftPreferences {
 
   static const CraftPreferences defaults = CraftPreferences();
 
-  /// Base language code (e.g. `'en'`) → Azure voice id the user picked.
+  /// Base language code (e.g. `'en'`) → voice id the user picked.
   final Map<String, String> voices;
 
   /// Whether Craft cards display per-word IPA phonetics.
@@ -62,17 +60,16 @@ class CraftPreferences {
     return CraftPreferences(voices: voices, showIpa: showIpa);
   }
 
-  /// Keeps only entries whose id exists in the catalog and whose voice's
-  /// base language matches the (lowercased) key.
+  /// Keeps non-empty string entries keyed by trimmed lowercase language code.
   static Map<String, String> _voicesFromJson(Object? raw) {
     if (raw is! Map) return const {};
     final out = <String, String>{};
     raw.forEach((key, value) {
       if (key is! String || value is! String) return;
-      final base = key.toLowerCase();
-      final voice = kAzureVoices.where((v) => v.id == value).firstOrNull;
-      if (voice == null || voice.baseLang != base) return;
-      out[base] = value;
+      final base = key.trim().toLowerCase();
+      final voiceId = value.trim();
+      if (base.isEmpty || voiceId.isEmpty) return;
+      out[base] = voiceId;
     });
     return out;
   }

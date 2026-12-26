@@ -100,10 +100,13 @@ extension _TranscriptRepositoryAutoTranslate on TranscriptRepository {
       timelineJson: timelineJson,
       updatedAt: DateTime.now(),
     );
-    await _db.transcriptDao.upsert(updatedRow);
+    final persistedUpdatedAt = await _db.transcriptDao.upsert(updatedRow);
     _linesCache.store(
       rowId: aiTranscriptId,
-      revision: _revisionOf(updatedRow),
+      revision: (
+        updatedAt: persistedUpdatedAt,
+        jsonLength: timelineJsonCharacterCount(timelineJson),
+      ),
       lines: List<TranscriptLine>.unmodifiable(lines),
     );
   }

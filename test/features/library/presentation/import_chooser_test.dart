@@ -4,9 +4,10 @@ import 'package:enjoy_player/features/library/presentation/library_actions.dart'
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _harness() {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
@@ -63,4 +64,74 @@ void main() {
     expect(find.byType(EnjoyOptionRow), findsNWidgets(3));
     expect(find.byType(PopupMenuItem<int>), findsNothing);
   });
+
+  testWidgets(
+    'desktop ignores menu selection after originating context unmounts',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final showTrigger = ValueNotifier<bool>(true);
+      addTearDown(showTrigger.dispose);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, _) => Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showTrigger,
+                builder: (context, visible, _) {
+                  if (!visible) return const SizedBox.shrink();
+                  return Consumer(
+                    builder: (btnCtx, ref, _) => Center(
+                      child: Builder(
+                        builder: (anchor) => TextButton(
+                          onPressed: () =>
+                              showImportChooser(btnCtx, ref, anchor: anchor),
+                          child: const Text('Import'),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/craft',
+            builder: (_, _) => const Scaffold(body: Text('CraftRoute')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp.router(
+              routerConfig: router,
+              theme: ThemeData(
+                colorScheme: scheme,
+                extensions: [EnjoyThemeTokens.build(scheme)],
+              ),
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
+          ),
+        );
+        await tester.tap(find.text('Import'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Craft…'), findsOneWidget);
+        showTrigger.value = false;
+        await tester.pump();
+
+        await tester.tap(find.text('Craft…'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('CraftRoute'), findsNothing);
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
 }

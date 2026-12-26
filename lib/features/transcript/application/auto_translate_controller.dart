@@ -65,6 +65,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
 
   @override
   AutoTranslateUiState build(String mediaId) {
+    _lastRepo = null;
     _hydrateRunId++;
     _pairCache.invalidate();
     ref.listen(activeTranscriptIdProvider(mediaId), (prev, next) {
@@ -149,12 +150,12 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
       mediaId: mediaId,
       targetLanguage: native,
     );
+    if (!ref.mounted) return;
     final blockReason = selection.blockReason;
     if (blockReason != null) {
       _block(blockReason);
       return;
     }
-    if (!ref.mounted) return;
 
     _queue.clearWaiting();
     _hydrateRunId++;
@@ -418,6 +419,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     AutoTranslateBlockReason reason, {
     CreditsFailure? creditsFailure,
   }) {
+    _queue.clearWaiting();
     state = state.copyWith(
       status: AutoTranslateStatus.blocked,
       blockReason: reason,

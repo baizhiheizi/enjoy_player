@@ -5,7 +5,12 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/features/dictation/presentation/dictation_panel.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,4 +183,70 @@ void main() {
       expect(container.read(provider).status, DictationAttemptStatus.checked);
     },
   );
+
+  testWidgets('DictationPanel maps typed DictationError values to copy', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+    container.listen(provider, (_, _) {});
+    final ctrl = container.read(provider.notifier);
+
+    Widget localizedPanel(DictationError error, {Locale? locale}) =>
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: DictationPanel(
+                state: DictationSessionState(
+                  status: DictationAttemptStatus.failed,
+                  error: error,
+                ),
+                controller: ctrl,
+                onNextLine: () {},
+                onRecordToggle: () {},
+              ),
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(localizedPanel(DictationError.noSpeechDetected));
+    await tester.pump();
+    expect(find.text('No speech detected'), findsOneWidget);
+
+    await tester.pumpWidget(
+      localizedPanel(
+        DictationError.noSpeechDetected,
+        locale: const Locale('zh', 'CN'),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('未检测到语音'), findsOneWidget);
+
+    await tester.pumpWidget(localizedPanel(DictationError.transcriptionFailed));
+    await tester.pump();
+    expect(
+      find.text('Transcription failed. Please try again.'),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(localizedPanel(DictationError.saveFailed));
+    await tester.pump();
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
+  });
 }

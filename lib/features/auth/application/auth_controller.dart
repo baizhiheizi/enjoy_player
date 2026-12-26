@@ -116,6 +116,7 @@ class AuthCtrl extends _$AuthCtrl {
       );
       throw AuthFailure(e.message, code: AuthFailureCode.invalidCredentials);
     } on AuthFailure {
+      if (_flowGate.isStale(gen)) return;
       rethrow;
     } catch (e, st) {
       if (_flowGate.isStale(gen)) return;

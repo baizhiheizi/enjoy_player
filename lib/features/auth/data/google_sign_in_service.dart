@@ -2,10 +2,11 @@
 library;
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/features/auth/domain/google_auth_config.dart';
 
 part 'google_sign_in_service.g.dart';
@@ -24,15 +25,37 @@ class GoogleSignInService {
 
   static const _scopes = ['email', 'profile'];
   static final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
-  static Future<void>? _initialization;
+  static final InFlightOp<void> _initOp = InFlightOp<void>();
+  static bool _initialized = false;
 
-  static Future<void> _ensureInitialized() {
-    return _initialization ??= _googleSignIn.initialize(
+  static Future<void> _ensureInitializedWith(
+    Future<void> Function() initialize,
+  ) async {
+    if (_initialized) return;
+    await _initOp.run((_) async {
+      if (_initialized) return;
+      await initialize();
+      _initialized = true;
+    });
+  }
+
+  static Future<void> _ensureInitialized() => _ensureInitializedWith(
+    () => _googleSignIn.initialize(
       serverClientId: defaultTargetPlatform == TargetPlatform.android
           ? kGoogleWebClientId
           : null,
-    );
+    ),
+  );
+
+  @visibleForTesting
+  static void resetInitializationForTest() {
+    _initialized = false;
   }
+
+  @visibleForTesting
+  static Future<void> ensureInitializedForTest(
+    Future<void> Function() initialize,
+  ) => _ensureInitializedWith(initialize);
 
   /// Returns Google ID token, or `null` when the user cancels.
   ///

@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -212,25 +213,37 @@ class FileStorage {
         bookmarkData: bookmarkData,
       );
     } catch (e, st) {
-      if (e is _ImportCleanupFailure) {
-        _log.fine('failed to clean up temp import file: ${e.cleanupError}');
-        Error.throwWithStackTrace(
-          FileFailure('Import failed: ${e.original}'),
-          st,
-        );
-      }
-      if (e is FileFailure) {
-        Error.throwWithStackTrace(e, st);
-      }
-      if (e == 'HASH_MISMATCH') {
-        Error.throwWithStackTrace(
-          const FileFailure('Hash mismatch: file does not match synced media.'),
-          st,
-        );
-      }
-      Error.throwWithStackTrace(FileFailure('Import failed: $e'), st);
+      _rethrowImportFailure(e, st);
     }
   }
+
+  /// Unwraps cleanup failures while preserving `FileFailure` and `HASH_MISMATCH`.
+  static Never _rethrowImportFailure(Object e, StackTrace st) {
+    final Object cause;
+    if (e is _ImportCleanupFailure) {
+      _log.fine('failed to clean up temp import file: ${e.cleanupError}');
+      cause = e.original;
+    } else {
+      cause = e;
+    }
+    if (cause is FileFailure) {
+      Error.throwWithStackTrace(cause, st);
+    }
+    if (cause == 'HASH_MISMATCH') {
+      Error.throwWithStackTrace(
+        const FileFailure('Hash mismatch: file does not match synced media.'),
+        st,
+      );
+    }
+    Error.throwWithStackTrace(FileFailure('Import failed: $cause'), st);
+  }
+
+  @visibleForTesting
+  static Never rethrowImportCleanupFailureForTest(
+    Object original,
+    String cleanupError,
+    StackTrace st,
+  ) => _rethrowImportFailure(_ImportCleanupFailure(original, cleanupError), st);
 
   /// Best-effort delete when [fileUri] points at app-managed `media/`.
   /// No-op for external links, null, or missing files.

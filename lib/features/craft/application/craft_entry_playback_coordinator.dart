@@ -253,6 +253,8 @@ final class CraftEntryPlaybackCoordinator {
   Future<void> stopPlayback() async {
     final generation = ++_playbackGeneration;
     _paused = null;
+    unawaited(_audioCompleteSub?.cancel());
+    _audioCompleteSub = null;
     try {
       await _audioEngine?.stop();
     } finally {
@@ -272,6 +274,8 @@ final class CraftEntryPlaybackCoordinator {
 
   void handleAccountSwitch() {
     _playbackGeneration++;
+    unawaited(_audioCompleteSub?.cancel());
+    _audioCompleteSub = null;
     _clearPlaybackSlots();
     _backgroundAligner.clearSession();
   }
@@ -309,6 +313,8 @@ final class CraftEntryPlaybackCoordinator {
     final (currentEntry, file) = resolved;
     try {
       final engine = _ensureAudioEngine();
+      unawaited(_audioCompleteSub?.cancel());
+      _audioCompleteSub = null;
       await engine.playFile(file.path);
       if (!_isEpochCurrent(generation, currentSession)) {
         await engine.stop();
@@ -321,6 +327,7 @@ final class CraftEntryPlaybackCoordinator {
           return;
         }
       }
+      _bindAudioComplete(engine, generation);
       _playing = (
         entryId: currentEntry.id,
         variant: activeVariant,
@@ -401,12 +408,17 @@ final class CraftEntryPlaybackCoordinator {
     if (existing != null) return existing;
     final engine = _readEngineFactory()();
     _audioEngine = engine;
+    return engine;
+  }
+
+  void _bindAudioComplete(CraftCardAudioEngine engine, int generation) {
+    unawaited(_audioCompleteSub?.cancel());
     _audioCompleteSub = engine.onComplete.listen((_) {
+      if (generation != _playbackGeneration) return;
       _clearPlaybackSlots();
       if (env.isMounted) {
         env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
       }
     });
-    return engine;
   }
 }

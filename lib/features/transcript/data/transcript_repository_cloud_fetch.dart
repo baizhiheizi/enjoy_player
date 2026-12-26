@@ -99,6 +99,9 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
       ];
       if (rowsToUpsert.isNotEmpty) {
         await _db.transcriptDao.upsertAll(rowsToUpsert);
+        for (final row in rowsToUpsert) {
+          _linesCache.remove(row.id);
+        }
       }
       final storedCount = rowsToUpsert.length;
 

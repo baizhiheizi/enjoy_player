@@ -143,45 +143,39 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
       final azureIndices = matchAzureAssessmentWordIndices([
         for (final w in alignedWords) w.text,
       ], azureWords);
+      final children = <Widget>[];
       var searchOffset = 0;
-      return Wrap(
-        spacing: wordSize * 0.26,
-        runSpacing: 10,
-        children: [
-          for (var i = 0; i < alignedWords.length; i++)
-            Builder(
-              builder: (context) {
-                Duration? sentenceOffset;
-                if (sentenceTapsActive) {
-                  final wordText = alignedWords[i].text;
-                  final found = widget.text.indexOf(wordText, searchOffset);
-                  if (found >= 0) {
-                    sentenceOffset = _sentenceOffsetForRange(
-                      sentences,
-                      found,
-                      found + wordText.length,
-                    );
-                    searchOffset = found + wordText.length;
-                  }
-                }
-                return _buildAlignedWord(
-                  context: context,
-                  t: t,
-                  wordText: alignedWords[i].text,
-                  ipa: wordIpaSpelling(alignedWords[i]),
-                  wordStyle: wordStyle,
-                  ipaSize: ipaSize,
-                  flagged: azureIndices[i] != null
-                      ? _isAzureWordFlagged(azureWords[azureIndices[i]!])
-                      : (azureWords.isEmpty &&
-                            _isFlagged(_lookupWord(alignedWords[i].text))),
-                  azureWordIndex: azureIndices[i],
-                  sentenceOffset: sentenceOffset,
-                );
-              },
-            ),
-        ],
-      );
+      for (var i = 0; i < alignedWords.length; i++) {
+        final wordText = alignedWords[i].text;
+        Duration? sentenceOffset;
+        if (sentenceTapsActive) {
+          final found = widget.text.indexOf(wordText, searchOffset);
+          if (found >= 0) {
+            sentenceOffset = _sentenceOffsetForRange(
+              sentences,
+              found,
+              found + wordText.length,
+            );
+            searchOffset = found + wordText.length;
+          }
+        }
+        children.add(
+          _buildAlignedWord(
+            context: context,
+            t: t,
+            wordText: wordText,
+            ipa: wordIpaSpelling(alignedWords[i]),
+            wordStyle: wordStyle,
+            ipaSize: ipaSize,
+            flagged: azureIndices[i] != null
+                ? _isAzureWordFlagged(azureWords[azureIndices[i]!])
+                : (azureWords.isEmpty && _isFlagged(_lookupWord(wordText))),
+            azureWordIndex: azureIndices[i],
+            sentenceOffset: sentenceOffset,
+          ),
+        );
+      }
+      return Wrap(spacing: wordSize * 0.26, runSpacing: 10, children: children);
     }
 
     final baseStyle = enjoyDisplayStyle(

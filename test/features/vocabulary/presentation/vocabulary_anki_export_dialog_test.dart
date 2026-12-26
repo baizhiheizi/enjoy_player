@@ -1,10 +1,18 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
+import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
+import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_anki_export_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -66,4 +74,74 @@ void main() {
     expect(find.textContaining('richer'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
   });
+
+  testWidgets(
+    'shows Pro required notice when export runs after losing paid access',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final statusCompleter = Completer<SubscriptionStatus>();
+      addTearDown(() {
+        if (!statusCompleter.isCompleted) {
+          statusCompleter.complete(
+            const SubscriptionStatus(
+              subscriptionActive: false,
+              subscriptionTier: SubscriptionTier.free,
+            ),
+          );
+        }
+      });
+      final container = ProviderContainer(
+        overrides: [
+          currentTierProvider.overrideWithValue(SubscriptionTier.pro),
+          subscriptionStatusProvider.overrideWith(
+            (ref) => statusCompleter.future,
+          ),
+          vocabularyRepositoryProvider.overrideWithValue(
+            VocabularyRepository(db),
+          ),
+          vocabularyItemsProvider.overrideWith(
+            (ref) => Stream.value([_item('1', 'hello')]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: VocabularyAnkiExportDialog()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Export'), findsOneWidget);
+
+      statusCompleter.complete(
+        const SubscriptionStatus(
+          subscriptionActive: false,
+          subscriptionTier: SubscriptionTier.free,
+        ),
+      );
+      await container.read(subscriptionStatusProvider.future);
+      expect(
+        container.read(subscriptionStatusProvider).valueOrNull?.isPaidTier,
+        isFalse,
+      );
+
+      await tester.tap(find.text('Export'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pro required'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    },
+  );
 }

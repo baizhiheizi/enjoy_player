@@ -17,6 +17,7 @@ void main() {
       expect(r.targetLanguage, 'zh-CN');
       expect(r.contextualContext, isNull);
       expect(r.mediaVocabularyContext, isNull);
+      expect(r.sourceContext, isNull);
     });
 
     test('copyWith preserves unmodified fields', () {
@@ -26,28 +27,51 @@ void main() {
         sourceId: 'm-1',
         locator: MediaLocator(start: 0, duration: 1000),
       );
+      const sourceCtx = LookupSourceContext(
+        isVideo: true,
+        startMs: 1200,
+        lineText: 'hello world',
+      );
       const r = LookupRequest(
         selectedText: 'hello',
         sourceLanguage: 'en-US',
         targetLanguage: 'zh-CN',
         contextualContext: 'surrounding',
         mediaVocabularyContext: ctx,
+        sourceContext: sourceCtx,
       );
       final copy = r.copyWith(targetLanguage: 'ja-JP');
       expect(copy.selectedText, 'hello');
       expect(copy.targetLanguage, 'ja-JP');
       expect(copy.contextualContext, 'surrounding');
       expect(copy.mediaVocabularyContext, ctx);
+      expect(copy.sourceContext, sourceCtx);
     });
 
     test('copyWith sets optional fields when provided', () {
+      const sourceCtx = LookupSourceContext(
+        isVideo: true,
+        startMs: 1200,
+        lineText: 'hello world',
+      );
+      const overrideSourceCtx = LookupSourceContext(
+        isVideo: false,
+        startMs: 3400,
+        lineText: 'goodbye world',
+      );
       const r = LookupRequest(
         selectedText: 'hello',
         sourceLanguage: 'en-US',
         targetLanguage: 'zh-CN',
       );
-      final copy = r.copyWith(contextualContext: 'around');
+      final copy = r.copyWith(
+        contextualContext: 'around',
+        sourceContext: sourceCtx,
+      );
       expect(copy.contextualContext, 'around');
+      expect(copy.sourceContext, sourceCtx);
+      final overridden = copy.copyWith(sourceContext: overrideSourceCtx);
+      expect(overridden.sourceContext, overrideSourceCtx);
     });
   });
 

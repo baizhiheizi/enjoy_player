@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/files/chunked_file_hash.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -236,4 +237,70 @@ void main() {
       expect((await destFile.lastModified()).toUtc(), sentinelTime);
     },
   );
+
+  group('rethrowImportCleanupFailureForTest', () {
+    test(
+      'preserves original FileFailure, HASH_MISMATCH, and logs cleanup error',
+      () {
+        final previousLevel = Logger.root.level;
+        Logger.root.level = Level.FINE;
+        final logged = <LogRecord>[];
+        final sub = Logger.root.onRecord.listen((record) {
+          if (record.loggerName == 'data.file_storage') {
+            logged.add(record);
+          }
+        });
+        addTearDown(() async {
+          await sub.cancel();
+          Logger.root.level = previousLevel;
+        });
+
+        const originalFailure = FileFailure('disk quota exceeded');
+        expect(
+          () => FileStorage.rethrowImportCleanupFailureForTest(
+            originalFailure,
+            'delete failed',
+            StackTrace.current,
+          ),
+          throwsA(same(originalFailure)),
+        );
+
+        expect(
+          () => FileStorage.rethrowImportCleanupFailureForTest(
+            'HASH_MISMATCH',
+            'unlink denied',
+            StackTrace.current,
+          ),
+          throwsA(
+            isA<FileFailure>().having(
+              (f) => f.message,
+              'message',
+              'Hash mismatch: file does not match synced media.',
+            ),
+          ),
+        );
+
+        expect(
+          () => FileStorage.rethrowImportCleanupFailureForTest(
+            StateError('copy failed'),
+            'temp locked',
+            StackTrace.current,
+          ),
+          throwsA(
+            isA<FileFailure>().having(
+              (f) => f.message,
+              'message',
+              'Import failed: Bad state: copy failed',
+            ),
+          ),
+        );
+
+        expect(logged.map((r) => r.message), [
+          contains('delete failed'),
+          contains('unlink denied'),
+          contains('temp locked'),
+        ]);
+      },
+    );
+  });
 }

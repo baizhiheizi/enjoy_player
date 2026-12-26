@@ -120,30 +120,37 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
         oldWidget.endSec != widget.endSec) {
       _syncProgressFromListenable();
     }
-    if (oldWidget.mediaPath != widget.mediaPath ||
+    final referenceChanged =
+        oldWidget.mediaPath != widget.mediaPath ||
         oldWidget.startSec != widget.startSec ||
-        oldWidget.endSec != widget.endSec) {
+        oldWidget.endSec != widget.endSec;
+    final recordingChanged =
+        oldWidget.selectedRecordingPath != widget.selectedRecordingPath ||
+        oldWidget.selectedRecordingDurationMs !=
+            widget.selectedRecordingDurationMs;
+    final expandedToTrue =
+        oldWidget.expanded != widget.expanded && widget.expanded == true;
+
+    if (referenceChanged) {
       _referenceRequestGen++;
       _userRequestGen++;
       _reference = null;
       _user = null;
       _error = null;
-      if (_readExpanded()) {
-        unawaited(_loadReference());
-      }
-    }
-    if (oldWidget.selectedRecordingPath != widget.selectedRecordingPath ||
-        oldWidget.selectedRecordingDurationMs !=
-            widget.selectedRecordingDurationMs) {
+      _loading = false;
+      _loadingUser = false;
+      _mergedMemo.invalidate();
+    } else if (recordingChanged) {
       _userRequestGen++;
       _user = null;
-      if (_readExpanded() && widget.selectedRecordingPath != null) {
-        unawaited(_loadUser());
-      }
+      _loadingUser = false;
+      _mergedMemo.invalidate();
     }
 
-    if (oldWidget.expanded != widget.expanded && widget.expanded == true) {
+    if ((referenceChanged || expandedToTrue) && _readExpanded()) {
       unawaited(_syncExpandLoads());
+    } else if (recordingChanged && _readExpanded() && _reference != null) {
+      unawaited(_loadUser());
     }
   }
 
@@ -159,12 +166,14 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
   Future<void> _syncExpandLoads() async {
     if (!_readExpanded()) return;
     if (_reference == null) {
+      if (_loading) return;
       await _loadReference();
     }
     if (!mounted) return;
     if (_readExpanded() &&
         widget.selectedRecordingPath != null &&
         _user == null &&
+        !_loadingUser &&
         _reference != null) {
       await _loadUser();
     }
@@ -186,15 +195,15 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
             endSec: widget.endSec,
           );
       if (!mounted || gen != _referenceRequestGen) return;
-      if (r == null) return;
+      if (r == null) {
+        setState(() => _loading = false);
+        return;
+      }
       setState(() {
         _reference = r;
         _loading = false;
         _mergedMemo.invalidate();
       });
-      if (widget.selectedRecordingPath != null) {
-        unawaited(_loadUser());
-      }
     } catch (e) {
       if (!mounted || gen != _referenceRequestGen) return;
       setState(() {
@@ -225,7 +234,10 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
           .read(echoPitchAnalysisServiceProvider)
           .analyzeUser(mediaPath: path);
       if (!mounted || gen != _userRequestGen) return;
-      if (u == null) return;
+      if (u == null) {
+        setState(() => _loadingUser = false);
+        return;
+      }
       setState(() {
         _user = u;
         _loadingUser = false;
@@ -264,16 +276,14 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.expanded == null) {
-      ref.listen<bool>(
-        echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
-        (prev, next) {
-          if (prev != true && next) {
-            unawaited(_syncExpandLoads());
-          }
-        },
-      );
-    }
+    ref.listen<bool>(
+      echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
+      (prev, next) {
+        if (widget.expanded == null && prev != true && next) {
+          unawaited(_syncExpandLoads());
+        }
+      },
+    );
 
     final bool effectiveExpanded =
         widget.expanded ??

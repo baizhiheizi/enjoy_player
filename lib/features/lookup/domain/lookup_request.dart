@@ -33,6 +33,7 @@ final class LookupRequest {
     String? targetLanguage,
     String? contextualContext,
     MediaVocabularyContext? mediaVocabularyContext,
+    LookupSourceContext? sourceContext,
   }) {
     return LookupRequest(
       selectedText: selectedText ?? this.selectedText,
@@ -41,6 +42,7 @@ final class LookupRequest {
       contextualContext: contextualContext ?? this.contextualContext,
       mediaVocabularyContext:
           mediaVocabularyContext ?? this.mediaVocabularyContext,
+      sourceContext: sourceContext ?? this.sourceContext,
     );
   }
 
