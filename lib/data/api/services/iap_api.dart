@@ -1,6 +1,7 @@
 /// REST client for native store purchase verification endpoints.
 library;
 
+import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/rest_api.dart';
 
 class IapApi extends RestApi {
@@ -8,7 +9,7 @@ class IapApi extends RestApi {
 
   static const _path = '/api/v1/iap';
 
-  Future<Map<String, dynamic>> verifyApple({
+  Future<JsonMap> verifyApple({
     String? signedTransaction,
     String? transactionId,
     String? productId,
@@ -23,7 +24,7 @@ class IapApi extends RestApi {
     },
   );
 
-  Future<Map<String, dynamic>> verifyGooglePlay({
+  Future<JsonMap> verifyGooglePlay({
     required String productId,
     required String purchaseToken,
     String? kind,

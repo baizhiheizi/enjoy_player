@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:media_kit/media_kit.dart' as mk;
 
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 

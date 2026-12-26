@@ -9,10 +9,10 @@ import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_job_exception.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_mapper.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_job_exception.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_mapper.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
 
 final _log = logNamed('ai.enjoy.asr');
 

@@ -11,7 +11,7 @@ class _SyncQueueCard extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
 
-    if (snap.detailRows.isEmpty) {
+    if (snap.detailItems.isEmpty) {
       return EnjoyCard(
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -30,7 +30,7 @@ class _SyncQueueCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Column(
         children: [
-          for (final (i, row) in snap.detailRows.indexed) ...[
+          for (final (i, item) in snap.detailItems.indexed) ...[
             if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -47,7 +47,7 @@ class _SyncQueueCard extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      _kindBadge(row.entityType),
+                      _kindBadge(item.entityType),
                       style: enjoyMonoStyle(
                         context,
                         size: 10.5,
@@ -62,7 +62,7 @@ class _SyncQueueCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _rowTitle(l10n, row),
+                          _rowTitle(l10n, item),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: tt.titleMedium?.copyWith(
@@ -73,7 +73,7 @@ class _SyncQueueCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          _rowMeta(l10n, row),
+                          _rowMeta(l10n, item),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: tt.bodySmall?.copyWith(
@@ -89,15 +89,17 @@ class _SyncQueueCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
-                      color: _failed(row) ? t.ink : t.sunk,
+                      color: item.isPermanentlyFailed ? t.ink : t.sunk,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
-                      _failed(row) ? l10n.syncRowFailed : l10n.syncRowWaiting,
+                      item.isPermanentlyFailed
+                          ? l10n.syncRowFailed
+                          : l10n.syncRowWaiting,
                       style: tt.labelSmall?.copyWith(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: _failed(row) ? t.paper : t.ink2,
+                        color: item.isPermanentlyFailed ? t.paper : t.ink2,
                       ),
                     ),
                   ),
@@ -110,8 +112,6 @@ class _SyncQueueCard extends StatelessWidget {
     );
   }
 
-  bool _failed(SyncQueueRow row) => row.retryCount >= 5;
-
   String _kindBadge(String entityType) => switch (entityType) {
     'recording' => 'REC',
     'vocabulary_item' => 'VOC',
@@ -123,22 +123,23 @@ class _SyncQueueCard extends StatelessWidget {
           : entityType.substring(0, 3).toUpperCase(),
   };
 
-  String _rowTitle(AppLocalizations l10n, SyncQueueRow row) {
-    final kind = switch (row.entityType) {
+  String _rowTitle(AppLocalizations l10n, SyncQueueDetailItem item) {
+    final kind = switch (item.entityType) {
       'recording' => l10n.syncEntityRecording,
       'vocabulary_item' => l10n.syncEntityVocabulary,
       'video' => l10n.miniPlayerMediaVideo,
       'audio' => l10n.miniPlayerMediaAudio,
-      _ => row.entityType,
+      _ => item.entityType,
     };
-    return '$kind · ${row.entityId}';
+    return '$kind · ${item.entityId}';
   }
 
-  String _rowMeta(AppLocalizations l10n, SyncQueueRow row) {
+  String _rowMeta(AppLocalizations l10n, SyncQueueDetailItem item) {
     return [
-      row.action,
-      l10n.syncRowRetries(row.retryCount),
-      if (row.error != null && row.error!.isNotEmpty) _truncate(row.error!, 60),
+      item.action,
+      l10n.syncRowRetries(item.retryCount),
+      if (item.error != null && item.error!.isNotEmpty)
+        _truncate(item.error!, 60),
     ].join(' · ');
   }
 }

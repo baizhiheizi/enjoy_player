@@ -32,7 +32,7 @@ import 'package:enjoy_player/core/theme/omarchy_theme_watcher.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/application/auth_deep_link_listener.dart';
+import 'package:enjoy_player/features/auth/presentation/auth_deep_link_listener.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';
@@ -48,10 +48,18 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 /// resolve inside `testWidgets`' fake-async zone when driven through a
 /// tapped button's callback, so the meaningful test for this logic runs
 /// with a real event loop instead of pumped widget frames.
+final Logger _recoveryLog = logNamed('app-recovery');
+
 Future<RecoveryResetOutcome> performRecoveryReset(Ref ref) async {
   try {
     await closeAndClearAllAppDatabases();
-  } on Object {} // ignore: empty_catches
+  } on Object catch (e, st) {
+    _recoveryLog.fine(
+      'closeAndClearAllAppDatabases failed during reset',
+      e,
+      st,
+    );
+  }
 
   final outcome = await resetLocalLibraryWithBackup();
   if (outcome == RecoveryResetOutcome.success) {

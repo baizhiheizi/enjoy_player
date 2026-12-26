@@ -12,7 +12,7 @@ import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import '../application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'import_subtitle_preview_flow.dart';
 
 /// Subtitle file types offered by the import picker (no leading dot).

@@ -10,7 +10,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
 
 part 'asr_long_form_attempt_store.g.dart';
 

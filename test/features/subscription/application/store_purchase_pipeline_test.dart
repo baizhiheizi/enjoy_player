@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/iap_api.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';

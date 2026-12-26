@@ -175,6 +175,7 @@ final class CraftEntriesState {
     this.isRoutingLongText = false,
     this.showIpa = true,
     this.failure,
+    this.assessmentRequestTick = 0,
   });
 
   final String targetLanguage;
@@ -200,6 +201,7 @@ final class CraftEntriesState {
   final bool isRoutingLongText;
   final bool showIpa;
   final CraftFailure? failure;
+  final int assessmentRequestTick;
 
   bool get isDailyEchoActive => dailyEchoIds.isNotEmpty;
   String? get currentDailyEchoId =>
@@ -258,6 +260,7 @@ final class CraftEntriesState {
     bool? showIpa,
     CraftFailure? failure,
     bool clearFailure = false,
+    int? assessmentRequestTick,
   }) => CraftEntriesState(
     targetLanguage: targetLanguage ?? this.targetLanguage,
     selectedVoiceId: clearSelectedVoice
@@ -302,5 +305,6 @@ final class CraftEntriesState {
     isRoutingLongText: isRoutingLongText ?? this.isRoutingLongText,
     showIpa: showIpa ?? this.showIpa,
     failure: clearFailure ? null : (failure ?? this.failure),
+    assessmentRequestTick: assessmentRequestTick ?? this.assessmentRequestTick,
   );
 }

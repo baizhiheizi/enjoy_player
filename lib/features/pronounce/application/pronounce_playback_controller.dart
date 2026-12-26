@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -28,7 +29,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
 
   PronounceAudioEngine? _engine;
   StreamSubscription<void>? _completeSub;
-  int _generation = 0;
+  final SingleFlightGate _gate = SingleFlightGate();
   final L1Store<String, String> _urlCache = L1Store(capacity: _kUrlCacheMax);
 
   @override
@@ -73,7 +74,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   }
 
   Future<void> _tearDown() async {
-    _generation++;
+    _gate.bump();
     await _resetEngine();
     _urlCache.clear();
   }
@@ -89,7 +90,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
       return;
     }
 
-    final gen = ++_generation;
+    final gen = _gate.bump();
     await _engine?.stop();
 
     state = PronouncePlaybackState(
@@ -103,7 +104,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
         final result = await ref
             .read(pronounceServiceProvider)
             .pronounce(text: target.text, locale: target.resolvedLocale);
-        if (gen != _generation || !ref.mounted) return;
+        if (_gate.isStale(gen) || !ref.mounted) return;
         url = result.audioUrl;
         if (url.isEmpty) {
           throw const NetworkFailure('Empty pronunciation audio URL');
@@ -111,10 +112,10 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
         _putCache(target.cacheKey, url);
       }
 
-      if (gen != _generation || !ref.mounted) return;
+      if (_gate.isStale(gen) || !ref.mounted) return;
 
       await _playUrl(url);
-      if (gen != _generation || !ref.mounted) {
+      if (_gate.isStale(gen) || !ref.mounted) {
         await _engine?.stop();
         return;
       }
@@ -123,7 +124,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
         target: target,
       );
     } on AppFailure catch (e) {
-      if (gen != _generation || !ref.mounted) return;
+      if (_gate.isStale(gen) || !ref.mounted) return;
       _log.info('pronounce failed: $e');
       state = PronouncePlaybackState(
         phase: PronouncePlaybackPhase.error,
@@ -133,7 +134,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
       state = const PronouncePlaybackState.idle();
       rethrow;
     } on Object catch (e, st) {
-      if (gen != _generation || !ref.mounted) return;
+      if (_gate.isStale(gen) || !ref.mounted) return;
       _log.warning('pronounce unexpected error', e, st);
       state = const PronouncePlaybackState.idle();
       throw NetworkFailure(e.toString());
@@ -141,7 +142,7 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
   }
 
   Future<void> stop() async {
-    _generation++;
+    _gate.bump();
     await _engine?.stop();
     if (!ref.mounted) return;
     state = const PronouncePlaybackState.idle();

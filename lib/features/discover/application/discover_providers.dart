@@ -10,16 +10,19 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
-import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:enjoy_player/data/api/api_client_provider.dart';
+import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/discover/data/discover_repository.dart';
+import 'package:enjoy_player/features/discover/data/youtube_feed_api.dart';
 import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
@@ -29,6 +32,15 @@ import 'package:enjoy_player/features/library/application/library_repository_pro
 part 'discover_providers.g.dart';
 
 final _log = logNamed('discover');
+
+@Riverpod(keepAlive: true)
+YoutubeFeedClient youtubeFeedClient(Ref ref) {
+  final tokens = ref.watch(secureTokenStoreProvider);
+  return YoutubeFeedClient(
+    httpClient: ref.watch(httpClientProvider),
+    getToken: tokens.readAccessToken,
+  );
+}
 
 /// The library dependency is a constructor argument (issue #764 candidate 6),
 /// not a later `bindLibraryRepository` call: a runtime rebind is invisible to
@@ -181,27 +193,25 @@ Future<String?> recommendedChannelAvatar(Ref ref, String channelId) async {
 
 @Riverpod(keepAlive: true)
 class DiscoverRefreshState extends _$DiscoverRefreshState {
-  /// In-flight refresh future, used for single-flight deduplication.
-  /// `null` when no refresh is currently executing.
-  Future<DiscoverRefreshResult>? _pendingRefresh;
+  final InFlightOp<DiscoverRefreshResult> _pendingRefresh =
+      InFlightOp<DiscoverRefreshResult>();
 
   @override
   bool build() => false;
 
   Future<DiscoverRefreshResult> refresh({bool force = false}) async {
-    if (_pendingRefresh != null) {
+    final existing = _pendingRefresh.pending;
+    if (existing != null) {
       _log.fine('discover refresh already in progress, reusing in-flight');
-      return _pendingRefresh!;
+      return existing;
     }
 
     state = true;
     try {
-      _pendingRefresh = ref
-          .read(discoverRepositoryProvider)
-          .refreshFeeds(force: force);
-      return await _pendingRefresh!;
+      return await _pendingRefresh.run(
+        (_) => ref.read(discoverRepositoryProvider).refreshFeeds(force: force),
+      );
     } finally {
-      _pendingRefresh = null;
       state = false;
     }
   }

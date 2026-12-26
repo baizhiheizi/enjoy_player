@@ -21,14 +21,15 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.dart';
+import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
-part 'asr_audio_extractor.g.dart';
+export 'package:enjoy_player/features/library/domain/media.dart' show MediaKind;
 
-enum MediaKind { audio, video }
+part 'asr_audio_extractor.g.dart';
 
 final class AsrExtractedAudio {
   const AsrExtractedAudio({

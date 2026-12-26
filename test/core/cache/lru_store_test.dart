@@ -197,4 +197,57 @@ void main() {
       });
     });
   });
+
+  group('L1Store.onEvict, remove, and values', () {
+    test('onEvict fires on capacity overflow after removal', () {
+      final evicted = <(String, int)>[];
+      int? sizeDuringCallback;
+      late final L1Store<String, int> store;
+      store = L1Store<String, int>(
+        capacity: 2,
+        onEvict: (key, value) {
+          evicted.add((key, value));
+          sizeDuringCallback = store.size;
+        },
+      );
+      store.put('a', 1);
+      store.put('b', 2);
+      store.put('c', 3);
+      expect(evicted, [('a', 1)]);
+      expect(sizeDuringCallback, 2);
+      expect(store.values.toList(), [2, 3]);
+    });
+
+    test('onEvict fires on ttl expiry in peek', () {
+      final evicted = <(String, int)>[];
+      final store = L1Store<String, int>(
+        capacity: 2,
+        ttl: const Duration(milliseconds: 10),
+        onEvict: (key, value) => evicted.add((key, value)),
+      );
+      store.put('a', 1);
+      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+        expect(store.peek('a'), isNull);
+        expect(evicted, [('a', 1)]);
+      });
+    });
+
+    test('remove returns removed value without invoking onEvict', () {
+      final evicted = <(String, int)>[];
+      final store = L1Store<String, int>(
+        capacity: 3,
+        onEvict: (key, value) => evicted.add((key, value)),
+      );
+      store.put('a', 1);
+      store.put('b', 2);
+      expect(store.remove('a'), 1);
+      expect(store.remove('missing'), isNull);
+      store.invalidate('b');
+      store.put('c', 3);
+      store.clear();
+      expect(evicted, isEmpty);
+      expect(store.size, 0);
+      expect(store.values, isEmpty);
+    });
+  });
 }

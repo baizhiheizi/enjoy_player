@@ -4,7 +4,7 @@ library;
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 
 class RulerGeometry {
   const RulerGeometry({

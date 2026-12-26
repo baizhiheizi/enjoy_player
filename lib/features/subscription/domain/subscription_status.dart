@@ -1,7 +1,7 @@
 /// Live subscription snapshot from `GET /api/v1/subscriptions`.
 library;
 
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 
 /// The tier daily-credit table — the single source of truth for the

@@ -33,7 +33,7 @@ class _CloudPagedList {
           done = true;
         } else {
           cursor = batch.last.rawJson['updatedAt']?.toString();
-          if (batch.length < CloudIndexRepository.pageSize) {
+          if (batch.length < kCloudIndexPageSize) {
             done = true;
           }
         }

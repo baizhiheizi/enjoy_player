@@ -85,11 +85,11 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     throw const ApiException(message: 'Not authenticated', statusCode: 401);
   }
 
-  Future<Map<String, dynamic>> _sendMapWithOptionalRefresh({
+  Future<JsonMap> _sendMapWithOptionalRefresh({
     required String method,
     required String path,
     Map<String, String>? queryParameters,
-    Map<String, dynamic>? body,
+    JsonMap? body,
     required bool requireAuth,
     bool allowEmptyBody = false,
     bool allowRefreshRetry = true,
@@ -123,11 +123,11 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     return _decodeMapResponse(response, allowEmptyBody: allowEmptyBody);
   }
 
-  Future<List<Map<String, dynamic>>> _sendList({
+  Future<List<JsonMap>> _sendList({
     required String method,
     required String path,
     Map<String, String>? queryParameters,
-    Map<String, dynamic>? body,
+    JsonMap? body,
     required bool requireAuth,
     bool allowRefreshRetry = true,
   }) async {
@@ -163,7 +163,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     required String method,
     required String path,
     Map<String, String>? queryParameters,
-    Map<String, dynamic>? body,
+    JsonMap? body,
     required bool requireAuth,
   }) async {
     final merged = await _resolveApiUrl(path);

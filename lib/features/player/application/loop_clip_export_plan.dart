@@ -9,7 +9,7 @@ library;
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/player/application/echo_window_resolver.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 

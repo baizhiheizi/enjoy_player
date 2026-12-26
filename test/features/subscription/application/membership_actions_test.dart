@@ -1,7 +1,7 @@
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/platform/subscription_purchase_capability.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:flutter_test/flutter_test.dart';

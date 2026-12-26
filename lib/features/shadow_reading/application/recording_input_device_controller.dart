@@ -124,7 +124,9 @@ class RecordingInputDeviceCtrl extends _$RecordingInputDeviceCtrl {
     } finally {
       try {
         await probe.dispose();
-      } catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('input device probe dispose failed', e, st);
+      }
     }
   }
 }

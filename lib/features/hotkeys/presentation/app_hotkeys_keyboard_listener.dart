@@ -6,14 +6,19 @@
 /// in its [HotkeyCommand], next to the logic it calls.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_commands.dart';
-import 'package:enjoy_player/features/hotkeys/application/hotkey_focus_policy.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
 
 class AppHotkeysKeyboardListener extends ConsumerStatefulWidget {
   const AppHotkeysKeyboardListener({required this.child, super.key});
@@ -54,5 +59,17 @@ class _AppHotkeysKeyboardListenerState
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen<int>(hotkeysHelpDialogRequestProvider, (previous, next) {
+      if (!mounted || next == previous) return;
+      final navCtx = ref
+          .read(appRouterProvider)
+          .configuration
+          .navigatorKey
+          .currentContext;
+      if (navCtx == null || !navCtx.mounted) return;
+      unawaited(showHotkeysHelpDialog(navCtx));
+    });
+    return widget.child;
+  }
 }

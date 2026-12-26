@@ -14,7 +14,7 @@ import '../../../core/riverpod/async_value_x.dart';
 import '../../player/application/player_metadata_notifier.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
-import 'video_row_for_media_provider.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 
 part 'transcript_fetch_controller.g.dart';
 

@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
-import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
+import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/add_to_vocabulary_control.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

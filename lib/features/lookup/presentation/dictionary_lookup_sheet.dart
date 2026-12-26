@@ -1,7 +1,6 @@
 /// Bottom sheet or wide dialog: translation, definition (dictionary), contextual translation.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -15,7 +14,9 @@ import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_credits_exhausted_provider.dart';
@@ -76,6 +77,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
     super.initState();
     _sourceLanguage = widget.request.sourceLanguage;
     _targetLanguage = widget.request.targetLanguage;
+    _pronounce = ref.read(pronouncePlaybackControllerProvider.notifier);
     if (widget.presentation == DictionaryLookupPresentation.dialog) {
       _dialogScroll = ScrollController();
     }
@@ -206,25 +208,19 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                       surfaceId: PronounceSurfaceId.lookup,
                     ),
                     AddToVocabularyControl(request: effectiveRequest),
-                    IconButton(
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        fixedSize: const Size(44, 44),
-                        foregroundColor: scheme.onSurfaceVariant,
-                      ),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.copy,
+                      variant: EnjoyButtonVariant.ghost,
+                      size: 44,
                       tooltip: l10n.lookupCopy,
                       onPressed: () => _copySelection(context),
-                      icon: const Icon(EnjoyIcons.copy, size: 18),
                     ),
-                    IconButton(
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        fixedSize: const Size(44, 44),
-                        foregroundColor: scheme.onSurfaceVariant,
-                      ),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.close,
+                      variant: EnjoyButtonVariant.ghost,
+                      size: 44,
                       tooltip: l10n.lookupClose,
                       onPressed: widget.onClose ?? () => Navigator.pop(context),
-                      icon: const Icon(EnjoyIcons.close, size: 20),
                     ),
                   ],
                 ),
@@ -307,7 +303,6 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
 
   @override
   Widget build(BuildContext context) {
-    _pronounce ??= ref.read(pronouncePlaybackControllerProvider.notifier);
     if (widget.presentation == DictionaryLookupPresentation.dialog) {
       return _mainColumn(_dialogScroll!);
     }

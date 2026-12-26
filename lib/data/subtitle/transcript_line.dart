@@ -53,7 +53,7 @@ class TranscriptPhone {
   @override
   int get hashCode => Object.hash(phone, text, startTime, endTime, wordIndex);
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     final map = <String, dynamic>{'phone': phone, 'text': text};
     final start = startTime;
     if (start != null) map['startTime'] = start;
@@ -65,7 +65,7 @@ class TranscriptPhone {
   }
 
   /// Returns null when [phone] is missing or empty.
-  static TranscriptPhone? fromJson(Map<String, dynamic> json) {
+  static TranscriptPhone? fromJson(JsonMap json) {
     final phone = _nonEmptyString(json['phone']);
     if (phone == null) return null;
     return TranscriptPhone(
@@ -118,7 +118,7 @@ class TranscriptWord {
     Object.hashAll(phones ?? const []),
   );
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     final map = <String, dynamic>{'text': text};
     final start = startMs;
     if (start != null) map['start'] = start;
@@ -132,7 +132,7 @@ class TranscriptWord {
   }
 
   /// Returns null when [text] is missing or empty.
-  static TranscriptWord? fromJson(Map<String, dynamic> json) {
+  static TranscriptWord? fromJson(JsonMap json) {
     final rawText = json['text'];
     if (rawText is! String || rawText.isEmpty) return null;
     return TranscriptWord(
@@ -233,7 +233,7 @@ class TranscriptLine {
     Object.hashAll(timeline ?? const []),
   );
 
-  Map<String, dynamic> toJson() {
+  JsonMap toJson() {
     final map = <String, dynamic>{
       'text': text,
       'start': startMs,
@@ -254,7 +254,7 @@ class TranscriptLine {
     return map;
   }
 
-  static TranscriptLine fromJson(Map<String, dynamic> json) {
+  static TranscriptLine fromJson(JsonMap json) {
     final rawKey = json['sourceKey'] as String?;
     return TranscriptLine(
       text: json['text'] as String? ?? '',

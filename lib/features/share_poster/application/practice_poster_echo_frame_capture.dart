@@ -4,7 +4,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 

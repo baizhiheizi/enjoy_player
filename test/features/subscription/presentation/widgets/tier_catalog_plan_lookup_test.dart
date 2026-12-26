@@ -1,6 +1,6 @@
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
-import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,11 +1,10 @@
-/// Idempotent starter sample import and first-line echo launch.
+/// Idempotent starter sample import and first-line echo launch request.
 library;
 
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
@@ -13,25 +12,18 @@ import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
-import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/sample/data/starter_sample_loader.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
 
 const String kStarterSampleLaunchPath = '/?sample=1';
 
-final _sampleLog = logNamed('starter_sample');
 final _entryLog = logNamed('home.entry');
 
 void logHomeEntrySelected(String entryPath, {WidgetRef? ref}) {
@@ -179,34 +171,5 @@ class StarterSampleLauncher {
       activateClipWindow: first != null,
       restoreSession: false,
     );
-  }
-}
-
-Future<void> launchStarterSample(
-  BuildContext context,
-  WidgetRef ref, {
-  String entryPath = AnalyticsEvents.entryPathSample,
-}) async {
-  logHomeEntrySelected(entryPath, ref: ref);
-  final l10n = AppLocalizations.of(context)!;
-  final localeTag = Localizations.localeOf(context).toLanguageTag();
-  final auth = ref.read(authCtrlProvider).valueOrNull;
-  final userId = auth is AuthSignedIn ? auth.profile.id : 'local';
-  try {
-    final result = await ref
-        .read(starterSampleLauncherProvider)
-        .ensureImported(userId: userId, localeTag: localeTag);
-    if (!context.mounted) return;
-    final request = ref
-        .read(starterSampleLauncherProvider)
-        .firstLineLaunchRequest(
-          mediaId: result.mediaId,
-          manifest: result.manifest,
-        );
-    openPlayerLaunch(context, request);
-  } catch (e, st) {
-    _sampleLog.warning('Failed to launch starter sample', e, st);
-    if (!context.mounted) return;
-    AppNotice.error(context, l10n.homeSampleLaunchFailed);
   }
 }

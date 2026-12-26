@@ -29,7 +29,7 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
 import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
-import 'package:enjoy_player/features/cloud/data/cloud_index_repository.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

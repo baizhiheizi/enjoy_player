@@ -125,7 +125,9 @@ Future<FfmpegRunResult> _runCliProcessStart({
       didTimeout = true;
       try {
         process.kill(ProcessSignal.sigkill);
-      } on Object catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('ffmpeg $failLabel sigkill failed', e, st);
+      }
       return -1;
     },
   );

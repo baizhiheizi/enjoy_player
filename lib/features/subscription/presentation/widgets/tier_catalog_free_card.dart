@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_scaffold.dart';

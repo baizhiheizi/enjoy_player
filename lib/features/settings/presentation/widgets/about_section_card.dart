@@ -1,7 +1,6 @@
 /// About card — app identity, version, and open-source link.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import 'package:enjoy_player/core/diagnostics/diagnostics_verbose_provider.dart'
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';

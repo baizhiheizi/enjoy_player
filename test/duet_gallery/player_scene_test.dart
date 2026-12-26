@@ -18,7 +18,7 @@ import 'package:enjoy_player/features/player/application/transport_slider_positi
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/expanded_player_widgets.dart';
 import 'package:enjoy_player/features/player/presentation/root_shell.dart';
-import 'package:enjoy_player/features/lookup/application/lookup_coordinator.dart';
+import 'package:enjoy_player/features/lookup/presentation/lookup_coordinator.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
 import 'package:azure_speech/azure_speech.dart';
@@ -30,7 +30,7 @@ import 'package:enjoy_player/features/transcript/application/all_transcripts_pro
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/features/transcript/application/video_row_for_media_provider.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_panel.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';

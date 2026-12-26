@@ -22,7 +22,7 @@ mixin _ApiClientDecoding {
 
   /// The JSON-object envelope contract: a 2xx body must decode to a JSON
   /// object, anything else raises the API error for that status.
-  Future<Map<String, dynamic>> _decodeMapResponse(
+  Future<JsonMap> _decodeMapResponse(
     http.Response response, {
     bool allowEmptyBody = false,
   }) async {
@@ -46,9 +46,7 @@ mixin _ApiClientDecoding {
 
   /// The JSON-array envelope contract: a 2xx body must decode to a JSON array
   /// whose every element is an object.
-  Future<List<Map<String, dynamic>>> _decodeListResponse(
-    http.Response response,
-  ) async {
+  Future<List<JsonMap>> _decodeListResponse(http.Response response) async {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       return await _failResponse(response);
     }
@@ -60,7 +58,7 @@ mixin _ApiClientDecoding {
         body: decoded,
       );
     }
-    return decoded.map<Map<String, dynamic>>((e) {
+    return decoded.map<JsonMap>((e) {
       final map = castJsonObjectOrNull(e);
       if (map == null) {
         throw ApiException(

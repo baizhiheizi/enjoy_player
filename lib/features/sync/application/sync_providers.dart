@@ -14,7 +14,7 @@ import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
-import 'package:enjoy_player/features/craft/application/craft_audio_cloud_uploader.dart';
+import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/application/queue_for_sync.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
 import 'package:enjoy_player/features/sync/data/recording_target_sync_service.dart';
@@ -22,6 +22,7 @@ import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 part 'sync_providers.g.dart';
@@ -38,7 +39,7 @@ Future<String?> syncLastFullSyncAt(Ref ref) => ref
 
 @Riverpod(keepAlive: true)
 Stream<SyncQueueSnapshot> syncQueueSnapshot(Ref ref) =>
-    ref.watch(syncQueueRepositoryProvider).watchSnapshot(detailLimit: 50);
+    ref.watch(syncQueueRepositoryProvider).watchDomainSnapshot(detailLimit: 50);
 
 @Riverpod(keepAlive: true)
 CraftAudioCloudUploader craftAudioCloudUploader(Ref ref) =>

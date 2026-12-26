@@ -1,8 +1,9 @@
 /// `POST /api/v1/ai/audio/transcriptions` (short-clip + long-form ASR).
 library;
 
+import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/rest_api.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
 
 class AsrApi extends RestApi {
   AsrApi(super.client);
@@ -10,7 +11,7 @@ class AsrApi extends RestApi {
   static const _path = '/api/v1/ai/audio/transcriptions';
 
   /// Short-clip Whisper path (`multipart/form-data`).
-  Future<Map<String, dynamic>> transcribe({
+  Future<JsonMap> transcribe({
     List<int>? audioBytes,
     String? audioPath,
     required String filename,

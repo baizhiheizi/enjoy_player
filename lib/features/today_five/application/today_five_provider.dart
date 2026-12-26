@@ -42,7 +42,8 @@ final todayFivePlanProvider = FutureProvider.autoDispose<TodayFivePlan>((
   StarterSampleManifest? sample;
   try {
     sample = await ref.watch(starterSampleManifestProvider.future);
-  } catch (_) {
+  } on Object catch (e, st) {
+    _todayFiveLog.fine('starter sample manifest load failed', e, st);
     sample = null;
   }
   return buildTodayFivePlan(

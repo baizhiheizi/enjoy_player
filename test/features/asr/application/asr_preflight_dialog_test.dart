@@ -1,6 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/features/asr/application/asr_long_media_dialog.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
+import 'package:enjoy_player/features/asr/presentation/asr_long_media_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_test/flutter_test.dart';

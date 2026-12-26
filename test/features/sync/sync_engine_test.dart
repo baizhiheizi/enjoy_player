@@ -1,5 +1,6 @@
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
+import 'package:enjoy_player/features/sync/data/sync_retry_queries.dart';
 import 'package:enjoy_player/features/sync/domain/sync_retry_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 

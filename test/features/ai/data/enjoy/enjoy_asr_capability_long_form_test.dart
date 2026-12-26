@@ -8,7 +8,7 @@ import 'package:enjoy_player/data/api/services/ai/asr_media_upload_api.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_asr_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_constants.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';

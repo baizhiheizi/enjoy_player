@@ -7,7 +7,6 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
-import 'package:enjoy_player/features/ai/data/byok/byok_openai_models.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/llm_presets.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/byok_api_key_field.dart';
@@ -25,6 +24,7 @@ class LlmByokForm extends StatefulWidget {
     this.onSpecChanged,
     this.onPresetSelected,
     this.maskedApiKeyPreview,
+    this.onFetchModels,
   });
 
   final LlmApiSpec apiSpec;
@@ -36,6 +36,11 @@ class LlmByokForm extends StatefulWidget {
   final ValueChanged<LlmApiSpec>? onSpecChanged;
   final ValueChanged<LlmPreset>? onPresetSelected;
   final String? maskedApiKeyPreview;
+  final Future<List<String>> Function({
+    required String baseUrl,
+    required String apiKey,
+  })?
+  onFetchModels;
 
   @override
   State<LlmByokForm> createState() => _LlmByokFormState();
@@ -163,7 +168,9 @@ class _LlmByokFormState extends State<LlmByokForm> {
                   SizedBox(width: t.space12),
                   EnjoyButton.secondary(
                     size: EnjoyButtonSize.small,
-                    onPressed: _fetchingModels ? null : _fetchModels,
+                    onPressed: _fetchingModels || widget.onFetchModels == null
+                        ? null
+                        : _fetchModels,
                     icon: _fetchingModels ? null : EnjoyIcons.list,
                     child: _fetchingModels
                         ? Row(
@@ -206,6 +213,8 @@ class _LlmByokFormState extends State<LlmByokForm> {
   }
 
   Future<void> _fetchModels() async {
+    final fetchModels = widget.onFetchModels;
+    if (fetchModels == null) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _fetchingModels = true;
@@ -213,7 +222,7 @@ class _LlmByokFormState extends State<LlmByokForm> {
     });
 
     try {
-      final models = await fetchOpenAiCompatibleModels(
+      final models = await fetchModels(
         baseUrl: widget.baseUrlController.text,
         apiKey: widget.apiKeyController.text,
       );

@@ -29,7 +29,7 @@ abstract class YoutubeTranscriptsClient {
   /// Looks up a cached transcript from the worker's GET endpoint.
   ///
   /// Returns the transcript map on cache hit, `null` on 404 (cache miss).
-  Future<Map<String, dynamic>?> getCachedTranscript({
+  Future<JsonMap?> getCachedTranscript({
     required String videoId,
     required String language,
   });
@@ -38,9 +38,7 @@ abstract class YoutubeTranscriptsClient {
   /// endpoint without filtering by language.
   ///
   /// Returns an empty list on cache miss or error.
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  });
+  Future<List<JsonMap>> listCachedTranscripts({required String videoId});
 
   /// Uploads a client-fetched transcript to the worker for caching.
   ///
@@ -54,15 +52,15 @@ abstract class YoutubeTranscriptsClient {
     required String videoId,
     required String language,
     required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
+    required List<JsonMap> timeline,
+    JsonMap? metadata,
   });
 
   /// Fetches the current set of YouTube InnerTube client profiles.
   ///
   /// `GET /youtube/client-profiles` returns a `{"version", "profiles"}`
   /// envelope; this extracts and returns the `profiles` list.
-  Future<List<Map<String, dynamic>>> fetchClientProfiles();
+  Future<List<JsonMap>> fetchClientProfiles();
 }
 
 class YoutubeTranscriptsApi extends RestApi
@@ -87,7 +85,7 @@ class YoutubeTranscriptsApi extends RestApi
   }
 
   @override
-  Future<Map<String, dynamic>?> getCachedTranscript({
+  Future<JsonMap?> getCachedTranscript({
     required String videoId,
     required String language,
   }) => _swallow(
@@ -100,24 +98,23 @@ class YoutubeTranscriptsApi extends RestApi
   );
 
   @override
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  }) => _swallow(
-    'worker cache list GET failed for $videoId',
-    () => client.getJsonList(
-      _transcriptsPath,
-      queryParameters: {'videoId': videoId},
-    ),
-    fallback: const <Map<String, dynamic>>[],
-  );
+  Future<List<JsonMap>> listCachedTranscripts({required String videoId}) =>
+      _swallow(
+        'worker cache list GET failed for $videoId',
+        () => client.getJsonList(
+          _transcriptsPath,
+          queryParameters: {'videoId': videoId},
+        ),
+        fallback: const <JsonMap>[],
+      );
 
   @override
   Future<bool> uploadTranscript({
     required String videoId,
     required String language,
     required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
+    required List<JsonMap> timeline,
+    JsonMap? metadata,
   }) => _swallow('worker upload failed for $videoId/$language '
       '(source=$source, ${timeline.length} lines)', () async {
     try {
@@ -148,20 +145,20 @@ class YoutubeTranscriptsApi extends RestApi
   }, fallback: false);
 
   @override
-  Future<List<Map<String, dynamic>>> fetchClientProfiles() =>
+  Future<List<JsonMap>> fetchClientProfiles() =>
       _swallow('worker profile fetch failed', () async {
         final response = await client.getJson(_profilesPath);
         final list = response['profiles'];
         if (list is List) {
           return list
               .map(castJsonObjectOrNull)
-              .whereType<Map<String, dynamic>>()
+              .whereType<JsonMap>()
               .toList(growable: false);
         }
         _log.warning(
           'worker profile fetch returned a body without a profiles list; '
           'falling back to built-in defaults',
         );
-        return <Map<String, dynamic>>[];
-      }, fallback: const <Map<String, dynamic>>[]);
+        return <JsonMap>[];
+      }, fallback: const <JsonMap>[]);
 }

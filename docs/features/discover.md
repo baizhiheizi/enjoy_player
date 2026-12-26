@@ -87,7 +87,7 @@ Parsing fallbacks for partial feeds (what a malformed/missing field writes to th
 - `attachments[].duration_in_seconds` persisted only when > 0
 - video ID extracted from the item URL with the `v=([a-zA-Z0-9_-]{11})` regex
 
-The refresh client ([`YoutubeFeedClient`](../../lib/data/api/services/ai/youtube_feed_api.dart), provided by `youtubeFeedClientProvider` with bearer auth from `SecureTokenStore.readAccessToken`) handles:
+The refresh client ([`YoutubeFeedClient`](../../lib/features/discover/data/youtube_feed_api.dart), provided by `youtubeFeedClientProvider` in [`discover_providers.dart`](../../lib/features/discover/application/discover_providers.dart) with bearer auth from `SecureTokenStore.readAccessToken`) handles:
 - HTTP status codes → typed exceptions (404 → notFound, 410 → sourceUnavailable, 429 → rateLimited, 502 → upstreamFailure)
 - Handle-to-ID canonicalization: when subscribing via @handle, the client extracts the canonical channel ID from `home_page_url` and uses `/youtube/channel/{id}` for subsequent refreshes
 - Network errors → networkError exception

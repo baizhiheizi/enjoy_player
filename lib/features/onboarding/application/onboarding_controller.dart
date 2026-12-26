@@ -3,23 +3,29 @@ library;
 
 import 'dart:async';
 
-export 'dart:async' show unawaited;
-
-import 'package:flutter/scheduler.dart';
-import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:showcaseview/showcaseview.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_progress_provider.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
-import 'package:enjoy_player/features/onboarding/presentation/onboarding_keys.dart';
 
 part 'onboarding_controller.g.dart';
 
 final _log = logNamed('OnboardingController');
+
+/// Presentation bridge used by [OnboardingController] to query and drive the
+/// active showcase overlay without importing UI packages.
+abstract interface class OnboardingShowcaseDriver {
+  bool isTargetRendered(OnboardingTipId tip);
+
+  void startShowCase(OnboardingTipId tip);
+
+  void dismiss();
+
+  Future<void> waitForNextFrame();
+}
 
 @Riverpod(keepAlive: true)
 class OnboardingController extends _$OnboardingController {
@@ -30,11 +36,22 @@ class OnboardingController extends _$OnboardingController {
   String? _activeMediaId;
   TriggerContext? _lastPracticeCtx;
   TriggerContext? _lastHomeCtx;
+  OnboardingShowcaseDriver? _driver;
 
   @override
   int build() => 0;
 
   bool get isActive => _active;
+
+  void attachDriver(OnboardingShowcaseDriver driver) {
+    _driver = driver;
+  }
+
+  void detachDriver(OnboardingShowcaseDriver driver) {
+    if (identical(_driver, driver)) {
+      _driver = null;
+    }
+  }
 
   Future<void> tryStartHomeEntries(TriggerContext ctx) async {
     _lastHomeCtx = ctx;
@@ -103,89 +120,63 @@ class OnboardingController extends _$OnboardingController {
     required String? mediaId,
   }) async {
     if (_active) return;
-    final key = OnboardingKeys.keyFor(tip);
 
-    final mounted = await _waitForTarget(key);
+    final mounted = await _waitForTarget(tip);
     if (!mounted) {
       _log.fine('defer startShowCase ${tip.id}: target not mounted');
       return;
     }
     if (_active) return;
 
-    final completerDone = _scheduleStartShowCase(tip, mediaId: mediaId);
-    await completerDone;
+    await _scheduleStartShowCase(tip, mediaId: mediaId);
   }
 
-  Future<bool> _waitForTarget(GlobalKey key, {int maxFrames = 48}) async {
+  Future<bool> _waitForTarget(OnboardingTipId tip, {int maxFrames = 48}) async {
+    final driver = _driver;
+    if (driver == null) return false;
     for (var i = 0; i < maxFrames; i++) {
-      if (_isTargetRendered(key)) return true;
-      await _endOfFrame();
+      if (driver.isTargetRendered(tip)) return true;
+      await driver.waitForNextFrame();
       if (!ref.mounted) return false;
     }
-    return _isTargetRendered(key);
-  }
-
-  bool _isTargetRendered(GlobalKey key) {
-    try {
-      return ShowcaseView.get().isTargetRendered(key);
-    } on Object {
-      return false;
-    }
-  }
-
-  Future<void> _endOfFrame() {
-    final binding = SchedulerBinding.instance;
-    final completer = _FrameCompleter();
-    binding.scheduleFrameCallback((_) {
-      completer.complete();
-    });
-    binding.scheduleFrame();
-    return completer.future;
+    return driver.isTargetRendered(tip);
   }
 
   Future<void> _scheduleStartShowCase(
     OnboardingTipId tip, {
     required String? mediaId,
-  }) {
-    final done = _FrameCompleter();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_active || !ref.mounted) {
-        done.complete();
-        return;
-      }
-      final key = OnboardingKeys.keyFor(tip);
-      if (!_isTargetRendered(key)) {
-        _log.fine('abort startShowCase ${tip.id}: target lost');
-        done.complete();
-        return;
-      }
-      try {
-        _active = true;
-        _presented = false;
-        _completedByTarget = false;
-        _activeTip = tip;
-        _activeMediaId = mediaId;
-        state++;
-        ShowcaseView.get().startShowCase([key]);
-        _log.fine('startShowCase ${tip.id}');
-      } on Object catch (e, st) {
-        _active = false;
-        _presented = false;
-        _activeTip = null;
-        _activeMediaId = null;
-        _log.warning('startShowCase failed: $e', e, st);
-      } finally {
-        done.complete();
-      }
-    });
-    return done.future;
+  }) async {
+    final driver = _driver;
+    if (driver == null) return;
+    await driver.waitForNextFrame();
+    if (_active || !ref.mounted) return;
+    if (!driver.isTargetRendered(tip)) {
+      _log.fine('abort startShowCase ${tip.id}: target lost');
+      return;
+    }
+    try {
+      _active = true;
+      _presented = false;
+      _completedByTarget = false;
+      _activeTip = tip;
+      _activeMediaId = mediaId;
+      state++;
+      driver.startShowCase(tip);
+      _log.fine('startShowCase ${tip.id}');
+    } on Object catch (e, st) {
+      _active = false;
+      _presented = false;
+      _activeTip = null;
+      _activeMediaId = null;
+      _log.warning('startShowCase failed: $e', e, st);
+    }
   }
 
   void onShowcaseFinished() {
     unawaited(_finalizeActive(completed: true, chainNext: true));
   }
 
-  void onShowcaseDismissed(GlobalKey? key) {
+  void onShowcaseDismissed(Object? key) {
     scheduleMicrotask(() {
       unawaited(
         _finalizeActive(
@@ -282,8 +273,13 @@ class OnboardingController extends _$OnboardingController {
 
   void dismissActive() {
     if (!_active) return;
+    final driver = _driver;
+    if (driver == null) {
+      unawaited(_finalizeActive(completed: false, chainNext: false));
+      return;
+    }
     try {
-      ShowcaseView.get().dismiss();
+      driver.dismiss();
     } on Object catch (e, st) {
       _log.fine('dismissActive: $e', e, st);
       unawaited(_finalizeActive(completed: false, chainNext: false));
@@ -292,13 +288,5 @@ class OnboardingController extends _$OnboardingController {
 
   void onRouteOrMediaChanged() {
     dismissActive();
-  }
-}
-
-class _FrameCompleter {
-  final _c = Completer<void>();
-  Future<void> get future => _c.future;
-  void complete() {
-    if (!_c.isCompleted) _c.complete();
   }
 }

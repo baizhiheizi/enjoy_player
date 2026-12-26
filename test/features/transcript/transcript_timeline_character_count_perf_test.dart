@@ -1,4 +1,4 @@
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String _buildTimelineJson(int cueCount) {

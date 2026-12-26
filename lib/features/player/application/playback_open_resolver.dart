@@ -6,7 +6,7 @@ import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/media_target_resolver.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/domain/media_relocate_exception.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 
 /// Successful resolution of a media id to rows + playable URI/source.
 class PlaybackOpenResolved {

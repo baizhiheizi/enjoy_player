@@ -3,7 +3,7 @@ library;
 
 import 'package:drift/drift.dart';
 
-import '../youtube_subscription_source.dart';
+import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 
 @DataClassName('YoutubeChannelSubscriptionRow')
 class YoutubeChannelSubscriptions extends Table {

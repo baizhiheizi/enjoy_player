@@ -14,7 +14,7 @@ import 'package:enjoy_player/features/player/application/engines/media_kit/media
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
-import 'package:enjoy_player/features/player/domain/playable_source.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 
 /// Single [mk.Player] instance — ADR-0003 / ADR-0015.
 ///

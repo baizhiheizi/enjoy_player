@@ -24,7 +24,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_kind_policies.dart';
 import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/contextual_translation_result.dart';
@@ -32,8 +32,6 @@ import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 
 part 'ai_result_cache.g.dart';
-
-// ignore_for_file: prefer_initializing_formals
 
 final class _PendingLookup<V> {
   final operation = InFlightOp<V>();
@@ -48,18 +46,13 @@ final class _PendingLookup<V> {
 /// `AppDatabase`.
 class AiResultCache<V extends Object> {
   AiResultCache({
-    required AiCacheDao dao,
-    required L1Store<String, V> l1,
-    required Map<AiKind, AiKindPolicy> policies,
+    required this._dao,
+    required this._l1,
+    required this._policies,
     Logger? logger,
-    required V Function(Map<String, dynamic> json) fromJson,
-    required Map<String, dynamic> Function(V value) toJson,
-  }) : _dao = dao,
-       _l1 = l1,
-       _policies = policies,
-       _log = logger ?? logNamed('ai_cache'),
-       _fromJson = fromJson,
-       _toJson = toJson;
+    required this._fromJson,
+    required this._toJson,
+  }) : _log = logger ?? logNamed('ai_cache');
 
   final AiCacheDao _dao;
   final L1Store<String, V> _l1;

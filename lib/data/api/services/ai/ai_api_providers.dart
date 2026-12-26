@@ -4,7 +4,6 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/data/api/api_client_provider.dart';
-import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_api.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_media_upload_api.dart';
 import 'package:enjoy_player/data/api/services/ai/azure_token_api.dart';
@@ -15,7 +14,6 @@ import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
 import 'package:enjoy_player/data/api/services/ai/dictionary_api.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
 import 'package:enjoy_player/data/api/services/ai/translation_api.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_feed_api.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 
 part 'ai_api_providers.g.dart';
@@ -59,12 +57,3 @@ AzureTokenCache azureTokenCache(Ref ref) =>
 @Riverpod(keepAlive: true)
 YoutubeTranscriptsClient youtubeTranscriptsClient(Ref ref) =>
     YoutubeTranscriptsApi(ref.watch(aiApiClientProvider));
-
-@Riverpod(keepAlive: true)
-YoutubeFeedClient youtubeFeedClient(Ref ref) {
-  final tokens = ref.watch(secureTokenStoreProvider);
-  return YoutubeFeedClient(
-    httpClient: ref.watch(httpClientProvider),
-    getToken: tokens.readAccessToken,
-  );
-}

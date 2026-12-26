@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:collection';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -11,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -55,8 +55,11 @@ int _deviceGlobalDatabaseRefCount = 0;
 ///
 /// Bounded to [_kMaxUserSessionDatabases] entries; the oldest is evicted (and
 /// closed) before inserting a new one.
-final LinkedHashMap<String, AppDatabase> _userSessionDatabases =
-    LinkedHashMap<String, AppDatabase>();
+final L1Store<String, AppDatabase> _userSessionDatabases =
+    L1Store<String, AppDatabase>(
+      capacity: _kMaxUserSessionDatabases,
+      onEvict: (String _, AppDatabase db) => unawaited(db.close()),
+    );
 
 AppDatabase _acquireDeviceGlobalDatabase() {
   _deviceGlobalDatabaseRefCount++;
@@ -87,7 +90,9 @@ Future<void> closeAndClearAllAppDatabases() async {
   for (final db in toClose) {
     try {
       await db.close();
-    } on Object {} // ignore: empty_catches
+    } on Object catch (e, st) {
+      _log.fine('failed to close DB during shutdown', e, st);
+    }
   }
 }
 
@@ -194,23 +199,16 @@ AppDatabase appDatabase(Ref ref) {
     );
   }
 
-  final existing = _userSessionDatabases.remove(sessionName);
+  final existing = _userSessionDatabases.peek(sessionName);
   if (existing != null) {
-    _userSessionDatabases[sessionName] = existing;
     ref.onDispose(() {
       unawaited(_userSessionDatabases.remove(sessionName)?.close());
     });
     return existing;
   }
 
-  while (_userSessionDatabases.length >= _kMaxUserSessionDatabases) {
-    final oldestKey = _userSessionDatabases.keys.first;
-    final oldest = _userSessionDatabases.remove(oldestKey);
-    unawaited(oldest?.close());
-  }
-
   final db = AppDatabase(name: sessionName);
-  _userSessionDatabases[sessionName] = db;
+  _userSessionDatabases.put(sessionName, db);
   ref.onDispose(() {
     unawaited(_userSessionDatabases.remove(sessionName)?.close());
   });

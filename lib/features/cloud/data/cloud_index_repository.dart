@@ -3,6 +3,7 @@ library;
 
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 
@@ -12,7 +13,7 @@ class CloudIndexRepository {
   final AudioApi _audioApi;
   final VideoApi _videoApi;
 
-  static const pageSize = 200;
+  static const pageSize = kCloudIndexPageSize;
 
   Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async {
     final raw = await _audioApi.audios(

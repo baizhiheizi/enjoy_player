@@ -15,7 +15,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 
-import '../../enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
 /// Hairline edge painted over clipped artwork ([MediaCardTile] /
 /// [MediaCardRow]).

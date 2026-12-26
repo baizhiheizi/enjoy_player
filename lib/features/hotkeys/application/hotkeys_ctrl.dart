@@ -7,12 +7,15 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/settings_keys.dart';
-import '../domain/hotkey_chord.dart';
-import '../domain/hotkey_definitions.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 
 part 'hotkeys_ctrl.g.dart';
+
+final _log = logNamed('HotkeysCtrl');
 
 /// Keeps only entries whose action id is known and whose binding string
 /// parses; anything else yields no custom bindings.
@@ -53,7 +56,8 @@ class HotkeysCtrl extends _$HotkeysCtrl {
       );
       _bindingsRevision++;
       return decoded == null ? {} : _validatedBindings(decoded);
-    } catch (_) {
+    } on Object catch (e, st) {
+      _log.warning('load custom hotkey bindings failed: $e', e, st);
       _bindingsRevision++;
       return {};
     }

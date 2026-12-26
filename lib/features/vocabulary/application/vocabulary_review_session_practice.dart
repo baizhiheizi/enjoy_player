@@ -49,7 +49,9 @@ mixin VocabularyReviewSessionPractice
           await ref
               .read(playerControllerProvider.notifier)
               .clear(keepVideoSurface: true);
-        } catch (_) {}
+        } on Object catch (e, st) {
+          _log.fine('player clear after clip failure failed: $e', e, st);
+        }
       }
     }
   }

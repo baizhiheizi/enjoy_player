@@ -148,8 +148,8 @@ class SecurityScopedBookmarkChannel {
       await _channel().invokeMethod<void>('releaseBookmark', <String, Object?>{
         'token': token,
       });
-    } on MissingPluginException {
-      // ignore: empty_catches
+    } on MissingPluginException catch (e, st) {
+      _log.fine('releaseBookmark($token) skipped: no native shim', e, st);
     } on PlatformException catch (e, st) {
       _log.fine(
         'releaseBookmark($token) failed: ${e.code} ${e.message ?? ""}',

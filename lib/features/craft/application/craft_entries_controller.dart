@@ -49,7 +49,7 @@ import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart'
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 
 export 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart'
@@ -407,6 +407,12 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   Future<void> toggleFocusedMiniEcho() => _toggleFocusedMiniEchoImpl();
 
   Future<void> toggleFocusedTakePlayback() => _toggleFocusedTakePlaybackImpl();
+
+  void requestFocusedAssessment() {
+    state = state.copyWith(
+      assessmentRequestTick: state.assessmentRequestTick + 1,
+    );
+  }
 
   Future<bool> saveHighlightChunk(
     CraftEntryModel entry,

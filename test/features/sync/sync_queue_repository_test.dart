@@ -208,11 +208,11 @@ void main() {
       await db.syncQueueDao.markAttempted(failedId, error: 'fail');
     }
 
-    final snapshot = await repo.watchSnapshot().first;
+    final snapshot = await repo.watchDomainSnapshot().first;
     expect(snapshot.retryablePending, 1);
     expect(snapshot.permanentlyFailed, 1);
     expect(snapshot.isFullyCaughtUp, isFalse);
-    expect(snapshot.detailRows, hasLength(2));
+    expect(snapshot.detailItems, hasLength(2));
   });
 
   group('SyncQueueRepository concurrent addOrUpsert (issue #717 F4)', () {
@@ -313,7 +313,7 @@ void main() {
         expect(await retryCountOf(armedId), 2);
 
         expect((await repo.pendingItems()).map((r) => r.id), [belowId]);
-        final snapshot = await repo.watchSnapshot().first;
+        final snapshot = await repo.watchDomainSnapshot().first;
         expect(snapshot.retryablePending, 1);
         expect(snapshot.permanentlyFailed, 2);
 
@@ -385,7 +385,7 @@ void main() {
   });
 
   test(
-    'watchSnapshot omits payloadJson and applies SQL detailLimit while keeping full counts',
+    'watchDomainSnapshot applies SQL detailLimit while keeping full counts',
     () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -400,12 +400,12 @@ void main() {
         );
       }
 
-      final snapshot = await repo.watchSnapshot(detailLimit: 2).first;
+      final snapshot = await repo.watchDomainSnapshot(detailLimit: 2).first;
       expect(snapshot.retryablePending, 4);
       expect(snapshot.permanentlyFailed, 0);
-      expect(snapshot.detailRows, hasLength(2));
-      for (final row in snapshot.detailRows) {
-        expect(row.payloadJson, isNull);
+      expect(snapshot.detailItems, hasLength(2));
+      for (final row in snapshot.detailItems) {
+        expect(row.isPermanentlyFailed, isFalse);
       }
       expect(await repo.watchCounts().first, (
         retryablePending: 4,

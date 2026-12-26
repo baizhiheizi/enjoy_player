@@ -21,9 +21,9 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.
 import 'package:enjoy_player/features/player/presentation/widgets/app_sidebar_widgets.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import '../../../library/application/library_search_focus.dart';
-import '../../../library/application/library_search_focus_provider.dart';
-import '../../../library/application/library_search_provider.dart';
+import 'package:enjoy_player/features/library/application/library_search_focus.dart';
+import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
+import 'package:enjoy_player/features/library/application/library_search_provider.dart';
 
 class AppSidebar extends ConsumerStatefulWidget {
   const AppSidebar({super.key});

@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
 
 /// Convert a completed long-form job transcript into the Whisper-shaped
 /// [AsrResult] consumed by [buildAsrTranscriptLines].

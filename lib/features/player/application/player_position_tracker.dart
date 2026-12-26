@@ -14,7 +14,7 @@ import 'package:enjoy_player/features/player/application/word_loop_enforcer.dart
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/features/transcript/application/word_practice_session.dart';
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'playback_session_persister.dart';
 
 final _positionLog = logNamed('PlayerPositionTracker');

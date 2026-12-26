@@ -16,7 +16,7 @@ library;
 import 'dart:collection';
 
 class L1Store<K, V> {
-  L1Store({required this.capacity, this.ttl})
+  L1Store({required this.capacity, this.ttl, this.onEvict})
     : assert(capacity > 0, 'capacity must be positive'),
       assert(ttl == null || !ttl.isNegative, 'ttl must be non-negative');
 
@@ -28,6 +28,11 @@ class L1Store<K, V> {
   /// misses.
   final Duration? ttl;
 
+  /// Invoked when an entry is evicted due to [capacity] overflow or [ttl]
+  /// expiry, after it has been removed from the store. Explicit removals via
+  /// [remove], [invalidate], or [clear] do not invoke [onEvict].
+  final void Function(K key, V value)? onEvict;
+
   final LinkedHashMap<K, _Entry<V>> _map = LinkedHashMap<K, _Entry<V>>();
 
   /// Returns the cached value for [key], or `null` if absent or expired.
@@ -38,6 +43,7 @@ class L1Store<K, V> {
     if (entry == null) return null;
     if (_isExpired(entry)) {
       _map.remove(key);
+      onEvict?.call(key, entry.value);
       return null;
     }
     _map.remove(key);
@@ -66,24 +72,44 @@ class L1Store<K, V> {
   /// Stores [value] under [key]. If the store is at capacity, the LRU
   /// tail is evicted first. Existing entries are overwritten and moved to MRU.
   void put(K key, V value) {
+    var evicted = false;
+    K? evictedKey;
+    V? evictedValue;
     if (_map.containsKey(key)) {
       _map.remove(key);
     } else if (_map.length >= capacity) {
       final oldestKey = _map.keys.first;
-      _map.remove(oldestKey);
+      final oldest = _map.remove(oldestKey);
+      if (oldest != null) {
+        evicted = true;
+        evictedKey = oldestKey;
+        evictedValue = oldest.value;
+      }
     }
     _map[key] = _Entry<V>(value, DateTime.now());
+    if (evicted) {
+      onEvict?.call(evictedKey as K, evictedValue as V);
+    }
   }
+
+  /// Removes and returns the value for [key], or `null` if absent.
+  ///
+  /// Does not invoke [onEvict].
+  V? remove(K key) => _map.remove(key)?.value;
 
   /// Removes the entry for [key] if present. No-op if absent.
   void invalidate(K key) {
     _map.remove(key);
   }
 
-  /// Removes every entry.
+  /// Removes every entry. Does not invoke [onEvict].
   void clear() {
     _map.clear();
   }
+
+  /// Values currently held in the store, ordered from LRU to MRU (including
+  /// expired-but-not-yet-evicted entries).
+  Iterable<V> get values => _map.values.map((entry) => entry.value);
 
   /// Current number of entries (including expired-but-not-yet-evicted).
   int get size => _map.length;

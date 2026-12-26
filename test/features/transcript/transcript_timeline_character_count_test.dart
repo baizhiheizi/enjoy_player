@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:enjoy_player/features/transcript/data/transcript_timeline_codec.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _loneHighSurrogate = 0xD800;

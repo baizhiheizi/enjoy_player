@@ -9,7 +9,7 @@ import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart'
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/data/asr_long_form_attempt_store.dart';
-import 'package:enjoy_player/features/asr/domain/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
 
 const _uuid = Uuid();
 

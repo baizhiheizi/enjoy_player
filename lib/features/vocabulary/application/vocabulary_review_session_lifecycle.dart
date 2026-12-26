@@ -89,7 +89,9 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
         unawaited(
           ref.read(playerControllerProvider.notifier).activeEngine.pause(),
         );
-      } catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('pause on clear failed: $e', e, st);
+      }
     }
   }
 
@@ -118,10 +120,14 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
       if (hasSession) {
         try {
           await player.activeEngine.pause();
-        } catch (_) {}
+        } on Object catch (e, st) {
+          _log.fine('pause on clearPractice failed: $e', e, st);
+        }
         try {
           await player.clear(keepVideoSurface: true);
-        } catch (_) {}
+        } on Object catch (e, st) {
+          _log.fine('player clear on clearPractice failed: $e', e, st);
+        }
       }
     }
     if (!ref.mounted) return;

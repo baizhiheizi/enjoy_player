@@ -63,7 +63,9 @@ Future<FfmpegRunResult> _runKitAsync({
       String? detail;
       try {
         detail = await s.getOutput();
-      } on Object catch (_) {}
+      } on Object catch (e, st) {
+        _log.fine('ffmpeg $failLabel getOutput failed', e, st);
+      }
       completer.complete(
         FfmpegRunResult(
           outcome: FfmpegOutcome.failed,

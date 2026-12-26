@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/validation/byok_secret_mask.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/features/ai/application/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/data/ai_modality_config_repository.dart';
+import 'package:enjoy_player/features/ai/data/byok/byok_openai_models.dart';
+import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
@@ -64,4 +66,24 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
       config: const AIServiceConfig(provider: AIProvider.enjoy),
     );
   }
+
+  Future<({bool hasKey, String? maskedPreview})> loadKeyHint(
+    ModalityKind modality,
+  ) async {
+    final repo = ref.read(aiModalityConfigRepositoryProvider);
+    final hasKey = await repo.hasApiKey(modality);
+    String? preview;
+    if (hasKey) {
+      final key = await repo.readApiKey(modality);
+      if (key != null && key.isNotEmpty) {
+        preview = maskByokApiKey(key);
+      }
+    }
+    return (hasKey: hasKey, maskedPreview: preview);
+  }
+
+  Future<List<String>> fetchModels({
+    required String baseUrl,
+    required String apiKey,
+  }) => fetchOpenAiCompatibleModels(baseUrl: baseUrl, apiKey: apiKey);
 }

@@ -15,9 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import '../application/echo_pitch_analysis_service.dart';
-import '../application/echo_practice_session.dart';
-import '../domain/echo_region_analysis.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_pitch_analysis_service.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'pitch_contour_chart.dart';
 import 'pitch_contour_legend.dart';
 import 'pitch_contour_skeleton.dart';

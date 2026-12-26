@@ -2,8 +2,6 @@
 /// start, and owns the app-initiated purchase "pending" flag for eager polling.
 library;
 
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -11,6 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -55,8 +54,7 @@ enum TierResumeResult {
 class TierReconcileCtrl extends _$TierReconcileCtrl {
   int get _accountEpoch => ref.read(accountSessionCtrlProvider).epoch;
   DateTime? _lastReconciledAt;
-  bool _reconciling = false;
-  Completer<void>? _reconcileDone;
+  final SingleFlightGate _reconcileGate = SingleFlightGate();
   PendingPurchaseKind? _pendingKind;
   bool _suppressUpgradeCelebration = false;
 
@@ -252,19 +250,19 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     final auth = ref.read(authCtrlProvider).valueOrNull;
     if (auth is! AuthSignedIn) return null;
 
-    if (_reconciling) {
+    if (_reconcileGate.inFlight) {
       if (!eager) {
         _log.fine('reconcile already in progress; skipping');
         return null;
       }
-      final pendingDone = _reconcileDone;
-      if (pendingDone != null) {
-        await pendingDone.future.timeout(
+      final pending = _reconcileGate.pending;
+      if (pending != null) {
+        await pending.timeout(
           _eagerPollTimeout + const Duration(seconds: 5),
           onTimeout: () {},
         );
       }
-      if (_reconciling || _pendingKind == null) {
+      if (_reconcileGate.inFlight || _pendingKind == null) {
         _log.fine('eager reconcile skipped after wait (busy or already done)');
         return null;
       }
@@ -278,42 +276,40 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
 
     final epoch = _accountEpoch;
-    _reconciling = true;
-    final doneCompleter = Completer<void>();
-    _reconcileDone = doneCompleter;
-    try {
-      var confirmed = false;
-      if (eager) {
-        final kind = _pendingKind;
-        if (kind == PendingPurchaseKind.creditsPackage) {
-          confirmed = await _pollUntilPackageOrTimeout(epoch);
+    bool? outcome;
+    Object? failure;
+    StackTrace? failureStack;
+    await _reconcileGate.run(() async {
+      try {
+        if (eager) {
+          final kind = _pendingKind;
+          final confirmed = kind == PendingPurchaseKind.creditsPackage
+              ? await _pollUntilPackageOrTimeout(epoch)
+              : await _pollUntilPaidOrTimeout(epoch);
+          if (epoch != _accountEpoch) {
+            return;
+          }
+          _pendingKind = null;
+          _clearSubscriptionPendingState();
+          _clearPackagePendingState();
+          outcome = confirmed;
         } else {
-          confirmed = await _pollUntilPaidOrTimeout(epoch);
+          await _refreshOnce();
+          if (epoch != _accountEpoch) {
+            return;
+          }
+          outcome = true;
         }
-        if (epoch != _accountEpoch) {
-          return null;
-        }
-        _pendingKind = null;
-        _clearSubscriptionPendingState();
-        _clearPackagePendingState();
-      } else {
-        await _refreshOnce();
-        if (epoch != _accountEpoch) {
-          return null;
-        }
-        confirmed = true;
+        _lastReconciledAt = now();
+      } catch (e, st) {
+        failure = e;
+        failureStack = st;
       }
-      _lastReconciledAt = now();
-      return confirmed;
-    } finally {
-      _reconciling = false;
-      if (identical(_reconcileDone, doneCompleter)) {
-        _reconcileDone = null;
-      }
-      if (!doneCompleter.isCompleted) {
-        doneCompleter.complete();
-      }
+    }());
+    if (failure != null) {
+      Error.throwWithStackTrace(failure!, failureStack!);
     }
+    return outcome;
   }
 
   void _clearPackagePendingState() {

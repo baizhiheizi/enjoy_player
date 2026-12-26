@@ -295,9 +295,7 @@ final class _AlignWorkerHost {
     final released = Completer<void>();
     _queue = released.future;
     return () async {
-      try {
-        await previous;
-      } catch (_) {}
+      await previous;
       try {
         if (cancel?.isCancelled ?? false) {
           throw const IsolateCancelled();

@@ -12,7 +12,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
-import 'package:enjoy_player/features/discover/data/worker_feed_exception.dart';
+import 'package:enjoy_player/features/discover/domain/worker_feed_exception.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 Future<void> showDiscoverSubscribeSheet(BuildContext context) {

@@ -1,6 +1,6 @@
 import 'package:enjoy_player/features/lookup/application/lookup_section_params.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
-import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
+import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 

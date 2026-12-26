@@ -22,7 +22,7 @@ import 'package:enjoy_player/features/settings/presentation/widgets/sections/app
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_rail_item.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
-import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
@@ -96,7 +96,7 @@ Widget _settingsHarness(AppDatabase db) {
           const SyncQueueSnapshot(
             retryablePending: 0,
             permanentlyFailed: 0,
-            detailRows: [],
+            detailItems: [],
           ),
         ),
       ),

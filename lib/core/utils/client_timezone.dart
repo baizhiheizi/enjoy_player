@@ -3,6 +3,10 @@ library;
 
 import 'package:flutter_timezone/flutter_timezone.dart';
 
+import 'package:enjoy_player/core/logging/log.dart';
+
+final _log = logNamed('client.timezone');
+
 /// Formats a UTC offset as `±HH:MM` (e.g. `+08:00`, `-05:00`).
 ///
 /// Rails [Time.find_zone] accepts this form when an IANA id is unavailable.
@@ -25,6 +29,8 @@ Future<String> clientTimezoneId() async {
     final info = await FlutterTimezone.getLocalTimezone();
     final id = info.identifier.trim();
     if (id.isNotEmpty) return id;
-  } catch (_) {}
+  } on Object catch (e, st) {
+    _log.fine('FlutterTimezone.getLocalTimezone failed', e, st);
+  }
   return formatUtcOffset(DateTime.now().timeZoneOffset);
 }

@@ -1,29 +1,17 @@
 /// Loads local Drift + library data into [PracticePosterData].
 library;
 
-import 'package:drift/drift.dart';
-import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
+import 'dart:typed_data';
+
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/library/domain/media_thumbnail.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
-
-Future<List<RecordingRow>> listRecordingsForTarget(
-  AppDatabase db, {
-  required String targetType,
-  required String targetId,
-}) {
-  return (db.select(db.recordings)
-        ..where(
-          (t) => t.targetType.equals(targetType) & t.targetId.equals(targetId),
-        )
-        ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-      .get();
-}
 
 Future<List<TranscriptLine>> primaryTranscriptLinesForMedia({
   required AppDatabase db,
@@ -70,7 +58,10 @@ Future<PracticePosterData?> buildPracticePosterData({
 
   final targetType = media.dexieTargetType;
   final (recordings, echoRow, transcriptRows) = await (
-    listRecordingsForTarget(db, targetType: targetType, targetId: mediaId),
+    db.recordingDao.listRecordingsForTarget(
+      targetType: targetType,
+      targetId: mediaId,
+    ),
     db.echoSessionDao.getLatestForTarget(targetType, mediaId),
     db.transcriptDao.listForTarget(targetType, mediaId),
   ).wait;

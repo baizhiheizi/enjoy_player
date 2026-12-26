@@ -4,6 +4,7 @@
 /// seam (issue #767).
 library;
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'youtube_js_channel.dart';
@@ -11,6 +12,8 @@ import 'youtube_poll_sample.dart';
 
 export 'youtube_poll_sample.dart';
 export 'youtube_webview_settings.dart';
+
+final _log = logNamed('youtube.webview_bridge');
 
 class YoutubeWebViewBridge {
   YoutubeWebViewBridge._();
@@ -388,6 +391,8 @@ class YoutubeWebViewBridge {
         jsPaused: sample.paused,
         jsEnded: sample.ended,
       );
-    } on Object {} // ignore: empty_catches
+    } on Object catch (e, st) {
+      _log.finest('poll failed', e, st);
+    }
   }
 }

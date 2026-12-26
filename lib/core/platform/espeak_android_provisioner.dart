@@ -10,7 +10,7 @@ import 'package:forced_alignment/forced_alignment.dart'
         setEspeakNativePathOverrides;
 import 'package:path_provider/path_provider.dart';
 
-import '../logging/log.dart';
+import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('espeak.provision');
 
@@ -79,6 +79,7 @@ Future<bool> ensureAndroidEspeakRuntime({
       var resolvedLibPath =
           '$nativeLibDir${Platform.pathSeparator}libespeak-ng.so';
       String? missingLibListing;
+      String? listingError;
       if (!File(resolvedLibPath).existsSync()) {
         missingLibListing = 'unreadable';
         try {
@@ -86,17 +87,23 @@ Future<bool> ensureAndroidEspeakRuntime({
           missingLibListing = dir.existsSync()
               ? dir.listSync().map((e) => e.path).join(', ')
               : 'dir missing';
-        } on Object catch (_) {}
+        } on Object catch (e) {
+          listingError = '$e';
+        }
         resolvedLibPath = kEspeakAndroidSoname;
       }
       final provisioned = _isProvisioned(Directory(revisionDirPath));
       return (
         libPath: resolvedLibPath,
         missingLibListing: missingLibListing,
+        listingError: listingError,
         provisioned: provisioned,
       );
     });
 
+    if (probe.listingError != null) {
+      _log.fine('failed to list $nativeLibDir: ${probe.listingError}');
+    }
     if (probe.missingLibListing != null) {
       _log.warning(
         'libespeak-ng.so not a regular file at '
