@@ -7,23 +7,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/analytics/analytics_events.dart';
-import '../../../core/analytics/analytics_provider.dart';
-import '../../../core/application/app_language_catalog.dart';
-import '../../../core/application/app_preferences_provider.dart';
-import '../../../core/errors/app_failure.dart';
-import '../../../core/logging/log.dart';
-import '../../../core/riverpod/async_value_x.dart';
-import '../../../data/subtitle/subtitle_markup_parser.dart';
-import '../../../data/subtitle/transcript_line.dart';
-import '../../ai/application/ai_services.dart';
-import '../../auth/application/auth_controller.dart';
-import '../../auth/domain/auth_state.dart';
-import '../domain/auto_translate.dart';
-import 'active_transcript_provider.dart';
-import 'auto_translate_line_queue.dart';
-import 'transcript_playback_highlight_provider.dart';
-import 'transcript_repository_provider.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/transcript/application/active_transcript_provider.dart';
+import 'package:enjoy_player/features/transcript/application/auto_translate_line_queue.dart';
+import 'package:enjoy_player/features/transcript/application/auto_translate_track_helper.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 
 part 'auto_translate_controller.g.dart';
 
@@ -33,15 +29,7 @@ final Logger _log = logNamed('auto_translate');
 class AutoTranslateCtrl extends _$AutoTranslateCtrl {
   TranscriptRepository? _lastRepo;
   var _hydrateRunId = 0;
-
-  ({
-    String primaryId,
-    String aiId,
-    String? aiReferenceId,
-    List<TranscriptLine> primaryLines,
-    List<TranscriptLine> aiLines,
-  })?
-  _verifiedNonStalePair;
+  final AutoTranslatePairCache _pairCache = AutoTranslatePairCache();
 
   late final AutoTranslateLineQueue _queue = AutoTranslateLineQueue(
     isLineFailed: (lineIndex) => state.isLineFailed(lineIndex),
@@ -78,7 +66,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
   @override
   AutoTranslateUiState build(String mediaId) {
     _hydrateRunId++;
-    _verifiedNonStalePair = null;
+    _pairCache.invalidate();
     ref.listen(activeTranscriptIdProvider(mediaId), (prev, next) {
       if (state.aiTranscriptId == null) return;
       if (state.status != AutoTranslateStatus.active) return;
@@ -120,25 +108,21 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
         secondaryId ?? ref.read(secondaryTranscriptIdProvider(mediaId)).value;
     if (id == null) return;
 
-    final repository = _repo();
-    final row = await repository.transcriptRowById(id);
-    if (!ref.mounted || runId != _hydrateRunId) return;
-    if (row == null || row.source != 'ai') return;
+    final hydrated = await hydrateAiSecondaryTrack(
+      repository: _repo(),
+      secondaryId: id,
+      readPrimaryId: () => ref.read(activeTranscriptIdProvider(mediaId)).value,
+      isStale: () => !ref.mounted || runId != _hydrateRunId,
+    );
+    if (hydrated == null) return;
 
-    final primaryId = ref.read(activeTranscriptIdProvider(mediaId)).value;
-    String? sourceLanguage;
-    if (primaryId != null) {
-      final primaryRow = await repository.transcriptRowById(primaryId);
-      sourceLanguage = primaryRow?.language;
-    }
-    if (!ref.mounted || runId != _hydrateRunId) return;
     state = state.copyWith(
       status: AutoTranslateStatus.active,
       clearBlockReason: true,
-      aiTranscriptId: row.id,
-      primaryTranscriptId: primaryId,
-      sourceLanguage: sourceLanguage,
-      targetLanguage: row.language,
+      aiTranscriptId: hydrated.aiId,
+      primaryTranscriptId: hydrated.primaryId,
+      sourceLanguage: hydrated.sourceLanguage,
+      targetLanguage: hydrated.targetLanguage,
     );
   }
 
@@ -160,38 +144,16 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
       return;
     }
 
-    final repository = _repo();
-    final primaryRow = await repository.primaryTranscriptRowForMedia(mediaId);
-    if (primaryRow == null) {
-      _block(AutoTranslateBlockReason.noPrimary);
-      return;
-    }
-
-    final primaryLines = repository.linesForRow(primaryRow);
-    if (primaryLines.isEmpty) {
-      _block(AutoTranslateBlockReason.noPrimary);
-      return;
-    }
-
-    final sourceBase = workerLanguageBase(primaryRow.language);
-    final targetBase = workerLanguageBase(native);
-    if (sourceBase == targetBase) {
-      _block(AutoTranslateBlockReason.sameLanguage);
-      return;
-    }
-
-    final aiId = await repository.ensureAutoTranslateTrack(
+    final selection = await prepareAutoTranslateTrack(
+      repository: _repo(),
       mediaId: mediaId,
-      primaryTranscriptId: primaryRow.id,
       targetLanguage: native,
-      primaryLines: primaryLines,
     );
-    if (aiId == null) {
-      _block(AutoTranslateBlockReason.noPrimary);
+    final blockReason = selection.blockReason;
+    if (blockReason != null) {
+      _block(blockReason);
       return;
     }
-
-    await repository.setSecondaryTranscript(mediaId, aiId);
     if (!ref.mounted) return;
 
     _queue.clearWaiting();
@@ -199,23 +161,15 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     state = state.copyWith(
       status: AutoTranslateStatus.active,
       clearBlockReason: true,
-      aiTranscriptId: aiId,
-      primaryTranscriptId: primaryRow.id,
-      sourceLanguage: primaryRow.language,
+      aiTranscriptId: selection.aiId,
+      primaryTranscriptId: selection.primaryId,
+      sourceLanguage: selection.sourceLanguage,
       targetLanguage: native,
       failedLineIndexes: state.failedLineIndexes
-          .where((i) => i >= 0 && i < primaryLines.length)
+          .where((i) => i >= 0 && i < selection.primaryLineCount)
           .toSet(),
     );
-    ref
-        .read(analyticsProvider)
-        .capture(
-          AnalyticsEvents.translationRequested,
-          properties: AnalyticsEvents.translationRequestedProps(
-            kind: AnalyticsEvents.kindStandard,
-            cacheHit: false,
-          ),
-        );
+    captureAutoTranslateRequested(ref);
   }
 
   Future<void> _handlePrimaryChanged() async {
@@ -223,32 +177,26 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     final native = state.targetLanguage;
     if (aiId == null || native == null) return;
 
-    final repository = _repo();
-    final primaryRow = await repository.primaryTranscriptRowForMedia(mediaId);
-    if (primaryRow == null) {
-      if (!ref.mounted) return;
+    final rebound = await rebindAutoTranslatePrimary(
+      repository: _repo(),
+      mediaId: mediaId,
+      aiId: aiId,
+      targetLanguage: native,
+    );
+    if (!ref.mounted) return;
+    if (rebound == null) {
       _block(AutoTranslateBlockReason.noPrimary);
       return;
     }
 
-    final primaryLines = repository.linesForRow(primaryRow);
-    await repository.ensureAutoTranslateTrack(
-      mediaId: mediaId,
-      primaryTranscriptId: primaryRow.id,
-      targetLanguage: native,
-      primaryLines: primaryLines,
-    );
-    await repository.setSecondaryTranscript(mediaId, aiId);
-    if (!ref.mounted) return;
-
     _clearInFlightTracking();
-    _verifiedNonStalePair = null;
+    _pairCache.invalidate();
     _hydrateRunId++;
     state = state.copyWith(
       status: AutoTranslateStatus.active,
       clearBlockReason: true,
-      primaryTranscriptId: primaryRow.id,
-      sourceLanguage: primaryRow.language,
+      primaryTranscriptId: rebound.primaryId,
+      sourceLanguage: rebound.sourceLanguage,
       failedLineIndexes: const {},
     );
   }
@@ -289,18 +237,13 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     if (lineIndex < 0) return;
     if (current.status != AutoTranslateStatus.active) return;
 
-    final repository = _repo();
-    final primary = await repository.contentById(primaryId);
-    if (primary == null) return;
-    final primaryLines = primary.lines;
-    if (lineIndex >= primaryLines.length) return;
-
-    await repository.updateAutoTranslateLineText(
-      aiTranscriptId: aiId,
+    final cleared = await clearAutoTranslateLineForRetranslate(
+      repository: _repo(),
+      primaryId: primaryId,
+      aiId: aiId,
       lineIndex: lineIndex,
-      text: '',
     );
-    if (!ref.mounted) return;
+    if (!cleared || !ref.mounted) return;
 
     final latest = state;
     final nextFailed = Set<int>.from(latest.failedLineIndexes)
@@ -320,6 +263,11 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
   void _enqueueWaiting(int lineIndex, {bool preferFront = false}) {
     _queue.enqueue(lineIndex, preferFront: preferFront);
     _queue.reprioritize();
+  }
+
+  bool _isSecondarySwitched(String aiId) {
+    final secondary = ref.read(secondaryTranscriptIdProvider(mediaId)).value;
+    return secondary != null && secondary != aiId;
   }
 
   Future<void> _translateLine(
@@ -342,141 +290,123 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
       ) {
         if (!ref.mounted) return;
         if (state.status != AutoTranslateStatus.active) return;
-        final secondaryNow = ref
-            .read(secondaryTranscriptIdProvider(mediaId))
-            .value;
-        if (secondaryNow != null && secondaryNow != aiId) return;
+        if (_isSecondarySwitched(aiId)) return;
 
         final repository = _repo();
-        final (primary, ai) = await (
-          repository.contentById(primaryId),
-          repository.contentById(aiId),
-        ).wait;
-        if (primary == null || ai == null) return;
-        final primaryLines = primary.lines;
-        if (lineIndex >= primaryLines.length) return;
+        final pair = await _loadVerifiedPair(
+          repository,
+          primaryId,
+          aiId,
+          lineIndex,
+        );
+        if (pair == null) return;
 
-        final aiLines = ai.lines;
-        final cachedPair = _verifiedNonStalePair;
-        final alreadyVerified =
-            cachedPair != null &&
-            cachedPair.primaryId == primaryId &&
-            cachedPair.aiId == aiId &&
-            cachedPair.aiReferenceId == ai.referenceId &&
-            identical(cachedPair.primaryLines, primaryLines) &&
-            identical(cachedPair.aiLines, aiLines);
-        if (!alreadyVerified) {
-          if (repository.isAutoTranslateTrackStale(
-            aiReferenceId: ai.referenceId,
-            primaryId: primaryId,
-            primaryLines: primaryLines,
-            aiLines: aiLines,
-          )) {
-            _verifiedNonStalePair = null;
-            if (!ref.mounted) return;
-            _block(AutoTranslateBlockReason.stalePrimary);
-            return;
-          }
-          _verifiedNonStalePair = (
-            primaryId: primaryId,
-            aiId: aiId,
-            aiReferenceId: ai.referenceId,
-            primaryLines: primaryLines,
-            aiLines: aiLines,
-          );
-        }
-
-        final sourceLang = primary.language;
-        final primaryLine = primaryLines[lineIndex];
+        final primaryLine = pair.primaryLines[lineIndex];
         final plain = plainTextFromSubtitleMarkup(primaryLine.text).trim();
         if (plain.isEmpty) return;
 
         final sourceKey = autoTranslateSourceKey(
           primaryText: primaryLine.text,
-          sourceLanguage: sourceLang,
+          sourceLanguage: pair.sourceLanguage,
           targetLanguage: targetLang,
         );
 
-        if (!useForce) {
-          final existing = resolveAutoTranslateSecondaryText(
-            primaryLines: primaryLines,
-            aiLines: aiLines,
-            lineIndex: lineIndex,
-            sourceLanguage: sourceLang,
-            targetLanguage: targetLang,
-          );
-          if (existing != null) return;
-
-          final reused = findCachedAutoTranslateText(
-            aiLines: aiLines,
-            key: sourceKey,
-          );
-          if (reused != null) {
-            await repository.updateAutoTranslateLineText(
-              aiTranscriptId: aiId,
-              lineIndex: lineIndex,
-              text: reused,
-              sourceKey: sourceKey,
-            );
-            return;
-          }
+        if (!useForce &&
+            await _tryReuseCachedTranslation(
+              repository,
+              pair,
+              aiId,
+              lineIndex,
+              targetLang,
+              sourceKey,
+            )) {
+          return;
         }
 
-        try {
-          final result = await ref
-              .read(translationServiceProvider)
-              .translate(
-                text: plain,
-                sourceLanguage: sourceLang,
-                targetLanguage: targetLang,
-                forceRefresh: useForce,
-              );
-
-          if (!ref.mounted) return;
-          final secondaryAfter = ref
-              .read(secondaryTranscriptIdProvider(mediaId))
-              .value;
-          if (secondaryAfter != null && secondaryAfter != aiId) return;
-
-          await repository.updateAutoTranslateLineText(
-            aiTranscriptId: aiId,
-            lineIndex: lineIndex,
-            text: result.translatedText,
-            sourceKey: sourceKey,
-          );
-          return;
-        } on AuthFailure {
-          if (!ref.mounted) return;
-          _block(AutoTranslateBlockReason.auth);
-          return;
-        } on CreditsFailure catch (failure) {
-          if (!ref.mounted) return;
-          _block(AutoTranslateBlockReason.credits, creditsFailure: failure);
-          return;
-        } catch (e, st) {
-          if (attempt >= kAutoTranslateMaxLineAttempts) {
-            _log.warning(
-              'auto-translate line $lineIndex failed after '
-              '$kAutoTranslateMaxLineAttempts attempts: $e',
-            );
-            if (!ref.mounted) return;
-            final latest = state;
-            final nextFailed = Set<int>.from(latest.failedLineIndexes)
-              ..add(lineIndex);
-            state = latest.copyWith(failedLineIndexes: nextFailed);
-            return;
-          }
-          _log.warning(
-            'auto-translate line $lineIndex attempt $attempt failed, retrying: $e',
-          );
-          _log.fine('auto-translate line $lineIndex stack', e, st);
-        }
+        final req = AutoTranslateLineAttempt(
+          repository: repository,
+          aiId: aiId,
+          lineIndex: lineIndex,
+          attempt: attempt,
+          plainText: plain,
+          sourceLanguage: pair.sourceLanguage,
+          targetLanguage: targetLang,
+          sourceKey: sourceKey,
+          forceRefresh: useForce,
+        );
+        if (await _executeTranslationAttempt(req)) return;
       }
     } finally {
       _queue.releaseInFlight(lineIndex);
       if (ref.mounted) {
         _queue.drain();
       }
+    }
+  }
+
+  Future<AutoTranslateVerifiedPair?> _loadVerifiedPair(
+    TranscriptRepository repository,
+    String primaryId,
+    String aiId,
+    int lineIndex,
+  ) async {
+    final result = await _pairCache.loadVerified(
+      repository: repository,
+      primaryId: primaryId,
+      aiId: aiId,
+      lineIndex: lineIndex,
+    );
+    if (result.stale) {
+      if (!ref.mounted) return null;
+      _block(AutoTranslateBlockReason.stalePrimary);
+      return null;
+    }
+    return result.pair;
+  }
+
+  Future<bool> _tryReuseCachedTranslation(
+    TranscriptRepository repository,
+    AutoTranslateVerifiedPair pair,
+    String aiId,
+    int lineIndex,
+    String targetLanguage,
+    String sourceKey,
+  ) => tryReuseAutoTranslateLine(
+    repository: repository,
+    pair: pair,
+    aiId: aiId,
+    lineIndex: lineIndex,
+    targetLanguage: targetLanguage,
+    sourceKey: sourceKey,
+  );
+
+  Future<bool> _executeTranslationAttempt(AutoTranslateLineAttempt req) async {
+    final outcome = await runAutoTranslateAttempt(
+      ref: ref,
+      req: req,
+      isSecondarySwitched: () => _isSecondarySwitched(req.aiId),
+      log: _log,
+    );
+    switch (outcome) {
+      case AutoTranslateAttemptDone():
+        return true;
+      case AutoTranslateAttemptRetry():
+        return false;
+      case AutoTranslateAttemptAuthFailed():
+        if (!ref.mounted) return true;
+        _block(AutoTranslateBlockReason.auth);
+        return true;
+      case AutoTranslateAttemptCreditsFailed(:final failure):
+        if (!ref.mounted) return true;
+        _block(AutoTranslateBlockReason.credits, creditsFailure: failure);
+        return true;
+      case AutoTranslateAttemptExhausted():
+        if (!ref.mounted) return true;
+        final latest = state;
+        final nextFailed = Set<int>.from(latest.failedLineIndexes)
+          ..add(req.lineIndex);
+        state = latest.copyWith(failedLineIndexes: nextFailed);
+        return true;
     }
   }
 

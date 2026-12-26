@@ -126,11 +126,13 @@ class EchoRegionDictationAttempts extends ConsumerWidget {
   const EchoRegionDictationAttempts({
     required this.region,
     required this.onNextLine,
+    required this.onRecordToggle,
     super.key,
   });
 
   final EchoRegionKey region;
   final VoidCallback onNextLine;
+  final VoidCallback onRecordToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -148,6 +150,7 @@ class EchoRegionDictationAttempts extends ConsumerWidget {
           state: session,
           controller: ctrl,
           onNextLine: onNextLine,
+          onRecordToggle: onRecordToggle,
         ),
         if (history.isNotEmpty)
           DictationList(

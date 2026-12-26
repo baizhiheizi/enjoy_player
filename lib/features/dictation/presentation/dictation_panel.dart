@@ -9,11 +9,11 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_diff.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
-import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+part 'dictation_panel_views.dart';
 
 class DictationPanel extends StatefulWidget {
   const DictationPanel({
@@ -21,11 +21,13 @@ class DictationPanel extends StatefulWidget {
     required this.state,
     required this.controller,
     required this.onNextLine,
+    required this.onRecordToggle,
   });
 
   final DictationSessionState state;
   final DictationSessionCtrl controller;
   final VoidCallback onNextLine;
+  final VoidCallback onRecordToggle;
 
   @override
   State<DictationPanel> createState() => _DictationPanelState();
@@ -88,7 +90,6 @@ class _DictationPanelState extends State<DictationPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final isChecked = widget.state.status == DictationAttemptStatus.checked;
 
@@ -119,262 +120,28 @@ class _DictationPanelState extends State<DictationPanel> {
             ),
           ),
           if (widget.state.mode == DictationInputMode.voice)
-            _buildVoiceRetellingView(t, l10n)
+            _DictationVoiceView(
+              state: widget.state,
+              onRetryTranscription: () =>
+                  widget.controller.retryVoiceTranscription(),
+              onRecordToggle: widget.onRecordToggle,
+            )
           else
-            _buildTextInputView(t, l10n),
+            _DictationTextView(
+              textDraft: widget.state.textDraft,
+              totalWordCount: _totalWordCount,
+              textEditingController: _textEditingController,
+              textFocusNode: _textFocusNode,
+              onChanged: (val) => widget.controller.updateTextDraft(val),
+              onCheckAnswer: () => widget.controller.checkTextAnswer(),
+            ),
         ] else
-          _buildCheckedSummary(t, l10n),
+          _DictationCheckedSummary(
+            diff: widget.state.activeDiff,
+            onTryAgain: () => widget.controller.tryAgain(),
+            onNextLine: widget.onNextLine,
+          ),
       ],
-    );
-  }
-
-  Widget _buildVoiceRetellingView(EnjoyThemeTokens t, AppLocalizations? l10n) {
-    final isTranscribing =
-        widget.state.status == DictationAttemptStatus.transcribingVoice;
-    final hasError = widget.state.errorMessage != null;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isDesktop
-                ? l10n?.playerDictationVoiceHintHotkey ??
-                      'Listen and retell by voice. Tap Record or press R when ready.'
-                : l10n?.playerDictationVoiceHint ??
-                      'Listen and retell by voice. Tap Record when ready.',
-            style: TextStyle(fontSize: 13, color: t.ink2),
-          ),
-          const SizedBox(height: 12),
-          if (isTranscribing)
-            Row(
-              children: [
-                const LoadingIcon(size: 16, strokeWidth: 2),
-                const SizedBox(width: 8),
-                Text(
-                  l10n?.playerDictationCheckingVoice ??
-                      'Transcribing speech...',
-                  style: TextStyle(fontSize: 13, color: t.ink2),
-                ),
-              ],
-            )
-          else if (hasError)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.state.errorMessage ?? '',
-                  style: TextStyle(fontSize: 13, color: t.danger),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    EnjoyButton.secondary(
-                      size: EnjoyButtonSize.small,
-                      onPressed: () =>
-                          widget.controller.retryVoiceTranscription(),
-                      child: Text(
-                        l10n?.playerDictationRetryTranscription ??
-                            'Retry transcription',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Consumer(
-                      builder: (context, ref, _) {
-                        return EnjoyButton.brand(
-                          size: EnjoyButtonSize.small,
-                          onPressed: () => unawaited(
-                            ref
-                                .read(echoPracticeSessionProvider.notifier)
-                                .toggleRecording(),
-                          ),
-                          icon: EnjoyIcons.mic,
-                          child: Text(
-                            l10n?.playerDictationRecordAgain ?? 'Record again',
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            )
-          else
-            Consumer(
-              builder: (context, ref, _) {
-                return EnjoyButton.brand(
-                  onPressed: () => unawaited(
-                    ref
-                        .read(echoPracticeSessionProvider.notifier)
-                        .toggleRecording(),
-                  ),
-                  icon: EnjoyIcons.mic,
-                  child: Text(
-                    isDesktop
-                        ? l10n?.playerDictationRecordRetellingHotkey ??
-                              'Record retelling (R)'
-                        : l10n?.playerDictationRecordRetelling ??
-                              'Record retelling',
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTextInputView(EnjoyThemeTokens t, AppLocalizations? l10n) {
-    final typedCount = countDictationWords(widget.state.textDraft);
-    final totalCount = _totalWordCount;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _textEditingController,
-            focusNode: _textFocusNode,
-            onChanged: (val) => widget.controller.updateTextDraft(val),
-            maxLines: 3,
-            minLines: 2,
-            decoration: InputDecoration(
-              hintText:
-                  l10n?.playerDictationTextPlaceholder ??
-                  'Type what you hear...',
-              border: InputBorder.none,
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n?.playerDictationWordCountProgress(
-                      typedCount,
-                      totalCount,
-                    ) ??
-                    '$typedCount of about $totalCount words',
-                style: TextStyle(fontSize: 12, color: t.ink3),
-              ),
-              EnjoyButton.brand(
-                size: EnjoyButtonSize.small,
-                onPressed: widget.state.textDraft.trim().isNotEmpty
-                    ? () => widget.controller.checkTextAnswer()
-                    : null,
-                child: Text(l10n?.playerDictationCheckAnswer ?? 'Check answer'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCheckedSummary(EnjoyThemeTokens t, AppLocalizations? l10n) {
-    final diff = widget.state.activeDiff;
-    final accuracy = diff?.accuracy ?? 0;
-    final correct = diff?.correctWords ?? 0;
-    final missed = diff?.missedWords ?? 0;
-    final extra = diff?.extraWords ?? 0;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: accuracy >= 80 ? t.originalSoft : t.sunk,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: accuracy >= 80 ? t.original : t.line,
-                  ),
-                ),
-                child: Text(
-                  '$accuracy%',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: accuracy >= 80 ? t.originalInk : t.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      l10n?.playerDictationStatsCorrect(correct) ??
-                          '$correct correct',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: t.originalInk,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      l10n?.playerDictationStatsMissed(missed) ??
-                          '$missed missed',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: t.danger,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      l10n?.playerDictationStatsExtra(extra) ?? '$extra extra',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: t.youInk,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              EnjoyButton.secondary(
-                onPressed: () => widget.controller.tryAgain(),
-                child: Text(l10n?.playerDictationTryAgain ?? 'Try again'),
-              ),
-              const SizedBox(width: 8),
-              EnjoyButton.brand(
-                onPressed: widget.onNextLine,
-                child: Text(l10n?.playerDictationNextLine ?? 'Next line'),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

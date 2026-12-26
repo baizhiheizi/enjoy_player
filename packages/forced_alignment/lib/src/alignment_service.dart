@@ -4,6 +4,7 @@ import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 
 import 'alignment_isolate.dart';
+import 'alignment_segments_runner.dart';
 import 'constants.dart';
 import 'failures.dart';
 import 'language_map.dart';
@@ -121,13 +122,6 @@ Future<ReferenceAudio?> _prebuildReference({
   );
 }
 
-AlignmentFailed? _mapSynthError(Object error) {
-  if (error is SpokenReferenceException) {
-    return AlignmentFailed(error.toFailure());
-  }
-  return null;
-}
-
 /// Whole-clip alignment. Source PCM must be 16 kHz mono Float32.
 ///
 /// Omit [synthesizer] for production eSpeak-NG (fail-closed if unavailable).
@@ -163,7 +157,7 @@ Future<AlignmentOutcome> align({
       cancel: cancel,
     );
   } catch (e) {
-    return _mapSynthError(e) ??
+    return mapAlignmentSynthError(e) ??
         AlignmentFailed(
           AlignmentFailure(
             reason: AlignmentFailureReason.internal,
@@ -207,177 +201,24 @@ Future<AlignmentOutcome> alignSegments({
   }
 
   final cueTimeout = timeout ?? kDefaultPerCueTimeout;
-  final pendingCues =
-      <
-        ({
-          Object? id,
-          double startTime,
-          double endTime,
-          int startSample,
-          int endSample,
-          String text,
-          bool needsRef,
-        })
-      >[];
+  final prepared = await prepareAlignSegmentCues(
+    sourcePcm16k: sourcePcm16k,
+    language: language,
+    segments: segments,
+    cancel: cancel,
+    synthesizer: synthesizer,
+  );
+  final List<AlignCueSpec> cues;
   AlignmentFailureReason? lastCueFailure;
-  var anyNeedsRef = false;
-
-  for (final segment in segments) {
-    if (cancel?.isCancelled ?? false) {
-      return const AlignmentFailed(
-        AlignmentFailure(reason: AlignmentFailureReason.cancelled),
-      );
-    }
-    final text = segment.text;
-    if (text.trim().isEmpty) {
-      lastCueFailure = AlignmentFailureReason.blankText;
-      continue;
-    }
-    final window = segment.endTime - segment.startTime;
-    if (window < kMinAudioSeconds) {
-      lastCueFailure = AlignmentFailureReason.tooShort;
-      continue;
-    }
-    final startSample = (segment.startTime * kAlignmentSampleRate)
-        .floor()
-        .clamp(0, sourcePcm16k.length);
-    final endSample = (segment.endTime * kAlignmentSampleRate).ceil().clamp(
-      startSample,
-      sourcePcm16k.length,
-    );
-    if (endSample - startSample < kAlignmentSampleRate) {
-      lastCueFailure = AlignmentFailureReason.tooShort;
-      continue;
-    }
-    final needsRef = tokenizeWords(text).isNotEmpty;
-    if (needsRef) anyNeedsRef = true;
-    pendingCues.add((
-      id: segment.id,
-      startTime: segment.startTime,
-      endTime: segment.endTime,
-      startSample: startSample,
-      endSample: endSample,
-      text: text,
-      needsRef: needsRef,
-    ));
-  }
-
-  final cues = <AlignCueSpec>[];
-  if (pendingCues.isNotEmpty) {
-    if (synthesizer == null && anyNeedsRef && !espeakFfiIsAvailable()) {
-      return const AlignmentFailed(
-        AlignmentFailure(
-          reason: AlignmentFailureReason.spokenReferenceUnavailable,
-          message: 'eSpeak-NG library or data unavailable',
-        ),
-      );
-    }
-
-    if (synthesizer == null) {
-      final batchTexts = <String>[
-        for (final cue in pendingCues)
-          if (cue.needsRef) cue.text,
-      ];
-      late final List<Object> batchResults;
-      try {
-        batchResults = await EspeakSynthHost.synthesizeBatch(
-          texts: batchTexts,
-          language: language,
-          cancel: cancel,
-        );
-      } catch (e) {
-        return _mapSynthError(e) ??
-            AlignmentFailed(
-              AlignmentFailure(
-                reason: AlignmentFailureReason.internal,
-                message: e.toString(),
-              ),
-            );
-      }
-      var batchIdx = 0;
-      for (final cue in pendingCues) {
-        ReferenceAudio? reference;
-        if (cue.needsRef) {
-          if (batchIdx >= batchResults.length) {
-            if (cancel?.isCancelled ?? false) {
-              return const AlignmentFailed(
-                AlignmentFailure(reason: AlignmentFailureReason.cancelled),
-              );
-            }
-            lastCueFailure = AlignmentFailureReason.internal;
-            continue;
-          }
-          final result = batchResults[batchIdx++];
-          if (result is SpokenReferenceException) {
-            final failure = result.toFailure();
-            if (failure.reason ==
-                    AlignmentFailureReason.spokenReferenceUnavailable ||
-                failure.reason == AlignmentFailureReason.cancelled ||
-                failure.reason == AlignmentFailureReason.unsupportedLanguage) {
-              return AlignmentFailed(failure);
-            }
-            lastCueFailure = failure.reason;
-            continue;
-          }
-          reference = result as ReferenceAudio;
-        }
-        cues.add(
-          AlignCueSpec(
-            id: cue.id,
-            startTime: cue.startTime,
-            endTime: cue.endTime,
-            startSample: cue.startSample,
-            endSample: cue.endSample,
-            transcript: cue.text,
-            reference: reference,
-          ),
-        );
-      }
-    } else {
-      for (final cue in pendingCues) {
-        if (cancel?.isCancelled ?? false) {
-          return const AlignmentFailed(
-            AlignmentFailure(reason: AlignmentFailureReason.cancelled),
-          );
-        }
-        late final ReferenceAudio? reference;
-        try {
-          reference = cue.needsRef
-              ? synthesizer.synthesize(text: cue.text, language: language)
-              : null;
-        } catch (e) {
-          final mapped = _mapSynthError(e);
-          if (mapped != null) {
-            if (mapped.failure.reason ==
-                    AlignmentFailureReason.spokenReferenceUnavailable ||
-                mapped.failure.reason == AlignmentFailureReason.cancelled ||
-                mapped.failure.reason ==
-                    AlignmentFailureReason.unsupportedLanguage) {
-              return mapped;
-            }
-            lastCueFailure = mapped.failure.reason;
-            continue;
-          }
-          return AlignmentFailed(
-            AlignmentFailure(
-              reason: AlignmentFailureReason.internal,
-              message: e.toString(),
-            ),
-          );
-        }
-        cues.add(
-          AlignCueSpec(
-            id: cue.id,
-            startTime: cue.startTime,
-            endTime: cue.endTime,
-            startSample: cue.startSample,
-            endSample: cue.endSample,
-            transcript: cue.text,
-            reference: reference,
-          ),
-        );
-      }
-    }
+  switch (prepared) {
+    case PreparedAlignCuesFailed(:final outcome):
+      return outcome;
+    case PreparedAlignCuesReady(
+      cues: final readyCues,
+      lastCueFailure: final initialFailure,
+    ):
+      cues = readyCues;
+      lastCueFailure = initialFailure;
   }
 
   final successes = <TimelineEntry>[];

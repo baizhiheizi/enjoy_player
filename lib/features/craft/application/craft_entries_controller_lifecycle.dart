@@ -1,10 +1,37 @@
 part of 'craft_entries_controller.dart';
 
 extension _CraftEntriesLifecycle on CraftEntriesController {
+  CraftMiniEchoService _createMiniEchoService() {
+    final takes = CraftMiniEchoTakeStore(
+      env: _sessionEnv,
+      readKnownEntry: (id) => _knownEntries[id],
+      hasPendingTombstoneTimer: (id) =>
+          _tombstoneCoordinator.hasPendingTimer(id),
+      recoverPendingTombstones: _recoverPendingTombstones,
+    );
+    final preview = CraftMiniEchoTakePreview(
+      env: _sessionEnv,
+      readPreviewPlayer: () => _ref.read(recordingPreviewPlayerProvider),
+      beforePreview: _audio.beforePreview,
+      focusEntry: focusEntry,
+      takePathFor: takes.takePathFor,
+    );
+    return CraftMiniEchoService(
+      env: _sessionEnv,
+      takes: takes,
+      preview: preview,
+      readAssessmentService: () => _ref.read(assessmentServiceProvider),
+      focusEntry: focusEntry,
+      updateKnownEntry: (entry) =>
+          _knownEntries = {..._knownEntries, entry.id: entry},
+      isCaptureBusy: () => _capture?.isBusy ?? false,
+    );
+  }
+
   void _handleAuthUpdate(String? nextUserId) {
     _voicesLoaded = false;
     _capture?.handleAccountSwitch();
-    _miniEcho?.clearLiveTakes();
+    _miniEcho?.takes.clearLiveTakes();
     _playback?.handleAccountSwitch();
     unawaited(_streamRunner?.cancel());
     _knownEntries = const {};
@@ -27,7 +54,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     for (final row in pending) {
       if (_tombstoneCoordinator.hasPendingTimer(row.id)) continue;
       if (!currentSession()) return;
-      _miniEchoService.clearPendingDelete(row.id);
+      _miniEchoService.takes.clearPendingDelete(row.id);
       final takePath = row.lastTakePath;
       if (takePath != null && takePath.isNotEmpty) {
         await deleteFileIfExists(takePath, log: _log);
@@ -60,7 +87,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
   bool _hasTakeForImpl(String entryId) {
     final live =
         _state.echoFeedbackByEntry[entryId]?.takePath ??
-        _miniEcho?.liveTakePathFor(entryId);
+        _miniEcho?.takes.liveTakePathFor(entryId);
     if (live != null && live.isNotEmpty) return true;
     final stored = _knownEntries[entryId]?.lastTakePath;
     return stored != null && stored.isNotEmpty;
@@ -89,7 +116,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
         showIpa: prefs.showIpa,
       ),
     );
-    unawaited(_miniEchoService.sweepOrphanedTakes());
+    unawaited(_miniEchoService.takes.sweepOrphanedTakes());
     await loadVoices();
   }
 

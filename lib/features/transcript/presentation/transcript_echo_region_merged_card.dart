@@ -3,36 +3,36 @@
 /// (the row above is the list's own slot for that line).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
-import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
+import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
+import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
-import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
+import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_display_providers.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/take_assessment_notes_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_brackets.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_recording_progress.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_dictation.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_tile_builder.dart';
-import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
-
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
-import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
-import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class EchoRegionMergedCard extends ConsumerStatefulWidget {
@@ -93,14 +93,9 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
     final recording = ref.watch(
       echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
-    final matcher =
-        widget.secondaryMatcher ??
-        TranscriptSecondaryMatcher.from(secondaryLines);
     final lineRecordingCounts = ref.watch(
       transcriptLineRecordingCountsProvider(mediaId),
     );
-    final autoTranslate = ref.watch(autoTranslateDisplayStateProvider(mediaId));
-    final autoTranslateActive = autoTranslate.active;
 
     final showShadow = echo.startTimeSeconds >= 0 && echo.endTimeSeconds >= 0;
     final blurMode = ref.watch(transcriptBlurModeProvider);
@@ -122,20 +117,7 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             referenceText: plainText,
             language: chrome.language,
           );
-    final scoredTake = region == null
-        ? null
-        : ref.watch(scoredRegionTakeProvider(region));
-    final wavyByLine = scoredTake == null
-        ? null
-        : ref
-              .watch(
-                takeAssessmentNotesProvider((
-                  mediaId: mediaId,
-                  recordingId: scoredTake.id,
-                  assessmentJson: scoredTake.assessmentJson,
-                )),
-              )
-              ?.byLine;
+    final inDictationMode = blurMode && region != null;
 
     var maxTakeNumber = 0;
     if (lineRecordingCounts != null) {
@@ -145,25 +127,50 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
       }
     }
 
-    final lineWidgets = buildEchoRegionTiles(
-      ref: ref,
-      context: context,
-      mediaId: mediaId,
-      lines: lines,
-      secondaryLines: secondaryLines,
-      matcher: matcher,
-      echo: echo,
-      activeCueIndex: activeCueIndex,
-      autoTranslateActive: autoTranslateActive,
-      autoTranslateSourceLanguage: autoTranslate.sourceLanguage,
-      autoTranslateTargetLanguage: autoTranslate.targetLanguage,
-      wavyByLine: wavyByLine,
-      lineRecordingCounts: lineRecordingCounts,
-      loopFontSize: loopFontSize,
-      loopLineGap: metrics.loopLineGap,
-      reuseUnchangedTiles: widget.reuseUnchangedTiles,
-      cache: _tiles,
-    );
+    final List<Widget> lineWidgets;
+    if (inDictationMode) {
+      lineWidgets = const <Widget>[];
+    } else {
+      final scoredTake = region == null
+          ? null
+          : ref.watch(scoredRegionTakeProvider(region));
+      final wavyByLine = scoredTake == null
+          ? null
+          : ref
+                .watch(
+                  takeAssessmentNotesProvider((
+                    mediaId: mediaId,
+                    recordingId: scoredTake.id,
+                    assessmentJson: scoredTake.assessmentJson,
+                  )),
+                )
+                ?.byLine;
+      final matcher =
+          widget.secondaryMatcher ??
+          TranscriptSecondaryMatcher.from(secondaryLines);
+      final autoTranslate = ref.watch(
+        autoTranslateDisplayStateProvider(mediaId),
+      );
+      lineWidgets = buildEchoRegionTiles(
+        ref: ref,
+        context: context,
+        mediaId: mediaId,
+        lines: lines,
+        secondaryLines: secondaryLines,
+        matcher: matcher,
+        echo: echo,
+        activeCueIndex: activeCueIndex,
+        autoTranslateActive: autoTranslate.active,
+        autoTranslateSourceLanguage: autoTranslate.sourceLanguage,
+        autoTranslateTargetLanguage: autoTranslate.targetLanguage,
+        wavyByLine: wavyByLine,
+        lineRecordingCounts: lineRecordingCounts,
+        loopFontSize: loopFontSize,
+        loopLineGap: metrics.loopLineGap,
+        reuseUnchangedTiles: widget.reuseUnchangedTiles,
+        cache: _tiles,
+      );
+    }
 
     final loopSeconds = (echo.endTimeSeconds - echo.startTimeSeconds).clamp(
       0.0,
@@ -193,90 +200,29 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
           )
         : l10n.echoLoopCaptionLine('${echo.startLineIndex + 1}', secondsLabel);
 
-    final tt = Theme.of(context).textTheme;
-    final typography = TranscriptTypographyTokens.of(context);
-    final gutterStyle = typography.timestampStyle.copyWith(
-      fontSize: metrics.timeFontSize,
-      color: tok.youInk,
-    );
-    final labelStyle = tt.labelSmall?.copyWith(
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 11 * 0.09,
-      color: tok.youInk,
-    );
-    final textIndent = metrics.showLoopGutter
-        ? metrics.gutterWidth + metrics.gutterGap
-        : 0.0;
-
     final section = Padding(
       padding: metrics.loopPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              if (metrics.showLoopGutter) ...[
-                SizedBox(
-                  width: metrics.gutterWidth,
-                  child: Text(
-                    formatTranscriptTimestampMs(
-                      lines[echo.startLineIndex].startMs,
-                    ),
-                    style: gutterStyle,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-                SizedBox(width: metrics.gutterGap),
-              ],
-              Expanded(
-                child: Row(
-                  children: [
-                    if (recording) ...[
-                      RepaintBoundary(
-                        child: EchoRecordingPulseDot(color: tok.you),
-                      ),
-                      SizedBox(width: metrics.loopLabelGap),
-                    ],
-                    Flexible(
-                      child: Text(
-                        loopLabel,
-                        style: labelStyle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          _EchoLoopHeader(
+            metrics: metrics,
+            startMs: lines[echo.startLineIndex].startMs,
+            recording: recording,
+            loopLabel: loopLabel,
           ),
           SizedBox(height: metrics.loopLabelBottomGap),
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: textIndent),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (blurMode && region != null)
-                  EchoRegionDictationBand(
-                    region: region,
-                    lines: lines,
-                    echoStartLineIndex: echo.startLineIndex,
-                    echoEndLineIndex: echo.endLineIndex,
-                    loopFontSize: loopFontSize,
-                  )
-                else
-                  ...lineWidgets,
-                if (recording && loopSeconds > 0) ...[
-                  SizedBox(height: metrics.loopRecordingTopGap),
-                  RepaintBoundary(
-                    child: EchoLoopRecordingProgress(targetSec: loopSeconds),
-                  ),
-                ],
-              ],
-            ),
+          _EchoLoopBody(
+            metrics: metrics,
+            inDictationMode: inDictationMode,
+            region: region,
+            lines: lines,
+            echo: echo,
+            loopFontSize: loopFontSize,
+            lineWidgets: lineWidgets,
+            recording: recording,
+            loopSeconds: loopSeconds,
           ),
         ],
       ),
@@ -324,6 +270,11 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             EchoRegionDictationAttempts(
               region: region,
               onNextLine: () => ref.read(playerInteractionsProvider).nextLine(),
+              onRecordToggle: () => unawaited(
+                ref
+                    .read(echoPracticeSessionProvider.notifier)
+                    .toggleRecording(),
+              ),
             ),
           ShadowReadingPanel(
             region: region,
@@ -334,6 +285,129 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _EchoLoopHeader extends StatelessWidget {
+  const _EchoLoopHeader({
+    required this.metrics,
+    required this.startMs,
+    required this.recording,
+    required this.loopLabel,
+  });
+
+  final TranscriptLensMetrics metrics;
+  final int startMs;
+  final bool recording;
+  final String loopLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final tok = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    final typography = TranscriptTypographyTokens.of(context);
+    final gutterStyle = typography.timestampStyle.copyWith(
+      fontSize: metrics.timeFontSize,
+      color: tok.youInk,
+    );
+    final labelStyle = tt.labelSmall?.copyWith(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 11 * 0.09,
+      color: tok.youInk,
+    );
+
+    return Row(
+      children: [
+        if (metrics.showLoopGutter) ...[
+          SizedBox(
+            width: metrics.gutterWidth,
+            child: Text(
+              formatTranscriptTimestampMs(startMs),
+              style: gutterStyle,
+              textAlign: TextAlign.end,
+            ),
+          ),
+          SizedBox(width: metrics.gutterGap),
+        ],
+        Expanded(
+          child: Row(
+            children: [
+              if (recording) ...[
+                RepaintBoundary(child: EchoRecordingPulseDot(color: tok.you)),
+                SizedBox(width: metrics.loopLabelGap),
+              ],
+              Flexible(
+                child: Text(
+                  loopLabel,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EchoLoopBody extends StatelessWidget {
+  const _EchoLoopBody({
+    required this.metrics,
+    required this.inDictationMode,
+    required this.region,
+    required this.lines,
+    required this.echo,
+    required this.loopFontSize,
+    required this.lineWidgets,
+    required this.recording,
+    required this.loopSeconds,
+  });
+
+  final TranscriptLensMetrics metrics;
+  final bool inDictationMode;
+  final EchoRegionKey? region;
+  final List<TranscriptLine> lines;
+  final EchoState echo;
+  final double loopFontSize;
+  final List<Widget> lineWidgets;
+  final bool recording;
+  final double loopSeconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final textIndent = metrics.showLoopGutter
+        ? metrics.gutterWidth + metrics.gutterGap
+        : 0.0;
+    final activeRegion = region;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: textIndent),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (inDictationMode && activeRegion != null)
+            EchoRegionDictationBand(
+              region: activeRegion,
+              lines: lines,
+              echoStartLineIndex: echo.startLineIndex,
+              echoEndLineIndex: echo.endLineIndex,
+              loopFontSize: loopFontSize,
+            )
+          else
+            ...lineWidgets,
+          if (recording && loopSeconds > 0) ...[
+            SizedBox(height: metrics.loopRecordingTopGap),
+            RepaintBoundary(
+              child: EchoLoopRecordingProgress(targetSec: loopSeconds),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

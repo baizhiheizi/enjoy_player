@@ -6,6 +6,7 @@ import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_mapper.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
@@ -313,22 +314,18 @@ void main() {
         language: 'en',
         actualDurationSeconds: 3.0,
         segments: [
-          {
-            'start': 0.0,
-            'end': 1.5,
-            'text': 'hello',
-            'words': [
-              {'word': 'hello', 'start': 0.0, 'end': 0.8},
-            ],
-          },
-          {
-            'start': 1.5,
-            'end': 3.0,
-            'text': 'world',
-            'words': [
-              {'word': 'world', 'start': 1.5, 'end': 2.5},
-            ],
-          },
+          AsrSegment(
+            start: 0.0,
+            end: 1.5,
+            text: 'hello',
+            words: [AsrWord(word: 'hello', start: 0.0, end: 0.8)],
+          ),
+          AsrSegment(
+            start: 1.5,
+            end: 3.0,
+            text: 'world',
+            words: [AsrWord(word: 'world', start: 1.5, end: 2.5)],
+          ),
         ],
       );
       final result = mapLongFormTranscriptToAsrResult(transcript);
@@ -344,15 +341,15 @@ void main() {
       const transcript = AsrLongFormTranscript(
         text: 'test',
         segments: [
-          {
-            'start': 0.0,
-            'end': 1.0,
-            'text': 'test',
-            'words': [
-              {'word': '', 'start': 0.0, 'end': 0.1},
-              {'word': 'real', 'start': 0.1, 'end': 0.5},
+          AsrSegment(
+            start: 0.0,
+            end: 1.0,
+            text: 'test',
+            words: [
+              AsrWord(word: '', start: 0.0, end: 0.1),
+              AsrWord(word: 'real', start: 0.1, end: 0.5),
             ],
-          },
+          ),
         ],
       );
       final result = mapLongFormTranscriptToAsrResult(transcript);

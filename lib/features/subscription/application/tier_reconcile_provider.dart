@@ -18,8 +18,11 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
-import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/subscription/domain/tier_purchase_confirmation.dart';
+
+export 'package:enjoy_player/features/subscription/domain/tier_purchase_confirmation.dart'
+    show PendingPurchaseKind, TierResumeResult;
 
 part 'tier_reconcile_provider.g.dart';
 
@@ -32,15 +35,6 @@ const _reconcileDebounce = Duration(seconds: 30);
 /// Eager-poll cadence and budget after an app-initiated purchase.
 const _eagerPollInterval = Duration(seconds: 3);
 const _eagerPollTimeout = Duration(seconds: 30);
-
-enum PendingPurchaseKind { subscription, creditsPackage }
-
-enum TierResumeResult {
-  none,
-  packageVerified,
-  packageTimeout,
-  subscriptionTimeout,
-}
 
 /// Orchestrates tier reconciliation between the app and the Enjoy API.
 ///
@@ -55,35 +49,12 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   int get _accountEpoch => ref.read(accountSessionCtrlProvider).epoch;
   DateTime? _lastReconciledAt;
   final SingleFlightGate _reconcileGate = SingleFlightGate();
-  PendingPurchaseKind? _pendingKind;
+  final TierPurchaseConfirmationTracker _pending =
+      TierPurchaseConfirmationTracker();
   bool _suppressUpgradeCelebration = false;
 
   @visibleForTesting
   DateTime Function() now = DateTime.now;
-
-  /// Package id of the in-flight credits purchase — for the analytics
-  /// completion event (the reconcile poller otherwise only knows credits).
-  String? _pendingPackageId;
-  int? _packageBaselinePermanent;
-  int? _packageExpectedCredits;
-
-  /// Last permanent balance observed while polling without a pre-checkout
-  /// baseline. Used only for consecutive-sample growth detection — never
-  /// promoted into [_packageBaselinePermanent] (that would lock in a
-  /// post-grant balance and make verification impossible).
-  int? _packageLastSamplePermanent;
-
-  /// Target tier of the in-flight subscription checkout, when the caller knows
-  /// which tier was purchased (null for store-driven refreshes).
-  SubscriptionTier? _pendingSubscriptionTargetTier;
-  SubscriptionTier? _pendingSubscriptionBaselineTier;
-  bool _pendingSubscriptionHasBaselineStatus = false;
-  String? _pendingSubscriptionBaselineExpireDate;
-  AutoRenewBilling? _pendingSubscriptionBaselineAutoRenew;
-
-  /// Last status sample observed while polling a same-tier transition with no
-  /// captured baseline — mirrors [_packageLastSamplePermanent].
-  SubscriptionStatus? _subscriptionLastSample;
 
   @override
   void build() {
@@ -95,9 +66,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   }
 
   void _resetAccountScopedState() {
-    _pendingKind = null;
-    _clearSubscriptionPendingState();
-    _clearPackagePendingState();
+    _pending.clear();
     _lastReconciledAt = null;
     _suppressUpgradeCelebration = false;
   }
@@ -109,13 +78,12 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   }
 
   /// Whether an app-initiated purchase is awaiting confirmation.
-  bool get hasPendingPurchase => _pendingKind != null;
+  bool get hasPendingPurchase => _pending.hasPendingPurchase;
 
   bool get hasPendingSubscriptionPurchase =>
-      _pendingKind == PendingPurchaseKind.subscription;
+      _pending.hasPendingSubscriptionPurchase;
 
-  bool get hasPendingPackagePurchase =>
-      _pendingKind == PendingPurchaseKind.creditsPackage;
+  bool get hasPendingPackagePurchase => _pending.hasPendingPackagePurchase;
 
   /// Mark that the user just launched external paid-tier checkout from the
   /// app, capturing the pre-checkout status as the confirmation baseline.
@@ -142,26 +110,13 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       }
     }
     return (targetTier) {
-      _pendingKind = PendingPurchaseKind.subscription;
-      _pendingSubscriptionTargetTier = targetTier;
-      _clearPackagePendingState();
-      _pendingSubscriptionHasBaselineStatus = status != null;
-      _pendingSubscriptionBaselineTier =
-          status?.effectiveTier ?? profile?.subscriptionTier;
-      _pendingSubscriptionBaselineExpireDate =
-          status?.subscriptionExpireDate ?? profile?.subscriptionExpireDate;
-      _pendingSubscriptionBaselineAutoRenew = status?.autoRenew;
-      _subscriptionLastSample = null;
+      _pending.markSubscriptionPending(
+        targetTier: targetTier,
+        baselineStatus: status,
+        fallbackTier: profile?.subscriptionTier,
+        fallbackExpireDate: profile?.subscriptionExpireDate,
+      );
     };
-  }
-
-  void _clearSubscriptionPendingState() {
-    _pendingSubscriptionTargetTier = null;
-    _pendingSubscriptionBaselineTier = null;
-    _pendingSubscriptionHasBaselineStatus = false;
-    _pendingSubscriptionBaselineExpireDate = null;
-    _pendingSubscriptionBaselineAutoRenew = null;
-    _subscriptionLastSample = null;
   }
 
   /// Mark that the user just launched a credits-package checkout.
@@ -173,11 +128,11 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     required int expectedCredits,
     int? baselinePermanent,
   }) {
-    _pendingKind = PendingPurchaseKind.creditsPackage;
-    _pendingPackageId = packageId;
-    _packageExpectedCredits = expectedCredits;
-    _packageBaselinePermanent = baselinePermanent;
-    _packageLastSamplePermanent = null;
+    _pending.markPackagePending(
+      packageId: packageId,
+      expectedCredits: expectedCredits,
+      baselinePermanent: baselinePermanent,
+    );
   }
 
   Future<void> reconcileAfterStorePurchase({
@@ -212,7 +167,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   Future<TierResumeResult> reconcileOnResume({
     void Function(PendingPurchaseKind kind)? onVerifying,
   }) async {
-    final pendingKind = _pendingKind;
+    final pendingKind = _pending.pendingKind;
     if (pendingKind == null) {
       await reconcile();
       return TierResumeResult.none;
@@ -223,17 +178,10 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
     onVerifying?.call(pendingKind);
     final confirmed = await reconcile(eager: true);
-    if (confirmed == null) {
-      return TierResumeResult.none;
-    }
-    if (pendingKind == PendingPurchaseKind.creditsPackage) {
-      return confirmed
-          ? TierResumeResult.packageVerified
-          : TierResumeResult.packageTimeout;
-    }
-    return confirmed
-        ? TierResumeResult.none
-        : TierResumeResult.subscriptionTimeout;
+    return resolveTierResumeResult(
+      pendingKind: pendingKind,
+      confirmed: confirmed,
+    );
   }
 
   /// Refresh the tier from the server.
@@ -262,7 +210,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
           onTimeout: () {},
         );
       }
-      if (_reconcileGate.inFlight || _pendingKind == null) {
+      if (_reconcileGate.inFlight || !_pending.hasPendingPurchase) {
         _log.fine('eager reconcile skipped after wait (busy or already done)');
         return null;
       }
@@ -282,16 +230,14 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     await _reconcileGate.run(() async {
       try {
         if (eager) {
-          final kind = _pendingKind;
+          final kind = _pending.pendingKind;
           final confirmed = kind == PendingPurchaseKind.creditsPackage
               ? await _pollUntilPackageOrTimeout(epoch)
               : await _pollUntilPaidOrTimeout(epoch);
           if (epoch != _accountEpoch) {
             return;
           }
-          _pendingKind = null;
-          _clearSubscriptionPendingState();
-          _clearPackagePendingState();
+          _pending.clear();
           outcome = confirmed;
         } else {
           await _refreshOnce();
@@ -310,13 +256,6 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       Error.throwWithStackTrace(failure!, failureStack!);
     }
     return outcome;
-  }
-
-  void _clearPackagePendingState() {
-    _pendingPackageId = null;
-    _packageBaselinePermanent = null;
-    _packageExpectedCredits = null;
-    _packageLastSamplePermanent = null;
   }
 
   Analytics get _analytics => ref.read(analyticsProvider);
@@ -380,7 +319,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   Future<bool> _pollPaidOnce() async {
     try {
       final status = await ref.read(subscriptionStatusProvider.future);
-      if (!_isSubscriptionPurchaseConfirmed(status)) {
+      if (!_pending.confirmSubscriptionStatus(status)) {
         return false;
       }
       await _guarded(
@@ -400,89 +339,6 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     return false;
   }
 
-  bool _isSubscriptionPurchaseConfirmed(SubscriptionStatus status) {
-    if (!status.isPaidTier) return false;
-    final target = _pendingSubscriptionTargetTier;
-    if (target == null) return true;
-    if (status.effectiveTier != target) return false;
-    final baseline = _pendingSubscriptionBaselineTier;
-    if (baseline == null || baseline != target) return true;
-    return _sameTierAdvanced(status);
-  }
-
-  bool _sameTierAdvanced(SubscriptionStatus status) {
-    final hasStatusBaseline = _pendingSubscriptionHasBaselineStatus;
-    final hasBaseline =
-        hasStatusBaseline ||
-        _pendingSubscriptionBaselineExpireDate != null ||
-        _pendingSubscriptionBaselineAutoRenew != null;
-    if (hasBaseline) {
-      if (_expireDateAdvanced(
-        _pendingSubscriptionBaselineExpireDate,
-        status.subscriptionExpireDate,
-      )) {
-        return true;
-      }
-      if (hasStatusBaseline) {
-        return _autoRenewAdvanced(
-          _pendingSubscriptionBaselineAutoRenew,
-          status.autoRenew,
-        );
-      }
-      final previous = _subscriptionLastSample;
-      _subscriptionLastSample = status;
-      if (previous == null) return false;
-      return _autoRenewAdvanced(previous.autoRenew, status.autoRenew);
-    }
-    final previous = _subscriptionLastSample;
-    _subscriptionLastSample = status;
-    if (previous == null) return false;
-    return _expireDateAdvanced(
-          previous.subscriptionExpireDate,
-          status.subscriptionExpireDate,
-        ) ||
-        _autoRenewAdvanced(previous.autoRenew, status.autoRenew);
-  }
-
-  bool _expireDateAdvanced(String? before, String? after) {
-    if (after == null || after == before) return false;
-    if (before == null) return true;
-    final beforeDate = DateTime.tryParse(before);
-    final afterDate = DateTime.tryParse(after);
-    if (beforeDate != null && afterDate != null) {
-      return afterDate.isAfter(beforeDate);
-    }
-    return true;
-  }
-
-  bool _autoRenewAdvanced(AutoRenewBilling? before, AutoRenewBilling? after) {
-    if (after == null || after.isIncomplete || !after.active) return false;
-    if (before == null) {
-      return after.isActivelyRenewing || after.status == 'active';
-    }
-    if (!before.isActivelyRenewing && after.isActivelyRenewing) return true;
-    if (before.status != after.status &&
-        after.status == 'active' &&
-        after.isActivelyRenewing) {
-      return true;
-    }
-    final beforeEnd = DateTime.tryParse(before.currentPeriodEnd ?? '');
-    final afterEnd = DateTime.tryParse(after.currentPeriodEnd ?? '');
-    if (after.isActivelyRenewing &&
-        afterEnd != null &&
-        (beforeEnd == null || afterEnd.isAfter(beforeEnd))) {
-      return true;
-    }
-    if (before.isActivelyRenewing &&
-        after.isActivelyRenewing &&
-        (before.planId != after.planId ||
-            before.tier != after.tier ||
-            before.interval != after.interval)) {
-      return true;
-    }
-    return false;
-  }
-
   Future<bool> _pollUntilPackageOrTimeout(int epoch) => _pollUntilConfirmed(
     epoch: epoch,
     probe: _pollPackageOnce,
@@ -497,21 +353,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     var confirmed = false;
     try {
       final summary = await ref.read(creditsSummaryProvider.future);
-      final current = summary.permanentAvailable;
-      final expected = _packageExpectedCredits ?? 0;
-      final baseline = _packageBaselinePermanent;
-
-      if (baseline != null) {
-        final delta = current - baseline;
-        confirmed = delta >= expected && delta > 0;
-      } else {
-        final previous = _packageLastSamplePermanent;
-        _packageLastSamplePermanent = current;
-        if (previous != null) {
-          final delta = current - previous;
-          confirmed = delta >= expected && delta > 0;
-        }
-      }
+      confirmed = _pending.confirmPackageBalance(summary.permanentAvailable);
     } catch (e, st) {
       _log.warning('eager package reconcile: summary fetch failed', e, st);
     }
@@ -519,7 +361,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       _analytics.capture(
         AnalyticsEvents.creditsPackagePurchased,
         properties: AnalyticsEvents.creditsPurchased(
-          packageId: _pendingPackageId ?? 'unknown',
+          packageId: _pending.pendingPackageId ?? 'unknown',
         ),
       );
     }

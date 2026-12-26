@@ -178,72 +178,63 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     String ffmpegExecutable,
     String filePath,
     List<int> streamIndices,
-  ) async {
-    final tmpDir = await Directory.systemTemp.createTemp('enjoy_subs_batch_');
-    final outPaths = <int, String>{
-      for (final idx in streamIndices)
-        idx: p.join(tmpDir.path, 'stream_$idx.srt'),
-    };
-    try {
-      final args = <String>[
-        '-hide_banner',
-        '-nostdin',
-        '-y',
-        ...ffmpegNetworkProtocolArgs(filePath),
-        '-i',
-        filePath,
-        for (final idx in streamIndices) ...[
-          '-map',
-          '0:s:$idx',
-          '-f',
-          'srt',
-          outPaths[idx]!,
-        ],
-      ];
+  ) => _runBatchExtractAsSrt(
+    createBatchDir: () => Directory.systemTemp.createTemp('enjoy_subs_batch_'),
+    filePath: filePath,
+    streamIndices: streamIndices,
+    includeNoStdin: true,
+    executeBatch: (args) async {
       final result = await _execProcess(ffmpegExecutable, args);
       if (result.exitCode != 0) {
         _log.fine(
           'ffmpeg batch subtitle extract failed (exit ${result.exitCode}): '
           '${result.stderr}',
         );
-        return null;
+        return false;
       }
-      final out = <int, String?>{};
-      for (final idx in streamIndices) {
-        final f = File(outPaths[idx]!);
-        out[idx] = await f.exists() && await f.length() > 0
-            ? (await decodeSubtitleBytesGated(await f.readAsBytes())).text
-            : null;
-      }
-      return out;
-    } on Object catch (error, stackTrace) {
-      _log.warning(
-        'Batch embedded subtitle extraction failed',
-        error,
-        stackTrace,
-      );
-      return null;
-    } finally {
-      try {
-        if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
-      } on Object catch (e, st) {
-        _log.fine('failed to delete temp dir ${tmpDir.path}', e, st);
-      }
-    }
-  }
+      return true;
+    },
+  );
 
   Future<Map<int, String?>?> _extractBatchAsSrtFfmpegKit(
     String filePath,
     List<int> streamIndices,
-  ) async {
-    final tmpRoot = await getTemporaryDirectory();
-    final batchDir = Directory(
-      p.join(
-        tmpRoot.path,
-        'enjoy_subs_batch_${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    );
-    await batchDir.create(recursive: true);
+  ) => _runBatchExtractAsSrt(
+    createBatchDir: () async {
+      final tmpRoot = await getTemporaryDirectory();
+      final dir = Directory(
+        p.join(
+          tmpRoot.path,
+          'enjoy_subs_batch_${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
+      await dir.create(recursive: true);
+      return dir;
+    },
+    filePath: filePath,
+    streamIndices: streamIndices,
+    includeNoStdin: false,
+    executeBatch: (args) async {
+      final session = await FFmpegKit.executeWithArguments(args);
+      final code = await session.getReturnCode();
+      if (!ReturnCode.isSuccess(code)) {
+        _log.warning(
+          'ffmpeg batch subtitle extract failed: ${await session.getOutput()}',
+        );
+        return false;
+      }
+      return true;
+    },
+  );
+
+  Future<Map<int, String?>?> _runBatchExtractAsSrt({
+    required Future<Directory> Function() createBatchDir,
+    required String filePath,
+    required List<int> streamIndices,
+    required bool includeNoStdin,
+    required Future<bool> Function(List<String> args) executeBatch,
+  }) async {
+    final batchDir = await createBatchDir();
     final outPaths = <int, String>{
       for (final idx in streamIndices)
         idx: p.join(batchDir.path, 'stream_$idx.srt'),
@@ -251,6 +242,7 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     try {
       final args = <String>[
         '-hide_banner',
+        if (includeNoStdin) '-nostdin',
         '-y',
         ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
@@ -263,22 +255,8 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
           outPaths[idx]!,
         ],
       ];
-      final session = await FFmpegKit.executeWithArguments(args);
-      final code = await session.getReturnCode();
-      if (!ReturnCode.isSuccess(code)) {
-        _log.warning(
-          'ffmpeg batch subtitle extract failed: ${await session.getOutput()}',
-        );
-        return null;
-      }
-      final out = <int, String?>{};
-      for (final idx in streamIndices) {
-        final f = File(outPaths[idx]!);
-        out[idx] = await f.exists() && await f.length() > 0
-            ? (await decodeSubtitleBytesGated(await f.readAsBytes())).text
-            : null;
-      }
-      return out;
+      if (!await executeBatch(args)) return null;
+      return await _readDecodedBatchFiles(streamIndices, outPaths);
     } on Object catch (error, stackTrace) {
       _log.warning(
         'Batch embedded subtitle extraction failed',
@@ -293,6 +271,20 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
         _log.fine('failed to delete temp dir ${batchDir.path}', e, st);
       }
     }
+  }
+
+  Future<Map<int, String?>> _readDecodedBatchFiles(
+    List<int> streamIndices,
+    Map<int, String> outPaths,
+  ) async {
+    final out = <int, String?>{};
+    for (final idx in streamIndices) {
+      final f = File(outPaths[idx]!);
+      out[idx] = await f.exists() && await f.length() > 0
+          ? (await decodeSubtitleBytesGated(await f.readAsBytes())).text
+          : null;
+    }
+    return out;
   }
 
   Future<String?> _extractTrackAsSrtProcess(
