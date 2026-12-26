@@ -33,7 +33,7 @@ void main() {
     });
 
     test('drops an empty voices map on encode', () {
-      final json = const CraftPreferences(voices: {}).toJson();
+      final json = CraftPreferences.defaults.toJson();
       expect(json.containsKey('voices'), isFalse);
     });
   });

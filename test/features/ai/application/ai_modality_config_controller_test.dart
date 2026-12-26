@@ -14,28 +14,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  final _keys = <ModalityKind, String>{};
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {
-    _keys.remove(modality);
-  }
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async {
-    final value = _keys[modality];
-    return value != null && value.isNotEmpty;
-  }
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _keys[modality];
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {
-    _keys[modality] = apiKey;
-  }
-}
+import '../../../helpers/fake_byok_secret_store.dart';
 
 void main() {
   test('controller starts with defaults when Drift key absent', () async {
@@ -48,7 +27,7 @@ void main() {
         aiModalityConfigRepositoryProvider.overrideWith(
           (ref) => AiModalityConfigRepository(
             db,
-            _FakeSecretStore(),
+            FakeByokSecretStore(),
             const ByokConfigValidator(),
           ),
         ),
@@ -71,7 +50,7 @@ void main() {
   test('controller keeps assessment Enjoy when only LLM uses BYOK', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
-    final secrets = _FakeSecretStore();
+    final secrets = FakeByokSecretStore();
 
     final container = ProviderContainer(
       overrides: [

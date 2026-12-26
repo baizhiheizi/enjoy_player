@@ -1,7 +1,7 @@
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart'
     as linux_avail;
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride, TargetPlatform;
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

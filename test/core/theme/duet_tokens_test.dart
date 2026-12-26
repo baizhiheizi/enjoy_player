@@ -27,6 +27,9 @@ Color _parseColor(String raw) {
   );
 }
 
+/// The 10 keys across [_unmappedRadiusKeys], [_unmappedSizeKeys], and
+/// [_unmappedStrokeKeys] are unimplemented Duet design-spec tokens
+/// intentionally kept in `docs/design/duet/tokens.json`.
 const Set<String> _unmappedRadiusKeys = {'badge'};
 const Set<String> _unmappedSizeKeys = {
   'touchMin',

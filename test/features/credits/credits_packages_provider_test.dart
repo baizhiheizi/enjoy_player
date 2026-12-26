@@ -15,42 +15,10 @@ import 'package:enjoy_player/features/subscription/application/tier_reconcile_pr
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../helpers/checkout_account.dart';
-
-class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
-  _FakeUrlLauncherPlatform({this.launchResult = true});
-
-  final bool launchResult;
-  String? lastLaunchedUrl;
-  final launched = Completer<void>();
-  Completer<bool>? delayed;
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    lastLaunchedUrl = url;
-    if (!launched.isCompleted) launched.complete();
-    if (delayed != null) return delayed!.future;
-    return launchResult;
-  }
-
-  @override
-  Future<bool> canLaunch(String url) async => true;
-
-  @override
-  Future<void> closeWebView() async {}
-
-  @override
-  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
-
-  @override
-  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
-}
+import '../../helpers/fake_url_launcher_platform.dart';
 
 ApiClient _testApiClient() => ApiClient(
   httpClient: http.Client(),
@@ -169,10 +137,10 @@ ProviderContainer _container({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _FakeUrlLauncherPlatform fakeUrlLauncher;
+  late FakeUrlLauncherPlatform fakeUrlLauncher;
 
   setUp(() {
-    fakeUrlLauncher = _FakeUrlLauncherPlatform();
+    fakeUrlLauncher = FakeUrlLauncherPlatform();
     UrlLauncherPlatform.instance = fakeUrlLauncher;
   });
 
@@ -470,7 +438,7 @@ void main() {
     });
 
     test('throws StateError when URL launch fails', () async {
-      fakeUrlLauncher = _FakeUrlLauncherPlatform(launchResult: false);
+      fakeUrlLauncher = FakeUrlLauncherPlatform(launchResult: false);
       UrlLauncherPlatform.instance = fakeUrlLauncher;
 
       final repo = _FakeCreditsPackagesRepository(

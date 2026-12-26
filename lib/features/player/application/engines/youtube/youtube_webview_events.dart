@@ -47,7 +47,6 @@ class YoutubeWebViewEvents {
     switch (event) {
       case YoutubeVideoEventName.play:
         _logEvents.fine('youtube video play requested vid=${session.videoId}');
-        break;
       case YoutubeVideoEventName.playing:
         session.notePlayingConfirmed();
         onFirstPlaying();
@@ -56,7 +55,6 @@ class YoutubeWebViewEvents {
         applyPendingSeek();
         audibility.onPlaying();
         _logEvents.fine('youtube video playing vid=${session.videoId}');
-        break;
       case YoutubeVideoEventName.pause:
         audibility.onPause();
         final context = args.length > 1 ? '${args[1]}' : '';
@@ -64,7 +62,6 @@ class YoutubeWebViewEvents {
           'youtube video paused vid=${session.videoId}'
           '${context.isEmpty ? '' : ' ctx=$context'}',
         );
-        break;
       case YoutubeVideoEventName.playRejected:
         audibility.cancelPending();
         session.noteUserPlayUnresolved();
@@ -75,22 +72,18 @@ class YoutubeWebViewEvents {
         );
         startPolling();
         session.scheduleRecoveryHint();
-        break;
       case YoutubeVideoEventName.ended:
         audibility.cancelPending();
         session.noteEnded();
         stopPolling();
         unawaited(YoutubeWebViewBridge.pause(jsChannel()));
-        break;
       case YoutubeVideoEventName.waiting:
         session.emitBuffering(true);
         _logEvents.fine('youtube video waiting vid=${session.videoId}');
-        break;
       case YoutubeVideoEventName.canplay:
         if (session.buffering) {
           session.emitBuffering(false);
         }
-        break;
       case YoutubeVideoEventName.loadedmetadata:
         startPolling();
         if (args.length > 1) {
@@ -100,15 +93,12 @@ class YoutubeWebViewEvents {
             applyPendingSeek();
           }
         }
-        break;
       case YoutubeVideoEventName.error:
         audibility.cancelPending();
         _logEvents.warning('YouTube video element error');
         session.noteUserPlayUnresolved();
-        break;
       default:
         _logEvents.warning('youtube unknown video event name=$event');
-        break;
     }
     return null;
   }

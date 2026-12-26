@@ -651,7 +651,7 @@ void main() {
 
       test('does not match f13 or higher', () {
         final p = parseHotkeyString('f13');
-        final event = _keyDown(const LogicalKeyboardKey(0x00100000800 + 13));
+        final event = _keyDown(LogicalKeyboardKey.f13);
         expect(hotkeyMatchesParsed(event, p), isFalse);
       });
 
@@ -1042,6 +1042,69 @@ void main() {
       final event = _keyDown(LogicalKeyboardKey.backquote, '`');
       final result = serializeChordFromKeyEvent(event);
       expect(result, isNull);
+    });
+  });
+
+  group('hotkey chord summary cases', () {
+    test('parses ctrl+shift+p', () {
+      final p = parseHotkeyString('ctrl+shift+p');
+      expect(p.ctrl, true);
+      expect(p.shift, true);
+      expect(p.alt, false);
+      expect(p.meta, false);
+      expect(p.mainToken, 'p');
+      expect(p.canonical, 'ctrl+shift+p');
+    });
+
+    test('parses shift+comma', () {
+      final p = parseHotkeyString('shift+comma');
+      expect(p.shift, true);
+      expect(p.mainToken, 'comma');
+    });
+
+    test('parses shift+slash', () {
+      final p = parseHotkeyString('shift+slash');
+      expect(p.shift, true);
+      expect(p.mainToken, 'slash');
+    });
+
+    test('parses brace aliases', () {
+      final open = parseHotkeyString('{');
+      expect(open.shift, true);
+      expect(open.mainToken, '[');
+
+      final close = parseHotkeyString('}');
+      expect(close.shift, true);
+      expect(close.mainToken, ']');
+    });
+
+    test('throws on empty', () {
+      expect(() => parseHotkeyString(''), throwsFormatException);
+      expect(() => parseHotkeyString('   '), throwsFormatException);
+    });
+
+    test('matches bracket keys', () {
+      expect(
+        hotkeyMatchesParsed(
+          _keyDown(LogicalKeyboardKey.bracketLeft, '['),
+          parseHotkeyString('['),
+        ),
+        isTrue,
+      );
+      expect(
+        hotkeyMatchesParsed(
+          _keyDown(LogicalKeyboardKey.bracketRight, ']'),
+          parseHotkeyString(']'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('modifier order canonicalized', () {
+      expect(
+        parseHotkeyString('shift+ctrl+p').canonical,
+        parseHotkeyString('ctrl+shift+p').canonical,
+      );
     });
   });
 }

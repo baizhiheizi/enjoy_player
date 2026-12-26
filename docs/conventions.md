@@ -7,7 +7,7 @@
 
 ## Format and codegen (CI)
 
-Use the [pinned SDK and format commands](testing.md#commands). Regenerate `*.g.dart` and `*.freezed.dart` from their inputs and include the outputs in the same commit; see [codegen](testing.md#codegen).
+Use the [pinned SDK and format commands](testing.md#commands). Regenerate `*.g.dart` from its inputs and include the outputs in the same commit; Freezed is retired in the root package. See [codegen](testing.md#codegen).
 
 ## Naming
 
@@ -22,6 +22,9 @@ Prefer `package:enjoy_player/...` for cross-layer imports in presentation code t
 ## Code quality
 
 - Domain models stay UI-free. Presentation widgets delegate state orchestration to Riverpod providers/notifiers.
+- Keep every authored non-generated `lib/` file `<= 500` lines and never declare `class Fake*` in `lib/` (keep test fakes under `test/`). The [`test/architecture/`](../test/architecture/) suite enforces both alongside layer boundaries, banned APIs, dead-code/l10n checks, and package lint parity (`packages/azure_speech` and `packages/forced_alignment`).
+- Fonts are bundled directly under `assets/fonts/google_fonts/` in `pubspec.yaml`; the `google_fonts` package is removed — do not reintroduce it.
+- Reuse shared core and domain types at their canonical homes: [`EchoState`](../lib/core/echo/echo_state.dart), [`PlayableSource`](../lib/core/media/playable_source.dart), [`JsonMap`](../lib/core/json/json_cast.dart), [`L1Store`](../lib/core/cache/lru_store.dart), [`transcript_timeline_codec.dart`](../lib/data/subtitle/transcript_timeline_codec.dart), [`youtube_feed_api.dart`](../lib/features/discover/data/youtube_feed_api.dart), and the typed [`DictationError`](../lib/features/dictation/domain/dictation_models.dart) enum.
 - Reuse the [playback owners](architecture.md#playback) and [persistence boundaries](architecture.md#persistence).
 - Use [`SingleFlightGate`](../lib/core/application/single_flight_gate.dart) for generation-guarded `Future<void>` work, and [`InFlightOp<T>`](../lib/core/application/in_flight_op.dart) when concurrent callers should share one result, as in `AuthRepository.refreshSession()`. Both release a slot only while they still own it. Keep retry, cancellation, and staleness policy at the call site.
 
@@ -33,7 +36,7 @@ The codebase carries **no explanatory `//` comments** — narration ("// 2. Reco
 - **Why-knowledge lives in docs, not beside the code.** Platform quirks, concurrency invariants, and design rationale go in `docs/features/<feature>.md` or an ADR, where they are reviewed and linked; a comment anchored to one call-site rots the moment its neighbor changes. If the constraint is local and mechanical, encode it as an assertion, a named guard, or a test instead.
 - **`///` dartdoc is API documentation, not explanation.** A doc comment is acceptable only when it states a contract the declaration cannot — parameter/return behavior, value ranges, cross-references. Never restate the declaration name ("/// The media id."), and never narrate process or history.
 - **Never leave commented-out code** — delete it; git remembers.
-- Generated files (`lib/l10n/`, `*.g.dart`, `*.freezed.dart`) and vendored upstream forks (`packages/ffmpeg_kit_flutter_new`, `packages/flutter_secure_storage_linux`) keep their own commenting style and are exempt.
+- Generated files (`lib/l10n/`, `*.g.dart`) and vendored upstream forks (`packages/ffmpeg_kit_flutter_new`, `packages/flutter_secure_storage_linux`) keep their own commenting style and are exempt.
 
 ## Page layout
 
@@ -77,7 +80,7 @@ log.info('hello');
 Every `*Api` class under `lib/data/api/services/` follows the same shape — see [api/rest-services.md](api/rest-services.md) for the full reference. Short version:
 
 - Extend [`RestApi`](../lib/data/api/rest_api.dart); forward the client with `super(client)`.
-- Do **not** declare your own `typedef JsonMap` — import it from [`api_client.dart`](../lib/data/api/api_client.dart) and use it for both request bodies and response shapes.
+- Do **not** declare your own `typedef JsonMap` — import it from [`json_cast.dart`](../lib/core/json/json_cast.dart) (also re-exported by [`api_client.dart`](../lib/data/api/api_client.dart)) and use it for both request bodies and response shapes.
 - Pick the right `*ApiClient` provider (`authApiClient` / `apiClient` / `aiApiClient`) for the endpoint's base URL and auth posture; do not instantiate `ApiClient` directly.
 - Expose services through a `keepAlive` Riverpod provider in `services/<area>/`, never construct them in widgets.
 

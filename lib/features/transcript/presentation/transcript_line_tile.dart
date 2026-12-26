@@ -187,11 +187,11 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
         transcriptWordsHavePhones(words);
 
     final blurEnabled = ref.watch(transcriptBlurModeProvider);
-    final providerRevealed = !blurEnabled
-        ? true
-        : ref.watch(
-            transcriptCueRevealProvider(widget.mediaId, cueIdFor(widget.line)),
-          );
+    final providerRevealed =
+        !blurEnabled ||
+        ref.watch(
+          transcriptCueRevealProvider(widget.mediaId, cueIdFor(widget.line)),
+        );
 
     final resolvedSecondaryText = inLens ? null : widget.secondaryText;
 

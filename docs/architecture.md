@@ -12,6 +12,8 @@ The app is [feature-first](decisions/0004-feature-first-architecture.md). Within
 | Transcript tracks and cue data | [`TranscriptRepository`](../lib/features/transcript/data/transcript_repository.dart), [Transcript guide](features/transcript.md) |
 | Account, API, and cross-device data | [`AuthRepository`](../lib/features/auth/data/auth_repository.dart), [`ApiClient` providers](../lib/data/api/api_client_provider.dart), [`SyncEngine`](../lib/features/sync/application/sync_engine.dart) |
 
+Shared cross-feature contracts live in `lib/core/` and `lib/data/`: [`EchoState`](../lib/core/echo/echo_state.dart), [`PlayableSource`](../lib/core/media/playable_source.dart), [`JsonMap`](../lib/core/json/json_cast.dart), [`L1Store`](../lib/core/cache/lru_store.dart), and [`transcript_timeline_codec.dart`](../lib/data/subtitle/transcript_timeline_codec.dart). Feature-scoped examples include [`youtube_feed_api.dart`](../lib/features/discover/data/youtube_feed_api.dart) and the typed [`DictationError`](../lib/features/dictation/domain/dictation_models.dart) enum. The [`test/architecture/`](../test/architecture/) suite enforces layer boundaries, zero-comment policy, banned APIs (including no `class Fake*` in `lib/`), the `<= 500` LOC authored `lib/` file ceiling, reachability and l10n checks, and package lint parity across `packages/azure_speech` and `packages/forced_alignment`.
+
 ## Routing
 
 [`GoRouter`](../lib/core/routing/app_router.dart) gates signed-out users at sign-in and mounts signed-in app pages under [`RootShell`](../lib/features/player/presentation/root_shell.dart). The shell shares navigation and the permanent player surface; the [`PlayerDock`](../lib/features/player/presentation/widgets/player_dock.dart) is transport for the player route only ([ADR-0082](decisions/0082-home-continue-no-mini-player.md)). Unknown routes render the localized [`NotFoundScreen`](../lib/core/routing/not_found_screen.dart). See [App UI](features/app-ui.md#navigation) for route chrome.
@@ -55,9 +57,9 @@ Use [`SyncMetadataColumns`](../lib/data/db/tables/sync_metadata.dart) for shared
 
 ### Schema upgrades
 
-[`AppDatabase`](../lib/data/db/app_database.dart) defines `schemaVersion`, the fresh schema, and the ordered migration steps. Upgrades from v6 onward are incremental. For an older database (< v6), write a JSON backup to `{applicationSupport}/migrations/` before dropping legacy tables. A failed backup aborts the upgrade with the old data and `user_version` intact.
+[`AppDatabase`](../lib/data/db/app_database.dart) defines `schemaVersion` (currently 25), the fresh schema, and the ordered migration steps. Upgrades from v6 onward are incremental. For an older database (< v6), write a JSON backup to `{applicationSupport}/migrations/` before dropping legacy tables. A failed backup aborts the upgrade with the old data and `user_version` intact.
 
-Migration callbacks run on a Drift background isolate. [`drift_isolate_setup.dart`](../lib/data/db/drift_isolate_setup.dart) installs `BackgroundIsolateBinaryMessenger` so the backup can resolve `path_provider`. Check both fresh creation and upgrade of a representative old database when editing schema; see [the v23 migration test](../test/data/db/migration_23_craft_entries_test.dart) and [the pre-v6 backup guard test](../test/data/db/migration_pre_v6_guard_test.dart).
+Migration callbacks run on a Drift background isolate. [`drift_isolate_setup.dart`](../lib/data/db/drift_isolate_setup.dart) installs `BackgroundIsolateBinaryMessenger` so the backup can resolve `path_provider`. Check both fresh creation and upgrade of a representative old database when editing schema; see [the v23 migration test](../test/data/db/migration_23_craft_entries_test.dart), [the v25 migration test](../test/data/db/migration_25_indexes_test.dart), and [the pre-v6 backup guard test](../test/data/db/migration_pre_v6_guard_test.dart).
 
 ### Media registry (videos/audios seam)
 
@@ -72,7 +74,7 @@ Two deliberate exceptions: the sync [download](../lib/features/sync/data/sync_do
 ## Auth, API, and sync
 
 - **Enjoy account:** Native Google or Apple where supported, email OTP, and system-browser OAuth PKCE. Access and refresh tokens and the cached profile live in secure storage. YouTube account sign-in is separate. See [Auth and profile](features/auth.md).
-- **HTTP:** Use a [`RestApi`](../lib/data/api/rest_api.dart) service and shared `JsonMap`; choose the auth, app, or Worker client by endpoint origin and refresh behavior. See the [REST service guide](api/rest-services.md) for the provider matrix.
+- **HTTP:** Use a [`RestApi`](../lib/data/api/rest_api.dart) service and shared [`JsonMap`](../lib/core/json/json_cast.dart); choose the auth, app, or Worker client by endpoint origin and refresh behavior. See the [REST service guide](api/rest-services.md) for the provider matrix.
 - **Sync:** [`SyncCtrl`](../lib/features/sync/application/sync_controller.dart) starts full sync when signed in. The engine drains typed jobs and pulls vocabulary and Craft entries. Recordings are pulled per media target on open. Remote audio/video browsing is opt-in through [Cloud library](features/cloud.md); see [Sync](features/sync.md) for cursor and conflict rules.
 
 ## Form factor & orientation (ADR-0059)

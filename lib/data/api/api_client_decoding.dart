@@ -27,7 +27,7 @@ mixin _ApiClientDecoding {
     bool allowEmptyBody = false,
   }) async {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      return await _failResponse(response);
+      return _failResponse(response);
     }
     if (response.bodyBytes.isEmpty && allowEmptyBody) {
       return const <String, dynamic>{};
@@ -48,7 +48,7 @@ mixin _ApiClientDecoding {
   /// whose every element is an object.
   Future<List<JsonMap>> _decodeListResponse(http.Response response) async {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      return await _failResponse(response);
+      return _failResponse(response);
     }
     final decoded = await _decodeResponseBody(response);
     if (decoded is! List) {

@@ -24,7 +24,7 @@ import 'package:enjoy_player/core/platform/linux_platform_availability.dart'
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride, TargetPlatform;
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;

@@ -4,7 +4,7 @@ library;
 const int craftCaptureLimitSeconds = 60;
 
 double craftCaptureLevelFromDb(double amplitudeDb) =>
-    ((amplitudeDb + 60) / 60).clamp(0.15, 1.0).toDouble();
+    ((amplitudeDb + 60) / 60).clamp(0.15, 1.0);
 
 String formatCraftCaptureElapsed(
   int elapsedTenths, {

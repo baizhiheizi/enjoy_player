@@ -33,7 +33,7 @@ TranscriptDisplayReadiness transcriptDisplayReadinessForMedia(
   final lines =
       ref.watch(transcriptLinesForMediaProvider(mediaId)).value ?? const [];
   final trustAsync = ref.watch(canTrustWordTimesProvider(mediaId));
-  final canTrust = trustAsync.hasError ? false : (trustAsync.value ?? true);
+  final canTrust = !trustAsync.hasError && (trustAsync.value ?? true);
   return transcriptDisplayReadiness(
     lines: lines,
     canTrustWordTimes: canTrust,

@@ -7,12 +7,9 @@ import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
 /// tokenizer's words, in order, however eSpeak slices its own events.
 void main() {
   const enUSCues = <String>[
-    'One of the pictures hanging in my office in mid-Manhattan is a '
-        'photograph of the writer E. B. White.',
-    'It was taken by Jill Krementz when White was 77 years old, at his home '
-        'in North Brooklin, Maine.',
-    'A white-haired man is sitting on a plain wooden bench at a plain wooden '
-        'table—three boards nailed to four legs—in a small boathouse.',
+    'One of the pictures hanging in my office in mid-Manhattan is a photograph of the writer E. B. White.',
+    'It was taken by Jill Krementz when White was 77 years old, at his home in North Brooklin, Maine.',
+    'A white-haired man is sitting on a plain wooden bench at a plain wooden table—three boards nailed to four legs—in a small boathouse.',
     'don’t stop the music.',
     'The crowd cheered 🎉 loudly when the team scored.',
     '“Well,” she said, “why not?” 1,234 people (about 5%) agreed.',

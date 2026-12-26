@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_openai_capability.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import '../../../../helpers/fake_byok_secret_store.dart';
 
 class _RecordingClient extends http.BaseClient {
   http.BaseRequest? captured;
@@ -25,25 +25,6 @@ class _RecordingClient extends http.BaseClient {
       headers: {'content-type': 'application/json'},
     );
   }
-}
-
-class _FakeSecretStore implements ByokSecretStoreBase {
-  _FakeSecretStore(this._key);
-
-  final String? _key;
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async =>
-      _key != null && _key.isNotEmpty;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _key;
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
 }
 
 void main() {
@@ -65,7 +46,7 @@ void main() {
         baseUrl: 'https://api.openai.com/v1',
         model: 'whisper-1',
       ),
-      secrets: _FakeSecretStore('sk-test'),
+      secrets: FakeByokSecretStore.fixed('sk-test'),
       httpClient: client,
     );
 
@@ -90,7 +71,7 @@ void main() {
         baseUrl: 'https://api.openai.com/v1',
         model: 'whisper-1',
       ),
-      secrets: _FakeSecretStore('sk-test'),
+      secrets: FakeByokSecretStore.fixed('sk-test'),
       httpClient: client,
     );
 
@@ -119,7 +100,7 @@ void main() {
         baseUrl: 'https://api.openai.com/v1',
         model: 'whisper-1',
       ),
-      secrets: _FakeSecretStore(null),
+      secrets: FakeByokSecretStore.fixed(null),
     );
 
     await expectLater(

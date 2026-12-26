@@ -44,7 +44,6 @@ import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -52,6 +51,8 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+
+import '../../helpers/fake_byok_secret_store.dart';
 
 class _NullHttpClient extends http.BaseClient {
   @override
@@ -67,27 +68,6 @@ class _NullApiClient extends ApiClient {
         getBaseUrl: () async => 'https://test.invalid',
         getAccessToken: () async => null,
       );
-}
-
-class _FakeSecretStore implements ByokSecretStoreBase {
-  final _keys = <ModalityKind, String>{};
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {
-    _keys[modality] = apiKey;
-  }
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _keys[modality];
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {
-    _keys.remove(modality);
-  }
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async =>
-      _keys.containsKey(modality);
 }
 
 class _SignedInAuthCtrl extends AuthCtrl {
@@ -138,7 +118,7 @@ ProviderContainer _capabilityContainer(AiModalityConfigs configs) {
           },
         ),
       ),
-      byokSecretStoreProvider.overrideWithValue(_FakeSecretStore()),
+      byokSecretStoreProvider.overrideWithValue(FakeByokSecretStore()),
     ],
   );
 }

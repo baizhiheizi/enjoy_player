@@ -78,7 +78,7 @@ void main() {
               entry.value,
               isTrue,
               reason:
-                  '(${x.toString()}, ${y.toString()}) is stroked but its '
+                  '($x, $y) is stroked but its '
                   '${entry.key} mirror is not',
             );
           }
@@ -99,8 +99,8 @@ void main() {
           xs.every((x) => x <= 1),
           isTrue,
           reason:
-              'bottom-left row ${y.toString()} should stay a vertical arm near '
-              'x=0, but the arc bulged inward to x=${xs.toString()}',
+              'bottom-left row $y should stay a vertical arm near '
+              'x=0, but the arc bulged inward to x=$xs',
         );
       }
 

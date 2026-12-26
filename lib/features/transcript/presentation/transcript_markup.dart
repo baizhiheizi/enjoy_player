@@ -123,8 +123,8 @@ List<InlineSpan> _spansForPlainChunk(
     return [TextSpan(text: text, style: style)];
   }
   final chunkEnd = chunkStart + text.length;
-  final hiStart = range.start.clamp(chunkStart, chunkEnd).toInt();
-  final hiEnd = range.end.clamp(chunkStart, chunkEnd).toInt();
+  final hiStart = range.start.clamp(chunkStart, chunkEnd);
+  final hiEnd = range.end.clamp(chunkStart, chunkEnd);
   if (hiEnd <= hiStart) {
     return [TextSpan(text: text, style: style)];
   }

@@ -1,12 +1,10 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:drift/native.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
 import 'package:enjoy_player/features/ai/data/ai_modality_config_repository.dart';
 import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/ai_providers_screen.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/modality_provider_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -18,19 +16,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async => false;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => null;
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
-}
+import '../../../../helpers/fake_byok_secret_store.dart';
 
 Widget buildHost(ProviderContainer container) {
   return UncontrolledProviderScope(
@@ -56,7 +42,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
-    final fakeSecrets = _FakeSecretStore();
+    final fakeSecrets = FakeByokSecretStore.fixed(null);
     container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),

@@ -24,63 +24,44 @@ List<String> hotkeyDisplayTokens(String binding) {
       case 'ctrl':
       case 'control':
         out.add(mac ? '⌘' : 'Ctrl');
-        break;
       case 'shift':
         out.add('Shift');
-        break;
       case 'alt':
         out.add('Alt');
-        break;
       case 'meta':
       case 'cmd':
         out.add(mac ? '⌘' : 'Win');
-        break;
       case 'comma':
         out.add(',');
-        break;
       case 'period':
         out.add('.');
-        break;
       case 'slash':
         out.add('/');
-        break;
       case 'space':
         out.add('Space');
-        break;
       case 'escape':
         out.add('Esc');
-        break;
       case 'enter':
       case 'return':
         out.add('Enter');
-        break;
       case 'tab':
         out.add('Tab');
-        break;
       case 'backspace':
         out.add('Backspace');
-        break;
       case 'delete':
         out.add('Del');
-        break;
       case 'arrowleft':
         out.add('←');
-        break;
       case 'arrowright':
         out.add('→');
-        break;
       case 'arrowup':
         out.add('↑');
-        break;
       case 'arrowdown':
         out.add('↓');
-        break;
       case '{':
         out.add('{');
-        break;
       case '}':
         out.add('}');
-        break;
       default:
         if (p.length == 1) {
           if (p == '[' || p == ']' || p == '/' || p == '\\') {

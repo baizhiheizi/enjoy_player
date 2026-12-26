@@ -64,7 +64,7 @@ Widget creditsUsageLogsSliverGroup(
             );
           }
           return SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 0),
+            padding: EdgeInsets.zero,
             sliver: SliverList.separated(
               itemCount: page.logs.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),

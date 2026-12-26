@@ -447,7 +447,7 @@ void main() {
   test('differential: zh punctuation corpus matches the legacy derivation', () {
     final lines = [
       for (var j = 0; j < 30; j++)
-        _line(j % 2 == 0 ? '句子$j 的内容。' : '句子$j 没有结束标点', j),
+        _line(j.isEven ? '句子$j 的内容。' : '句子$j 没有结束标点', j),
     ];
     for (var seed = 0; seed < 30; seed++) {
       final echo = EchoState(

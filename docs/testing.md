@@ -9,9 +9,10 @@ Resolve dependencies from the repo root:
 ```bash
 bash .github/scripts/pub_get.sh .
 bash .github/scripts/pub_get.sh packages/forced_alignment
+bash .github/scripts/pub_get.sh packages/azure_speech
 ```
 
-The second command resolves the alignment package's own dev dependencies, which root `pub get` does not load. [`pub_get.sh`](../.github/scripts/pub_get.sh) tries the local pub.dev cache first, then online pub.dev, and warns before falling back to the configured mirror. Check for unintended changes to `pubspec.lock` when diagnosing failures that differ from CI.
+The path-package commands resolve each package's own dependencies and dev dependencies, which root `pub get` does not load (for example, `forced_alignment`'s legacy MFCC reference package and `azure_speech`'s test/analysis setup). Run `pub_get.sh .` before formatting too: `check_dart_format.sh` fails fast without `.dart_tool/package_config.json`, because Dart 3.14 otherwise defaults to language version 3.14 and reformats unrelated files. [`pub_get.sh`](../.github/scripts/pub_get.sh) tries the local pub.dev cache first, then online pub.dev, and warns before falling back to the configured mirror. Check for unintended changes to `pubspec.lock` when diagnosing failures that differ from CI.
 
 ## Commands
 
@@ -22,30 +23,37 @@ flutter test test/features/player/player_controller_test.dart
 flutter test test/path/to/specific_test.dart --plain-name 'test description'
 ```
 
+To run only the structural guardrails (layer boundaries, zero-comment policy, banned APIs including no `class Fake*` in `lib/`, `<= 500` LOC authored `lib/` file ceiling, dead-code/l10n checks, and package lint parity):
+
+```bash
+flutter test --no-pub test/architecture/
+```
+
 After a code change, run the full app checks:
 
 ```bash
-flutter analyze
+flutter analyze --no-pub
 flutter test
 ```
 
-If you changed a path package, also run its tests from its own directory. Avoid running two root `flutter test` processes at once: they write to the same `build/unit_test_assets` directory.
+If you changed a path package, also run `flutter analyze --no-pub` and its tests from its own directory. Avoid running two root `flutter test` processes at once: they write to the same `build/unit_test_assets` directory.
 
-The [local CI helper](../.github/scripts/validate_ci_gates.sh) always checks Dart format, codegen drift, and path dependency rules. Run it before pushing Dart changes:
+The [local CI helper](../.github/scripts/validate_ci_gates.sh) always checks Dart format, codegen drift, path dependency rules (including `dependency_overrides:`), and git hook tests. Run it before pushing Dart changes:
 
 | Command | What it does |
 | --- | --- |
-| `bash .github/scripts/validate_ci_gates.sh` | Runs the three checks above. |
+| `bash .github/scripts/validate_ci_gates.sh` | Runs the four default gates above. |
 | `bash .github/scripts/validate_ci_gates.sh --fix` | Writes formatting fixes and regenerates code. It does not add analyze or tests. |
-| `bash .github/scripts/validate_ci_gates.sh --test --changed-only` | Runs existing tests named by the `lib/` and `test/` diff against the merge base with `origin/main`. It can skip tests entirely if no paths match; use it for iteration. |
+| `bash .github/scripts/validate_ci_gates.sh --analyze` | Adds `flutter analyze --no-pub` in root, `packages/azure_speech`, and `packages/forced_alignment`. |
+| `bash .github/scripts/validate_ci_gates.sh --test --changed-only` | Runs existing tests named by the `lib/` and `test/` diff against the merge base with `origin/main` (skipping `*.g.dart` and `*.freezed.dart`) plus `test/architecture/`. |
 | `bash .github/scripts/validate_ci_gates.sh --test --coverage` | Runs the full app suite with coverage and checks the resulting tracefile. |
-| `bash .github/scripts/validate_ci_gates.sh --all` | Adds analyze, full app tests with coverage, and path-package tests. |
+| `bash .github/scripts/validate_ci_gates.sh --all` | Adds analyze (root + path packages), full app tests with coverage, path-package tests, and the DST timezone regression case (`TZ=America/New_York REQUIRE_DST_TIMEZONE=1 flutter test --no-pub test/core/presentation/relative_day_label_test.dart`). |
 
-To check format alone, run `bash .github/scripts/check_dart_format.sh` (add `--fix` to format). It covers `lib/`, `test/`, and each `packages/*/lib/` and `packages/*/test/` directory.
+To check format alone, run `bash .github/scripts/check_dart_format.sh` (add `--fix` to format). It requires `.dart_tool/package_config.json`, covers `lib/`, `test/`, and authored `packages/*/lib/` and `packages/*/test/` directories, and skips vendored `packages/ffmpeg_kit_flutter_new/` and `packages/flutter_secure_storage_linux/`.
 
 ## Codegen
 
-Run `bash .github/scripts/check_codegen_drift.sh --fix` in the main checkout after editing generated inputs (Drift, Riverpod, Freezed, JSON models, or `lib/l10n/*.arb`). It runs `build_runner` in the root and in path packages that declare it, plus `flutter gen-l10n`. For root-only regeneration, `dart run build_runner build` also works. Review the diff and commit generated `*.g.dart`, `*.freezed.dart`, `lib/l10n/app_localizations*.dart`, and `tool/untranslated_messages.json` alongside the source; do not hand-edit them.
+Run `bash .github/scripts/check_codegen_drift.sh --fix` in the main checkout after editing generated inputs (Drift, Riverpod, JSON models in `packages/azure_speech`, or `lib/l10n/*.arb`). Freezed is retired in the root package. The script runs `build_runner` in the root and in path packages that declare it, plus `flutter gen-l10n`. For root-only regeneration, `dart run build_runner build` also works. Review the diff and commit generated `*.g.dart`, `lib/l10n/app_localizations*.dart`, and `tool/untranslated_messages.json` alongside the source; do not hand-edit them.
 
 The script **without `--fix`** still regenerates and fails if outputs differ from `HEAD` or if new generated files are untracked. It can therefore fail while correct regenerated files are still uncommitted. Use `--fix` while editing to regenerate without that drift verdict. If a run fails or stalls, the script clears that checkout's `.dart_tool/build` cache and retries once; `CODEGEN_TIMEOUT` sets the limit per attempt where the `timeout` command is available (default 240 seconds).
 
@@ -61,7 +69,7 @@ Install once per clone with `git config core.hooksPath .githooks`.
 
 ## CI behavior
 
-[`ci.yml`](../.github/workflows/ci.yml) reports **Analyze & test** and **Codegen drift** on every PR. The relevance check skips the pooled job for docs-only PRs. For relevant changes, the pooled job runs format, path dependency and hook checks, and analyze before starting the app suite, codegen drift, path-package suites, and the DST regression case. Use the `ci-leg-logs` artifact to inspect individual legs. See [the runner guide](ci-self-hosted-runners.md#workflows) for runner labels, triggers, and approval.
+[`ci.yml`](../.github/workflows/ci.yml) reports **Analyze & test** and **Codegen drift** on every PR. The relevance check skips the pooled job for docs-only PRs. For relevant changes, the pooled job runs `pub_get.sh` on `.`, `packages/forced_alignment`, and `packages/azure_speech`, then runs format, path dependency (including `dependency_overrides:`) and hook checks, and analyze before starting the app suite, codegen drift, path-package suites, and the DST regression case. `packages/azure_speech` and `packages/forced_alignment` share root `analyzer.errors` and `linter.rules` parity, and `packages/azure_speech/test/**` is no longer excluded from root `analysis_options.yaml`. Use the `ci-leg-logs` artifact to inspect individual legs. See [the runner guide](ci-self-hosted-runners.md#workflows) for runner labels, triggers, and approval.
 
 PRs run the app suite without coverage instrumentation. On matching pushes to `main` and manual runs, CI checks `coverage/lcov.info` against the [coverage floor](../.github/scripts/check_coverage_gate.sh) and uploads a passing tracefile to Codecov. To check a local tracefile, run `bash .github/scripts/check_coverage_gate.sh coverage/lcov.info`.
 
@@ -69,6 +77,7 @@ PRs run the app suite without coverage instrumentation. On matching pushes to `m
 
 | Area | Location |
 |------|----------|
+| Architecture guardrails | `test/architecture/` |
 | Echo window math | `test/features/player/echo_window_test.dart` |
 | PlayerController (fake engine) | `test/features/player/player_controller_test.dart` |
 | Media library repository | `test/features/library/library_repository_test.dart` |
@@ -77,7 +86,7 @@ PRs run the app suite without coverage instrumentation. On matching pushes to `m
 | File import (streaming hash) | `test/data/files/file_storage_test.dart` |
 | Subtitle parsers | `test/data/subtitle/subtitle_parser_test.dart` |
 | Sync queue + retry backoff | `test/features/sync/sync_queue_repository_test.dart`, `test/features/sync/sync_engine_test.dart` |
-| Azure WAV normalization | `test/features/ai/azure_assessment_wav_normalizer_test.dart` |
+| Azure WAV normalization | `test/features/ai/data/azure_assessment_wav_normalizer_test.dart` |
 | AI service `ApiException → AppFailure` translation | `test/features/ai/chat_service_test.dart` |
 | Echo PCM extraction guards | `test/features/shadow_reading/echo_segment_pcm_extractor_test.dart` |
 | Sliver key index helper | `test/core/utils/sliver_key_index_test.dart` |

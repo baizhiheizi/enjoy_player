@@ -3,7 +3,7 @@
 set -euo pipefail
 
 LCOV="${1:-coverage/lcov.info}"
-MIN_COVERAGE="${MIN_COVERAGE:-32}"
+MIN_COVERAGE="${MIN_COVERAGE:-60}"
 
 if [[ ! -f "$LCOV" ]]; then
   echo "Coverage gate: missing $LCOV (run flutter test --coverage first)" >&2

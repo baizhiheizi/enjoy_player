@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Local CI gate mirror for agents and humans.
 # Runs the same cheap checks that fail CI most often: format + codegen drift
-# + the no-new-path-deps governance gate.
-# Optionally runs analyze / tests (with optional coverage gate) and the path
-# package test suites.
+# + the no-new-path-deps governance gate + git hook tests.
+# Optionally runs analyze / tests (with optional coverage gate), path package
+# test suites, and the DST timezone regression case.
 #
 # Usage:
-#   bash .github/scripts/validate_ci_gates.sh           # format + codegen + path-deps
+#   bash .github/scripts/validate_ci_gates.sh           # format + codegen + path-deps + hook tests
 #   bash .github/scripts/validate_ci_gates.sh --fix     # auto-format + regen codegen
-#   bash .github/scripts/validate_ci_gates.sh --analyze  # also flutter analyze
+#   bash .github/scripts/validate_ci_gates.sh --analyze  # also flutter analyze (root + path packages)
 #   bash .github/scripts/validate_ci_gates.sh --test     # also flutter test
 #   bash .github/scripts/validate_ci_gates.sh --coverage # with --test: instrumented
 #                                                       # + enforce coverage gate
@@ -16,10 +16,12 @@
 #   bash .github/scripts/validate_ci_gates.sh --changed-only  # with --test: only run
 #                                                              # the test files that
 #                                                              # exist for changed
-#                                                              # lib/test sources
+#                                                              # lib/test sources plus
+#                                                              # test/architecture
 #                                                              # (excludes --coverage)
 #   bash .github/scripts/validate_ci_gates.sh --all      # format + codegen + path-deps
-#                                                       # + analyze + test + coverage + packages
+#                                                       # + hook tests + analyze + test
+#                                                       # + coverage + packages + DST
 
 set -euo pipefail
 
@@ -28,6 +30,7 @@ do_analyze=0
 do_test=0
 do_coverage=0
 do_packages=0
+do_dst=0
 do_changed_only=0
 
 for arg in "$@"; do
@@ -43,9 +46,10 @@ for arg in "$@"; do
       do_test=1
       do_coverage=1
       do_packages=1
+      do_dst=1
       ;;
     -h|--help)
-      sed -n '2,23p' "$0"
+      sed -n '2,25p' "$0"
       exit 0
       ;;
     *)
@@ -107,10 +111,15 @@ fi
 # to skip it, which let agents push PRs that the governance gate would have
 # rejected. Cheap enough to always run.
 bash .github/scripts/check_no_new_path_deps.sh
+bash .github/scripts/test_git_hooks.sh
 
 if [[ "$do_analyze" -eq 1 ]]; then
   echo "validate_ci_gates: flutter analyze..."
-  flutter analyze
+  flutter analyze --no-pub
+  for pkg in packages/azure_speech packages/forced_alignment; do
+    echo "validate_ci_gates: flutter analyze ($pkg)..."
+    (cd "$pkg" && flutter analyze --no-pub)
+  done
 fi
 
 if [[ "$do_test" -eq 1 ]]; then
@@ -129,7 +138,7 @@ if [[ "$do_test" -eq 1 ]]; then
       # `flutter test <missing path>` is a hard load error, not a skip, so
       # only real files may reach the test runner. Generated sources have
       # no test twin; their behavior is covered by the test beside them.
-      if [[ "$candidate" == *.g.dart ]]; then
+      if [[ "$candidate" == *.g.dart || "$candidate" == *.freezed.dart ]]; then
         continue
       fi
       if [[ -f "$candidate" ]]; then
@@ -153,11 +162,14 @@ if [[ "$do_test" -eq 1 ]]; then
           ' \
         | sort -u
     )
+    if [[ -d test/architecture ]]; then
+      test_targets+=(test/architecture)
+    fi
     if [[ "${#test_targets[@]}" -eq 0 ]]; then
       echo "validate_ci_gates: --changed-only found no existing test targets" \
         "(skipping flutter test — run --test for the full suite)."
     else
-      echo "validate_ci_gates: flutter test (changed-only, ${#test_targets[@]} file(s))..."
+      echo "validate_ci_gates: flutter test (changed-only, ${#test_targets[@]} target(s))..."
       flutter test "${test_targets[@]}"
     fi
   elif [[ "$do_coverage" -eq 1 ]]; then
@@ -180,6 +192,12 @@ if [[ "$do_packages" -eq 1 ]]; then
       (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . && flutter test --no-pub)
     fi
   done
+fi
+
+if [[ "$do_dst" -eq 1 ]]; then
+  echo "validate_ci_gates: DST timezone regression test..."
+  TZ=America/New_York REQUIRE_DST_TIMEZONE=1 \
+    flutter test --no-pub test/core/presentation/relative_day_label_test.dart
 fi
 
 echo "validate_ci_gates: all requested gates passed"

@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kDebugMode, kProfileMode, TargetPlatform;
+    show TargetPlatform, defaultTargetPlatform, kDebugMode, kProfileMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';

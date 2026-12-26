@@ -185,7 +185,7 @@ void main() {
     await fake.dispose();
   });
 
-  setUpSession({String forMedia = mediaId, double currentTime = 0.5}) {
+  void setUpSession({String forMedia = mediaId, double currentTime = 0.5}) {
     container
         .read(playerControllerProvider.notifier)
         .publishSession(sessionFor(forMedia, currentTime: currentTime));
@@ -290,7 +290,7 @@ void main() {
 
     final n = container.read(playerInteractionsProvider);
     await n.prevLine();
-    expect(fake.seekCalls, [const Duration(seconds: 0)]);
+    expect(fake.seekCalls, [Duration.zero]);
     expect(fake.playCallCount, 1);
   });
 
@@ -328,7 +328,7 @@ void main() {
 
     final n = container.read(playerInteractionsProvider);
     await n.prevLine();
-    expect(fake.seekCalls, [const Duration(seconds: 0)]);
+    expect(fake.seekCalls, [Duration.zero]);
     expect(fake.playCallCount, 1);
   });
 
@@ -788,16 +788,7 @@ void main() {
     expect(e.endLineIndex, -1);
     expect(e.startTimeSeconds, -1);
     expect(e.endTimeSeconds, -1);
-    expect(
-      e,
-      const EchoState(
-        active: false,
-        startLineIndex: -1,
-        endLineIndex: -1,
-        startTimeSeconds: -1,
-        endTimeSeconds: -1,
-      ),
-    );
+    expect(e, EchoState.inactive);
   });
 
   test('seekToWord lands on the word start, not the line start', () async {

@@ -31,9 +31,8 @@ Future<void> restoreEchoAndBlurState(
     echoMode.deactivate();
   }
   final echoRestored = restoreEcho && persisted != null && persisted.echoActive;
-  final blurToRestore = restoreEcho && !echoRestored
-      ? (persisted?.blurActive ?? false)
-      : false;
+  final blurToRestore =
+      (restoreEcho && !echoRestored) && (persisted?.blurActive ?? false);
   ref
       .read(transcriptBlurModeProvider.notifier)
       .restoreFromSession(blurToRestore);

@@ -26,7 +26,7 @@ export 'package:enjoy_player/features/credits/presentation/credits_usage_filters
         kCreditsUsageServiceTypeValues,
         pickCreditsUsageDate;
 export 'package:enjoy_player/features/credits/presentation/credits_usage_format.dart'
-    show serviceTypeLabel, serviceTypeIcon, tierLabel;
+    show serviceTypeIcon, serviceTypeLabel, tierLabel;
 export 'package:enjoy_player/features/credits/presentation/credits_usage_states.dart'
     show CreditsUsageEmptyState, PageErrorBody;
 

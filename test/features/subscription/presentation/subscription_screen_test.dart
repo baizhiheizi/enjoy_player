@@ -29,8 +29,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+import '../../../helpers/fake_url_launcher_platform.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -482,7 +483,7 @@ void main() {
   _testDesktop(
     'Stripe auto-renew card opens Customer Portal via Manage billing button',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
       final repo = _PortalFakeRepository(
         portalUrl: 'https://billing.stripe.com/session/test',
@@ -541,7 +542,7 @@ void main() {
   _testDesktop(
     'Apple store-managed subscription shows store guidance without cancel API or catalog',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
 
       await tester.pumpWidget(
@@ -594,7 +595,7 @@ void main() {
   _testDesktop(
     'Google Play store-managed subscription shows store guidance without cancel API or catalog',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
 
       await tester.pumpWidget(
@@ -690,7 +691,7 @@ void main() {
   _testDesktop(
     'store-managed managementUrl rejects untrusted host or non-https and uses official fallback',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
 
       await tester.pumpWidget(
@@ -739,31 +740,6 @@ class _BalanceAuthCtrl extends AuthCtrl {
 
   @override
   Future<AuthState> build() async => AuthSignedIn(profile: _profile);
-}
-
-class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
-  String? lastLaunchedUrl;
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    lastLaunchedUrl = url;
-    return true;
-  }
-
-  @override
-  Future<bool> canLaunch(String url) async => true;
-
-  @override
-  Future<void> closeWebView() async {}
-
-  @override
-  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
-
-  @override
-  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
 }
 
 class _PortalFakeRepository extends SubscriptionRepository {
