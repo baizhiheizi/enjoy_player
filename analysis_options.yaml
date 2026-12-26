@@ -9,7 +9,6 @@ analyzer:
     # template, which still imports the deprecated flutter_localizations
     # classes — deprecated_member_use infos here are template-owned, not ours).
     - "lib/l10n/**"
-    - "packages/azure_speech/test/**"
     - "packages/ffmpeg_kit_flutter_new/**"
     - android/**
     - ios/**
@@ -41,3 +40,20 @@ linter:
     no_adjacent_strings_in_list: true
     unnecessary_statements: true
     use_null_aware_elements: false
+    always_declare_return_types: true
+    avoid_void_async: true
+    literal_only_boolean_expressions: true
+    eol_at_end_of_file: true
+    avoid_bool_literals_in_conditional_expressions: true
+    sized_box_shrink_expand: true
+    prefer_final_in_for_each: true
+    use_is_even_rather_than_modulo: true
+    noop_primitive_operations: true
+    avoid_type_to_string: true
+    use_truncating_division: true
+    unnecessary_await_in_return: true
+    combinators_ordering: true
+    deprecated_consistency: true
+    avoid_unused_constructor_parameters: true
+    use_named_constants: true
+    unnecessary_breaks: true

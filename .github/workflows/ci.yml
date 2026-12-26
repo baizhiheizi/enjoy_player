@@ -177,15 +177,16 @@ jobs:
           echo "$(dirname "$flutter_bin")" >> "$GITHUB_PATH"
           "$flutter_bin" --version
 
-      # The forced_alignment package needs its own package config: pub does not
-      # load a path dependency's dev dependencies from the app root, and its
-      # suite resolves the legacy MFCC reference implementation through it.
+      # The forced_alignment and azure_speech packages need their own package
+      # configs: pub does not load a path dependency's dev dependencies from
+      # the app root, and their suites/analysis resolve against them (e.g.
+      # forced_alignment's legacy MFCC reference implementation).
       # pub_get.sh resolves offline first so the committed pubspec.lock is
       # honoured — a mirror re-resolution moved 237 packages on run
       # 48188323092 and broke a widget test nobody had touched.
       - name: Flutter pub get
         run: |
-          for package in . packages/forced_alignment; do
+          for package in . packages/forced_alignment packages/azure_speech; do
             bash .github/scripts/pub_get.sh "$package"
           done
 
@@ -221,9 +222,9 @@ jobs:
       # process-group cleanup and the group verdicts; it never fails the step
       # itself so its outputs survive for the aggregate checks below.
       # Instrumentation is a push-only cost: on a PR the suite runs without
-      # --coverage (measured at +74% of the test wall clock for a 32% floor
-      # that a 30-point regression still clears), and the baseline is evaluated
-      # on main instead.
+      # --coverage (measured at +74% of the test wall clock; the 60% floor has
+      # ~8 points of headroom below the measured ~68% baseline), and the
+      # baseline is evaluated on main instead.
       - name: Run CI legs
         id: fanout
         continue-on-error: true
@@ -247,11 +248,11 @@ jobs:
 
       # Codecov carries the ratchet: codecov.yml's project status uses
       # `target: auto` with a 1% threshold, so the base commit's coverage is
-      # the floor a main push has to stay within — a fixed 32% target could
-      # not tell a 30-point regression from a clean run. A push that matches no
-      # path in `paths:` uploads nothing, so `auto` can fall back to an older
-      # baseline; the 32% floor above is the backstop for that case, and
-      # workflow_dispatch refreshes the baseline on demand.
+      # the floor a main push has to stay within — a fixed 60% target leaves
+      # ~8 points below the ~68% baseline and cannot catch smaller regressions.
+      # A push that matches no path in `paths:` uploads nothing, so `auto` can
+      # fall back to an older baseline; the 60% floor above is the backstop for
+      # that case, and workflow_dispatch refreshes the baseline on demand.
       - name: Upload coverage to Codecov
         if: ${{ always() && github.event_name != 'pull_request' && steps.coverage.outcome == 'success' }}
         continue-on-error: true
@@ -265,7 +266,7 @@ jobs:
       # the test legs separately to the required checks below. It runs on
       # `always()` because a failed `Coverage gate` fails the job and would
       # otherwise skip it, leaving every output at `pass` and both required
-      # checks green — the 32% floor would red only the non-required `CI`
+      # checks green — the 60% floor would red only the non-required `CI`
       # check. `coverage` is a job output for the same reason: the aggregates
       # read step outputs, not this step's exit code.
       - name: Verdict

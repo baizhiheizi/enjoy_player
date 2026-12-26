@@ -54,11 +54,12 @@ We mitigate by:
 
 ### Local-path packages
 
-The three path: deps in `pubspec.yaml` are deliberately in-tree and are
-tracked by `bash .github/scripts/check_no_new_path_deps.sh` in CI
-(see `ci.yml`). New path: deps must be added to the script's
-`ALLOWLIST` and to this ADR, or converted to a `git:` ref / pub.dev
-package.
+The four path: deps in `pubspec.yaml` (including `dependency_overrides:`)
+are deliberately in-tree and are tracked by
+`bash .github/scripts/check_no_new_path_deps.sh` in CI (see `ci.yml`), which
+inspects `dependencies:`, `dev_dependencies:`, and `dependency_overrides:`.
+New path: deps must be added to the script's `ALLOWLIST` and to this ADR, or
+converted to a `git:` ref / pub.dev package.
 
 Current allowlist:
 
@@ -66,6 +67,7 @@ Current allowlist:
 |------|--------|-----------|
 | `packages/azure_speech` | First-party Flutter plugin wrapping Microsoft Azure Cognitive Services Speech SDK for pronunciation assessment (Android / iOS / macOS / Windows). Forked from a private internal fork to control the small subset of API surface we need. | Track upstream `microsoft/cognitive-services-speech-sdk` releases; re-evaluate at next major. |
 | `packages/ffmpeg_kit_flutter_new` | Vendored from `sk3llo/ffmpeg_kit_flutter` because the upstream `arthenica/ffmpeg-kit` was archived in 2025. We need Android / iOS / macOS bindings. Windows is **not** implemented by this plugin — see packaging.md. | Watch the new community fork; re-evaluate when a Windows-capable plugin emerges. |
+| `packages/flutter_secure_storage_linux` | Vendored via `dependency_overrides:` (currently `3.0.2+enjoy.3`, based on upstream `3.0.2`; see `packages/flutter_secure_storage_linux/CHANGELOG.md`). Upstream builds the libsecret schema name from a `std::string` buffer invalidated by `setLabel()`, so with long application IDs every keyring item gets a garbage `xdg:schema` attribute and sessions cannot survive a restart. The vendored copy also handles NULL lookups on fresh profiles and reports keyring errors without throwing across `libflutter_linux_gtk.so`. | Remove this package and the `dependency_overrides:` entry once an upstream release ships the fixes. |
 | `packages/forced_alignment` | First-party on-device alignment engine (16 kHz PCM in, Echogarden-shaped word/phone timings out). UI-free; not invoked by Craft/transcript/player (ADR-0071). Production spoken reference is a thin eSpeak-NG `espeak_Synth` FFI wrap in this package (ADR-0072), not pub.dev `espeak`. | Re-evaluate if upstream `espeak` grows waveform synth; keep fail-closed when native lib/data is missing. |
 
 ### `azure_speech` SDK constraint

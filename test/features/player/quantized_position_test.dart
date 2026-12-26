@@ -28,10 +28,7 @@ void main() {
         source,
         bucketMs: 400,
       ).toList();
-      expect(result, [
-        const Duration(milliseconds: 0),
-        const Duration(milliseconds: 800),
-      ]);
+      expect(result, [Duration.zero, const Duration(milliseconds: 800)]);
     });
 
     test('deduplicates consecutive equal quantized values', () async {
@@ -47,7 +44,7 @@ void main() {
         bucketMs: 400,
       ).toList();
       expect(result, [
-        const Duration(milliseconds: 0),
+        Duration.zero,
         const Duration(milliseconds: 400),
         const Duration(milliseconds: 800),
       ]);
@@ -55,7 +52,7 @@ void main() {
 
     test('respects a 50ms bucket size (slider use case)', () async {
       final source = Stream<Duration>.fromIterable([
-        const Duration(milliseconds: 0),
+        Duration.zero,
         const Duration(milliseconds: 49),
         const Duration(milliseconds: 50),
         const Duration(milliseconds: 99),
@@ -66,7 +63,7 @@ void main() {
         bucketMs: 50,
       ).toList();
       expect(result, [
-        const Duration(milliseconds: 0),
+        Duration.zero,
         const Duration(milliseconds: 50),
         const Duration(milliseconds: 100),
       ]);
@@ -83,7 +80,7 @@ void main() {
         bucketMs: 400,
       ).toList();
       expect(result, [
-        const Duration(milliseconds: 0),
+        Duration.zero,
         const Duration(milliseconds: 400),
         const Duration(milliseconds: 800),
       ]);

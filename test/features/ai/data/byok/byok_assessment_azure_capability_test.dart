@@ -1,34 +1,15 @@
 import 'dart:io';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_assessment_azure_capability.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../helpers/fake_byok_secret_store.dart';
 import '../../../../helpers/temp_dir_cleanup.dart';
-
-class _FakeSecretStore implements ByokSecretStoreBase {
-  _FakeSecretStore(this._key);
-
-  final String? _key;
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async =>
-      _key != null && _key.isNotEmpty;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _key;
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -97,7 +78,7 @@ void main() {
           kind: SpeechByokKind.azureSpeech,
           region: 'eastus',
         ),
-        secrets: _FakeSecretStore('azure-sub-key'),
+        secrets: FakeByokSecretStore.fixed('azure-sub-key'),
         sdk: AzureSpeech.instance,
       );
 
@@ -121,7 +102,7 @@ void main() {
         kind: SpeechByokKind.azureSpeech,
         region: 'eastus',
       ),
-      secrets: _FakeSecretStore(null),
+      secrets: FakeByokSecretStore.fixed(null),
     );
 
     await expectLater(

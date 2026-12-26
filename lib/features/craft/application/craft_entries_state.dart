@@ -70,7 +70,7 @@ CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
   String? referenceText,
 }) {
   final nb = detail.primaryNBest;
-  final score = (nb?.pronunciationAssessment.pronScore ?? 0).toDouble();
+  final score = (nb?.pronunciationAssessment.pronScore ?? 0);
   final map = <String, ({double accuracy, String errorType})>{};
   for (final w in nb?.words ?? const []) {
     map[w.word.toLowerCase()] = (

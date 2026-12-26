@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:drift/native.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
@@ -15,37 +14,16 @@ import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  final _keys = <ModalityKind, String>{};
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {
-    _keys.remove(modality);
-  }
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async {
-    final value = _keys[modality];
-    return value != null && value.isNotEmpty;
-  }
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _keys[modality];
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {
-    _keys[modality] = apiKey;
-  }
-}
+import '../../../helpers/fake_byok_secret_store.dart';
 
 void main() {
   late AppDatabase db;
-  late _FakeSecretStore secrets;
+  late FakeByokSecretStore secrets;
   late AiModalityConfigRepository repo;
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
-    secrets = _FakeSecretStore();
+    secrets = FakeByokSecretStore();
     repo = AiModalityConfigRepository(db, secrets, const ByokConfigValidator());
   });
 

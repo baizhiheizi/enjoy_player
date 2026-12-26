@@ -175,7 +175,7 @@ class _BlockingFakeTranscriptsApi implements YoutubeTranscriptsClient {
         for (final entry in timeline) Map<String, dynamic>.from(entry),
       ],
     ));
-    return await onUpload();
+    return onUpload();
   }
 
   @override

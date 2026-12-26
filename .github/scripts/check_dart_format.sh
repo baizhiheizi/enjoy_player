@@ -29,8 +29,20 @@ if [[ "${1:-}" == "--fix" ]]; then
   fix=1
 fi
 
+if [[ ! -f .dart_tool/package_config.json ]]; then
+  echo "check_dart_format: .dart_tool/package_config.json not found." >&2
+  echo "  Run: bash .github/scripts/pub_get.sh . first." >&2
+  echo "  (Without package config, Dart 3.14 defaults to language version 3.14 and reformats hundreds of files.)" >&2
+  exit 1
+fi
+
 paths=(lib test)
 for pkg in packages/*/; do
+  case "$pkg" in
+    packages/ffmpeg_kit_flutter_new/|packages/flutter_secure_storage_linux/)
+      continue
+      ;;
+  esac
   [ -d "${pkg}lib" ] && paths+=("${pkg}lib")
   [ -d "${pkg}test" ] && paths+=("${pkg}test")
 done

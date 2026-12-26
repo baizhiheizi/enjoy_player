@@ -7,7 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///
 /// Items written by builds that used the deprecated Jetpack Security
 /// `encryptedSharedPreferences` are migrated on first read.
-const kAndroidSecureStorageOptions = AndroidOptions();
+const kAndroidSecureStorageOptions = AndroidOptions.defaultOptions;
 
 /// iOS items unlock with the first device unlock after boot.
 const kIosSecureStorageOptions = IOSOptions(

@@ -43,7 +43,7 @@ class SettingsLayoutSingleColumn extends ConsumerWidget {
 
     final searching = query.trim().isNotEmpty;
     bool effectiveCollapsed(String sectionId) =>
-        searching ? false : (collapseState[sectionId] ?? false);
+        !searching && (collapseState[sectionId] ?? false);
 
     Widget sectionFor(SettingsSectionSpec spec) {
       if (spec.collapsedByDefault) {

@@ -270,7 +270,8 @@ void main() {
       contains("CI_TEST_COVERAGE: \${{ github.event_name != 'pull_request'"),
       reason:
           'instrumenting the suite costs 74% of the test wall clock, and '
-          'the PR gate it buys is a 32% floor a 30-point regression clears',
+          'the PR gate it buys is a 60% floor (~8 points below the ~68% '
+          'baseline)',
     );
     expect(fanout, contains('CI_TEST_COVERAGE'));
     expect(fanout, contains('--coverage --coverage-path=coverage/lcov.info'));
@@ -282,8 +283,9 @@ void main() {
       codecov,
       contains('target: auto'),
       reason:
-          'a fixed 32% target cannot tell a 30-point regression from a clean '
-          'run; auto measures against the base commit instead',
+          'a fixed 60% target leaves ~8 points below the ~68% baseline and '
+          'cannot catch smaller regressions; auto measures against the base '
+          'commit instead',
     );
     expect(codecov, contains('threshold: 1%'));
     expect(
@@ -298,7 +300,7 @@ void main() {
       contains('check_coverage_gate.sh'),
       reason:
           'a push matching no path in paths: uploads no report, so auto can '
-          'fall back to an older baseline; the 32% floor is the backstop',
+          'fall back to an older baseline; the 60% floor is the backstop',
     );
   });
 

@@ -1,32 +1,13 @@
 import 'package:ai_sdk_dart/ai_sdk_dart.dart' as ai_sdk;
 import 'package:ai_sdk_provider/ai_sdk_provider.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_llm_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_llm_model_factory.dart';
 import 'package:enjoy_player/features/ai/domain/chat_message.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  _FakeSecretStore(this._key);
-
-  final String? _key;
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async =>
-      _key != null && _key.isNotEmpty;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _key;
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
-}
+import '../../../../helpers/fake_byok_secret_store.dart';
 
 ai_sdk.GenerateTextResult<String> _fakeResult(String text) {
   return ai_sdk.GenerateTextResult<String>(
@@ -83,7 +64,7 @@ void main() {
           baseUrl: 'https://api.openai.com/v1',
           model: 'gpt-4o-mini',
         ),
-        _FakeSecretStore('sk-test'),
+        FakeByokSecretStore.fixed('sk-test'),
         generateTextRunner:
             ({
               required LanguageModelV3 model,
@@ -113,7 +94,7 @@ void main() {
           baseUrl: 'https://api.anthropic.com/v1',
           model: 'claude-sonnet-4-20250514',
         ),
-        _FakeSecretStore('key'),
+        FakeByokSecretStore.fixed('key'),
         generateTextRunner:
             ({
               required LanguageModelV3 model,

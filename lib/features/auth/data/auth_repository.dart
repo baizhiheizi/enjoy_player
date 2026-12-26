@@ -222,7 +222,7 @@ class AuthRepository {
       _guardApi(() async {
         final body = request.toUserJson();
         if (body.isEmpty) {
-          return await fetchProfile();
+          return fetchProfile();
         }
         final generation = _sessionGeneration;
         final m = await _authApi.updateProfile(body);
@@ -268,9 +268,7 @@ class AuthRepository {
         contentType: mime,
       );
       _requireCurrentSession(generation);
-      return await updateProfile(
-        UpdateProfileRequest(avatarSignedId: signedId),
-      );
+      return updateProfile(UpdateProfileRequest(avatarSignedId: signedId));
     });
   }
 
@@ -435,7 +433,7 @@ class AuthRepository {
           await _cacheProfile(tokens.user!);
           return tokens.user!;
         }
-        return await _fetchProfile(revokeSession: false);
+        return _fetchProfile(revokeSession: false);
       }, revokeSession: false);
     } on FormatException catch (e) {
       throw AuthFailure(e.message, code: AuthFailureCode.invalidCredentials);

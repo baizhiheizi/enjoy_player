@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Fails CI when a new local-path package is added to pubspec.yaml.
 # Existing path: packages (azure_speech, ffmpeg_kit_flutter_new,
-# forced_alignment) are allowlisted in docs/decisions/0029-supply-chain-risk.md
-# and tracked via this script's allowlist array.
+# flutter_secure_storage_linux, forced_alignment) are allowlisted in
+# docs/decisions/0029-supply-chain-risk.md and tracked via this script's
+# allowlist array.
 #
 # Usage: bash .github/scripts/check_no_new_path_deps.sh
 
@@ -11,6 +12,7 @@ set -euo pipefail
 ALLOWLIST=(
   "packages/azure_speech"
   "packages/ffmpeg_kit_flutter_new"
+  "packages/flutter_secure_storage_linux"
   "packages/forced_alignment"
 )
 
@@ -19,7 +21,8 @@ if [ ! -f pubspec.yaml ]; then
   exit 1
 fi
 
-# Extract `path:` values under dependencies: / dev_dependencies: blocks.
+# Extract `path:` values under dependencies:, dev_dependencies:, and
+# dependency_overrides: blocks.
 # Grep is intentionally narrow (matches only `  <key>:` followed by
 # `    path: <value>` on the next line) to avoid false positives.
 found=()
@@ -27,7 +30,7 @@ while IFS= read -r line; do
   found+=("$line")
 done < <(
   awk '
-    /^(dev_)?dependencies:/ { in_block = 1; next }
+    /^(dev_)?dependencies:|^dependency_overrides:/ { in_block = 1; next }
     in_block && /^[^ ]/ { in_block = 0 }
     in_block && /^  [a-zA-Z0-9_]+:$/ {
       key = $1; sub(/:$/, "", key); getline next_line;

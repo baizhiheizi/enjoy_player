@@ -25,39 +25,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+import '../../../helpers/fake_url_launcher_platform.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
     profile: UserProfile(id: '42', email: 'a@b.com', name: 'Test', balance: 25),
   );
-}
-
-class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
-  final List<String> launchedUrls = [];
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    launchedUrls.add(url);
-    return true;
-  }
-
-  @override
-  Future<bool> canLaunch(String url) async => true;
-
-  @override
-  Future<void> closeWebView() async {}
-
-  @override
-  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
-
-  @override
-  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
 }
 
 class _StubStoreIapClient implements StoreIapClient {
@@ -235,7 +211,7 @@ void main() {
   testWidgets(
     'iOS storeIap subscription screen renders store prices, compliance links, and zero Stripe copy',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
       final client = _StubStoreIapClient();
       addTearDown(client.dispose);
@@ -297,7 +273,7 @@ void main() {
   testWidgets(
     'Android storeIap shows Stripe conflict guard on active Stripe subscription and Manage subscription uses Google Play URL',
     (tester) async {
-      final launcher = _FakeUrlLauncherPlatform();
+      final launcher = FakeUrlLauncherPlatform();
       UrlLauncherPlatform.instance = launcher;
       final client = _StubStoreIapClient();
       addTearDown(client.dispose);

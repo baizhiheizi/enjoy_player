@@ -254,7 +254,7 @@ MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
   for (var i = 0; i + window <= samples.length; i += stride) {
     var previous = 0.0;
     for (var j = 0; j < window; j++) {
-      final original = samples[i + j].toDouble();
+      final original = samples[i + j];
       frame[j] = original - previous * kPreEmphasisFactor;
       previous = original;
     }

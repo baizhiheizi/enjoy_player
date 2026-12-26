@@ -12,16 +12,19 @@ import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/auth_token_response.dart';
+import 'package:enjoy_player/features/auth/domain/pkce.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+
+import '../../../helpers/fake_url_launcher_platform.dart';
 
 ApiClient _testApiClient() => ApiClient(
   httpClient: http.Client(),
@@ -216,32 +219,78 @@ class _FakeAppleSignInService extends AppleSignInService {
   }
 }
 
-class _FakeUrlLauncherPlatform extends UrlLauncherPlatform {
-  _FakeUrlLauncherPlatform({this.launchResult = true});
-
-  final bool launchResult;
-  String? lastLaunchedUrl;
+class _SignOutTrackingAuthRepository extends AuthRepository {
+  _SignOutTrackingAuthRepository()
+    : super(
+        authApi: () {
+          final sharedClient = _testApiClient();
+          return AuthApi(authClient: sharedClient, userClient: sharedClient);
+        }(),
+        directUploadsApi: DirectUploadsApi(_testApiClient()),
+        tokenStore: SecureTokenStore(const FlutterSecureStorage()),
+        getBaseUrl: () async => 'https://enjoy.bot',
+      );
 
   @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    lastLaunchedUrl = url;
-    return launchResult;
+  Future<OtpSendResponse> sendOtp({required String email}) async {
+    return const OtpSendResponse(
+      requestId: 'r1',
+      expiresIn: 600,
+      resendAfter: 30,
+    );
   }
 
   @override
-  Future<bool> canLaunch(String url) async => true;
+  Future<AuthState> loadInitialAuthState() async => const AuthSignedOut();
+
+  final List<String> signOutCalls = <String>[];
+  final List<String?> revokedTokens = <String?>[];
+  String? storedRefreshToken = 'refresh-token-1';
+  Completer<void>? revokeGate;
 
   @override
-  Future<void> closeWebView() async {}
+  Future<String?> readRefreshToken() async {
+    signOutCalls.add('read');
+    return storedRefreshToken;
+  }
 
   @override
-  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+  Future<void> revokeRefreshTokenBestEffort(String? refreshToken) async {
+    signOutCalls.add('revoke');
+    revokedTokens.add(refreshToken);
+    if (revokeGate != null) {
+      await revokeGate!.future;
+    }
+  }
 
   @override
-  Future<bool> supportsCloseForMode(PreferredLaunchMode mode) async => false;
+  Future<void> clearSession() async {
+    signOutCalls.add('clear');
+    await super.clearSession();
+  }
+}
+
+class _ThrowingGoogleSignInService extends GoogleSignInService {
+  @override
+  Future<void> signOut() => throw StateError('google sign-out unavailable');
+}
+
+/// Reproduces a server-side PKCE exchange that succeeds before token
+/// persistence throws a non-[AuthFailure] exception (e.g. a keychain
+/// `PlatformException`).
+class _PersistFailsAuthRepository extends _SignOutTrackingAuthRepository {
+  @override
+  Future<UserProfile> exchangePkceCode({
+    required String code,
+    required String codeVerifier,
+    required String redirectUri,
+  }) => Future.error(
+    PlatformException(
+      code: 'Unexpected security result code',
+      message: 'Code: -25299, Message: item already exists',
+      details: -25299,
+    ),
+  );
 }
 
 ProviderContainer _container({
@@ -261,11 +310,11 @@ ProviderContainer _container({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _FakeUrlLauncherPlatform fakeUrlLauncher;
+  late FakeUrlLauncherPlatform fakeUrlLauncher;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
-    fakeUrlLauncher = _FakeUrlLauncherPlatform();
+    fakeUrlLauncher = FakeUrlLauncherPlatform();
     UrlLauncherPlatform.instance = fakeUrlLauncher;
   });
 
@@ -810,7 +859,7 @@ void main() {
     });
 
     test('throws AuthFailure and resets when browser launch fails', () async {
-      fakeUrlLauncher = _FakeUrlLauncherPlatform(launchResult: false);
+      fakeUrlLauncher = FakeUrlLauncherPlatform(launchResult: false);
       UrlLauncherPlatform.instance = fakeUrlLauncher;
 
       final repo = _FakeAuthRepository();
@@ -1422,5 +1471,147 @@ void main() {
       expect(state, isA<AuthSignedIn>());
       expect(repo.lastExchangeCode, 'auth-code');
     });
+  });
+
+  group('auth controller sign-out and persistence regressions', () {
+    test('sendOtp transitions to AuthAwaitingOtp', () async {
+      final fake = _SignOutTrackingAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      await container
+          .read(authCtrlProvider.notifier)
+          .sendOtp(email: 'user@example.com');
+
+      final state = container.read(authCtrlProvider).value;
+      expect(state, isA<AuthAwaitingOtp>());
+      expect((state as AuthAwaitingOtp).email, 'user@example.com');
+    });
+
+    test('updateAvatar throws AuthFailure when not signed in', () async {
+      final fake = _SignOutTrackingAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+
+      await expectLater(
+        container
+            .read(authCtrlProvider.notifier)
+            .updateAvatar(bytes: const [1, 2, 3], filename: 'a.jpg'),
+        throwsA(isA<AuthFailure>()),
+      );
+    });
+
+    test('signOut stays signed out when Google sign-out throws', () async {
+      final fake = _SignOutTrackingAuthRepository();
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fake),
+          googleSignInServiceProvider.overrideWithValue(
+            _ThrowingGoogleSignInService(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      container.read(authCtrlProvider.notifier).state = const AsyncData(
+        AuthSignedIn(profile: _profile),
+      );
+
+      await container.read(authCtrlProvider.notifier).signOut();
+
+      expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+      expect(await fake.hasAccessToken(), isFalse);
+    });
+
+    test('handleAuthCallbackUri resets to AuthSignedOut and surfaces an '
+        'AuthFailure when persisting tokens throws a non-AuthFailure error '
+        '(e.g. a keychain PlatformException), instead of leaving the flow '
+        'stuck on AuthSigningInWebPkce forever', () async {
+      final fake = _PersistFailsAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      final notifier = container.read(authCtrlProvider.notifier);
+      final pkce = generatePkcePair();
+      const oauthState = 'state-123';
+      notifier.state = AsyncData(
+        AuthSigningInWebPkce(
+          oauthState: oauthState,
+          codeVerifier: pkce.verifier,
+          redirectUri: 'enjoyplayer://auth/callback',
+          startedAt: DateTime.now(),
+        ),
+      );
+
+      await expectLater(
+        notifier.handleAuthCallbackUri(
+          Uri.parse('enjoyplayer://auth/callback?code=abc&state=$oauthState'),
+        ),
+        throwsA(isA<AuthFailure>()),
+      );
+
+      expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+    });
+
+    test(
+      'signOut clears local session immediately and revokes in background',
+      () async {
+        final revokeGate = Completer<void>();
+        final fake = _SignOutTrackingAuthRepository()..revokeGate = revokeGate;
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(fake)],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        container.read(authCtrlProvider.notifier).state = const AsyncData(
+          AuthSignedIn(profile: _profile),
+        );
+
+        await container.read(authCtrlProvider.notifier).signOut();
+
+        expect(fake.signOutCalls.sublist(0, 2), ['read', 'clear']);
+        expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+        expect(fake.revokedTokens, ['refresh-token-1']);
+
+        revokeGate.complete();
+        await Future<void>.delayed(Duration.zero);
+      },
+    );
+
+    test(
+      'signOut calls the best-effort revoke once and clears the local session',
+      () async {
+        final fake = _SignOutTrackingAuthRepository();
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(fake)],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        container.read(authCtrlProvider.notifier).state = const AsyncData(
+          AuthSignedIn(profile: _profile),
+        );
+
+        await container.read(authCtrlProvider.notifier).signOut();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(fake.signOutCalls, ['read', 'clear', 'revoke']);
+        expect(fake.revokedTokens, ['refresh-token-1']);
+        expect(container.read(authCtrlProvider).value, isA<AuthSignedOut>());
+      },
+    );
   });
 }

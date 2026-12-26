@@ -83,7 +83,7 @@ class PlayerPreferencesCtrl extends _$PlayerPreferencesCtrl {
   }
 
   Future<void> setVolume(double v) async {
-    final clamped = v.clamp(0.0, 1.0).toDouble();
+    final clamped = v.clamp(0.0, 1.0);
     state = state.copyWith(volume: clamped);
     if (clamped > 0.01) {
       _lastNonZeroVolume = clamped;
@@ -96,7 +96,7 @@ class PlayerPreferencesCtrl extends _$PlayerPreferencesCtrl {
   /// use during slider drag so each tick is cheap. Call [setVolume] on
   /// `onChangeEnd` to persist the final value (issue #470).
   Future<void> setVolumeTransient(double v) async {
-    final clamped = v.clamp(0.0, 1.0).toDouble();
+    final clamped = v.clamp(0.0, 1.0);
     state = state.copyWith(volume: clamped);
     if (clamped > 0.01) {
       _lastNonZeroVolume = clamped;
@@ -107,7 +107,7 @@ class PlayerPreferencesCtrl extends _$PlayerPreferencesCtrl {
 
   Future<void> toggleMute() async {
     if (state.volume <= 0.01) {
-      await setVolume(_lastNonZeroVolume.clamp(0.05, 1.0).toDouble());
+      await setVolume(_lastNonZeroVolume.clamp(0.05, 1.0));
     } else {
       _lastNonZeroVolume = state.volume;
       await setVolume(0);

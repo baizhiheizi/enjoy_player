@@ -194,7 +194,7 @@ class _TakeListRow extends ConsumerWidget {
               ),
             ),
             child: Text(
-              '${score.round()}',
+              '$score',
               style: enjoyMonoStyle(
                 context,
                 size: 13,

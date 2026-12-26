@@ -29,7 +29,7 @@ class SkeletonTranscriptRow extends StatelessWidget {
               Skeleton.line(width: double.infinity, height: 14),
               SizedBox(height: t.space8),
               Skeleton.line(
-                width: index % 2 == 0 ? double.infinity : 200.0,
+                width: index.isEven ? double.infinity : 200.0,
                 height: 14,
               ),
             ],

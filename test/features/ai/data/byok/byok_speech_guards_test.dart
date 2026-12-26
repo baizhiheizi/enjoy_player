@@ -1,5 +1,4 @@
 import 'package:enjoy_player/data/api/api_exception.dart';
-import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_speech_guards.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
@@ -7,24 +6,7 @@ import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  _FakeSecretStore(this._key);
-
-  final String? _key;
-
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async =>
-      _key != null && _key.isNotEmpty;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async => _key;
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
-}
+import '../../../../helpers/fake_byok_secret_store.dart';
 
 void main() {
   group('guardAzureSpeechConfig', () {
@@ -36,7 +18,7 @@ void main() {
             kind: SpeechByokKind.azureSpeech,
             region: '  eastus  ',
           ),
-          secrets: _FakeSecretStore('  azure-sub-key  '),
+          secrets: FakeByokSecretStore.fixed('  azure-sub-key  '),
           kind: ModalityKind.asr,
           capabilityLabel: 'ASR',
         );
@@ -56,7 +38,7 @@ void main() {
               baseUrl: 'https://api.openai.com/v1',
               model: 'whisper-1',
             ),
-            secrets: _FakeSecretStore('azure-sub-key'),
+            secrets: FakeByokSecretStore.fixed('azure-sub-key'),
             kind: ModalityKind.asr,
             capabilityLabel: 'ASR',
           ),
@@ -85,7 +67,7 @@ void main() {
             kind: SpeechByokKind.azureSpeech,
             region: '   ',
           ),
-          secrets: _FakeSecretStore('azure-sub-key'),
+          secrets: FakeByokSecretStore.fixed('azure-sub-key'),
           kind: ModalityKind.tts,
           capabilityLabel: 'TTS',
         ),
@@ -108,7 +90,7 @@ void main() {
             kind: SpeechByokKind.azureSpeech,
             region: 'eastus',
           ),
-          secrets: _FakeSecretStore(null),
+          secrets: FakeByokSecretStore.fixed(null),
           kind: ModalityKind.assessment,
           capabilityLabel: 'assessment',
         ),
@@ -133,7 +115,7 @@ void main() {
             baseUrl: '  https://api.openai.com/v1  ',
             model: '  whisper-1  ',
           ),
-          secrets: _FakeSecretStore('  sk-test  '),
+          secrets: FakeByokSecretStore.fixed('  sk-test  '),
           kind: ModalityKind.asr,
           capabilityLabel: 'ASR',
         );
@@ -150,7 +132,7 @@ void main() {
             kind: SpeechByokKind.azureSpeech,
             region: 'eastus',
           ),
-          secrets: _FakeSecretStore('sk-test'),
+          secrets: FakeByokSecretStore.fixed('sk-test'),
           kind: ModalityKind.tts,
           capabilityLabel: 'TTS',
         ),
@@ -171,7 +153,7 @@ void main() {
             kind: SpeechByokKind.openAiCompatible,
             baseUrl: 'https://api.openai.com/v1',
           ),
-          secrets: _FakeSecretStore('sk-test'),
+          secrets: FakeByokSecretStore.fixed('sk-test'),
           kind: ModalityKind.asr,
           capabilityLabel: 'ASR',
         ),
@@ -195,7 +177,7 @@ void main() {
             baseUrl: 'https://api.openai.com/v1',
             model: 'tts-1',
           ),
-          secrets: _FakeSecretStore('   '),
+          secrets: FakeByokSecretStore.fixed('   '),
           kind: ModalityKind.tts,
           capabilityLabel: 'TTS',
         ),

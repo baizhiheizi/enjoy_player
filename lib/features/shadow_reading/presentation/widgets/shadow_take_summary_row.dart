@@ -148,7 +148,7 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
                         children: [
                           if (score != null)
                             TextSpan(
-                              text: ' · ${score.round()}',
+                              text: ' · $score',
                               style: enjoyMonoStyle(
                                 context,
                                 size: 14,

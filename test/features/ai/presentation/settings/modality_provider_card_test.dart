@@ -20,20 +20,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeSecretStore implements ByokSecretStoreBase {
-  @override
-  Future<void> deleteApiKey(ModalityKind modality) async {}
-
-  @override
-  Future<bool> hasApiKey(ModalityKind modality) async => true;
-
-  @override
-  Future<String?> readApiKey(ModalityKind modality) async =>
-      'sk-test1234567890';
-
-  @override
-  Future<void> writeApiKey(ModalityKind modality, String apiKey) async {}
-}
+import '../../../../helpers/fake_byok_secret_store.dart';
 
 void main() {
   testWidgets('Remove BYOK shows confirmation dialog', (tester) async {
@@ -47,11 +34,13 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          byokSecretStoreProvider.overrideWithValue(_FakeSecretStore()),
+          byokSecretStoreProvider.overrideWithValue(
+            FakeByokSecretStore.fixed('sk-test1234567890'),
+          ),
           aiModalityConfigRepositoryProvider.overrideWith(
             (ref) => AiModalityConfigRepository(
               db,
-              _FakeSecretStore(),
+              FakeByokSecretStore.fixed('sk-test1234567890'),
               const ByokConfigValidator(),
             ),
           ),

@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show TargetPlatform, defaultTargetPlatform;
 
 /// Whether the current platform is a phone/tablet form factor (iOS or
 /// Android), as opposed to desktop or web.

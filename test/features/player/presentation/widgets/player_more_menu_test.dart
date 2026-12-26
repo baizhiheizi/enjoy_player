@@ -48,17 +48,9 @@ Future<(PlayerMoreMenuPanel, List<PlayerMenuChoice>)> _pump(
         allTranscriptsForMediaProvider(
           _mediaId,
         ).overrideWith((ref) => Stream.value(const [])),
-        transcriptDisplayReadinessForMediaProvider(_mediaId).overrideWithValue(
-          const TranscriptDisplayReadiness(
-            hasNestedWords: false,
-            hasTimedWords: false,
-            hasPhones: false,
-            canTrustWordTimes: false,
-            karaokeSwitchEnabled: false,
-            ipaSwitchEnabled: false,
-            showEnrich: false,
-          ),
-        ),
+        transcriptDisplayReadinessForMediaProvider(
+          _mediaId,
+        ).overrideWithValue(TranscriptDisplayReadiness.empty),
         transcriptEnrichmentControllerProvider(
           _mediaId,
         ).overrideWithValue(const TranscriptEnrichmentState.idle()),

@@ -29,6 +29,16 @@ void main() {
       );
       expect(ok, isFalse);
     });
+
+    test('returns false when static input path does not exist', () async {
+      expect(
+        await normalizeWavForAzureAssessment(
+          inputPath: '/nonexistent/azure_input.wav',
+          outputWavPath: '/tmp/azure_out.wav',
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('tryCreateNormalizedAzureAssessmentWav', () {
@@ -42,6 +52,13 @@ void main() {
     test('returns null when input path is empty', () async {
       final out = await tryCreateNormalizedAzureAssessmentWav('');
       expect(out, isNull);
+    });
+
+    test('returns null when normalization fails', () async {
+      final result = await tryCreateNormalizedAzureAssessmentWav(
+        '/nonexistent/recording.wav',
+      );
+      expect(result, isNull);
     });
   });
 }

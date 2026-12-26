@@ -36,7 +36,7 @@ class _FakePipeline implements EchoPitchPipeline {
     EchoPcmCancelToken? token,
   }) async {
     if (referenceGate != null) {
-      return await referenceGate!.future;
+      return referenceGate!.future;
     }
     if (throwOnReference) throw StateError('ref-fail');
     return reference ??

@@ -21,6 +21,7 @@ import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
@@ -47,10 +48,7 @@ class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
 /// Common test overrides. Sync providers are pinned to static values
 /// (rather than left to hit real drift `.watch()` streams) so widget tests
 /// can safely dispose without tripping flutter_test's pending-timer check.
-///
-/// (Untyped: Riverpod 3.x's `Override` type isn't part of its public API.)
-// ignore: strict_top_level_inference
-_settingsTestOverrides(AppDatabase db) => [
+List<Override> _settingsTestOverrides(AppDatabase db) => [
   deviceGlobalAppDatabaseProvider.overrideWithValue(db),
   appDatabaseProvider.overrideWithValue(db),
   authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),

@@ -546,7 +546,7 @@ Rules:
 Flutter already has a **string-only** builder for lookup AI:
 
 - [`lib/features/lookup/application/vocabulary_context_builder.dart`](../../lib/features/lookup/application/vocabulary_context_builder.dart)
-- Tests: `test/features/lookup/vocabulary_context_builder_test.dart`
+- Tests: `test/features/lookup/application/vocabulary_context_builder_test.dart`
 
 **Port gap:** extend (or add a sibling) that returns `{ text, sourceType, sourceId, locator }` for persistence — do not only return the string.
 
