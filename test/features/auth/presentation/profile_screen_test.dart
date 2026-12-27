@@ -101,4 +101,17 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
     expect(find.text(l10n.authSignInTitle), findsOneWidget);
   });
+
+  testWidgets('ProfileScreen renders static Pronunciation checkup entry card', (
+    tester,
+  ) async {
+    final authCtrl = _FakeAuthCtrl();
+    await tester.pumpWidget(_harness(const ProfileScreen(), authCtrl));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('profile-speech-dna-entry')),
+      findsOneWidget,
+    );
+  });
 }

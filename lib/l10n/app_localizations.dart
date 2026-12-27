@@ -8198,6 +8198,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Home'**
   String get todayFiveSummaryDoneAction;
+
+  /// No description provided for @speechDnaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation checkup'**
+  String get speechDnaTitle;
+
+  /// No description provided for @speechDnaOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get speechDnaOverline;
+
+  /// No description provided for @speechDnaEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation checkup'**
+  String get speechDnaEntryTitle;
+
+  /// No description provided for @speechDnaEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice one focus sound at a time'**
+  String get speechDnaEntrySubtitle;
+
+  /// No description provided for @speechDnaHomeReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus sound ready'**
+  String get speechDnaHomeReadyTitle;
+
+  /// No description provided for @speechDnaHomeContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue checkup'**
+  String get speechDnaHomeContinueTitle;
+
+  /// No description provided for @speechDnaHomeTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sound {phoneme}'**
+  String speechDnaHomeTargetHint(String phoneme);
+
+  /// No description provided for @speechDnaHomeOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open checkup'**
+  String get speechDnaHomeOpenAction;
+
+  /// No description provided for @speechDnaInsufficientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Building your sound profile'**
+  String get speechDnaInsufficientTitle;
+
+  /// No description provided for @speechDnaInsufficientBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.'**
+  String get speechDnaInsufficientBody;
+
+  /// No description provided for @speechDnaInsufficientProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {required} samples'**
+  String speechDnaInsufficientProgress(int current, int required);
+
+  /// No description provided for @speechDnaInsufficientBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get speechDnaInsufficientBack;
+
+  /// No description provided for @speechDnaFocusOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Current focus'**
+  String get speechDnaFocusOverline;
+
+  /// No description provided for @speechDnaFocusSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} samples'**
+  String speechDnaFocusSamples(int count);
+
+  /// No description provided for @speechDnaEwmaScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {score}'**
+  String speechDnaEwmaScore(String score);
+
+  /// No description provided for @speechDnaWeakWordsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to practice'**
+  String get speechDnaWeakWordsHeading;
+
+  /// No description provided for @speechDnaStartRoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start checkup'**
+  String get speechDnaStartRoundAction;
+
+  /// No description provided for @speechDnaNewRoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new checkup'**
+  String get speechDnaNewRoundAction;
+
+  /// No description provided for @speechDnaDrillsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drills'**
+  String get speechDnaDrillsHeading;
+
+  /// No description provided for @speechDnaDrillProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total}'**
+  String speechDnaDrillProgress(int done, int total);
+
+  /// No description provided for @speechDnaDrillNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Drill {number}'**
+  String speechDnaDrillNumber(int number);
+
+  /// No description provided for @speechDnaDrillMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get speechDnaDrillMarkDone;
+
+  /// No description provided for @speechDnaDrillDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get speechDnaDrillDone;
+
+  /// No description provided for @speechDnaRetestHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Unseen check'**
+  String get speechDnaRetestHeading;
+
+  /// No description provided for @speechDnaRetestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this new sentence once to see how the sound feels now.'**
+  String get speechDnaRetestHint;
+
+  /// No description provided for @speechDnaRetestScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score (optional)'**
+  String get speechDnaRetestScoreLabel;
+
+  /// No description provided for @speechDnaRetestScoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0–100'**
+  String get speechDnaRetestScoreHint;
+
+  /// No description provided for @speechDnaRetestFinishAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete checkup'**
+  String get speechDnaRetestFinishAction;
+
+  /// No description provided for @speechDnaRoundCompletedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get speechDnaRoundCompletedLabel;
+
+  /// No description provided for @speechDnaSaveToCraftAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Craft'**
+  String get speechDnaSaveToCraftAction;
+
+  /// No description provided for @speechDnaSavedToCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Craft'**
+  String get speechDnaSavedToCraft;
+
+  /// No description provided for @speechDnaOpenCraftAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Craft'**
+  String get speechDnaOpenCraftAction;
+
+  /// No description provided for @speechDnaSaveToCraftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save to Craft. Try again.'**
+  String get speechDnaSaveToCraftFailed;
+
+  /// No description provided for @speechDnaHistoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Before & after'**
+  String get speechDnaHistoryHeading;
+
+  /// No description provided for @speechDnaHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your completed checkups will appear here.'**
+  String get speechDnaHistoryEmpty;
+
+  /// No description provided for @speechDnaBeforeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get speechDnaBeforeLabel;
+
+  /// No description provided for @speechDnaAfterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get speechDnaAfterLabel;
+
+  /// No description provided for @speechDnaPlayAudioTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Play recording'**
+  String get speechDnaPlayAudioTooltip;
+
+  /// No description provided for @speechDnaPauseAudioTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause recording'**
+  String get speechDnaPauseAudioTooltip;
+
+  /// No description provided for @speechDnaAudioError.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get speechDnaAudioError;
+
+  /// No description provided for @speechDnaActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update checkup. Try again.'**
+  String get speechDnaActionFailed;
+
+  /// No description provided for @speechDnaLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load pronunciation checkup.'**
+  String get speechDnaLoadFailed;
 }
 
 class _AppLocalizationsDelegate

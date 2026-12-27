@@ -15,6 +15,8 @@ import 'package:enjoy_player/features/library/application/learning_statistics_pr
 import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/presentation/home_screen.dart';
+import 'package:enjoy_player/features/speech_dna/application/speech_dna_providers.dart';
+import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +95,8 @@ List<Override> _homeOverrides({
   Stream<List<Media>>? streamOverride,
   PracticeResume? resume,
   List<TranscriptLine> resumeLines = const [],
+  SpeechDnaOverview? speechDnaOverview,
+  bool speechDnaError = false,
 }) {
   return [
     continuePracticeResumeProvider.overrideWith((ref) => resume),
@@ -111,6 +115,10 @@ List<Override> _homeOverrides({
     activeUsersProvider.overrideWith(
       (ref) async => const ActiveUsersResponse(users: [], count: 0),
     ),
+    speechDnaOverviewProvider.overrideWith((ref) async {
+      if (speechDnaError) throw StateError('offline');
+      return speechDnaOverview;
+    }),
     todayFivePlanProvider.overrideWith(
       (ref) async => const TodayFivePlan(
         dateKey: 20261223,
@@ -409,6 +417,126 @@ void main() {
         find.byType(SkeletonTickerHost),
         findsOneWidget,
         reason: 'the whole loading scroll view shares one shimmer clock',
+      );
+    });
+
+    testWidgets(
+      'hides Pronunciation Checkup card on insufficient sample or error',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          ],
+        );
+        await tester.pumpWidget(
+          _themedHomeWithRouter(
+            router,
+            overrides: _homeOverrides(
+              speechDnaOverview: const SpeechDnaOverview(
+                status: SpeechDnaStatus.insufficientSample,
+                language: 'en-US',
+                currentSamples: 2,
+                requiredSamples: 10,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('home-speech-dna-entry')),
+          findsNothing,
+        );
+
+        await tester.pumpWidget(
+          _themedHomeWithRouter(
+            router,
+            overrides: _homeOverrides(speechDnaError: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('home-speech-dna-entry')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'shows Pronunciation Checkup card when ready and navigates to /pronunciation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+            GoRoute(
+              path: '/pronunciation',
+              builder: (context, state) =>
+                  const Scaffold(body: Text('pronunciation-open')),
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          _themedHomeWithRouter(
+            router,
+            overrides: _homeOverrides(
+              speechDnaOverview: const SpeechDnaOverview(
+                status: SpeechDnaStatus.ready,
+                language: 'en-US',
+                focus: SpeechDnaFocus(phoneme: 'θ', sampleCount: 10),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('home-speech-dna-entry')),
+          findsOneWidget,
+        );
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await tester.tap(find.text(l10n.speechDnaHomeOpenAction));
+        await tester.pumpAndSettle();
+        expect(find.text('pronunciation-open'), findsOneWidget);
+        expect(router.state.uri.path, '/pronunciation');
+      },
+    );
+
+    testWidgets('shows Pronunciation Checkup card when activeRound exists', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+        ],
+      );
+      await tester.pumpWidget(
+        _themedHomeWithRouter(
+          router,
+          overrides: _homeOverrides(
+            speechDnaOverview: const SpeechDnaOverview(
+              status: SpeechDnaStatus.insufficientSample,
+              language: 'en-US',
+              activeRound: SpeechDnaRound(
+                id: 'r1',
+                targetPhoneme: 'ð',
+                status: SpeechDnaRoundStatus.inProgress,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('home-speech-dna-entry')),
+        findsOneWidget,
       );
     });
   });

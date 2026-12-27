@@ -4,6 +4,7 @@ library;
 
 const kCreditsRoutePath = '/credits';
 const kSubscriptionRoutePath = '/subscription';
+const kPronunciationRoutePath = '/pronunciation';
 
 /// Push route for the transcript editor nested under the player route, so
 /// playback keeps running while the learner edits (leave-player teardown

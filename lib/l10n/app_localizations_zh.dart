@@ -4415,6 +4415,144 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get speechDnaTitle => '发音体检';
+
+  @override
+  String get speechDnaOverline => '发音练习';
+
+  @override
+  String get speechDnaEntryTitle => '发音体检';
+
+  @override
+  String get speechDnaEntrySubtitle => '一次专注打磨一个音素';
+
+  @override
+  String get speechDnaHomeReadyTitle => '本周重点音已就绪';
+
+  @override
+  String get speechDnaHomeContinueTitle => '继续发音体检';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '重点音素 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '打开体检';
+
+  @override
+  String get speechDnaInsufficientTitle => '正在积累发音样本';
+
+  @override
+  String get speechDnaInsufficientBody => '继续练习几句跟读，样本充足后将自动解锁发音体检。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '已完成 $current / $required 个样本';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '继续练习';
+
+  @override
+  String get speechDnaFocusOverline => '当前重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count 个样本';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '均分 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '需加强的单词';
+
+  @override
+  String get speechDnaStartRoundAction => '开始体检';
+
+  @override
+  String get speechDnaNewRoundAction => '开始新一轮体检';
+
+  @override
+  String get speechDnaDrillsHeading => '针对性练习';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '练习 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '标记完成';
+
+  @override
+  String get speechDnaDrillDone => '已完成';
+
+  @override
+  String get speechDnaRetestHeading => '新句复测';
+
+  @override
+  String get speechDnaRetestHint => '朗读这句全新例句，感受当前发音变化。';
+
+  @override
+  String get speechDnaRetestScoreLabel => '分数（可选）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '完成体检';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '已完成';
+
+  @override
+  String get speechDnaSaveToCraftAction => '保存到 Craft';
+
+  @override
+  String get speechDnaSavedToCraft => '已保存到 Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => '打开 Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed => '无法保存到 Craft，请重试。';
+
+  @override
+  String get speechDnaHistoryHeading => '前后对比';
+
+  @override
+  String get speechDnaHistoryEmpty => '完成后的发音体检记录会显示在这里。';
+
+  @override
+  String get speechDnaBeforeLabel => '练习前';
+
+  @override
+  String get speechDnaAfterLabel => '练习后';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '播放录音';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '暂停录音';
+
+  @override
+  String get speechDnaAudioError => '音频不可用';
+
+  @override
+  String get speechDnaActionFailed => '更新体检失败，请重试。';
+
+  @override
+  String get speechDnaLoadFailed => '无法加载发音体检。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8828,4 +8966,142 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get speechDnaTitle => '发音体检';
+
+  @override
+  String get speechDnaOverline => '发音练习';
+
+  @override
+  String get speechDnaEntryTitle => '发音体检';
+
+  @override
+  String get speechDnaEntrySubtitle => '一次专注打磨一个音素';
+
+  @override
+  String get speechDnaHomeReadyTitle => '本周重点音已就绪';
+
+  @override
+  String get speechDnaHomeContinueTitle => '继续发音体检';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '重点音素 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '打开体检';
+
+  @override
+  String get speechDnaInsufficientTitle => '正在积累发音样本';
+
+  @override
+  String get speechDnaInsufficientBody => '继续练习几句跟读，样本充足后将自动解锁发音体检。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '已完成 $current / $required 个样本';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '继续练习';
+
+  @override
+  String get speechDnaFocusOverline => '当前重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count 个样本';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '均分 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '需加强的单词';
+
+  @override
+  String get speechDnaStartRoundAction => '开始体检';
+
+  @override
+  String get speechDnaNewRoundAction => '开始新一轮体检';
+
+  @override
+  String get speechDnaDrillsHeading => '针对性练习';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '练习 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '标记完成';
+
+  @override
+  String get speechDnaDrillDone => '已完成';
+
+  @override
+  String get speechDnaRetestHeading => '新句复测';
+
+  @override
+  String get speechDnaRetestHint => '朗读这句全新例句，感受当前发音变化。';
+
+  @override
+  String get speechDnaRetestScoreLabel => '分数（可选）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '完成体检';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '已完成';
+
+  @override
+  String get speechDnaSaveToCraftAction => '保存到 Craft';
+
+  @override
+  String get speechDnaSavedToCraft => '已保存到 Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => '打开 Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed => '无法保存到 Craft，请重试。';
+
+  @override
+  String get speechDnaHistoryHeading => '前后对比';
+
+  @override
+  String get speechDnaHistoryEmpty => '完成后的发音体检记录会显示在这里。';
+
+  @override
+  String get speechDnaBeforeLabel => '练习前';
+
+  @override
+  String get speechDnaAfterLabel => '练习后';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '播放录音';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '暂停录音';
+
+  @override
+  String get speechDnaAudioError => '音频不可用';
+
+  @override
+  String get speechDnaActionFailed => '更新体检失败，请重试。';
+
+  @override
+  String get speechDnaLoadFailed => '无法加载发音体检。';
 }
