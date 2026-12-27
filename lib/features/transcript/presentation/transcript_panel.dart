@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
@@ -25,8 +27,11 @@ import 'package:enjoy_player/features/transcript/application/transcript_fetch_co
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/dictate_hint_pill.dart';
+import 'package:enjoy_player/features/transcript/presentation/highlights_panel_view.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_embedded_extract.dart';
@@ -210,18 +215,70 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
             showFetchYoutubeButton: isYoutube,
           );
         }
+        final blurMode = ref.watch(transcriptBlurModeProvider);
         final list = TranscriptTypefaceScope(
           child: TranscriptScrollableList(mediaId: mediaId, lines: lines),
         );
-        if (!ref.watch(transcriptBlurModeProvider)) return list;
-        return Stack(
+        if (blurMode) {
+          return Stack(
+            children: [
+              list,
+              const PositionedDirectional(
+                top: 14,
+                start: 16,
+                end: 16,
+                child: IgnorePointer(child: Center(child: DictateHintPill())),
+              ),
+            ],
+          );
+        }
+        final highlightsOpen = ref.watch(
+          mediaHighlightsCtrlProvider(mediaId).select((s) => s.isOpen),
+        );
+        final secondaryLines =
+            ref
+                .watch(secondaryTranscriptLinesForMediaProvider(mediaId))
+                .valueOrNull ??
+            const <TranscriptLine>[];
+        final t = EnjoyThemeTokens.of(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            list,
-            const PositionedDirectional(
-              top: 14,
-              start: 16,
-              end: 16,
-              child: IgnorePointer(child: Center(child: DictateHintPill())),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                t.space16,
+                t.space8,
+                t.space16,
+                t.space4,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: EnjoyButton.ghost(
+                  size: EnjoyButtonSize.small,
+                  icon: highlightsOpen ? EnjoyIcons.list : EnjoyIcons.sparkle,
+                  onPressed: () => ref
+                      .read(mediaHighlightsCtrlProvider(mediaId).notifier)
+                      .toggleOpen(
+                        primaryLines: lines,
+                        secondaryLines: secondaryLines,
+                      ),
+                  child: Text(
+                    highlightsOpen
+                        ? l10n.highlightsBackToTranscript
+                        : l10n.highlightsToggleLabel,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: highlightsOpen
+                  ? TranscriptTypefaceScope(
+                      child: HighlightsPanelView(
+                        mediaId: mediaId,
+                        lines: lines,
+                      ),
+                    )
+                  : list,
             ),
           ],
         );

@@ -4415,6 +4415,109 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get highlightsToggleLabel => '精选';
+
+  @override
+  String get highlightsTitle => '精选';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '换一批';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => '正在挑选精选表达…';
+
+  @override
+  String get highlightsEmpty => '这段字幕暂无精选表达。';
+
+  @override
+  String get highlightsErrorTitle => '暂时无法加载精选';
+
+  @override
+  String get highlightsErrorHint => '请稍后再试。';
+
+  @override
+  String get highlightsSignInHint => '登录后即可查看字幕精选。';
+
+  @override
+  String get highlightsSelectTooltip => '选中以保存片段';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '已选 $count 句';
+  }
+
+  @override
+  String get clipClearSelection => '清除';
+
+  @override
+  String get clipSaveAction => '保存片段';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => '已保存片段到媒体库。';
+
+  @override
+  String get clipSaveFailed => '保存片段失败，请重试。';
+
+  @override
+  String get clipSaveFfmpegMissing => '当前设备音频工具不可用。';
+
+  @override
+  String get clipSaveSourceUnavailable => '仅支持从本地或云端媒体库文件保存片段。';
+
+  @override
+  String get clipSaveSignInRequired => '登录后即可保存片段到媒体库。';
+
+  @override
+  String get remixAction => '换我来说';
+
+  @override
+  String get remixSheetTitle => '换我来说';
+
+  @override
+  String get remixInputHint => '用你自己的话表达或改写这个意思…';
+
+  @override
+  String get remixSubmitAction => '改写';
+
+  @override
+  String get remixStreaming => '润色中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '简洁';
+
+  @override
+  String get remixVariantFormal => '正式';
+
+  @override
+  String get remixPlayAudio => '播放';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => '登录后即可使用「换我来说」。';
+
+  @override
+  String get remixFailed => '生成改写失败，请重试。';
+
+  @override
+  String get remixAudioUnavailable => '音频暂不可用。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8828,4 +8931,107 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get highlightsToggleLabel => '精选';
+
+  @override
+  String get highlightsTitle => '精选';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '换一批';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => '正在挑选精选表达…';
+
+  @override
+  String get highlightsEmpty => '这段字幕暂无精选表达。';
+
+  @override
+  String get highlightsErrorTitle => '暂时无法加载精选';
+
+  @override
+  String get highlightsErrorHint => '请稍后再试。';
+
+  @override
+  String get highlightsSignInHint => '登录后即可查看字幕精选。';
+
+  @override
+  String get highlightsSelectTooltip => '选中以保存片段';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '已选 $count 句';
+  }
+
+  @override
+  String get clipClearSelection => '清除';
+
+  @override
+  String get clipSaveAction => '保存片段';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => '已保存片段到媒体库。';
+
+  @override
+  String get clipSaveFailed => '保存片段失败，请重试。';
+
+  @override
+  String get clipSaveFfmpegMissing => '当前设备音频工具不可用。';
+
+  @override
+  String get clipSaveSourceUnavailable => '仅支持从本地或云端媒体库文件保存片段。';
+
+  @override
+  String get clipSaveSignInRequired => '登录后即可保存片段到媒体库。';
+
+  @override
+  String get remixAction => '换我来说';
+
+  @override
+  String get remixSheetTitle => '换我来说';
+
+  @override
+  String get remixInputHint => '用你自己的话表达或改写这个意思…';
+
+  @override
+  String get remixSubmitAction => '改写';
+
+  @override
+  String get remixStreaming => '润色中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '简洁';
+
+  @override
+  String get remixVariantFormal => '正式';
+
+  @override
+  String get remixPlayAudio => '播放';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => '登录后即可使用「换我来说」。';
+
+  @override
+  String get remixFailed => '生成改写失败，请重试。';
+
+  @override
+  String get remixAudioUnavailable => '音频暂不可用。';
 }
