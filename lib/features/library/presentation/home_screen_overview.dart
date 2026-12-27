@@ -30,6 +30,7 @@ class _HomeOverview extends ConsumerWidget {
     const goal = TodaysGoalCard();
     const community = CommunityActivityCard(outerPadding: EdgeInsets.zero);
     const todayFive = TodayFiveCard();
+    const speechDna = SpeechDnaHomeEntryCard();
 
     if (!isSignedIn) return hero ?? const SizedBox.shrink();
 
@@ -39,6 +40,7 @@ class _HomeOverview extends ConsumerWidget {
         children: [
           todayFive,
           const SizedBox(height: 20),
+          speechDna,
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -83,9 +85,9 @@ class _HomeOverview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!isFirstRun) ...[todayFive, const SizedBox(height: 16)],
+        if (!isFirstRun) ...[todayFive, const SizedBox(height: 16), speechDna],
         if (hero != null) ...[hero, const SizedBox(height: 20)],
-        if (isFirstRun) ...[todayFive, const SizedBox(height: 16)],
+        if (isFirstRun) ...[todayFive, const SizedBox(height: 16), speechDna],
         side,
       ],
     );

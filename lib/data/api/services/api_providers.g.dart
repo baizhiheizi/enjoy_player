@@ -349,3 +349,44 @@ final class IapApiProvider extends $FunctionalProvider<IapApi, IapApi, IapApi>
 }
 
 String _$iapApiHash() => r'543a1897aa210d3d97f2c469a1b2b106a9ff2fc9';
+
+@ProviderFor(speechDnaApi)
+final speechDnaApiProvider = SpeechDnaApiProvider._();
+
+final class SpeechDnaApiProvider
+    extends $FunctionalProvider<SpeechDnaApi, SpeechDnaApi, SpeechDnaApi>
+    with $Provider<SpeechDnaApi> {
+  SpeechDnaApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechDnaApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechDnaApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechDnaApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SpeechDnaApi create(Ref ref) {
+    return speechDnaApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechDnaApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechDnaApi>(value),
+    );
+  }
+}
+
+String _$speechDnaApiHash() => r'ed7b128259c4f0ed04654e2c74c8f657de4162e9';

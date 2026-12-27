@@ -4772,6 +4772,147 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get todayFiveBlindRecallMicUnavailable =>
       'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
+
+  @override
+  String get speechDnaTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaOverline => 'النطق';
+
+  @override
+  String get speechDnaEntryTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaEntrySubtitle => 'تدرّب على صوت واحد مركّز في كل مرة';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'صوت التركيز جاهز';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'متابعة فحص النطق';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'الصوت المستهدف $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'فتح الفحص';
+
+  @override
+  String get speechDnaInsufficientTitle => 'جارٍ بناء ملف النطق';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'واصل التدرّب على بضع جمل أخرى. سيُفتح الفحص التالي عندما تتوفر عينات كافية.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current من $required عينة';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'متابعة التدريب';
+
+  @override
+  String get speechDnaFocusOverline => 'التركيز الحالي';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count عينة';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'المتوسط $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'كلمات للتدريب';
+
+  @override
+  String get speechDnaStartRoundAction => 'بدء الفحص';
+
+  @override
+  String get speechDnaNewRoundAction => 'بدء فحص جديد';
+
+  @override
+  String get speechDnaDrillsHeading => 'التمارين';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'تمرين $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'تحديد كمكتمل';
+
+  @override
+  String get speechDnaDrillDone => 'مكتمل';
+
+  @override
+  String get speechDnaRetestHeading => 'اختبار جملة جديدة';
+
+  @override
+  String get speechDnaRetestHint =>
+      'اقرأ هذه الجملة الجديدة مرة واحدة لتلاحظ تحسّن الصوت الآن.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'الدرجة (اختياري)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'إنهاء الفحص';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'مكتمل';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'حفظ في Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'تم الحفظ في Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'فتح Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'تعذّر الحفظ في Craft. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaHistoryHeading => 'قبل وبعد';
+
+  @override
+  String get speechDnaHistoryEmpty => 'ستظهر فحوصات النطق المكتملة هنا.';
+
+  @override
+  String get speechDnaBeforeLabel => 'قبل';
+
+  @override
+  String get speechDnaAfterLabel => 'بعد';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+
+  @override
+  String get speechDnaAudioError => 'الصوت غير متاح';
+
+  @override
+  String get speechDnaActionFailed => 'تعذّر تحديث الفحص. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaLoadFailed => 'تعذّر تحميل فحص النطق.';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -9542,4 +9683,145 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get todayFiveBlindRecallMicUnavailable =>
       'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
+
+  @override
+  String get speechDnaTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaOverline => 'النطق';
+
+  @override
+  String get speechDnaEntryTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaEntrySubtitle => 'تدرّب على صوت واحد مركّز في كل مرة';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'صوت التركيز جاهز';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'متابعة فحص النطق';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'الصوت المستهدف $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'فتح الفحص';
+
+  @override
+  String get speechDnaInsufficientTitle => 'جارٍ بناء ملف النطق';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'واصل التدرّب على بضع جمل أخرى. سيُفتح الفحص التالي عندما تتوفر عينات كافية.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current من $required عينة';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'متابعة التدريب';
+
+  @override
+  String get speechDnaFocusOverline => 'التركيز الحالي';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count عينة';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'المتوسط $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'كلمات للتدريب';
+
+  @override
+  String get speechDnaStartRoundAction => 'بدء الفحص';
+
+  @override
+  String get speechDnaNewRoundAction => 'بدء فحص جديد';
+
+  @override
+  String get speechDnaDrillsHeading => 'التمارين';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'تمرين $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'تحديد كمكتمل';
+
+  @override
+  String get speechDnaDrillDone => 'مكتمل';
+
+  @override
+  String get speechDnaRetestHeading => 'اختبار جملة جديدة';
+
+  @override
+  String get speechDnaRetestHint =>
+      'اقرأ هذه الجملة الجديدة مرة واحدة لتلاحظ تحسّن الصوت الآن.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'الدرجة (اختياري)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'إنهاء الفحص';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'مكتمل';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'حفظ في Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'تم الحفظ في Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'فتح Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'تعذّر الحفظ في Craft. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaHistoryHeading => 'قبل وبعد';
+
+  @override
+  String get speechDnaHistoryEmpty => 'ستظهر فحوصات النطق المكتملة هنا.';
+
+  @override
+  String get speechDnaBeforeLabel => 'قبل';
+
+  @override
+  String get speechDnaAfterLabel => 'بعد';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+
+  @override
+  String get speechDnaAudioError => 'الصوت غير متاح';
+
+  @override
+  String get speechDnaActionFailed => 'تعذّر تحديث الفحص. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaLoadFailed => 'تعذّر تحميل فحص النطق.';
 }

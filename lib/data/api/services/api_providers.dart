@@ -13,6 +13,7 @@ import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
 import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/api/services/iap_api.dart';
+import 'package:enjoy_player/data/api/services/speech_dna_api.dart';
 import 'package:enjoy_player/data/api/services/stats_api.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/data/api/services/transcript_api.dart';
@@ -48,3 +49,7 @@ DirectUploadsApi directUploadsApi(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 IapApi iapApi(Ref ref) => IapApi(ref.watch(apiClientProvider));
+
+@Riverpod(keepAlive: true)
+SpeechDnaApi speechDnaApi(Ref ref) =>
+    SpeechDnaApi(ref.watch(apiClientProvider));

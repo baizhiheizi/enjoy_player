@@ -4783,4 +4783,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get todayFiveBlindRecallMicUnavailable =>
       'Microphone unavailable. Peek or switch to listen-only mode.';
+
+  @override
+  String get speechDnaTitle => 'Pronunciation checkup';
+
+  @override
+  String get speechDnaOverline => 'Pronunciation';
+
+  @override
+  String get speechDnaEntryTitle => 'Pronunciation checkup';
+
+  @override
+  String get speechDnaEntrySubtitle => 'Practice one focus sound at a time';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'Focus sound ready';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'Continue checkup';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'Target sound $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'Open checkup';
+
+  @override
+  String get speechDnaInsufficientTitle => 'Building your sound profile';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current of $required samples';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'Keep practicing';
+
+  @override
+  String get speechDnaFocusOverline => 'Current focus';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count samples';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'Average $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'Words to practice';
+
+  @override
+  String get speechDnaStartRoundAction => 'Start checkup';
+
+  @override
+  String get speechDnaNewRoundAction => 'Start new checkup';
+
+  @override
+  String get speechDnaDrillsHeading => 'Drills';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'Drill $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'Mark done';
+
+  @override
+  String get speechDnaDrillDone => 'Done';
+
+  @override
+  String get speechDnaRetestHeading => 'Unseen check';
+
+  @override
+  String get speechDnaRetestHint =>
+      'Say this new sentence once to see how the sound feels now.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'Score (optional)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'Complete checkup';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'Completed';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Save to Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'Saved to Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Open Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'Couldn\'t save to Craft. Try again.';
+
+  @override
+  String get speechDnaHistoryHeading => 'Before & after';
+
+  @override
+  String get speechDnaHistoryEmpty =>
+      'Your completed checkups will appear here.';
+
+  @override
+  String get speechDnaBeforeLabel => 'Before';
+
+  @override
+  String get speechDnaAfterLabel => 'After';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'Play recording';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'Pause recording';
+
+  @override
+  String get speechDnaAudioError => 'Audio unavailable';
+
+  @override
+  String get speechDnaActionFailed => 'Couldn\'t update checkup. Try again.';
+
+  @override
+  String get speechDnaLoadFailed => 'Couldn\'t load pronunciation checkup.';
 }

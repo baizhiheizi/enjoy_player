@@ -3242,5 +3242,95 @@
   "todayFiveBlindRecallStopTakeAction": "Stop take",
   "todayFiveBlindRecallRetryAction": "Try again",
   "todayFiveBlindRecallRememberedAction": "Remembered",
-  "todayFiveBlindRecallMicUnavailable": "Microphone unavailable. Peek or switch to listen-only mode."
+  "todayFiveBlindRecallMicUnavailable": "Microphone unavailable. Peek or switch to listen-only mode.",
+  "speechDnaTitle": "Pronunciation checkup",
+  "speechDnaOverline": "Pronunciation",
+  "speechDnaEntryTitle": "Pronunciation checkup",
+  "speechDnaEntrySubtitle": "Practice one focus sound at a time",
+  "speechDnaHomeReadyTitle": "Focus sound ready",
+  "speechDnaHomeContinueTitle": "Continue checkup",
+  "speechDnaHomeTargetHint": "Target sound {phoneme}",
+  "@speechDnaHomeTargetHint": {
+    "placeholders": {
+      "phoneme": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaHomeOpenAction": "Open checkup",
+  "speechDnaInsufficientTitle": "Building your sound profile",
+  "speechDnaInsufficientBody": "Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.",
+  "speechDnaInsufficientProgress": "{current} of {required} samples",
+  "@speechDnaInsufficientProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaInsufficientBack": "Keep practicing",
+  "speechDnaFocusOverline": "Current focus",
+  "speechDnaFocusSamples": "{count} samples",
+  "@speechDnaFocusSamples": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaEwmaScore": "Average {score}",
+  "@speechDnaEwmaScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaWeakWordsHeading": "Words to practice",
+  "speechDnaStartRoundAction": "Start checkup",
+  "speechDnaNewRoundAction": "Start new checkup",
+  "speechDnaDrillsHeading": "Drills",
+  "speechDnaDrillProgress": "{done} / {total}",
+  "@speechDnaDrillProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaDrillNumber": "Drill {number}",
+  "@speechDnaDrillNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaDrillMarkDone": "Mark done",
+  "speechDnaDrillDone": "Done",
+  "speechDnaRetestHeading": "Unseen check",
+  "speechDnaRetestHint": "Say this new sentence once to see how the sound feels now.",
+  "speechDnaRetestScoreLabel": "Score (optional)",
+  "speechDnaRetestScoreHint": "0–100",
+  "speechDnaRetestFinishAction": "Complete checkup",
+  "speechDnaRoundCompletedLabel": "Completed",
+  "speechDnaSaveToCraftAction": "Save to Craft",
+  "speechDnaSavedToCraft": "Saved to Craft",
+  "speechDnaOpenCraftAction": "Open Craft",
+  "speechDnaSaveToCraftFailed": "Couldn't save to Craft. Try again.",
+  "speechDnaHistoryHeading": "Before & after",
+  "speechDnaHistoryEmpty": "Your completed checkups will appear here.",
+  "speechDnaBeforeLabel": "Before",
+  "speechDnaAfterLabel": "After",
+  "speechDnaPlayAudioTooltip": "Play recording",
+  "speechDnaPauseAudioTooltip": "Pause recording",
+  "speechDnaAudioError": "Audio unavailable",
+  "speechDnaActionFailed": "Couldn't update checkup. Try again.",
+  "speechDnaLoadFailed": "Couldn't load pronunciation checkup."
 }

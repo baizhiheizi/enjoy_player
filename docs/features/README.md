@@ -12,6 +12,7 @@ Start with the feature's behavior and code map, then confirm the implementation 
 | [ASR](asr.md) | Generating transcripts from media, audio extraction, failure handling |
 | [Echo](echo-mode.md) | Loop boundaries, pause and rewind, clip export |
 | [Shadow reading](shadow-reading.md) | Microphone recording, take previews, pitch contour, pronunciation assessment |
+| [Pronunciation checkup](pronunciation-checkup.md) | Focus phoneme checkups, three-drill practice, unseen retest, before/after history |
 | [Dictation](dictation.md) | Dictate lens, voice and typed attempts, scoring and history |
 | [Dictionary lookup](dictionary-lookup.md) | Transcript selection, source and target catalogs, definitions and contextual translation |
 | [Craft](craft.md) | Enjoy Cloud workbench, voice and text input, rewritten audio and practice |
