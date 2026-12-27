@@ -4491,6 +4491,45 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '기억을 떠올려 말해 본 뒤 확인하세요.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '목표 표현이 가려져 있습니다';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '힌트';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '청크: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '정답 보기';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '녹음';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '중지하고 보기';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '녹음 듣기';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '재생 중지';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '다시 시도';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '기억했어요';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      '마이크를 사용할 수 없습니다. 정답을 보거나 듣기 전용 모드로 전환하세요.';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -8980,4 +9019,43 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '기억을 떠올려 말해 본 뒤 확인하세요.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '목표 표현이 가려져 있습니다';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '힌트';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '청크: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '정답 보기';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '녹음';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '중지하고 보기';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '녹음 듣기';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '재생 중지';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '다시 시도';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '기억했어요';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      '마이크를 사용할 수 없습니다. 정답을 보거나 듣기 전용 모드로 전환하세요.';
 }

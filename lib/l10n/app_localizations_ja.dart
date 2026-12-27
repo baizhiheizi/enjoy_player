@@ -4493,6 +4493,45 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '記憶から声に出してみて、表示して確認しましょう。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目標表現は非表示です';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'ヒント';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'チャンク：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '答えを見る';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '録音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止して表示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '録音を再生';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '再生を停止';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'もう一度';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '覚えた';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'マイクを利用できません。答えを見るか、聴くだけモードに切り替えてください。';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -8984,4 +9023,43 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '記憶から声に出してみて、表示して確認しましょう。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目標表現は非表示です';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'ヒント';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'チャンク：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '答えを見る';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '録音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止して表示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '録音を再生';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '再生を停止';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'もう一度';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '覚えた';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'マイクを利用できません。答えを見るか、聴くだけモードに切り替えてください。';
 }

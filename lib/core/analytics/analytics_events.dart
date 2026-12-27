@@ -48,6 +48,12 @@ abstract final class AnalyticsEvents {
   static const String todayFiveMinExposed = 'today_five_min_exposed';
   static const String todayFiveMinStarted = 'today_five_min_started';
   static const String todayFiveMinCompleted = 'today_five_min_completed';
+  static const String todayFiveMinBlindRecallHintUsed =
+      'today_five_min_blind_recall_hint_used';
+  static const String todayFiveMinBlindRecallRevealed =
+      'today_five_min_blind_recall_revealed';
+  static const String todayFiveMinBlindRecallCompleted =
+      'today_five_min_blind_recall_completed';
 
   /// All journey event names (the catalog — used by the sync test).
   static const List<String> all = [
@@ -68,6 +74,9 @@ abstract final class AnalyticsEvents {
     todayFiveMinExposed,
     todayFiveMinStarted,
     todayFiveMinCompleted,
+    todayFiveMinBlindRecallHintUsed,
+    todayFiveMinBlindRecallRevealed,
+    todayFiveMinBlindRecallCompleted,
   ];
 
   static const String propSurface = 'surface';
@@ -88,6 +97,11 @@ abstract final class AnalyticsEvents {
   static const String propCorrectCount = 'correct_count';
   static const String propTier = 'tier';
   static const String propPackageId = 'package_id';
+  static const String propSourceKind = 'source_kind';
+  static const String propMethod = 'method';
+  static const String propOutcome = 'outcome';
+  static const String propUsedHint = 'used_hint';
+  static const String propRecorded = 'recorded';
 
   static const String surfaceShadowReading = 'shadow_reading';
   static const String surfaceWordPractice = 'word_practice';
@@ -100,6 +114,15 @@ abstract final class AnalyticsEvents {
   static const String sourceCloudFetch = 'cloud_fetch';
   static const String sourceSelection = 'selection';
   static const String sourceManual = 'manual';
+
+  static const String sourceKindCraftEntry = 'craft_entry';
+  static const String sourceKindVocabularyContext = 'vocabulary_context';
+
+  static const String revealMethodRecord = 'record';
+  static const String revealMethodPeek = 'peek';
+
+  static const String blindRecallOutcomeRemembered = 'remembered';
+  static const String blindRecallOutcomeRetry = 'retry';
 
   static const String entryPathSample = 'sample';
   static const String entryPathCraft = 'craft';
@@ -141,6 +164,11 @@ abstract final class AnalyticsEvents {
     propCorrectCount,
     propTier,
     propPackageId,
+    propSourceKind,
+    propMethod,
+    propOutcome,
+    propUsedHint,
+    propRecorded,
     propDisplayLocale,
     propLearningLanguage,
     propDistributionChannel,
@@ -269,5 +297,31 @@ abstract final class AnalyticsEvents {
     propDurationSeconds: durationSeconds,
     propItemsCompleted: itemsCompleted,
     propMode: mode,
+  };
+
+  static Map<String, Object> todayFiveMinBlindRecallHintUsedProps({
+    required String sourceKind,
+  }) => {propSourceKind: sourceKind};
+
+  static Map<String, Object> todayFiveMinBlindRecallRevealedProps({
+    required String sourceKind,
+    required String method,
+    required bool usedHint,
+  }) => {
+    propSourceKind: sourceKind,
+    propMethod: method,
+    propUsedHint: usedHint,
+  };
+
+  static Map<String, Object> todayFiveMinBlindRecallCompletedProps({
+    required String sourceKind,
+    required String outcome,
+    required bool usedHint,
+    required bool recorded,
+  }) => {
+    propSourceKind: sourceKind,
+    propOutcome: outcome,
+    propUsedHint: usedHint,
+    propRecorded: recorded,
   };
 }

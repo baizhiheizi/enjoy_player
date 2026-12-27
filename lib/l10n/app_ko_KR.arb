@@ -1405,5 +1405,17 @@
   "todayFiveSummaryPracticed": "말함",
   "todayFiveSummaryListened": "들음",
   "todayFiveSummarySkipped": "건너뜀",
-  "todayFiveSummaryDoneAction": "홈으로 돌아가기"
+  "todayFiveSummaryDoneAction": "홈으로 돌아가기",
+  "todayFiveBlindRecallPromptHint": "기억을 떠올려 말해 본 뒤 확인하세요.",
+  "todayFiveBlindRecallHiddenLabel": "목표 표현이 가려져 있습니다",
+  "todayFiveBlindRecallHintAction": "힌트",
+  "todayFiveBlindRecallChunkHint": "청크: {chunk}",
+  "todayFiveBlindRecallPeekAction": "정답 보기",
+  "todayFiveBlindRecallRecordAction": "녹음",
+  "todayFiveBlindRecallStopRevealAction": "중지하고 보기",
+  "todayFiveBlindRecallPlayTakeAction": "녹음 듣기",
+  "todayFiveBlindRecallStopTakeAction": "재생 중지",
+  "todayFiveBlindRecallRetryAction": "다시 시도",
+  "todayFiveBlindRecallRememberedAction": "기억했어요",
+  "todayFiveBlindRecallMicUnavailable": "마이크를 사용할 수 없습니다. 정답을 보거나 듣기 전용 모드로 전환하세요."
 }

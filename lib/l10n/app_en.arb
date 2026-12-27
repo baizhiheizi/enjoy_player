@@ -3173,5 +3173,24 @@
   "todayFiveSummaryPracticed": "Spoken",
   "todayFiveSummaryListened": "Listened",
   "todayFiveSummarySkipped": "Skipped",
-  "todayFiveSummaryDoneAction": "Back to Home"
+  "todayFiveSummaryDoneAction": "Back to Home",
+  "todayFiveBlindRecallPromptHint": "Say the expression from memory, then reveal to check.",
+  "todayFiveBlindRecallHiddenLabel": "Target expression hidden",
+  "todayFiveBlindRecallHintAction": "Hint",
+  "todayFiveBlindRecallChunkHint": "Chunk: {chunk}",
+  "@todayFiveBlindRecallChunkHint": {
+    "placeholders": {
+      "chunk": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveBlindRecallPeekAction": "Peek",
+  "todayFiveBlindRecallRecordAction": "Record",
+  "todayFiveBlindRecallStopRevealAction": "Stop & reveal",
+  "todayFiveBlindRecallPlayTakeAction": "Play take",
+  "todayFiveBlindRecallStopTakeAction": "Stop take",
+  "todayFiveBlindRecallRetryAction": "Try again",
+  "todayFiveBlindRecallRememberedAction": "Remembered",
+  "todayFiveBlindRecallMicUnavailable": "Microphone unavailable. Peek or switch to listen-only mode."
 }

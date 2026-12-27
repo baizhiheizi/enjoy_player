@@ -1864,5 +1864,17 @@
   "asrErrorNoSpeech": "未检测到语音",
   "asrLongMediaConfirmTitle": "这可能需要一些时间",
   "asrLongMediaConfirmContinue": "继续",
-  "asrLongMediaConfirmCancel": "取消"
+  "asrLongMediaConfirmCancel": "取消",
+  "todayFiveBlindRecallPromptHint": "先凭记忆说出来，再翻开核对。",
+  "todayFiveBlindRecallHiddenLabel": "目标表达已隐藏",
+  "todayFiveBlindRecallHintAction": "提示",
+  "todayFiveBlindRecallChunkHint": "常用语块：{chunk}",
+  "todayFiveBlindRecallPeekAction": "看答案",
+  "todayFiveBlindRecallRecordAction": "录音",
+  "todayFiveBlindRecallStopRevealAction": "停止并显示",
+  "todayFiveBlindRecallPlayTakeAction": "回听录音",
+  "todayFiveBlindRecallStopTakeAction": "停止回听",
+  "todayFiveBlindRecallRetryAction": "再试一次",
+  "todayFiveBlindRecallRememberedAction": "记住了",
+  "todayFiveBlindRecallMicUnavailable": "麦克风不可用，可直接查看答案或切换为仅听模式。"
 }

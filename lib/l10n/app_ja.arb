@@ -1405,5 +1405,17 @@
   "todayFiveSummaryPracticed": "発話",
   "todayFiveSummaryListened": "聴くだけ",
   "todayFiveSummarySkipped": "スキップ",
-  "todayFiveSummaryDoneAction": "ホームに戻る"
+  "todayFiveSummaryDoneAction": "ホームに戻る",
+  "todayFiveBlindRecallPromptHint": "記憶から声に出してみて、表示して確認しましょう。",
+  "todayFiveBlindRecallHiddenLabel": "目標表現は非表示です",
+  "todayFiveBlindRecallHintAction": "ヒント",
+  "todayFiveBlindRecallChunkHint": "チャンク：{chunk}",
+  "todayFiveBlindRecallPeekAction": "答えを見る",
+  "todayFiveBlindRecallRecordAction": "録音",
+  "todayFiveBlindRecallStopRevealAction": "停止して表示",
+  "todayFiveBlindRecallPlayTakeAction": "録音を再生",
+  "todayFiveBlindRecallStopTakeAction": "再生を停止",
+  "todayFiveBlindRecallRetryAction": "もう一度",
+  "todayFiveBlindRecallRememberedAction": "覚えた",
+  "todayFiveBlindRecallMicUnavailable": "マイクを利用できません。答えを見るか、聴くだけモードに切り替えてください。"
 }
