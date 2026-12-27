@@ -1,5 +1,6 @@
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
+import 'package:enjoy_player/features/today_five/domain/blind_recall_cue.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,6 +8,8 @@ CraftEntryRow _craft({
   required String id,
   required String text,
   required DateTime createdAt,
+  String? sourceText,
+  String contextRefJson = '{}',
   int practiceCount = 0,
   double? bestScore,
   DateTime? deletedAt,
@@ -14,7 +17,7 @@ CraftEntryRow _craft({
   id: id,
   inputKind: 'text',
   inputMode: 'native_or_mixed',
-  sourceText: 'src-$id',
+  sourceText: sourceText ?? 'src-$id',
   sourceLanguage: 'zh-CN',
   targetLanguage: 'en-US',
   nativeLanguage: 'zh-CN',
@@ -32,7 +35,7 @@ CraftEntryRow _craft({
   lastAssessmentJson: null,
   lastAssessmentVariant: null,
   lastTakePath: null,
-  contextRefJson: '{}',
+  contextRefJson: contextRefJson,
   deletedAt: deletedAt,
   syncStatus: 'synced',
   serverUpdatedAt: null,
@@ -70,6 +73,7 @@ VocabularyContextRow _context({
   required String id,
   required String text,
   required DateTime createdAt,
+  String? explanation = 'Saved note',
 }) => VocabularyContextRow(
   id: id,
   vocabularyItemId: 'v-$id',
@@ -77,7 +81,7 @@ VocabularyContextRow _context({
   sourceType: 'Audio',
   sourceId: 'audio-1',
   locatorJson: '{"startMs": 2000, "durationMs": 3000}',
-  explanation: 'Saved note',
+  explanation: explanation,
   syncStatus: 'synced',
   serverUpdatedAt: null,
   createdAt: createdAt,
@@ -246,5 +250,134 @@ void main() {
     );
     expect(plan.items.first.isSample, isTrue);
     expect(plan.items.first.secondaryText, isNotEmpty);
+    expect(plan.items.first.blindRecallEligible, isFalse);
+    expect(plan.items.first.sourceKind, isNull);
+  });
+
+  test(
+    'selects blind recall candidates from last 7 local days excluding today',
+    () {
+      final now = DateTime(2026, 12, 23, 10);
+      final plan = buildTodayFivePlan(
+        now: now,
+        craftEntries: [
+          _craft(
+            id: 'today',
+            text: 'Created today line',
+            createdAt: DateTime(2026, 12, 23, 1),
+            practiceCount: 0,
+          ),
+          _craft(
+            id: 'day6',
+            text: 'Six days ago expression',
+            createdAt: DateTime(2026, 12, 22, 23, 59),
+            contextRefJson: '{"reusableChunk": "keep it simple"}',
+            practiceCount: 1,
+          ),
+          _craft(
+            id: 'day8',
+            text: 'Eight days ago expression',
+            createdAt: DateTime(2026, 12, 15, 12),
+            practiceCount: 1,
+          ),
+          _craft(
+            id: 'same-source',
+            text: 'Identical source text',
+            sourceText: 'Identical source text',
+            createdAt: DateTime(2026, 12, 18, 12),
+            practiceCount: 1,
+          ),
+          _craft(
+            id: 'struggle-recent',
+            text: 'Low score recent line',
+            createdAt: DateTime(2026, 12, 19, 12),
+            bestScore: 70,
+            practiceCount: 2,
+          ),
+        ],
+        recordings: const [],
+        vocabularyContexts: [
+          _context(
+            id: 'v-day7',
+            text: 'Seven days ago context',
+            createdAt: DateTime(2026, 12, 16, 0, 1),
+          ),
+          _context(
+            id: 'v-no-note',
+            text: 'Context without explanation',
+            createdAt: DateTime(2026, 12, 21, 9),
+            explanation: '  ',
+          ),
+        ],
+      );
+
+      final byId = {for (final item in plan.items) item.id: item};
+      expect(byId['craft:day6']?.slot, TodayFiveSlotKind.yesterday);
+      expect(byId['craft:day6']?.blindRecallEligible, isTrue);
+      expect(byId['craft:day6']?.reusableChunk, 'keep it simple');
+      expect(byId['craft:day6']?.sourceKind, TodayFiveSourceKind.craftEntry);
+
+      expect(byId['vocab:v-no-note']?.slot, TodayFiveSlotKind.yesterday);
+      expect(byId['vocab:v-no-note']?.blindRecallEligible, isFalse);
+      expect(
+        byId['vocab:v-no-note']?.sourceKind,
+        TodayFiveSourceKind.vocabularyContext,
+      );
+
+      expect(byId['craft:struggle-recent']?.slot, TodayFiveSlotKind.struggle);
+      expect(byId['craft:struggle-recent']?.blindRecallEligible, isFalse);
+
+      expect(byId['craft:today']?.blindRecallEligible, isFalse);
+      expect(byId['vocab:v-day7']?.blindRecallEligible, isTrue);
+      expect(byId.containsKey('craft:day8'), isFalse);
+
+      final sameSourcePlan = buildTodayFivePlan(
+        now: now,
+        craftEntries: [
+          _craft(
+            id: 'same-source',
+            text: 'Identical source text',
+            sourceText: 'Identical source text',
+            createdAt: DateTime(2026, 12, 20, 12),
+            practiceCount: 1,
+          ),
+        ],
+        recordings: const [],
+        vocabularyContexts: const [],
+      );
+      expect(sameSourcePlan.items.single.blindRecallEligible, isFalse);
+    },
+  );
+
+  test('buildTodayFivePlan preserves blind recall fields across copyWith', () {
+    const item = TodayFiveItem(
+      id: 'craft:1',
+      slot: TodayFiveSlotKind.yesterday,
+      text: 'I will get back to you.',
+      secondaryText: '我晚点回复你',
+      blindRecallEligible: true,
+      reusableChunk: 'get back to you',
+      sourceKind: TodayFiveSourceKind.craftEntry,
+    );
+    final updated = item.copyWith(outcome: TodayFiveOutcome.completed);
+    expect(updated.blindRecallEligible, isTrue);
+    expect(updated.reusableChunk, 'get back to you');
+    expect(updated.sourceKind, TodayFiveSourceKind.craftEntry);
+    expect(updated.outcome, TodayFiveOutcome.completed);
+  });
+
+  test('blind recall cue and mask helpers handle English, single, and CJK', () {
+    expect(buildBlindRecallMaskedCue(''), isEmpty);
+    expect(
+      buildBlindRecallMaskedCue('Could we push it back?'),
+      'Could __ ____ __ ____?',
+    );
+    expect(buildBlindRecallMaskedCue('hello'), 'h____');
+    expect(buildBlindRecallMaskTokens('Hi, friend!'), hasLength(2));
+    expect(buildBlindRecallMaskTokens('Hi, friend!').last.trailing, '!');
+    expect(
+      buildBlindRecallMaskTokens('这是一个没有空格的长句子').length,
+      inInclusiveRange(2, 6),
+    );
   });
 }

@@ -8198,6 +8198,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Home'**
   String get todayFiveSummaryDoneAction;
+
+  /// No description provided for @highlightsToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get highlightsToggleLabel;
+
+  /// No description provided for @highlightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get highlightsTitle;
+
+  /// No description provided for @highlightsBatchCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String highlightsBatchCounter(int current, int total);
+
+  /// No description provided for @highlightsNextBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get highlightsNextBatch;
+
+  /// No description provided for @highlightsBackToTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get highlightsBackToTranscript;
+
+  /// No description provided for @highlightsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding highlights…'**
+  String get highlightsLoading;
+
+  /// No description provided for @highlightsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet for this transcript.'**
+  String get highlightsEmpty;
+
+  /// No description provided for @highlightsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load highlights'**
+  String get highlightsErrorTitle;
+
+  /// No description provided for @highlightsErrorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get highlightsErrorHint;
+
+  /// No description provided for @highlightsSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see highlights from this transcript.'**
+  String get highlightsSignInHint;
+
+  /// No description provided for @highlightsSelectTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select for clip'**
+  String get highlightsSelectTooltip;
+
+  /// No description provided for @clipSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String clipSelectedCount(int count);
+
+  /// No description provided for @clipClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clipClearSelection;
+
+  /// No description provided for @clipSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save clip'**
+  String get clipSaveAction;
+
+  /// No description provided for @clipSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get clipSaving;
+
+  /// No description provided for @clipSavedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved clip to your library.'**
+  String get clipSavedSuccess;
+
+  /// No description provided for @clipSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save clip. Try again.'**
+  String get clipSaveFailed;
+
+  /// No description provided for @clipSaveFfmpegMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio tool unavailable on this device.'**
+  String get clipSaveFfmpegMissing;
+
+  /// No description provided for @clipSaveSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips can be saved from local or cloud-library media.'**
+  String get clipSaveSourceUnavailable;
+
+  /// No description provided for @clipSaveSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save clips to your library.'**
+  String get clipSaveSignInRequired;
+
+  /// No description provided for @remixAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it my way'**
+  String get remixAction;
+
+  /// No description provided for @remixSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it my way'**
+  String get remixSheetTitle;
+
+  /// No description provided for @remixInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say or rephrase this idea in your own words…'**
+  String get remixInputHint;
+
+  /// No description provided for @remixSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remix'**
+  String get remixSubmitAction;
+
+  /// No description provided for @remixStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Refining…'**
+  String get remixStreaming;
+
+  /// No description provided for @remixVariantNatural.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural'**
+  String get remixVariantNatural;
+
+  /// No description provided for @remixVariantConcise.
+  ///
+  /// In en, this message translates to:
+  /// **'Concise'**
+  String get remixVariantConcise;
+
+  /// No description provided for @remixVariantFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get remixVariantFormal;
+
+  /// No description provided for @remixPlayAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get remixPlayAudio;
+
+  /// No description provided for @remixStopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get remixStopAudio;
+
+  /// No description provided for @remixSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to use Say it my way.'**
+  String get remixSignInRequired;
+
+  /// No description provided for @remixFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t generate a remix. Try again.'**
+  String get remixFailed;
+
+  /// No description provided for @remixAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio isn\'t ready yet.'**
+  String get remixAudioUnavailable;
+
+  /// No description provided for @todayFiveBlindRecallPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the expression from memory, then reveal to check.'**
+  String get todayFiveBlindRecallPromptHint;
+
+  /// No description provided for @todayFiveBlindRecallHiddenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target expression hidden'**
+  String get todayFiveBlindRecallHiddenLabel;
+
+  /// No description provided for @todayFiveBlindRecallHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint'**
+  String get todayFiveBlindRecallHintAction;
+
+  /// No description provided for @todayFiveBlindRecallChunkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chunk: {chunk}'**
+  String todayFiveBlindRecallChunkHint(String chunk);
+
+  /// No description provided for @todayFiveBlindRecallPeekAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Peek'**
+  String get todayFiveBlindRecallPeekAction;
+
+  /// No description provided for @todayFiveBlindRecallRecordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get todayFiveBlindRecallRecordAction;
+
+  /// No description provided for @todayFiveBlindRecallStopRevealAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop & reveal'**
+  String get todayFiveBlindRecallStopRevealAction;
+
+  /// No description provided for @todayFiveBlindRecallPlayTakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play take'**
+  String get todayFiveBlindRecallPlayTakeAction;
+
+  /// No description provided for @todayFiveBlindRecallStopTakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop take'**
+  String get todayFiveBlindRecallStopTakeAction;
+
+  /// No description provided for @todayFiveBlindRecallRetryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get todayFiveBlindRecallRetryAction;
+
+  /// No description provided for @todayFiveBlindRecallRememberedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered'**
+  String get todayFiveBlindRecallRememberedAction;
+
+  /// No description provided for @todayFiveBlindRecallMicUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone unavailable. Peek or switch to listen-only mode.'**
+  String get todayFiveBlindRecallMicUnavailable;
+
+  /// No description provided for @speechDnaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation checkup'**
+  String get speechDnaTitle;
+
+  /// No description provided for @speechDnaOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get speechDnaOverline;
+
+  /// No description provided for @speechDnaEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation checkup'**
+  String get speechDnaEntryTitle;
+
+  /// No description provided for @speechDnaEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice one focus sound at a time'**
+  String get speechDnaEntrySubtitle;
+
+  /// No description provided for @speechDnaHomeReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus sound ready'**
+  String get speechDnaHomeReadyTitle;
+
+  /// No description provided for @speechDnaHomeContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue checkup'**
+  String get speechDnaHomeContinueTitle;
+
+  /// No description provided for @speechDnaHomeTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sound {phoneme}'**
+  String speechDnaHomeTargetHint(String phoneme);
+
+  /// No description provided for @speechDnaHomeOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open checkup'**
+  String get speechDnaHomeOpenAction;
+
+  /// No description provided for @speechDnaInsufficientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Building your sound profile'**
+  String get speechDnaInsufficientTitle;
+
+  /// No description provided for @speechDnaInsufficientBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.'**
+  String get speechDnaInsufficientBody;
+
+  /// No description provided for @speechDnaInsufficientProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {required} samples'**
+  String speechDnaInsufficientProgress(int current, int required);
+
+  /// No description provided for @speechDnaInsufficientBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get speechDnaInsufficientBack;
+
+  /// No description provided for @speechDnaFocusOverline.
+  ///
+  /// In en, this message translates to:
+  /// **'Current focus'**
+  String get speechDnaFocusOverline;
+
+  /// No description provided for @speechDnaFocusSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} samples'**
+  String speechDnaFocusSamples(int count);
+
+  /// No description provided for @speechDnaEwmaScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {score}'**
+  String speechDnaEwmaScore(String score);
+
+  /// No description provided for @speechDnaWeakWordsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to practice'**
+  String get speechDnaWeakWordsHeading;
+
+  /// No description provided for @speechDnaStartRoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start checkup'**
+  String get speechDnaStartRoundAction;
+
+  /// No description provided for @speechDnaNewRoundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new checkup'**
+  String get speechDnaNewRoundAction;
+
+  /// No description provided for @speechDnaDrillsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drills'**
+  String get speechDnaDrillsHeading;
+
+  /// No description provided for @speechDnaDrillProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total}'**
+  String speechDnaDrillProgress(int done, int total);
+
+  /// No description provided for @speechDnaDrillNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Drill {number}'**
+  String speechDnaDrillNumber(int number);
+
+  /// No description provided for @speechDnaDrillMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get speechDnaDrillMarkDone;
+
+  /// No description provided for @speechDnaDrillDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get speechDnaDrillDone;
+
+  /// No description provided for @speechDnaRetestHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Unseen check'**
+  String get speechDnaRetestHeading;
+
+  /// No description provided for @speechDnaRetestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this new sentence once to see how the sound feels now.'**
+  String get speechDnaRetestHint;
+
+  /// No description provided for @speechDnaRetestScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score (optional)'**
+  String get speechDnaRetestScoreLabel;
+
+  /// No description provided for @speechDnaRetestScoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0–100'**
+  String get speechDnaRetestScoreHint;
+
+  /// No description provided for @speechDnaRetestFinishAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete checkup'**
+  String get speechDnaRetestFinishAction;
+
+  /// No description provided for @speechDnaRoundCompletedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get speechDnaRoundCompletedLabel;
+
+  /// No description provided for @speechDnaSaveToCraftAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Craft'**
+  String get speechDnaSaveToCraftAction;
+
+  /// No description provided for @speechDnaSavedToCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Craft'**
+  String get speechDnaSavedToCraft;
+
+  /// No description provided for @speechDnaOpenCraftAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Craft'**
+  String get speechDnaOpenCraftAction;
+
+  /// No description provided for @speechDnaSaveToCraftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save to Craft. Try again.'**
+  String get speechDnaSaveToCraftFailed;
+
+  /// No description provided for @speechDnaHistoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Before & after'**
+  String get speechDnaHistoryHeading;
+
+  /// No description provided for @speechDnaHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your completed checkups will appear here.'**
+  String get speechDnaHistoryEmpty;
+
+  /// No description provided for @speechDnaBeforeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get speechDnaBeforeLabel;
+
+  /// No description provided for @speechDnaAfterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get speechDnaAfterLabel;
+
+  /// No description provided for @speechDnaPlayAudioTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Play recording'**
+  String get speechDnaPlayAudioTooltip;
+
+  /// No description provided for @speechDnaPauseAudioTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause recording'**
+  String get speechDnaPauseAudioTooltip;
+
+  /// No description provided for @speechDnaAudioError.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get speechDnaAudioError;
+
+  /// No description provided for @speechDnaActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update checkup. Try again.'**
+  String get speechDnaActionFailed;
+
+  /// No description provided for @speechDnaLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load pronunciation checkup.'**
+  String get speechDnaLoadFailed;
 }
 
 class _AppLocalizationsDelegate

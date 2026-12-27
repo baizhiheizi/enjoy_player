@@ -3173,5 +3173,164 @@
   "todayFiveSummaryPracticed": "Spoken",
   "todayFiveSummaryListened": "Listened",
   "todayFiveSummarySkipped": "Skipped",
-  "todayFiveSummaryDoneAction": "Back to Home"
+  "todayFiveSummaryDoneAction": "Back to Home",
+  "highlightsToggleLabel": "Highlights",
+  "highlightsTitle": "Highlights",
+  "highlightsBatchCounter": "{current} / {total}",
+  "@highlightsBatchCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "highlightsNextBatch": "Next",
+  "highlightsBackToTranscript": "Transcript",
+  "highlightsLoading": "Finding highlights…",
+  "highlightsEmpty": "No highlights yet for this transcript.",
+  "highlightsErrorTitle": "Couldn't load highlights",
+  "highlightsErrorHint": "Try again in a moment.",
+  "highlightsSignInHint": "Sign in to see highlights from this transcript.",
+  "highlightsSelectTooltip": "Select for clip",
+  "clipSelectedCount": "{count} selected",
+  "@clipSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clipClearSelection": "Clear",
+  "clipSaveAction": "Save clip",
+  "clipSaving": "Saving…",
+  "clipSavedSuccess": "Saved clip to your library.",
+  "clipSaveFailed": "Couldn't save clip. Try again.",
+  "clipSaveFfmpegMissing": "Audio tool unavailable on this device.",
+  "clipSaveSourceUnavailable": "Clips can be saved from local or cloud-library media.",
+  "clipSaveSignInRequired": "Sign in to save clips to your library.",
+  "remixAction": "Say it my way",
+  "remixSheetTitle": "Say it my way",
+  "remixInputHint": "Say or rephrase this idea in your own words…",
+  "remixSubmitAction": "Remix",
+  "remixStreaming": "Refining…",
+  "remixVariantNatural": "Natural",
+  "remixVariantConcise": "Concise",
+  "remixVariantFormal": "Formal",
+  "remixPlayAudio": "Play",
+  "remixStopAudio": "Stop",
+  "remixSignInRequired": "Sign in to use Say it my way.",
+  "remixFailed": "Couldn't generate a remix. Try again.",
+  "remixAudioUnavailable": "Audio isn't ready yet.",
+  "todayFiveBlindRecallPromptHint": "Say the expression from memory, then reveal to check.",
+  "todayFiveBlindRecallHiddenLabel": "Target expression hidden",
+  "todayFiveBlindRecallHintAction": "Hint",
+  "todayFiveBlindRecallChunkHint": "Chunk: {chunk}",
+  "@todayFiveBlindRecallChunkHint": {
+    "placeholders": {
+      "chunk": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveBlindRecallPeekAction": "Peek",
+  "todayFiveBlindRecallRecordAction": "Record",
+  "todayFiveBlindRecallStopRevealAction": "Stop & reveal",
+  "todayFiveBlindRecallPlayTakeAction": "Play take",
+  "todayFiveBlindRecallStopTakeAction": "Stop take",
+  "todayFiveBlindRecallRetryAction": "Try again",
+  "todayFiveBlindRecallRememberedAction": "Remembered",
+  "todayFiveBlindRecallMicUnavailable": "Microphone unavailable. Peek or switch to listen-only mode.",
+  "speechDnaTitle": "Pronunciation checkup",
+  "speechDnaOverline": "Pronunciation",
+  "speechDnaEntryTitle": "Pronunciation checkup",
+  "speechDnaEntrySubtitle": "Practice one focus sound at a time",
+  "speechDnaHomeReadyTitle": "Focus sound ready",
+  "speechDnaHomeContinueTitle": "Continue checkup",
+  "speechDnaHomeTargetHint": "Target sound {phoneme}",
+  "@speechDnaHomeTargetHint": {
+    "placeholders": {
+      "phoneme": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaHomeOpenAction": "Open checkup",
+  "speechDnaInsufficientTitle": "Building your sound profile",
+  "speechDnaInsufficientBody": "Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.",
+  "speechDnaInsufficientProgress": "{current} of {required} samples",
+  "@speechDnaInsufficientProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaInsufficientBack": "Keep practicing",
+  "speechDnaFocusOverline": "Current focus",
+  "speechDnaFocusSamples": "{count} samples",
+  "@speechDnaFocusSamples": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaEwmaScore": "Average {score}",
+  "@speechDnaEwmaScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaWeakWordsHeading": "Words to practice",
+  "speechDnaStartRoundAction": "Start checkup",
+  "speechDnaNewRoundAction": "Start new checkup",
+  "speechDnaDrillsHeading": "Drills",
+  "speechDnaDrillProgress": "{done} / {total}",
+  "@speechDnaDrillProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaDrillNumber": "Drill {number}",
+  "@speechDnaDrillNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "speechDnaDrillMarkDone": "Mark done",
+  "speechDnaDrillDone": "Done",
+  "speechDnaRetestHeading": "Unseen check",
+  "speechDnaRetestHint": "Say this new sentence once to see how the sound feels now.",
+  "speechDnaRetestScoreLabel": "Score (optional)",
+  "speechDnaRetestScoreHint": "0–100",
+  "speechDnaRetestFinishAction": "Complete checkup",
+  "speechDnaRoundCompletedLabel": "Completed",
+  "speechDnaSaveToCraftAction": "Save to Craft",
+  "speechDnaSavedToCraft": "Saved to Craft",
+  "speechDnaOpenCraftAction": "Open Craft",
+  "speechDnaSaveToCraftFailed": "Couldn't save to Craft. Try again.",
+  "speechDnaHistoryHeading": "Before & after",
+  "speechDnaHistoryEmpty": "Your completed checkups will appear here.",
+  "speechDnaBeforeLabel": "Before",
+  "speechDnaAfterLabel": "After",
+  "speechDnaPlayAudioTooltip": "Play recording",
+  "speechDnaPauseAudioTooltip": "Pause recording",
+  "speechDnaAudioError": "Audio unavailable",
+  "speechDnaActionFailed": "Couldn't update checkup. Try again.",
+  "speechDnaLoadFailed": "Couldn't load pronunciation checkup."
 }

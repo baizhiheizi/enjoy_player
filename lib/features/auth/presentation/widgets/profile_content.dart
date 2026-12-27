@@ -30,6 +30,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/profile_hero_car
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/library/application/learning_statistics_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_entry_cards.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
@@ -122,6 +123,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             practice: _ProfilePracticeCardSlot(),
             credits: _ProfileCreditsCardSlot(),
           ),
+          const SizedBox(height: 20),
+          const SpeechDnaProfileEntryCard(),
           const SizedBox(height: 20),
           _ProfileNavSection(
             rows: [

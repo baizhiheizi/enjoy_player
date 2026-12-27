@@ -260,6 +260,54 @@ final class DictionaryApiProvider
 
 String _$dictionaryApiHash() => r'056b887a54ea630e793c66a8d23f52cdbcbe91c7';
 
+@ProviderFor(mediaHighlightsApi)
+final mediaHighlightsApiProvider = MediaHighlightsApiProvider._();
+
+final class MediaHighlightsApiProvider
+    extends
+        $FunctionalProvider<
+          MediaHighlightsApi,
+          MediaHighlightsApi,
+          MediaHighlightsApi
+        >
+    with $Provider<MediaHighlightsApi> {
+  MediaHighlightsApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mediaHighlightsApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mediaHighlightsApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<MediaHighlightsApi> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MediaHighlightsApi create(Ref ref) {
+    return mediaHighlightsApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MediaHighlightsApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MediaHighlightsApi>(value),
+    );
+  }
+}
+
+String _$mediaHighlightsApiHash() =>
+    r'b1ddeaefa853da26e0ccb107e6a5d78bf3e98b79';
+
 @ProviderFor(pronounceApi)
 final pronounceApiProvider = PronounceApiProvider._();
 

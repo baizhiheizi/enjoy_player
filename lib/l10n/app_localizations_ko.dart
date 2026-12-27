@@ -4491,6 +4491,287 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get highlightsToggleLabel => '하이라이트';
+
+  @override
+  String get highlightsTitle => '하이라이트';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '다음';
+
+  @override
+  String get highlightsBackToTranscript => '자막';
+
+  @override
+  String get highlightsLoading => '하이라이트를 찾는 중…';
+
+  @override
+  String get highlightsEmpty => '이 자막의 하이라이트가 아직 없습니다.';
+
+  @override
+  String get highlightsErrorTitle => '하이라이트를 불러올 수 없습니다';
+
+  @override
+  String get highlightsErrorHint => '잠시 후 다시 시도하세요.';
+
+  @override
+  String get highlightsSignInHint => '로그인하면 하이라이트를 볼 수 있습니다.';
+
+  @override
+  String get highlightsSelectTooltip => '클립에 선택';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get clipClearSelection => '지우기';
+
+  @override
+  String get clipSaveAction => '클립 저장';
+
+  @override
+  String get clipSaving => '저장 중…';
+
+  @override
+  String get clipSavedSuccess => '클립을 라이브러리에 저장했습니다.';
+
+  @override
+  String get clipSaveFailed => '클립을 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get clipSaveFfmpegMissing => '이 기기에서 오디오 도구를 사용할 수 없습니다.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      '클립은 로컬 또는 클라우드 라이브러리 미디어에서만 저장할 수 있습니다.';
+
+  @override
+  String get clipSaveSignInRequired => '클립을 저장하려면 로그인하세요.';
+
+  @override
+  String get remixAction => '내 방식으로 말하기';
+
+  @override
+  String get remixSheetTitle => '내 방식으로 말하기';
+
+  @override
+  String get remixInputHint => '이 생각을 나만의 말로 바꿔 말해 보세요…';
+
+  @override
+  String get remixSubmitAction => '리믹스';
+
+  @override
+  String get remixStreaming => '다듬는 중…';
+
+  @override
+  String get remixVariantNatural => '자연스럽게';
+
+  @override
+  String get remixVariantConcise => '간결하게';
+
+  @override
+  String get remixVariantFormal => '격식 있게';
+
+  @override
+  String get remixPlayAudio => '재생';
+
+  @override
+  String get remixStopAudio => '중지';
+
+  @override
+  String get remixSignInRequired => '로그인하면 \'내 방식으로 말하기\'를 사용할 수 있습니다.';
+
+  @override
+  String get remixFailed => '리믹스를 생성하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get remixAudioUnavailable => '오디오가 아직 준비되지 않았습니다.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '기억을 떠올려 말해 본 뒤 확인하세요.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '목표 표현이 가려져 있습니다';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '힌트';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '청크: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '정답 보기';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '녹음';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '중지하고 보기';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '녹음 듣기';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '재생 중지';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '다시 시도';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '기억했어요';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      '마이크를 사용할 수 없습니다. 정답을 보거나 듣기 전용 모드로 전환하세요.';
+
+  @override
+  String get speechDnaTitle => '발음 점검';
+
+  @override
+  String get speechDnaOverline => '발음';
+
+  @override
+  String get speechDnaEntryTitle => '발음 점검';
+
+  @override
+  String get speechDnaEntrySubtitle => '한 번에 하나의 집중 발음을 연습하세요';
+
+  @override
+  String get speechDnaHomeReadyTitle => '집중 발음 준비 완료';
+
+  @override
+  String get speechDnaHomeContinueTitle => '발음 점검 이어가기';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '목표 발음 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '점검 열기';
+
+  @override
+  String get speechDnaInsufficientTitle => '발음 프로필을 만드는 중';
+
+  @override
+  String get speechDnaInsufficientBody => '몇 문장 더 연습하면 충분한 샘플이 모여 점검이 열립니다.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '샘플 $current / $required';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '계속 연습하기';
+
+  @override
+  String get speechDnaFocusOverline => '현재 집중';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '샘플 $count개';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '평균 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '연습할 단어';
+
+  @override
+  String get speechDnaStartRoundAction => '점검 시작';
+
+  @override
+  String get speechDnaNewRoundAction => '새 점검 시작';
+
+  @override
+  String get speechDnaDrillsHeading => '연습 문장';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '연습 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '완료 표시';
+
+  @override
+  String get speechDnaDrillDone => '완료';
+
+  @override
+  String get speechDnaRetestHeading => '새 문장 확인';
+
+  @override
+  String get speechDnaRetestHint => '이 새 문장을 한 번 읽고 지금 발음이 어떤지 확인해 보세요.';
+
+  @override
+  String get speechDnaRetestScoreLabel => '점수(선택)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '점검 완료';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '완료됨';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Craft에 저장';
+
+  @override
+  String get speechDnaSavedToCraft => 'Craft에 저장됨';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Craft 열기';
+
+  @override
+  String get speechDnaSaveToCraftFailed => 'Craft에 저장하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get speechDnaHistoryHeading => '전후 비교';
+
+  @override
+  String get speechDnaHistoryEmpty => '완료한 발음 점검 기록이 여기에 표시됩니다.';
+
+  @override
+  String get speechDnaBeforeLabel => '이전';
+
+  @override
+  String get speechDnaAfterLabel => '이후';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '녹음 재생';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '녹음 일시 정지';
+
+  @override
+  String get speechDnaAudioError => '오디오를 사용할 수 없음';
+
+  @override
+  String get speechDnaActionFailed => '점검을 업데이트하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get speechDnaLoadFailed => '발음 점검을 불러오지 못했습니다.';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -8980,4 +9261,285 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get highlightsToggleLabel => '하이라이트';
+
+  @override
+  String get highlightsTitle => '하이라이트';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '다음';
+
+  @override
+  String get highlightsBackToTranscript => '자막';
+
+  @override
+  String get highlightsLoading => '하이라이트를 찾는 중…';
+
+  @override
+  String get highlightsEmpty => '이 자막의 하이라이트가 아직 없습니다.';
+
+  @override
+  String get highlightsErrorTitle => '하이라이트를 불러올 수 없습니다';
+
+  @override
+  String get highlightsErrorHint => '잠시 후 다시 시도하세요.';
+
+  @override
+  String get highlightsSignInHint => '로그인하면 하이라이트를 볼 수 있습니다.';
+
+  @override
+  String get highlightsSelectTooltip => '클립에 선택';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get clipClearSelection => '지우기';
+
+  @override
+  String get clipSaveAction => '클립 저장';
+
+  @override
+  String get clipSaving => '저장 중…';
+
+  @override
+  String get clipSavedSuccess => '클립을 라이브러리에 저장했습니다.';
+
+  @override
+  String get clipSaveFailed => '클립을 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get clipSaveFfmpegMissing => '이 기기에서 오디오 도구를 사용할 수 없습니다.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      '클립은 로컬 또는 클라우드 라이브러리 미디어에서만 저장할 수 있습니다.';
+
+  @override
+  String get clipSaveSignInRequired => '클립을 저장하려면 로그인하세요.';
+
+  @override
+  String get remixAction => '내 방식으로 말하기';
+
+  @override
+  String get remixSheetTitle => '내 방식으로 말하기';
+
+  @override
+  String get remixInputHint => '이 생각을 나만의 말로 바꿔 말해 보세요…';
+
+  @override
+  String get remixSubmitAction => '리믹스';
+
+  @override
+  String get remixStreaming => '다듬는 중…';
+
+  @override
+  String get remixVariantNatural => '자연스럽게';
+
+  @override
+  String get remixVariantConcise => '간결하게';
+
+  @override
+  String get remixVariantFormal => '격식 있게';
+
+  @override
+  String get remixPlayAudio => '재생';
+
+  @override
+  String get remixStopAudio => '중지';
+
+  @override
+  String get remixSignInRequired => '로그인하면 \'내 방식으로 말하기\'를 사용할 수 있습니다.';
+
+  @override
+  String get remixFailed => '리믹스를 생성하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get remixAudioUnavailable => '오디오가 아직 준비되지 않았습니다.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '기억을 떠올려 말해 본 뒤 확인하세요.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '목표 표현이 가려져 있습니다';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '힌트';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '청크: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '정답 보기';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '녹음';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '중지하고 보기';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '녹음 듣기';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '재생 중지';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '다시 시도';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '기억했어요';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      '마이크를 사용할 수 없습니다. 정답을 보거나 듣기 전용 모드로 전환하세요.';
+
+  @override
+  String get speechDnaTitle => '발음 점검';
+
+  @override
+  String get speechDnaOverline => '발음';
+
+  @override
+  String get speechDnaEntryTitle => '발음 점검';
+
+  @override
+  String get speechDnaEntrySubtitle => '한 번에 하나의 집중 발음을 연습하세요';
+
+  @override
+  String get speechDnaHomeReadyTitle => '집중 발음 준비 완료';
+
+  @override
+  String get speechDnaHomeContinueTitle => '발음 점검 이어가기';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '목표 발음 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '점검 열기';
+
+  @override
+  String get speechDnaInsufficientTitle => '발음 프로필을 만드는 중';
+
+  @override
+  String get speechDnaInsufficientBody => '몇 문장 더 연습하면 충분한 샘플이 모여 점검이 열립니다.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '샘플 $current / $required';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '계속 연습하기';
+
+  @override
+  String get speechDnaFocusOverline => '현재 집중';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '샘플 $count개';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '평균 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '연습할 단어';
+
+  @override
+  String get speechDnaStartRoundAction => '점검 시작';
+
+  @override
+  String get speechDnaNewRoundAction => '새 점검 시작';
+
+  @override
+  String get speechDnaDrillsHeading => '연습 문장';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '연습 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '완료 표시';
+
+  @override
+  String get speechDnaDrillDone => '완료';
+
+  @override
+  String get speechDnaRetestHeading => '새 문장 확인';
+
+  @override
+  String get speechDnaRetestHint => '이 새 문장을 한 번 읽고 지금 발음이 어떤지 확인해 보세요.';
+
+  @override
+  String get speechDnaRetestScoreLabel => '점수(선택)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '점검 완료';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '완료됨';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Craft에 저장';
+
+  @override
+  String get speechDnaSavedToCraft => 'Craft에 저장됨';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Craft 열기';
+
+  @override
+  String get speechDnaSaveToCraftFailed => 'Craft에 저장하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get speechDnaHistoryHeading => '전후 비교';
+
+  @override
+  String get speechDnaHistoryEmpty => '완료한 발음 점검 기록이 여기에 표시됩니다.';
+
+  @override
+  String get speechDnaBeforeLabel => '이전';
+
+  @override
+  String get speechDnaAfterLabel => '이후';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '녹음 재생';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '녹음 일시 정지';
+
+  @override
+  String get speechDnaAudioError => '오디오를 사용할 수 없음';
+
+  @override
+  String get speechDnaActionFailed => '점검을 업데이트하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get speechDnaLoadFailed => '발음 점검을 불러오지 못했습니다.';
 }

@@ -4493,6 +4493,287 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get highlightsToggleLabel => 'ハイライト';
+
+  @override
+  String get highlightsTitle => 'ハイライト';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '次へ';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => 'ハイライトを抽出中…';
+
+  @override
+  String get highlightsEmpty => 'この字幕のハイライトはまだありません。';
+
+  @override
+  String get highlightsErrorTitle => 'ハイライトを読み込めませんでした';
+
+  @override
+  String get highlightsErrorHint => 'しばらくしてから再試行してください。';
+
+  @override
+  String get highlightsSignInHint => 'サインインするとハイライトを表示できます。';
+
+  @override
+  String get highlightsSelectTooltip => 'クリップ用に選択';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count件選択中';
+  }
+
+  @override
+  String get clipClearSelection => 'クリア';
+
+  @override
+  String get clipSaveAction => 'クリップを保存';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => 'クリップをライブラリに保存しました。';
+
+  @override
+  String get clipSaveFailed => 'クリップを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get clipSaveFfmpegMissing => 'この端末では音声ツールを利用できません。';
+
+  @override
+  String get clipSaveSourceUnavailable => 'クリップはローカルまたはクラウドのライブラリ音声から保存できます。';
+
+  @override
+  String get clipSaveSignInRequired => 'クリップを保存するにはサインインしてください。';
+
+  @override
+  String get remixAction => '自分の言葉で言う';
+
+  @override
+  String get remixSheetTitle => '自分の言葉で言う';
+
+  @override
+  String get remixInputHint => 'この内容を自分の言葉で言い換えてみましょう…';
+
+  @override
+  String get remixSubmitAction => 'リミックス';
+
+  @override
+  String get remixStreaming => '作成中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '簡潔';
+
+  @override
+  String get remixVariantFormal => '丁寧';
+
+  @override
+  String get remixPlayAudio => '再生';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => 'サインインすると「自分の言葉で言う」を使えます。';
+
+  @override
+  String get remixFailed => 'リミックスを作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get remixAudioUnavailable => '音声の準備がまだできていません。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '記憶から声に出してみて、表示して確認しましょう。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目標表現は非表示です';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'ヒント';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'チャンク：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '答えを見る';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '録音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止して表示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '録音を再生';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '再生を停止';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'もう一度';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '覚えた';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'マイクを利用できません。答えを見るか、聴くだけモードに切り替えてください。';
+
+  @override
+  String get speechDnaTitle => '発音チェック';
+
+  @override
+  String get speechDnaOverline => '発音';
+
+  @override
+  String get speechDnaEntryTitle => '発音チェック';
+
+  @override
+  String get speechDnaEntrySubtitle => '苦手な音を1つずつ集中的に練習';
+
+  @override
+  String get speechDnaHomeReadyTitle => '重点チェックの準備完了';
+
+  @override
+  String get speechDnaHomeContinueTitle => '発音チェックを続ける';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '対象の音 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'チェックを開く';
+
+  @override
+  String get speechDnaInsufficientTitle => '音声プロフィールを作成中';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'もう少しフレーズを練習すると、十分なサンプルが揃い次第チェックが利用できるようになります。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current / $required サンプル';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '練習を続ける';
+
+  @override
+  String get speechDnaFocusOverline => '現在の重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count サンプル';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '平均 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '練習する単語';
+
+  @override
+  String get speechDnaStartRoundAction => 'チェックを始める';
+
+  @override
+  String get speechDnaNewRoundAction => '新しいチェックを始める';
+
+  @override
+  String get speechDnaDrillsHeading => 'ドリル';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'ドリル $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '完了にする';
+
+  @override
+  String get speechDnaDrillDone => '完了';
+
+  @override
+  String get speechDnaRetestHeading => '初見チェック';
+
+  @override
+  String get speechDnaRetestHint => 'この新しい文を一度読み上げて、今の感触を確かめましょう。';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'スコア（任意）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'チェックを完了';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '完了';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Craft に保存';
+
+  @override
+  String get speechDnaSavedToCraft => 'Craft に保存しました';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Craft を開く';
+
+  @override
+  String get speechDnaSaveToCraftFailed => 'Craft に保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get speechDnaHistoryHeading => 'ビフォー・アフター';
+
+  @override
+  String get speechDnaHistoryEmpty => '完了した発音チェックがここに表示されます。';
+
+  @override
+  String get speechDnaBeforeLabel => '前';
+
+  @override
+  String get speechDnaAfterLabel => '後';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '録音を再生';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '録音を一時停止';
+
+  @override
+  String get speechDnaAudioError => '音声を利用できません';
+
+  @override
+  String get speechDnaActionFailed => 'チェックを更新できませんでした。もう一度お試しください。';
+
+  @override
+  String get speechDnaLoadFailed => '発音チェックを読み込めませんでした。';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -8984,4 +9265,285 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get highlightsToggleLabel => 'ハイライト';
+
+  @override
+  String get highlightsTitle => 'ハイライト';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '次へ';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => 'ハイライトを抽出中…';
+
+  @override
+  String get highlightsEmpty => 'この字幕のハイライトはまだありません。';
+
+  @override
+  String get highlightsErrorTitle => 'ハイライトを読み込めませんでした';
+
+  @override
+  String get highlightsErrorHint => 'しばらくしてから再試行してください。';
+
+  @override
+  String get highlightsSignInHint => 'サインインするとハイライトを表示できます。';
+
+  @override
+  String get highlightsSelectTooltip => 'クリップ用に選択';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count件選択中';
+  }
+
+  @override
+  String get clipClearSelection => 'クリア';
+
+  @override
+  String get clipSaveAction => 'クリップを保存';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => 'クリップをライブラリに保存しました。';
+
+  @override
+  String get clipSaveFailed => 'クリップを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get clipSaveFfmpegMissing => 'この端末では音声ツールを利用できません。';
+
+  @override
+  String get clipSaveSourceUnavailable => 'クリップはローカルまたはクラウドのライブラリ音声から保存できます。';
+
+  @override
+  String get clipSaveSignInRequired => 'クリップを保存するにはサインインしてください。';
+
+  @override
+  String get remixAction => '自分の言葉で言う';
+
+  @override
+  String get remixSheetTitle => '自分の言葉で言う';
+
+  @override
+  String get remixInputHint => 'この内容を自分の言葉で言い換えてみましょう…';
+
+  @override
+  String get remixSubmitAction => 'リミックス';
+
+  @override
+  String get remixStreaming => '作成中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '簡潔';
+
+  @override
+  String get remixVariantFormal => '丁寧';
+
+  @override
+  String get remixPlayAudio => '再生';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => 'サインインすると「自分の言葉で言う」を使えます。';
+
+  @override
+  String get remixFailed => 'リミックスを作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get remixAudioUnavailable => '音声の準備がまだできていません。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '記憶から声に出してみて、表示して確認しましょう。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目標表現は非表示です';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'ヒント';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'チャンク：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '答えを見る';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '録音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止して表示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '録音を再生';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '再生を停止';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'もう一度';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '覚えた';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'マイクを利用できません。答えを見るか、聴くだけモードに切り替えてください。';
+
+  @override
+  String get speechDnaTitle => '発音チェック';
+
+  @override
+  String get speechDnaOverline => '発音';
+
+  @override
+  String get speechDnaEntryTitle => '発音チェック';
+
+  @override
+  String get speechDnaEntrySubtitle => '苦手な音を1つずつ集中的に練習';
+
+  @override
+  String get speechDnaHomeReadyTitle => '重点チェックの準備完了';
+
+  @override
+  String get speechDnaHomeContinueTitle => '発音チェックを続ける';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '対象の音 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'チェックを開く';
+
+  @override
+  String get speechDnaInsufficientTitle => '音声プロフィールを作成中';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'もう少しフレーズを練習すると、十分なサンプルが揃い次第チェックが利用できるようになります。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current / $required サンプル';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '練習を続ける';
+
+  @override
+  String get speechDnaFocusOverline => '現在の重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count サンプル';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '平均 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '練習する単語';
+
+  @override
+  String get speechDnaStartRoundAction => 'チェックを始める';
+
+  @override
+  String get speechDnaNewRoundAction => '新しいチェックを始める';
+
+  @override
+  String get speechDnaDrillsHeading => 'ドリル';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'ドリル $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '完了にする';
+
+  @override
+  String get speechDnaDrillDone => '完了';
+
+  @override
+  String get speechDnaRetestHeading => '初見チェック';
+
+  @override
+  String get speechDnaRetestHint => 'この新しい文を一度読み上げて、今の感触を確かめましょう。';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'スコア（任意）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'チェックを完了';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '完了';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Craft に保存';
+
+  @override
+  String get speechDnaSavedToCraft => 'Craft に保存しました';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Craft を開く';
+
+  @override
+  String get speechDnaSaveToCraftFailed => 'Craft に保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get speechDnaHistoryHeading => 'ビフォー・アフター';
+
+  @override
+  String get speechDnaHistoryEmpty => '完了した発音チェックがここに表示されます。';
+
+  @override
+  String get speechDnaBeforeLabel => '前';
+
+  @override
+  String get speechDnaAfterLabel => '後';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '録音を再生';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '録音を一時停止';
+
+  @override
+  String get speechDnaAudioError => '音声を利用できません';
+
+  @override
+  String get speechDnaActionFailed => 'チェックを更新できませんでした。もう一度お試しください。';
+
+  @override
+  String get speechDnaLoadFailed => '発音チェックを読み込めませんでした。';
 }

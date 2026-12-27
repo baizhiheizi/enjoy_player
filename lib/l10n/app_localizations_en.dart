@@ -4638,4 +4638,291 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'Back to Home';
+
+  @override
+  String get highlightsToggleLabel => 'Highlights';
+
+  @override
+  String get highlightsTitle => 'Highlights';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => 'Next';
+
+  @override
+  String get highlightsBackToTranscript => 'Transcript';
+
+  @override
+  String get highlightsLoading => 'Finding highlights…';
+
+  @override
+  String get highlightsEmpty => 'No highlights yet for this transcript.';
+
+  @override
+  String get highlightsErrorTitle => 'Couldn\'t load highlights';
+
+  @override
+  String get highlightsErrorHint => 'Try again in a moment.';
+
+  @override
+  String get highlightsSignInHint =>
+      'Sign in to see highlights from this transcript.';
+
+  @override
+  String get highlightsSelectTooltip => 'Select for clip';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get clipClearSelection => 'Clear';
+
+  @override
+  String get clipSaveAction => 'Save clip';
+
+  @override
+  String get clipSaving => 'Saving…';
+
+  @override
+  String get clipSavedSuccess => 'Saved clip to your library.';
+
+  @override
+  String get clipSaveFailed => 'Couldn\'t save clip. Try again.';
+
+  @override
+  String get clipSaveFfmpegMissing => 'Audio tool unavailable on this device.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      'Clips can be saved from local or cloud-library media.';
+
+  @override
+  String get clipSaveSignInRequired => 'Sign in to save clips to your library.';
+
+  @override
+  String get remixAction => 'Say it my way';
+
+  @override
+  String get remixSheetTitle => 'Say it my way';
+
+  @override
+  String get remixInputHint => 'Say or rephrase this idea in your own words…';
+
+  @override
+  String get remixSubmitAction => 'Remix';
+
+  @override
+  String get remixStreaming => 'Refining…';
+
+  @override
+  String get remixVariantNatural => 'Natural';
+
+  @override
+  String get remixVariantConcise => 'Concise';
+
+  @override
+  String get remixVariantFormal => 'Formal';
+
+  @override
+  String get remixPlayAudio => 'Play';
+
+  @override
+  String get remixStopAudio => 'Stop';
+
+  @override
+  String get remixSignInRequired => 'Sign in to use Say it my way.';
+
+  @override
+  String get remixFailed => 'Couldn\'t generate a remix. Try again.';
+
+  @override
+  String get remixAudioUnavailable => 'Audio isn\'t ready yet.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'Say the expression from memory, then reveal to check.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'Target expression hidden';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'Hint';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'Chunk: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'Peek';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'Record';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'Stop & reveal';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'Play take';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'Stop take';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'Try again';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'Remembered';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'Microphone unavailable. Peek or switch to listen-only mode.';
+
+  @override
+  String get speechDnaTitle => 'Pronunciation checkup';
+
+  @override
+  String get speechDnaOverline => 'Pronunciation';
+
+  @override
+  String get speechDnaEntryTitle => 'Pronunciation checkup';
+
+  @override
+  String get speechDnaEntrySubtitle => 'Practice one focus sound at a time';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'Focus sound ready';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'Continue checkup';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'Target sound $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'Open checkup';
+
+  @override
+  String get speechDnaInsufficientTitle => 'Building your sound profile';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'Keep practicing a few more lines. Your next checkup will unlock once there are enough samples.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current of $required samples';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'Keep practicing';
+
+  @override
+  String get speechDnaFocusOverline => 'Current focus';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count samples';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'Average $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'Words to practice';
+
+  @override
+  String get speechDnaStartRoundAction => 'Start checkup';
+
+  @override
+  String get speechDnaNewRoundAction => 'Start new checkup';
+
+  @override
+  String get speechDnaDrillsHeading => 'Drills';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'Drill $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'Mark done';
+
+  @override
+  String get speechDnaDrillDone => 'Done';
+
+  @override
+  String get speechDnaRetestHeading => 'Unseen check';
+
+  @override
+  String get speechDnaRetestHint =>
+      'Say this new sentence once to see how the sound feels now.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'Score (optional)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'Complete checkup';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'Completed';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'Save to Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'Saved to Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'Open Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'Couldn\'t save to Craft. Try again.';
+
+  @override
+  String get speechDnaHistoryHeading => 'Before & after';
+
+  @override
+  String get speechDnaHistoryEmpty =>
+      'Your completed checkups will appear here.';
+
+  @override
+  String get speechDnaBeforeLabel => 'Before';
+
+  @override
+  String get speechDnaAfterLabel => 'After';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'Play recording';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'Pause recording';
+
+  @override
+  String get speechDnaAudioError => 'Audio unavailable';
+
+  @override
+  String get speechDnaActionFailed => 'Couldn\'t update checkup. Try again.';
+
+  @override
+  String get speechDnaLoadFailed => 'Couldn\'t load pronunciation checkup.';
 }

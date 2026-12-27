@@ -46,6 +46,7 @@ import 'package:enjoy_player/features/settings/presentation/hotkeys_settings_scr
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_page.dart';
 import 'package:enjoy_player/features/settings/presentation/sync_status_screen.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/pronunciation_checkup_screen.dart';
 import 'package:enjoy_player/features/subscription/presentation/subscription_screen.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_editor_screen.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';

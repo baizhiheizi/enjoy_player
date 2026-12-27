@@ -10,9 +10,20 @@ import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
 const int kTodayFiveTotalTarget = 5;
 const int kTodayFiveYesterdayTarget = 2;
 const int kTodayFiveFreshTarget = 2;
+const int kTodayFiveRecentWindowDays = 7;
 const double kTodayFiveStruggleScoreCeiling = 85.0;
 
 enum TodayFiveSlotKind { yesterday, struggle, fresh, sampleFallback }
+
+enum TodayFiveSourceKind {
+  craftEntry,
+  vocabularyContext;
+
+  String get wireName => switch (this) {
+    TodayFiveSourceKind.craftEntry => 'craft_entry',
+    TodayFiveSourceKind.vocabularyContext => 'vocabulary_context',
+  };
+}
 
 enum TodayFivePracticeMode { speaking, listenOnly }
 
@@ -31,6 +42,9 @@ final class TodayFiveItem {
     this.endSec,
     this.craftEntryId,
     this.isSample = false,
+    this.blindRecallEligible = false,
+    this.reusableChunk,
+    this.sourceKind,
     this.outcome = TodayFiveOutcome.pending,
   });
 
@@ -45,6 +59,9 @@ final class TodayFiveItem {
   final double? endSec;
   final String? craftEntryId;
   final bool isSample;
+  final bool blindRecallEligible;
+  final String? reusableChunk;
+  final TodayFiveSourceKind? sourceKind;
   final TodayFiveOutcome outcome;
 
   TodayFiveItem copyWith({TodayFiveOutcome? outcome}) => TodayFiveItem(
@@ -59,6 +76,9 @@ final class TodayFiveItem {
     endSec: endSec,
     craftEntryId: craftEntryId,
     isSample: isSample,
+    blindRecallEligible: blindRecallEligible,
+    reusableChunk: reusableChunk,
+    sourceKind: sourceKind,
     outcome: outcome ?? this.outcome,
   );
 }
@@ -143,11 +163,18 @@ TodayFivePlan buildTodayFivePlan({
 }) {
   final localNow = now.toLocal();
   final todayKey = _dayKey(localNow);
-  final yesterdayKey = _dayKey(localNow.subtract(const Duration(days: 1)));
+  final recentDayKeys = _recentLocalDayKeys(
+    localNow,
+    days: kTodayFiveRecentWindowDays,
+  );
+  bool isRecentDate(DateTime createdAt) =>
+      recentDayKeys.contains(_dayKey(createdAt.toLocal()));
 
   final activeCraft =
       craftEntries.where((row) => row.deletedAt == null).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final sortedContexts = List<VocabularyContextRow>.of(vocabularyContexts)
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   final seenTexts = <String>{};
   final items = <TodayFiveItem>[];
@@ -160,11 +187,20 @@ TodayFivePlan buildTodayFivePlan({
     return true;
   }
 
+  final recentCandidates = <_RecentCandidate>[
+    for (final row in activeCraft)
+      if (isRecentDate(row.createdAt)) _RecentCandidate.craft(row),
+    for (final ctx in sortedContexts)
+      if (isRecentDate(ctx.createdAt)) _RecentCandidate.context(ctx),
+  ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
   var yesterdayAdded = 0;
-  for (final row in activeCraft) {
+  for (final entry in recentCandidates) {
     if (yesterdayAdded >= kTodayFiveYesterdayTarget) break;
-    if (_dayKey(row.createdAt.toLocal()) != yesterdayKey) continue;
-    final candidate = _itemFromCraft(row, slot: TodayFiveSlotKind.yesterday);
+    final candidate = entry.toItem(
+      slot: TodayFiveSlotKind.yesterday,
+      isRecent: true,
+    );
     if (candidate != null && tryAdd(candidate)) {
       yesterdayAdded++;
     }
@@ -183,17 +219,23 @@ TodayFivePlan buildTodayFivePlan({
   for (final row in activeCraft) {
     if (freshAdded >= kTodayFiveFreshTarget) break;
     if (row.practiceCount != 0) continue;
-    final candidate = _itemFromCraft(row, slot: TodayFiveSlotKind.fresh);
+    final candidate = _itemFromCraft(
+      row,
+      slot: TodayFiveSlotKind.fresh,
+      isRecent: isRecentDate(row.createdAt),
+    );
     if (candidate != null && tryAdd(candidate)) {
       freshAdded++;
     }
   }
 
-  final sortedContexts = List<VocabularyContextRow>.of(vocabularyContexts)
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   for (final ctx in sortedContexts) {
     if (freshAdded >= kTodayFiveFreshTarget) break;
-    final candidate = _itemFromVocabularyContext(ctx);
+    final candidate = _itemFromVocabularyContext(
+      ctx,
+      slot: TodayFiveSlotKind.fresh,
+      isRecent: isRecentDate(ctx.createdAt),
+    );
     if (candidate != null && tryAdd(candidate)) {
       freshAdded++;
     }
@@ -201,7 +243,23 @@ TodayFivePlan buildTodayFivePlan({
 
   for (final row in activeCraft) {
     if (items.length >= kTodayFiveTotalTarget) break;
-    final candidate = _itemFromCraft(row, slot: TodayFiveSlotKind.fresh);
+    final candidate = _itemFromCraft(
+      row,
+      slot: TodayFiveSlotKind.fresh,
+      isRecent: isRecentDate(row.createdAt),
+    );
+    if (candidate != null) {
+      tryAdd(candidate);
+    }
+  }
+
+  for (final ctx in sortedContexts) {
+    if (items.length >= kTodayFiveTotalTarget) break;
+    final candidate = _itemFromVocabularyContext(
+      ctx,
+      slot: TodayFiveSlotKind.fresh,
+      isRecent: isRecentDate(ctx.createdAt),
+    );
     if (candidate != null) {
       tryAdd(candidate);
     }
@@ -211,13 +269,15 @@ TodayFivePlan buildTodayFivePlan({
   if (items.length < kTodayFiveTotalTarget && sampleManifest != null) {
     for (final line in sampleManifest.lines) {
       if (items.length >= kTodayFiveTotalTarget) break;
+      final chunk = line.reusableChunk.trim();
       final added = tryAdd(
         TodayFiveItem(
           id: 'sample:${line.id}',
           slot: TodayFiveSlotKind.sampleFallback,
           text: line.text,
           secondaryText: line.translationForLocale(localeTag),
-          sourceLabel: line.reusableChunk.isEmpty ? null : line.reusableChunk,
+          sourceLabel: chunk.isEmpty ? null : chunk,
+          reusableChunk: chunk.isEmpty ? null : chunk,
           startSec: line.startSec,
           endSec: line.endSec,
           isSample: true,
@@ -263,6 +323,7 @@ TodayFiveItem? _pickStruggleItem({
     final item = _itemFromCraft(
       row,
       slot: TodayFiveSlotKind.struggle,
+      isRecent: false,
       scoreOverride: score,
     );
     if (item != null) {
@@ -295,9 +356,39 @@ TodayFiveItem? _pickStruggleItem({
   return bestLow ?? bestAny;
 }
 
+final class _RecentCandidate {
+  const _RecentCandidate.craft(CraftEntryRow row)
+    : _craft = row,
+      _context = null;
+
+  const _RecentCandidate.context(VocabularyContextRow row)
+    : _craft = null,
+      _context = row;
+
+  final CraftEntryRow? _craft;
+  final VocabularyContextRow? _context;
+
+  DateTime get createdAt => _craft?.createdAt ?? _context!.createdAt;
+
+  TodayFiveItem? toItem({
+    required TodayFiveSlotKind slot,
+    required bool isRecent,
+  }) {
+    if (_craft case final row?) {
+      return _itemFromCraft(row, slot: slot, isRecent: isRecent);
+    }
+    return _itemFromVocabularyContext(
+      _context!,
+      slot: slot,
+      isRecent: isRecent,
+    );
+  }
+}
+
 TodayFiveItem? _itemFromCraft(
   CraftEntryRow row, {
   required TodayFiveSlotKind slot,
+  required bool isRecent,
   double? scoreOverride,
 }) {
   final model = CraftEntryModel.fromRow(row);
@@ -308,6 +399,7 @@ TodayFiveItem? _itemFromCraft(
   final source = row.sourceText.trim();
   final secondary = source.isNotEmpty && source != primary ? source : null;
   final tip = row.tip?.trim();
+  final reusableChunk = _readReusableChunk(model.contextRef);
   return TodayFiveItem(
     id: 'craft:${row.id}',
     slot: slot,
@@ -316,13 +408,24 @@ TodayFiveItem? _itemFromCraft(
     sourceLabel: (tip == null || tip.isEmpty) ? null : tip,
     score: scoreOverride ?? row.bestPronunciationScore,
     craftEntryId: row.id,
+    reusableChunk: reusableChunk,
+    sourceKind: TodayFiveSourceKind.craftEntry,
+    blindRecallEligible:
+        slot != TodayFiveSlotKind.struggle && isRecent && secondary != null,
   );
 }
 
-TodayFiveItem? _itemFromVocabularyContext(VocabularyContextRow row) {
+TodayFiveItem? _itemFromVocabularyContext(
+  VocabularyContextRow row, {
+  required TodayFiveSlotKind slot,
+  required bool isRecent,
+}) {
   final text = row.contextText.trim();
   if (text.isEmpty) return null;
-  final explanation = row.explanation?.trim();
+  final rawExplanation = row.explanation?.trim();
+  final explanation = (rawExplanation == null || rawExplanation.isEmpty)
+      ? null
+      : rawExplanation;
   String? mediaId;
   double? startSec;
   double? endSec;
@@ -340,16 +443,29 @@ TodayFiveItem? _itemFromVocabularyContext(VocabularyContextRow row) {
   }
   return TodayFiveItem(
     id: 'vocab:${row.id}',
-    slot: TodayFiveSlotKind.fresh,
+    slot: slot,
     text: text,
-    secondaryText: (explanation == null || explanation.isEmpty)
-        ? null
-        : explanation,
+    secondaryText: explanation,
     mediaId: mediaId,
     startSec: startSec,
     endSec: endSec,
+    sourceKind: TodayFiveSourceKind.vocabularyContext,
+    blindRecallEligible:
+        slot != TodayFiveSlotKind.struggle && isRecent && explanation != null,
   );
 }
+
+String? _readReusableChunk(Map<String, dynamic> contextRef) {
+  final raw = contextRef['reusableChunk'] ?? contextRef['reusable_chunk'];
+  if (raw is! String) return null;
+  final trimmed = raw.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+Set<int> _recentLocalDayKeys(DateTime localNow, {required int days}) => {
+  for (var offset = 1; offset <= days; offset++)
+    _dayKey(DateTime(localNow.year, localNow.month, localNow.day - offset)),
+};
 
 Map<String, dynamic>? _tryDecodeLocator(String raw) {
   try {

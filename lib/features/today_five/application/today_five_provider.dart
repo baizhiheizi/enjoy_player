@@ -1,7 +1,11 @@
 /// Riverpod provider and lightweight telemetry logger for Today's 5 minutes.
 library;
 
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -19,6 +23,11 @@ void logTodayFiveEvent(
   int? itemsCompleted,
   int? durationSeconds,
   TodayFivePracticeMode? mode,
+  TodayFiveSourceKind? sourceKind,
+  String? method,
+  String? outcome,
+  bool? usedHint,
+  bool? recorded,
 }) {
   final parts = <String>[
     event,
@@ -26,9 +35,25 @@ void logTodayFiveEvent(
     if (itemsCompleted != null) 'items_completed=$itemsCompleted',
     if (durationSeconds != null) 'duration_seconds=$durationSeconds',
     if (mode != null) 'mode=${mode.name}',
+    if (sourceKind != null) 'source_kind=${sourceKind.wireName}',
+    if (method != null) 'method=$method',
+    if (outcome != null) 'outcome=$outcome',
+    if (usedHint != null) 'used_hint=$usedHint',
+    if (recorded != null) 'recorded=$recorded',
   ];
   _todayFiveLog.info(parts.join(' '));
 }
+
+Future<Directory> defaultTodayFiveCaptureDirectory() async {
+  final tmp = await getTemporaryDirectory();
+  final dir = Directory(p.join(tmp.path, 'today_five_captures'));
+  if (!await dir.exists()) await dir.create(recursive: true);
+  return dir;
+}
+
+final todayFiveCaptureDirProvider = Provider<Future<Directory> Function()>(
+  (ref) => defaultTodayFiveCaptureDirectory,
+);
 
 final todayFivePlanProvider = FutureProvider.autoDispose<TodayFivePlan>((
   ref,
