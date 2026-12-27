@@ -75,6 +75,20 @@ void main() {
           itemsCompleted: 5,
           mode: AnalyticsEvents.modeListenOnly,
         ),
+        AnalyticsEvents.todayFiveMinBlindRecallHintUsedProps(
+          sourceKind: AnalyticsEvents.sourceKindCraftEntry,
+        ),
+        AnalyticsEvents.todayFiveMinBlindRecallRevealedProps(
+          sourceKind: AnalyticsEvents.sourceKindVocabularyContext,
+          method: AnalyticsEvents.revealMethodPeek,
+          usedHint: true,
+        ),
+        AnalyticsEvents.todayFiveMinBlindRecallCompletedProps(
+          sourceKind: AnalyticsEvents.sourceKindCraftEntry,
+          outcome: AnalyticsEvents.blindRecallOutcomeRemembered,
+          usedHint: false,
+          recorded: true,
+        ),
       ];
       for (final properties in samples) {
         for (final key in properties.keys) {

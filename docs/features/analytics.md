@@ -102,6 +102,9 @@ Vendor-added system properties (app version, OS, device, session id) are not dup
 | `today_five_min_exposed` | `item_count` | Daily short-session prompt is displayed |
 | `today_five_min_started` | `item_count`, `mode` (`speaking` \| `listen_only`) | Daily short-session flow starts |
 | `today_five_min_completed` | `duration_seconds`, `items_completed`, `mode` (`speaking` \| `listen_only`) | Daily short-session flow finishes |
+| `today_five_min_blind_recall_hint_used` | `source_kind` (`craft_entry` \| `vocabulary_context`) | Blind-recall hint is shown before revealing the target sentence |
+| `today_five_min_blind_recall_revealed` | `source_kind`, `method` (`record` \| `peek`), `used_hint` (bool) | Blind-recall target sentence is revealed for an attempt |
+| `today_five_min_blind_recall_completed` | `source_kind`, `outcome` (`remembered` \| `retry`), `used_hint` (bool), `recorded` (bool) | Blind-recall outcome is chosen after revealing the target sentence |
 
 House rules (enforced by facade + `beforeSend` guard):
 

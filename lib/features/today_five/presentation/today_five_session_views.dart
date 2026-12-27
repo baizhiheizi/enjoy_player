@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
+import 'package:enjoy_player/features/today_five/presentation/today_five_blind_recall_view.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class TodayFiveStepView extends StatelessWidget {
@@ -22,6 +23,19 @@ class TodayFiveStepView extends StatelessWidget {
     required this.onOpenSource,
     required this.onRecordAndAdvance,
     required this.onClose,
+    this.isBlindActive = false,
+    this.isBlindRevealed = false,
+    this.hintUsed = false,
+    this.isRecording = false,
+    this.micUnavailable = false,
+    this.hasRecordedTake = false,
+    this.isPlayingTake = false,
+    this.onHint,
+    this.onToggleRecord,
+    this.onPeek,
+    this.onTogglePlayTake,
+    this.onRetry,
+    this.onRemembered,
     super.key,
   });
 
@@ -33,6 +47,19 @@ class TodayFiveStepView extends StatelessWidget {
   final VoidCallback onOpenSource;
   final ValueChanged<TodayFiveOutcome> onRecordAndAdvance;
   final VoidCallback onClose;
+  final bool isBlindActive;
+  final bool isBlindRevealed;
+  final bool hintUsed;
+  final bool isRecording;
+  final bool micUnavailable;
+  final bool hasRecordedTake;
+  final bool isPlayingTake;
+  final VoidCallback? onHint;
+  final VoidCallback? onToggleRecord;
+  final VoidCallback? onPeek;
+  final VoidCallback? onTogglePlayTake;
+  final VoidCallback? onRetry;
+  final VoidCallback? onRemembered;
 
   String _slotLabel(AppLocalizations l10n, TodayFiveSlotKind slot) =>
       switch (slot) {
@@ -48,8 +75,11 @@ class TodayFiveStepView extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final isListenOnly = mode == TodayFivePracticeMode.listenOnly;
+    final isMasked = isBlindActive && !isBlindRevealed;
     final canOpenSource =
         item.isSample || item.mediaId != null || item.craftEntryId != null;
+    final chunk = item.reusableChunk?.trim();
+    final hasChunk = chunk != null && chunk.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,93 +166,175 @@ class TodayFiveStepView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  item.text,
-                  style: enjoyDisplayStyle(
-                    context,
-                    size: 22,
-                    color: t.ink,
-                    height: 1.4,
-                  ),
-                ),
-                if (item.secondaryText case final secondary?) ...[
-                  SizedBox(height: t.space12),
-                  Text(
-                    secondary,
-                    style: tt.bodyMedium?.copyWith(color: t.ink2),
-                  ),
-                ],
-                if (item.sourceLabel case final label?) ...[
-                  SizedBox(height: t.space12),
-                  Text(label, style: tt.bodySmall?.copyWith(color: t.ink3)),
-                ],
-                if (item.score case final score?) ...[
-                  SizedBox(height: t.space12),
-                  Text(
-                    l10n.todayFivePreviousScore(score.round()),
-                    style: enjoyMonoStyle(
-                      context,
-                      size: 12.5,
-                      weight: FontWeight.w600,
-                      color: t.ink2,
-                    ),
-                  ),
-                ],
-                if (canOpenSource) ...[
-                  SizedBox(height: t.space16),
-                  EnjoyButton.secondary(
-                    key: const ValueKey<String>('today-five-open-source'),
-                    size: EnjoyButtonSize.small,
-                    icon: item.craftEntryId != null
-                        ? EnjoyIcons.sparkle
-                        : EnjoyIcons.playCircle,
-                    onPressed: onOpenSource,
-                    child: Text(
-                      item.isSample
-                          ? l10n.todayFiveOpenSample
-                          : item.craftEntryId != null
-                          ? l10n.todayFiveOpenInCraft
-                          : l10n.todayFiveOpenInPlayer,
-                    ),
-                  ),
-                ],
-              ],
+              children: isMasked
+                  ? [
+                      Text(
+                        item.secondaryText ?? '',
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 22,
+                          color: t.ink,
+                          height: 1.4,
+                        ),
+                      ),
+                      SizedBox(height: t.space16),
+                      TodayFiveBlindRecallMask(targetText: item.text),
+                      SizedBox(height: t.space16),
+                      TodayFiveBlindRecallHint(
+                        item: item,
+                        hintUsed: hintUsed,
+                        onHint: onHint,
+                      ),
+                    ]
+                  : [
+                      Text(
+                        item.text,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 22,
+                          color: t.ink,
+                          height: 1.4,
+                        ),
+                      ),
+                      if (item.secondaryText case final secondary?) ...[
+                        SizedBox(height: t.space12),
+                        Text(
+                          secondary,
+                          style: tt.bodyMedium?.copyWith(color: t.ink2),
+                        ),
+                      ],
+                      if (hasChunk && isBlindActive) ...[
+                        SizedBox(height: t.space12),
+                        TodayFiveBlindRecallChunkPill(chunk: chunk),
+                      ],
+                      if (item.sourceLabel case final label?) ...[
+                        SizedBox(height: t.space12),
+                        Text(
+                          label,
+                          style: tt.bodySmall?.copyWith(color: t.ink3),
+                        ),
+                      ],
+                      if (item.score case final score?) ...[
+                        SizedBox(height: t.space12),
+                        Text(
+                          l10n.todayFivePreviousScore(score.round()),
+                          style: enjoyMonoStyle(
+                            context,
+                            size: 12.5,
+                            weight: FontWeight.w600,
+                            color: t.ink2,
+                          ),
+                        ),
+                      ],
+                      if (hasRecordedTake || canOpenSource) ...[
+                        SizedBox(height: t.space16),
+                        Wrap(
+                          spacing: t.space8,
+                          runSpacing: t.space8,
+                          children: [
+                            if (hasRecordedTake)
+                              EnjoyButton.secondary(
+                                key: const ValueKey<String>(
+                                  'today-five-blind-play-take',
+                                ),
+                                size: EnjoyButtonSize.small,
+                                icon: isPlayingTake
+                                    ? EnjoyIcons.stop
+                                    : EnjoyIcons.headphones,
+                                onPressed: onTogglePlayTake,
+                                child: Text(
+                                  isPlayingTake
+                                      ? l10n.todayFiveBlindRecallStopTakeAction
+                                      : l10n.todayFiveBlindRecallPlayTakeAction,
+                                ),
+                              ),
+                            if (canOpenSource)
+                              EnjoyButton.secondary(
+                                key: const ValueKey<String>(
+                                  'today-five-open-source',
+                                ),
+                                size: EnjoyButtonSize.small,
+                                icon: item.craftEntryId != null
+                                    ? EnjoyIcons.sparkle
+                                    : EnjoyIcons.playCircle,
+                                onPressed: onOpenSource,
+                                child: Text(
+                                  item.isSample
+                                      ? l10n.todayFiveOpenSample
+                                      : item.craftEntryId != null
+                                      ? l10n.todayFiveOpenInCraft
+                                      : l10n.todayFiveOpenInPlayer,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
             ),
           ),
         ),
         SizedBox(height: t.space16),
-        Text(
-          isListenOnly
-              ? l10n.todayFiveListenOnlyHint
-              : l10n.todayFiveSpeakingHint,
-          style: tt.bodySmall?.copyWith(color: t.ink3),
-        ),
-        SizedBox(height: t.space16),
-        Row(
-          children: [
-            EnjoyButton.ghost(
-              key: const ValueKey<String>('today-five-skip'),
-              onPressed: () => onRecordAndAdvance(TodayFiveOutcome.skipped),
-              child: Text(l10n.todayFiveSkipAction),
-            ),
-            const Spacer(),
-            EnjoyButton.brand(
-              key: const ValueKey<String>('today-five-next'),
-              icon: isListenOnly ? EnjoyIcons.headphones : EnjoyIcons.check,
-              onPressed: () => onRecordAndAdvance(
-                isListenOnly
-                    ? TodayFiveOutcome.listened
-                    : TodayFiveOutcome.completed,
+        if (isMasked) ...[
+          TodayFiveBlindRecallRevealActions(
+            isRecording: isRecording,
+            onToggleRecord: onToggleRecord,
+            onPeek: onPeek,
+          ),
+          SizedBox(height: t.space12),
+          Text(
+            micUnavailable
+                ? l10n.todayFiveBlindRecallMicUnavailable
+                : l10n.todayFiveBlindRecallPromptHint,
+            style: tt.bodySmall?.copyWith(color: t.ink3),
+          ),
+          SizedBox(height: t.space12),
+          Row(
+            children: [
+              EnjoyButton.ghost(
+                key: const ValueKey<String>('today-five-skip'),
+                onPressed: () => onRecordAndAdvance(TodayFiveOutcome.skipped),
+                child: Text(l10n.todayFiveSkipAction),
               ),
-              child: Text(
-                isListenOnly
-                    ? l10n.todayFiveMarkListenedAction
-                    : l10n.todayFiveMarkDoneAction,
+            ],
+          ),
+        ] else if (isBlindActive) ...[
+          TodayFiveBlindRecallOutcomeBar(
+            onRetry: onRetry,
+            onRemembered: onRemembered,
+          ),
+        ] else ...[
+          Text(
+            isListenOnly
+                ? l10n.todayFiveListenOnlyHint
+                : l10n.todayFiveSpeakingHint,
+            style: tt.bodySmall?.copyWith(color: t.ink3),
+          ),
+          SizedBox(height: t.space16),
+          Row(
+            children: [
+              EnjoyButton.ghost(
+                key: const ValueKey<String>('today-five-skip'),
+                onPressed: () => onRecordAndAdvance(TodayFiveOutcome.skipped),
+                child: Text(l10n.todayFiveSkipAction),
               ),
-            ),
-          ],
-        ),
+              const Spacer(),
+              EnjoyButton.brand(
+                key: const ValueKey<String>('today-five-next'),
+                icon: isListenOnly ? EnjoyIcons.headphones : EnjoyIcons.check,
+                onPressed: () => onRecordAndAdvance(
+                  isListenOnly
+                      ? TodayFiveOutcome.listened
+                      : TodayFiveOutcome.completed,
+                ),
+                child: Text(
+                  isListenOnly
+                      ? l10n.todayFiveMarkListenedAction
+                      : l10n.todayFiveMarkDoneAction,
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -4518,6 +4518,44 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remixAudioUnavailable => '音频暂不可用。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '先凭记忆说出来，再翻开核对。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目标表达已隐藏';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '提示';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '常用语块：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '看答案';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '录音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止并显示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '回听录音';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '停止回听';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '再试一次';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '记住了';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable => '麦克风不可用，可直接查看答案或切换为仅听模式。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -9034,4 +9072,42 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get remixAudioUnavailable => '音频暂不可用。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '先凭记忆说出来，再翻开核对。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目标表达已隐藏';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '提示';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '常用语块：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '看答案';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '录音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止并显示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '回听录音';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '停止回听';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '再试一次';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '记住了';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable => '麦克风不可用，可直接查看答案或切换为仅听模式。';
 }

@@ -1438,5 +1438,17 @@
   "remixStopAudio": "إيقاف",
   "remixSignInRequired": "سجّل الدخول لاستخدام «أقولها بأسلوبي».",
   "remixFailed": "تعذّر إنشاء الصياغة. حاول مرة أخرى.",
-  "remixAudioUnavailable": "الصوت غير جاهز بعد."
+  "remixAudioUnavailable": "الصوت غير جاهز بعد.",
+  "todayFiveBlindRecallPromptHint": "قل العبارة من ذاكرتك ثم اكشفها للتحقق.",
+  "todayFiveBlindRecallHiddenLabel": "العبارة المستهدفة مخفية",
+  "todayFiveBlindRecallHintAction": "تلميح",
+  "todayFiveBlindRecallChunkHint": "العبارة الأساسية: {chunk}",
+  "todayFiveBlindRecallPeekAction": "عرض الإجابة",
+  "todayFiveBlindRecallRecordAction": "تسجيل",
+  "todayFiveBlindRecallStopRevealAction": "إيقاف وإظهار",
+  "todayFiveBlindRecallPlayTakeAction": "تشغيل التسجيل",
+  "todayFiveBlindRecallStopTakeAction": "إيقاف التشغيل",
+  "todayFiveBlindRecallRetryAction": "حاول مجدداً",
+  "todayFiveBlindRecallRememberedAction": "تذكرتها",
+  "todayFiveBlindRecallMicUnavailable": "الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط."
 }

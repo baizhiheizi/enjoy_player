@@ -4732,6 +4732,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remixAudioUnavailable => 'الصوت غير جاهز بعد.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'قل العبارة من ذاكرتك ثم اكشفها للتحقق.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'العبارة المستهدفة مخفية';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'تلميح';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'العبارة الأساسية: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'عرض الإجابة';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'تسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'إيقاف وإظهار';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'تشغيل التسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'إيقاف التشغيل';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'حاول مجدداً';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'تذكرتها';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -9462,4 +9502,44 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get remixAudioUnavailable => 'الصوت غير جاهز بعد.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'قل العبارة من ذاكرتك ثم اكشفها للتحقق.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'العبارة المستهدفة مخفية';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'تلميح';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'العبارة الأساسية: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'عرض الإجابة';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'تسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'إيقاف وإظهار';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'تشغيل التسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'إيقاف التشغيل';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'حاول مجدداً';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'تذكرتها';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
 }

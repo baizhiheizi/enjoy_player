@@ -4743,4 +4743,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remixAudioUnavailable => 'Audio isn\'t ready yet.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'Say the expression from memory, then reveal to check.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'Target expression hidden';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'Hint';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'Chunk: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'Peek';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'Record';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'Stop & reveal';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'Play take';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'Stop take';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'Try again';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'Remembered';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'Microphone unavailable. Peek or switch to listen-only mode.';
 }

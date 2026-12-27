@@ -3223,5 +3223,24 @@
   "remixStopAudio": "Stop",
   "remixSignInRequired": "Sign in to use Say it my way.",
   "remixFailed": "Couldn't generate a remix. Try again.",
-  "remixAudioUnavailable": "Audio isn't ready yet."
+  "remixAudioUnavailable": "Audio isn't ready yet.",
+  "todayFiveBlindRecallPromptHint": "Say the expression from memory, then reveal to check.",
+  "todayFiveBlindRecallHiddenLabel": "Target expression hidden",
+  "todayFiveBlindRecallHintAction": "Hint",
+  "todayFiveBlindRecallChunkHint": "Chunk: {chunk}",
+  "@todayFiveBlindRecallChunkHint": {
+    "placeholders": {
+      "chunk": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveBlindRecallPeekAction": "Peek",
+  "todayFiveBlindRecallRecordAction": "Record",
+  "todayFiveBlindRecallStopRevealAction": "Stop & reveal",
+  "todayFiveBlindRecallPlayTakeAction": "Play take",
+  "todayFiveBlindRecallStopTakeAction": "Stop take",
+  "todayFiveBlindRecallRetryAction": "Try again",
+  "todayFiveBlindRecallRememberedAction": "Remembered",
+  "todayFiveBlindRecallMicUnavailable": "Microphone unavailable. Peek or switch to listen-only mode."
 }

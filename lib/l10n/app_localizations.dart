@@ -8396,6 +8396,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio isn\'t ready yet.'**
   String get remixAudioUnavailable;
+
+  /// No description provided for @todayFiveBlindRecallPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the expression from memory, then reveal to check.'**
+  String get todayFiveBlindRecallPromptHint;
+
+  /// No description provided for @todayFiveBlindRecallHiddenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target expression hidden'**
+  String get todayFiveBlindRecallHiddenLabel;
+
+  /// No description provided for @todayFiveBlindRecallHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint'**
+  String get todayFiveBlindRecallHintAction;
+
+  /// No description provided for @todayFiveBlindRecallChunkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chunk: {chunk}'**
+  String todayFiveBlindRecallChunkHint(String chunk);
+
+  /// No description provided for @todayFiveBlindRecallPeekAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Peek'**
+  String get todayFiveBlindRecallPeekAction;
+
+  /// No description provided for @todayFiveBlindRecallRecordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get todayFiveBlindRecallRecordAction;
+
+  /// No description provided for @todayFiveBlindRecallStopRevealAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop & reveal'**
+  String get todayFiveBlindRecallStopRevealAction;
+
+  /// No description provided for @todayFiveBlindRecallPlayTakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play take'**
+  String get todayFiveBlindRecallPlayTakeAction;
+
+  /// No description provided for @todayFiveBlindRecallStopTakeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop take'**
+  String get todayFiveBlindRecallStopTakeAction;
+
+  /// No description provided for @todayFiveBlindRecallRetryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get todayFiveBlindRecallRetryAction;
+
+  /// No description provided for @todayFiveBlindRecallRememberedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered'**
+  String get todayFiveBlindRecallRememberedAction;
+
+  /// No description provided for @todayFiveBlindRecallMicUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone unavailable. Peek or switch to listen-only mode.'**
+  String get todayFiveBlindRecallMicUnavailable;
 }
 
 class _AppLocalizationsDelegate
