@@ -8198,6 +8198,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Home'**
   String get todayFiveSummaryDoneAction;
+
+  /// No description provided for @highlightsToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get highlightsToggleLabel;
+
+  /// No description provided for @highlightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get highlightsTitle;
+
+  /// No description provided for @highlightsBatchCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String highlightsBatchCounter(int current, int total);
+
+  /// No description provided for @highlightsNextBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get highlightsNextBatch;
+
+  /// No description provided for @highlightsBackToTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get highlightsBackToTranscript;
+
+  /// No description provided for @highlightsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding highlights…'**
+  String get highlightsLoading;
+
+  /// No description provided for @highlightsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights yet for this transcript.'**
+  String get highlightsEmpty;
+
+  /// No description provided for @highlightsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load highlights'**
+  String get highlightsErrorTitle;
+
+  /// No description provided for @highlightsErrorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get highlightsErrorHint;
+
+  /// No description provided for @highlightsSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see highlights from this transcript.'**
+  String get highlightsSignInHint;
+
+  /// No description provided for @highlightsSelectTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select for clip'**
+  String get highlightsSelectTooltip;
+
+  /// No description provided for @clipSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String clipSelectedCount(int count);
+
+  /// No description provided for @clipClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clipClearSelection;
+
+  /// No description provided for @clipSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save clip'**
+  String get clipSaveAction;
+
+  /// No description provided for @clipSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get clipSaving;
+
+  /// No description provided for @clipSavedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved clip to your library.'**
+  String get clipSavedSuccess;
+
+  /// No description provided for @clipSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save clip. Try again.'**
+  String get clipSaveFailed;
+
+  /// No description provided for @clipSaveFfmpegMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio tool unavailable on this device.'**
+  String get clipSaveFfmpegMissing;
+
+  /// No description provided for @clipSaveSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips can be saved from local or cloud-library media.'**
+  String get clipSaveSourceUnavailable;
+
+  /// No description provided for @clipSaveSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save clips to your library.'**
+  String get clipSaveSignInRequired;
+
+  /// No description provided for @remixAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it my way'**
+  String get remixAction;
+
+  /// No description provided for @remixSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say it my way'**
+  String get remixSheetTitle;
+
+  /// No description provided for @remixInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say or rephrase this idea in your own words…'**
+  String get remixInputHint;
+
+  /// No description provided for @remixSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remix'**
+  String get remixSubmitAction;
+
+  /// No description provided for @remixStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Refining…'**
+  String get remixStreaming;
+
+  /// No description provided for @remixVariantNatural.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural'**
+  String get remixVariantNatural;
+
+  /// No description provided for @remixVariantConcise.
+  ///
+  /// In en, this message translates to:
+  /// **'Concise'**
+  String get remixVariantConcise;
+
+  /// No description provided for @remixVariantFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get remixVariantFormal;
+
+  /// No description provided for @remixPlayAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get remixPlayAudio;
+
+  /// No description provided for @remixStopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get remixStopAudio;
+
+  /// No description provided for @remixSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to use Say it my way.'**
+  String get remixSignInRequired;
+
+  /// No description provided for @remixFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t generate a remix. Try again.'**
+  String get remixFailed;
+
+  /// No description provided for @remixAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio isn\'t ready yet.'**
+  String get remixAudioUnavailable;
 }
 
 class _AppLocalizationsDelegate

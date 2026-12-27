@@ -634,6 +634,13 @@ transcript watches re-emit the edited lines live. Rules:
 Scope: the editor edits existing cues only — no add / delete / reorder of
 lines and no secondary (translation) track editing.
 
+## Highlights, multi-select clips, and Craft remix
+
+When a transcript has lines, the transcript panel offers a quiet **Highlights** toggle (hidden while Dictate blur mode is active). Opening it loads curated picks from `POST /api/v1/ai/media_highlights` (capped at 1,500 lines and 512 KiB) via [`MediaHighlightsApi`](../../lib/data/api/services/ai/media_highlights_api.dart) and displays them in batches of 3 with **Next** cycling, inline reusable-chunk emphasis, and tap-to-jump playback.
+
+- **Multi-select clips:** Selecting one or more highlights reveals a compact action bar to save the selection to the Library. [`buildHighlightClipPlan`](../../lib/features/transcript/application/highlight_clip_rebase.dart) orders valid cues, merges overlapping or contiguous ranges so audio is never duplicated, and rebases primary and optional translation tracks to `0 ms`. [`runHighlightClipFfmpeg`](../../lib/features/transcript/application/highlight_clip_ffmpeg_runner.dart) extracts and concatenates the audio segments through the shared `runFfmpegArgv` dispatcher (desktop CLI and mobile FFmpegKit), while [`HighlightClipService`](../../lib/features/transcript/application/highlight_clip_service.dart) cleans up its temporary workspace on both success and failure before importing the clip and queuing cloud sync. Clips can be saved from local or cloud-library media (YouTube watch pages are rejected cleanly).
+- **Say it my way:** Each highlight includes an inline **Say it my way** action that opens [`HighlightCraftRemixSheet`](../../lib/features/transcript/presentation/highlight_craft_remix_sheet.dart), reusing `CraftAiApi.streamCraftText`, `CraftAudioCache`, and the shared `RecordingPreviewPlayer` (ADR-0003) for natural, concise, and formal rewrites and audio preview without creating an extra `media_kit` `Player`.
+
 ## Network proxy
 
 The YouTube Tier 1 (worker cache) and Tier 2 (direct InnerTube) fetches run on `dart:io` and follow the OS system proxy on desktop ([network-proxy.md](network-proxy.md), ADR-0103); behind a system-proxy VPN they no longer bypass the tunnel. Transport-level failures append a `Hint:` naming the proxy mode.

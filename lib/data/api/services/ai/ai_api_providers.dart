@@ -12,6 +12,7 @@ import 'package:enjoy_player/data/api/services/ai/chat_api.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
 import 'package:enjoy_player/data/api/services/ai/dictionary_api.dart';
+import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
 import 'package:enjoy_player/data/api/services/ai/translation_api.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
@@ -38,6 +39,10 @@ TranslationApi translationApi(Ref ref) =>
 @Riverpod(keepAlive: true)
 DictionaryApi dictionaryApi(Ref ref) =>
     DictionaryApi(ref.watch(aiApiClientProvider));
+
+@Riverpod(keepAlive: true)
+MediaHighlightsApi mediaHighlightsApi(Ref ref) =>
+    MediaHighlightsApi(ref.watch(aiApiClientProvider));
 
 @Riverpod(keepAlive: true)
 PronounceApi pronounceApi(Ref ref) =>

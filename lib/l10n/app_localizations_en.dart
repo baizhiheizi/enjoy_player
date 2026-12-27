@@ -4638,4 +4638,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'Back to Home';
+
+  @override
+  String get highlightsToggleLabel => 'Highlights';
+
+  @override
+  String get highlightsTitle => 'Highlights';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => 'Next';
+
+  @override
+  String get highlightsBackToTranscript => 'Transcript';
+
+  @override
+  String get highlightsLoading => 'Finding highlights…';
+
+  @override
+  String get highlightsEmpty => 'No highlights yet for this transcript.';
+
+  @override
+  String get highlightsErrorTitle => 'Couldn\'t load highlights';
+
+  @override
+  String get highlightsErrorHint => 'Try again in a moment.';
+
+  @override
+  String get highlightsSignInHint =>
+      'Sign in to see highlights from this transcript.';
+
+  @override
+  String get highlightsSelectTooltip => 'Select for clip';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get clipClearSelection => 'Clear';
+
+  @override
+  String get clipSaveAction => 'Save clip';
+
+  @override
+  String get clipSaving => 'Saving…';
+
+  @override
+  String get clipSavedSuccess => 'Saved clip to your library.';
+
+  @override
+  String get clipSaveFailed => 'Couldn\'t save clip. Try again.';
+
+  @override
+  String get clipSaveFfmpegMissing => 'Audio tool unavailable on this device.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      'Clips can be saved from local or cloud-library media.';
+
+  @override
+  String get clipSaveSignInRequired => 'Sign in to save clips to your library.';
+
+  @override
+  String get remixAction => 'Say it my way';
+
+  @override
+  String get remixSheetTitle => 'Say it my way';
+
+  @override
+  String get remixInputHint => 'Say or rephrase this idea in your own words…';
+
+  @override
+  String get remixSubmitAction => 'Remix';
+
+  @override
+  String get remixStreaming => 'Refining…';
+
+  @override
+  String get remixVariantNatural => 'Natural';
+
+  @override
+  String get remixVariantConcise => 'Concise';
+
+  @override
+  String get remixVariantFormal => 'Formal';
+
+  @override
+  String get remixPlayAudio => 'Play';
+
+  @override
+  String get remixStopAudio => 'Stop';
+
+  @override
+  String get remixSignInRequired => 'Sign in to use Say it my way.';
+
+  @override
+  String get remixFailed => 'Couldn\'t generate a remix. Try again.';
+
+  @override
+  String get remixAudioUnavailable => 'Audio isn\'t ready yet.';
 }

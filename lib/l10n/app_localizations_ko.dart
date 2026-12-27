@@ -4491,6 +4491,110 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get highlightsToggleLabel => '하이라이트';
+
+  @override
+  String get highlightsTitle => '하이라이트';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '다음';
+
+  @override
+  String get highlightsBackToTranscript => '자막';
+
+  @override
+  String get highlightsLoading => '하이라이트를 찾는 중…';
+
+  @override
+  String get highlightsEmpty => '이 자막의 하이라이트가 아직 없습니다.';
+
+  @override
+  String get highlightsErrorTitle => '하이라이트를 불러올 수 없습니다';
+
+  @override
+  String get highlightsErrorHint => '잠시 후 다시 시도하세요.';
+
+  @override
+  String get highlightsSignInHint => '로그인하면 하이라이트를 볼 수 있습니다.';
+
+  @override
+  String get highlightsSelectTooltip => '클립에 선택';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get clipClearSelection => '지우기';
+
+  @override
+  String get clipSaveAction => '클립 저장';
+
+  @override
+  String get clipSaving => '저장 중…';
+
+  @override
+  String get clipSavedSuccess => '클립을 라이브러리에 저장했습니다.';
+
+  @override
+  String get clipSaveFailed => '클립을 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get clipSaveFfmpegMissing => '이 기기에서 오디오 도구를 사용할 수 없습니다.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      '클립은 로컬 또는 클라우드 라이브러리 미디어에서만 저장할 수 있습니다.';
+
+  @override
+  String get clipSaveSignInRequired => '클립을 저장하려면 로그인하세요.';
+
+  @override
+  String get remixAction => '내 방식으로 말하기';
+
+  @override
+  String get remixSheetTitle => '내 방식으로 말하기';
+
+  @override
+  String get remixInputHint => '이 생각을 나만의 말로 바꿔 말해 보세요…';
+
+  @override
+  String get remixSubmitAction => '리믹스';
+
+  @override
+  String get remixStreaming => '다듬는 중…';
+
+  @override
+  String get remixVariantNatural => '자연스럽게';
+
+  @override
+  String get remixVariantConcise => '간결하게';
+
+  @override
+  String get remixVariantFormal => '격식 있게';
+
+  @override
+  String get remixPlayAudio => '재생';
+
+  @override
+  String get remixStopAudio => '중지';
+
+  @override
+  String get remixSignInRequired => '로그인하면 \'내 방식으로 말하기\'를 사용할 수 있습니다.';
+
+  @override
+  String get remixFailed => '리믹스를 생성하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get remixAudioUnavailable => '오디오가 아직 준비되지 않았습니다.';
 }
 
 /// The translations for Korean, as used in Republic of Korea (`ko_KR`).
@@ -8980,4 +9084,108 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get todayFiveSummaryDoneAction => '홈으로 돌아가기';
+
+  @override
+  String get highlightsToggleLabel => '하이라이트';
+
+  @override
+  String get highlightsTitle => '하이라이트';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '다음';
+
+  @override
+  String get highlightsBackToTranscript => '자막';
+
+  @override
+  String get highlightsLoading => '하이라이트를 찾는 중…';
+
+  @override
+  String get highlightsEmpty => '이 자막의 하이라이트가 아직 없습니다.';
+
+  @override
+  String get highlightsErrorTitle => '하이라이트를 불러올 수 없습니다';
+
+  @override
+  String get highlightsErrorHint => '잠시 후 다시 시도하세요.';
+
+  @override
+  String get highlightsSignInHint => '로그인하면 하이라이트를 볼 수 있습니다.';
+
+  @override
+  String get highlightsSelectTooltip => '클립에 선택';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get clipClearSelection => '지우기';
+
+  @override
+  String get clipSaveAction => '클립 저장';
+
+  @override
+  String get clipSaving => '저장 중…';
+
+  @override
+  String get clipSavedSuccess => '클립을 라이브러리에 저장했습니다.';
+
+  @override
+  String get clipSaveFailed => '클립을 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get clipSaveFfmpegMissing => '이 기기에서 오디오 도구를 사용할 수 없습니다.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      '클립은 로컬 또는 클라우드 라이브러리 미디어에서만 저장할 수 있습니다.';
+
+  @override
+  String get clipSaveSignInRequired => '클립을 저장하려면 로그인하세요.';
+
+  @override
+  String get remixAction => '내 방식으로 말하기';
+
+  @override
+  String get remixSheetTitle => '내 방식으로 말하기';
+
+  @override
+  String get remixInputHint => '이 생각을 나만의 말로 바꿔 말해 보세요…';
+
+  @override
+  String get remixSubmitAction => '리믹스';
+
+  @override
+  String get remixStreaming => '다듬는 중…';
+
+  @override
+  String get remixVariantNatural => '자연스럽게';
+
+  @override
+  String get remixVariantConcise => '간결하게';
+
+  @override
+  String get remixVariantFormal => '격식 있게';
+
+  @override
+  String get remixPlayAudio => '재생';
+
+  @override
+  String get remixStopAudio => '중지';
+
+  @override
+  String get remixSignInRequired => '로그인하면 \'내 방식으로 말하기\'를 사용할 수 있습니다.';
+
+  @override
+  String get remixFailed => '리믹스를 생성하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get remixAudioUnavailable => '오디오가 아직 준비되지 않았습니다.';
 }
