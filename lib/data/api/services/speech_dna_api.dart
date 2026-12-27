@@ -22,7 +22,7 @@ class SpeechDnaApi extends RestApi {
     String? retestRecordingId,
     String? status,
   }) => client.patchJson(
-    '$_path/rounds/$id',
+    '$_path/rounds/${Uri.encodeComponent(id)}',
     body: {
       if (drillsJson != null) 'drillsJson': drillsJson,
       if (retestScore != null) 'retestScore': retestScore,

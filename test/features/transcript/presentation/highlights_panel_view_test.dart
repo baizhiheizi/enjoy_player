@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/transcript/application/highlight_clip_serv
 import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/application/highlight_clip_rebase.dart';
+import 'package:enjoy_player/features/transcript/presentation/highlight_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/highlights_panel_view.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -199,6 +200,60 @@ void main() {
       await tester.tap(find.text('Save clip'));
       await tester.pumpAndSettle();
       expect(find.text('Saved clip to your library.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'highlights reusable chunk accurately after Unicode length-expanding char',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          container,
+          HighlightCard(
+            item: const MediaHighlightItem(
+              id: 'h-unicode',
+              cueIndex: 0,
+              startMs: 1000,
+              endMs: 3000,
+              text: '\u0130stanbul sleep on it',
+              reusableChunk: 'SLEEP ON IT',
+            ),
+            selected: false,
+            onToggleSelected: () {},
+            onJump: () {},
+            onRemix: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final richText = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .firstWhere(
+            (w) => w.text.toPlainText() == '\u0130stanbul sleep on it',
+          );
+      final rootSpan = richText.text as TextSpan;
+      final leafSpans = <TextSpan>[];
+      void collect(TextSpan span) {
+        final kids = span.children;
+        if (kids == null || kids.isEmpty) {
+          leafSpans.add(span);
+          return;
+        }
+        for (final kid in kids) {
+          if (kid is TextSpan) collect(kid);
+        }
+      }
+
+      collect(rootSpan);
+      final highlighted = leafSpans.firstWhere(
+        (span) => span.style?.fontWeight == FontWeight.w600,
+      );
+      expect(highlighted.text, 'sleep on it');
     },
   );
 }

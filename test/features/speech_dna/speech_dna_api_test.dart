@@ -200,4 +200,31 @@ void main() {
     expect(result['ingestedCount'], 2);
     expect(result['currentSamples'], 14);
   });
+
+  test('updateRound URI-encodes special characters in round id', () async {
+    late http.Request captured;
+    final api = SpeechDnaApi(
+      ApiClient(
+        httpClient: MockClient((request) async {
+          captured = request;
+          return http.Response(
+            jsonEncode({'id': 'round/1?a=b#c', 'status': 'abandoned'}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        getBaseUrl: () async => 'https://enjoy.bot',
+        getAccessToken: () async => 'tok',
+      ),
+    );
+
+    await api.updateRound('round/1?a=b#c', status: 'abandoned');
+
+    expect(
+      captured.url.toString(),
+      endsWith('/api/v1/mine/speech_dna/rounds/round%2F1%3Fa%3Db%23c'),
+    );
+    expect(captured.url.query, isEmpty);
+    expect(captured.url.fragment, isEmpty);
+  });
 }

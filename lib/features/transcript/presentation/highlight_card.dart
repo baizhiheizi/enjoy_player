@@ -170,13 +170,17 @@ class _HighlightedSentenceText extends StatelessWidget {
     if (target.isEmpty) {
       return Text(text, style: baseStyle);
     }
-    final matchIndex = text.toLowerCase().indexOf(target.toLowerCase());
-    if (matchIndex < 0) {
+    final match = RegExp(
+      RegExp.escape(target),
+      caseSensitive: false,
+      unicode: true,
+    ).firstMatch(text);
+    if (match == null) {
       return Text(text, style: baseStyle);
     }
-    final before = text.substring(0, matchIndex);
-    final matched = text.substring(matchIndex, matchIndex + target.length);
-    final after = text.substring(matchIndex + target.length);
+    final before = text.substring(0, match.start);
+    final matched = text.substring(match.start, match.end);
+    final after = text.substring(match.end);
     return Text.rich(
       TextSpan(
         style: baseStyle,
