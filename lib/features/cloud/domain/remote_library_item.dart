@@ -44,13 +44,15 @@ class RemoteLibraryItem {
       updatedAt ??
       audioRow?.updatedAt ??
       videoRow?.updatedAt ??
-      _tryParseTimestamp(rawJson['updatedAt']);
+      _tryParseTimestamp(rawJson['updatedAt']) ??
+      _tryParseTimestamp(rawJson['updated_at']);
 
   DateTime? get effectiveCreatedAt =>
       createdAt ??
       audioRow?.createdAt ??
       videoRow?.createdAt ??
-      _tryParseTimestamp(rawJson['createdAt']);
+      _tryParseTimestamp(rawJson['createdAt']) ??
+      _tryParseTimestamp(rawJson['created_at']);
 }
 
 DateTime? _tryParseTimestamp(Object? value) {

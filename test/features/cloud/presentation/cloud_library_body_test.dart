@@ -703,10 +703,65 @@ void main() {
 
         expect(repo.requestedPages, [1, 2]);
 
+        scrollable.position.jumpTo(0);
+        await tester.pumpAndSettle();
+
+        final newestY = tester.getTopLeft(find.text('Audio 199')).dy;
+        final prevY = tester.getTopLeft(find.text('Audio 198')).dy;
+        expect(newestY, lessThan(prevY));
+
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 50));
       },
     );
+
+    testWidgets('failed sort-change reset preserves existing items', (
+      tester,
+    ) async {
+      final repo = _FailOnSecondCallCloudRepository(
+        audios: [
+          _audioItem(
+            id: 'a-1',
+            title: 'Kept Audio',
+            updatedAt: DateTime.utc(2026, 1, 5),
+          ),
+        ],
+      );
+      final stateKey = GlobalKey<CloudLibraryBodyState>();
+      await tester.pumpWidget(
+        _harness(
+          stateKey: stateKey,
+          initialTabIndex: 1,
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            playerControllerProvider.overrideWith(_NullPlayerController.new),
+            cloudIndexRepositoryProvider.overrideWithValue(repo),
+            cloudAddToLibraryProvider.overrideWithValue(CloudAddToLibrary(db)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pumpAndSettle();
+      expect(find.text('Kept Audio'), findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CloudLibraryBody)),
+        listen: false,
+      );
+      repo.failRequests = true;
+      container
+          .read(cloudSortOrderProvider.notifier)
+          .setOrder(CloudSortOrder.oldestFirst);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kept Audio'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
   });
 }
 
@@ -827,4 +882,33 @@ class _PagedAudioCloudRepository extends CloudIndexRepository {
     int page = 1,
     CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
   }) async => const [];
+}
+
+class _FailOnSecondCallCloudRepository extends CloudIndexRepository {
+  _FailOnSecondCallCloudRepository({this.audios = const []})
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  final List<RemoteLibraryItem> audios;
+  bool failRequests = false;
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    if (failRequests) throw StateError('network error');
+    return audios;
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    if (failRequests) throw StateError('network error');
+    return const [];
+  }
 }

@@ -8,6 +8,7 @@ class _CloudPagedList {
   int resetGeneration = 0;
   bool loading = false;
   bool done = false;
+  bool _singlePage = true;
   int _generation = 0;
 
   Future<void> load({
@@ -21,23 +22,26 @@ class _CloudPagedList {
     final generation = ++_generation;
     setState(() {
       loading = true;
-      if (reset) {
-        resetGeneration++;
-        items.clear();
-        _seenIds.clear();
-        nextPage = 1;
-        done = false;
-      }
     });
     final requestPage = reset ? 1 : nextPage;
     try {
       final batch = await fetch(requestPage);
       if (!isMounted() || generation != _generation) return;
       setState(() {
+        if (reset) {
+          resetGeneration++;
+          items.clear();
+          _seenIds.clear();
+          done = false;
+          _singlePage = true;
+        }
         final added = <RemoteLibraryItem>[
           for (final item in batch)
             if (_seenIds.add(item.id)) item,
         ];
+        if (!reset && added.isNotEmpty) {
+          _singlePage = false;
+        }
         items.addAll(added);
         nextPage = requestPage + 1;
         if (batch.isEmpty ||
@@ -45,7 +49,7 @@ class _CloudPagedList {
             batch.length < kCloudIndexPageSize) {
           done = true;
         }
-        if (reset && done) {
+        if (done && _singlePage) {
           items.sort(sortOrder.compareItems);
         }
       });
