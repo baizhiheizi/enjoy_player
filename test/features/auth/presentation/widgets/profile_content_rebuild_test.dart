@@ -110,6 +110,10 @@ void main() {
       );
       addTearDown(container.dispose);
 
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       final scheme = ColorScheme.fromSeed(
         seedColor: const Color(0xFF7B61FF),
         brightness: Brightness.dark,

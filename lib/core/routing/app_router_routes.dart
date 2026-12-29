@@ -212,6 +212,11 @@ List<RouteBase> _profileRoutes() => [
     path: kSubscriptionRoutePath,
     builder: (context, state) => const SubscriptionScreen(),
   ),
+  GoRoute(
+    name: 'pronunciation',
+    path: kPronunciationRoutePath,
+    builder: (context, state) => const PronunciationCheckupScreen(),
+  ),
 ];
 
 List<RouteBase> _vocabularyRoutes() => [

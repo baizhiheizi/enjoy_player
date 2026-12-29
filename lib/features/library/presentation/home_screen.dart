@@ -38,6 +38,7 @@ import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
 import 'package:enjoy_player/features/sample/application/starter_sample_launcher.dart';
 import 'package:enjoy_player/features/sample/presentation/starter_sample_actions.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_entry_cards.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 

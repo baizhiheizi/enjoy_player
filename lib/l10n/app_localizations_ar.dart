@@ -1791,6 +1791,26 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستظهر هنا العناصر التي تحفظها أثناء تسجيل الدخول.';
 
   @override
+  String get cloudSortLabel => 'ترتيب';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => 'الأحدث أولاً';
+
+  @override
+  String get cloudSortOldestFirst => 'الأقدم أولاً';
+
+  @override
+  String get cloudSortTitleAsc => 'العنوان (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'العنوان (Z–A)';
+
+  @override
   String get syncSnackSuccess => 'اكتملت المزامنة بنجاح.';
 
   @override
@@ -4629,6 +4649,291 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
+
+  @override
+  String get highlightsToggleLabel => 'أبرز العبارات';
+
+  @override
+  String get highlightsTitle => 'أبرز العبارات';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => 'التالي';
+
+  @override
+  String get highlightsBackToTranscript => 'النص';
+
+  @override
+  String get highlightsLoading => 'جارٍ اختيار أبرز العبارات…';
+
+  @override
+  String get highlightsEmpty => 'لا توجد عبارات بارزة لهذا النص بعد.';
+
+  @override
+  String get highlightsErrorTitle => 'تعذّر تحميل أبرز العبارات';
+
+  @override
+  String get highlightsErrorHint => 'حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get highlightsSignInHint => 'سجّل الدخول لعرض أبرز عبارات هذا النص.';
+
+  @override
+  String get highlightsSelectTooltip => 'اختيار للمقطع';
+
+  @override
+  String clipSelectedCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String get clipClearSelection => 'مسح';
+
+  @override
+  String get clipSaveAction => 'حفظ المقطع';
+
+  @override
+  String get clipSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get clipSavedSuccess => 'تم حفظ المقطع في مكتبتك.';
+
+  @override
+  String get clipSaveFailed => 'تعذّر حفظ المقطع. حاول مرة أخرى.';
+
+  @override
+  String get clipSaveFfmpegMissing => 'أداة الصوت غير متوفرة على هذا الجهاز.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      'يمكن حفظ المقاطع من الوسائط المحلية أو السحابية فقط.';
+
+  @override
+  String get clipSaveSignInRequired => 'سجّل الدخول لحفظ المقاطع في مكتبتك.';
+
+  @override
+  String get remixAction => 'أقولها بأسلوبي';
+
+  @override
+  String get remixSheetTitle => 'أقولها بأسلوبي';
+
+  @override
+  String get remixInputHint => 'أعد صياغة هذه الفكرة بكلماتك الخاصة…';
+
+  @override
+  String get remixSubmitAction => 'إعادة الصياغة';
+
+  @override
+  String get remixStreaming => 'جارٍ التحسين…';
+
+  @override
+  String get remixVariantNatural => 'طبيعي';
+
+  @override
+  String get remixVariantConcise => 'موجز';
+
+  @override
+  String get remixVariantFormal => 'رسمي';
+
+  @override
+  String get remixPlayAudio => 'تشغيل';
+
+  @override
+  String get remixStopAudio => 'إيقاف';
+
+  @override
+  String get remixSignInRequired => 'سجّل الدخول لاستخدام «أقولها بأسلوبي».';
+
+  @override
+  String get remixFailed => 'تعذّر إنشاء الصياغة. حاول مرة أخرى.';
+
+  @override
+  String get remixAudioUnavailable => 'الصوت غير جاهز بعد.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'قل العبارة من ذاكرتك ثم اكشفها للتحقق.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'العبارة المستهدفة مخفية';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'تلميح';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'العبارة الأساسية: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'عرض الإجابة';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'تسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'إيقاف وإظهار';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'تشغيل التسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'إيقاف التشغيل';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'حاول مجدداً';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'تذكرتها';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
+
+  @override
+  String get speechDnaTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaOverline => 'النطق';
+
+  @override
+  String get speechDnaEntryTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaEntrySubtitle => 'تدرّب على صوت واحد مركّز في كل مرة';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'صوت التركيز جاهز';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'متابعة فحص النطق';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'الصوت المستهدف $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'فتح الفحص';
+
+  @override
+  String get speechDnaInsufficientTitle => 'جارٍ بناء ملف النطق';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'واصل التدرّب على بضع جمل أخرى. سيُفتح الفحص التالي عندما تتوفر عينات كافية.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current من $required عينة';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'متابعة التدريب';
+
+  @override
+  String get speechDnaFocusOverline => 'التركيز الحالي';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count عينة';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'المتوسط $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'كلمات للتدريب';
+
+  @override
+  String get speechDnaStartRoundAction => 'بدء الفحص';
+
+  @override
+  String get speechDnaNewRoundAction => 'بدء فحص جديد';
+
+  @override
+  String get speechDnaDrillsHeading => 'التمارين';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'تمرين $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'تحديد كمكتمل';
+
+  @override
+  String get speechDnaDrillDone => 'مكتمل';
+
+  @override
+  String get speechDnaRetestHeading => 'اختبار جملة جديدة';
+
+  @override
+  String get speechDnaRetestHint =>
+      'اقرأ هذه الجملة الجديدة مرة واحدة لتلاحظ تحسّن الصوت الآن.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'الدرجة (اختياري)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'إنهاء الفحص';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'مكتمل';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'حفظ في Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'تم الحفظ في Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'فتح Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'تعذّر الحفظ في Craft. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaHistoryHeading => 'قبل وبعد';
+
+  @override
+  String get speechDnaHistoryEmpty => 'ستظهر فحوصات النطق المكتملة هنا.';
+
+  @override
+  String get speechDnaBeforeLabel => 'قبل';
+
+  @override
+  String get speechDnaAfterLabel => 'بعد';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+
+  @override
+  String get speechDnaAudioError => 'الصوت غير متاح';
+
+  @override
+  String get speechDnaActionFailed => 'تعذّر تحديث الفحص. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaLoadFailed => 'تعذّر تحميل فحص النطق.';
 
   @override
   String get craftCapturePause => 'إيقاف مؤقت';
@@ -6570,6 +6875,26 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'ستظهر هنا العناصر التي تحفظها أثناء تسجيل الدخول.';
 
   @override
+  String get cloudSortLabel => 'ترتيب';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => 'الأحدث أولاً';
+
+  @override
+  String get cloudSortOldestFirst => 'الأقدم أولاً';
+
+  @override
+  String get cloudSortTitleAsc => 'العنوان (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'العنوان (Z–A)';
+
+  @override
   String get syncSnackSuccess => 'اكتملت المزامنة بنجاح.';
 
   @override
@@ -9408,6 +9733,291 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
+
+  @override
+  String get highlightsToggleLabel => 'أبرز العبارات';
+
+  @override
+  String get highlightsTitle => 'أبرز العبارات';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => 'التالي';
+
+  @override
+  String get highlightsBackToTranscript => 'النص';
+
+  @override
+  String get highlightsLoading => 'جارٍ اختيار أبرز العبارات…';
+
+  @override
+  String get highlightsEmpty => 'لا توجد عبارات بارزة لهذا النص بعد.';
+
+  @override
+  String get highlightsErrorTitle => 'تعذّر تحميل أبرز العبارات';
+
+  @override
+  String get highlightsErrorHint => 'حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get highlightsSignInHint => 'سجّل الدخول لعرض أبرز عبارات هذا النص.';
+
+  @override
+  String get highlightsSelectTooltip => 'اختيار للمقطع';
+
+  @override
+  String clipSelectedCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String get clipClearSelection => 'مسح';
+
+  @override
+  String get clipSaveAction => 'حفظ المقطع';
+
+  @override
+  String get clipSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get clipSavedSuccess => 'تم حفظ المقطع في مكتبتك.';
+
+  @override
+  String get clipSaveFailed => 'تعذّر حفظ المقطع. حاول مرة أخرى.';
+
+  @override
+  String get clipSaveFfmpegMissing => 'أداة الصوت غير متوفرة على هذا الجهاز.';
+
+  @override
+  String get clipSaveSourceUnavailable =>
+      'يمكن حفظ المقاطع من الوسائط المحلية أو السحابية فقط.';
+
+  @override
+  String get clipSaveSignInRequired => 'سجّل الدخول لحفظ المقاطع في مكتبتك.';
+
+  @override
+  String get remixAction => 'أقولها بأسلوبي';
+
+  @override
+  String get remixSheetTitle => 'أقولها بأسلوبي';
+
+  @override
+  String get remixInputHint => 'أعد صياغة هذه الفكرة بكلماتك الخاصة…';
+
+  @override
+  String get remixSubmitAction => 'إعادة الصياغة';
+
+  @override
+  String get remixStreaming => 'جارٍ التحسين…';
+
+  @override
+  String get remixVariantNatural => 'طبيعي';
+
+  @override
+  String get remixVariantConcise => 'موجز';
+
+  @override
+  String get remixVariantFormal => 'رسمي';
+
+  @override
+  String get remixPlayAudio => 'تشغيل';
+
+  @override
+  String get remixStopAudio => 'إيقاف';
+
+  @override
+  String get remixSignInRequired => 'سجّل الدخول لاستخدام «أقولها بأسلوبي».';
+
+  @override
+  String get remixFailed => 'تعذّر إنشاء الصياغة. حاول مرة أخرى.';
+
+  @override
+  String get remixAudioUnavailable => 'الصوت غير جاهز بعد.';
+
+  @override
+  String get todayFiveBlindRecallPromptHint =>
+      'قل العبارة من ذاكرتك ثم اكشفها للتحقق.';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => 'العبارة المستهدفة مخفية';
+
+  @override
+  String get todayFiveBlindRecallHintAction => 'تلميح';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return 'العبارة الأساسية: $chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => 'عرض الإجابة';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => 'تسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => 'إيقاف وإظهار';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => 'تشغيل التسجيل';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => 'إيقاف التشغيل';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => 'حاول مجدداً';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => 'تذكرتها';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable =>
+      'الميكروفون غير متاح. يمكنك عرض الإجابة أو التبديل إلى وضع الاستماع فقط.';
+
+  @override
+  String get speechDnaTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaOverline => 'النطق';
+
+  @override
+  String get speechDnaEntryTitle => 'فحص النطق';
+
+  @override
+  String get speechDnaEntrySubtitle => 'تدرّب على صوت واحد مركّز في كل مرة';
+
+  @override
+  String get speechDnaHomeReadyTitle => 'صوت التركيز جاهز';
+
+  @override
+  String get speechDnaHomeContinueTitle => 'متابعة فحص النطق';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return 'الصوت المستهدف $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => 'فتح الفحص';
+
+  @override
+  String get speechDnaInsufficientTitle => 'جارٍ بناء ملف النطق';
+
+  @override
+  String get speechDnaInsufficientBody =>
+      'واصل التدرّب على بضع جمل أخرى. سيُفتح الفحص التالي عندما تتوفر عينات كافية.';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '$current من $required عينة';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => 'متابعة التدريب';
+
+  @override
+  String get speechDnaFocusOverline => 'التركيز الحالي';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count عينة';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return 'المتوسط $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => 'كلمات للتدريب';
+
+  @override
+  String get speechDnaStartRoundAction => 'بدء الفحص';
+
+  @override
+  String get speechDnaNewRoundAction => 'بدء فحص جديد';
+
+  @override
+  String get speechDnaDrillsHeading => 'التمارين';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return 'تمرين $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => 'تحديد كمكتمل';
+
+  @override
+  String get speechDnaDrillDone => 'مكتمل';
+
+  @override
+  String get speechDnaRetestHeading => 'اختبار جملة جديدة';
+
+  @override
+  String get speechDnaRetestHint =>
+      'اقرأ هذه الجملة الجديدة مرة واحدة لتلاحظ تحسّن الصوت الآن.';
+
+  @override
+  String get speechDnaRetestScoreLabel => 'الدرجة (اختياري)';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => 'إنهاء الفحص';
+
+  @override
+  String get speechDnaRoundCompletedLabel => 'مكتمل';
+
+  @override
+  String get speechDnaSaveToCraftAction => 'حفظ في Craft';
+
+  @override
+  String get speechDnaSavedToCraft => 'تم الحفظ في Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => 'فتح Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed =>
+      'تعذّر الحفظ في Craft. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaHistoryHeading => 'قبل وبعد';
+
+  @override
+  String get speechDnaHistoryEmpty => 'ستظهر فحوصات النطق المكتملة هنا.';
+
+  @override
+  String get speechDnaBeforeLabel => 'قبل';
+
+  @override
+  String get speechDnaAfterLabel => 'بعد';
+
+  @override
+  String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
+
+  @override
+  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+
+  @override
+  String get speechDnaAudioError => 'الصوت غير متاح';
+
+  @override
+  String get speechDnaActionFailed => 'تعذّر تحديث الفحص. حاول مرة أخرى.';
+
+  @override
+  String get speechDnaLoadFailed => 'تعذّر تحميل فحص النطق.';
 
   @override
   String get craftCapturePause => 'إيقاف مؤقت';

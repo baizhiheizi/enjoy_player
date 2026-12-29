@@ -12,10 +12,18 @@ class VideoApi extends RestApi {
   Future<List<JsonMap>> videos({
     String? provider,
     int? limit,
+    int? page,
+    String? sort,
+    String? direction,
+    bool? includeDeleted,
     String? updatedAfter,
   }) => listResource(_minePath, {
     'provider': provider,
     'limit': limit,
+    'page': page,
+    'sort': sort,
+    'direction': direction,
+    'includeDeleted': includeDeleted,
     'updatedAfter': updatedAfter,
   });
 

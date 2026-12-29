@@ -35,7 +35,38 @@ void main() {
       expect(qp['provider'], 'youtube');
       expect(qp['limit'], '25');
       expect(qp['updated_after'], '2026-01-01T00:00:00.000Z');
+      expect(qp.containsKey('page'), isFalse);
+      expect(qp.containsKey('sort'), isFalse);
+      expect(qp.containsKey('direction'), isFalse);
+      expect(qp.containsKey('include_deleted'), isFalse);
     });
+
+    test(
+      'forwards page, sort, direction and includeDeleted as query params',
+      () async {
+        http.Request? captured;
+        final mock = MockClient((request) async {
+          captured = request;
+          return http.Response('[]', 200);
+        });
+
+        await VideoApi(_client(mock)).videos(
+          limit: 200,
+          page: 3,
+          sort: 'title',
+          direction: 'asc',
+          includeDeleted: false,
+        );
+
+        expect(captured!.url.path, '/api/v1/mine/videos');
+        final qp = captured!.url.queryParameters;
+        expect(qp['limit'], '200');
+        expect(qp['page'], '3');
+        expect(qp['sort'], 'title');
+        expect(qp['direction'], 'asc');
+        expect(qp['include_deleted'], 'false');
+      },
+    );
 
     test('returns parsed JSON list', () async {
       final mock = MockClient((_) async {

@@ -1711,6 +1711,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudEmptyVideoSubtitle => '登录后保存的项目会显示在此处。';
 
   @override
+  String get cloudSortLabel => '排序';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '从新到旧';
+
+  @override
+  String get cloudSortOldestFirst => '从旧到新';
+
+  @override
+  String get cloudSortTitleAsc => '标题 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '标题 (Z–A)';
+
+  @override
   String get syncSnackSuccess => '同步已成功完成。';
 
   @override
@@ -4415,6 +4435,285 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get highlightsToggleLabel => '精选';
+
+  @override
+  String get highlightsTitle => '精选';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '换一批';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => '正在挑选精选表达…';
+
+  @override
+  String get highlightsEmpty => '这段字幕暂无精选表达。';
+
+  @override
+  String get highlightsErrorTitle => '暂时无法加载精选';
+
+  @override
+  String get highlightsErrorHint => '请稍后再试。';
+
+  @override
+  String get highlightsSignInHint => '登录后即可查看字幕精选。';
+
+  @override
+  String get highlightsSelectTooltip => '选中以保存片段';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '已选 $count 句';
+  }
+
+  @override
+  String get clipClearSelection => '清除';
+
+  @override
+  String get clipSaveAction => '保存片段';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => '已保存片段到媒体库。';
+
+  @override
+  String get clipSaveFailed => '保存片段失败，请重试。';
+
+  @override
+  String get clipSaveFfmpegMissing => '当前设备音频工具不可用。';
+
+  @override
+  String get clipSaveSourceUnavailable => '仅支持从本地或云端媒体库文件保存片段。';
+
+  @override
+  String get clipSaveSignInRequired => '登录后即可保存片段到媒体库。';
+
+  @override
+  String get remixAction => '换我来说';
+
+  @override
+  String get remixSheetTitle => '换我来说';
+
+  @override
+  String get remixInputHint => '用你自己的话表达或改写这个意思…';
+
+  @override
+  String get remixSubmitAction => '改写';
+
+  @override
+  String get remixStreaming => '润色中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '简洁';
+
+  @override
+  String get remixVariantFormal => '正式';
+
+  @override
+  String get remixPlayAudio => '播放';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => '登录后即可使用「换我来说」。';
+
+  @override
+  String get remixFailed => '生成改写失败，请重试。';
+
+  @override
+  String get remixAudioUnavailable => '音频暂不可用。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '先凭记忆说出来，再翻开核对。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目标表达已隐藏';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '提示';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '常用语块：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '看答案';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '录音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止并显示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '回听录音';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '停止回听';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '再试一次';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '记住了';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable => '麦克风不可用，可直接查看答案或切换为仅听模式。';
+
+  @override
+  String get speechDnaTitle => '发音体检';
+
+  @override
+  String get speechDnaOverline => '发音练习';
+
+  @override
+  String get speechDnaEntryTitle => '发音体检';
+
+  @override
+  String get speechDnaEntrySubtitle => '一次专注打磨一个音素';
+
+  @override
+  String get speechDnaHomeReadyTitle => '本周重点音已就绪';
+
+  @override
+  String get speechDnaHomeContinueTitle => '继续发音体检';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '重点音素 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '打开体检';
+
+  @override
+  String get speechDnaInsufficientTitle => '正在积累发音样本';
+
+  @override
+  String get speechDnaInsufficientBody => '继续练习几句跟读，样本充足后将自动解锁发音体检。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '已完成 $current / $required 个样本';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '继续练习';
+
+  @override
+  String get speechDnaFocusOverline => '当前重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count 个样本';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '均分 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '需加强的单词';
+
+  @override
+  String get speechDnaStartRoundAction => '开始体检';
+
+  @override
+  String get speechDnaNewRoundAction => '开始新一轮体检';
+
+  @override
+  String get speechDnaDrillsHeading => '针对性练习';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '练习 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '标记完成';
+
+  @override
+  String get speechDnaDrillDone => '已完成';
+
+  @override
+  String get speechDnaRetestHeading => '新句复测';
+
+  @override
+  String get speechDnaRetestHint => '朗读这句全新例句，感受当前发音变化。';
+
+  @override
+  String get speechDnaRetestScoreLabel => '分数（可选）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '完成体检';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '已完成';
+
+  @override
+  String get speechDnaSaveToCraftAction => '保存到 Craft';
+
+  @override
+  String get speechDnaSavedToCraft => '已保存到 Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => '打开 Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed => '无法保存到 Craft，请重试。';
+
+  @override
+  String get speechDnaHistoryHeading => '前后对比';
+
+  @override
+  String get speechDnaHistoryEmpty => '完成后的发音体检记录会显示在这里。';
+
+  @override
+  String get speechDnaBeforeLabel => '练习前';
+
+  @override
+  String get speechDnaAfterLabel => '练习后';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '播放录音';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '暂停录音';
+
+  @override
+  String get speechDnaAudioError => '音频不可用';
+
+  @override
+  String get speechDnaActionFailed => '更新体检失败，请重试。';
+
+  @override
+  String get speechDnaLoadFailed => '无法加载发音体检。';
 
   @override
   String get craftCapturePause => '暂停';
@@ -6266,6 +6565,26 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get cloudEmptyVideoSubtitle => '登录后保存的项目会显示在此处。';
 
   @override
+  String get cloudSortLabel => '排序';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '从新到旧';
+
+  @override
+  String get cloudSortOldestFirst => '从旧到新';
+
+  @override
+  String get cloudSortTitleAsc => '标题 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '标题 (Z–A)';
+
+  @override
   String get syncSnackSuccess => '同步已成功完成。';
 
   @override
@@ -8970,6 +9289,285 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get todayFiveSummaryDoneAction => '返回首页';
+
+  @override
+  String get highlightsToggleLabel => '精选';
+
+  @override
+  String get highlightsTitle => '精选';
+
+  @override
+  String highlightsBatchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get highlightsNextBatch => '换一批';
+
+  @override
+  String get highlightsBackToTranscript => '字幕';
+
+  @override
+  String get highlightsLoading => '正在挑选精选表达…';
+
+  @override
+  String get highlightsEmpty => '这段字幕暂无精选表达。';
+
+  @override
+  String get highlightsErrorTitle => '暂时无法加载精选';
+
+  @override
+  String get highlightsErrorHint => '请稍后再试。';
+
+  @override
+  String get highlightsSignInHint => '登录后即可查看字幕精选。';
+
+  @override
+  String get highlightsSelectTooltip => '选中以保存片段';
+
+  @override
+  String clipSelectedCount(int count) {
+    return '已选 $count 句';
+  }
+
+  @override
+  String get clipClearSelection => '清除';
+
+  @override
+  String get clipSaveAction => '保存片段';
+
+  @override
+  String get clipSaving => '保存中…';
+
+  @override
+  String get clipSavedSuccess => '已保存片段到媒体库。';
+
+  @override
+  String get clipSaveFailed => '保存片段失败，请重试。';
+
+  @override
+  String get clipSaveFfmpegMissing => '当前设备音频工具不可用。';
+
+  @override
+  String get clipSaveSourceUnavailable => '仅支持从本地或云端媒体库文件保存片段。';
+
+  @override
+  String get clipSaveSignInRequired => '登录后即可保存片段到媒体库。';
+
+  @override
+  String get remixAction => '换我来说';
+
+  @override
+  String get remixSheetTitle => '换我来说';
+
+  @override
+  String get remixInputHint => '用你自己的话表达或改写这个意思…';
+
+  @override
+  String get remixSubmitAction => '改写';
+
+  @override
+  String get remixStreaming => '润色中…';
+
+  @override
+  String get remixVariantNatural => '自然';
+
+  @override
+  String get remixVariantConcise => '简洁';
+
+  @override
+  String get remixVariantFormal => '正式';
+
+  @override
+  String get remixPlayAudio => '播放';
+
+  @override
+  String get remixStopAudio => '停止';
+
+  @override
+  String get remixSignInRequired => '登录后即可使用「换我来说」。';
+
+  @override
+  String get remixFailed => '生成改写失败，请重试。';
+
+  @override
+  String get remixAudioUnavailable => '音频暂不可用。';
+
+  @override
+  String get todayFiveBlindRecallPromptHint => '先凭记忆说出来，再翻开核对。';
+
+  @override
+  String get todayFiveBlindRecallHiddenLabel => '目标表达已隐藏';
+
+  @override
+  String get todayFiveBlindRecallHintAction => '提示';
+
+  @override
+  String todayFiveBlindRecallChunkHint(String chunk) {
+    return '常用语块：$chunk';
+  }
+
+  @override
+  String get todayFiveBlindRecallPeekAction => '看答案';
+
+  @override
+  String get todayFiveBlindRecallRecordAction => '录音';
+
+  @override
+  String get todayFiveBlindRecallStopRevealAction => '停止并显示';
+
+  @override
+  String get todayFiveBlindRecallPlayTakeAction => '回听录音';
+
+  @override
+  String get todayFiveBlindRecallStopTakeAction => '停止回听';
+
+  @override
+  String get todayFiveBlindRecallRetryAction => '再试一次';
+
+  @override
+  String get todayFiveBlindRecallRememberedAction => '记住了';
+
+  @override
+  String get todayFiveBlindRecallMicUnavailable => '麦克风不可用，可直接查看答案或切换为仅听模式。';
+
+  @override
+  String get speechDnaTitle => '发音体检';
+
+  @override
+  String get speechDnaOverline => '发音练习';
+
+  @override
+  String get speechDnaEntryTitle => '发音体检';
+
+  @override
+  String get speechDnaEntrySubtitle => '一次专注打磨一个音素';
+
+  @override
+  String get speechDnaHomeReadyTitle => '本周重点音已就绪';
+
+  @override
+  String get speechDnaHomeContinueTitle => '继续发音体检';
+
+  @override
+  String speechDnaHomeTargetHint(String phoneme) {
+    return '重点音素 $phoneme';
+  }
+
+  @override
+  String get speechDnaHomeOpenAction => '打开体检';
+
+  @override
+  String get speechDnaInsufficientTitle => '正在积累发音样本';
+
+  @override
+  String get speechDnaInsufficientBody => '继续练习几句跟读，样本充足后将自动解锁发音体检。';
+
+  @override
+  String speechDnaInsufficientProgress(int current, int required) {
+    return '已完成 $current / $required 个样本';
+  }
+
+  @override
+  String get speechDnaInsufficientBack => '继续练习';
+
+  @override
+  String get speechDnaFocusOverline => '当前重点';
+
+  @override
+  String speechDnaFocusSamples(int count) {
+    return '$count 个样本';
+  }
+
+  @override
+  String speechDnaEwmaScore(String score) {
+    return '均分 $score';
+  }
+
+  @override
+  String get speechDnaWeakWordsHeading => '需加强的单词';
+
+  @override
+  String get speechDnaStartRoundAction => '开始体检';
+
+  @override
+  String get speechDnaNewRoundAction => '开始新一轮体检';
+
+  @override
+  String get speechDnaDrillsHeading => '针对性练习';
+
+  @override
+  String speechDnaDrillProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String speechDnaDrillNumber(int number) {
+    return '练习 $number';
+  }
+
+  @override
+  String get speechDnaDrillMarkDone => '标记完成';
+
+  @override
+  String get speechDnaDrillDone => '已完成';
+
+  @override
+  String get speechDnaRetestHeading => '新句复测';
+
+  @override
+  String get speechDnaRetestHint => '朗读这句全新例句，感受当前发音变化。';
+
+  @override
+  String get speechDnaRetestScoreLabel => '分数（可选）';
+
+  @override
+  String get speechDnaRetestScoreHint => '0–100';
+
+  @override
+  String get speechDnaRetestFinishAction => '完成体检';
+
+  @override
+  String get speechDnaRoundCompletedLabel => '已完成';
+
+  @override
+  String get speechDnaSaveToCraftAction => '保存到 Craft';
+
+  @override
+  String get speechDnaSavedToCraft => '已保存到 Craft';
+
+  @override
+  String get speechDnaOpenCraftAction => '打开 Craft';
+
+  @override
+  String get speechDnaSaveToCraftFailed => '无法保存到 Craft，请重试。';
+
+  @override
+  String get speechDnaHistoryHeading => '前后对比';
+
+  @override
+  String get speechDnaHistoryEmpty => '完成后的发音体检记录会显示在这里。';
+
+  @override
+  String get speechDnaBeforeLabel => '练习前';
+
+  @override
+  String get speechDnaAfterLabel => '练习后';
+
+  @override
+  String get speechDnaPlayAudioTooltip => '播放录音';
+
+  @override
+  String get speechDnaPauseAudioTooltip => '暂停录音';
+
+  @override
+  String get speechDnaAudioError => '音频不可用';
+
+  @override
+  String get speechDnaActionFailed => '更新体检失败，请重试。';
+
+  @override
+  String get speechDnaLoadFailed => '无法加载发音体检。';
 
   @override
   String get craftCapturePause => '暂停';

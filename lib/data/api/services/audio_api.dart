@@ -12,10 +12,16 @@ class AudioApi extends RestApi {
   Future<List<JsonMap>> audios({
     String? provider,
     int? limit,
+    int? page,
+    String? sort,
+    String? direction,
     String? updatedAfter,
   }) => listResource(_path, {
     'provider': provider,
     'limit': limit,
+    'page': page,
+    'sort': sort,
+    'direction': direction,
     'updatedAfter': updatedAfter,
   });
 

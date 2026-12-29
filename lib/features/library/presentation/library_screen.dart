@@ -11,8 +11,11 @@ import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
+import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/cloud/presentation/cloud_library_body.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/library_search_field.dart';
@@ -100,6 +103,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       },
     );
   }
+
+  Widget _cloudSortMenu(AppLocalizations l10n, double height) {
+    final sortOrder = ref.watch(cloudSortOrderProvider);
+    return EnjoyFilterMenu<CloudSortOrder>(
+      key: const ValueKey<String>('cloud-sort-menu'),
+      label: l10n.cloudSortLabel,
+      value: sortOrder,
+      entries: [
+        for (final order in CloudSortOrder.values)
+          (order, _cloudSortOptionLabel(l10n, order)),
+      ],
+      formatLabel: l10n.cloudSortValue,
+      height: height,
+      onChanged: (next) =>
+          ref.read(cloudSortOrderProvider.notifier).setOrder(next),
+    );
+  }
+
+  String _cloudSortOptionLabel(AppLocalizations l10n, CloudSortOrder order) =>
+      switch (order) {
+        CloudSortOrder.newestFirst => l10n.cloudSortNewestFirst,
+        CloudSortOrder.oldestFirst => l10n.cloudSortOldestFirst,
+        CloudSortOrder.titleAsc => l10n.cloudSortTitleAsc,
+        CloudSortOrder.titleDesc => l10n.cloudSortTitleDesc,
+      };
 
   Widget _discoverSourceButton(AppLocalizations l10n, {required bool compact}) {
     if (compact) {
@@ -252,13 +280,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(inset, 8, inset, 18),
-              child: phone || isCloud
+              child: isCloud
+                  ? (phone
+                        ? Wrap(
+                            spacing: 12,
+                            runSpacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              kind,
+                              _cloudSortMenu(l10n, t.segmentHeight),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              kind,
+                              const Spacer(),
+                              _cloudSortMenu(l10n, t.segmentHeight),
+                            ],
+                          ))
+                  : phone
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        kind,
-                        if (!isCloud) ...[const SizedBox(height: 12), search],
-                      ],
+                      children: [kind, const SizedBox(height: 12), search],
                     )
                   : Row(
                       children: [
