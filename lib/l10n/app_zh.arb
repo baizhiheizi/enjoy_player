@@ -758,6 +758,12 @@
   "cloudEmptyAudioSubtitle": "登录后保存的项目会显示在此处。",
   "cloudEmptyVideoTitle": "暂无云端视频",
   "cloudEmptyVideoSubtitle": "登录后保存的项目会显示在此处。",
+  "cloudSortLabel": "排序",
+  "cloudSortValue": "{label}：{value}",
+  "cloudSortNewestFirst": "从新到旧",
+  "cloudSortOldestFirst": "从旧到新",
+  "cloudSortTitleAsc": "标题 (A–Z)",
+  "cloudSortTitleDesc": "标题 (Z–A)",
   "syncSnackSuccess": "同步已成功完成。",
   "syncSnackIssues": "同步结束：{synced} 项成功，{failed} 项失败。",
   "@syncSnackIssues": {

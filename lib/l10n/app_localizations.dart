@@ -3357,6 +3357,42 @@ abstract class AppLocalizations {
   /// **'Items you save while signed in will appear here.'**
   String get cloudEmptyVideoSubtitle;
 
+  /// Filter pill label for sorting remote cloud library items.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get cloudSortLabel;
+
+  /// Cloud sort pill text combining the sort label and active option.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String cloudSortValue(String label, String value);
+
+  /// Sort remote cloud media by updated time descending.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get cloudSortNewestFirst;
+
+  /// Sort remote cloud media by updated time ascending.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get cloudSortOldestFirst;
+
+  /// Sort remote cloud media alphabetically by title ascending.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (A–Z)'**
+  String get cloudSortTitleAsc;
+
+  /// Sort remote cloud media alphabetically by title descending.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (Z–A)'**
+  String get cloudSortTitleDesc;
+
   /// No description provided for @syncSnackSuccess.
   ///
   /// In en, this message translates to:

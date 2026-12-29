@@ -1711,6 +1711,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudEmptyVideoSubtitle => '登录后保存的项目会显示在此处。';
 
   @override
+  String get cloudSortLabel => '排序';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '从新到旧';
+
+  @override
+  String get cloudSortOldestFirst => '从旧到新';
+
+  @override
+  String get cloudSortTitleAsc => '标题 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '标题 (Z–A)';
+
+  @override
   String get syncSnackSuccess => '同步已成功完成。';
 
   @override
@@ -6401,6 +6421,26 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get cloudEmptyVideoSubtitle => '登录后保存的项目会显示在此处。';
+
+  @override
+  String get cloudSortLabel => '排序';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '从新到旧';
+
+  @override
+  String get cloudSortOldestFirst => '从旧到新';
+
+  @override
+  String get cloudSortTitleAsc => '标题 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '标题 (Z–A)';
 
   @override
   String get syncSnackSuccess => '同步已成功完成。';

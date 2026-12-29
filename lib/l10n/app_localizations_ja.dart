@@ -1746,6 +1746,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cloudEmptyVideoSubtitle => 'サインイン中に保存したアイテムがここに表示されます。';
 
   @override
+  String get cloudSortLabel => '並び替え';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '新しい順';
+
+  @override
+  String get cloudSortOldestFirst => '古い順';
+
+  @override
+  String get cloudSortTitleAsc => 'タイトル (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'タイトル (Z–A)';
+
+  @override
   String get syncSnackSuccess => '同期は正常に終了しました。';
 
   @override
@@ -6516,6 +6536,26 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get cloudEmptyVideoSubtitle => 'サインイン中に保存したアイテムがここに表示されます。';
+
+  @override
+  String get cloudSortLabel => '並び替え';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '新しい順';
+
+  @override
+  String get cloudSortOldestFirst => '古い順';
+
+  @override
+  String get cloudSortTitleAsc => 'タイトル (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'タイトル (Z–A)';
 
   @override
   String get syncSnackSuccess => '同期は正常に終了しました。';

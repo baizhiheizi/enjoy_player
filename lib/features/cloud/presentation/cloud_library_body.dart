@@ -30,6 +30,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_ca
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
 import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
 import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -70,34 +71,40 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
   }
 
   Future<void> _loadAudioPage({required bool reset}) {
+    final sortOrder = ref.read(cloudSortOrderProvider);
     return _loadPage(
       page: _audios,
       reset: reset,
-      fetch: (cursor) => ref
+      sortOrder: sortOrder,
+      fetch: (page) => ref
           .read(cloudIndexRepositoryProvider)
-          .fetchAudios(updatedAfter: cursor),
+          .fetchAudios(page: page, sortOrder: sortOrder),
     );
   }
 
   Future<void> _loadVideoPage({required bool reset}) {
+    final sortOrder = ref.read(cloudSortOrderProvider);
     return _loadPage(
       page: _videos,
       reset: reset,
-      fetch: (cursor) => ref
+      sortOrder: sortOrder,
+      fetch: (page) => ref
           .read(cloudIndexRepositoryProvider)
-          .fetchVideos(updatedAfter: cursor),
+          .fetchVideos(page: page, sortOrder: sortOrder),
     );
   }
 
   Future<void> _loadPage({
     required _CloudPagedList page,
     required bool reset,
-    required Future<List<RemoteLibraryItem>> Function(String? cursor) fetch,
+    required CloudSortOrder sortOrder,
+    required Future<List<RemoteLibraryItem>> Function(int page) fetch,
   }) async {
     final auth = ref.read(authCtrlProvider).valueOrNull;
     if (auth is! AuthSignedIn) return;
     await page.load(
       reset: reset,
+      sortOrder: sortOrder,
       isMounted: () => mounted,
       setState: setState,
       fetch: fetch,
@@ -116,6 +123,9 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    ref.listen<CloudSortOrder>(cloudSortOrderProvider, (previous, next) {
+      if (previous != next) unawaited(_loadInitial());
+    });
     return SignedInGate(
       surface: AuthRequiredSurface.cloud,
       loading: const SkeletonMediaList(),
@@ -124,6 +134,7 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
         children: [
           _CloudPagedMedia(
             page: _videos,
+            resetGeneration: _videos.resetGeneration,
             onLoadMore: () => _loadVideoPage(reset: false),
             onRefresh: () => _loadVideoPage(reset: true),
             skeleton: const SkeletonMediaGrid(),
@@ -133,6 +144,7 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
           ),
           _CloudPagedMedia(
             page: _audios,
+            resetGeneration: _audios.resetGeneration,
             onLoadMore: () => _loadAudioPage(reset: false),
             onRefresh: () => _loadAudioPage(reset: true),
             skeleton: const SkeletonMediaList(),

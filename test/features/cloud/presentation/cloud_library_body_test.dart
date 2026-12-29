@@ -14,6 +14,8 @@ import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_ca
 import 'package:enjoy_player/features/cloud/application/cloud_add_to_library.dart';
 import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
 import 'package:enjoy_player/features/cloud/data/cloud_index_repository.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
 import 'package:enjoy_player/features/cloud/presentation/cloud_library_body.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -89,12 +91,16 @@ class _FakeCloudIndexRepository extends CloudIndexRepository {
   final List<RemoteLibraryItem> fakeVideos;
 
   @override
-  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async =>
-      fakeAudios;
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async => fakeAudios;
 
   @override
-  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async =>
-      fakeVideos;
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async => fakeVideos;
 }
 
 ApiClient _dummyClient() {
@@ -110,7 +116,9 @@ RemoteLibraryItem _audioItem({
   String title = 'Podcast Episode 1',
   String language = 'en',
   int durationSeconds = 300,
+  DateTime? updatedAt,
 }) {
+  final stamp = updatedAt ?? DateTime.utc(2024, 1, 1);
   return RemoteLibraryItem(
     id: id,
     isVideo: false,
@@ -118,14 +126,18 @@ RemoteLibraryItem _audioItem({
     durationSeconds: durationSeconds,
     language: language,
     provider: 'user',
-    rawJson: {'id': id, 'updatedAt': '2024-01-01T00:00:00Z'},
+    updatedAt: stamp,
+    createdAt: stamp,
+    rawJson: {'id': id, 'updatedAt': stamp.toIso8601String()},
   );
 }
 
 RemoteLibraryItem _videoItem({
   String id = 'video-1',
   String title = 'Lecture 1',
+  DateTime? updatedAt,
 }) {
+  final stamp = updatedAt ?? DateTime.utc(2024, 1, 1);
   return RemoteLibraryItem(
     id: id,
     isVideo: true,
@@ -133,7 +145,9 @@ RemoteLibraryItem _videoItem({
     durationSeconds: 600,
     language: 'en',
     provider: 'user',
-    rawJson: {'id': id, 'updatedAt': '2024-01-01T00:00:00Z'},
+    updatedAt: stamp,
+    createdAt: stamp,
+    rawJson: {'id': id, 'updatedAt': stamp.toIso8601String()},
   );
 }
 
@@ -485,6 +499,269 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+      'initial load uses newestFirst and sorts single-page ascending fallback',
+      (tester) async {
+        final repo = _RecordingCloudIndexRepository(
+          audios: [
+            _audioItem(
+              id: 'a-old',
+              title: 'Older Audio',
+              updatedAt: DateTime.utc(2026, 1, 1),
+            ),
+            _audioItem(
+              id: 'a-new',
+              title: 'Newer Audio',
+              updatedAt: DateTime.utc(2026, 1, 5),
+            ),
+          ],
+          videos: [
+            _videoItem(
+              id: 'v-old',
+              title: 'Older Video',
+              updatedAt: DateTime.utc(2026, 1, 1),
+            ),
+            _videoItem(
+              id: 'v-new',
+              title: 'Newer Video',
+              updatedAt: DateTime.utc(2026, 1, 5),
+            ),
+          ],
+        );
+        final stateKey = GlobalKey<CloudLibraryBodyState>();
+        await tester.pumpWidget(
+          _harness(
+            stateKey: stateKey,
+            initialTabIndex: 1,
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              playerControllerProvider.overrideWith(_NullPlayerController.new),
+              cloudIndexRepositoryProvider.overrideWithValue(repo),
+              cloudAddToLibraryProvider.overrideWithValue(
+                CloudAddToLibrary(db),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        stateKey.currentState!.refreshActiveTab();
+        await tester.pumpAndSettle();
+
+        expect(repo.audioCalls.first, (
+          page: 1,
+          sortOrder: CloudSortOrder.newestFirst,
+        ));
+
+        final newerY = tester.getTopLeft(find.text('Newer Audio')).dy;
+        final olderY = tester.getTopLeft(find.text('Older Audio')).dy;
+        expect(newerY, lessThan(olderY));
+
+        final tabController = DefaultTabController.of(
+          tester.element(find.byType(CloudLibraryBody)),
+        );
+        tabController.index = 0;
+        await tester.pumpAndSettle();
+        stateKey.currentState!.refreshActiveTab();
+        await tester.pumpAndSettle();
+
+        expect(repo.videoCalls.first, (
+          page: 1,
+          sortOrder: CloudSortOrder.newestFirst,
+        ));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
+
+    testWidgets(
+      'changing cloudSortOrderProvider refetches both tabs and reorders items',
+      (tester) async {
+        final repo = _RecordingCloudIndexRepository(
+          audios: [
+            _audioItem(
+              id: 'a-old',
+              title: 'Zulu Audio',
+              updatedAt: DateTime.utc(2026, 1, 1),
+            ),
+            _audioItem(
+              id: 'a-new',
+              title: 'Alpha Audio',
+              updatedAt: DateTime.utc(2026, 1, 5),
+            ),
+          ],
+          videos: [
+            _videoItem(
+              id: 'v-old',
+              title: 'Zulu Video',
+              updatedAt: DateTime.utc(2026, 1, 1),
+            ),
+            _videoItem(
+              id: 'v-new',
+              title: 'Alpha Video',
+              updatedAt: DateTime.utc(2026, 1, 5),
+            ),
+          ],
+        );
+        final stateKey = GlobalKey<CloudLibraryBodyState>();
+        await tester.pumpWidget(
+          _harness(
+            stateKey: stateKey,
+            initialTabIndex: 1,
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              playerControllerProvider.overrideWith(_NullPlayerController.new),
+              cloudIndexRepositoryProvider.overrideWithValue(repo),
+              cloudAddToLibraryProvider.overrideWithValue(
+                CloudAddToLibrary(db),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CloudLibraryBody)),
+          listen: false,
+        );
+        repo.audioCalls.clear();
+        repo.videoCalls.clear();
+
+        container
+            .read(cloudSortOrderProvider.notifier)
+            .setOrder(CloudSortOrder.oldestFirst);
+        await tester.pumpAndSettle();
+
+        expect(repo.audioCalls, [
+          (page: 1, sortOrder: CloudSortOrder.oldestFirst),
+        ]);
+        expect(repo.videoCalls, [
+          (page: 1, sortOrder: CloudSortOrder.oldestFirst),
+        ]);
+
+        final zuluY = tester.getTopLeft(find.text('Zulu Audio')).dy;
+        final alphaY = tester.getTopLeft(find.text('Alpha Audio')).dy;
+        expect(zuluY, lessThan(alphaY));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
+
+    testWidgets(
+      'paginates page 1 then page 2 on scroll and stops on duplicate-only page',
+      (tester) async {
+        final page1 = List<RemoteLibraryItem>.generate(
+          kCloudIndexPageSize,
+          (i) => _audioItem(
+            id: 'a-$i',
+            title: 'Audio $i',
+            updatedAt: DateTime.utc(2026, 1, 1).add(Duration(minutes: i)),
+          ),
+        );
+        final repo = _PagedAudioCloudRepository(page1);
+        final stateKey = GlobalKey<CloudLibraryBodyState>();
+        await tester.pumpWidget(
+          _harness(
+            stateKey: stateKey,
+            initialTabIndex: 1,
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              playerControllerProvider.overrideWith(_NullPlayerController.new),
+              cloudIndexRepositoryProvider.overrideWithValue(repo),
+              cloudAddToLibraryProvider.overrideWithValue(
+                CloudAddToLibrary(db),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        stateKey.currentState!.refreshActiveTab();
+        await tester.pumpAndSettle();
+
+        expect(repo.requestedPages, [1]);
+
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        expect(repo.requestedPages, [1, 2]);
+
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        expect(repo.requestedPages, [1, 2]);
+
+        scrollable.position.jumpTo(0);
+        await tester.pumpAndSettle();
+
+        final newestY = tester.getTopLeft(find.text('Audio 199')).dy;
+        final prevY = tester.getTopLeft(find.text('Audio 198')).dy;
+        expect(newestY, lessThan(prevY));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
+
+    testWidgets('failed sort-change reset preserves existing items', (
+      tester,
+    ) async {
+      final repo = _FailOnSecondCallCloudRepository(
+        audios: [
+          _audioItem(
+            id: 'a-1',
+            title: 'Kept Audio',
+            updatedAt: DateTime.utc(2026, 1, 5),
+          ),
+        ],
+      );
+      final stateKey = GlobalKey<CloudLibraryBodyState>();
+      await tester.pumpWidget(
+        _harness(
+          stateKey: stateKey,
+          initialTabIndex: 1,
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+            playerControllerProvider.overrideWith(_NullPlayerController.new),
+            cloudIndexRepositoryProvider.overrideWithValue(repo),
+            cloudAddToLibraryProvider.overrideWithValue(CloudAddToLibrary(db)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      stateKey.currentState!.refreshActiveTab();
+      await tester.pumpAndSettle();
+      expect(find.text('Kept Audio'), findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CloudLibraryBody)),
+        listen: false,
+      );
+      repo.failRequests = true;
+      container
+          .read(cloudSortOrderProvider.notifier)
+          .setOrder(CloudSortOrder.oldestFirst);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kept Audio'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
   });
 }
 
@@ -508,11 +785,16 @@ class _GatedCloudIndexRepository extends CloudIndexRepository {
   int videoCalls = 0;
 
   @override
-  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async =>
-      const [];
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async => const [];
 
   @override
-  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async {
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
     videoCalls++;
     if (videoCalls == 1) return firstVideoGate.future;
     return [_videoItem(id: 'fresh', title: 'Fresh Video')];
@@ -527,12 +809,106 @@ class _ThrowingCloudIndexRepository extends CloudIndexRepository {
       );
 
   @override
-  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async {
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
     throw StateError('network error');
   }
 
   @override
-  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async {
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
     throw StateError('network error');
+  }
+}
+
+class _RecordingCloudIndexRepository extends CloudIndexRepository {
+  _RecordingCloudIndexRepository({
+    this.audios = const [],
+    this.videos = const [],
+  }) : super(
+         audioApi: AudioApi(_dummyClient()),
+         videoApi: VideoApi(_dummyClient()),
+       );
+
+  final List<RemoteLibraryItem> audios;
+  final List<RemoteLibraryItem> videos;
+  final List<({int page, CloudSortOrder sortOrder})> audioCalls = [];
+  final List<({int page, CloudSortOrder sortOrder})> videoCalls = [];
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    audioCalls.add((page: page, sortOrder: sortOrder));
+    return audios;
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    videoCalls.add((page: page, sortOrder: sortOrder));
+    return videos;
+  }
+}
+
+class _PagedAudioCloudRepository extends CloudIndexRepository {
+  _PagedAudioCloudRepository(this._page1)
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  final List<RemoteLibraryItem> _page1;
+  final List<int> requestedPages = [];
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    requestedPages.add(page);
+    return _page1;
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async => const [];
+}
+
+class _FailOnSecondCallCloudRepository extends CloudIndexRepository {
+  _FailOnSecondCallCloudRepository({this.audios = const []})
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  final List<RemoteLibraryItem> audios;
+  bool failRequests = false;
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    if (failRequests) throw StateError('network error');
+    return audios;
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    if (failRequests) throw StateError('network error');
+    return const [];
   }
 }

@@ -1088,6 +1088,38 @@
   "cloudEmptyAudioSubtitle": "Items you save while signed in will appear here.",
   "cloudEmptyVideoTitle": "No cloud video yet",
   "cloudEmptyVideoSubtitle": "Items you save while signed in will appear here.",
+  "cloudSortLabel": "Sort",
+  "@cloudSortLabel": {
+    "description": "Filter pill label for sorting remote cloud library items."
+  },
+  "cloudSortValue": "{label}: {value}",
+  "@cloudSortValue": {
+    "description": "Cloud sort pill text combining the sort label and active option.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSortNewestFirst": "Newest first",
+  "@cloudSortNewestFirst": {
+    "description": "Sort remote cloud media by updated time descending."
+  },
+  "cloudSortOldestFirst": "Oldest first",
+  "@cloudSortOldestFirst": {
+    "description": "Sort remote cloud media by updated time ascending."
+  },
+  "cloudSortTitleAsc": "Title (A–Z)",
+  "@cloudSortTitleAsc": {
+    "description": "Sort remote cloud media alphabetically by title ascending."
+  },
+  "cloudSortTitleDesc": "Title (Z–A)",
+  "@cloudSortTitleDesc": {
+    "description": "Sort remote cloud media alphabetically by title descending."
+  },
   "syncSnackSuccess": "Sync finished successfully.",
   "syncSnackIssues": "Sync finished: {synced} succeeded, {failed} failed.",
   "@syncSnackIssues": {

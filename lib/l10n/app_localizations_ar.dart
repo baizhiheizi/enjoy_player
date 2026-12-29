@@ -1791,6 +1791,26 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستظهر هنا العناصر التي تحفظها أثناء تسجيل الدخول.';
 
   @override
+  String get cloudSortLabel => 'ترتيب';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => 'الأحدث أولاً';
+
+  @override
+  String get cloudSortOldestFirst => 'الأقدم أولاً';
+
+  @override
+  String get cloudSortTitleAsc => 'العنوان (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'العنوان (Z–A)';
+
+  @override
   String get syncSnackSuccess => 'اكتملت المزامنة بنجاح.';
 
   @override
@@ -6700,6 +6720,26 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get cloudEmptyVideoSubtitle =>
       'ستظهر هنا العناصر التي تحفظها أثناء تسجيل الدخول.';
+
+  @override
+  String get cloudSortLabel => 'ترتيب';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => 'الأحدث أولاً';
+
+  @override
+  String get cloudSortOldestFirst => 'الأقدم أولاً';
+
+  @override
+  String get cloudSortTitleAsc => 'العنوان (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'العنوان (Z–A)';
 
   @override
   String get syncSnackSuccess => 'اكتملت المزامنة بنجاح.';

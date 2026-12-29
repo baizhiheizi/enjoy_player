@@ -2,6 +2,8 @@ import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/presentation/library_screen.dart';
@@ -243,6 +245,106 @@ void main() {
 
       expect(find.text('discover-target'), findsOneWidget);
       expect(router.state.uri.path, '/discover');
+    });
+
+    testWidgets(
+      'cloud sort menu is hidden in local source and changes order in cloud source',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/library',
+          routes: [
+            GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          _themedRouter(
+            router: router,
+            overrides: [
+              authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+              libraryFilteredListsProvider.overrideWith(
+                (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        const sortMenuKey = ValueKey<String>('cloud-sort-menu');
+        expect(find.byKey(sortMenuKey), findsNothing);
+
+        await tester.tap(find.text('Cloud'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(sortMenuKey), findsOneWidget);
+        expect(find.text('Sort: Newest first'), findsOneWidget);
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryScreen)),
+          listen: false,
+        );
+        expect(
+          container.read(cloudSortOrderProvider),
+          CloudSortOrder.newestFirst,
+        );
+
+        await tester.tap(find.byKey(sortMenuKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Oldest first'));
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(cloudSortOrderProvider),
+          CloudSortOrder.oldestFirst,
+        );
+        expect(find.text('Sort: Oldest first'), findsOneWidget);
+
+        await tester.tap(find.byKey(sortMenuKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Title (A–Z)'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(cloudSortOrderProvider), CloudSortOrder.titleAsc);
+        expect(find.text('Sort: Title (A–Z)'), findsOneWidget);
+      },
+    );
+
+    testWidgets('cloud sort menu renders without overflow on narrow width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = GoRouter(
+        initialLocation: '/library?source=cloud',
+        routes: [
+          GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _themedRouter(
+          router: router,
+          overrides: [
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+            libraryFilteredListsProvider.overrideWith(
+              (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('cloud-sort-menu')),
+        findsOneWidget,
+      );
+      expect(find.text('Sort: Newest first'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

@@ -1804,6 +1804,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Items you save while signed in will appear here.';
 
   @override
+  String get cloudSortLabel => 'Sort';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => 'Newest first';
+
+  @override
+  String get cloudSortOldestFirst => 'Oldest first';
+
+  @override
+  String get cloudSortTitleAsc => 'Title (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => 'Title (Z–A)';
+
+  @override
   String get syncSnackSuccess => 'Sync finished successfully.';
 
   @override

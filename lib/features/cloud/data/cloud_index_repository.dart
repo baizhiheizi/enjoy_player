@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
+import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 
@@ -15,20 +16,37 @@ class CloudIndexRepository {
 
   static const pageSize = kCloudIndexPageSize;
 
-  Future<List<RemoteLibraryItem>> fetchAudios({String? updatedAfter}) async {
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
     final raw = await _audioApi.audios(
       limit: pageSize,
-      updatedAfter: updatedAfter,
+      page: page,
+      sort: sortOrder.sortParam,
+      direction: sortOrder.directionParam,
     );
-    return raw.map(_audioToItem).toList();
+    return raw.where(_isActiveRow).map(_audioToItem).toList();
   }
 
-  Future<List<RemoteLibraryItem>> fetchVideos({String? updatedAfter}) async {
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
     final raw = await _videoApi.videos(
       limit: pageSize,
-      updatedAfter: updatedAfter,
+      page: page,
+      sort: sortOrder.sortParam,
+      direction: sortOrder.directionParam,
+      includeDeleted: false,
     );
-    return raw.map(_videoToItem).toList();
+    return raw.where(_isActiveRow).map(_videoToItem).toList();
+  }
+
+  static bool _isActiveRow(Map<String, dynamic> m) {
+    final deletedAt = m['deletedAt'];
+    if (deletedAt == null) return true;
+    return deletedAt is String && deletedAt.trim().isEmpty;
   }
 
   RemoteLibraryItem _audioToItem(Map<String, dynamic> m) {
@@ -45,6 +63,8 @@ class CloudIndexRepository {
       size: row.size,
       provider: row.provider,
       rawJson: m,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
       audioRow: row,
     );
   }
@@ -63,6 +83,8 @@ class CloudIndexRepository {
       size: row.size,
       provider: row.provider,
       rawJson: m,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
       videoRow: row,
     );
   }

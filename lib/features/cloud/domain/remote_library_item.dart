@@ -16,6 +16,8 @@ class RemoteLibraryItem {
     this.size,
     required this.provider,
     required this.rawJson,
+    this.createdAt,
+    this.updatedAt,
     this.audioRow,
     this.videoRow,
   });
@@ -33,6 +35,29 @@ class RemoteLibraryItem {
   /// Row `provider` after server-json normalization (e.g. `user`, `youtube`).
   final String provider;
   final Map<String, dynamic> rawJson;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
   final AudioRow? audioRow;
   final VideoRow? videoRow;
+
+  DateTime? get effectiveUpdatedAt =>
+      updatedAt ??
+      audioRow?.updatedAt ??
+      videoRow?.updatedAt ??
+      _tryParseTimestamp(rawJson['updatedAt']) ??
+      _tryParseTimestamp(rawJson['updated_at']);
+
+  DateTime? get effectiveCreatedAt =>
+      createdAt ??
+      audioRow?.createdAt ??
+      videoRow?.createdAt ??
+      _tryParseTimestamp(rawJson['createdAt']) ??
+      _tryParseTimestamp(rawJson['created_at']);
+}
+
+DateTime? _tryParseTimestamp(Object? value) {
+  if (value is String && value.isNotEmpty) {
+    return DateTime.tryParse(value);
+  }
+  return null;
 }
