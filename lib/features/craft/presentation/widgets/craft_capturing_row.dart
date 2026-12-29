@@ -19,7 +19,7 @@ class CraftCapturingRow extends StatefulWidget {
     required this.amplitude,
     this.maxSeconds = craftCaptureLimitSeconds,
     this.asrCreditsPerMinute = 640,
-    this.canExtendVoiceLimit = false,
+    this.hasExtendedVoiceLimit = false,
     this.isCapturing = true,
     this.isPaused = false,
     this.isLimitReached = false,
@@ -35,7 +35,7 @@ class CraftCapturingRow extends StatefulWidget {
   final ValueListenable<double> amplitude;
   final int maxSeconds;
   final int asrCreditsPerMinute;
-  final bool canExtendVoiceLimit;
+  final bool hasExtendedVoiceLimit;
   final bool isCapturing;
   final bool isPaused;
   final bool isLimitReached;
@@ -144,7 +144,7 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
           widget.asrCreditsPerMinute,
         );
         final showExtendHint = shouldShowCraftExtendHint(
-          canExtendVoiceLimit: widget.canExtendVoiceLimit,
+          hasExtendedVoiceLimit: widget.hasExtendedVoiceLimit,
           maxSeconds: _maxSeconds,
           elapsedSeconds: secs,
         );

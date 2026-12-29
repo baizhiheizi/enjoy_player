@@ -19,7 +19,7 @@ class CraftInputDock extends StatefulWidget {
     this.isVoiceLimitReached = false,
     this.maxDurationSeconds = craftCaptureLimitSeconds,
     this.asrCreditsPerMinute = 640,
-    this.canExtendVoiceLimit = false,
+    this.hasExtendedVoiceLimit = false,
     this.reviewBeforeCraft = false,
     this.getElapsedMs,
     this.onToggleReviewBeforeCraft,
@@ -45,7 +45,7 @@ class CraftInputDock extends StatefulWidget {
   final bool isVoiceLimitReached;
   final int maxDurationSeconds;
   final int asrCreditsPerMinute;
-  final bool canExtendVoiceLimit;
+  final bool hasExtendedVoiceLimit;
   final bool reviewBeforeCraft;
   final int Function()? getElapsedMs;
   final VoidCallback? onToggleReviewBeforeCraft;
@@ -205,7 +205,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
         isPaused: widget.isPaused,
         maxSeconds: widget.maxDurationSeconds,
         asrCreditsPerMinute: widget.asrCreditsPerMinute,
-        canExtendVoiceLimit: widget.canExtendVoiceLimit,
+        hasExtendedVoiceLimit: widget.hasExtendedVoiceLimit,
         reviewBeforeCraft: widget.reviewBeforeCraft,
         getElapsedMs: widget.getElapsedMs,
         onToggleReviewBeforeCraft: widget.onToggleReviewBeforeCraft,
@@ -233,7 +233,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
       isPaused: widget.isPaused,
       maxSeconds: widget.maxDurationSeconds,
       asrCreditsPerMinute: widget.asrCreditsPerMinute,
-      canExtendVoiceLimit: widget.canExtendVoiceLimit,
+      hasExtendedVoiceLimit: widget.hasExtendedVoiceLimit,
       reviewBeforeCraft: widget.reviewBeforeCraft,
       getElapsedMs: widget.getElapsedMs,
       onToggleReviewBeforeCraft: widget.onToggleReviewBeforeCraft,

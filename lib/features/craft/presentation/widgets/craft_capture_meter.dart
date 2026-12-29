@@ -31,11 +31,11 @@ bool isCraftNearLimit(int elapsedSeconds, int maxSeconds) =>
     maxSeconds - elapsedSeconds <= craftNearLimitWarningSeconds;
 
 bool shouldShowCraftExtendHint({
-  required bool canExtendVoiceLimit,
+  required bool hasExtendedVoiceLimit,
   required int maxSeconds,
   required int elapsedSeconds,
 }) =>
-    !canExtendVoiceLimit &&
+    !hasExtendedVoiceLimit &&
     maxSeconds <= craftCaptureLimitSeconds &&
     elapsedSeconds > 0 &&
     maxSeconds - elapsedSeconds <= craftExtendHintRemainingSeconds;

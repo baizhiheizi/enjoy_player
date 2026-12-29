@@ -24,7 +24,7 @@ class CraftWideInputRow extends StatelessWidget {
     this.isPaused = false,
     this.maxSeconds = craftCaptureLimitSeconds,
     this.asrCreditsPerMinute = 640,
-    this.canExtendVoiceLimit = false,
+    this.hasExtendedVoiceLimit = false,
     this.reviewBeforeCraft = false,
     this.getElapsedMs,
     this.onToggleReviewBeforeCraft,
@@ -49,7 +49,7 @@ class CraftWideInputRow extends StatelessWidget {
   final bool isPaused;
   final int maxSeconds;
   final int asrCreditsPerMinute;
-  final bool canExtendVoiceLimit;
+  final bool hasExtendedVoiceLimit;
   final bool reviewBeforeCraft;
   final int Function()? getElapsedMs;
   final VoidCallback? onToggleReviewBeforeCraft;
@@ -129,7 +129,7 @@ class CraftWideInputRow extends StatelessWidget {
                       amplitude: amplitude,
                       maxSeconds: maxSeconds,
                       asrCreditsPerMinute: asrCreditsPerMinute,
-                      canExtendVoiceLimit: canExtendVoiceLimit,
+                      hasExtendedVoiceLimit: hasExtendedVoiceLimit,
                       isCapturing: isCapturing,
                       isPaused: isPaused,
                       isLimitReached: isVoiceLimitReached,

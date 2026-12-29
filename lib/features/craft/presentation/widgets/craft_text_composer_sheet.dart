@@ -14,18 +14,23 @@ import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
+import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_text_composer_footer.dart';
+import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 const _uuid = Uuid();
+final _log = logNamed('craft.composer');
 
 Future<String?> showCraftTextComposerSheet({
   required BuildContext context,
@@ -133,16 +138,29 @@ class _CraftTextComposerSheetBodyState
       _dictationFailure = null;
       _isStarting = true;
     });
+    await ref.read(craftEntriesControllerProvider.notifier).stopAllPlayback();
+    if (!mounted || gen != _dictationGen) return;
     final mic = ref.read(micCaptureSessionFactoryProvider)();
     _mic = mic;
     try {
       final dir = await _captureDir();
+      if (!mounted || gen != _dictationGen) {
+        if (identical(_mic, mic)) _mic = null;
+        await mic.dispose();
+        return;
+      }
+      final device = ref
+          .read(recordingInputDeviceCtrlProvider)
+          .valueOrNull
+          ?.selectedDevice;
       await mic.start(
         directory: dir,
         filename: 'craft_composer_${_uuid.v4()}.wav',
-        config: buildCraftMicRecordConfig(null),
+        device: device,
+        config: buildCraftMicRecordConfig(device),
       );
       if (!mounted || gen != _dictationGen) {
+        if (identical(_mic, mic)) _mic = null;
         await mic.cancel();
         await mic.dispose();
         return;
@@ -195,6 +213,9 @@ class _CraftTextComposerSheetBodyState
       final path = await mic.stop();
       await mic.dispose();
       if (!mounted || gen != _dictationGen || path == null || path.isEmpty) {
+        if (path != null && path.isNotEmpty) {
+          await deleteFileIfExists(path, log: _log);
+        }
         if (mounted && gen == _dictationGen) {
           setState(() => _isPreparing = false);
         }

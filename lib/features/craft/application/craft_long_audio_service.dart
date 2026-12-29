@@ -7,7 +7,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
-import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
@@ -379,16 +378,13 @@ final class CraftLongAudioService {
   }
 
   CraftFailure _mapLongAudioFailure(Object error) {
-    if (error is CreditsFailure) return CraftCreditsFailure(error);
-    if (error is ApiException && error.statusCode == 402) {
-      return CraftCreditsFailure(CreditsFailure.fromApiException(error));
-    }
-    if (error is ApiException && error.statusCode == 401) {
-      return const CraftSignInRequiredFailure();
-    }
-    if (error is SocketException) return const CraftOfflineFailure();
     final mapped = mapCraftFailure(error, isVoice: true);
-    if (mapped is CraftProRequiredFailure) return mapped;
-    return const CraftLongAudioUploadFailure();
+    return switch (mapped) {
+      CraftCreditsFailure() ||
+      CraftSignInRequiredFailure() ||
+      CraftOfflineFailure() ||
+      CraftProRequiredFailure() => mapped,
+      _ => const CraftLongAudioUploadFailure(),
+    };
   }
 }

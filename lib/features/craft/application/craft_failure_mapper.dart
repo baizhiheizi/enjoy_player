@@ -12,11 +12,18 @@ import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 /// The raw SSE message text never reaches the user (spec FR-022); it is
 /// only inspected for the credits keyword because the worker signals
 /// credit exhaustion through message copy as well as the status code.
-CraftFailure craftFailureFromSseError(String message, int? statusCode) {
-  if (statusCode == 402 || message.toLowerCase().contains('credit')) {
+CraftFailure craftFailureFromSseError(
+  String message,
+  int? statusCode, {
+  String? error,
+}) {
+  final combined = (error == null || error.isEmpty)
+      ? message
+      : '$error $message';
+  if (statusCode == 402 || combined.toLowerCase().contains('credit')) {
     return CraftCreditsFailure(CreditsFailure(message));
   }
-  if (statusCode == 403 && _mentionsProRequired(message)) {
+  if (statusCode == 403 && _mentionsProRequired(combined)) {
     return const CraftProRequiredFailure();
   }
   if (statusCode == 422 || statusCode == 400) {

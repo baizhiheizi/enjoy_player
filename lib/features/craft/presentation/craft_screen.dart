@@ -296,7 +296,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             isVoiceLimitReached: state.isVoiceLimitReached,
             maxDurationSeconds: state.capabilities.maxVoiceDurationSeconds,
             asrCreditsPerMinute: state.capabilities.asrCreditsPerMinute,
-            canExtendVoiceLimit:
+            hasExtendedVoiceLimit:
                 state.capabilities.maxVoiceDurationSeconds >= 600,
             reviewBeforeCraft: state.reviewBeforeCraft,
             getElapsedMs: ctrl.getVoiceCaptureElapsedMs,

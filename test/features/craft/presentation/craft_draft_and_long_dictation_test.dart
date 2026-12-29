@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:record/record.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
@@ -38,6 +39,7 @@ import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capturing_row.dart';
+import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
@@ -243,6 +245,8 @@ Future<ProviderContainer> _pumpCraftScreen(
   FakeMicRecorder? recorder,
   AsrMediaUploadApi? uploadApi,
   AsrApi? asrApi,
+  RecordingInputDeviceCtrl Function()? inputDeviceOverride,
+  CraftCardAudioEngine Function()? audioEngineFactory,
   Size viewport = const Size(1200, 900),
 }) async {
   tester.view.physicalSize = viewport;
@@ -277,8 +281,10 @@ Future<ProviderContainer> _pumpCraftScreen(
         ({required audioFile, required text, required language}) async => null,
       ),
       craftCardAudioEngineFactoryProvider.overrideWithValue(
-        FakeCraftCardAudioEngine.new,
+        audioEngineFactory ?? FakeCraftCardAudioEngine.new,
       ),
+      if (inputDeviceOverride != null)
+        recordingInputDeviceCtrlProvider.overrideWith(inputDeviceOverride),
       syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
       vocabularyRepositoryProvider.overrideWithValue(VocabularyRepository(db)),
       if (recorder != null)
@@ -575,7 +581,7 @@ void main() {
                 amplitude: ValueNotifier<double>(-30),
                 maxSeconds: 180,
                 asrCreditsPerMinute: 640,
-                canExtendVoiceLimit: false,
+                hasExtendedVoiceLimit: false,
                 getElapsedMs: () => 155000,
                 onPause: () {},
                 onResume: () {},
@@ -663,6 +669,162 @@ void main() {
       expect(file.existsSync(), isFalse);
     },
   );
+
+  testWidgets(
+    'composer dictation stops active playback and forwards selected input device',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_composer_dev_',
+      );
+      addTearDown(() => deleteTempDir(tempDir));
+      final dictated = File('${tempDir.path}/dictated.wav')
+        ..writeAsBytesSync(List<int>.filled(512, 3));
+      final recorder = FakeMicRecorder()..stopResult = () => dictated.path;
+      final engine = FakeCraftCardAudioEngine();
+      const selectedDevice = InputDevice(id: 'usb-mic-1', label: 'USB Mic');
+      final now = DateTime.utc(2026, 12, 29, 10);
+      final seeded = CraftEntryModel(
+        id: 'seed-play-1',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: 'hello',
+        targetLanguage: 'en-US',
+        naturalText: 'Hello there.',
+        conciseText: 'Hi.',
+        formalText: 'Greetings.',
+        voice: 'en-US-AvaMultilingualNeural',
+        audioVariants: {
+          'natural:en-US-AvaMultilingualNeural:100':
+              const CraftAudioVariantMeta(
+                audioUrl: 'https://enjoy.test/seed.mp3',
+              ),
+        },
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final container = await _pumpCraftScreen(
+        tester,
+        db: db,
+        tempDir: tempDir,
+        aiApi: _DraftCraftAiApi(),
+        recorder: recorder,
+        audioEngineFactory: () => engine,
+        inputDeviceOverride: () => _FixedInputDeviceCtrl(selectedDevice),
+        viewport: const Size(390, 844),
+      );
+      await tester.runAsync(() async {
+        await container.read(authCtrlProvider.future);
+        await container.read(recordingInputDeviceCtrlProvider.future);
+        await container
+            .read(craftEntriesControllerProvider.notifier)
+            .togglePlay(seeded);
+      });
+      expect(engine.isPlaying, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('craft-open-text-composer')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('craft-composer-mic')));
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        if (recorder.startedPaths.isNotEmpty) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pump();
+
+      expect(engine.stopCount, greaterThan(0));
+      expect(engine.isPlaying, isFalse);
+      expect(recorder.lastConfig?.device?.id, 'usb-mic-1');
+    },
+  );
+
+  testWidgets(
+    'dismissing composer while stop is pending deletes the temp WAV file',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_composer_cleanup_',
+      );
+      addTearDown(() => deleteTempDir(tempDir));
+      final orphanedWav = File('${tempDir.path}/orphan.wav')
+        ..writeAsBytesSync(List<int>.filled(512, 4));
+      final stopCompleter = Completer<String?>();
+      final recorder = _GatedStopMicRecorder(stopCompleter);
+      final aiApi = _DraftCraftAiApi();
+
+      final container = await _pumpCraftScreen(
+        tester,
+        db: db,
+        tempDir: tempDir,
+        aiApi: aiApi,
+        recorder: recorder,
+        viewport: const Size(390, 844),
+      );
+      await tester.runAsync(() => container.read(authCtrlProvider.future));
+
+      await tester.tap(find.byKey(const ValueKey('craft-open-text-composer')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('craft-composer-mic')));
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        if (recorder.startedPaths.isNotEmpty) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('craft-composer-mic')));
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      stopCompleter.complete(orphanedWav.path);
+      for (var i = 0; i < 40; i++) {
+        if (!orphanedWav.existsSync()) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+
+      expect(orphanedWav.existsSync(), isFalse);
+      expect(aiApi.prepareCalls, 0);
+    },
+  );
+}
+
+class _FixedInputDeviceCtrl extends RecordingInputDeviceCtrl {
+  _FixedInputDeviceCtrl(this._device);
+
+  final InputDevice _device;
+
+  @override
+  Future<RecordingInputDeviceState> build() async => RecordingInputDeviceState(
+    devices: [_device],
+    selectedId: _device.id,
+    persistedId: _device.id,
+  );
+}
+
+final class _GatedStopMicRecorder extends FakeMicRecorder {
+  _GatedStopMicRecorder(this._stopCompleter);
+
+  final Completer<String?> _stopCompleter;
+
+  @override
+  Future<String?> stop() {
+    stopCalls++;
+    isPaused = false;
+    return _stopCompleter.future;
+  }
 }
 
 final class _NoopTimer implements Timer {

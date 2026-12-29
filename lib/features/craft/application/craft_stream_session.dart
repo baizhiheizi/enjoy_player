@@ -204,8 +204,12 @@ final class CraftStreamSession {
             _finish(completer);
           case CraftDoneEvent(:final entry):
             persisted = entry.copyWith(isStreaming: false);
-          case CraftErrorEvent(:final message, :final statusCode):
-            final failure = craftFailureFromSseError(message, statusCode);
+          case CraftErrorEvent(:final error, :final message, :final statusCode):
+            final failure = craftFailureFromSseError(
+              message,
+              statusCode,
+              error: error,
+            );
             _log.warning(
               'Craft SSE error event: status=${statusCode ?? -1} '
               'category=${failure.runtimeType}',

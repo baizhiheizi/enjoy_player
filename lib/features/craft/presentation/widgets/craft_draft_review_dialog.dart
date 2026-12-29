@@ -80,14 +80,22 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
   bool _popped = false;
 
   @override
+  void initState() {
+    super.initState();
+    _seedDraftIfNeeded(
+      ref.read(craftEntriesControllerProvider).draftReview?.draft,
+    );
+  }
+
+  @override
   void dispose() {
     _textController.dispose();
     _contextController.dispose();
     super.dispose();
   }
 
-  void _seedDraftIfNeeded(CraftPreparedDraft draft) {
-    if (identical(_seededDraft, draft)) return;
+  void _seedDraftIfNeeded(CraftPreparedDraft? draft) {
+    if (draft == null || identical(_seededDraft, draft)) return;
     _seededDraft = draft;
     _textController.text = draft.cleanedText.isNotEmpty
         ? draft.cleanedText
@@ -142,13 +150,20 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
         }
       },
     );
+    ref.listen<CraftPreparedDraft?>(
+      craftEntriesControllerProvider.select((s) => s.draftReview?.draft),
+      (_, next) {
+        if (next != null && !identical(_seededDraft, next)) {
+          setState(() => _seedDraftIfNeeded(next));
+        }
+      },
+    );
 
     final state = ref.watch(craftEntriesControllerProvider);
     final review = state.draftReview;
     if (review == null) return const SizedBox.shrink();
 
     final draft = review.draft;
-    _seedDraftIfNeeded(draft);
 
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;

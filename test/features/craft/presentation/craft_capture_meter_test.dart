@@ -53,7 +53,7 @@ void main() {
       expect(isCraftNearLimit(160, 180), isTrue);
       expect(
         shouldShowCraftExtendHint(
-          canExtendVoiceLimit: false,
+          hasExtendedVoiceLimit: false,
           maxSeconds: 180,
           elapsedSeconds: 150,
         ),
@@ -61,7 +61,7 @@ void main() {
       );
       expect(
         shouldShowCraftExtendHint(
-          canExtendVoiceLimit: true,
+          hasExtendedVoiceLimit: true,
           maxSeconds: 180,
           elapsedSeconds: 165,
         ),
