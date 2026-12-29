@@ -25,6 +25,10 @@ class CraftEntries extends Table with SyncMetadataColumns {
   TextColumn get inputMode =>
       text().withDefault(const Constant('native_or_mixed'))();
   TextColumn get sourceText => text()();
+  TextColumn get rawSourceText => text().nullable()();
+  TextColumn get contextNote => text().nullable()();
+  BoolColumn get reRewriteWaiverAvailable =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get sourceLanguage => text().nullable()();
   TextColumn get targetLanguage => text()();
   TextColumn get nativeLanguage => text().nullable()();

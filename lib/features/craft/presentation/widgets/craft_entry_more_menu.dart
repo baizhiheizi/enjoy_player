@@ -1,4 +1,4 @@
-/// Overflow more-menu and edit-source dialog for a Craft entry card.
+/// Overflow more-menu for a Craft entry card.
 library;
 
 import 'package:flutter/services.dart';
@@ -10,13 +10,16 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
-import 'package:enjoy_player/features/craft/domain/craft_request.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_edit_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+export 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_edit_dialog.dart'
+    show CraftEditSourceCallback, showCraftEntryEditSourceDialog;
 
 Future<void> showCraftEntryMoreMenu(
   BuildContext context, {
   required CraftEntryModel entry,
-  required Future<bool> Function(String newSourceText) onEditSource,
+  required CraftEditSourceCallback onEditSource,
   required VoidCallback onDelete,
   required Future<void> Function() onSaveAllChunks,
   Future<void> Function()? onSaveToLibrary,
@@ -102,48 +105,5 @@ Future<void> showCraftEntryMoreMenu(
       await onDownloadAudio?.call();
     case 'delete':
       onDelete();
-  }
-}
-
-Future<void> showCraftEntryEditSourceDialog(
-  BuildContext context, {
-  required CraftEntryModel entry,
-  required Future<bool> Function(String newSourceText) onEditSource,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  final controller = TextEditingController(text: entry.sourceText);
-  try {
-    final result = await showEnjoyDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.craftEditSourceTitle),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              MaterialLocalizations.of(dialogContext).cancelButtonLabel,
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final text = controller.text.trim();
-              if (!meetsCraftMinTextLength(text)) return;
-              Navigator.of(dialogContext).pop(text);
-            },
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
-          ),
-        ],
-      ),
-    );
-    if (result != null && result != entry.sourceText) {
-      await onEditSource(result);
-    }
-  } finally {
-    controller.dispose();
   }
 }

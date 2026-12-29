@@ -48,6 +48,8 @@ class _StubCraftAiApi extends CraftAiApi {
     required String targetLanguage,
     String? nativeLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     JsonMap? contextRef,
   }) async* {

@@ -44,6 +44,7 @@ class AsrApi extends RestApi {
     required double durationSeconds,
     required String idempotencyKey,
     String? language,
+    String? source,
   }) async {
     final map = await client.postJson(
       _path,
@@ -52,6 +53,7 @@ class AsrApi extends RestApi {
         'durationSeconds': durationSeconds,
         'idempotencyKey': idempotencyKey,
         if (language != null && language.isNotEmpty) 'language': language,
+        if (source != null && source.isNotEmpty) 'source': source,
       },
     );
     return AsrLongFormJob.fromJson(map);

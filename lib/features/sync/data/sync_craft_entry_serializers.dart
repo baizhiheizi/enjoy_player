@@ -14,6 +14,7 @@ Map<String, dynamic> prepareForSyncCraftEntryMap(CraftEntryRow row) {
       'bestPronunciationScore': row.bestPronunciationScore,
     'practiceCount': row.practiceCount,
     'sourceText': row.sourceText,
+    if (row.contextNote != null) 'contextNote': row.contextNote,
   };
 }
 

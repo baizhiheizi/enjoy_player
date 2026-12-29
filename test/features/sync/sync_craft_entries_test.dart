@@ -133,6 +133,7 @@ void main() {
         inputKind: 'text',
         inputMode: 'native_or_mixed',
         sourceText: 'old',
+        reRewriteWaiverAvailable: false,
         targetLanguage: 'en-US',
         naturalText: 'Old.',
         conciseText: '',
@@ -154,6 +155,9 @@ void main() {
         'inputKind': 'text',
         'inputMode': 'native_or_mixed',
         'sourceText': '你好',
+        'rawSourceText': '呃，你好',
+        'contextNote': 'Polite',
+        'reRewriteWaiverAvailable': true,
         'targetLanguage': 'en-US',
         'naturalText': 'Hello.',
         'conciseText': 'Hi.',
@@ -181,6 +185,9 @@ void main() {
     final kept = await db.craftEntryDao.getById('c1');
     expect(kept, isNotNull);
     expect(kept!.naturalText, 'Hello.');
+    expect(kept.rawSourceText, '呃，你好');
+    expect(kept.contextNote, 'Polite');
+    expect(kept.reRewriteWaiverAvailable, isTrue);
     expect(kept.bestPronunciationScore, 91.5);
     expect(await db.craftEntryDao.getById('to-delete'), isNull);
     expect(await takeFile.exists(), isFalse);
@@ -193,6 +200,7 @@ void main() {
       inputKind: 'text',
       inputMode: 'native_or_mixed',
       sourceText: '你好',
+      reRewriteWaiverAvailable: false,
       targetLanguage: 'en-US',
       naturalText: 'Hello.',
       conciseText: '',
@@ -216,6 +224,9 @@ void main() {
       server: {
         'id': 'c1',
         'sourceText': '你好',
+        'rawSourceText': '呃，你好',
+        'contextNote': 'Polite',
+        'reRewriteWaiverAvailable': true,
         'targetLanguage': 'en-US',
         'naturalText': 'Hello there.',
         'activeVariant': 'concise',
@@ -248,6 +259,7 @@ void main() {
       inputKind: 'text',
       inputMode: 'native_or_mixed',
       sourceText: '你好',
+      reRewriteWaiverAvailable: false,
       targetLanguage: 'en-US',
       naturalText: 'Hello.',
       conciseText: 'Hi.',
@@ -271,6 +283,9 @@ void main() {
       server: {
         'id': 'c1',
         'sourceText': '你好',
+        'rawSourceText': '呃，你好',
+        'contextNote': 'Polite',
+        'reRewriteWaiverAvailable': true,
         'targetLanguage': 'en-US',
         'naturalText': 'Hello there.',
         'conciseText': 'Hi.',
@@ -295,6 +310,7 @@ void main() {
       inputKind: 'text',
       inputMode: 'native_or_mixed',
       sourceText: '你好',
+      reRewriteWaiverAvailable: false,
       targetLanguage: 'en-US',
       naturalText: 'Hello.',
       conciseText: 'Hi.',
@@ -318,6 +334,9 @@ void main() {
       server: {
         'id': 'c3',
         'sourceText': '你好',
+        'rawSourceText': '呃，你好',
+        'contextNote': 'Polite',
+        'reRewriteWaiverAvailable': true,
         'targetLanguage': 'en-US',
         'naturalText': 'Hello.',
         'conciseText': 'Hi.',
@@ -341,6 +360,9 @@ void main() {
       inputKind: 'text',
       inputMode: 'native_or_mixed',
       sourceText: '再见',
+      rawSourceText: 'um bye',
+      contextNote: 'Casual',
+      reRewriteWaiverAvailable: true,
       targetLanguage: 'en-US',
       naturalText: 'See you.',
       conciseText: '',
@@ -361,6 +383,9 @@ void main() {
     await uploadService.uploadCraftEntry(row);
     expect(api.patchedId, 'c2');
     expect(api.patchedBody?['activeVariant'], 'concise');
+    expect(api.patchedBody?['contextNote'], 'Casual');
+    expect(api.patchedBody, isNot(contains('rawSourceText')));
+    expect(api.patchedBody, isNot(contains('reRewriteWaiverAvailable')));
     expect(api.patchedBody, isNot(contains('lastAssessmentJson')));
     expect(api.patchedBody, isNot(contains('lastAssessmentVariant')));
     expect(api.patchedBody, isNot(contains('lastTakePath')));

@@ -35,6 +35,12 @@ class _FakeMicRecorder implements MicRecorder {
   Future<String?> stop() async => armedPath;
 
   @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
   Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
       const Stream<Amplitude>.empty();
 

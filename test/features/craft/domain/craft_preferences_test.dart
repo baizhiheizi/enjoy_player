@@ -9,6 +9,7 @@ void main() {
       expect(json['v'], 1);
       expect(json.containsKey('voices'), isFalse);
       expect(json.containsKey('showIpa'), isFalse);
+      expect(json.containsKey('reviewBeforeCraft'), isFalse);
     });
 
     test('fromJson of an empty map yields defaults', () {
@@ -21,16 +22,22 @@ void main() {
       const prefs = CraftPreferences(
         voices: {'en': 'en-US-GuyNeural', 'ja': 'ja-JP-NanamiNeural'},
         showIpa: false,
+        reviewBeforeCraft: true,
       );
       final decoded = CraftPreferences.fromJson(prefs.toJson());
       expect(decoded, prefs);
       expect(decoded.showIpa, isFalse);
+      expect(decoded.reviewBeforeCraft, isTrue);
     });
 
-    test('defaults showIpa to true when omitted', () {
-      final decoded = CraftPreferences.fromJson(const {'v': 1});
-      expect(decoded.showIpa, isTrue);
-    });
+    test(
+      'defaults showIpa to true and reviewBeforeCraft to false when omitted',
+      () {
+        final decoded = CraftPreferences.fromJson(const {'v': 1});
+        expect(decoded.showIpa, isTrue);
+        expect(decoded.reviewBeforeCraft, isFalse);
+      },
+    );
 
     test('drops an empty voices map on encode', () {
       final json = CraftPreferences.defaults.toJson();

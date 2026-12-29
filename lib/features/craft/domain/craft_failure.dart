@@ -56,3 +56,11 @@ final class CraftCreditsFailure extends CraftFailure {
 final class CraftEmptyTranscriptFailure extends CraftFailure {
   const CraftEmptyTranscriptFailure() : super(CraftFailureAction.retry);
 }
+
+final class CraftProRequiredFailure extends CraftFailure {
+  const CraftProRequiredFailure() : super(CraftFailureAction.retry);
+}
+
+final class CraftLongAudioUploadFailure extends CraftFailure {
+  const CraftLongAudioUploadFailure() : super(CraftFailureAction.retry);
+}

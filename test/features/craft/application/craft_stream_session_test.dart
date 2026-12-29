@@ -312,6 +312,38 @@ void main() {
     });
 
     test(
+      'long_text_handoff finishes with CraftStreamLongTextHandoff',
+      () async {
+        final controller = StreamController<CraftStreamEvent>();
+        addTearDown(() => controller.close());
+        final failures = <CraftFailure>[];
+        final session = CraftStreamSession(
+          inputKind: CraftInputKind.voice,
+          initialEntry: _accumulator(),
+          streamFactory: () => controller.stream,
+          onStep: (_) {},
+          onFailure: failures.add,
+        );
+
+        final done = session.run();
+        controller.add(
+          const CraftLongTextHandoffEvent(
+            sourceText: 'Long spoken draft.',
+            detectedLanguage: 'en',
+            inputMode: CraftInputMode.nativeOrMixed,
+            durationMs: 42000,
+          ),
+        );
+        final outcome = await done;
+        expect(failures, isEmpty);
+        expect(outcome, isA<CraftStreamLongTextHandoff>());
+        final handoff = (outcome as CraftStreamLongTextHandoff).event;
+        expect(handoff.sourceText, 'Long spoken draft.');
+        expect(handoff.durationMs, 42000);
+      },
+    );
+
+    test(
       'error event logging never writes raw SSE strings or newlines to logs',
       () async {
         final controller = StreamController<CraftStreamEvent>();
@@ -351,6 +383,36 @@ void main() {
         expect(logged.single, isNot(contains('secret payload')));
         expect(logged.single, isNot(contains('\n')));
         expect(logged.single, isNot(contains('\r')));
+      },
+    );
+
+    test(
+      'error event maps HTTP 403 pro_required error field to CraftProRequiredFailure',
+      () async {
+        final controller = StreamController<CraftStreamEvent>();
+        addTearDown(() => controller.close());
+        final failures = <CraftFailure>[];
+        final session = CraftStreamSession(
+          inputKind: CraftInputKind.text,
+          initialEntry: _accumulator(),
+          streamFactory: () => controller.stream,
+          onStep: (_) {},
+          onFailure: failures.add,
+        );
+
+        final done = session.run();
+        controller.add(
+          const CraftErrorEvent(
+            error: 'pro_required',
+            message: 'Upgrade to Pro',
+            statusCode: 403,
+          ),
+        );
+        await controller.close();
+        await done;
+
+        expect(failures, hasLength(1));
+        expect(failures.single, isA<CraftProRequiredFailure>());
       },
     );
   });

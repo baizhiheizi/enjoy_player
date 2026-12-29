@@ -65,6 +65,12 @@ final class _StubMicRecorder implements MicRecorder {
   Future<String?> stop() async => _path;
 
   @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
   Future<void> dispose() async {}
 
   @override

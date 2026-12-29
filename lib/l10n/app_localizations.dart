@@ -7281,7 +7281,7 @@ abstract class AppLocalizations {
   /// No description provided for @craftLongTextHint.
   ///
   /// In en, this message translates to:
-  /// **'Long text opens directly in Echo Player'**
+  /// **'Long text opens Draft Review so you can save to Library or extract key cards.'**
   String get craftLongTextHint;
 
   /// No description provided for @craftEmptyTitle.
@@ -8756,6 +8756,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load pronunciation checkup.'**
   String get speechDnaLoadFailed;
+
+  /// No description provided for @craftCapturePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get craftCapturePause;
+
+  /// No description provided for @craftCaptureResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get craftCaptureResume;
+
+  /// No description provided for @craftSlideLeftToLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide left to lock'**
+  String get craftSlideLeftToLock;
+
+  /// No description provided for @craftReleaseToLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to keep recording'**
+  String get craftReleaseToLock;
+
+  /// No description provided for @craftLiveAsrCreditsEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'~{credits} cr'**
+  String craftLiveAsrCreditsEstimate(String credits);
+
+  /// No description provided for @craftVoiceExtendLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade for up to 10-min dictation.'**
+  String get craftVoiceExtendLimitHint;
+
+  /// No description provided for @craftReviewBeforeTranslatingToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before translating'**
+  String get craftReviewBeforeTranslatingToggle;
+
+  /// No description provided for @craftDraftReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before crafting'**
+  String get craftDraftReviewTitle;
+
+  /// No description provided for @craftDraftReviewShortDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the wording and add optional context before translating and synthesizing.'**
+  String get craftDraftReviewShortDescription;
+
+  /// No description provided for @craftDraftReviewLongDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft is longer than a quick card. Translate it for Library Echo practice or extract 3–5 key cards.'**
+  String get craftDraftReviewLongDescription;
+
+  /// No description provided for @craftDraftCleanedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft text'**
+  String get craftDraftCleanedLabel;
+
+  /// No description provided for @craftDraftRawToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'View raw transcript'**
+  String get craftDraftRawToggle;
+
+  /// No description provided for @craftDraftUseRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Use raw transcript'**
+  String get craftDraftUseRaw;
+
+  /// No description provided for @craftContextNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Context / tone (optional)'**
+  String get craftContextNoteLabel;
+
+  /// No description provided for @craftContextNotePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. To my manager on Slack, keep it warm and brief'**
+  String get craftContextNotePlaceholder;
+
+  /// No description provided for @craftContextChipCasual.
+  ///
+  /// In en, this message translates to:
+  /// **'Casual'**
+  String get craftContextChipCasual;
+
+  /// No description provided for @craftContextChipWorkplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workplace'**
+  String get craftContextChipWorkplace;
+
+  /// No description provided for @craftContextChipPolite.
+  ///
+  /// In en, this message translates to:
+  /// **'Polite'**
+  String get craftContextChipPolite;
+
+  /// No description provided for @craftContextChipInterview.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview'**
+  String get craftContextChipInterview;
+
+  /// No description provided for @craftContextChipPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Presentation'**
+  String get craftContextChipPresentation;
+
+  /// No description provided for @craftAdjustChipPolite.
+  ///
+  /// In en, this message translates to:
+  /// **'More polite'**
+  String get craftAdjustChipPolite;
+
+  /// No description provided for @craftAdjustChipCasual.
+  ///
+  /// In en, this message translates to:
+  /// **'More casual'**
+  String get craftAdjustChipCasual;
+
+  /// No description provided for @craftAdjustChipConcise.
+  ///
+  /// In en, this message translates to:
+  /// **'More concise'**
+  String get craftAdjustChipConcise;
+
+  /// No description provided for @craftEstimateCardCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. {credits} credits'**
+  String craftEstimateCardCredits(int credits);
+
+  /// No description provided for @craftEstimateLibraryCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Library audio: ~{credits} credits'**
+  String craftEstimateLibraryCredits(int credits);
+
+  /// No description provided for @craftEstimateExtractCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract cards: ~{credits} credits'**
+  String craftEstimateExtractCredits(int credits);
+
+  /// No description provided for @craftDraftConfirmCraftCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Craft'**
+  String get craftDraftConfirmCraftCta;
+
+  /// No description provided for @craftDraftTranslateToLibraryCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate & Save to Audio Library'**
+  String get craftDraftTranslateToLibraryCta;
+
+  /// No description provided for @craftDraftExtractCardsCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract Key Cards (3–5)'**
+  String get craftDraftExtractCardsCta;
+
+  /// No description provided for @craftReRewriteWaiverBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'First adjustment within 5 min is free'**
+  String get craftReRewriteWaiverBadge;
+
+  /// No description provided for @craftRewriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewriting…'**
+  String get craftRewriting;
+
+  /// No description provided for @craftSaveAndRewrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-craft'**
+  String get craftSaveAndRewrite;
+
+  /// No description provided for @craftPreparingDraftStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing draft…'**
+  String get craftPreparingDraftStatus;
+
+  /// No description provided for @craftTranslatingLongText.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating long text…'**
+  String get craftTranslatingLongText;
+
+  /// No description provided for @craftSynthesizingLongAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Synthesizing audio for Library…'**
+  String get craftSynthesizingLongAudio;
+
+  /// No description provided for @craftExtractedCardsSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Extracted 1 card from your draft.} other{Extracted {count} cards from your draft.}}'**
+  String craftExtractedCardsSuccess(int count);
+
+  /// No description provided for @craftLongPassageTooLongHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long passage exceeds {max} characters. Please trim it before continuing.'**
+  String craftLongPassageTooLongHint(int max);
+
+  /// No description provided for @craftComposerDictationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not transcribe dictation. Please try again.'**
+  String get craftComposerDictationFailed;
+
+  /// No description provided for @craftUploadingLongAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading recording…'**
+  String get craftUploadingLongAudio;
+
+  /// No description provided for @craftTranscribingLongAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing long recording…'**
+  String get craftTranscribingLongAudio;
+
+  /// No description provided for @craftLongAudioUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not upload or transcribe recording. You can retry without re-recording.'**
+  String get craftLongAudioUploadFailed;
+
+  /// No description provided for @craftRetryUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry upload'**
+  String get craftRetryUpload;
+
+  /// No description provided for @craftDiscardUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get craftDiscardUpload;
 }
 
 class _AppLocalizationsDelegate

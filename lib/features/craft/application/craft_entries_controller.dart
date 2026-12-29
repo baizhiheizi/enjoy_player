@@ -34,6 +34,7 @@ import 'package:enjoy_player/features/craft/application/craft_entry_playback_coo
 import 'package:enjoy_player/features/craft/application/craft_entry_tombstone_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_long_audio_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
@@ -41,6 +42,7 @@ import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/application/craft_sse_stream_runner.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
+import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
@@ -54,6 +56,7 @@ export 'package:enjoy_player/features/craft/application/craft_capture_coordinato
     show kCraftMaxVoiceDuration;
 
 part 'craft_entries_controller_actions.dart';
+part 'craft_entries_controller_draft.dart';
 part 'craft_entries_controller_lifecycle.dart';
 part 'craft_entries_controller_submit.dart';
 
@@ -138,8 +141,10 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftSseStreamRunner? _streamRunner;
   CraftEntryTombstoneCoordinator? _tombstones;
   CraftCaptureCoordinator? _capture;
+  CraftLongAudioService? _longAudio;
   CraftMiniEchoService? _miniEcho;
   Map<String, CraftEntryModel> _knownEntries = const {};
+  int _draftGeneration = 0;
   bool _voicesLoaded = false;
 
   Ref get _ref => ref;
@@ -173,8 +178,13 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         publishCaptureActive: _publishCapturing,
         focusEntry: focusEntry,
         readTimerFactory: () => voiceCaptureLimitTimerFactory,
+        readMaxVoiceDuration: () =>
+            Duration(seconds: _state.capabilities.maxVoiceDurationSeconds),
         isAssessmentBusy: () => _miniEcho?.isAssessing ?? false,
       );
+
+  CraftLongAudioService get _longAudioService =>
+      _longAudio ??= _createLongAudioService();
 
   CraftMiniEchoService get _miniEchoService =>
       _miniEcho ??= _createMiniEchoService();
@@ -182,7 +192,19 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftSseStreamRunner get _sseRunner => _streamRunner ??= CraftSseStreamRunner(
     env: _sessionEnv,
     onStreamDone: _persistStreamDone,
+    onLongTextHandoff: (event, ownerId) async {
+      await _prepareDraftImpl(
+        text: event.sourceText,
+        sourceLanguage: event.detectedLanguage,
+        inputKind: CraftInputKind.voice,
+        ownerId: ownerId,
+        voiceDurationMs: event.durationMs,
+        limitReached: _lastVoiceLimitReached,
+      );
+    },
   );
+
+  bool _lastVoiceLimitReached = false;
 
   CraftEntryTombstoneCoordinator get _tombstoneCoordinator =>
       _tombstones ??= CraftEntryTombstoneCoordinator(
@@ -265,7 +287,9 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   String? _currentUserId() => ref.read(accountSessionCtrlProvider).userId;
   Future<void> _disposeResources() async {
+    _draftGeneration++;
     _publishCapturing(false);
+    await _longAudio?.dispose();
     await _miniEcho?.dispose();
     await _streamRunner?.cancel();
     await _capture?.dispose();
@@ -289,6 +313,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<void> toggleShowIpa() => _toggleShowIpaImpl();
 
+  Future<void> toggleReviewBeforeCraft() => _toggleReviewBeforeCraftImpl();
+
   Future<void> loadVoices({bool force = false}) =>
       _loadVoicesImpl(force: force);
 
@@ -307,7 +333,34 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   Future<void> stopAndSubmitVoice() =>
-      _captureCoordinator.stopAndSubmitVoice(_submitVoiceStream);
+      _captureCoordinator.stopAndSubmitVoice(_handleCapturedVoiceImpl);
+
+  Future<bool> pauseVoiceCapture() => _captureCoordinator.pauseVoice();
+
+  Future<bool> resumeVoiceCapture() => _captureCoordinator.resumeVoice();
+
+  int getVoiceCaptureElapsedMs() => _captureCoordinator.getVoiceElapsedMs();
+
+  void dismissDraftReview() => _dismissDraftReviewImpl();
+
+  Future<void> confirmDraftAsCard(CraftDraftReviewSubmitPayload payload) =>
+      _confirmDraftAsCardImpl(payload);
+
+  Future<String?> confirmDraftToLibrary(
+    CraftDraftReviewSubmitPayload payload,
+  ) => _confirmDraftToLibraryImpl(payload);
+
+  Future<int?> confirmDraftExtractCards(
+    CraftDraftReviewSubmitPayload payload,
+  ) => _confirmDraftExtractCardsImpl(payload);
+
+  Future<void> retryPendingLongAudio() => _retryPendingLongAudioImpl();
+
+  Future<void> discardPendingLongAudio() => _discardPendingLongAudioImpl();
+
+  Future<({String? text, CraftFailure? failure})> dictateComposerAudio(
+    String audioPath,
+  ) => _dictateComposerAudioImpl(audioPath);
 
   Future<void> cancelCapture() => _captureCoordinator.cancelVoice();
 
@@ -408,8 +461,15 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   Future<bool> updateSourceAndReRewrite(
     CraftEntryModel entry,
-    String newSourceText,
-  ) => _updateSourceAndReRewriteImpl(entry, newSourceText);
+    String newSourceText, {
+    String? contextNote,
+    bool includeContextNote = false,
+  }) => _updateSourceAndReRewriteImpl(
+    entry,
+    newSourceText,
+    contextNote: contextNote,
+    includeContextNote: includeContextNote,
+  );
 
   Future<void> softDeleteEntry(CraftEntryModel entry) =>
       _softDeleteEntryImpl(entry);

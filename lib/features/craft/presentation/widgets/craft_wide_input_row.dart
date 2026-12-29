@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capturing_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -19,6 +20,17 @@ class CraftWideInputRow extends StatelessWidget {
     required this.isBusy,
     required this.voiceBlocked,
     required this.isCaptureActive,
+    this.isCapturing = false,
+    this.isPaused = false,
+    this.maxSeconds = craftCaptureLimitSeconds,
+    this.asrCreditsPerMinute = 640,
+    this.hasExtendedVoiceLimit = false,
+    this.reviewBeforeCraft = false,
+    this.getElapsedMs,
+    this.onToggleReviewBeforeCraft,
+    this.onPauseCapture,
+    this.onResumeCapture,
+    this.onUpgradeVoiceLimit,
     required this.amplitude,
     required this.isVoiceLimitReached,
     required this.onStartCapture,
@@ -33,6 +45,17 @@ class CraftWideInputRow extends StatelessWidget {
   final bool isBusy;
   final bool voiceBlocked;
   final bool isCaptureActive;
+  final bool isCapturing;
+  final bool isPaused;
+  final int maxSeconds;
+  final int asrCreditsPerMinute;
+  final bool hasExtendedVoiceLimit;
+  final bool reviewBeforeCraft;
+  final int Function()? getElapsedMs;
+  final VoidCallback? onToggleReviewBeforeCraft;
+  final VoidCallback? onPauseCapture;
+  final VoidCallback? onResumeCapture;
+  final VoidCallback? onUpgradeVoiceLimit;
   final ValueListenable<double> amplitude;
   final bool isVoiceLimitReached;
   final VoidCallback onStartCapture;
@@ -104,69 +127,103 @@ class CraftWideInputRow extends StatelessWidget {
               child: isCaptureActive
                   ? CraftCapturingRow(
                       amplitude: amplitude,
+                      maxSeconds: maxSeconds,
+                      asrCreditsPerMinute: asrCreditsPerMinute,
+                      hasExtendedVoiceLimit: hasExtendedVoiceLimit,
+                      isCapturing: isCapturing,
+                      isPaused: isPaused,
                       isLimitReached: isVoiceLimitReached,
+                      getElapsedMs: getElapsedMs,
+                      onPause: onPauseCapture,
+                      onResume: onResumeCapture,
+                      onUpgradeVoiceLimit: onUpgradeVoiceLimit,
                       onCancel: onCancelCapture,
                       onStop: onStopCapture,
                     )
-                  : Row(
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        EnjoyPressable(
-                          onTap: voiceBlocked ? null : onStartCapture,
-                          borderRadius: BorderRadius.circular(t.radiusControl),
-                          child: Container(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: ShapeDecoration(
-                              color: t.you,
-                              shape: RoundedSuperellipseBorder(
-                                borderRadius: BorderRadius.circular(
-                                  t.radiusControl,
+                        Row(
+                          children: [
+                            EnjoyPressable(
+                              onTap: voiceBlocked ? null : onStartCapture,
+                              borderRadius: BorderRadius.circular(
+                                t.radiusControl,
+                              ),
+                              child: Container(
+                                height: 40,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: ShapeDecoration(
+                                  color: t.you,
+                                  shape: RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      t.radiusControl,
+                                    ),
+                                  ),
+                                  shadows: t.shadowRecordButton,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      EnjoyIcons.micFill,
+                                      size: 16,
+                                      color: t.onYou,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      l10n.craftClickToSpeak,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(
+                                            color: t.onYou,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              shadows: t.shadowRecordButton,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  EnjoyIcons.micFill,
-                                  size: 16,
-                                  color: t.onYou,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  l10n.craftClickToSpeak,
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(
-                                        color: t.onYou,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                ),
-                              ],
+                            SizedBox(width: t.space8),
+                            textFieldChild!,
+                            SizedBox(width: t.space8),
+                            EnjoyIconButton(
+                              icon: EnjoyIcons.expand,
+                              tooltip: l10n.craftComposerExpand,
+                              variant: EnjoyButtonVariant.ghost,
+                              size: 36,
+                              onPressed: isBusy ? null : onOpenTextComposer,
                             ),
-                          ),
+                            if (textValue.trim().isNotEmpty) ...[
+                              const SizedBox(width: 4),
+                              EnjoyIconButton(
+                                icon: EnjoyIcons.arrowRightDirectional,
+                                tooltip: l10n.craftSendAction,
+                                variant: canSubmitText
+                                    ? EnjoyButtonVariant.brand
+                                    : EnjoyButtonVariant.secondary,
+                                size: 36,
+                                onPressed: canSubmitText
+                                    ? onSubmittedText
+                                    : null,
+                              ),
+                            ],
+                          ],
                         ),
-                        SizedBox(width: t.space8),
-                        textFieldChild!,
-                        SizedBox(width: t.space8),
-                        EnjoyIconButton(
-                          icon: EnjoyIcons.expand,
-                          tooltip: l10n.craftComposerExpand,
-                          variant: EnjoyButtonVariant.ghost,
-                          size: 36,
-                          onPressed: isBusy ? null : onOpenTextComposer,
-                        ),
-                        if (textValue.trim().isNotEmpty) ...[
-                          const SizedBox(width: 4),
-                          EnjoyIconButton(
-                            icon: EnjoyIcons.arrowRightDirectional,
-                            tooltip: l10n.craftSendAction,
-                            variant: canSubmitText
-                                ? EnjoyButtonVariant.brand
-                                : EnjoyButtonVariant.secondary,
-                            size: 36,
-                            onPressed: canSubmitText ? onSubmittedText : null,
+                        if (onToggleReviewBeforeCraft != null) ...[
+                          SizedBox(height: t.space4),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: CraftReviewBeforeTogglePill(
+                              key: const ValueKey('craft-review-toggle'),
+                              enabled: reviewBeforeCraft,
+                              onTap: onToggleReviewBeforeCraft!,
+                            ),
                           ),
                         ],
                       ],
@@ -175,6 +232,57 @@ class CraftWideInputRow extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class CraftReviewBeforeTogglePill extends StatelessWidget {
+  const CraftReviewBeforeTogglePill({
+    required this.enabled,
+    required this.onTap,
+    super.key,
+  });
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      toggled: enabled,
+      button: true,
+      label: l10n.craftReviewBeforeTranslatingToggle,
+      child: EnjoyPressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(t.radiusFull),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: ShapeDecoration(
+            color: enabled ? t.brandSoft : Colors.transparent,
+            shape: const StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                enabled ? EnjoyIcons.check : EnjoyIcons.eye,
+                size: 12,
+                color: enabled ? t.brandInk : t.ink3,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                l10n.craftReviewBeforeTranslatingToggle,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: enabled ? t.brandInk : t.ink3,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

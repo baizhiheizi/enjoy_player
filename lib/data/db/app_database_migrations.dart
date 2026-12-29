@@ -33,6 +33,7 @@ extension _AppDatabaseMigrations on AppDatabase {
         23 => _migrateToV23,
         24 => _migrateToV24,
         25 => _migrateToV25,
+        26 => _migrateToV26,
         _ => null,
       };
       if (step != null) await step(m);
@@ -348,6 +349,16 @@ extension _AppDatabaseMigrations on AppDatabase {
     await m.database.customStatement(
       'CREATE INDEX IF NOT EXISTS idx_craft_entries_deleted_created '
       'ON craft_entries (deleted_at, created_at DESC)',
+    );
+  }
+
+  Future<void> _migrateToV26(Migrator m) async {
+    await _addColumnIfMissing(m, craftEntries, craftEntries.rawSourceText);
+    await _addColumnIfMissing(m, craftEntries, craftEntries.contextNote);
+    await _addColumnIfMissing(
+      m,
+      craftEntries,
+      craftEntries.reRewriteWaiverAvailable,
     );
   }
 

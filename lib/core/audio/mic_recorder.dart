@@ -12,6 +12,10 @@ abstract class MicRecorder {
   /// captured.
   Future<String?> stop();
 
+  Future<void> pause();
+
+  Future<void> resume();
+
   /// Live amplitude readings in dB while a capture is running.
   Stream<Amplitude> onAmplitudeChanged([Duration? interval]);
 
@@ -33,6 +37,12 @@ class PackageRecordMicRecorder implements MicRecorder {
 
   @override
   Future<String?> stop() => _impl.stop();
+
+  @override
+  Future<void> pause() => _impl.pause();
+
+  @override
+  Future<void> resume() => _impl.resume();
 
   @override
   Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>

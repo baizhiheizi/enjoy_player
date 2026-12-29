@@ -101,3 +101,49 @@ Map<String, dynamic> _decodeCraftContextRefJsonUncached(String raw) {
 
 Map<String, dynamic> decodeCraftContextRefDynamic(dynamic value) =>
     castJsonObjectOrNull(value) ?? const {};
+
+bool craftFlatMapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool craftDeepJsonEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!b.containsKey(entry.key) ||
+          !craftDeepJsonEquals(entry.value, b[entry.key])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!craftDeepJsonEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
+int craftDeepJsonHash(Object? value) {
+  if (value is Map) {
+    return Object.hashAllUnordered([
+      for (final entry in value.entries)
+        Object.hash(entry.key, craftDeepJsonHash(entry.value)),
+    ]);
+  }
+  if (value is List) {
+    return Object.hashAll([for (final item in value) craftDeepJsonHash(item)]);
+  }
+  return value.hashCode;
+}

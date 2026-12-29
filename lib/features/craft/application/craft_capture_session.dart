@@ -104,6 +104,20 @@ final class CraftCaptureSession {
     await mic.dispose();
   }
 
+  /// Pauses the active capture on this channel.
+  Future<bool> pause() async {
+    final mic = _mic;
+    if (mic == null) return false;
+    return mic.pause();
+  }
+
+  /// Resumes a paused capture on this channel.
+  Future<bool> resume() async {
+    final mic = _mic;
+    if (mic == null) return false;
+    return mic.resume();
+  }
+
   /// Ends the capture (dropping the amplitude subscription) and returns the
   /// recorded file path, or `null` when nothing was captured.
   Future<String?> stop() async {

@@ -18,6 +18,7 @@ CraftEntryRow _craft({
   inputKind: 'text',
   inputMode: 'native_or_mixed',
   sourceText: sourceText ?? 'src-$id',
+  reRewriteWaiverAvailable: false,
   sourceLanguage: 'zh-CN',
   targetLanguage: 'en-US',
   nativeLanguage: 'zh-CN',

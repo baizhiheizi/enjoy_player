@@ -11,8 +11,9 @@ extension _CraftEntriesSubmit on CraftEntriesController {
       return null;
     }
 
-    if (isCraftLongText(normalized)) {
-      return _routeLongTextToLibrary(normalized, userId);
+    if (_state.reviewBeforeCraft || isCraftLongText(normalized)) {
+      await _prepareDraftImpl(text: normalized, inputKind: CraftInputKind.text);
+      return null;
     }
 
     final nativeLang = _ref
@@ -36,68 +37,13 @@ extension _CraftEntriesSubmit on CraftEntriesController {
     return null;
   }
 
-  Future<String?> _routeLongTextToLibrary(String text, String userId) async {
-    final currentSession = _sessionEnv.guard(userId);
-    _setState(_state.copyWith(isRoutingLongText: true, clearFailure: true));
-    try {
-      final truncated = text.length > craftMaxTextLength
-          ? text.substring(0, craftMaxTextLength)
-          : text;
-      final synth = await _ref
-          .read(craftSynthesizerProvider)
-          .synthesize(
-            text: truncated,
-            language: _state.targetLanguage,
-            voice: _state.selectedVoiceId,
-          );
-      if (!currentSession()) return null;
-      final timelineJson030 = await buildCraftPrimaryTimelineJsonGated(
-        synth.wordBoundaries,
-        language: _state.targetLanguage,
-      );
-      if (!currentSession()) return null;
-      final enriched = await _ref
-          .read(craftTimelineEnricherProvider)
-          .enrich(
-            timelineJson: timelineJson030,
-            audioBytes: synth.audioBytes,
-            language: _state.targetLanguage,
-          );
-      if (!currentSession()) return null;
-      final mediaId = await _ref
-          .read(craftLibraryRepositoryProvider)
-          .importCraftedFromText(
-            audioBytes: synth.audioBytes,
-            audioFormat: synth.format,
-            learningLanguage: _state.targetLanguage,
-            text: truncated,
-            normalizedText: truncated,
-            primaryTimelineJson: enriched,
-            voice: _state.selectedVoiceId,
-            sourceFlag: 'craft-direct',
-            signedInUserId: userId,
-          );
-      if (!currentSession()) return null;
-      _setState(_state.copyWith(isRoutingLongText: false));
-      return mediaId;
-    } on Object catch (e, st) {
-      _log.warning('long-text library route failed: $e', e, st);
-      if (currentSession()) {
-        _setState(
-          _state.copyWith(
-            isRoutingLongText: false,
-            failure: mapCraftFailure(e, isVoice: false),
-          ),
-        );
-      }
-      return null;
-    }
-  }
-
   Future<void> _submitVoiceStream(
     String audioPath,
-    String originatingUserId,
-  ) async {
+    String originatingUserId, {
+    int? voiceDurationMs,
+    bool limitReached = false,
+  }) async {
+    _lastVoiceLimitReached = limitReached;
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
         .valueOrNull

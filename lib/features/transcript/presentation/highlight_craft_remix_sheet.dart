@@ -233,6 +233,7 @@ class _HighlightCraftRemixSheetState
         });
       case CraftEntryCreatedEvent():
       case CraftSourceEvent():
+      case CraftLongTextHandoffEvent():
         break;
     }
   }

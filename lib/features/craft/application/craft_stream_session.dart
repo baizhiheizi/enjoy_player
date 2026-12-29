@@ -147,6 +147,13 @@ final class CraftStreamDone extends CraftStreamOutcome {
   final CraftEntryModel entry;
 }
 
+/// The server handed a long voice transcript off to Draft Review.
+final class CraftStreamLongTextHandoff extends CraftStreamOutcome {
+  const CraftStreamLongTextHandoff(this.event);
+
+  final CraftLongTextHandoffEvent event;
+}
+
 /// The stream ended without a `done` event (error event, transport error,
 /// or cancellation).
 final class CraftStreamIncomplete extends CraftStreamOutcome {
@@ -186,13 +193,23 @@ final class CraftStreamSession {
     _completer = completer;
     CraftEntryModel current = initialEntry;
     CraftEntryModel? persisted;
+    CraftLongTextHandoffEvent? handoff;
     _sub = streamFactory().listen(
       (event) {
         switch (event) {
+          case CraftLongTextHandoffEvent():
+            handoff = event;
+            unawaited(_sub?.cancel());
+            _sub = null;
+            _finish(completer);
           case CraftDoneEvent(:final entry):
             persisted = entry.copyWith(isStreaming: false);
-          case CraftErrorEvent(:final message, :final statusCode):
-            final failure = craftFailureFromSseError(message, statusCode);
+          case CraftErrorEvent(:final error, :final message, :final statusCode):
+            final failure = craftFailureFromSseError(
+              message,
+              statusCode,
+              error: error,
+            );
             _log.warning(
               'Craft SSE error event: status=${statusCode ?? -1} '
               'category=${failure.runtimeType}',
@@ -215,6 +232,8 @@ final class CraftStreamSession {
       cancelOnError: true,
     );
     return completer.future.then((_) {
+      final handoffEvent = handoff;
+      if (handoffEvent != null) return CraftStreamLongTextHandoff(handoffEvent);
       final done = persisted;
       return done != null
           ? CraftStreamDone(done)

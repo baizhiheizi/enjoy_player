@@ -9,7 +9,11 @@ import 'package:flutter/foundation.dart';
 /// learner's profile settings on entry (`AppPreferencesCtrl`).
 @immutable
 class CraftPreferences {
-  const CraftPreferences({this.voices = const {}, this.showIpa = true});
+  const CraftPreferences({
+    this.voices = const {},
+    this.showIpa = true,
+    this.reviewBeforeCraft = false,
+  });
 
   static const CraftPreferences defaults = CraftPreferences();
 
@@ -19,22 +23,34 @@ class CraftPreferences {
   /// Whether Craft cards display per-word IPA phonetics.
   final bool showIpa;
 
+  /// Whether short inputs open Draft Review before translating and synthesizing.
+  final bool reviewBeforeCraft;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is CraftPreferences &&
         other.showIpa == showIpa &&
+        other.reviewBeforeCraft == reviewBeforeCraft &&
         mapEquals(other.voices, voices);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(showIpa, Object.hashAllUnordered(voices.entries));
+  int get hashCode => Object.hash(
+    showIpa,
+    reviewBeforeCraft,
+    Object.hashAllUnordered(voices.entries),
+  );
 
-  CraftPreferences copyWith({Map<String, String>? voices, bool? showIpa}) {
+  CraftPreferences copyWith({
+    Map<String, String>? voices,
+    bool? showIpa,
+    bool? reviewBeforeCraft,
+  }) {
     return CraftPreferences(
       voices: voices ?? this.voices,
       showIpa: showIpa ?? this.showIpa,
+      reviewBeforeCraft: reviewBeforeCraft ?? this.reviewBeforeCraft,
     );
   }
 
@@ -43,6 +59,7 @@ class CraftPreferences {
       'v': 1,
       if (voices.isNotEmpty) 'voices': voices,
       if (!showIpa) 'showIpa': false,
+      if (reviewBeforeCraft) 'reviewBeforeCraft': true,
     };
   }
 
@@ -56,8 +73,15 @@ class CraftPreferences {
     final showIpa = json['showIpa'] is bool
         ? json['showIpa'] as bool
         : defaults.showIpa;
+    final reviewBeforeCraft = json['reviewBeforeCraft'] is bool
+        ? json['reviewBeforeCraft'] as bool
+        : defaults.reviewBeforeCraft;
 
-    return CraftPreferences(voices: voices, showIpa: showIpa);
+    return CraftPreferences(
+      voices: voices,
+      showIpa: showIpa,
+      reviewBeforeCraft: reviewBeforeCraft,
+    );
   }
 
   /// Keeps non-empty string entries keyed by trimmed lowercase language code.

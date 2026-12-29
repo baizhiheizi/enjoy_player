@@ -3,11 +3,13 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
+import 'package:enjoy_player/core/audio/wav_duration_ms.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
@@ -19,8 +21,17 @@ import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 part 'craft_capture_echo.dart';
 part 'craft_capture_voice.dart';
 
-/// Maximum Craft voice capture duration so 16 kHz mono WAV stays under 2 MiB.
-const Duration kCraftMaxVoiceDuration = Duration(seconds: 60);
+/// Default Craft voice capture duration cap (3:00); server capabilities can
+/// extend this up to 10:00 for eligible accounts.
+const Duration kCraftMaxVoiceDuration = Duration(seconds: 180);
+
+typedef CraftCapturedVoiceClip = ({
+  String path,
+  String originatingUserId,
+  int durationMs,
+  int byteLength,
+  bool limitReached,
+});
 
 const _uuid = Uuid();
 final _captureLog = logNamed('craft.capture');
@@ -44,8 +55,13 @@ final class CraftCaptureCoordinator {
     required this._publishCaptureActive,
     required this._focusEntry,
     Timer Function(Duration, void Function()) Function()? readTimerFactory,
+    Duration Function()? readMaxVoiceDuration,
+    DateTime Function()? clock,
     this._isAssessmentBusy,
-  }) : _readTimerFactory = readTimerFactory ?? (() => Timer.new);
+  }) : _readTimerFactory = readTimerFactory ?? (() => Timer.new),
+       _readMaxVoiceDuration =
+           readMaxVoiceDuration ?? (() => kCraftMaxVoiceDuration),
+       _clock = clock ?? DateTime.now;
 
   final CraftSessionEnv env;
   final CraftCaptureSession Function() _newCaptureChannel;
@@ -54,6 +70,8 @@ final class CraftCaptureCoordinator {
   final void Function(bool active) _publishCaptureActive;
   final void Function(String entryId) _focusEntry;
   final Timer Function(Duration, void Function()) Function() _readTimerFactory;
+  final Duration Function() _readMaxVoiceDuration;
+  final DateTime Function() _clock;
   final bool Function()? _isAssessmentBusy;
 
   _CapturePhase _phase = _CapturePhase.idle;
@@ -63,8 +81,13 @@ final class CraftCaptureCoordinator {
   Timer? _maxDurationTimer;
   String? _cappedPath;
   String? _cappedUserId;
+  bool _cappedLimitReached = false;
   Future<String?>? _limitStopInFlight;
   int? _limitClaimedBySubmit;
+  int _voiceAccumulatedMs = 0;
+  DateTime? _voiceSegmentStartedAt;
+  int _voiceMaxDurationMs = kCraftMaxVoiceDuration.inMilliseconds;
+  bool _isVoicePaused = false;
   String? _activeEchoEntryId;
   CraftVariant? _referenceVariant;
   String? _referenceText;
@@ -73,17 +96,37 @@ final class CraftCaptureCoordinator {
 
   bool get isBusy => _phase != _CapturePhase.idle;
 
+  bool get isVoicePaused => _isVoicePaused;
+
   bool isRecordingEcho(String entryId) =>
       _phase == _CapturePhase.echoRecording && _activeEchoEntryId == entryId;
 
   bool get hasCappedOrInFlightStop =>
       _cappedPath != null || _limitStopInFlight != null;
 
+  int getVoiceElapsedMs() {
+    final activeSegment =
+        !_isVoicePaused &&
+            _voiceSegmentStartedAt != null &&
+            _cappedPath == null &&
+            !_cappedLimitReached
+        ? math.max(
+            0,
+            _clock().difference(_voiceSegmentStartedAt!).inMilliseconds,
+          )
+        : 0;
+    final total = _voiceAccumulatedMs + activeSegment;
+    return total.clamp(0, _voiceMaxDurationMs);
+  }
+
   Future<void> startVoice() => _startVoiceImpl();
 
+  Future<bool> pauseVoice() => _pauseVoiceImpl();
+
+  Future<bool> resumeVoice() => _resumeVoiceImpl();
+
   Future<void> stopAndSubmitVoice(
-    Future<void> Function(String audioPath, String originatingUserId)
-    onSubmitClip,
+    Future<bool> Function(CraftCapturedVoiceClip clip) onSubmitClip,
   ) => _stopAndSubmitVoiceImpl(onSubmitClip);
 
   Future<void> cancelVoice() => _cancelVoiceImpl();
@@ -133,6 +176,8 @@ final class CraftCaptureCoordinator {
     ++_generation;
     _captureUserId = null;
     _cappedUserId = null;
+    _cappedLimitReached = false;
+    _resetVoiceTiming();
     _referenceVariant = null;
     _referenceText = null;
     _cancelDurationTimer();
@@ -142,8 +187,10 @@ final class CraftCaptureCoordinator {
   Future<void> dispose() async {
     ++_generation;
     _cancelDurationTimer();
+    _resetVoiceTiming();
     _resetEchoState();
     _cappedUserId = null;
+    _cappedLimitReached = false;
     _limitStopInFlight = null;
     _limitClaimedBySubmit = null;
     final cappedPath = _cappedPath;
@@ -159,6 +206,12 @@ final class CraftCaptureCoordinator {
       return;
     }
     _publishCaptureActive(_phase != _CapturePhase.idle);
+  }
+
+  void _resetVoiceTiming() {
+    _voiceAccumulatedMs = 0;
+    _voiceSegmentStartedAt = null;
+    _isVoicePaused = false;
   }
 
   void _resetEchoState({_CapturePhase phase = _CapturePhase.idle}) {

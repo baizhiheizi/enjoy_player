@@ -3866,7 +3866,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftInputPlaceholder => '输入想说的话，或点击紫麦直接说…';
 
   @override
-  String get craftLongTextHint => '长文本将生成标准音频并直进 Echo 精听';
+  String get craftLongTextHint => '长文本将先进入草稿确认，可保存到音频库跟读或提炼重点卡片。';
 
   @override
   String get craftEmptyTitle => '把此时想说的话，变成脱口而出的地道表达';
@@ -3982,7 +3982,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftTapRecordHint => '点紫圆跟读';
 
   @override
-  String get craftRecordingLabel => '跟读录音中';
+  String get craftRecordingLabel => '正在录音…';
 
   @override
   String craftDayCountLabel(String day, int count) {
@@ -4714,6 +4714,148 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speechDnaLoadFailed => '无法加载发音体检。';
+
+  @override
+  String get craftCapturePause => '暂停';
+
+  @override
+  String get craftCaptureResume => '继续';
+
+  @override
+  String get craftSlideLeftToLock => '左滑锁定';
+
+  @override
+  String get craftReleaseToLock => '松开继续录音';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '约 $credits 额度';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => '升级套餐可支持最长 10 分钟口述。';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => '翻译前先确认';
+
+  @override
+  String get craftDraftReviewTitle => '生成前确认';
+
+  @override
+  String get craftDraftReviewShortDescription => '在翻译和合成前确认文字，并可补充语境或语气。';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      '这段内容超过单张短卡片长度。可翻译保存到音频库跟读，或提炼 3–5 张重点卡片。';
+
+  @override
+  String get craftDraftCleanedLabel => '整理后文稿';
+
+  @override
+  String get craftDraftRawToggle => '查看原始转写';
+
+  @override
+  String get craftDraftUseRaw => '使用原始转写';
+
+  @override
+  String get craftContextNoteLabel => '语境 / 语气（可选）';
+
+  @override
+  String get craftContextNotePlaceholder => '例如：Slack 上发给主管，语气礼貌简短';
+
+  @override
+  String get craftContextChipCasual => '轻松口语';
+
+  @override
+  String get craftContextChipWorkplace => '职场沟通';
+
+  @override
+  String get craftContextChipPolite => '礼貌委婉';
+
+  @override
+  String get craftContextChipInterview => '面试表达';
+
+  @override
+  String get craftContextChipPresentation => '演讲汇报';
+
+  @override
+  String get craftAdjustChipPolite => '更礼貌';
+
+  @override
+  String get craftAdjustChipCasual => '更随意';
+
+  @override
+  String get craftAdjustChipConcise => '更简洁';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return '预计 $credits 额度';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return '音频库跟读：约 $credits 额度';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return '提炼卡片：约 $credits 额度';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => '确认并生成';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => '翻译并保存到音频库';
+
+  @override
+  String get craftDraftExtractCardsCta => '提炼重点卡片 (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => '5 分钟内首次调整免费';
+
+  @override
+  String get craftRewriting => '重新生成中…';
+
+  @override
+  String get craftSaveAndRewrite => '重新生成';
+
+  @override
+  String get craftPreparingDraftStatus => '正在整理草稿…';
+
+  @override
+  String get craftTranslatingLongText => '正在翻译长文本…';
+
+  @override
+  String get craftSynthesizingLongAudio => '正在为音频库合成语音…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    return '已从草稿提炼 $count 张卡片。';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return '长文本超过 $max 字上限，请精简后再继续。';
+  }
+
+  @override
+  String get craftComposerDictationFailed => '语音听写失败，请重试。';
+
+  @override
+  String get craftUploadingLongAudio => '正在上传录音…';
+
+  @override
+  String get craftTranscribingLongAudio => '正在转录长录音…';
+
+  @override
+  String get craftLongAudioUploadFailed => '上传或转录失败，无需重录，可直接重试。';
+
+  @override
+  String get craftRetryUpload => '重试上传';
+
+  @override
+  String get craftDiscardUpload => '丢弃';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -8578,7 +8720,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftInputPlaceholder => '输入想说的话，或点击紫麦直接说…';
 
   @override
-  String get craftLongTextHint => '长文本将生成标准音频并直进 Echo 精听';
+  String get craftLongTextHint => '长文本将先进入草稿确认，可保存到音频库跟读或提炼重点卡片。';
 
   @override
   String get craftEmptyTitle => '把此时想说的话，变成脱口而出的地道表达';
@@ -8694,7 +8836,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get craftTapRecordHint => '点紫圆跟读';
 
   @override
-  String get craftRecordingLabel => '跟读录音中';
+  String get craftRecordingLabel => '正在录音…';
 
   @override
   String craftDayCountLabel(String day, int count) {
@@ -9426,4 +9568,146 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get speechDnaLoadFailed => '无法加载发音体检。';
+
+  @override
+  String get craftCapturePause => '暂停';
+
+  @override
+  String get craftCaptureResume => '继续';
+
+  @override
+  String get craftSlideLeftToLock => '左滑锁定';
+
+  @override
+  String get craftReleaseToLock => '松开继续录音';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '约 $credits 额度';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => '升级套餐可支持最长 10 分钟口述。';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => '翻译前先确认';
+
+  @override
+  String get craftDraftReviewTitle => '生成前确认';
+
+  @override
+  String get craftDraftReviewShortDescription => '在翻译和合成前确认文字，并可补充语境或语气。';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      '这段内容超过单张短卡片长度。可翻译保存到音频库跟读，或提炼 3–5 张重点卡片。';
+
+  @override
+  String get craftDraftCleanedLabel => '整理后文稿';
+
+  @override
+  String get craftDraftRawToggle => '查看原始转写';
+
+  @override
+  String get craftDraftUseRaw => '使用原始转写';
+
+  @override
+  String get craftContextNoteLabel => '语境 / 语气（可选）';
+
+  @override
+  String get craftContextNotePlaceholder => '例如：Slack 上发给主管，语气礼貌简短';
+
+  @override
+  String get craftContextChipCasual => '轻松口语';
+
+  @override
+  String get craftContextChipWorkplace => '职场沟通';
+
+  @override
+  String get craftContextChipPolite => '礼貌委婉';
+
+  @override
+  String get craftContextChipInterview => '面试表达';
+
+  @override
+  String get craftContextChipPresentation => '演讲汇报';
+
+  @override
+  String get craftAdjustChipPolite => '更礼貌';
+
+  @override
+  String get craftAdjustChipCasual => '更随意';
+
+  @override
+  String get craftAdjustChipConcise => '更简洁';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return '预计 $credits 额度';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return '音频库跟读：约 $credits 额度';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return '提炼卡片：约 $credits 额度';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => '确认并生成';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => '翻译并保存到音频库';
+
+  @override
+  String get craftDraftExtractCardsCta => '提炼重点卡片 (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => '5 分钟内首次调整免费';
+
+  @override
+  String get craftRewriting => '重新生成中…';
+
+  @override
+  String get craftSaveAndRewrite => '重新生成';
+
+  @override
+  String get craftPreparingDraftStatus => '正在整理草稿…';
+
+  @override
+  String get craftTranslatingLongText => '正在翻译长文本…';
+
+  @override
+  String get craftSynthesizingLongAudio => '正在为音频库合成语音…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    return '已从草稿提炼 $count 张卡片。';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return '长文本超过 $max 字上限，请精简后再继续。';
+  }
+
+  @override
+  String get craftComposerDictationFailed => '语音听写失败，请重试。';
+
+  @override
+  String get craftUploadingLongAudio => '正在上传录音…';
+
+  @override
+  String get craftTranscribingLongAudio => '正在转录长录音…';
+
+  @override
+  String get craftLongAudioUploadFailed => '上传或转录失败，无需重录，可直接重试。';
+
+  @override
+  String get craftRetryUpload => '重试上传';
+
+  @override
+  String get craftDiscardUpload => '丢弃';
 }

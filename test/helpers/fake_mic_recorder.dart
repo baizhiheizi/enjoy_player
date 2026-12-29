@@ -43,11 +43,16 @@ class FakeMicRecorder implements MicRecorder {
   Object? permissionError;
   Object? startError;
   Object? stopError;
+  Object? pauseError;
+  Object? resumeError;
   String? Function()? stopResult;
 
   final startedPaths = <String>[];
   RecordConfig? lastConfig;
   int stopCalls = 0;
+  int pauseCalls = 0;
+  int resumeCalls = 0;
+  bool isPaused = false;
   int disposeCalls = 0;
 
   @override
@@ -61,6 +66,7 @@ class FakeMicRecorder implements MicRecorder {
   Future<void> start(RecordConfig config, {required String path}) async {
     final e = startError;
     if (e != null) throw e;
+    isPaused = false;
     lastConfig = config;
     startedPaths.add(path);
   }
@@ -68,10 +74,27 @@ class FakeMicRecorder implements MicRecorder {
   @override
   Future<String?> stop() async {
     stopCalls++;
+    isPaused = false;
     final e = stopError;
     if (e != null) throw e;
     final r = stopResult;
     return r == null ? null : r();
+  }
+
+  @override
+  Future<void> pause() async {
+    pauseCalls++;
+    final e = pauseError;
+    if (e != null) throw e;
+    isPaused = true;
+  }
+
+  @override
+  Future<void> resume() async {
+    resumeCalls++;
+    final e = resumeError;
+    if (e != null) throw e;
+    isPaused = false;
   }
 
   @override

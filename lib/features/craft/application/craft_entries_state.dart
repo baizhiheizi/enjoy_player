@@ -6,6 +6,7 @@ import 'package:azure_speech/azure_speech.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
@@ -156,10 +157,12 @@ final class CraftEntriesState {
     this.selectedVoiceId,
     this.voices = kFallbackCraftVoices,
     this.proUnlocked = false,
+    this.capabilities = CraftVoicesCapabilities.defaults,
     this.streamingEntry,
     this.streamingStatus,
     this.isCapturing = false,
     this.isStartingCapture = false,
+    this.isVoicePaused = false,
     this.isVoiceLimitReached = false,
     this.playingEntryId,
     this.playingSpeed = 1.0,
@@ -172,8 +175,14 @@ final class CraftEntriesState {
     this.echoFeedbackByEntry = const {},
     this.dailyEchoIds = const [],
     this.dailyEchoIndex = 0,
-    this.isRoutingLongText = false,
+    this.longTextPhase,
+    this.isPreparingDraft = false,
+    this.longAudioPhase,
+    this.hasPendingLongAudio = false,
+    this.draftReview,
+    this.longPassageAction,
     this.showIpa = true,
+    this.reviewBeforeCraft = false,
     this.failure,
     this.assessmentRequestTick = 0,
   });
@@ -182,10 +191,12 @@ final class CraftEntriesState {
   final String? selectedVoiceId;
   final List<CraftVoiceSpec> voices;
   final bool proUnlocked;
+  final CraftVoicesCapabilities capabilities;
   final CraftEntryModel? streamingEntry;
   final String? streamingStatus;
   final bool isCapturing;
   final bool isStartingCapture;
+  final bool isVoicePaused;
   final bool isVoiceLimitReached;
   final String? playingEntryId;
   final double playingSpeed;
@@ -198,11 +209,18 @@ final class CraftEntriesState {
   final Map<String, CraftMiniEchoFeedback> echoFeedbackByEntry;
   final List<String> dailyEchoIds;
   final int dailyEchoIndex;
-  final bool isRoutingLongText;
+  final CraftLongTextPhase? longTextPhase;
+  final bool isPreparingDraft;
+  final CraftLongAudioPhase? longAudioPhase;
+  final bool hasPendingLongAudio;
+  final CraftDraftReviewState? draftReview;
+  final CraftLongPassageAction? longPassageAction;
   final bool showIpa;
+  final bool reviewBeforeCraft;
   final CraftFailure? failure;
   final int assessmentRequestTick;
 
+  bool get isRoutingLongText => longTextPhase != null;
   bool get isDailyEchoActive => dailyEchoIds.isNotEmpty;
   String? get currentDailyEchoId =>
       isDailyEchoActive && dailyEchoIndex < dailyEchoIds.length
@@ -231,12 +249,14 @@ final class CraftEntriesState {
     bool clearSelectedVoice = false,
     List<CraftVoiceSpec>? voices,
     bool? proUnlocked,
+    CraftVoicesCapabilities? capabilities,
     CraftEntryModel? streamingEntry,
     bool clearStreamingEntry = false,
     String? streamingStatus,
     bool clearStreamingStatus = false,
     bool? isCapturing,
     bool? isStartingCapture,
+    bool? isVoicePaused,
     bool? isVoiceLimitReached,
     String? playingEntryId,
     bool clearPlayingEntryId = false,
@@ -256,8 +276,18 @@ final class CraftEntriesState {
     Map<String, CraftMiniEchoFeedback>? echoFeedbackByEntry,
     List<String>? dailyEchoIds,
     int? dailyEchoIndex,
-    bool? isRoutingLongText,
+    CraftLongTextPhase? longTextPhase,
+    bool clearLongTextPhase = false,
+    bool? isPreparingDraft,
+    CraftLongAudioPhase? longAudioPhase,
+    bool clearLongAudioPhase = false,
+    bool? hasPendingLongAudio,
+    CraftDraftReviewState? draftReview,
+    bool clearDraftReview = false,
+    CraftLongPassageAction? longPassageAction,
+    bool clearLongPassageAction = false,
     bool? showIpa,
+    bool? reviewBeforeCraft,
     CraftFailure? failure,
     bool clearFailure = false,
     int? assessmentRequestTick,
@@ -268,6 +298,7 @@ final class CraftEntriesState {
         : (selectedVoiceId ?? this.selectedVoiceId),
     voices: voices ?? this.voices,
     proUnlocked: proUnlocked ?? this.proUnlocked,
+    capabilities: capabilities ?? this.capabilities,
     streamingEntry: clearStreamingEntry
         ? null
         : (streamingEntry ?? this.streamingEntry),
@@ -276,6 +307,7 @@ final class CraftEntriesState {
         : (streamingStatus ?? this.streamingStatus),
     isCapturing: isCapturing ?? this.isCapturing,
     isStartingCapture: isStartingCapture ?? this.isStartingCapture,
+    isVoicePaused: isVoicePaused ?? this.isVoicePaused,
     isVoiceLimitReached: isVoiceLimitReached ?? this.isVoiceLimitReached,
     playingEntryId: clearPlayingEntryId
         ? null
@@ -302,8 +334,20 @@ final class CraftEntriesState {
     echoFeedbackByEntry: echoFeedbackByEntry ?? this.echoFeedbackByEntry,
     dailyEchoIds: dailyEchoIds ?? this.dailyEchoIds,
     dailyEchoIndex: dailyEchoIndex ?? this.dailyEchoIndex,
-    isRoutingLongText: isRoutingLongText ?? this.isRoutingLongText,
+    longTextPhase: clearLongTextPhase
+        ? null
+        : (longTextPhase ?? this.longTextPhase),
+    isPreparingDraft: isPreparingDraft ?? this.isPreparingDraft,
+    longAudioPhase: clearLongAudioPhase
+        ? null
+        : (longAudioPhase ?? this.longAudioPhase),
+    hasPendingLongAudio: hasPendingLongAudio ?? this.hasPendingLongAudio,
+    draftReview: clearDraftReview ? null : (draftReview ?? this.draftReview),
+    longPassageAction: clearLongPassageAction
+        ? null
+        : (longPassageAction ?? this.longPassageAction),
     showIpa: showIpa ?? this.showIpa,
+    reviewBeforeCraft: reviewBeforeCraft ?? this.reviewBeforeCraft,
     failure: clearFailure ? null : (failure ?? this.failure),
     assessmentRequestTick: assessmentRequestTick ?? this.assessmentRequestTick,
   );

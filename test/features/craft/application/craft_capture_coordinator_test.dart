@@ -172,7 +172,7 @@ void main() {
   );
 
   test(
-    '60s limit timer claims in-flight stop on submit and discards on cancel',
+    '180s limit timer claims in-flight stop on submit and discards on cancel',
     () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -213,8 +213,9 @@ void main() {
       expect(env.state.isVoiceLimitReached, isTrue);
       expect(coordinator.hasCappedOrInFlightStop, isTrue);
 
-      final submitFuture = coordinator.stopAndSubmitVoice((path, userId) async {
-        submitted.add('$userId:$path');
+      final submitFuture = coordinator.stopAndSubmitVoice((clip) async {
+        submitted.add('${clip.originatingUserId}:${clip.path}');
+        return false;
       });
       await rec.stopStarted.future;
       stopGate.complete();
@@ -297,8 +298,9 @@ void main() {
       addTearDown(coordinator.dispose);
 
       await coordinator.startVoice();
-      final voiceSubmit = coordinator.stopAndSubmitVoice((_, _) async {
+      final voiceSubmit = coordinator.stopAndSubmitVoice((_) async {
         submittedCount++;
+        return false;
       });
       await rec1.stopStarted.future;
       env.userId = 'u2';
@@ -343,4 +345,70 @@ void main() {
     expect(env.state.failure, isA<CraftSignInRequiredFailure>());
     expect(coordinator.isBusy, isFalse);
   });
+
+  test(
+    'pause and resume freeze elapsed clock, reschedule remaining cap, and allow keeping file',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_cap_pause_');
+      addTearDown(() => deleteTempDir(root));
+
+      var now = DateTime.utc(2026, 12, 29, 10, 0, 0);
+      final clip = File(p.join(root.path, 'long_take.wav'))
+        ..writeAsBytesSync(List<int>.filled(512, 9));
+      final rec = FakeMicRecorder()..stopResult = () => clip.path;
+      final timers = <_FakeTimer>[];
+      final env = _FakeSessionEnv(db);
+
+      final coordinator = CraftCaptureCoordinator(
+        env: env,
+        newCaptureChannel: () => CraftCaptureSession(
+          resolveDirectory: () async => root,
+          micFactory: () => MicCaptureSession(recorderFactory: () => rec),
+        ),
+        beforeCapture: () async {},
+        publishAmplitude: (_) {},
+        publishCaptureActive: (_) {},
+        focusEntry: (_) {},
+        readMaxVoiceDuration: () => const Duration(seconds: 600),
+        clock: () => now,
+        readTimerFactory: () => (d, cb) {
+          final t = _FakeTimer(d, cb);
+          timers.add(t);
+          return t;
+        },
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.startVoice();
+      expect(timers.single.duration, const Duration(seconds: 600));
+
+      now = now.add(const Duration(seconds: 120));
+      expect(coordinator.getVoiceElapsedMs(), 120000);
+
+      expect(await coordinator.pauseVoice(), isTrue);
+      expect(env.state.isVoicePaused, isTrue);
+      expect(timers.single.isActive, isFalse);
+
+      now = now.add(const Duration(seconds: 90));
+      expect(coordinator.getVoiceElapsedMs(), 120000);
+
+      expect(await coordinator.resumeVoice(), isTrue);
+      expect(env.state.isVoicePaused, isFalse);
+      expect(timers, hasLength(2));
+      expect(timers.last.duration, const Duration(seconds: 480));
+
+      now = now.add(const Duration(seconds: 80));
+      CraftCapturedVoiceClip? captured;
+      await coordinator.stopAndSubmitVoice((c) async {
+        captured = c;
+        return true;
+      });
+      expect(captured, isNotNull);
+      expect(captured!.durationMs, 200000);
+      expect(captured!.limitReached, isFalse);
+      expect(await clip.exists(), isTrue);
+    },
+  );
 }

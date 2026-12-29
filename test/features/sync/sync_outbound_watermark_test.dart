@@ -179,6 +179,7 @@ CraftEntryRow _craftEntryRow(String id) => CraftEntryRow(
   inputKind: 'text',
   inputMode: 'native_or_mixed',
   sourceText: 'hello',
+  reRewriteWaiverAvailable: false,
   targetLanguage: 'en-US',
   naturalText: 'Hello.',
   conciseText: '',

@@ -27,6 +27,7 @@ CraftEntryRow _benchRow(int index) {
     inputKind: 'text',
     inputMode: 'native_or_mixed',
     sourceText: 'source text for entry $index',
+    reRewriteWaiverAvailable: false,
     sourceLanguage: 'en',
     targetLanguage: 'en-US',
     nativeLanguage: 'zh',

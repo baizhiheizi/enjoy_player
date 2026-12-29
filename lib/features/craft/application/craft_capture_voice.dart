@@ -4,10 +4,12 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
   void _failVoiceStart() {
     _phase = _CapturePhase.idle;
     _captureUserId = null;
+    _resetVoiceTiming();
     env.patchState(
       (state) => state.copyWith(
         isStartingCapture: false,
         isCapturing: false,
+        isVoicePaused: false,
         isVoiceLimitReached: false,
         failure: const CraftAsrFailure(),
       ),
@@ -30,10 +32,17 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     _captureUserId = originatingUserId;
     _cappedPath = null;
     _cappedUserId = null;
+    _cappedLimitReached = false;
+    _resetVoiceTiming();
+    _voiceMaxDurationMs = math.max(
+      1000,
+      _readMaxVoiceDuration().inMilliseconds,
+    );
     final channel = _channel;
     env.patchState(
       (state) => state.copyWith(
         isStartingCapture: true,
+        isVoicePaused: false,
         isVoiceLimitReached: false,
         clearFailure: true,
       ),
@@ -53,7 +62,7 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         env.patchState(
           (state) =>
               state.isStartingCapture && _phase != _CapturePhase.voiceStarting
-              ? state.copyWith(isStartingCapture: false)
+              ? state.copyWith(isStartingCapture: false, isVoicePaused: false)
               : state,
         );
       }
@@ -66,7 +75,7 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         filename: 'craft_voice_${_uuid.v4()}.wav',
         buildConfig: buildCraftMicRecordConfig,
         onAmplitude: (amp) {
-          if (!env.isMounted) return;
+          if (!env.isMounted || _isVoicePaused) return;
           _publishAmplitude(amp.current);
         },
       );
@@ -101,7 +110,7 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         env.patchState(
           (state) =>
               state.isStartingCapture && _phase != _CapturePhase.voiceStarting
-              ? state.copyWith(isStartingCapture: false)
+              ? state.copyWith(isStartingCapture: false, isVoicePaused: false)
               : state,
         );
       }
@@ -109,21 +118,103 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
       return;
     }
     _phase = _CapturePhase.voiceRecording;
+    _voiceAccumulatedMs = 0;
+    _voiceSegmentStartedAt = _clock();
+    _isVoicePaused = false;
     env.patchState(
       (state) => state.copyWith(
         isStartingCapture: false,
         isCapturing: true,
+        isVoicePaused: false,
         isVoiceLimitReached: false,
         clearFailure: true,
       ),
     );
     _publishAmplitude(-60);
-    _cancelDurationTimer();
-    _maxDurationTimer = _readTimerFactory()(
-      kCraftMaxVoiceDuration,
-      () => unawaited(_stopAtLimit(generation, originatingUserId)),
+    _scheduleLimitTimer(
+      Duration(milliseconds: _voiceMaxDurationMs),
+      generation,
+      originatingUserId,
     );
     _syncCaptureActive();
+  }
+
+  void _scheduleLimitTimer(
+    Duration remaining,
+    int generation,
+    String originatingUserId,
+  ) {
+    _cancelDurationTimer();
+    _maxDurationTimer = _readTimerFactory()(
+      remaining,
+      () => unawaited(_stopAtLimit(generation, originatingUserId)),
+    );
+  }
+
+  void _accumulateActiveSegment() {
+    final startedAt = _voiceSegmentStartedAt;
+    if (startedAt == null) return;
+    _voiceAccumulatedMs += math.max(
+      0,
+      _clock().difference(startedAt).inMilliseconds,
+    );
+    _voiceSegmentStartedAt = null;
+  }
+
+  Future<bool> _pauseVoiceImpl() async {
+    if (_phase != _CapturePhase.voiceRecording ||
+        _isVoicePaused ||
+        _cappedPath != null) {
+      return false;
+    }
+    final generation = _generation;
+    final paused = await _channel.pause();
+    if (!paused ||
+        !env.isMounted ||
+        generation != _generation ||
+        _phase != _CapturePhase.voiceRecording) {
+      return false;
+    }
+    _accumulateActiveSegment();
+    _isVoicePaused = true;
+    _cancelDurationTimer();
+    _publishAmplitude(-60);
+    env.patchState((state) => state.copyWith(isVoicePaused: true));
+    return true;
+  }
+
+  Future<bool> _resumeVoiceImpl() async {
+    if (_phase != _CapturePhase.voiceRecording ||
+        !_isVoicePaused ||
+        _cappedPath != null) {
+      return false;
+    }
+    final generation = _generation;
+    final originatingUserId = _captureUserId;
+    if (originatingUserId == null) return false;
+    final remainingMs = _voiceMaxDurationMs - _voiceAccumulatedMs;
+    if (remainingMs <= 0) {
+      _isVoicePaused = false;
+      env.patchState((state) => state.copyWith(isVoicePaused: false));
+      unawaited(_stopAtLimit(generation, originatingUserId));
+      return false;
+    }
+    final resumed = await _channel.resume();
+    if (!resumed ||
+        !env.isMounted ||
+        generation != _generation ||
+        _phase != _CapturePhase.voiceRecording) {
+      return false;
+    }
+    _isVoicePaused = false;
+    _voiceSegmentStartedAt = _clock();
+    env.patchState((state) => state.copyWith(isVoicePaused: false));
+    _scheduleLimitTimer(
+      Duration(milliseconds: remainingMs),
+      generation,
+      originatingUserId,
+    );
+    return true;
   }
 
   Future<void> _stopAtLimit(int generation, String originatingUserId) async {
@@ -134,7 +225,13 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         !currentSession()) {
       return;
     }
-    env.patchState((state) => state.copyWith(isVoiceLimitReached: true));
+    _accumulateActiveSegment();
+    _isVoicePaused = false;
+    _cappedLimitReached = true;
+    env.patchState(
+      (state) =>
+          state.copyWith(isVoiceLimitReached: true, isVoicePaused: false),
+    );
     _publishAmplitude(-60);
     _phase = _CapturePhase.voiceStopping;
     _syncCaptureActive();
@@ -165,19 +262,34 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     _syncCaptureActive();
   }
 
+  Future<int> _resolveClipDurationMs(File file, bool limitReached) async {
+    final elapsedMs = _voiceAccumulatedMs;
+    if (limitReached) return math.max(elapsedMs, _voiceMaxDurationMs);
+    if (elapsedMs > 0) return elapsedMs;
+    try {
+      final bytes = await file.readAsBytes();
+      return wavDurationMsFromBytes(bytes) ?? 0;
+    } on Object catch (e) {
+      _captureLog.fine('wavDurationMsFromBytes fallback failed: $e');
+      return 0;
+    }
+  }
+
   Future<void> _stopAndSubmitVoiceImpl(
-    Future<void> Function(String audioPath, String originatingUserId)
-    onSubmitClip,
+    Future<bool> Function(CraftCapturedVoiceClip clip) onSubmitClip,
   ) async {
     _cancelDurationTimer();
     if (_phase == _CapturePhase.voiceStarting) {
       ++_generation;
       _captureUserId = null;
+      _cappedLimitReached = false;
+      _resetVoiceTiming();
       _phase = _CapturePhase.idle;
       env.patchState(
         (state) => state.copyWith(
           isStartingCapture: false,
           isCapturing: false,
+          isVoicePaused: false,
           isVoiceLimitReached: false,
         ),
       );
@@ -190,16 +302,24 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     if (_phase != _CapturePhase.voiceRecording && !canClaimInFlightLimit) {
       return;
     }
+    _accumulateActiveSegment();
     final generation = _generation;
     final originatingUserId = _cappedUserId ?? _captureUserId;
+    final limitReached = _cappedLimitReached || canClaimInFlightLimit;
     final currentSession = env.guard(originatingUserId);
     _captureUserId = null;
     _cappedUserId = null;
+    _cappedLimitReached = false;
     final existingCappedPath = _cappedPath;
     _cappedPath = null;
     final inFlightLimitStop = _limitStopInFlight;
+    _isVoicePaused = false;
     env.patchState(
-      (state) => state.copyWith(isCapturing: false, isVoiceLimitReached: false),
+      (state) => state.copyWith(
+        isCapturing: false,
+        isVoicePaused: false,
+        isVoiceLimitReached: false,
+      ),
     );
     _publishAmplitude(-60);
     String? path;
@@ -231,6 +351,7 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         _syncCaptureActive();
       }
     }
+    var keepFile = false;
     try {
       if (!env.isMounted) return;
       if (originatingUserId == null ||
@@ -256,19 +377,22 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
         );
         return;
       }
-      if (length > 2 * 1024 * 1024) {
-        _captureLog.warning(
-          'Craft voice clip exceeds 2 MiB limit: bytes=$length',
-        );
-        env.patchState(
-          (state) => state.copyWith(failure: const CraftAsrFailure()),
-        );
+      final durationMs = await _resolveClipDurationMs(file, limitReached);
+      if (!env.isMounted || !currentSession() || generation != _generation) {
         return;
       }
-
-      await onSubmitClip(path, originatingUserId);
+      keepFile = await onSubmitClip((
+        path: path,
+        originatingUserId: originatingUserId,
+        durationMs: durationMs,
+        byteLength: length,
+        limitReached: limitReached,
+      ));
     } finally {
-      await deleteFileIfExists(path, log: _captureLog);
+      _resetVoiceTiming();
+      if (!keepFile) {
+        await deleteFileIfExists(path, log: _captureLog);
+      }
     }
   }
 
@@ -277,6 +401,8 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     ++_generation;
     _captureUserId = null;
     _cappedUserId = null;
+    _cappedLimitReached = false;
+    _resetVoiceTiming();
     final cappedPath = _cappedPath;
     _cappedPath = null;
     final inFlightLimitStop = _limitStopInFlight;
@@ -287,6 +413,7 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
           (state) => state.copyWith(
             isStartingCapture: false,
             isCapturing: false,
+            isVoicePaused: false,
             isVoiceLimitReached: false,
           ),
         );
@@ -299,8 +426,11 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     if (_phase == _CapturePhase.voiceStopping) {
       if (env.isMounted) {
         env.patchState(
-          (state) =>
-              state.copyWith(isCapturing: false, isVoiceLimitReached: false),
+          (state) => state.copyWith(
+            isCapturing: false,
+            isVoicePaused: false,
+            isVoiceLimitReached: false,
+          ),
         );
         _publishAmplitude(-60);
       }
@@ -323,8 +453,11 @@ extension _CraftCaptureVoice on CraftCaptureCoordinator {
     }
     if (env.isMounted) {
       env.patchState(
-        (state) =>
-            state.copyWith(isCapturing: false, isVoiceLimitReached: false),
+        (state) => state.copyWith(
+          isCapturing: false,
+          isVoicePaused: false,
+          isVoiceLimitReached: false,
+        ),
       );
       _publishAmplitude(-60);
     }

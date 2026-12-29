@@ -16,12 +16,16 @@ class CraftFailureBanner extends StatelessWidget {
     required this.failure,
     required this.l10n,
     required this.onDismiss,
+    this.onRetryLongAudio,
+    this.onDiscardLongAudio,
     super.key,
   });
 
   final CraftFailure failure;
   final AppLocalizations l10n;
   final VoidCallback onDismiss;
+  final VoidCallback? onRetryLongAudio;
+  final VoidCallback? onDiscardLongAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,36 @@ class CraftFailureBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: CraftInlineFailure(failure: failure, l10n: l10n),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CraftInlineFailure(failure: failure, l10n: l10n),
+                if (onRetryLongAudio != null || onDiscardLongAudio != null) ...[
+                  SizedBox(height: t.space8),
+                  Wrap(
+                    spacing: t.space8,
+                    runSpacing: t.space4,
+                    children: [
+                      if (onRetryLongAudio != null)
+                        EnjoyButton.secondary(
+                          key: const ValueKey('craft-retry-long-audio'),
+                          size: EnjoyButtonSize.small,
+                          onPressed: onRetryLongAudio,
+                          child: Text(l10n.craftRetryUpload),
+                        ),
+                      if (onDiscardLongAudio != null)
+                        EnjoyButton.ghost(
+                          key: const ValueKey('craft-discard-long-audio'),
+                          size: EnjoyButtonSize.small,
+                          onPressed: onDiscardLongAudio,
+                          child: Text(l10n.craftDiscardUpload),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
           EnjoyIconButton(
             icon: EnjoyIcons.close,

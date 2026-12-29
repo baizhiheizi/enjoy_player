@@ -319,8 +319,14 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                           );
                       }
                     },
-                    onEditSource: (text) =>
-                        ctrl.updateSourceAndReRewrite(entry, text),
+                    onEditSource:
+                        (text, {contextNote, includeContextNote = false}) =>
+                            ctrl.updateSourceAndReRewrite(
+                              entry,
+                              text,
+                              contextNote: contextNote,
+                              includeContextNote: includeContextNote,
+                            ),
                     onDelete: () {
                       unawaited(ctrl.softDeleteEntry(entry));
                       AppNotice.info(
