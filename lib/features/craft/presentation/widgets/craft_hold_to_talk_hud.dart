@@ -1,52 +1,100 @@
 /// Full-screen hold-to-talk HUD shown while a Craft voice capture is held.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
-import 'package:enjoy_player/features/shadow_reading/presentation/widgets/recording_elapsed_ticker.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+enum CraftHoldGestureMode { send, cancel, lock }
 
 class CraftHoldToTalkHud extends StatefulWidget {
   const CraftHoldToTalkHud({
     required this.amplitude,
-    required this.cancelHover,
+    required this.gestureMode,
     required this.limitReached,
+    this.maxSeconds = craftCaptureLimitSeconds,
+    this.asrCreditsPerMinute = 640,
+    this.getElapsedMs,
     super.key,
   });
 
   final ValueListenable<double> amplitude;
-  final ValueNotifier<bool> cancelHover;
+  final ValueNotifier<CraftHoldGestureMode> gestureMode;
   final ValueNotifier<bool> limitReached;
+  final int maxSeconds;
+  final int asrCreditsPerMinute;
+  final int Function()? getElapsedMs;
 
   @override
   State<CraftHoldToTalkHud> createState() => _CraftHoldToTalkHudState();
 }
 
-class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud>
-    with TickerProviderStateMixin, RecordingElapsedTicker {
+class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
+  final ValueNotifier<int> _elapsedSeconds = ValueNotifier<int>(0);
+  final DateTime _startedAt = DateTime.now();
+  Timer? _timer;
+
+  int get _maxSeconds => widget.maxSeconds < 1 ? 1 : widget.maxSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _readNow();
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => _readNow(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _elapsedSeconds.dispose();
+    super.dispose();
+  }
+
+  void _readNow() {
+    if (!mounted) return;
+    final getter = widget.getElapsedMs;
+    final ms = getter != null
+        ? getter()
+        : DateTime.now().difference(_startedAt).inMilliseconds;
+    final secs = (ms ~/ 1000).clamp(0, _maxSeconds);
+    if (_elapsedSeconds.value != secs) _elapsedSeconds.value = secs;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Material(
       color: t.scrim,
-      child: ValueListenableBuilder<bool>(
-        valueListenable: widget.cancelHover,
-        builder: (context, cancelling, _) {
+      child: ValueListenableBuilder<CraftHoldGestureMode>(
+        valueListenable: widget.gestureMode,
+        builder: (context, mode, _) {
+          final cancelling = mode == CraftHoldGestureMode.cancel;
+          final locking = mode == CraftHoldGestureMode.lock;
+          final cardColor = cancelling
+              ? t.danger
+              : (locking ? t.brandInk : t.you);
+
           return Column(
             children: [
               Expanded(
                 child: Center(
                   child: AnimatedContainer(
                     duration: t.motionFast,
-                    width: 224,
+                    width: 240,
                     padding: EdgeInsets.all(t.space20),
                     decoration: ShapeDecoration(
-                      color: cancelling ? t.danger : t.you,
+                      color: cardColor,
                       shape: RoundedSuperellipseBorder(
                         borderRadius: BorderRadius.circular(t.radiusCardLarge),
                       ),
@@ -76,19 +124,76 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud>
                           valueListenable: widget.limitReached,
                           builder: (context, limitReached, _) {
                             return ValueListenableBuilder<int>(
-                              valueListenable: elapsedTenths,
-                              builder: (context, tenths, _) {
-                                return Text(
-                                  formatCraftCaptureElapsed(
-                                    tenths,
-                                    isLimitReached: limitReached,
-                                  ),
-                                  style: enjoyMonoStyle(
-                                    context,
-                                    size: 13.5,
-                                    weight: FontWeight.w600,
-                                    color: t.onYou,
-                                  ),
+                              valueListenable: _elapsedSeconds,
+                              builder: (context, rawSecs, _) {
+                                final secs = limitReached
+                                    ? _maxSeconds
+                                    : rawSecs;
+                                final nearLimit = isCraftNearLimit(
+                                  secs,
+                                  _maxSeconds,
+                                );
+                                final estimatedCredits =
+                                    estimateCraftLiveAsrCredits(
+                                      secs,
+                                      widget.asrCreditsPerMinute,
+                                    );
+                                final highlightNearLimit =
+                                    nearLimit && !cancelling;
+                                return Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: t.space8,
+                                  runSpacing: t.space4,
+                                  children: [
+                                    Container(
+                                      padding: highlightNearLimit
+                                          ? const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 2,
+                                            )
+                                          : EdgeInsets.zero,
+                                      decoration: highlightNearLimit
+                                          ? ShapeDecoration(
+                                              color: t.paper,
+                                              shape: const StadiumBorder(),
+                                            )
+                                          : null,
+                                      child: Text(
+                                        '${formatCraftClock(secs)} / ${formatCraftClock(_maxSeconds)}',
+                                        style: enjoyMonoStyle(
+                                          context,
+                                          size: 13.5,
+                                          weight: FontWeight.w600,
+                                          color: highlightNearLimit
+                                              ? t.brandInk
+                                              : t.onYou,
+                                        ),
+                                      ),
+                                    ),
+                                    if (estimatedCredits > 0)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: ShapeDecoration(
+                                          color: t.onYou.withValues(alpha: 0.2),
+                                          shape: const StadiumBorder(),
+                                        ),
+                                        child: Text(
+                                          l10n.craftLiveAsrCreditsEstimate(
+                                            estimatedCredits.toString(),
+                                          ),
+                                          style: enjoyMonoStyle(
+                                            context,
+                                            size: 11,
+                                            weight: FontWeight.w500,
+                                            color: t.onYou,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 );
                               },
                             );
@@ -100,27 +205,73 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud>
                 ),
               ),
               Padding(
-                padding: EdgeInsets.only(bottom: t.space16),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: t.space16,
-                    vertical: t.space8,
-                  ),
-                  decoration: ShapeDecoration(
-                    color: cancelling
-                        ? t.danger
-                        : t.paper.withValues(alpha: 0.2),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    cancelling
-                        ? l10n.craftReleaseToCancel
-                        : l10n.craftSlideUpToCancel,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: t.onYou,
-                      fontWeight: FontWeight.w600,
+                padding: EdgeInsets.fromLTRB(
+                  t.space16,
+                  0,
+                  t.space16,
+                  t.space16,
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: t.space12,
+                  runSpacing: t.space8,
+                  children: [
+                    Container(
+                      key: const ValueKey('craft-hold-lock-pill'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: t.space16,
+                        vertical: t.space8,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: locking
+                            ? t.brandInk
+                            : t.paper.withValues(alpha: 0.2),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(EnjoyIcons.lock, size: 14, color: t.onYou),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              locking
+                                  ? l10n.craftReleaseToLock
+                                  : l10n.craftSlideLeftToLock,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: t.onYou,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: t.space16,
+                        vertical: t.space8,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: cancelling
+                            ? t.danger
+                            : t.paper.withValues(alpha: 0.2),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        cancelling
+                            ? l10n.craftReleaseToCancel
+                            : l10n.craftSlideUpToCancel,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: t.onYou,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Container(
@@ -142,10 +293,14 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud>
                 child: Text(
                   cancelling
                       ? l10n.craftReleaseToCancel
-                      : l10n.craftReleaseToSend,
+                      : (locking
+                            ? l10n.craftReleaseToLock
+                            : l10n.craftReleaseToSend),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: cancelling ? t.danger : t.ink,
+                    color: cancelling
+                        ? t.danger
+                        : (locking ? t.brandInk : t.ink),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

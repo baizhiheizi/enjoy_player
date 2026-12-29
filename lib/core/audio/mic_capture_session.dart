@@ -65,9 +65,13 @@ class MicCaptureSession {
 
   late MicRecorder _recorder;
   bool _active = false;
+  bool _paused = false;
 
   /// Whether a capture is currently in flight on the microphone.
   bool get isActive => _active;
+
+  /// Whether the active capture is currently paused.
+  bool get isPaused => _paused;
 
   /// Begins capturing into [directory]/[filename] (the directory is created
   /// when missing). Throws [MicPermissionDeniedException] when the OS denies
@@ -96,6 +100,35 @@ class MicCaptureSession {
       rethrow;
     }
     _active = true;
+    _paused = false;
+  }
+
+  /// Pauses the active capture. Returns `true` when the recorder transitioned
+  /// into paused state.
+  Future<bool> pause() async {
+    if (!_active || _paused) return false;
+    try {
+      await _recorder.pause();
+      _paused = true;
+      return true;
+    } catch (e, st) {
+      _log.warning('mic recorder pause failed', e, st);
+      return false;
+    }
+  }
+
+  /// Resumes a paused capture. Returns `true` when the recorder transitioned
+  /// back into recording state.
+  Future<bool> resume() async {
+    if (!_active || !_paused) return false;
+    try {
+      await _recorder.resume();
+      _paused = false;
+      return true;
+    } catch (e, st) {
+      _log.warning('mic recorder resume failed', e, st);
+      return false;
+    }
   }
 
   /// Ends the capture and returns the written WAV path, or `null` when
@@ -104,6 +137,7 @@ class MicCaptureSession {
   Future<String?> stop() async {
     if (!_active) return null;
     _active = false;
+    _paused = false;
     final path = await _stopAndRecreate();
     return path;
   }
@@ -112,6 +146,7 @@ class MicCaptureSession {
   Future<void> cancel() async {
     if (!_active) return;
     _active = false;
+    _paused = false;
     final path = await _stopAndRecreate();
     await deleteFileIfExists(path, log: _log);
   }
@@ -121,6 +156,7 @@ class MicCaptureSession {
   Future<void> dispose() async {
     if (_active) {
       _active = false;
+      _paused = false;
       String? path;
       try {
         path = await _recorder.stop();

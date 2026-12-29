@@ -14,6 +14,7 @@ CraftEntryRow _row({
   inputKind: 'text',
   inputMode: 'native_or_mixed',
   sourceText: 'hello world',
+  reRewriteWaiverAvailable: false,
   sourceLanguage: 'en',
   targetLanguage: 'en-US',
   nativeLanguage: 'zh',

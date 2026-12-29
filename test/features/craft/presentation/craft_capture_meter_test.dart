@@ -13,30 +13,63 @@ void main() {
   });
 
   group('formatCraftCaptureElapsed', () {
-    test('formats tenths as m:ss against the 60 second cap', () {
+    test('formats tenths as m:ss against the default 180 second cap', () {
       expect(
         formatCraftCaptureElapsed(0, isLimitReached: false),
-        '0:00 / 1:00',
+        '0:00 / 3:00',
       );
       expect(
         formatCraftCaptureElapsed(95, isLimitReached: false),
-        '0:09 / 1:00',
+        '0:09 / 3:00',
       );
       expect(
-        formatCraftCaptureElapsed(600, isLimitReached: false),
-        '1:00 / 1:00',
+        formatCraftCaptureElapsed(1800, isLimitReached: false),
+        '3:00 / 3:00',
       );
       expect(
-        formatCraftCaptureElapsed(900, isLimitReached: false),
-        '1:00 / 1:00',
+        formatCraftCaptureElapsed(2100, isLimitReached: false),
+        '3:00 / 3:00',
       );
     });
 
-    test('limit reached pins the label at the cap', () {
+    test('supports custom 600 second cap and pins limit reached label', () {
+      expect(
+        formatCraftCaptureElapsed(1200, isLimitReached: false, maxSeconds: 600),
+        '2:00 / 10:00',
+      );
       expect(
         formatCraftCaptureElapsed(120, isLimitReached: true),
-        '1:00 / 1:00',
+        '3:00 / 3:00',
       );
+      expect(
+        formatCraftCaptureElapsed(120, isLimitReached: true, maxSeconds: 600),
+        '10:00 / 10:00',
+      );
+    });
+
+    test('near-limit, extend hint, and live ASR cost helpers match rules', () {
+      expect(isCraftNearLimit(0, 180), isFalse);
+      expect(isCraftNearLimit(159, 180), isFalse);
+      expect(isCraftNearLimit(160, 180), isTrue);
+      expect(
+        shouldShowCraftExtendHint(
+          canExtendVoiceLimit: false,
+          maxSeconds: 180,
+          elapsedSeconds: 150,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldShowCraftExtendHint(
+          canExtendVoiceLimit: true,
+          maxSeconds: 180,
+          elapsedSeconds: 165,
+        ),
+        isFalse,
+      );
+      expect(estimateCraftLiveAsrCredits(60, 640), 0);
+      expect(estimateCraftLiveAsrCredits(61, 640), 651);
+      expect(estimateCraftLiveAsrCredits(120, 640), 1280);
     });
   });
 }

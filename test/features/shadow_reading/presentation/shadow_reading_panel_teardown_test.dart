@@ -40,6 +40,12 @@ class _HangingMicRecorder implements MicRecorder {
   Future<String?> stop() async => null;
 
   @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
   Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
       const Stream<Amplitude>.empty();
 

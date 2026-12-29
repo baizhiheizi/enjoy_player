@@ -37,6 +37,19 @@ class _FakeMicRecorder implements MicRecorder {
   }
 
   @override
+  Future<void> pause() async {
+    pauseCalls++;
+  }
+
+  @override
+  Future<void> resume() async {
+    resumeCalls++;
+  }
+
+  int pauseCalls = 0;
+  int resumeCalls = 0;
+
+  @override
   Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
       const Stream<Amplitude>.empty();
 
@@ -168,6 +181,29 @@ void main() {
 
     expect(await File(path).exists(), isFalse);
     expect(recorders.single.disposeCalls, 1);
+    expect(session.isActive, isFalse);
+  });
+
+  test('pause and resume transition state and reset on stop', () async {
+    expect(await session.pause(), isFalse);
+    expect(await session.resume(), isFalse);
+
+    await session.start(directory: captureDir(), filename: 'take.wav');
+    expect(session.isPaused, isFalse);
+
+    expect(await session.pause(), isTrue);
+    expect(session.isPaused, isTrue);
+    expect(recorders.single.pauseCalls, 1);
+    expect(await session.pause(), isFalse);
+
+    expect(await session.resume(), isTrue);
+    expect(session.isPaused, isFalse);
+    expect(recorders.single.resumeCalls, 1);
+    expect(await session.resume(), isFalse);
+
+    expect(await session.pause(), isTrue);
+    await session.stop();
+    expect(session.isPaused, isFalse);
     expect(session.isActive, isFalse);
   });
 }

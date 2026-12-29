@@ -24,10 +24,12 @@ import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_daily_echo_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_dialog.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_empty_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_status_banners.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -44,6 +46,7 @@ class CraftScreen extends ConsumerStatefulWidget {
 class _CraftScreenState extends ConsumerState<CraftScreen> {
   final TextEditingController _inputController = TextEditingController();
   CraftEntriesController? _craftEntries;
+  bool _draftModalOpen = false;
   List<CraftEntryModel>? _lastTodayPersisted;
   int? _lastTodayKey;
   int _cachedTodayCount = 0;
@@ -175,6 +178,52 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     );
   }
 
+  Future<void> _openDraftReviewModal() async {
+    if (_draftModalOpen || !mounted) return;
+    _draftModalOpen = true;
+    final t = EnjoyThemeTokens.of(context);
+    final isWide = MediaQuery.sizeOf(context).width >= t.breakpointRail;
+    final l10n = AppLocalizations.of(context)!;
+    CraftDraftModalOutcome? outcome;
+    try {
+      outcome = await showCraftDraftReviewModal(
+        context: context,
+        isWide: isWide,
+      );
+    } finally {
+      _draftModalOpen = false;
+    }
+    if (!mounted) return;
+    final current = ref.read(craftEntriesControllerProvider);
+    if (outcome == null &&
+        current.draftReview != null &&
+        current.longPassageAction == null) {
+      ref.read(craftEntriesControllerProvider.notifier).dismissDraftReview();
+      return;
+    }
+    switch (outcome) {
+      case CraftDraftLibraryCreated(:final mediaId):
+        if (widget.returnContext == null) {
+          openPlayerLaunch(
+            context,
+            PlayerLaunchRequest(
+              mediaId: mediaId,
+              startSec: 0,
+              autoplay: true,
+              activateClipWindow: true,
+              restoreSession: false,
+            ),
+          );
+        } else {
+          AppNotice.success(context, l10n.craftSaveToLibrarySuccess);
+        }
+      case CraftDraftCardsExtracted(:final count):
+        AppNotice.success(context, l10n.craftExtractedCardsSuccess(count));
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -184,6 +233,19 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
       (prev, next) {
         if (prev == next) return;
         unawaited(_openFocusedAssessment());
+      },
+    );
+    ref.listen<bool>(
+      craftEntriesControllerProvider.select((s) => s.draftReview != null),
+      (prev, next) {
+        if (prev != true && next && !_draftModalOpen) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                ref.read(craftEntriesControllerProvider).draftReview != null) {
+              unawaited(_openDraftReviewModal());
+            }
+          });
+        }
       },
     );
     final state = ref.watch(craftEntriesControllerProvider);
@@ -225,11 +287,26 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                 )
               : null;
 
+          final ctrl = ref.read(craftEntriesControllerProvider.notifier);
           final dock = CraftInputDock(
             controller: _inputController,
             isCapturing: state.isCapturing,
             isStartingCapture: state.isStartingCapture,
+            isPaused: state.isVoicePaused,
             isVoiceLimitReached: state.isVoiceLimitReached,
+            maxDurationSeconds: state.capabilities.maxVoiceDurationSeconds,
+            asrCreditsPerMinute: state.capabilities.asrCreditsPerMinute,
+            canExtendVoiceLimit:
+                state.capabilities.maxVoiceDurationSeconds >= 600,
+            reviewBeforeCraft: state.reviewBeforeCraft,
+            getElapsedMs: ctrl.getVoiceCaptureElapsedMs,
+            onToggleReviewBeforeCraft: () =>
+                unawaited(ctrl.toggleReviewBeforeCraft()),
+            onPauseCapture: () => unawaited(ctrl.pauseVoiceCapture()),
+            onResumeCapture: () => unawaited(ctrl.resumeVoiceCapture()),
+            onUpgradeVoiceLimit: router == null
+                ? null
+                : () => unawaited(router.push(kSubscriptionRoutePath)),
             isBusy: state.textBlocked,
             voiceBlocked: state.voiceBlocked,
             amplitude: craftCaptureAmplitudeDb,
@@ -237,19 +314,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
             inspirationPrompts: prompts,
             onSubmittedText: () => unawaited(_submitText()),
             onSubmittedPromptText: (text) => unawaited(_submitText(text)),
-            onStartCapture: () => unawaited(
-              ref
-                  .read(craftEntriesControllerProvider.notifier)
-                  .startVoiceCapture(),
-            ),
-            onStopCapture: () => unawaited(
-              ref
-                  .read(craftEntriesControllerProvider.notifier)
-                  .stopAndSubmitVoice(),
-            ),
-            onCancelCapture: () => unawaited(
-              ref.read(craftEntriesControllerProvider.notifier).cancelCapture(),
-            ),
+            onStartCapture: () => unawaited(ctrl.startVoiceCapture()),
+            onStopCapture: () => unawaited(ctrl.stopAndSubmitVoice()),
+            onCancelCapture: () => unawaited(ctrl.cancelCapture()),
           );
 
           return Column(
@@ -298,15 +365,33 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                         .stopDailyEcho(),
                   ),
                 ),
-              if (state.failure != null)
+              if (state.longAudioPhase != null ||
+                  state.isPreparingDraft ||
+                  state.longTextPhase != null)
+                Padding(
+                  padding: metrics.padding(top: t.space12, bottom: 0),
+                  child: CraftStatusBanners(
+                    longAudioPhase: state.longAudioPhase,
+                    isPreparingDraft: state.isPreparingDraft,
+                    longTextPhase: state.longTextPhase,
+                  ),
+                ),
+              if (state.failure != null && state.draftReview == null)
                 Padding(
                   padding: metrics.padding(top: t.space12, bottom: 0),
                   child: CraftFailureBanner(
                     failure: state.failure!,
                     l10n: l10n,
-                    onDismiss: () => ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .clearFailure(),
+                    onRetryLongAudio:
+                        state.hasPendingLongAudio &&
+                            state.longAudioPhase == null &&
+                            !state.isPreparingDraft
+                        ? () => unawaited(ctrl.retryPendingLongAudio())
+                        : null,
+                    onDiscardLongAudio: state.hasPendingLongAudio
+                        ? () => unawaited(ctrl.discardPendingLongAudio())
+                        : null,
+                    onDismiss: ctrl.clearFailure,
                   ),
                 ),
               Expanded(

@@ -112,6 +112,8 @@ class _FakeCraftAiApi extends CraftAiApi {
     required String targetLanguage,
     String? nativeLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) async* {
@@ -629,7 +631,7 @@ void main() {
   );
 
   testWidgets(
-    'mobile 60s limit in cancel zone stops recorder without uploading until release',
+    'mobile 180s limit in cancel zone stops recorder without uploading until release',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -739,7 +741,7 @@ void main() {
       expect(recorder.stopCalls, 1);
       expect(voiceApi.voiceCalls, 0);
       expect(find.text('Release to cancel'), findsAtLeastNWidgets(1));
-      expect(find.text('1:00 / 1:00'), findsOneWidget);
+      expect(find.text('3:00 / 3:00'), findsOneWidget);
       expect(ctrl.state.isCapturing, isTrue);
       expect(ctrl.state.isVoiceLimitReached, isTrue);
 
@@ -965,6 +967,8 @@ class _VoiceCountingCraftAiApi extends _FakeCraftAiApi {
     String? nativeLanguage,
     String? sourceLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) async* {

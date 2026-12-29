@@ -17,5 +17,7 @@ extension CraftFailureL10n on CraftFailure {
       l10n,
     ),
     CraftEmptyTranscriptFailure() => l10n.craftFailureEmptyTranscript,
+    CraftProRequiredFailure() => l10n.craftVoiceProLocked,
+    CraftLongAudioUploadFailure() => l10n.craftLongAudioUploadFailed,
   };
 }

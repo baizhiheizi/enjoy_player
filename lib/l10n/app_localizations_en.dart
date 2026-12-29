@@ -4045,7 +4045,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftInputPlaceholder => 'Type or hold mic to speak...';
 
   @override
-  String get craftLongTextHint => 'Long text opens directly in Echo Player';
+  String get craftLongTextHint =>
+      'Long text opens Draft Review so you can save to Library or extract key cards.';
 
   @override
   String get craftEmptyTitle => 'Turn everyday thoughts into native speech';
@@ -4638,4 +4639,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'Back to Home';
+
+  @override
+  String get craftCapturePause => 'Pause';
+
+  @override
+  String get craftCaptureResume => 'Resume';
+
+  @override
+  String get craftSlideLeftToLock => 'Slide left to lock';
+
+  @override
+  String get craftReleaseToLock => 'Release to keep recording';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '~$credits cr';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => 'Upgrade for up to 10-min dictation.';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => 'Review before translating';
+
+  @override
+  String get craftDraftReviewTitle => 'Review before crafting';
+
+  @override
+  String get craftDraftReviewShortDescription =>
+      'Check the wording and add optional context before translating and synthesizing.';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      'This draft is longer than a quick card. Translate it for Library Echo practice or extract 3–5 key cards.';
+
+  @override
+  String get craftDraftCleanedLabel => 'Draft text';
+
+  @override
+  String get craftDraftRawToggle => 'View raw transcript';
+
+  @override
+  String get craftDraftUseRaw => 'Use raw transcript';
+
+  @override
+  String get craftContextNoteLabel => 'Context / tone (optional)';
+
+  @override
+  String get craftContextNotePlaceholder =>
+      'e.g. To my manager on Slack, keep it warm and brief';
+
+  @override
+  String get craftContextChipCasual => 'Casual';
+
+  @override
+  String get craftContextChipWorkplace => 'Workplace';
+
+  @override
+  String get craftContextChipPolite => 'Polite';
+
+  @override
+  String get craftContextChipInterview => 'Interview';
+
+  @override
+  String get craftContextChipPresentation => 'Presentation';
+
+  @override
+  String get craftAdjustChipPolite => 'More polite';
+
+  @override
+  String get craftAdjustChipCasual => 'More casual';
+
+  @override
+  String get craftAdjustChipConcise => 'More concise';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return 'Est. $credits credits';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return 'Library audio: ~$credits credits';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return 'Extract cards: ~$credits credits';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => 'Confirm & Craft';
+
+  @override
+  String get craftDraftTranslateToLibraryCta =>
+      'Translate & Save to Audio Library';
+
+  @override
+  String get craftDraftExtractCardsCta => 'Extract Key Cards (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge =>
+      'First adjustment within 5 min is free';
+
+  @override
+  String get craftRewriting => 'Rewriting…';
+
+  @override
+  String get craftSaveAndRewrite => 'Re-craft';
+
+  @override
+  String get craftPreparingDraftStatus => 'Preparing draft…';
+
+  @override
+  String get craftTranslatingLongText => 'Translating long text…';
+
+  @override
+  String get craftSynthesizingLongAudio => 'Synthesizing audio for Library…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Extracted $count cards from your draft.',
+      one: 'Extracted 1 card from your draft.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return 'Long passage exceeds $max characters. Please trim it before continuing.';
+  }
+
+  @override
+  String get craftComposerDictationFailed =>
+      'Could not transcribe dictation. Please try again.';
+
+  @override
+  String get craftUploadingLongAudio => 'Uploading recording…';
+
+  @override
+  String get craftTranscribingLongAudio => 'Transcribing long recording…';
+
+  @override
+  String get craftLongAudioUploadFailed =>
+      'Could not upload or transcribe recording. You can retry without re-recording.';
+
+  @override
+  String get craftRetryUpload => 'Retry upload';
+
+  @override
+  String get craftDiscardUpload => 'Discard';
 }

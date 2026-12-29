@@ -19,6 +19,9 @@ final class CraftEntryModel {
     required this.inputKind,
     required this.inputMode,
     required this.sourceText,
+    this.rawSourceText,
+    this.contextNote,
+    this.reRewriteWaiverAvailable = false,
     this.sourceLanguage,
     required this.targetLanguage,
     this.nativeLanguage,
@@ -53,6 +56,9 @@ final class CraftEntryModel {
           ? CraftInputMode.l2Polish
           : CraftInputMode.nativeOrMixed,
       sourceText: row.sourceText,
+      rawSourceText: row.rawSourceText,
+      contextNote: row.contextNote,
+      reRewriteWaiverAvailable: row.reRewriteWaiverAvailable,
       sourceLanguage: row.sourceLanguage,
       targetLanguage: row.targetLanguage,
       nativeLanguage: row.nativeLanguage,
@@ -99,6 +105,12 @@ final class CraftEntryModel {
           ? CraftInputMode.l2Polish
           : CraftInputMode.nativeOrMixed,
       sourceText: (json['sourceText'] ?? json['source_text'] ?? '').toString(),
+      rawSourceText: (json['rawSourceText'] ?? json['raw_source_text'])
+          ?.toString(),
+      contextNote: (json['contextNote'] ?? json['context_note'])?.toString(),
+      reRewriteWaiverAvailable:
+          json['reRewriteWaiverAvailable'] == true ||
+          json['re_rewrite_waiver_available'] == true,
       sourceLanguage: (json['sourceLanguage'] ?? json['source_language'])
           ?.toString(),
       targetLanguage:
@@ -135,6 +147,9 @@ final class CraftEntryModel {
   final CraftInputKind inputKind;
   final CraftInputMode inputMode;
   final String sourceText;
+  final String? rawSourceText;
+  final String? contextNote;
+  final bool reRewriteWaiverAvailable;
   final String? sourceLanguage;
   final String targetLanguage;
   final String? nativeLanguage;
@@ -157,6 +172,14 @@ final class CraftEntryModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isStreaming;
+
+  static const Duration reRewriteWaiverWindow = Duration(minutes: 5);
+
+  bool isReRewriteWaiverActiveAt(DateTime now) =>
+      reRewriteWaiverAvailable &&
+      now.toUtc().difference(createdAt.toUtc()) <= reRewriteWaiverWindow;
+
+  bool get isReRewriteWaiverActive => isReRewriteWaiverActiveAt(DateTime.now());
 
   String textForVariant([CraftVariant? variant]) {
     final target = variant ?? activeVariant;
@@ -225,6 +248,9 @@ final class CraftEntryModel {
         ? 'l2_polish'
         : 'native_or_mixed',
     sourceText: sourceText,
+    rawSourceText: rawSourceText,
+    contextNote: contextNote,
+    reRewriteWaiverAvailable: reRewriteWaiverAvailable,
     sourceLanguage: sourceLanguage,
     targetLanguage: targetLanguage,
     nativeLanguage: nativeLanguage,
@@ -257,6 +283,9 @@ final class CraftEntryModel {
     CraftInputKind? inputKind,
     CraftInputMode? inputMode,
     String? sourceText,
+    String? rawSourceText,
+    String? contextNote,
+    bool? reRewriteWaiverAvailable,
     String? sourceLanguage,
     String? targetLanguage,
     String? nativeLanguage,
@@ -285,6 +314,10 @@ final class CraftEntryModel {
     inputKind: inputKind ?? this.inputKind,
     inputMode: inputMode ?? this.inputMode,
     sourceText: sourceText ?? this.sourceText,
+    rawSourceText: rawSourceText ?? this.rawSourceText,
+    contextNote: contextNote ?? this.contextNote,
+    reRewriteWaiverAvailable:
+        reRewriteWaiverAvailable ?? this.reRewriteWaiverAvailable,
     sourceLanguage: sourceLanguage ?? this.sourceLanguage,
     targetLanguage: targetLanguage ?? this.targetLanguage,
     nativeLanguage: nativeLanguage ?? this.nativeLanguage,
@@ -323,6 +356,9 @@ final class CraftEntryModel {
           other.inputKind == inputKind &&
           other.inputMode == inputMode &&
           other.sourceText == sourceText &&
+          other.rawSourceText == rawSourceText &&
+          other.contextNote == contextNote &&
+          other.reRewriteWaiverAvailable == reRewriteWaiverAvailable &&
           other.sourceLanguage == sourceLanguage &&
           other.targetLanguage == targetLanguage &&
           other.nativeLanguage == nativeLanguage &&
@@ -333,14 +369,14 @@ final class CraftEntryModel {
           listEquals(other.highlights, highlights) &&
           other.tip == tip &&
           other.voice == voice &&
-          _flatMapEquals(other.audioVariants, audioVariants) &&
+          craftFlatMapEquals(other.audioVariants, audioVariants) &&
           other.alignmentJson == alignmentJson &&
           other.bestPronunciationScore == bestPronunciationScore &&
           other.practiceCount == practiceCount &&
           other.lastAssessmentJson == lastAssessmentJson &&
           other.lastAssessmentVariant == lastAssessmentVariant &&
           other.lastTakePath == lastTakePath &&
-          _deepJsonEquals(other.contextRef, contextRef) &&
+          craftDeepJsonEquals(other.contextRef, contextRef) &&
           other.deletedAt == deletedAt &&
           other.createdAt == createdAt &&
           other.updatedAt == updatedAt &&
@@ -352,6 +388,9 @@ final class CraftEntryModel {
     inputKind,
     inputMode,
     sourceText,
+    rawSourceText,
+    contextNote,
+    reRewriteWaiverAvailable,
     sourceLanguage,
     targetLanguage,
     nativeLanguage,
@@ -372,58 +411,12 @@ final class CraftEntryModel {
     lastAssessmentJson,
     lastAssessmentVariant,
     lastTakePath,
-    _deepJsonHash(contextRef),
+    craftDeepJsonHash(contextRef),
     deletedAt,
     createdAt,
     updatedAt,
     isStreaming,
   ]);
-}
-
-bool _flatMapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (final entry in a.entries) {
-    if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {
-      return false;
-    }
-  }
-  return true;
-}
-
-bool _deepJsonEquals(Object? a, Object? b) {
-  if (identical(a, b)) return true;
-  if (a is Map && b is Map) {
-    if (a.length != b.length) return false;
-    for (final entry in a.entries) {
-      if (!b.containsKey(entry.key) ||
-          !_deepJsonEquals(entry.value, b[entry.key])) {
-        return false;
-      }
-    }
-    return true;
-  }
-  if (a is List && b is List) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!_deepJsonEquals(a[i], b[i])) return false;
-    }
-    return true;
-  }
-  return a == b;
-}
-
-int _deepJsonHash(Object? value) {
-  if (value is Map) {
-    return Object.hashAllUnordered([
-      for (final entry in value.entries)
-        Object.hash(entry.key, _deepJsonHash(entry.value)),
-    ]);
-  }
-  if (value is List) {
-    return Object.hashAll([for (final item in value) _deepJsonHash(item)]);
-  }
-  return value.hashCode;
 }
 
 DateTime? _parseDate(dynamic value) {

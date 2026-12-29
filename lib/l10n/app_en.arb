@@ -2755,7 +2755,7 @@
   },
   "craftChunkSaveHint": "Tap to save to Vocabulary",
   "craftInputPlaceholder": "Type or hold mic to speak...",
-  "craftLongTextHint": "Long text opens directly in Echo Player",
+  "craftLongTextHint": "Long text opens Draft Review so you can save to Library or extract key cards.",
   "craftEmptyTitle": "Turn everyday thoughts into native speech",
   "craftEmptyChip1": "This schedule feels too tight, let's push it back two days.",
   "craftEmptyChip2": "Thanks for looking into this so quickly — I really appreciate it.",
@@ -3173,5 +3173,90 @@
   "todayFiveSummaryPracticed": "Spoken",
   "todayFiveSummaryListened": "Listened",
   "todayFiveSummarySkipped": "Skipped",
-  "todayFiveSummaryDoneAction": "Back to Home"
+  "todayFiveSummaryDoneAction": "Back to Home",
+  "craftCapturePause": "Pause",
+  "craftCaptureResume": "Resume",
+  "craftSlideLeftToLock": "Slide left to lock",
+  "craftReleaseToLock": "Release to keep recording",
+  "craftLiveAsrCreditsEstimate": "~{credits} cr",
+  "@craftLiveAsrCreditsEstimate": {
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "craftVoiceExtendLimitHint": "Upgrade for up to 10-min dictation.",
+  "craftReviewBeforeTranslatingToggle": "Review before translating",
+  "craftDraftReviewTitle": "Review before crafting",
+  "craftDraftReviewShortDescription": "Check the wording and add optional context before translating and synthesizing.",
+  "craftDraftReviewLongDescription": "This draft is longer than a quick card. Translate it for Library Echo practice or extract 3–5 key cards.",
+  "craftDraftCleanedLabel": "Draft text",
+  "craftDraftRawToggle": "View raw transcript",
+  "craftDraftUseRaw": "Use raw transcript",
+  "craftContextNoteLabel": "Context / tone (optional)",
+  "craftContextNotePlaceholder": "e.g. To my manager on Slack, keep it warm and brief",
+  "craftContextChipCasual": "Casual",
+  "craftContextChipWorkplace": "Workplace",
+  "craftContextChipPolite": "Polite",
+  "craftContextChipInterview": "Interview",
+  "craftContextChipPresentation": "Presentation",
+  "craftAdjustChipPolite": "More polite",
+  "craftAdjustChipCasual": "More casual",
+  "craftAdjustChipConcise": "More concise",
+  "craftEstimateCardCredits": "Est. {credits} credits",
+  "@craftEstimateCardCredits": {
+    "placeholders": {
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "craftEstimateLibraryCredits": "Library audio: ~{credits} credits",
+  "@craftEstimateLibraryCredits": {
+    "placeholders": {
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "craftEstimateExtractCredits": "Extract cards: ~{credits} credits",
+  "@craftEstimateExtractCredits": {
+    "placeholders": {
+      "credits": {
+        "type": "int"
+      }
+    }
+  },
+  "craftDraftConfirmCraftCta": "Confirm & Craft",
+  "craftDraftTranslateToLibraryCta": "Translate & Save to Audio Library",
+  "craftDraftExtractCardsCta": "Extract Key Cards (3–5)",
+  "craftReRewriteWaiverBadge": "First adjustment within 5 min is free",
+  "craftRewriting": "Rewriting…",
+  "craftSaveAndRewrite": "Re-craft",
+  "craftPreparingDraftStatus": "Preparing draft…",
+  "craftTranslatingLongText": "Translating long text…",
+  "craftSynthesizingLongAudio": "Synthesizing audio for Library…",
+  "craftExtractedCardsSuccess": "{count, plural, =1{Extracted 1 card from your draft.} other{Extracted {count} cards from your draft.}}",
+  "@craftExtractedCardsSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "craftLongPassageTooLongHint": "Long passage exceeds {max} characters. Please trim it before continuing.",
+  "@craftLongPassageTooLongHint": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "craftComposerDictationFailed": "Could not transcribe dictation. Please try again.",
+  "craftUploadingLongAudio": "Uploading recording…",
+  "craftTranscribingLongAudio": "Transcribing long recording…",
+  "craftLongAudioUploadFailed": "Could not upload or transcribe recording. You can retry without re-recording.",
+  "craftRetryUpload": "Retry upload",
+  "craftDiscardUpload": "Discard"
 }

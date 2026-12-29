@@ -16,11 +16,17 @@ import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 final _runnerLog = logNamed('craft.sseRunner');
 
 final class CraftSseStreamRunner {
-  CraftSseStreamRunner({required this.env, required this.onStreamDone});
+  CraftSseStreamRunner({
+    required this.env,
+    required this.onStreamDone,
+    this.onLongTextHandoff,
+  });
 
   final CraftSessionEnv env;
   final Future<void> Function(CraftEntryModel entry, String ownerId)
   onStreamDone;
+  final Future<void> Function(CraftLongTextHandoffEvent event, String ownerId)?
+  onLongTextHandoff;
 
   CraftStreamSession? _session;
 
@@ -79,6 +85,17 @@ final class CraftSseStreamRunner {
       switch (outcome) {
         case CraftStreamDone(:final entry):
           await onStreamDone(entry, ownerId);
+        case CraftStreamLongTextHandoff(:final event):
+          env.patchState(
+            (state) => state.copyWith(
+              clearStreamingEntry: true,
+              clearStreamingStatus: true,
+            ),
+          );
+          final handoffHandler = onLongTextHandoff;
+          if (handoffHandler != null) {
+            await handoffHandler(event, ownerId);
+          }
         case CraftStreamIncomplete():
           env.patchState(
             (state) => state.streamingEntry == null

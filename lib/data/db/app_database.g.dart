@@ -11752,6 +11752,43 @@ class $CraftEntriesTable extends CraftEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _rawSourceTextMeta = const VerificationMeta(
+    'rawSourceText',
+  );
+  @override
+  late final GeneratedColumn<String> rawSourceText = GeneratedColumn<String>(
+    'raw_source_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contextNoteMeta = const VerificationMeta(
+    'contextNote',
+  );
+  @override
+  late final GeneratedColumn<String> contextNote = GeneratedColumn<String>(
+    'context_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reRewriteWaiverAvailableMeta =
+      const VerificationMeta('reRewriteWaiverAvailable');
+  @override
+  late final GeneratedColumn<bool> reRewriteWaiverAvailable =
+      GeneratedColumn<bool>(
+        're_rewrite_waiver_available',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("re_rewrite_waiver_available" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   static const VerificationMeta _sourceLanguageMeta = const VerificationMeta(
     'sourceLanguage',
   );
@@ -11976,6 +12013,9 @@ class $CraftEntriesTable extends CraftEntries
     inputKind,
     inputMode,
     sourceText,
+    rawSourceText,
+    contextNote,
+    reRewriteWaiverAvailable,
     sourceLanguage,
     targetLanguage,
     nativeLanguage,
@@ -12063,6 +12103,33 @@ class $CraftEntriesTable extends CraftEntries
       );
     } else if (isInserting) {
       context.missing(_sourceTextMeta);
+    }
+    if (data.containsKey('raw_source_text')) {
+      context.handle(
+        _rawSourceTextMeta,
+        rawSourceText.isAcceptableOrUnknown(
+          data['raw_source_text']!,
+          _rawSourceTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('context_note')) {
+      context.handle(
+        _contextNoteMeta,
+        contextNote.isAcceptableOrUnknown(
+          data['context_note']!,
+          _contextNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('re_rewrite_waiver_available')) {
+      context.handle(
+        _reRewriteWaiverAvailableMeta,
+        reRewriteWaiverAvailable.isAcceptableOrUnknown(
+          data['re_rewrite_waiver_available']!,
+          _reRewriteWaiverAvailableMeta,
+        ),
+      );
     }
     if (data.containsKey('source_language')) {
       context.handle(
@@ -12266,6 +12333,18 @@ class $CraftEntriesTable extends CraftEntries
         DriftSqlType.string,
         data['${effectivePrefix}source_text'],
       )!,
+      rawSourceText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_source_text'],
+      ),
+      contextNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}context_note'],
+      ),
+      reRewriteWaiverAvailable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}re_rewrite_waiver_available'],
+      )!,
       sourceLanguage: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source_language'],
@@ -12360,6 +12439,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
   final String inputKind;
   final String inputMode;
   final String sourceText;
+  final String? rawSourceText;
+  final String? contextNote;
+  final bool reRewriteWaiverAvailable;
   final String? sourceLanguage;
   final String targetLanguage;
   final String? nativeLanguage;
@@ -12388,6 +12470,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     required this.inputKind,
     required this.inputMode,
     required this.sourceText,
+    this.rawSourceText,
+    this.contextNote,
+    required this.reRewriteWaiverAvailable,
     this.sourceLanguage,
     required this.targetLanguage,
     this.nativeLanguage,
@@ -12423,6 +12508,15 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     map['input_kind'] = Variable<String>(inputKind);
     map['input_mode'] = Variable<String>(inputMode);
     map['source_text'] = Variable<String>(sourceText);
+    if (!nullToAbsent || rawSourceText != null) {
+      map['raw_source_text'] = Variable<String>(rawSourceText);
+    }
+    if (!nullToAbsent || contextNote != null) {
+      map['context_note'] = Variable<String>(contextNote);
+    }
+    map['re_rewrite_waiver_available'] = Variable<bool>(
+      reRewriteWaiverAvailable,
+    );
     if (!nullToAbsent || sourceLanguage != null) {
       map['source_language'] = Variable<String>(sourceLanguage);
     }
@@ -12481,6 +12575,13 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       inputKind: Value(inputKind),
       inputMode: Value(inputMode),
       sourceText: Value(sourceText),
+      rawSourceText: rawSourceText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rawSourceText),
+      contextNote: contextNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contextNote),
+      reRewriteWaiverAvailable: Value(reRewriteWaiverAvailable),
       sourceLanguage: sourceLanguage == null && nullToAbsent
           ? const Value.absent()
           : Value(sourceLanguage),
@@ -12535,6 +12636,11 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       inputKind: serializer.fromJson<String>(json['inputKind']),
       inputMode: serializer.fromJson<String>(json['inputMode']),
       sourceText: serializer.fromJson<String>(json['sourceText']),
+      rawSourceText: serializer.fromJson<String?>(json['rawSourceText']),
+      contextNote: serializer.fromJson<String?>(json['contextNote']),
+      reRewriteWaiverAvailable: serializer.fromJson<bool>(
+        json['reRewriteWaiverAvailable'],
+      ),
       sourceLanguage: serializer.fromJson<String?>(json['sourceLanguage']),
       targetLanguage: serializer.fromJson<String>(json['targetLanguage']),
       nativeLanguage: serializer.fromJson<String?>(json['nativeLanguage']),
@@ -12574,6 +12680,11 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       'inputKind': serializer.toJson<String>(inputKind),
       'inputMode': serializer.toJson<String>(inputMode),
       'sourceText': serializer.toJson<String>(sourceText),
+      'rawSourceText': serializer.toJson<String?>(rawSourceText),
+      'contextNote': serializer.toJson<String?>(contextNote),
+      'reRewriteWaiverAvailable': serializer.toJson<bool>(
+        reRewriteWaiverAvailable,
+      ),
       'sourceLanguage': serializer.toJson<String?>(sourceLanguage),
       'targetLanguage': serializer.toJson<String>(targetLanguage),
       'nativeLanguage': serializer.toJson<String?>(nativeLanguage),
@@ -12609,6 +12720,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     String? inputKind,
     String? inputMode,
     String? sourceText,
+    Value<String?> rawSourceText = const Value.absent(),
+    Value<String?> contextNote = const Value.absent(),
+    bool? reRewriteWaiverAvailable,
     Value<String?> sourceLanguage = const Value.absent(),
     String? targetLanguage,
     Value<String?> nativeLanguage = const Value.absent(),
@@ -12639,6 +12753,12 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     inputKind: inputKind ?? this.inputKind,
     inputMode: inputMode ?? this.inputMode,
     sourceText: sourceText ?? this.sourceText,
+    rawSourceText: rawSourceText.present
+        ? rawSourceText.value
+        : this.rawSourceText,
+    contextNote: contextNote.present ? contextNote.value : this.contextNote,
+    reRewriteWaiverAvailable:
+        reRewriteWaiverAvailable ?? this.reRewriteWaiverAvailable,
     sourceLanguage: sourceLanguage.present
         ? sourceLanguage.value
         : this.sourceLanguage,
@@ -12687,6 +12807,15 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
       sourceText: data.sourceText.present
           ? data.sourceText.value
           : this.sourceText,
+      rawSourceText: data.rawSourceText.present
+          ? data.rawSourceText.value
+          : this.rawSourceText,
+      contextNote: data.contextNote.present
+          ? data.contextNote.value
+          : this.contextNote,
+      reRewriteWaiverAvailable: data.reRewriteWaiverAvailable.present
+          ? data.reRewriteWaiverAvailable.value
+          : this.reRewriteWaiverAvailable,
       sourceLanguage: data.sourceLanguage.present
           ? data.sourceLanguage.value
           : this.sourceLanguage,
@@ -12752,6 +12881,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
           ..write('inputKind: $inputKind, ')
           ..write('inputMode: $inputMode, ')
           ..write('sourceText: $sourceText, ')
+          ..write('rawSourceText: $rawSourceText, ')
+          ..write('contextNote: $contextNote, ')
+          ..write('reRewriteWaiverAvailable: $reRewriteWaiverAvailable, ')
           ..write('sourceLanguage: $sourceLanguage, ')
           ..write('targetLanguage: $targetLanguage, ')
           ..write('nativeLanguage: $nativeLanguage, ')
@@ -12785,6 +12917,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
     inputKind,
     inputMode,
     sourceText,
+    rawSourceText,
+    contextNote,
+    reRewriteWaiverAvailable,
     sourceLanguage,
     targetLanguage,
     nativeLanguage,
@@ -12817,6 +12952,9 @@ class CraftEntryRow extends DataClass implements Insertable<CraftEntryRow> {
           other.inputKind == this.inputKind &&
           other.inputMode == this.inputMode &&
           other.sourceText == this.sourceText &&
+          other.rawSourceText == this.rawSourceText &&
+          other.contextNote == this.contextNote &&
+          other.reRewriteWaiverAvailable == this.reRewriteWaiverAvailable &&
           other.sourceLanguage == this.sourceLanguage &&
           other.targetLanguage == this.targetLanguage &&
           other.nativeLanguage == this.nativeLanguage &&
@@ -12847,6 +12985,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
   final Value<String> inputKind;
   final Value<String> inputMode;
   final Value<String> sourceText;
+  final Value<String?> rawSourceText;
+  final Value<String?> contextNote;
+  final Value<bool> reRewriteWaiverAvailable;
   final Value<String?> sourceLanguage;
   final Value<String> targetLanguage;
   final Value<String?> nativeLanguage;
@@ -12876,6 +13017,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     this.inputKind = const Value.absent(),
     this.inputMode = const Value.absent(),
     this.sourceText = const Value.absent(),
+    this.rawSourceText = const Value.absent(),
+    this.contextNote = const Value.absent(),
+    this.reRewriteWaiverAvailable = const Value.absent(),
     this.sourceLanguage = const Value.absent(),
     this.targetLanguage = const Value.absent(),
     this.nativeLanguage = const Value.absent(),
@@ -12906,6 +13050,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     this.inputKind = const Value.absent(),
     this.inputMode = const Value.absent(),
     required String sourceText,
+    this.rawSourceText = const Value.absent(),
+    this.contextNote = const Value.absent(),
+    this.reRewriteWaiverAvailable = const Value.absent(),
     this.sourceLanguage = const Value.absent(),
     required String targetLanguage,
     this.nativeLanguage = const Value.absent(),
@@ -12940,6 +13087,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     Expression<String>? inputKind,
     Expression<String>? inputMode,
     Expression<String>? sourceText,
+    Expression<String>? rawSourceText,
+    Expression<String>? contextNote,
+    Expression<bool>? reRewriteWaiverAvailable,
     Expression<String>? sourceLanguage,
     Expression<String>? targetLanguage,
     Expression<String>? nativeLanguage,
@@ -12970,6 +13120,10 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
       if (inputKind != null) 'input_kind': inputKind,
       if (inputMode != null) 'input_mode': inputMode,
       if (sourceText != null) 'source_text': sourceText,
+      if (rawSourceText != null) 'raw_source_text': rawSourceText,
+      if (contextNote != null) 'context_note': contextNote,
+      if (reRewriteWaiverAvailable != null)
+        're_rewrite_waiver_available': reRewriteWaiverAvailable,
       if (sourceLanguage != null) 'source_language': sourceLanguage,
       if (targetLanguage != null) 'target_language': targetLanguage,
       if (nativeLanguage != null) 'native_language': nativeLanguage,
@@ -13005,6 +13159,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     Value<String>? inputKind,
     Value<String>? inputMode,
     Value<String>? sourceText,
+    Value<String?>? rawSourceText,
+    Value<String?>? contextNote,
+    Value<bool>? reRewriteWaiverAvailable,
     Value<String?>? sourceLanguage,
     Value<String>? targetLanguage,
     Value<String?>? nativeLanguage,
@@ -13035,6 +13192,10 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
       inputKind: inputKind ?? this.inputKind,
       inputMode: inputMode ?? this.inputMode,
       sourceText: sourceText ?? this.sourceText,
+      rawSourceText: rawSourceText ?? this.rawSourceText,
+      contextNote: contextNote ?? this.contextNote,
+      reRewriteWaiverAvailable:
+          reRewriteWaiverAvailable ?? this.reRewriteWaiverAvailable,
       sourceLanguage: sourceLanguage ?? this.sourceLanguage,
       targetLanguage: targetLanguage ?? this.targetLanguage,
       nativeLanguage: nativeLanguage ?? this.nativeLanguage,
@@ -13086,6 +13247,17 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
     }
     if (sourceText.present) {
       map['source_text'] = Variable<String>(sourceText.value);
+    }
+    if (rawSourceText.present) {
+      map['raw_source_text'] = Variable<String>(rawSourceText.value);
+    }
+    if (contextNote.present) {
+      map['context_note'] = Variable<String>(contextNote.value);
+    }
+    if (reRewriteWaiverAvailable.present) {
+      map['re_rewrite_waiver_available'] = Variable<bool>(
+        reRewriteWaiverAvailable.value,
+      );
     }
     if (sourceLanguage.present) {
       map['source_language'] = Variable<String>(sourceLanguage.value);
@@ -13165,6 +13337,9 @@ class CraftEntriesCompanion extends UpdateCompanion<CraftEntryRow> {
           ..write('inputKind: $inputKind, ')
           ..write('inputMode: $inputMode, ')
           ..write('sourceText: $sourceText, ')
+          ..write('rawSourceText: $rawSourceText, ')
+          ..write('contextNote: $contextNote, ')
+          ..write('reRewriteWaiverAvailable: $reRewriteWaiverAvailable, ')
           ..write('sourceLanguage: $sourceLanguage, ')
           ..write('targetLanguage: $targetLanguage, ')
           ..write('nativeLanguage: $nativeLanguage, ')
@@ -19080,6 +19255,9 @@ typedef $$CraftEntriesTableCreateCompanionBuilder =
       Value<String> inputKind,
       Value<String> inputMode,
       required String sourceText,
+      Value<String?> rawSourceText,
+      Value<String?> contextNote,
+      Value<bool> reRewriteWaiverAvailable,
       Value<String?> sourceLanguage,
       required String targetLanguage,
       Value<String?> nativeLanguage,
@@ -19111,6 +19289,9 @@ typedef $$CraftEntriesTableUpdateCompanionBuilder =
       Value<String> inputKind,
       Value<String> inputMode,
       Value<String> sourceText,
+      Value<String?> rawSourceText,
+      Value<String?> contextNote,
+      Value<bool> reRewriteWaiverAvailable,
       Value<String?> sourceLanguage,
       Value<String> targetLanguage,
       Value<String?> nativeLanguage,
@@ -19179,6 +19360,21 @@ class $$CraftEntriesTableFilterComposer
 
   ColumnFilters<String> get sourceText => $composableBuilder(
     column: $table.sourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rawSourceText => $composableBuilder(
+    column: $table.rawSourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contextNote => $composableBuilder(
+    column: $table.contextNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reRewriteWaiverAvailable => $composableBuilder(
+    column: $table.reRewriteWaiverAvailable,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19327,6 +19523,21 @@ class $$CraftEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rawSourceText => $composableBuilder(
+    column: $table.rawSourceText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contextNote => $composableBuilder(
+    column: $table.contextNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reRewriteWaiverAvailable => $composableBuilder(
+    column: $table.reRewriteWaiverAvailable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get sourceLanguage => $composableBuilder(
     column: $table.sourceLanguage,
     builder: (column) => ColumnOrderings(column),
@@ -19462,6 +19673,21 @@ class $$CraftEntriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get rawSourceText => $composableBuilder(
+    column: $table.rawSourceText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contextNote => $composableBuilder(
+    column: $table.contextNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reRewriteWaiverAvailable => $composableBuilder(
+    column: $table.reRewriteWaiverAvailable,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get sourceLanguage => $composableBuilder(
     column: $table.sourceLanguage,
     builder: (column) => column,
@@ -19591,6 +19817,9 @@ class $$CraftEntriesTableTableManager
                 Value<String> inputKind = const Value.absent(),
                 Value<String> inputMode = const Value.absent(),
                 Value<String> sourceText = const Value.absent(),
+                Value<String?> rawSourceText = const Value.absent(),
+                Value<String?> contextNote = const Value.absent(),
+                Value<bool> reRewriteWaiverAvailable = const Value.absent(),
                 Value<String?> sourceLanguage = const Value.absent(),
                 Value<String> targetLanguage = const Value.absent(),
                 Value<String?> nativeLanguage = const Value.absent(),
@@ -19620,6 +19849,9 @@ class $$CraftEntriesTableTableManager
                 inputKind: inputKind,
                 inputMode: inputMode,
                 sourceText: sourceText,
+                rawSourceText: rawSourceText,
+                contextNote: contextNote,
+                reRewriteWaiverAvailable: reRewriteWaiverAvailable,
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage,
                 nativeLanguage: nativeLanguage,
@@ -19651,6 +19883,9 @@ class $$CraftEntriesTableTableManager
                 Value<String> inputKind = const Value.absent(),
                 Value<String> inputMode = const Value.absent(),
                 required String sourceText,
+                Value<String?> rawSourceText = const Value.absent(),
+                Value<String?> contextNote = const Value.absent(),
+                Value<bool> reRewriteWaiverAvailable = const Value.absent(),
                 Value<String?> sourceLanguage = const Value.absent(),
                 required String targetLanguage,
                 Value<String?> nativeLanguage = const Value.absent(),
@@ -19680,6 +19915,9 @@ class $$CraftEntriesTableTableManager
                 inputKind: inputKind,
                 inputMode: inputMode,
                 sourceText: sourceText,
+                rawSourceText: rawSourceText,
+                contextNote: contextNote,
+                reRewriteWaiverAvailable: reRewriteWaiverAvailable,
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage,
                 nativeLanguage: nativeLanguage,

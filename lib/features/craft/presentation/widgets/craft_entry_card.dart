@@ -86,7 +86,7 @@ class CraftEntryCard extends StatefulWidget {
   final Future<bool> Function(CraftHighlight highlight) onSaveChunk;
   final Future<void> Function()? onSaveToLibrary;
   final Future<void> Function()? onDownloadAudio;
-  final Future<bool> Function(String newSourceText) onEditSource;
+  final CraftEditSourceCallback onEditSource;
   final VoidCallback onDelete;
 
   @override
@@ -284,7 +284,21 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                     ),
                   ),
                 ),
-                if (!entry.isStreaming)
+                if (!entry.isStreaming) ...[
+                  EnjoyIconButton(
+                    key: ValueKey('craft-edit-source-${entry.id}'),
+                    icon: EnjoyIcons.pencil,
+                    tooltip: l10n.craftEditSourceTitle,
+                    size: 28,
+                    variant: EnjoyButtonVariant.ghost,
+                    onPressed: () => unawaited(
+                      showCraftEntryEditSourceDialog(
+                        context,
+                        entry: entry,
+                        onEditSource: widget.onEditSource,
+                      ),
+                    ),
+                  ),
                   EnjoyIconButton(
                     icon: EnjoyIcons.more,
                     tooltip: l10n.craftMoreActionsTooltip,
@@ -302,6 +316,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
             SizedBox(height: t.space12),

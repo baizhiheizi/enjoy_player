@@ -124,7 +124,7 @@ void main() {
     onSaveChunk: onSaveChunk ?? (_) async => true,
     onSaveToLibrary: onSaveToLibrary,
     onDownloadAudio: onDownloadAudio,
-    onEditSource: (_) async => true,
+    onEditSource: (_, {contextNote, includeContextNote = false}) async => true,
     onDelete: onDelete ?? () {},
   );
 
@@ -1072,6 +1072,88 @@ void main() {
       (sentenceSpans[1].recognizer! as TapGestureRecognizer).onTap!();
       expect(normalTaps, isEmpty);
       expect(slowTaps, [const Duration(milliseconds: 1100)]);
+    },
+  );
+
+  testWidgets(
+    'exposed edit button opens upgraded dialog with waiver badge, raw transcript, and context chips',
+    (tester) async {
+      final now = DateTime.now().toUtc();
+      final entry = CraftEntryModel(
+        id: 'entry-edit',
+        inputKind: CraftInputKind.voice,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: '我想请个假',
+        rawSourceText: '呃，那个，我想请个假',
+        reRewriteWaiverAvailable: true,
+        targetLanguage: 'en-US',
+        naturalText: 'Could I take a day off?',
+        conciseText: 'Can I take leave?',
+        formalText: 'May I request leave?',
+        createdAt: now,
+        updatedAt: now,
+      );
+      String? savedText;
+      String? savedNote;
+      bool? savedIncludeNote;
+
+      await tester.pumpWidget(
+        _wrap(
+          CraftEntryCard(
+            entry: entry,
+            isPlaying: false,
+            playingSpeed: 1.0,
+            isLoadingAudio: false,
+            isRecordingEcho: false,
+            isAssessingEcho: false,
+            isDailyEchoFocused: false,
+            isFocused: true,
+            isPlayingTake: false,
+            onPlay: () {},
+            onPlaySlow: () {},
+            onSelectVariant: (_) {},
+            onToggleMiniEcho: () {},
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onFocus: () {},
+            onSaveChunk: (_) async => true,
+            onEditSource:
+                (text, {contextNote, includeContextNote = false}) async {
+                  savedText = text;
+                  savedNote = contextNote;
+                  savedIncludeNote = includeContextNote;
+                  return true;
+                },
+            onDelete: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('craft-edit-source-entry-edit')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('craft-edit-waiver-badge')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('View raw transcript'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('craft-edit-raw-preview')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('More polite'));
+      await tester.pump();
+      await tester.tap(find.text('Re-craft'));
+      await tester.pumpAndSettle();
+
+      expect(savedText, '我想请个假');
+      expect(savedNote, 'More polite');
+      expect(savedIncludeNote, isTrue);
     },
   );
 }

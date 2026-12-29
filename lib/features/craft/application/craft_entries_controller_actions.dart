@@ -126,18 +126,24 @@ extension _CraftEntriesActions on CraftEntriesController {
 
   Future<bool> _updateSourceAndReRewriteImpl(
     CraftEntryModel entry,
-    String newSourceText,
-  ) async {
+    String newSourceText, {
+    String? contextNote,
+    bool includeContextNote = false,
+  }) async {
     final normalized = normalizeCraftText(newSourceText);
     if (!meetsCraftMinTextLength(normalized)) return false;
     final originatingUserId = _currentUserId();
     final currentSession = _sessionEnv.guard(originatingUserId);
     if (originatingUserId == null) return false;
     try {
-      final json = await _ref.read(craftEntriesApiProvider).update(entry.id, {
+      final payload = <String, dynamic>{
         'sourceText': normalized,
         'reRewrite': true,
-      });
+        if (includeContextNote) 'contextNote': contextNote?.trim() ?? '',
+      };
+      final json = await _ref
+          .read(craftEntriesApiProvider)
+          .update(entry.id, payload);
       if (!currentSession()) return false;
       final refreshed = CraftEntryModel.fromWireJson(json);
       await _ref

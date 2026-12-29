@@ -31,6 +31,12 @@ class CraftInlineFailure extends StatelessWidget {
         onPressed: () => unawaited(context.push(kSubscriptionRoutePath)),
       );
     }
+    if (failure is CraftProRequiredFailure) {
+      return (
+        label: l10n.subscriptionUpgradeShort,
+        onPressed: () => unawaited(context.push(kSubscriptionRoutePath)),
+      );
+    }
     switch (failure.action) {
       case CraftFailureAction.signIn:
         return (

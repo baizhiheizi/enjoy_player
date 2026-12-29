@@ -4039,7 +4039,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'اكتب أو اضغط مطولًا الميكروفون للتحدث...';
 
   @override
-  String get craftLongTextHint => 'النص الطويل يُفتح مباشرة في Echo Player';
+  String get craftLongTextHint =>
+      'يُفتح النص الطويل في مراجعة المسودة لحفظه في المكتبة أو استخراج البطاقات الرئيسية.';
 
   @override
   String get craftEmptyTitle => 'حوّل الأفكار اليومية إلى كلام أصلي';
@@ -4628,6 +4629,158 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
+
+  @override
+  String get craftCapturePause => 'إيقاف مؤقت';
+
+  @override
+  String get craftCaptureResume => 'استئناف';
+
+  @override
+  String get craftSlideLeftToLock => 'اسحب لليسار للقفل';
+
+  @override
+  String get craftReleaseToLock => 'اترك لمواصلة التسجيل';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '~$credits رصيد';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => 'قم بالترقية للتسجيل حتى 10 دقائق.';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => 'المراجعة قبل الترجمة';
+
+  @override
+  String get craftDraftReviewTitle => 'المراجعة قبل الصياغة';
+
+  @override
+  String get craftDraftReviewShortDescription =>
+      'راجع النص وأضف سياقاً أو نبرة اختيارية قبل الترجمة وتوليد الصوت.';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      'هذه المسودة أطول من بطاقة سريعة. ترجمها للتدريب في المكتبة أو استخرج 3–5 بطاقات رئيسية.';
+
+  @override
+  String get craftDraftCleanedLabel => 'نص المسودة';
+
+  @override
+  String get craftDraftRawToggle => 'عرض النص الخام';
+
+  @override
+  String get craftDraftUseRaw => 'استخدام النص الخام';
+
+  @override
+  String get craftContextNoteLabel => 'السياق / النبرة (اختياري)';
+
+  @override
+  String get craftContextNotePlaceholder =>
+      'مثال: رسالة لمديري على Slack، نبرة ودودة ومختصرة';
+
+  @override
+  String get craftContextChipCasual => 'عفوي';
+
+  @override
+  String get craftContextChipWorkplace => 'عمل';
+
+  @override
+  String get craftContextChipPolite => 'مهذب';
+
+  @override
+  String get craftContextChipInterview => 'مقابلة';
+
+  @override
+  String get craftContextChipPresentation => 'عرض تقديمي';
+
+  @override
+  String get craftAdjustChipPolite => 'أكثر تهذيباً';
+
+  @override
+  String get craftAdjustChipCasual => 'أكثر عفوية';
+
+  @override
+  String get craftAdjustChipConcise => 'أكثر إيجازاً';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return 'تقديراً $credits رصيد';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return 'صوت المكتبة: ~$credits رصيد';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return 'استخراج البطاقات: ~$credits رصيد';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => 'تأكيد وصياغة';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => 'ترجمة وحفظ في مكتبة الصوت';
+
+  @override
+  String get craftDraftExtractCardsCta => 'استخراج بطاقات رئيسية (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => 'أول تعديل خلال 5 دقائق مجاني';
+
+  @override
+  String get craftRewriting => 'جارٍ إعادة الصياغة…';
+
+  @override
+  String get craftSaveAndRewrite => 'إعادة الصياغة';
+
+  @override
+  String get craftPreparingDraftStatus => 'جارٍ تجهيز المسودة…';
+
+  @override
+  String get craftTranslatingLongText => 'جارٍ ترجمة النص الطويل…';
+
+  @override
+  String get craftSynthesizingLongAudio => 'جارٍ توليد الصوت للمكتبة…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استخراج $count بطاقات من المسودة.',
+      one: 'تم استخراج بطاقة واحدة من المسودة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return 'النص الطويل يتجاوز حد $max حرفاً. يُرجى اختصاره قبل المتابعة.';
+  }
+
+  @override
+  String get craftComposerDictationFailed =>
+      'تعذر تحويل الإملاء الصوتي إلى نص. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get craftUploadingLongAudio => 'جارٍ رفع التسجيل…';
+
+  @override
+  String get craftTranscribingLongAudio => 'جارٍ تفريغ التسجيل الطويل…';
+
+  @override
+  String get craftLongAudioUploadFailed =>
+      'تعذر رفع التسجيل أو تفريغه. يمكنك إعادة المحاولة دون إعادة التسجيل.';
+
+  @override
+  String get craftRetryUpload => 'إعادة رفع التسجيل';
+
+  @override
+  String get craftDiscardUpload => 'تجاهل';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -8665,7 +8818,8 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'اكتب أو اضغط مطولًا الميكروفون للتحدث...';
 
   @override
-  String get craftLongTextHint => 'النص الطويل يُفتح مباشرة في Echo Player';
+  String get craftLongTextHint =>
+      'يُفتح النص الطويل في مراجعة المسودة لحفظه في المكتبة أو استخراج البطاقات الرئيسية.';
 
   @override
   String get craftEmptyTitle => 'حوّل الأفكار اليومية إلى كلام أصلي';
@@ -9254,4 +9408,156 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get todayFiveSummaryDoneAction => 'العودة للرئيسية';
+
+  @override
+  String get craftCapturePause => 'إيقاف مؤقت';
+
+  @override
+  String get craftCaptureResume => 'استئناف';
+
+  @override
+  String get craftSlideLeftToLock => 'اسحب لليسار للقفل';
+
+  @override
+  String get craftReleaseToLock => 'اترك لمواصلة التسجيل';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '~$credits رصيد';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => 'قم بالترقية للتسجيل حتى 10 دقائق.';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => 'المراجعة قبل الترجمة';
+
+  @override
+  String get craftDraftReviewTitle => 'المراجعة قبل الصياغة';
+
+  @override
+  String get craftDraftReviewShortDescription =>
+      'راجع النص وأضف سياقاً أو نبرة اختيارية قبل الترجمة وتوليد الصوت.';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      'هذه المسودة أطول من بطاقة سريعة. ترجمها للتدريب في المكتبة أو استخرج 3–5 بطاقات رئيسية.';
+
+  @override
+  String get craftDraftCleanedLabel => 'نص المسودة';
+
+  @override
+  String get craftDraftRawToggle => 'عرض النص الخام';
+
+  @override
+  String get craftDraftUseRaw => 'استخدام النص الخام';
+
+  @override
+  String get craftContextNoteLabel => 'السياق / النبرة (اختياري)';
+
+  @override
+  String get craftContextNotePlaceholder =>
+      'مثال: رسالة لمديري على Slack، نبرة ودودة ومختصرة';
+
+  @override
+  String get craftContextChipCasual => 'عفوي';
+
+  @override
+  String get craftContextChipWorkplace => 'عمل';
+
+  @override
+  String get craftContextChipPolite => 'مهذب';
+
+  @override
+  String get craftContextChipInterview => 'مقابلة';
+
+  @override
+  String get craftContextChipPresentation => 'عرض تقديمي';
+
+  @override
+  String get craftAdjustChipPolite => 'أكثر تهذيباً';
+
+  @override
+  String get craftAdjustChipCasual => 'أكثر عفوية';
+
+  @override
+  String get craftAdjustChipConcise => 'أكثر إيجازاً';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return 'تقديراً $credits رصيد';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return 'صوت المكتبة: ~$credits رصيد';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return 'استخراج البطاقات: ~$credits رصيد';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => 'تأكيد وصياغة';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => 'ترجمة وحفظ في مكتبة الصوت';
+
+  @override
+  String get craftDraftExtractCardsCta => 'استخراج بطاقات رئيسية (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => 'أول تعديل خلال 5 دقائق مجاني';
+
+  @override
+  String get craftRewriting => 'جارٍ إعادة الصياغة…';
+
+  @override
+  String get craftSaveAndRewrite => 'إعادة الصياغة';
+
+  @override
+  String get craftPreparingDraftStatus => 'جارٍ تجهيز المسودة…';
+
+  @override
+  String get craftTranslatingLongText => 'جارٍ ترجمة النص الطويل…';
+
+  @override
+  String get craftSynthesizingLongAudio => 'جارٍ توليد الصوت للمكتبة…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استخراج $count بطاقات من المسودة.',
+      one: 'تم استخراج بطاقة واحدة من المسودة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return 'النص الطويل يتجاوز حد $max حرفاً. يُرجى اختصاره قبل المتابعة.';
+  }
+
+  @override
+  String get craftComposerDictationFailed =>
+      'تعذر تحويل الإملاء الصوتي إلى نص. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get craftUploadingLongAudio => 'جارٍ رفع التسجيل…';
+
+  @override
+  String get craftTranscribingLongAudio => 'جارٍ تفريغ التسجيل الطويل…';
+
+  @override
+  String get craftLongAudioUploadFailed =>
+      'تعذر رفع التسجيل أو تفريغه. يمكنك إعادة المحاولة دون إعادة التسجيل.';
+
+  @override
+  String get craftRetryUpload => 'إعادة رفع التسجيل';
+
+  @override
+  String get craftDiscardUpload => 'تجاهل';
 }

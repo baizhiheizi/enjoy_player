@@ -35,12 +35,78 @@ final class CraftVoiceSpec {
   bool get isPro => tier == 'pro' || proRequired;
 }
 
+final class CraftVoicesCapabilities {
+  const CraftVoicesCapabilities({
+    this.maxVoiceDurationSeconds = 180,
+    this.asyncAsrThresholdSeconds = 180,
+    this.maxSyncAudioBytes = 8 * 1024 * 1024,
+    this.asrCreditsPerMinute = 640,
+  });
+
+  factory CraftVoicesCapabilities.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return defaults;
+    return CraftVoicesCapabilities(
+      maxVoiceDurationSeconds: _positiveInt(
+        json['maxVoiceDurationSeconds'] ?? json['max_voice_duration_seconds'],
+        defaults.maxVoiceDurationSeconds,
+      ),
+      asyncAsrThresholdSeconds: _positiveInt(
+        json['asyncAsrThresholdSeconds'] ?? json['async_asr_threshold_seconds'],
+        defaults.asyncAsrThresholdSeconds,
+      ),
+      maxSyncAudioBytes: _positiveInt(
+        json['maxSyncAudioBytes'] ?? json['max_sync_audio_bytes'],
+        defaults.maxSyncAudioBytes,
+      ),
+      asrCreditsPerMinute: _nonNegativeInt(
+        json['asrCreditsPerMinute'] ?? json['asr_credits_per_minute'],
+        defaults.asrCreditsPerMinute,
+      ),
+    );
+  }
+
+  static const CraftVoicesCapabilities defaults = CraftVoicesCapabilities();
+
+  final int maxVoiceDurationSeconds;
+  final int asyncAsrThresholdSeconds;
+  final int maxSyncAudioBytes;
+  final int asrCreditsPerMinute;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CraftVoicesCapabilities &&
+          other.maxVoiceDurationSeconds == maxVoiceDurationSeconds &&
+          other.asyncAsrThresholdSeconds == asyncAsrThresholdSeconds &&
+          other.maxSyncAudioBytes == maxSyncAudioBytes &&
+          other.asrCreditsPerMinute == asrCreditsPerMinute;
+
+  @override
+  int get hashCode => Object.hash(
+    maxVoiceDurationSeconds,
+    asyncAsrThresholdSeconds,
+    maxSyncAudioBytes,
+    asrCreditsPerMinute,
+  );
+}
+
+int _positiveInt(Object? raw, int fallback) {
+  if (raw is num && raw.isFinite && raw > 0) return raw.toInt();
+  return fallback;
+}
+
+int _nonNegativeInt(Object? raw, int fallback) {
+  if (raw is num && raw.isFinite && raw >= 0) return raw.toInt();
+  return fallback;
+}
+
 final class CraftVoicesCatalog {
   const CraftVoicesCatalog({
     required this.voices,
     required this.proUnlocked,
     this.defaultVoice,
     this.canonicalLocale,
+    this.capabilities = CraftVoicesCapabilities.defaults,
   });
 
   factory CraftVoicesCatalog.fromJson(Map<String, dynamic> json) {
@@ -58,6 +124,9 @@ final class CraftVoicesCatalog {
       defaultVoice: (json['defaultVoice'] ?? json['default_voice'])?.toString(),
       canonicalLocale: (json['canonicalLocale'] ?? json['canonical_locale'])
           ?.toString(),
+      capabilities: CraftVoicesCapabilities.fromJson(
+        castJsonObjectOrNull(json['capabilities']),
+      ),
     );
   }
 
@@ -65,4 +134,5 @@ final class CraftVoicesCatalog {
   final bool proUnlocked;
   final String? defaultVoice;
   final String? canonicalLocale;
+  final CraftVoicesCapabilities capabilities;
 }

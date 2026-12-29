@@ -41,6 +41,7 @@ import 'package:enjoy_player/features/craft/application/craft_library_repository
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
+import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
@@ -137,6 +138,8 @@ class _FakeCraftAiApi extends CraftAiApi {
     required String targetLanguage,
     String? nativeLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) async* {
@@ -217,6 +220,8 @@ class _ScriptedCraftAiApi extends CraftAiApi {
     required String targetLanguage,
     String? nativeLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) async* {
@@ -1783,7 +1788,7 @@ void main() {
     );
 
     test(
-      'voice capture stops at 60s limit without auto-uploading and honors explicit submit or cancel',
+      'voice capture stops at 180s limit without auto-uploading and honors explicit submit or cancel',
       () async {
         final db = AppDatabase(executor: NativeDatabase.memory());
         addTearDown(db.close);
@@ -1830,6 +1835,7 @@ void main() {
 
         final cappedState = container.read(craftEntriesControllerProvider);
         expect(recorder.stopCalls, 1);
+        expect(fakeApi.prepareCalls, 0);
         expect(fakeApi.voiceCalls, 0);
         expect(cappedState.isCapturing, isTrue);
         expect(cappedState.isVoiceLimitReached, isTrue);
@@ -1839,7 +1845,9 @@ void main() {
 
         final doneState = container.read(craftEntriesControllerProvider);
         expect(recorder.stopCalls, 1);
-        expect(fakeApi.voiceCalls, 1);
+        expect(fakeApi.prepareCalls, 1);
+        expect(fakeApi.voiceCalls, 0);
+        expect(doneState.draftReview, isNotNull);
         expect(doneState.isCapturing, isFalse);
         expect(doneState.isVoiceLimitReached, isFalse);
         expect(await voiceFile.exists(), isFalse);
@@ -1847,7 +1855,7 @@ void main() {
     );
 
     test(
-      'cancelling after 60s limit discards the recorded clip without uploading',
+      'cancelling after 180s limit discards the recorded clip without uploading',
       () async {
         final db = AppDatabase(executor: NativeDatabase.memory());
         addTearDown(db.close);
@@ -2468,10 +2476,12 @@ void main() {
         final synthCompleter = Completer<CraftSynthesisResult>();
         final libraryRepo = _TrackingCraftLibraryRepository(db);
         final auth = _MutableAuthCtrl();
+        final draftApi = _DraftCapableCraftAiApi();
         final container = _craftContainer(
           db,
           cacheDir: root,
           auth: auth,
+          craftAiApi: draftApi,
           synthesizer: _CompleterCraftSynthesizer(synthCompleter),
           libraryRepository: libraryRepo,
         );
@@ -2481,7 +2491,19 @@ void main() {
         final ctrl = container.read(craftEntriesControllerProvider.notifier);
         final longText = List.filled(60, 'sentence').join(' ');
 
-        final future = ctrl.submitText(longText);
+        await ctrl.submitText(longText);
+        expect(
+          container.read(craftEntriesControllerProvider).draftReview,
+          isNotNull,
+        );
+
+        final future = ctrl.confirmDraftToLibrary(
+          CraftDraftReviewSubmitPayload(
+            editedText: longText,
+            rawText: longText,
+            contextNote: 'Presentation',
+          ),
+        );
         await pumpEventQueue();
         expect(
           container.read(craftEntriesControllerProvider).isRoutingLongText,
@@ -2510,6 +2532,79 @@ void main() {
           isFalse,
         );
         expect(container.read(craftEntriesControllerProvider).failure, isNull);
+      },
+    );
+
+    test(
+      'reviewBeforeCraft, handoff, extractCards, and contextNote re-rewrite wire through',
+      () async {
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final root = await Directory.systemTemp.createTemp('craft_draft_ctrl_');
+        addTearDown(() => deleteTempDir(root));
+        final draftApi = _DraftCapableCraftAiApi();
+        final libraryRepo = _TrackingCraftLibraryRepository(db);
+        final entriesApi = _RecordingUpdateCraftEntriesApi();
+        final container = _craftContainer(
+          db,
+          cacheDir: root,
+          craftAiApi: draftApi,
+          craftEntriesApi: entriesApi,
+          libraryRepository: libraryRepo,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+        await ctrl.toggleReviewBeforeCraft();
+        expect(
+          container.read(craftEntriesControllerProvider).reviewBeforeCraft,
+          isTrue,
+        );
+        await ctrl.submitText('我想改天再聊');
+        expect(draftApi.prepareCalls, 1);
+        final review = container
+            .read(craftEntriesControllerProvider)
+            .draftReview;
+        expect(review, isNotNull);
+
+        await ctrl.confirmDraftAsCard(
+          const CraftDraftReviewSubmitPayload(
+            editedText: '改天再聊',
+            rawText: '呃，我想改天再聊',
+            contextNote: 'Casual',
+          ),
+        );
+        expect(draftApi.lastRawSourceText, '呃，我想改天再聊');
+        expect(draftApi.lastContextNote, 'Casual');
+        expect(
+          container.read(craftEntriesControllerProvider).draftReview,
+          isNull,
+        );
+
+        await ctrl.submitText('One. Two. Three. Four.');
+        final count = await ctrl.confirmDraftExtractCards(
+          const CraftDraftReviewSubmitPayload(
+            editedText: 'One. Two. Three. Four.',
+            rawText: 'One. Two. Three. Four.',
+            contextNote: 'Workplace',
+          ),
+        );
+        expect(count, 1);
+        expect(await db.craftEntryDao.getById('extracted-1'), isNotNull);
+
+        final saved = CraftEntryModel.fromRow(
+          (await db.craftEntryDao.getById('extracted-1'))!,
+        );
+        await ctrl.updateSourceAndReRewrite(
+          saved,
+          'Updated source line',
+          contextNote: 'More polite',
+          includeContextNote: true,
+        );
+        expect(entriesApi.lastBody?['contextNote'], 'More polite');
+        expect(entriesApi.lastBody?['reRewrite'], isTrue);
       },
     );
   });
@@ -2556,6 +2651,7 @@ final class _TrackingCraftLibraryRepository extends CraftLibraryRepository {
     required String normalizedText,
     String? primaryTimelineJson,
     String? voice,
+    String? titleOverride,
     required String sourceFlag,
     required String signedInUserId,
   }) async {
@@ -2566,6 +2662,33 @@ final class _TrackingCraftLibraryRepository extends CraftLibraryRepository {
 
 final class _VoiceRecordingCraftAiApi extends _FakeCraftAiApi {
   int voiceCalls = 0;
+  int prepareCalls = 0;
+
+  @override
+  Future<CraftPreparedDraft> prepareDraft({
+    String? text,
+    String? audioFilePath,
+    List<int>? audioBytes,
+    String audioFilename = 'voice.wav',
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? voice,
+  }) async {
+    prepareCalls++;
+    return const CraftPreparedDraft(
+      rawText: 'raw voice',
+      cleanedText: 'cleaned voice',
+      detectedLanguage: 'zh',
+      inputMode: CraftInputMode.nativeOrMixed,
+      suggestedRoute: CraftSuggestedRoute.card,
+      estimatedCredits: CraftEstimatedCredits(
+        card: 120,
+        libraryAudio: 450,
+        extractCards: 380,
+      ),
+    );
+  }
 
   @override
   Stream<CraftStreamEvent> streamCraftVoice({
@@ -2576,6 +2699,8 @@ final class _VoiceRecordingCraftAiApi extends _FakeCraftAiApi {
     String? nativeLanguage,
     String? sourceLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) async* {
@@ -2609,9 +2734,141 @@ final class _ControlledStreamCraftAiApi extends _FakeCraftAiApi {
     required String targetLanguage,
     String? nativeLanguage,
     String? voice,
+    String? rawSourceText,
+    String? contextNote,
     String? contextChunk,
     Map<String, dynamic>? contextRef,
   }) => _stream;
+}
+
+final class _DraftCapableCraftAiApi extends _FakeCraftAiApi {
+  int prepareCalls = 0;
+  String? lastRawSourceText;
+  String? lastContextNote;
+
+  @override
+  Future<CraftPreparedDraft> prepareDraft({
+    String? text,
+    String? audioFilePath,
+    List<int>? audioBytes,
+    String audioFilename = 'voice.wav',
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? voice,
+  }) async {
+    prepareCalls++;
+    final value = text ?? 'voice text';
+    return CraftPreparedDraft(
+      rawText: 'raw: $value',
+      cleanedText: value,
+      detectedLanguage: 'zh',
+      inputMode: CraftInputMode.nativeOrMixed,
+      suggestedRoute: value.length > 250
+          ? CraftSuggestedRoute.longLibrary
+          : CraftSuggestedRoute.card,
+      estimatedCredits: const CraftEstimatedCredits(
+        card: 120,
+        libraryAudio: 450,
+        extractCards: 380,
+      ),
+    );
+  }
+
+  @override
+  Future<CraftLongPassageResult> runLongPassage({
+    required String text,
+    required String targetLanguage,
+    required String mode,
+    String? nativeLanguage,
+    String? sourceLanguage,
+    String? contextNote,
+    String? voice,
+    String? inputKind,
+    String? rawSourceText,
+  }) async {
+    if (mode == 'library_script') {
+      return CraftLongLibraryScriptResult(
+        title: 'Adapted Title',
+        sourceText: text,
+        translatedText: 'Adapted spoken English script.',
+        targetLanguage: targetLanguage,
+        sentenceCount: 4,
+        estimatedTtsCredits: 220,
+      );
+    }
+    final now = DateTime.utc(2026, 12, 29, 10);
+    return CraftLongExtractCardsResult(
+      entries: [
+        CraftEntryModel(
+          id: 'extracted-1',
+          inputKind: CraftInputKind.text,
+          inputMode: CraftInputMode.nativeOrMixed,
+          sourceText: 'point one',
+          rawSourceText: rawSourceText,
+          contextNote: contextNote,
+          reRewriteWaiverAvailable: true,
+          targetLanguage: targetLanguage,
+          naturalText: 'First natural line.',
+          conciseText: 'First line.',
+          formalText: 'First formal line.',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Stream<CraftStreamEvent> streamCraftText({
+    required String text,
+    required String targetLanguage,
+    String? nativeLanguage,
+    String? voice,
+    String? rawSourceText,
+    String? contextNote,
+    String? contextChunk,
+    Map<String, dynamic>? contextRef,
+  }) {
+    lastRawSourceText = rawSourceText;
+    lastContextNote = contextNote;
+    return super.streamCraftText(
+      text: text,
+      targetLanguage: targetLanguage,
+      nativeLanguage: nativeLanguage,
+      voice: voice,
+      rawSourceText: rawSourceText,
+      contextNote: contextNote,
+      contextChunk: contextChunk,
+      contextRef: contextRef,
+    );
+  }
+}
+
+final class _RecordingUpdateCraftEntriesApi extends _FakeCraftEntriesApi {
+  Map<String, dynamic>? lastBody;
+
+  @override
+  Future<Map<String, dynamic>> update(
+    String id,
+    Map<String, dynamic> craftEntry,
+  ) async {
+    lastBody = craftEntry;
+    final now = DateTime.utc(2026, 12, 29, 10, 5).toIso8601String();
+    return {
+      'id': id,
+      'input_kind': 'text',
+      'input_mode': 'native_or_mixed',
+      'source_text': craftEntry['sourceText'],
+      'context_note': craftEntry['contextNote'],
+      'target_language': 'en-US',
+      'natural_text': 'Updated line.',
+      'concise_text': 'Updated.',
+      'formal_text': 'Updated formally.',
+      'created_at': now,
+      'updated_at': now,
+    };
+  }
 }
 
 final class _GatedStopFakeMicRecorder extends FakeMicRecorder {

@@ -222,6 +222,7 @@ void main() {
         );
         await tester.pump();
       }
+      await tester.pump();
       expect(emissions, 0);
       expect(
         identical(feedBefore, tester.widget(find.byType(CraftDayGroupedFeed))),

@@ -29,8 +29,10 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
   }
 
   void _handleAuthUpdate(String? nextUserId) {
+    _draftGeneration++;
     _voicesLoaded = false;
     _capture?.handleAccountSwitch();
+    _longAudio?.handleAccountSwitch();
     _miniEcho?.takes.clearLiveTakes();
     _playback?.handleAccountSwitch();
     unawaited(_streamRunner?.cancel());
@@ -38,7 +40,13 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     _setState(
       _state.copyWith(
         echoFeedbackByEntry: const {},
-        isRoutingLongText: false,
+        isVoicePaused: false,
+        isPreparingDraft: false,
+        hasPendingLongAudio: false,
+        clearLongTextPhase: true,
+        clearLongAudioPhase: true,
+        clearDraftReview: true,
+        clearLongPassageAction: true,
         clearStreamingEntry: true,
         clearStreamingStatus: true,
         clearFocusedEntryId: true,
@@ -114,6 +122,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
             ? savedVoice
             : null,
         showIpa: prefs.showIpa,
+        reviewBeforeCraft: prefs.reviewBeforeCraft,
       ),
     );
     unawaited(_miniEchoService.takes.sweepOrphanedTakes());
@@ -145,6 +154,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
         _state.copyWith(
           voices: catalog.voices,
           proUnlocked: catalog.proUnlocked,
+          capabilities: catalog.capabilities,
           targetLanguage: catalog.canonicalLocale ?? _state.targetLanguage,
           selectedVoiceId: hasCurrent
               ? currentVoice

@@ -48,10 +48,10 @@ Future<String> _explain(
 
 void main() {
   group('migration 25 — indexes, sync_queue unique, and stream dedupe', () {
-    test('schemaVersion is 25', () async {
+    test('schemaVersion is at least 25', () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
-      expect(db.schemaVersion, 25);
+      expect(db.schemaVersion, greaterThanOrEqualTo(25));
     });
 
     test('fresh DB creates all v25 indexes and omits redundant ones', () async {

@@ -13,7 +13,11 @@ const int craftShortMaxChars = 250;
 
 const int craftShortMaxSentences = 3;
 
-const int craftMaxTextLength = 5000;
+const int craftMaxLongPassageChars = 10000;
+
+const int craftMaxContextNoteChars = 200;
+
+const int craftMaxTextLength = craftMaxLongPassageChars;
 
 final RegExp _sentenceTerminatorPattern = RegExp(r'[.!?。！？]+');
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hold_to_talk_hud.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_narrow_input_row.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_text_composer_sheet.dart';
@@ -14,7 +15,17 @@ class CraftInputDock extends StatefulWidget {
     required this.controller,
     required this.isCapturing,
     this.isStartingCapture = false,
+    this.isPaused = false,
     this.isVoiceLimitReached = false,
+    this.maxDurationSeconds = craftCaptureLimitSeconds,
+    this.asrCreditsPerMinute = 640,
+    this.canExtendVoiceLimit = false,
+    this.reviewBeforeCraft = false,
+    this.getElapsedMs,
+    this.onToggleReviewBeforeCraft,
+    this.onPauseCapture,
+    this.onResumeCapture,
+    this.onUpgradeVoiceLimit,
     required this.isBusy,
     required this.voiceBlocked,
     required this.amplitude,
@@ -30,7 +41,17 @@ class CraftInputDock extends StatefulWidget {
   final TextEditingController controller;
   final bool isCapturing;
   final bool isStartingCapture;
+  final bool isPaused;
   final bool isVoiceLimitReached;
+  final int maxDurationSeconds;
+  final int asrCreditsPerMinute;
+  final bool canExtendVoiceLimit;
+  final bool reviewBeforeCraft;
+  final int Function()? getElapsedMs;
+  final VoidCallback? onToggleReviewBeforeCraft;
+  final VoidCallback? onPauseCapture;
+  final VoidCallback? onResumeCapture;
+  final VoidCallback? onUpgradeVoiceLimit;
   final bool isBusy;
   final bool voiceBlocked;
 
@@ -51,10 +72,13 @@ class CraftInputDock extends StatefulWidget {
 
 class _CraftInputDockState extends State<CraftInputDock> {
   static const double _cancelDragThresholdPx = 56;
+  static const double _lockDragThresholdPx = 56;
 
-  final ValueNotifier<bool> _cancelHoverNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<CraftHoldGestureMode> _holdModeNotifier =
+      ValueNotifier<CraftHoldGestureMode>(CraftHoldGestureMode.send);
   final ValueNotifier<bool> _limitReachedNotifier = ValueNotifier<bool>(false);
   OverlayEntry? _holdOverlay;
+  double _holdStartGlobalX = 0;
   double _holdStartGlobalY = 0;
 
   @override
@@ -78,7 +102,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
   @override
   void dispose() {
     _removeHoldOverlay();
-    _cancelHoverNotifier.dispose();
+    _holdModeNotifier.dispose();
     _limitReachedNotifier.dispose();
     super.dispose();
   }
@@ -90,8 +114,11 @@ class _CraftInputDockState extends State<CraftInputDock> {
     final entry = OverlayEntry(
       builder: (ctx) => CraftHoldToTalkHud(
         amplitude: widget.amplitude,
-        cancelHover: _cancelHoverNotifier,
+        gestureMode: _holdModeNotifier,
         limitReached: _limitReachedNotifier,
+        maxSeconds: widget.maxDurationSeconds,
+        asrCreditsPerMinute: widget.asrCreditsPerMinute,
+        getElapsedMs: widget.getElapsedMs,
       ),
     );
     overlay.insert(entry);
@@ -108,8 +135,9 @@ class _CraftInputDockState extends State<CraftInputDock> {
     if (widget.voiceBlocked || widget.isCapturing || widget.isStartingCapture) {
       return;
     }
+    _holdStartGlobalX = details.globalPosition.dx;
     _holdStartGlobalY = details.globalPosition.dy;
-    _cancelHoverNotifier.value = false;
+    _holdModeNotifier.value = CraftHoldGestureMode.send;
     _limitReachedNotifier.value = false;
     widget.onStartCapture();
     _showHoldOverlay();
@@ -118,25 +146,35 @@ class _CraftInputDockState extends State<CraftInputDock> {
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
     if (_holdOverlay == null) return;
     final dragUpPx = _holdStartGlobalY - details.globalPosition.dy;
-    final nextCancelled = dragUpPx > _cancelDragThresholdPx;
-    if (nextCancelled != _cancelHoverNotifier.value) {
-      _cancelHoverNotifier.value = nextCancelled;
+    final dragLeftPx = _holdStartGlobalX - details.globalPosition.dx;
+    final nextMode = dragUpPx > _cancelDragThresholdPx
+        ? CraftHoldGestureMode.cancel
+        : (dragLeftPx > _lockDragThresholdPx
+              ? CraftHoldGestureMode.lock
+              : CraftHoldGestureMode.send);
+    if (nextMode != _holdModeNotifier.value) {
+      _holdModeNotifier.value = nextMode;
     }
   }
 
   void _onLongPressEnd(LongPressEndDetails _) {
     if (_holdOverlay == null) return;
-    final cancelled = _cancelHoverNotifier.value;
+    final mode = _holdModeNotifier.value;
+    _holdModeNotifier.value = CraftHoldGestureMode.send;
     _removeHoldOverlay();
-    if (cancelled) {
-      widget.onCancelCapture();
-    } else {
-      widget.onStopCapture();
+    switch (mode) {
+      case CraftHoldGestureMode.cancel:
+        widget.onCancelCapture();
+      case CraftHoldGestureMode.lock:
+        setState(() {});
+      case CraftHoldGestureMode.send:
+        widget.onStopCapture();
     }
   }
 
   void _onLongPressCancel() {
     if (_holdOverlay == null) return;
+    _holdModeNotifier.value = CraftHoldGestureMode.send;
     _removeHoldOverlay();
     widget.onCancelCapture();
   }
@@ -147,6 +185,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
       context: context,
       initialText: widget.controller.text,
       inspirationPrompts: widget.inspirationPrompts,
+      maxVoiceDurationSeconds: widget.maxDurationSeconds,
     );
     if (!mounted || submitted == null) return;
     widget.controller.clear();
@@ -162,6 +201,17 @@ class _CraftInputDockState extends State<CraftInputDock> {
         isBusy: widget.isBusy,
         voiceBlocked: widget.voiceBlocked,
         showCapturingRow: isCaptureActive && _holdOverlay == null,
+        isCapturing: widget.isCapturing,
+        isPaused: widget.isPaused,
+        maxSeconds: widget.maxDurationSeconds,
+        asrCreditsPerMinute: widget.asrCreditsPerMinute,
+        canExtendVoiceLimit: widget.canExtendVoiceLimit,
+        reviewBeforeCraft: widget.reviewBeforeCraft,
+        getElapsedMs: widget.getElapsedMs,
+        onToggleReviewBeforeCraft: widget.onToggleReviewBeforeCraft,
+        onPauseCapture: widget.onPauseCapture,
+        onResumeCapture: widget.onResumeCapture,
+        onUpgradeVoiceLimit: widget.onUpgradeVoiceLimit,
         amplitude: widget.amplitude,
         isVoiceLimitReached: widget.isVoiceLimitReached,
         onCancelCapture: widget.onCancelCapture,
@@ -179,6 +229,17 @@ class _CraftInputDockState extends State<CraftInputDock> {
       isBusy: widget.isBusy,
       voiceBlocked: widget.voiceBlocked,
       isCaptureActive: isCaptureActive,
+      isCapturing: widget.isCapturing,
+      isPaused: widget.isPaused,
+      maxSeconds: widget.maxDurationSeconds,
+      asrCreditsPerMinute: widget.asrCreditsPerMinute,
+      canExtendVoiceLimit: widget.canExtendVoiceLimit,
+      reviewBeforeCraft: widget.reviewBeforeCraft,
+      getElapsedMs: widget.getElapsedMs,
+      onToggleReviewBeforeCraft: widget.onToggleReviewBeforeCraft,
+      onPauseCapture: widget.onPauseCapture,
+      onResumeCapture: widget.onResumeCapture,
+      onUpgradeVoiceLimit: widget.onUpgradeVoiceLimit,
       amplitude: widget.amplitude,
       isVoiceLimitReached: widget.isVoiceLimitReached,
       onStartCapture: widget.onStartCapture,

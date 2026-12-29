@@ -3919,7 +3919,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftInputPlaceholder => 'マイクを入力するか押し続けて話します...';
 
   @override
-  String get craftLongTextHint => '長いテキストが Echo Player で直接開きます';
+  String get craftLongTextHint => '長いテキストは確認画面を開き、ライブラリ保存や重要カードの抽出ができます。';
 
   @override
   String get craftEmptyTitle => '日常の考えをネイティブのスピーチに変える';
@@ -4493,6 +4493,150 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get craftCapturePause => '一時停止';
+
+  @override
+  String get craftCaptureResume => '再開';
+
+  @override
+  String get craftSlideLeftToLock => '左にスライドしてロック';
+
+  @override
+  String get craftReleaseToLock => '離して録音を続ける';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '約 $credits cr';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => 'アップグレードで最大 10 分まで録音できます。';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => '翻訳前に確認する';
+
+  @override
+  String get craftDraftReviewTitle => '生成前に確認';
+
+  @override
+  String get craftDraftReviewShortDescription =>
+      '翻訳・音声合成の前に文面を確認し、必要に応じて状況やトーンを追加できます。';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      'この下書きは短いカードより長めです。ライブラリに保存して Echo 練習するか、3〜5 枚の重要カードを抽出できます。';
+
+  @override
+  String get craftDraftCleanedLabel => '整えた下書き';
+
+  @override
+  String get craftDraftRawToggle => '元の文字起こしを表示';
+
+  @override
+  String get craftDraftUseRaw => '元の文字起こしを使う';
+
+  @override
+  String get craftContextNoteLabel => '状況・トーン（任意）';
+
+  @override
+  String get craftContextNotePlaceholder => '例：Slack で上司へ、丁寧かつ簡潔に';
+
+  @override
+  String get craftContextChipCasual => 'カジュアル';
+
+  @override
+  String get craftContextChipWorkplace => 'ビジネス';
+
+  @override
+  String get craftContextChipPolite => '丁寧';
+
+  @override
+  String get craftContextChipInterview => '面接';
+
+  @override
+  String get craftContextChipPresentation => 'プレゼン';
+
+  @override
+  String get craftAdjustChipPolite => 'より丁寧に';
+
+  @override
+  String get craftAdjustChipCasual => 'よりカジュアルに';
+
+  @override
+  String get craftAdjustChipConcise => 'より簡潔に';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return '目安 $credits クレジット';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return 'ライブラリ音声：約 $credits クレジット';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return 'カード抽出：約 $credits クレジット';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => '確認して生成';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => '翻訳してライブラリに保存';
+
+  @override
+  String get craftDraftExtractCardsCta => '重要カードを抽出 (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => '5 分以内の初回調整は無料';
+
+  @override
+  String get craftRewriting => '再生成中…';
+
+  @override
+  String get craftSaveAndRewrite => '再生成';
+
+  @override
+  String get craftPreparingDraftStatus => '下書きを整理しています…';
+
+  @override
+  String get craftTranslatingLongText => '長文を翻訳しています…';
+
+  @override
+  String get craftSynthesizingLongAudio => 'ライブラリ用の音声を合成しています…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    return '下書きから $count 枚のカードを抽出しました。';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return '長文が $max 文字の上限を超えています。短くしてから続行してください。';
+  }
+
+  @override
+  String get craftComposerDictationFailed => '音声入力の文字起こしに失敗しました。もう一度お試しください。';
+
+  @override
+  String get craftUploadingLongAudio => '録音をアップロード中…';
+
+  @override
+  String get craftTranscribingLongAudio => '長い録音を文字起こし中…';
+
+  @override
+  String get craftLongAudioUploadFailed =>
+      'アップロードまたは文字起こしに失敗しました。録り直さずに再試行できます。';
+
+  @override
+  String get craftRetryUpload => 'アップロードを再試行';
+
+  @override
+  String get craftDiscardUpload => '破棄';
 }
 
 /// The translations for Japanese, as used in Japan (`ja_JP`).
@@ -8410,7 +8554,7 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
   String get craftInputPlaceholder => 'マイクを入力するか押し続けて話します...';
 
   @override
-  String get craftLongTextHint => '長いテキストが Echo Player で直接開きます';
+  String get craftLongTextHint => '長いテキストは確認画面を開き、ライブラリ保存や重要カードの抽出ができます。';
 
   @override
   String get craftEmptyTitle => '日常の考えをネイティブのスピーチに変える';
@@ -8984,4 +9128,148 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get todayFiveSummaryDoneAction => 'ホームに戻る';
+
+  @override
+  String get craftCapturePause => '一時停止';
+
+  @override
+  String get craftCaptureResume => '再開';
+
+  @override
+  String get craftSlideLeftToLock => '左にスライドしてロック';
+
+  @override
+  String get craftReleaseToLock => '離して録音を続ける';
+
+  @override
+  String craftLiveAsrCreditsEstimate(String credits) {
+    return '約 $credits cr';
+  }
+
+  @override
+  String get craftVoiceExtendLimitHint => 'アップグレードで最大 10 分まで録音できます。';
+
+  @override
+  String get craftReviewBeforeTranslatingToggle => '翻訳前に確認する';
+
+  @override
+  String get craftDraftReviewTitle => '生成前に確認';
+
+  @override
+  String get craftDraftReviewShortDescription =>
+      '翻訳・音声合成の前に文面を確認し、必要に応じて状況やトーンを追加できます。';
+
+  @override
+  String get craftDraftReviewLongDescription =>
+      'この下書きは短いカードより長めです。ライブラリに保存して Echo 練習するか、3〜5 枚の重要カードを抽出できます。';
+
+  @override
+  String get craftDraftCleanedLabel => '整えた下書き';
+
+  @override
+  String get craftDraftRawToggle => '元の文字起こしを表示';
+
+  @override
+  String get craftDraftUseRaw => '元の文字起こしを使う';
+
+  @override
+  String get craftContextNoteLabel => '状況・トーン（任意）';
+
+  @override
+  String get craftContextNotePlaceholder => '例：Slack で上司へ、丁寧かつ簡潔に';
+
+  @override
+  String get craftContextChipCasual => 'カジュアル';
+
+  @override
+  String get craftContextChipWorkplace => 'ビジネス';
+
+  @override
+  String get craftContextChipPolite => '丁寧';
+
+  @override
+  String get craftContextChipInterview => '面接';
+
+  @override
+  String get craftContextChipPresentation => 'プレゼン';
+
+  @override
+  String get craftAdjustChipPolite => 'より丁寧に';
+
+  @override
+  String get craftAdjustChipCasual => 'よりカジュアルに';
+
+  @override
+  String get craftAdjustChipConcise => 'より簡潔に';
+
+  @override
+  String craftEstimateCardCredits(int credits) {
+    return '目安 $credits クレジット';
+  }
+
+  @override
+  String craftEstimateLibraryCredits(int credits) {
+    return 'ライブラリ音声：約 $credits クレジット';
+  }
+
+  @override
+  String craftEstimateExtractCredits(int credits) {
+    return 'カード抽出：約 $credits クレジット';
+  }
+
+  @override
+  String get craftDraftConfirmCraftCta => '確認して生成';
+
+  @override
+  String get craftDraftTranslateToLibraryCta => '翻訳してライブラリに保存';
+
+  @override
+  String get craftDraftExtractCardsCta => '重要カードを抽出 (3–5)';
+
+  @override
+  String get craftReRewriteWaiverBadge => '5 分以内の初回調整は無料';
+
+  @override
+  String get craftRewriting => '再生成中…';
+
+  @override
+  String get craftSaveAndRewrite => '再生成';
+
+  @override
+  String get craftPreparingDraftStatus => '下書きを整理しています…';
+
+  @override
+  String get craftTranslatingLongText => '長文を翻訳しています…';
+
+  @override
+  String get craftSynthesizingLongAudio => 'ライブラリ用の音声を合成しています…';
+
+  @override
+  String craftExtractedCardsSuccess(int count) {
+    return '下書きから $count 枚のカードを抽出しました。';
+  }
+
+  @override
+  String craftLongPassageTooLongHint(int max) {
+    return '長文が $max 文字の上限を超えています。短くしてから続行してください。';
+  }
+
+  @override
+  String get craftComposerDictationFailed => '音声入力の文字起こしに失敗しました。もう一度お試しください。';
+
+  @override
+  String get craftUploadingLongAudio => '録音をアップロード中…';
+
+  @override
+  String get craftTranscribingLongAudio => '長い録音を文字起こし中…';
+
+  @override
+  String get craftLongAudioUploadFailed =>
+      'アップロードまたは文字起こしに失敗しました。録り直さずに再試行できます。';
+
+  @override
+  String get craftRetryUpload => 'アップロードを再試行';
+
+  @override
+  String get craftDiscardUpload => '破棄';
 }

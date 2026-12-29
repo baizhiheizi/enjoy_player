@@ -99,6 +99,7 @@ class CraftLibraryRepository {
     required String normalizedText,
     String? primaryTimelineJson,
     String? voice,
+    String? titleOverride,
     required String sourceFlag,
     required String signedInUserId,
   }) async {
@@ -114,10 +115,13 @@ class CraftLibraryRepository {
       return existing.id;
     }
 
+    final trimmedTitle = titleOverride?.trim();
     final importResult = await _storage.importBytes(
       audioBytes,
       extension: audioFormat,
-      title: _craftTitle(normalizedText),
+      title: (trimmedTitle != null && trimmedTitle.isNotEmpty)
+          ? trimmedTitle
+          : _craftTitle(normalizedText),
     );
 
     final aid = enjoyLocalAudioAid(

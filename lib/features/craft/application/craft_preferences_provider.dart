@@ -110,4 +110,10 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
     state = state.copyWith(showIpa: showIpa);
     await _persist();
   }
+
+  Future<void> setReviewBeforeCraft(bool reviewBeforeCraft) async {
+    _mutation++;
+    state = state.copyWith(reviewBeforeCraft: reviewBeforeCraft);
+    await _persist();
+  }
 }
