@@ -1,41 +1,52 @@
 part of 'cloud_library_body.dart';
 
-/// Cursor + loading state for one cloud catalog tab.
+/// Page cursor and loading state for one cloud catalog tab.
 class _CloudPagedList {
   final List<RemoteLibraryItem> items = [];
-  String? cursor;
+  final Set<String> _seenIds = <String>{};
+  int nextPage = 1;
+  int resetGeneration = 0;
   bool loading = false;
   bool done = false;
   int _generation = 0;
 
   Future<void> load({
     required bool reset,
+    required CloudSortOrder sortOrder,
     required bool Function() isMounted,
     required void Function(VoidCallback fn) setState,
-    required Future<List<RemoteLibraryItem>> Function(String? cursor) fetch,
+    required Future<List<RemoteLibraryItem>> Function(int page) fetch,
   }) async {
     if (!reset && (loading || done)) return;
     final generation = ++_generation;
     setState(() {
       loading = true;
       if (reset) {
+        resetGeneration++;
         items.clear();
-        cursor = null;
+        _seenIds.clear();
+        nextPage = 1;
         done = false;
       }
     });
+    final requestPage = reset ? 1 : nextPage;
     try {
-      final batch = await fetch(cursor);
+      final batch = await fetch(requestPage);
       if (!isMounted() || generation != _generation) return;
       setState(() {
-        items.addAll(batch);
-        if (batch.isEmpty) {
+        final added = <RemoteLibraryItem>[
+          for (final item in batch)
+            if (_seenIds.add(item.id)) item,
+        ];
+        items.addAll(added);
+        nextPage = requestPage + 1;
+        if (batch.isEmpty ||
+            added.isEmpty ||
+            batch.length < kCloudIndexPageSize) {
           done = true;
-        } else {
-          cursor = batch.last.rawJson['updatedAt']?.toString();
-          if (batch.length < kCloudIndexPageSize) {
-            done = true;
-          }
+        }
+        if (reset && done) {
+          items.sort(sortOrder.compareItems);
         }
       });
     } on Object catch (e, st) {

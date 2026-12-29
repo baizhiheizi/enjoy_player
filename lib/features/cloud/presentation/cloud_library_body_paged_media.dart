@@ -67,6 +67,7 @@ typedef _CloudPageContent =
 class _CloudPagedMedia extends ConsumerStatefulWidget {
   const _CloudPagedMedia({
     required this.page,
+    required this.resetGeneration,
     required this.onLoadMore,
     required this.onRefresh,
     required this.skeleton,
@@ -76,6 +77,7 @@ class _CloudPagedMedia extends ConsumerStatefulWidget {
   });
 
   final _CloudPagedList page;
+  final int resetGeneration;
   final Future<void> Function() onLoadMore;
   final Future<void> Function() onRefresh;
   final Widget skeleton;
@@ -89,6 +91,15 @@ class _CloudPagedMedia extends ConsumerStatefulWidget {
 
 class _CloudPagedMediaState extends ConsumerState<_CloudPagedMedia>
     with _CloudInfiniteScroll<_CloudPagedMedia> {
+  @override
+  void didUpdateWidget(covariant _CloudPagedMedia oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetGeneration != widget.resetGeneration &&
+        scroll.hasClients) {
+      scroll.jumpTo(0);
+    }
+  }
+
   @override
   bool get cloudDone => widget.page.done;
 

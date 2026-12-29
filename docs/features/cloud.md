@@ -7,7 +7,7 @@ Browse **your** remote Enjoy **audio** and **video** metadata (`GET /api/v1/mine
 ## Flow
 
 1. User opens **Library** from the shell and selects the **Cloud** source segment (or follows a `/cloud` redirect to `/library?source=cloud`).
-2. Lists are loaded page by page using `updatedAfter` cursors (same API as the legacy full sync download).
+2. Lists default to **newest first** (`sort=updated_at&direction=desc`), paginate by `page` (with `include_deleted=false` for videos so soft-deleted membership tombstones stay hidden), and expose sort options (**Newest first**, **Oldest first**, **Title (A–Z)**, **Title (Z–A)**) in the Library Cloud toolbar. Single-page responses are sorted client-side as a fallback when talking to older servers that ignore `sort`/`direction`. Incremental sync continues to use ascending `updated_after` cursors separately.
 3. **Add to library** inserts one row into `audios` / `videos` via the same merge shape as server JSON (`localUri` stays null; `mediaUrl` is preserved when the server provided it).
 4. Items with a `mediaUrl` can play from that URL in the expanded player when the app routes them to **media_kit**. **YouTube** rows (including when the cloud payload omitted `provider` but `vid` / `source` / `mediaUrl` identify YouTube) open in the **YouTube WebView** engine, not **Locate file**. Other items without a resolvable URL still appear in the Library and use **Locate file** (hash match) like other synced metadata-only rows.
 

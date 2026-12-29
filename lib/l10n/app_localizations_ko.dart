@@ -1740,6 +1740,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cloudEmptyVideoSubtitle => '로그인 중에 저장한 항목이 여기에 표시됩니다.';
 
   @override
+  String get cloudSortLabel => '정렬';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '최신순';
+
+  @override
+  String get cloudSortOldestFirst => '오래된순';
+
+  @override
+  String get cloudSortTitleAsc => '제목 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '제목 (Z–A)';
+
+  @override
   String get syncSnackSuccess => '동기화가 성공적으로 완료되었습니다.';
 
   @override
@@ -6508,6 +6528,26 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get cloudEmptyVideoSubtitle => '로그인 중에 저장한 항목이 여기에 표시됩니다.';
+
+  @override
+  String get cloudSortLabel => '정렬';
+
+  @override
+  String cloudSortValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get cloudSortNewestFirst => '최신순';
+
+  @override
+  String get cloudSortOldestFirst => '오래된순';
+
+  @override
+  String get cloudSortTitleAsc => '제목 (A–Z)';
+
+  @override
+  String get cloudSortTitleDesc => '제목 (Z–A)';
 
   @override
   String get syncSnackSuccess => '동기화가 성공적으로 완료되었습니다.';
