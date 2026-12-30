@@ -108,13 +108,41 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   }
 
   Future<void> _pauseForFocus() async {
-    if (_disposed || _player == null || !_playing) return;
-    _clipGeneration++;
+    final player = _player;
+    if (_disposed || player == null || (!_playing && !player.state.playing)) {
+      return;
+    }
+    await _pausePlayer(player, releaseFocus: false);
+  }
+
+  Future<void> _pausePlayer(
+    mk.Player player, {
+    required bool releaseFocus,
+  }) async {
+    final gen = ++_clipGeneration;
+    final clipEnd = _activeClipEnd;
+    final wasPaused = _paused;
     await _cancelClipWatcher();
     _paused = true;
     _playing = false;
     _cancelIdleTimer();
-    await _player?.pause();
+    try {
+      await player.pause();
+    } on Object {
+      if (identical(_player, player) && !_disposed && _clipGeneration == gen) {
+        _playing = player.state.playing;
+        _paused = !_playing && wasPaused;
+        if (_playing && clipEnd != null) _armClipEndWatcher(gen, clipEnd);
+        if (!_playing && !_paused && !_opening) _armIdleTimer();
+      }
+      rethrow;
+    }
+    if (releaseFocus &&
+        identical(_player, player) &&
+        !_disposed &&
+        _clipGeneration == gen) {
+      _registeredFocus?.releasePreview(this);
+    }
   }
 
   Future<void> _resumeForFocus() async {
@@ -125,9 +153,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   mk.Player _ensurePlayer() {
     final existing = _player;
     if (existing != null) return existing;
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
+    _requireNotDisposed();
     _ensureInitialized();
     final created = _playerFactory();
     _player = created;
@@ -158,22 +184,23 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
           _armIdleTimer();
           _registeredFocus?.releasePreview(this);
         }
-        if (!_playingController.isClosed) {
-          _playingController.add(isPlaying);
-        }
+        if (!_playingController.isClosed) _playingController.add(isPlaying);
       }),
       player.stream.completed.where((ended) => ended).listen((_) {
         if (!identical(_player, player)) return;
-        _playing = false;
-        _paused = false;
-        _activeClipEnd = null;
+        _resetMediaState(clearPath: false);
         _registeredFocus?.releasePreview(this);
         _armIdleTimer();
-        if (!_completedController.isClosed) {
-          _completedController.add(null);
-        }
+        if (!_completedController.isClosed) _completedController.add(null);
       }),
     ]);
+  }
+
+  void _resetMediaState({bool clearPath = true}) {
+    if (clearPath) _loadedPath = null;
+    _playing = false;
+    _paused = false;
+    _activeClipEnd = null;
   }
 
   Future<void> _cancelPlayerSubs() async {
@@ -202,10 +229,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     final player = _player;
     if (player == null) return;
     _player = null;
-    _loadedPath = null;
-    _playing = false;
-    _paused = false;
-    _activeClipEnd = null;
+    _resetMediaState();
     _clipGeneration++;
     await _cancelClipWatcher();
     await _cancelPlayerSubs();
@@ -219,9 +243,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
 
   /// Plays [path] from disk from the start; stops any current preview first.
   @override
-  Future<void> play(String path) async {
-    await playFile(path);
-  }
+  Future<void> play(String path) async => playFile(path);
 
   /// Plays [path] from disk, returning `false` if audio focus was denied.
   @override
@@ -290,19 +312,10 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
       if (_disposed || gen != _clipGeneration) return false;
       final player = _ensurePlayer();
       await player.open(media, play: false);
-      if (_disposed || gen != _clipGeneration) return false;
-      if (focus != null && !focus.isPlaybackActive(this)) {
-        await player.stop();
-        focus.releasePreview(this);
-        return false;
-      }
+      if (!await _verifyPlaybackFocus(player, gen)) return false;
       _loadedPath = loadedPath;
       await player.play();
-      if (_disposed || gen != _clipGeneration) return false;
-      if (focus != null && !focus.isPlaybackActive(this)) {
-        await player.stop();
-        _loadedPath = null;
-        focus.releasePreview(this);
+      if (!await _verifyPlaybackFocus(player, gen, clearPath: true)) {
         return false;
       }
       _playing = true;
@@ -310,9 +323,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
       return true;
     } catch (e, st) {
       _log.warning(failureMessage, e, st);
-      _playing = false;
-      _loadedPath = null;
-      _activeClipEnd = null;
+      _resetMediaState();
       rethrow;
     } finally {
       _opening = false;
@@ -335,15 +346,13 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   @override
   Future<void> pause() async {
     if (_disposed) return;
-    _clipGeneration++;
-    await _cancelClipWatcher();
     final player = _player;
-    if (player == null) return;
-    _paused = true;
-    _playing = false;
-    _cancelIdleTimer();
-    _registeredFocus?.releasePreview(this);
-    await player.pause();
+    if (player == null) {
+      _clipGeneration++;
+      await _cancelClipWatcher();
+      return;
+    }
+    await _pausePlayer(player, releaseFocus: true);
   }
 
   /// Resumes a paused preview without reloading media.
@@ -373,14 +382,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
     try {
       await player.play();
-      if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
-        return false;
-      }
-      if (focus != null && !focus.isPlaybackActive(this)) {
-        await player.stop();
-        focus.releasePreview(this);
-        return false;
-      }
+      if (!await _verifyPlaybackFocus(player, gen)) return false;
       _playing = true;
       return true;
     } on Object {
@@ -389,6 +391,22 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
       _armIdleTimer();
       rethrow;
     }
+  }
+
+  Future<bool> _verifyPlaybackFocus(
+    mk.Player player,
+    int gen, {
+    bool clearPath = false,
+  }) async {
+    if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
+      return false;
+    }
+    final focus = _registeredFocus;
+    if (focus == null || focus.isPlaybackActive(this)) return true;
+    await player.stop();
+    if (clearPath) _loadedPath = null;
+    focus.releasePreview(this);
+    return false;
   }
 
   /// Plays [path] from [start] until [end], then [stop]s.
@@ -422,12 +440,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     if (_loadedPath != null && _loadedPath == abs && player != null) {
       await _cancelClipWatcher();
       _activeClipEnd = null;
-      final currentlyPlaying = _playing || player.state.playing;
-      if (currentlyPlaying) {
-        await pause();
-      } else {
-        await resume();
-      }
+      await ((_playing || player.state.playing) ? pause() : resume());
       return;
     }
     await play(path);
@@ -438,10 +451,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     if (_disposed) return;
     _clipGeneration++;
     await _cancelClipWatcher();
-    _loadedPath = null;
-    _paused = false;
-    _playing = false;
-    _activeClipEnd = null;
+    _resetMediaState();
     _registeredFocus?.releasePreview(this);
     final player = _player;
     if (player != null) {
@@ -459,10 +469,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _unregisterFocus?.call();
     _unregisterFocus = null;
     _registeredFocus = null;
-    _loadedPath = null;
-    _playing = false;
-    _paused = false;
-    _activeClipEnd = null;
+    _resetMediaState();
     await _cancelClipWatcher();
     await _cancelPlayerSubs();
     final player = _player;
@@ -480,9 +487,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   }
 
   void _requireNotDisposed() {
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
+    if (_disposed) throw StateError('RecordingPreviewPlayer disposed');
   }
 
   Future<void> _cancelClipWatcher() async {

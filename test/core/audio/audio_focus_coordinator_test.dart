@@ -14,6 +14,8 @@ final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
   bool setActiveResult = true;
   Completer<bool>? pendingSetActiveTrue;
   Completer<void>? setActiveTrueEntered;
+  Completer<void>? pendingConfigureRecording;
+  Completer<void>? configureRecordingEntered;
 
   @override
   Future<void> configurePlayback() async {
@@ -23,6 +25,12 @@ final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
   @override
   Future<void> configureRecording() async {
     events.add('configureRecording');
+    configureRecordingEntered?.complete();
+    final pending = pendingConfigureRecording;
+    if (pending != null) {
+      pendingConfigureRecording = null;
+      await pending.future;
+    }
   }
 
   @override
@@ -468,6 +476,130 @@ void main() {
 
         expect(await coordinator.beginPreview(preview), isTrue);
         expect(coordinator.isPlaybackActive(preview), isTrue);
+      },
+    );
+
+    test(
+      'interruption begin during pending capture setActive invalidates grant and unwinds session',
+      () async {
+        final capture = Object();
+        final entered = Completer<void>();
+        final gate = Completer<bool>();
+        session.setActiveTrueEntered = entered;
+        session.pendingSetActiveTrue = gate;
+
+        final pending = coordinator.beginCapture(capture);
+        await entered.future;
+        session.setActiveTrueEntered = null;
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+        gate.complete(true);
+
+        expect(await pending, isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(session.events, [
+          'configureRecording',
+          'setActive(true)',
+          'setActive(false)',
+          'configurePlayback',
+        ]);
+      },
+    );
+
+    test(
+      'interruption begin during pending configureRecording invalidates capture without activating',
+      () async {
+        final capture = Object();
+        final entered = Completer<void>();
+        final gate = Completer<void>();
+        session.configureRecordingEntered = entered;
+        session.pendingConfigureRecording = gate;
+
+        final pending = coordinator.beginCapture(capture);
+        await entered.future;
+        session.configureRecordingEntered = null;
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+        gate.complete();
+
+        expect(await pending, isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(session.events, ['configureRecording', 'configurePlayback']);
+      },
+    );
+
+    test(
+      'interruption begin and end during pending capture setActive still invalidates attempt',
+      () async {
+        final capture = Object();
+        final entered = Completer<void>();
+        final gate = Completer<bool>();
+        session.setActiveTrueEntered = entered;
+        session.pendingSetActiveTrue = gate;
+
+        final pending = coordinator.beginCapture(capture);
+        await entered.future;
+        session.setActiveTrueEntered = null;
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+        session.interruptionsController.add(
+          AudioInterruptionEvent(false, AudioInterruptionType.pause),
+        );
+        await Future<void>.delayed(Duration.zero);
+        gate.complete(true);
+
+        expect(await pending, isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(session.events, [
+          'configureRecording',
+          'setActive(true)',
+          'setActive(false)',
+          'configurePlayback',
+        ]);
+      },
+    );
+
+    test(
+      'overlapping captures interrupted during first activation unwind session when both drain',
+      () async {
+        final captureA = Object();
+        final captureB = Object();
+        final entered = Completer<void>();
+        final gate = Completer<bool>();
+        session.setActiveTrueEntered = entered;
+        session.pendingSetActiveTrue = gate;
+
+        final pendingA = coordinator.beginCapture(captureA);
+        await entered.future;
+        session.setActiveTrueEntered = null;
+
+        final pendingB = coordinator.beginCapture(captureB);
+        await Future<void>.delayed(Duration.zero);
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+        gate.complete(true);
+
+        expect(await pendingA, isFalse);
+        expect(await pendingB, isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(session.events, [
+          'configureRecording',
+          'setActive(true)',
+          'setActive(false)',
+          'configurePlayback',
+        ]);
       },
     );
 

@@ -77,6 +77,7 @@ final class _FakeMkPlayer implements mk.Player {
   int pauseCalls = 0;
   int stopCalls = 0;
   int disposeCalls = 0;
+  int failPauseCount = 0;
   Completer<void>? openGate;
   Completer<void>? openEntered;
 
@@ -107,6 +108,10 @@ final class _FakeMkPlayer implements mk.Player {
   @override
   Future<void> pause() async {
     pauseCalls++;
+    if (failPauseCount > 0) {
+      failPauseCount--;
+      throw StateError('pause-boom');
+    }
     _playing = false;
     playingController.add(false);
   }
@@ -381,6 +386,76 @@ void main() {
 
       expect(fake.stopCalls, stopsAfterB);
       expect(coordinator.isPlaybackActive(player), isTrue);
+    },
+  );
+
+  test(
+    'capture stays denied on retry when preview pause throws and playback continues',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      expect(await player.playUrl('https://cdn.example/loop.mp3'), isTrue);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+
+      fake.failPauseCount = 2;
+      expect(await coordinator.beginCapture(Object()), isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(fake.pauseCalls, 1);
+
+      expect(await coordinator.beginCapture(Object()), isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(fake.pauseCalls, 2);
+
+      expect(await coordinator.beginCapture(Object()), isTrue);
+      expect(coordinator.isCapturing, isTrue);
+      expect(fake.pauseCalls, 3);
+    },
+  );
+
+  test(
+    'failed focus pause restores clip end watcher while playback stays active',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final tmp = await Directory.systemTemp.createTemp('clip_pause_fail_');
+      final file = File('${tmp.path}/clip.wav')..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      await player.playClip(
+        file.path,
+        const Duration(milliseconds: 100),
+        const Duration(milliseconds: 500),
+      );
+
+      fake.failPauseCount = 1;
+      expect(await coordinator.beginCapture(Object()), isFalse);
+
+      final stopBeforeEnd = fake.stopCalls;
+      fake.positionController.add(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(fake.stopCalls, stopBeforeEnd + 1);
     },
   );
 }
