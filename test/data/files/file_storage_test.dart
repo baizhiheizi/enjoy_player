@@ -159,22 +159,33 @@ void main() {
     },
   );
 
-  test('importBytes still writes under media/', () async {
-    final original = PathProviderPlatform.instance;
-    final root = Directory.systemTemp.createTempSync('enjoy_file_storage_test');
-    PathProviderPlatform.instance = TestPathProvider(root.path);
+  test(
+    'importBytes writes atomically under media/ without leaving temps',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync(
+        'enjoy_file_storage_test',
+      );
+      PathProviderPlatform.instance = TestPathProvider(root.path);
 
-    addTearDown(() {
-      PathProviderPlatform.instance = original;
-      deleteTempDir(root);
-    });
+      addTearDown(() {
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
 
-    final bytes = Uint8List.fromList([1, 2, 3]);
-    final storage = FileStorage();
-    final result = await storage.importBytes(bytes, extension: 'mp3');
-    expect(result.localPath, contains('${p.separator}media${p.separator}'));
-    expect(File(result.localPath).existsSync(), isTrue);
-  });
+      final bytes = Uint8List.fromList([1, 2, 3, 4]);
+      final storage = FileStorage();
+      final result = await storage.importBytes(bytes, extension: 'mp3');
+      expect(result.localPath, contains('${p.separator}media${p.separator}'));
+      expect(result.contentHashHex, sha256.convert(bytes).toString());
+      expect(await File(result.localPath).readAsBytes(), bytes);
+
+      final temps = Directory(
+        p.join(root.path, 'media'),
+      ).listSync().where((e) => p.basename(e.path).startsWith('.tmp_'));
+      expect(temps, isEmpty);
+    },
+  );
 
   test('deleteAppManagedMedia removes only media/ files', () async {
     final original = PathProviderPlatform.instance;

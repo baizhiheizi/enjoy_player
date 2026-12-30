@@ -317,17 +317,40 @@ class FileStorage {
       }
 
       final ext = extension.startsWith('.') ? extension : '.$extension';
+      final tempFileName = '.tmp_${_uuid.v4()}$ext';
       final mediaDirPath = mediaDir.path;
       final worker = await Isolate.run(() async {
         final contentHashHex = sha256.convert(bytes).toString();
         final destPath = p.join(mediaDirPath, '$contentHashHex$ext');
         final destFile = File(destPath);
         if (!await destFile.exists()) {
-          final raf = await destFile.open(mode: FileMode.write);
+          final tempPath = p.join(mediaDirPath, tempFileName);
+          final tempFile = File(tempPath);
           try {
-            await raf.writeFrom(bytes);
-          } finally {
-            await raf.close();
+            final raf = await tempFile.open(mode: FileMode.write);
+            try {
+              await raf.writeFrom(bytes);
+              await raf.flush();
+            } finally {
+              await raf.close();
+            }
+            if (await destFile.exists() && await destFile.length() > 0) {
+              await tempFile.delete();
+            } else {
+              await tempFile.rename(destPath);
+            }
+          } on Object catch (error, stackTrace) {
+            if (await tempFile.exists()) {
+              try {
+                await tempFile.delete();
+              } on Object catch (cleanupError) {
+                Error.throwWithStackTrace(
+                  _ImportCleanupFailure(error, '$cleanupError'),
+                  stackTrace,
+                );
+              }
+            }
+            rethrow;
           }
         }
         return (
@@ -345,10 +368,7 @@ class FileStorage {
         mtimeMs: worker.mtimeMs,
       );
     } catch (e, st) {
-      if (e is FileFailure) {
-        Error.throwWithStackTrace(e, st);
-      }
-      Error.throwWithStackTrace(FileFailure('Import failed: $e'), st);
+      _rethrowImportFailure(e, st);
     }
   }
 }

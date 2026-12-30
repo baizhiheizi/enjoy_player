@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('sync.serializers');
@@ -48,6 +49,17 @@ Object? jsonValueFromText(String? text) {
   if (text == null || text.isEmpty) return null;
   try {
     return jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// Async counterpart of [jsonValueFromText] that decodes payloads larger than
+/// [kGatedJsonDecodeChars] off the UI isolate.
+Future<Object?> jsonValueFromTextGated(String? text) async {
+  if (text == null || text.isEmpty) return null;
+  try {
+    return await decodeJsonGated(text);
   } on FormatException {
     return null;
   }

@@ -278,9 +278,7 @@ extension _TranscriptRepositorySubtitleImport on TranscriptRepository {
 
     if (extracted.isEmpty) return 0;
 
-    for (final row in extracted) {
-      await _db.transcriptDao.upsert(row);
-    }
+    await _db.transcriptDao.upsertAll(extracted);
 
     await selectAndAssignPrimaryTranscript(
       _db,

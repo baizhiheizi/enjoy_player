@@ -103,9 +103,9 @@ void main() {
   });
 
   group('estimateAssessmentDurationSeconds', () {
-    test('ceil of durationMs', () {
+    test('ceil of durationMs', () async {
       expect(
-        estimateAssessmentDurationSeconds(
+        await estimateAssessmentDurationSeconds(
           AssessmentRequest(
             audioBytes: Uint8List.fromList([1]),
             referenceText: 'a',
@@ -117,7 +117,7 @@ void main() {
       );
     });
 
-    test('durationMs clamps to [1, 300]', () {
+    test('durationMs clamps to [1, 300]', () async {
       final tiny = AssessmentRequest(
         audioBytes: Uint8List.fromList([1]),
         referenceText: 'a',
@@ -130,17 +130,17 @@ void main() {
         language: 'en',
         durationMs: 999999999,
       );
-      expect(estimateAssessmentDurationSeconds(tiny), 1);
-      expect(estimateAssessmentDurationSeconds(huge), 300);
+      expect(await estimateAssessmentDurationSeconds(tiny), 1);
+      expect(await estimateAssessmentDurationSeconds(huge), 300);
     });
 
-    test('bytes path divides by 32000', () {
+    test('bytes path divides by 32000', () async {
       final request = AssessmentRequest(
         audioBytes: Uint8List(64000),
         referenceText: 'a',
         language: 'en',
       );
-      expect(estimateAssessmentDurationSeconds(request), 2);
+      expect(await estimateAssessmentDurationSeconds(request), 2);
     });
 
     test('file length path divides by 32000', () async {
@@ -152,7 +152,7 @@ void main() {
         referenceText: 'a',
         language: 'en',
       );
-      expect(estimateAssessmentDurationSeconds(request), 3);
+      expect(await estimateAssessmentDurationSeconds(request), 3);
     });
 
     test('unreadable file falls back to 15', () async {
@@ -162,7 +162,7 @@ void main() {
         referenceText: 'a',
         language: 'en',
       );
-      expect(estimateAssessmentDurationSeconds(request), 15);
+      expect(await estimateAssessmentDurationSeconds(request), 15);
     });
   });
 

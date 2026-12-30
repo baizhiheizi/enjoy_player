@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/tables/youtube_channel_subscriptions.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:flutter/foundation.dart';
 
 part 'youtube_channel_subscription_dao.g.dart';
 
@@ -10,9 +12,19 @@ class YoutubeChannelSubscriptionDao extends DatabaseAccessor<AppDatabase>
     with _$YoutubeChannelSubscriptionDaoMixin {
   YoutubeChannelSubscriptionDao(super.db);
 
-  Stream<List<YoutubeChannelSubscriptionRow>> watchAll() => (select(
-    youtubeChannelSubscriptions,
-  )..orderBy([(t) => OrderingTerm.asc(t.displayName)])).watch();
+  /// Watches subscriptions ordered by display name and channel ID.
+  /// Unbounded by default so subscriptions are never silently dropped.
+  Stream<List<YoutubeChannelSubscriptionRow>> watchAll({int? limit}) {
+    final query = select(youtubeChannelSubscriptions)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.displayName),
+        (t) => OrderingTerm.asc(t.channelId),
+      ]);
+    if (limit != null) {
+      query.limit(limit);
+    }
+    return query.watch().distinctBy(listEquals);
+  }
 
   Future<List<YoutubeChannelSubscriptionRow>> listAll() =>
       select(youtubeChannelSubscriptions).get();

@@ -9,6 +9,10 @@ import 'sync_metadata.dart';
   name: 'idx_vocabulary_contexts_item_source',
   columns: {#vocabularyItemId, #sourceType, #sourceId},
 )
+@TableIndex(
+  name: 'idx_vocabulary_contexts_created_at',
+  columns: {IndexedColumn(#createdAt, orderBy: OrderingMode.desc)},
+)
 @DataClassName('VocabularyContextRow')
 class VocabularyContexts extends Table with SyncMetadataColumns {
   @override

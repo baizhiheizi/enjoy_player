@@ -8,6 +8,11 @@ import 'resolved_proxy.dart';
 typedef ProxyCommandRunner =
     Future<String?> Function(String executable, List<String> arguments);
 
+/// Whether [operatingSystem] resolves system proxy settings via a subprocess
+/// (`scutil` on macOS, `reg` on Windows).
+bool supportsSystemProxyPolling({required String operatingSystem}) =>
+    operatingSystem == 'macos' || operatingSystem == 'windows';
+
 Future<String?> runProxyCommand(
   String executable,
   List<String> arguments,

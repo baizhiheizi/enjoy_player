@@ -84,11 +84,11 @@ class MicCaptureSession {
     InputDevice? device,
     RecordConfig? config,
   }) async {
-    directory.createSync(recursive: true);
     final granted = await _recorder.hasPermission();
     if (!granted) {
       throw const MicPermissionDeniedException();
     }
+    await directory.create(recursive: true);
     try {
       await _recorder.start(
         config ?? buildMicRecordConfig(device),

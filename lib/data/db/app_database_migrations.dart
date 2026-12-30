@@ -34,6 +34,7 @@ extension _AppDatabaseMigrations on AppDatabase {
         24 => _migrateToV24,
         25 => _migrateToV25,
         26 => _migrateToV26,
+        27 => _migrateToV27,
         _ => null,
       };
       if (step != null) await step(m);
@@ -360,6 +361,63 @@ extension _AppDatabaseMigrations on AppDatabase {
       craftEntries,
       craftEntries.reRewriteWaiverAvailable,
     );
+  }
+
+  Future<void> _migrateToV27(Migrator m) async {
+    const descIndexes = <String, String>{
+      'idx_ai_cache_kind_updated_at': 'ai_cache (kind, updated_at DESC)',
+      'idx_videos_updated_at': 'videos (updated_at DESC)',
+      'idx_audios_updated_at': 'audios (updated_at DESC)',
+      'idx_echo_sessions_last_active': 'echo_sessions (last_active_at DESC)',
+      'idx_youtube_feed_entries_published':
+          'youtube_feed_entries (published_at DESC)',
+    };
+    for (final entry in descIndexes.entries) {
+      await m.database.customStatement('DROP INDEX IF EXISTS ${entry.key}');
+      await m.database.customStatement(
+        'CREATE INDEX ${entry.key} ON ${entry.value}',
+      );
+    }
+
+    const redundantIndexes = <String>[
+      'idx_craft_entries_deleted_at',
+      'idx_vocabulary_items_next_review_at',
+      'idx_recordings_target',
+      'idx_dictations_target',
+    ];
+    for (final name in redundantIndexes) {
+      await m.database.customStatement('DROP INDEX IF EXISTS $name');
+    }
+
+    await m.database.customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_recordings_score_created '
+      'ON recordings (pronunciation_score, created_at DESC)',
+    );
+    await m.database.customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_vocabulary_contexts_created_at '
+      'ON vocabulary_contexts (created_at DESC)',
+    );
+    await m.database.customStatement(
+      AppDatabase._kCreateCraftLastTakePathIndexSql,
+    );
+
+    final statTable = await m.database
+        .customSelect(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'sqlite_stat1'",
+        )
+        .get();
+    if (statTable.isNotEmpty) {
+      for (final table in const [
+        'ai_cache',
+        'videos',
+        'audios',
+        'echo_sessions',
+        'youtube_feed_entries',
+      ]) {
+        await m.database.customStatement('ANALYZE $table');
+      }
+    }
   }
 
   /// Adds [column] to [table] unless it already exists.

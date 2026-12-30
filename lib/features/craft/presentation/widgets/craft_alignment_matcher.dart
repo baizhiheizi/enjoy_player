@@ -59,6 +59,15 @@ List<_AlignmentItem>? _parseAlignmentItems(String raw) {
   }
 }
 
+Future<List<_AlignmentItem>?> _parseAlignmentItemsGated(String raw) async {
+  try {
+    return await decodeJsonGated(raw, decode: _parseAlignmentItems)
+        as List<_AlignmentItem>?;
+  } on FormatException {
+    return null;
+  }
+}
+
 List<_AlignmentItem?>? _matchAlignmentToSurface(
   List<String> tokens,
   List<_AlignmentItem> items,

@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
@@ -23,6 +24,28 @@ final class CraftEntryAudioResolver {
   final CraftSessionEnv env;
   final CraftEntriesApi Function() _readEntriesApi;
   final CraftAudioCache Function() _readAudioCache;
+
+  Future<(CraftEntryModel entry, CachedFileLease lease)?> ensureEntryAudioLease(
+    CraftEntryModel entry, {
+    CraftVariant? variant,
+    double speed = kCraftNormalSpeed,
+    String? selectedVoiceId,
+    String? defaultVoiceId,
+  }) async {
+    final targetSpeed = normalizeCraftPlaybackSpeed(speed);
+    final currentSession = env.guard(env.currentUserId);
+    final activeVariant = variant ?? entry.activeVariant;
+    final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
+    return resolveAndDownloadLease(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: targetSpeed,
+      isCurrent: currentSession,
+      updateLoadingState: false,
+      clearPlaybackOnError: false,
+    );
+  }
 
   Future<(CraftEntryModel entry, File file)?> ensureEntryAudioFile(
     CraftEntryModel entry, {
@@ -55,6 +78,32 @@ final class CraftEntryAudioResolver {
     required bool updateLoadingState,
     required bool clearPlaybackOnError,
     void Function()? onClearPlaybackState,
+  }) async {
+    final resolved = await resolveAndDownloadLease(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: speed,
+      isCurrent: isCurrent,
+      updateLoadingState: updateLoadingState,
+      clearPlaybackOnError: clearPlaybackOnError,
+      onClearPlaybackState: onClearPlaybackState,
+      allowOversized: false,
+    );
+    return resolved == null ? null : (resolved.$1, resolved.$2.file);
+  }
+
+  Future<(CraftEntryModel entry, CachedFileLease lease)?>
+  resolveAndDownloadLease({
+    required CraftEntryModel entry,
+    required CraftVariant activeVariant,
+    required String? desiredVoice,
+    required double speed,
+    required bool Function() isCurrent,
+    required bool updateLoadingState,
+    required bool clearPlaybackOnError,
+    void Function()? onClearPlaybackState,
+    bool allowOversized = true,
   }) async {
     var meta = entry.resolveAudioVariant(
       variant: activeVariant,
@@ -140,9 +189,15 @@ final class CraftEntryAudioResolver {
       );
     }
     try {
-      final file = await _readAudioCache().getOrDownload(meta.audioUrl);
-      if (!isCurrent()) return null;
-      return (currentEntry, file);
+      final lease = await _readAudioCache().acquireLease(
+        meta.audioUrl,
+        allowOversized: allowOversized,
+      );
+      if (!isCurrent()) {
+        await lease.release();
+        return null;
+      }
+      return (currentEntry, lease);
     } on Object catch (e, st) {
       _playbackLog.warning('playEntryAudio failed: $e', e, st);
       if (isCurrent()) {

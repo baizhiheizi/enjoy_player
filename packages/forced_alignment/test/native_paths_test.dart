@@ -101,6 +101,19 @@ void main() {
     expect(debugEspeakDataResolveCount, 3);
   });
 
+  test('async path resolvers share the memoized cache', () async {
+    debugResetEspeakPathCache();
+    final lib = await resolveEspeakLibraryPathAsync();
+    final data = await resolveEspeakDataPathAsync();
+    expect(lib, isNotNull);
+    expect(data, isNotNull);
+    expect(resolveEspeakLibraryPath(), lib);
+    expect(resolveEspeakDataPath(), data);
+    expect(debugEspeakLibraryResolveCount, 1);
+    expect(debugEspeakDataResolveCount, 1);
+    expect(await missingEspeakRequiredDataFilesAsync(data!), isEmpty);
+  });
+
   test('debug executable override finds a fake macOS app bundle', () {
     if (!Platform.isMacOS) return;
     final tmp = Directory.systemTemp.createTempSync('espeak-app-');

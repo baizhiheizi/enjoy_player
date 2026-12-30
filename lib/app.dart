@@ -31,6 +31,7 @@ import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/omarchy_theme_watcher.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/presentation/auth_deep_link_listener.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -49,6 +50,21 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 /// tapped button's callback, so the meaningful test for this logic runs
 /// with a real event loop instead of pumped widget frames.
 final Logger _recoveryLog = logNamed('app-recovery');
+
+/// Eagerly binds account-session sign-out / switch cleanup to disk audio
+/// caches so stale files are purged even if lazy cache providers were never
+/// read during the current process lifetime.
+final accountAudioCachePurgeProvider = Provider<void>((ref) {
+  setActiveDefaultAudioCacheScope(ref.read(accountSessionCtrlProvider).userId);
+  ref.listen(accountSessionCtrlProvider, (prev, next) {
+    final prevUserId = prev?.userId;
+    final nextUserId = next.userId;
+    setActiveDefaultAudioCacheScope(nextUserId);
+    if (prevUserId != null && nextUserId != prevUserId) {
+      unawaited(clearDefaultAccountAudioCaches(keepScope: nextUserId));
+    }
+  });
+});
 
 Future<RecoveryResetOutcome> performRecoveryReset(Ref ref) async {
   try {
@@ -254,6 +270,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
     WidgetsBinding.instance.addObserver(this);
     unawaited(ref.read(analyticsInitProvider.future));
     unawaited(ref.read(networkProxySettingsProvider.future));
+    ref.read(accountAudioCachePurgeProvider);
   }
 
   @override
@@ -265,6 +282,13 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      ref.read(systemProxyCoordinatorProvider).setAppLifecyclePaused(false);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      ref.read(systemProxyCoordinatorProvider).setAppLifecyclePaused(true);
+    }
     if (state == AppLifecycleState.detached) {
       unawaited(
         closeAndClearAllAppDatabases().catchError((

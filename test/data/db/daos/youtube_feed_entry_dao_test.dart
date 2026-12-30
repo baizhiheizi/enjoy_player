@@ -168,6 +168,37 @@ void main() {
       expect(list.single.videoId, 'v1');
     });
 
+    test('watchForChannel applies limit and dedupes equal emissions', () async {
+      final base = DateTime.utc(2026, 1, 1);
+      await db.youtubeFeedEntryDao.upsertEntries([
+        for (var i = 0; i < 5; i++)
+          _feedEntry(
+            videoId: 'v$i',
+            channelId: 'a',
+            publishedAt: base.add(Duration(minutes: i)),
+          ),
+      ]);
+      final limited = await db.youtubeFeedEntryDao
+          .watchForChannel('a', limit: 2)
+          .first;
+      expect(limited.map((r) => r.videoId), ['v4', 'v3']);
+
+      final emissions = <List<YoutubeFeedEntryRow>>[];
+      final sub = db.youtubeFeedEntryDao
+          .watchForChannel('a')
+          .listen(emissions.add);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final baseline = emissions.length;
+
+      await db.youtubeFeedEntryDao.upsertEntry(
+        _feedEntry(videoId: 'other', channelId: 'b'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(emissions.length, baseline);
+
+      await sub.cancel();
+    });
+
     test('updateDurationSeconds sets duration on existing row', () async {
       await db.youtubeFeedEntryDao.upsertEntry(
         _feedEntry(videoId: 'v1', durationSeconds: 60),

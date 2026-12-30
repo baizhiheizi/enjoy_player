@@ -88,7 +88,7 @@ Future<PracticePosterData?> buildPracticePosterData({
   );
 
   final netThumb = networkThumbnailForMedia(media);
-  final localFile = localThumbnailFileForMedia(media);
+  final localFile = await resolveLocalThumbnailFileForMedia(media);
 
   return PracticePosterData(
     title: media.title,

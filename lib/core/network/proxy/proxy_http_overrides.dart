@@ -14,10 +14,18 @@ final class SystemProxyCoordinator {
   SystemProxyCoordinator({
     SystemProxyReader? reader,
     this.refreshInterval = const Duration(seconds: 60),
-  }) : _reader = reader ?? defaultSystemProxyReader;
+    String? operatingSystem,
+    bool? enablePollingOverride,
+  }) : _reader = reader ?? defaultSystemProxyReader,
+       _pollingEnabled =
+           enablePollingOverride ??
+           supportsSystemProxyPolling(
+             operatingSystem: operatingSystem ?? Platform.operatingSystem,
+           );
 
   final SystemProxyReader _reader;
   final Duration refreshInterval;
+  final bool _pollingEnabled;
   final ValueNotifier<ResolvedProxy> _resolved = ValueNotifier(
     ResolvedProxy.none,
   );
@@ -25,6 +33,8 @@ final class SystemProxyCoordinator {
   ProxyConfig _config = const ProxyConfig();
   ResolvedProxy _lastResolved = ResolvedProxy.none;
   bool _resolvedOnce = false;
+  bool _started = false;
+  bool _paused = false;
   bool _disposed = false;
 
   ValueListenable<ResolvedProxy> get resolved => _resolved;
@@ -35,18 +45,52 @@ final class SystemProxyCoordinator {
 
   bool get isDisposed => _disposed;
 
+  @visibleForTesting
+  bool get isPollingTimerActive => _timer != null;
+
+  @visibleForTesting
+  bool get isPollingEnabled => _pollingEnabled;
+
+  void _syncPollingTimer() {
+    final shouldPoll =
+        _started &&
+        !_disposed &&
+        !_paused &&
+        _pollingEnabled &&
+        _config.mode == ProxyMode.system;
+    if (!shouldPoll) {
+      _timer?.cancel();
+      _timer = null;
+      return;
+    }
+    if (_timer != null) return;
+    _timer = Timer.periodic(refreshInterval, (_) => unawaited(refresh()));
+  }
+
   Future<void> start() async {
     if (_disposed) return;
+    _started = true;
     await refresh();
     if (_disposed) return;
-    _timer?.cancel();
-    _timer = Timer.periodic(refreshInterval, (_) => unawaited(refresh()));
+    _syncPollingTimer();
+  }
+
+  /// Pauses periodic proxy polling while the app is hidden or backgrounded,
+  /// and refreshes immediately before resuming on foreground.
+  void setAppLifecyclePaused(bool paused) {
+    if (_disposed || _paused == paused) return;
+    _paused = paused;
+    _syncPollingTimer();
+    if (!paused && _started) {
+      unawaited(refresh());
+    }
   }
 
   Future<void> applyConfig(ProxyConfig config) async {
     if (_disposed) return;
     if (config == _config && _resolvedOnce) return;
     _config = config;
+    _syncPollingTimer();
     await refresh();
   }
 

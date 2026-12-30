@@ -16,6 +16,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_repository_provider.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
@@ -256,7 +257,9 @@ class AuthCtrl extends _$AuthCtrl {
       _log.warning('failed to read refresh token before sign-out', e, st);
     }
     await repo.clearSession();
+    setActiveDefaultAudioCacheScope(null);
     state = const AsyncData(AuthSignedOut());
+    unawaited(clearDefaultAccountAudioCaches());
     unawaited(repo.revokeRefreshTokenBestEffort(refreshToken));
     try {
       await ref.read(googleSignInServiceProvider).signOut();
@@ -298,6 +301,7 @@ class AuthCtrl extends _$AuthCtrl {
     }
     final activeUserId = ref.mounted ? accountId(state.value) : null;
     if (activeUserId != userId) {
+      unawaited(clearDefaultAccountAudioCacheScope(userId));
       try {
         await deleteUserSessionDatabase(userId);
       } catch (e, st) {

@@ -5,7 +5,6 @@ import 'package:drift/drift.dart';
 
 import 'sync_metadata.dart';
 
-@TableIndex(name: 'idx_dictations_target', columns: {#targetType, #targetId})
 @TableIndex(
   name: 'idx_dictations_target_created',
   columns: {

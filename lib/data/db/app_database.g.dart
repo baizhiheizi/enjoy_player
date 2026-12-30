@@ -13401,7 +13401,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index idxVideosUpdatedAt = Index(
     'idx_videos_updated_at',
-    'CREATE INDEX idx_videos_updated_at ON videos (updated_at)',
+    'CREATE INDEX idx_videos_updated_at ON videos (updated_at DESC)',
   );
   late final Index idxVideosCreatedAt = Index(
     'idx_videos_created_at',
@@ -13421,7 +13421,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index idxAudiosUpdatedAt = Index(
     'idx_audios_updated_at',
-    'CREATE INDEX idx_audios_updated_at ON audios (updated_at)',
+    'CREATE INDEX idx_audios_updated_at ON audios (updated_at DESC)',
   );
   late final Index idxAudiosProvider = Index(
     'idx_audios_provider',
@@ -13445,11 +13445,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index idxEchoSessionsLastActive = Index(
     'idx_echo_sessions_last_active',
-    'CREATE INDEX idx_echo_sessions_last_active ON echo_sessions (last_active_at)',
-  );
-  late final Index idxRecordingsTarget = Index(
-    'idx_recordings_target',
-    'CREATE INDEX idx_recordings_target ON recordings (target_type, target_id)',
+    'CREATE INDEX idx_echo_sessions_last_active ON echo_sessions (last_active_at DESC)',
   );
   late final Index idxRecordingsTargetCreated = Index(
     'idx_recordings_target_created',
@@ -13459,9 +13455,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_recordings_echo_region',
     'CREATE INDEX idx_recordings_echo_region ON recordings (target_type, target_id, language, reference_start)',
   );
-  late final Index idxDictationsTarget = Index(
-    'idx_dictations_target',
-    'CREATE INDEX idx_dictations_target ON dictations (target_type, target_id)',
+  late final Index idxRecordingsScoreCreated = Index(
+    'idx_recordings_score_created',
+    'CREATE INDEX idx_recordings_score_created ON recordings (pronunciation_score, created_at DESC)',
   );
   late final Index idxDictationsTargetCreated = Index(
     'idx_dictations_target_created',
@@ -13489,11 +13485,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index idxYoutubeFeedEntriesPublished = Index(
     'idx_youtube_feed_entries_published',
-    'CREATE INDEX idx_youtube_feed_entries_published ON youtube_feed_entries (published_at)',
+    'CREATE INDEX idx_youtube_feed_entries_published ON youtube_feed_entries (published_at DESC)',
   );
   late final Index idxAiCacheKindUpdatedAt = Index(
     'idx_ai_cache_kind_updated_at',
-    'CREATE INDEX idx_ai_cache_kind_updated_at ON ai_cache (kind, updated_at)',
+    'CREATE INDEX idx_ai_cache_kind_updated_at ON ai_cache (kind, updated_at DESC)',
   );
   late final Index idxAiCacheLangPair = Index(
     'idx_ai_cache_lang_pair',
@@ -13502,10 +13498,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxVocabularyItemsWordLanguage = Index(
     'idx_vocabulary_items_word_language',
     'CREATE INDEX idx_vocabulary_items_word_language ON vocabulary_items (word, language)',
-  );
-  late final Index idxVocabularyItemsNextReviewAt = Index(
-    'idx_vocabulary_items_next_review_at',
-    'CREATE INDEX idx_vocabulary_items_next_review_at ON vocabulary_items (next_review_at)',
   );
   late final Index idxVocabularyItemsStatus = Index(
     'idx_vocabulary_items_status',
@@ -13523,6 +13515,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_vocabulary_contexts_item_source',
     'CREATE INDEX idx_vocabulary_contexts_item_source ON vocabulary_contexts (vocabulary_item_id, source_type, source_id)',
   );
+  late final Index idxVocabularyContextsCreatedAt = Index(
+    'idx_vocabulary_contexts_created_at',
+    'CREATE INDEX idx_vocabulary_contexts_created_at ON vocabulary_contexts (created_at DESC)',
+  );
   late final Index idxVocabularyReviewsItemAt = Index(
     'idx_vocabulary_reviews_item_at',
     'CREATE INDEX idx_vocabulary_reviews_item_at ON vocabulary_reviews (vocabulary_item_id, at)',
@@ -13534,10 +13530,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxCraftEntriesUpdatedAt = Index(
     'idx_craft_entries_updated_at',
     'CREATE INDEX idx_craft_entries_updated_at ON craft_entries (updated_at)',
-  );
-  late final Index idxCraftEntriesDeletedAt = Index(
-    'idx_craft_entries_deleted_at',
-    'CREATE INDEX idx_craft_entries_deleted_at ON craft_entries (deleted_at)',
   );
   late final Index idxCraftEntriesDeletedCreated = Index(
     'idx_craft_entries_deleted_created',
@@ -13606,10 +13598,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTranscriptsTarget,
     idxEchoSessionsTargetActive,
     idxEchoSessionsLastActive,
-    idxRecordingsTarget,
     idxRecordingsTargetCreated,
     idxRecordingsEchoRegion,
-    idxDictationsTarget,
+    idxRecordingsScoreCreated,
     idxDictationsTargetCreated,
     idxDictationsEchoRegion,
     idxSyncQueueRetryCreated,
@@ -13620,15 +13611,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxAiCacheKindUpdatedAt,
     idxAiCacheLangPair,
     idxVocabularyItemsWordLanguage,
-    idxVocabularyItemsNextReviewAt,
     idxVocabularyItemsStatus,
     idxVocabularyItemsLanguage,
     idxVocabularyItemsReviewDue,
     idxVocabularyContextsItemSource,
+    idxVocabularyContextsCreatedAt,
     idxVocabularyReviewsItemAt,
     idxCraftEntriesCreatedAt,
     idxCraftEntriesUpdatedAt,
-    idxCraftEntriesDeletedAt,
     idxCraftEntriesDeletedCreated,
   ];
 }

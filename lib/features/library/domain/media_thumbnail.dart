@@ -30,3 +30,8 @@ String? localThumbnailPathForMedia(Media media) {
 File? localThumbnailFileForMedia(Media media) {
   return localThumbnailFile(localThumbnailPathForMedia(media));
 }
+
+/// Async counterpart of [localThumbnailFileForMedia].
+Future<File?> resolveLocalThumbnailFileForMedia(Media media) {
+  return resolveLocalThumbnailFile(localThumbnailPathForMedia(media));
+}

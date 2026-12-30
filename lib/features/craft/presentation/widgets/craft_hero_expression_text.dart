@@ -2,11 +2,14 @@
 /// stacked per-word IPA and tappable flagged assessment words.
 library;
 
+import 'dart:async';
+
 import 'package:azure_speech/azure_speech.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
@@ -48,9 +51,54 @@ class CraftHeroExpressionText extends StatefulWidget {
 
 class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
   final List<TapGestureRecognizer> _recognizers = [];
+  int _decodeGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleLargeAlignmentDecode();
+  }
+
+  @override
+  void didUpdateWidget(covariant CraftHeroExpressionText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry.alignmentJson != widget.entry.alignmentJson ||
+        oldWidget.entry.activeVariant != widget.entry.activeVariant ||
+        oldWidget.text != widget.text ||
+        oldWidget.showIpa != widget.showIpa ||
+        oldWidget.feedback != widget.feedback ||
+        (oldWidget.onTapSentence == null) != (widget.onTapSentence == null)) {
+      _scheduleLargeAlignmentDecode();
+    }
+  }
+
+  void _scheduleLargeAlignmentDecode() {
+    final alignmentJson = widget.entry.alignmentJson;
+    if (alignmentJson == null ||
+        alignmentJson.length <= kGatedJsonDecodeChars) {
+      return;
+    }
+    final needsIpa =
+        widget.showIpa && widget.entry.activeVariant == CraftVariant.natural;
+    final needsSentences = widget.onTapSentence != null;
+    if (!needsIpa && !needsSentences) return;
+    final gen = ++_decodeGeneration;
+    unawaited(() async {
+      final futures = <Future<Object?>>[
+        if (needsIpa)
+          craftAlignedWordsForEntryGated(widget.entry, widget.feedback),
+        if (needsSentences)
+          craftAlignedSentencesForEntryGated(widget.entry, text: widget.text),
+      ];
+      await Future.wait(futures);
+      if (!mounted || gen != _decodeGeneration) return;
+      setState(() {});
+    }());
+  }
 
   @override
   void dispose() {
+    _decodeGeneration++;
     _disposeRecognizers();
     super.dispose();
   }
@@ -124,10 +172,13 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     final wordSize = widget.isWide ? 24.0 : 21.0;
     final azureWords = widget.feedback?.detail?.primaryNBest?.words ?? const [];
     final alignedWords = widget.showIpa
-        ? craftAlignedWordsForEntry(widget.entry, widget.feedback)
+        ? peekOrDeriveCraftAlignedWordsForEntry(widget.entry, widget.feedback)
         : null;
     final sentences = widget.onTapSentence != null
-        ? craftAlignedSentencesForEntry(widget.entry, text: widget.text)
+        ? peekOrDeriveCraftAlignedSentencesForEntry(
+            widget.entry,
+            text: widget.text,
+          )
         : const <CraftAlignedSentence>[];
     final sentenceTapsActive = sentences.length >= 2;
 

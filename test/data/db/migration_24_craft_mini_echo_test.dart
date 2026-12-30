@@ -44,6 +44,9 @@ void main() {
       });
 
       final seed = AppDatabase(executor: NativeDatabase(file));
+      await seed.customStatement(
+        'DROP INDEX IF EXISTS idx_craft_entries_last_take_path',
+      );
       for (final column in _miniEchoColumns) {
         await seed.customStatement(
           'ALTER TABLE craft_entries DROP COLUMN $column',

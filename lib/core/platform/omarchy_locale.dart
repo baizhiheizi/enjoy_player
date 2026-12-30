@@ -75,6 +75,32 @@ Locale? readOmarchyLanguage({
   }
 }
 
+/// Async counterpart of [readOmarchyLanguage] using non-blocking file I/O.
+Future<Locale?> readOmarchyLanguageAsync({
+  String? configHomeOverride,
+  String? homeOverride,
+  bool? isLinuxOverride,
+}) async {
+  final isLinux = isLinuxOverride ?? Platform.isLinux;
+  if (!isLinux) return null;
+  final usingOverrides = configHomeOverride != null || homeOverride != null;
+  if (!usingOverrides && Platform.environment.containsKey('FLUTTER_TEST')) {
+    return null;
+  }
+  final home = homeOverride ?? Platform.environment['HOME'] ?? '/';
+  final configHome =
+      configHomeOverride ??
+      Platform.environment['XDG_CONFIG_HOME'] ??
+      p.join(home, '.config');
+  final file = File(p.join(configHome, 'omarchy', 'language'));
+  try {
+    if (!await file.exists()) return null;
+    return parseOmarchyLanguageCode(await file.readAsString());
+  } on FileSystemException {
+    return null;
+  }
+}
+
 /// Prepends [omarchyLocale] ahead of [platformLocales] without duplicates.
 List<Locale> resolveLinuxDeviceLocales({
   required List<Locale> platformLocales,

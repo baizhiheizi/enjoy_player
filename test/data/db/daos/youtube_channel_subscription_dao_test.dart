@@ -78,6 +78,53 @@ void main() {
       expect(list.map((r) => r.displayName), ['Alpha', 'Bravo', 'Charlie']);
     });
 
+    test('watchAll applies limit and dedupes identical re-emissions', () async {
+      await db.youtubeChannelSubscriptionDao.upsert(
+        _channel(channelId: 'a', displayName: 'Alpha'),
+      );
+      await db.youtubeChannelSubscriptionDao.upsert(
+        _channel(channelId: 'b', displayName: 'Bravo'),
+      );
+      await db.youtubeChannelSubscriptionDao.upsert(
+        _channel(channelId: 'c', displayName: 'Charlie'),
+      );
+      final limited = await db.youtubeChannelSubscriptionDao
+          .watchAll(limit: 2)
+          .first;
+      expect(limited.map((r) => r.displayName), ['Alpha', 'Bravo']);
+
+      final emissions = <List<YoutubeChannelSubscriptionRow>>[];
+      final sub = db.youtubeChannelSubscriptionDao.watchAll().listen(
+        emissions.add,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final baseline = emissions.length;
+
+      await db.youtubeChannelSubscriptionDao.upsert(
+        _channel(channelId: 'a', displayName: 'Alpha'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(emissions.length, baseline);
+
+      await sub.cancel();
+    });
+
+    test(
+      'watchAll stays unbounded by default and breaks displayName ties by channelId',
+      () async {
+        for (var i = 0; i < 501; i++) {
+          final id = 'ch-${i.toString().padLeft(4, '0')}';
+          await db.youtubeChannelSubscriptionDao.upsert(
+            _channel(channelId: id, displayName: 'Same Name'),
+          );
+        }
+        final list = await db.youtubeChannelSubscriptionDao.watchAll().first;
+        expect(list, hasLength(501));
+        expect(list.first.channelId, 'ch-0000');
+        expect(list.last.channelId, 'ch-0500');
+      },
+    );
+
     test('upsert replaces existing row by primary key', () async {
       await db.youtubeChannelSubscriptionDao.upsert(
         _channel(displayName: 'first'),
