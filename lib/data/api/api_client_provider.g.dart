@@ -9,6 +9,53 @@ part of 'api_client_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(apiTokenRefresher)
+final apiTokenRefresherProvider = ApiTokenRefresherProvider._();
+
+final class ApiTokenRefresherProvider
+    extends
+        $FunctionalProvider<
+          ApiTokenRefresher,
+          ApiTokenRefresher,
+          ApiTokenRefresher
+        >
+    with $Provider<ApiTokenRefresher> {
+  ApiTokenRefresherProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'apiTokenRefresherProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$apiTokenRefresherHash();
+
+  @$internal
+  @override
+  $ProviderElement<ApiTokenRefresher> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ApiTokenRefresher create(Ref ref) {
+    return apiTokenRefresher(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ApiTokenRefresher value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ApiTokenRefresher>(value),
+    );
+  }
+}
+
+String _$apiTokenRefresherHash() => r'9847af0e37d6e9d2c627201742eb5e28904a989e';
+
 @ProviderFor(httpClient)
 final httpClientProvider = HttpClientProvider._();
 

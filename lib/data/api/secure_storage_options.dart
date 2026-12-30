@@ -9,9 +9,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// `encryptedSharedPreferences` are migrated on first read.
 const kAndroidSecureStorageOptions = AndroidOptions.defaultOptions;
 
-/// iOS items unlock with the first device unlock after boot.
+/// iOS items unlock after the first unlock and stay bound to this device.
 const kIosSecureStorageOptions = IOSOptions(
-  accessibility: KeychainAccessibility.first_unlock,
+  accessibility: KeychainAccessibility.first_unlock_this_device,
 );
 
 /// macOS items live in the legacy keychain, never the data-protection one.
@@ -20,7 +20,7 @@ const kIosSecureStorageOptions = IOSOptions(
 /// that a Developer ID direct-download build cannot carry, so every macOS
 /// store reads and writes through the legacy keychain instead.
 const kMacOsSecureStorageOptions = MacOsOptions(
-  accessibility: KeychainAccessibility.first_unlock,
+  accessibility: KeychainAccessibility.first_unlock_this_device,
   usesDataProtectionKeychain: false,
 );
 

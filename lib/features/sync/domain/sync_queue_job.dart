@@ -92,11 +92,7 @@ sealed class SyncQueueJob {
         action: parsedAction,
         payloadJson: payloadJson,
       ),
-      SyncEntityType.youtubeSubscription => SyncYoutubeSubscriptionUpsert(
-        id: entityId,
-        action: parsedAction,
-        payloadJson: payloadJson,
-      ),
+      SyncEntityType.youtubeSubscription => null,
       SyncEntityType.vocabularyItem => SyncVocabularyItemUpsert(
         id: entityId,
         action: parsedAction,

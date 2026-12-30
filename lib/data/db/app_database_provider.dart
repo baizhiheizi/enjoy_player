@@ -71,6 +71,18 @@ AppDatabase _acquireDeviceGlobalDatabase() {
 Future<void> _releaseDeviceGlobalDatabase() async {
   if (_deviceGlobalDatabaseRefCount <= 0) return;
   _deviceGlobalDatabaseRefCount--;
+  if (_deviceGlobalDatabaseRefCount == 0) {
+    // Clear the slot before awaiting close so a concurrent acquire opens a fresh handle.
+    final db = _deviceGlobalDatabaseInstance;
+    _deviceGlobalDatabaseInstance = null;
+    if (db != null) {
+      try {
+        await db.close();
+      } on Object catch (e, st) {
+        _log.fine('failed to close device-global DB on release', e, st);
+      }
+    }
+  }
 }
 
 /// Closes every open device-global / per-user [AppDatabase] and clears caches.

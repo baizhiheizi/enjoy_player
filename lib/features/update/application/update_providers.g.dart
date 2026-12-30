@@ -55,7 +55,7 @@ final class VersionManifestRepositoryProvider
 }
 
 String _$versionManifestRepositoryHash() =>
-    r'6c07e36fb2b6d21686f796ca1d5f832c710b2cbb';
+    r'68580436d973cc6fb340867d5be984251f2b7a88';
 
 @ProviderFor(updateStrategy)
 final updateStrategyProvider = UpdateStrategyProvider._();

@@ -91,18 +91,6 @@ final class SyncVocabularyContextUpsert extends SyncUpsertJob {
   SyncEntityType get entityType => SyncEntityType.vocabularyContext;
 }
 
-/// YouTube channel subscription upsert (`entityType: youtube_subscription`).
-final class SyncYoutubeSubscriptionUpsert extends SyncUpsertJob {
-  const SyncYoutubeSubscriptionUpsert({
-    required super.id,
-    required super.action,
-    super.payloadJson,
-  });
-
-  @override
-  SyncEntityType get entityType => SyncEntityType.youtubeSubscription;
-}
-
 /// Craft entry upsert (`entityType: craft_entry`).
 final class SyncCraftEntryUpsert extends SyncUpsertJob {
   const SyncCraftEntryUpsert({

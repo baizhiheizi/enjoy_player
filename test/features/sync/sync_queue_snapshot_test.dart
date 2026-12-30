@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
@@ -86,7 +84,7 @@ void main() {
       },
     );
 
-    test('youtube_subscription snapshots without a status flip', () async {
+    test('youtube_subscription upsert returns null (no-op removed)', () async {
       final now = DateTime.utc(2026, 9, 16);
       await db.youtubeChannelSubscriptionDao.upsert(
         YoutubeChannelSubscriptionRow(
@@ -109,10 +107,7 @@ void main() {
         SyncAction.create,
       );
 
-      expect(job, isA<SyncYoutubeSubscriptionUpsert>());
-      final payload =
-          jsonDecode(job!.encode().payloadJson!) as Map<String, dynamic>;
-      expect(payload['channelId'], 'ch-1');
+      expect(job, isNull);
     });
   });
 }

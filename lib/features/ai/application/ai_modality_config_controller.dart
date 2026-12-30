@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/validation/byok_secret_mask.dart';
+import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/data/ai_modality_config_repository.dart';
@@ -120,5 +121,9 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
   Future<List<String>> fetchModels({
     required String baseUrl,
     required String apiKey,
-  }) => fetchOpenAiCompatibleModels(baseUrl: baseUrl, apiKey: apiKey);
+  }) => fetchOpenAiCompatibleModels(
+    baseUrl: baseUrl,
+    apiKey: apiKey,
+    client: ref.read(httpClientProvider),
+  );
 }

@@ -1,11 +1,8 @@
 /// Data-layer snapshot + pending-flip helper for outbound sync queue jobs.
 library;
 
-import 'dart:convert';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
-import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
@@ -33,13 +30,7 @@ Future<SyncQueueJob?> snapshotUpsert(
       if (!await db.recordingDao.markSyncPending(id)) return null;
       return SyncRecordingUpsert(id: id, action: action);
     case SyncEntityType.youtubeSubscription:
-      final sub = await db.youtubeChannelSubscriptionDao.getByChannelId(id);
-      if (sub == null) return null;
-      return SyncYoutubeSubscriptionUpsert(
-        id: sub.channelId,
-        action: action,
-        payloadJson: jsonEncode(prepareForSyncSubscriptionMap(sub)),
-      );
+      return null;
     case SyncEntityType.vocabularyItem:
       if (!await db.vocabularyItemDao.markSyncPending(id)) return null;
       return SyncVocabularyItemUpsert(id: id, action: action);

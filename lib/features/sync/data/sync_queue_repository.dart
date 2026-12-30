@@ -1,6 +1,8 @@
 /// Persistence for the offline sync queue (Dexie-aligned).
 library;
 
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -66,6 +68,74 @@ class SyncQueueRepository {
     return (_db.select(_db.syncQueue)
           ..where((t) => _retryPolicy.eligible(t.retryCount))
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+          ..limit(limit))
+        .get();
+  }
+
+  /// Retryable rows whose backoff window has elapsed, filtered in SQL so rows
+  /// stuck in backoff cannot cause head-of-line starvation beyond [limit].
+  Future<List<SyncQueueRow>> eligibleItems({
+    int limit = 500,
+    SyncRetryPolicy? policy,
+  }) async {
+    final effective = policy ?? _retryPolicy;
+    final now = effective.now();
+    final upperCount = math.min(effective.maxRetries, 31);
+    final collected = <SyncQueueRow>[];
+    var offset = 0;
+
+    while (collected.length < limit) {
+      final batch =
+          await (_db.select(_db.syncQueue)
+                ..where((t) {
+                  Expression<bool> backoffOk = t.lastAttempt.isNull();
+                  // Drift stores DateTime as epoch seconds; floor monotonicity
+                  // makes unjittered `now - baseDelay` a sound SQL superset.
+                  for (var count = 0; count < upperCount; count++) {
+                    final cutoff = now.subtract(
+                      Duration(
+                        milliseconds: math.min(
+                          effective.maxBackoffMs,
+                          effective.backoffDelayMs(count),
+                        ),
+                      ),
+                    );
+                    backoffOk =
+                        backoffOk |
+                        (t.retryCount.equals(count) &
+                            t.lastAttempt.isSmallerOrEqualValue(cutoff));
+                  }
+                  return effective.eligible(t.retryCount) & backoffOk;
+                })
+                ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+                ..limit(limit, offset: offset))
+              .get();
+      if (batch.isEmpty) break;
+      for (final row in batch) {
+        if (effective.backoffElapsed(row)) {
+          collected.add(row);
+          if (collected.length >= limit) break;
+        }
+      }
+      if (batch.length < limit) break;
+      offset += batch.length;
+    }
+
+    return collected;
+  }
+
+  /// Retryable rows with a prior `lastAttempt`, ordered earliest first for
+  /// scheduling the single retry timer.
+  Future<List<SyncQueueRow>> waitingBackoffItems({
+    int limit = 500,
+    SyncRetryPolicy? policy,
+  }) {
+    final effective = policy ?? _retryPolicy;
+    return (_db.select(_db.syncQueue)
+          ..where(
+            (t) => effective.eligible(t.retryCount) & t.lastAttempt.isNotNull(),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.lastAttempt)])
           ..limit(limit))
         .get();
   }
@@ -195,24 +265,15 @@ class SyncQueueRepository {
 
   /// Clears error state for permanently failed items so they retry again.
   ///
-  /// Single bulk UPDATE instead of SELECT+loop-UPDATE (issue #468).
-  Future<int> resetFailed() async {
-    final failed =
-        await (_db.selectOnly(_db.syncQueue)
-              ..addColumns([_db.syncQueue.id.count()])
-              ..where(_retryPolicy.permanentlyFailed(_db.syncQueue.retryCount)))
-            .map((row) => row.read<int>(_db.syncQueue.id.count()) ?? 0)
-            .getSingle();
-    if (failed == 0) return 0;
-    await (_db.update(
-      _db.syncQueue,
-    )..where((t) => _retryPolicy.permanentlyFailed(t.retryCount))).write(
-      const SyncQueueCompanion(
-        retryCount: Value(0),
-        error: Value(null),
-        lastAttempt: Value(null),
-      ),
-    );
-    return failed;
-  }
+  /// Single bulk UPDATE returning the affected row count directly.
+  Future<int> resetFailed() =>
+      (_db.update(
+        _db.syncQueue,
+      )..where((t) => _retryPolicy.permanentlyFailed(t.retryCount))).write(
+        const SyncQueueCompanion(
+          retryCount: Value(0),
+          error: Value(null),
+          lastAttempt: Value(null),
+        ),
+      );
 }

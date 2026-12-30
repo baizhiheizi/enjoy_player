@@ -87,16 +87,38 @@ void main() {
   );
 
   test(
-    'device-global singleton survives container dispose without reopening',
-    () {
+    'device-global database closes when refcount reaches zero and reopens cleanly',
+    () async {
       final first = ProviderContainer();
       final old = first.read(deviceGlobalAppDatabaseProvider);
       first.dispose();
+      await Future<void>.delayed(Duration.zero);
 
       final second = ProviderContainer();
       addTearDown(second.dispose);
-      final reused = second.read(deviceGlobalAppDatabaseProvider);
-      expect(identical(reused, old), isTrue);
+      final fresh = second.read(deviceGlobalAppDatabaseProvider);
+      expect(identical(fresh, old), isFalse);
+    },
+  );
+
+  test(
+    'device-global database stays open while overlapping containers hold refs',
+    () {
+      final first = ProviderContainer();
+      final second = ProviderContainer();
+      addTearDown(second.dispose);
+
+      final db1 = first.read(deviceGlobalAppDatabaseProvider);
+      final db2 = second.read(deviceGlobalAppDatabaseProvider);
+      expect(identical(db1, db2), isTrue);
+
+      first.dispose();
+      final third = ProviderContainer();
+      addTearDown(third.dispose);
+      expect(
+        identical(third.read(deviceGlobalAppDatabaseProvider), db1),
+        isTrue,
+      );
     },
   );
 

@@ -42,7 +42,7 @@ final class AuthSessionRevalidator {
   /// - transient failure — network error, timeout, or 5xx — leaves the
   ///   stored access token intact: one delayed retry runs, then the session
   ///   stays as-is; the 401-refresh interceptor on the next API call is the
-  ///   recovery path (see `registerOn401RefreshCallback`).
+  ///   recovery path (see `apiTokenRefresherProvider`).
   Future<void> revalidateInBackground({bool allowRetry = true}) async {
     try {
       final refreshed = await refreshSession().timeout(

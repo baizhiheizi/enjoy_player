@@ -2,29 +2,55 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
 import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
 
 final _log = logNamed('update.manifest');
 
 class VersionManifestRepository {
-  VersionManifestRepository({http.Client? client, String? manifestUrl})
-    : _client = client ?? http.Client(),
-      _manifestUrl = manifestUrl ?? kEnjoyPlayerLatestJsonUrl;
+  VersionManifestRepository({
+    http.Client? client,
+    String? manifestUrl,
+    this._timeout = kManifestRequestTimeout,
+    this._maxRetries = kDefaultGetMaxRetries,
+    this._retryDelay,
+    this._random,
+  }) : _client = client ?? http.Client(),
+       _ownsClient = client == null,
+       _manifestUrl = manifestUrl ?? kEnjoyPlayerLatestJsonUrl;
 
   final http.Client _client;
+  final bool _ownsClient;
   final String _manifestUrl;
+  final Duration _timeout;
+  final int _maxRetries;
+  final RetryDelayFn? _retryDelay;
+  final math.Random? _random;
 
-  Future<ReleaseManifest?> fetchLatest() async {
+  void close() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
+
+  Future<ReleaseManifest?> fetchLatest({HttpCancelToken? cancelToken}) async {
     try {
-      final response = await _client
-          .get(Uri.parse(_manifestUrl))
-          .timeout(const Duration(seconds: 20));
+      final response = await sendGetWithRetry(
+        client: _client,
+        uri: Uri.parse(_manifestUrl),
+        timeout: _timeout,
+        maxRetries: _maxRetries,
+        cancelToken: cancelToken,
+        retryDelay: _retryDelay,
+        random: _random,
+      );
       if (response.statusCode != 200) {
         _log.warning('manifest HTTP ${response.statusCode}');
         return null;

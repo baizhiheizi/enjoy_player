@@ -75,12 +75,16 @@ RecordingTargetSyncService recordingTargetSyncService(Ref ref) =>
     );
 
 @Riverpod(keepAlive: true)
-SyncEngine syncEngine(Ref ref) => SyncEngine(
-  db: ref.watch(appDatabaseProvider),
-  queue: ref.watch(syncQueueRepositoryProvider),
-  upload: ref.watch(syncUploadServiceProvider),
-  download: ref.watch(syncDownloadServiceProvider),
-);
+SyncEngine syncEngine(Ref ref) {
+  final engine = SyncEngine(
+    db: ref.watch(appDatabaseProvider),
+    queue: ref.watch(syncQueueRepositoryProvider),
+    upload: ref.watch(syncUploadServiceProvider),
+    download: ref.watch(syncDownloadServiceProvider),
+  );
+  ref.onDispose(engine.dispose);
+  return engine;
+}
 
 @Riverpod(keepAlive: true)
 SyncEnqueueFn syncEnqueue(Ref ref) {

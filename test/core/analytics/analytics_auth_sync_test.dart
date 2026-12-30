@@ -15,6 +15,7 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 final class _RecordingAnalytics implements Analytics {
   final List<String> captures = [];
   final List<String> identifies = [];
+  final List<Map<String, Object>?> identifyProperties = [];
   final List<String> screens = [];
   int resets = 0;
 
@@ -26,8 +27,10 @@ final class _RecordingAnalytics implements Analytics {
   void screen(String name) => screens.add(name);
 
   @override
-  void identify(String userId, {Map<String, Object>? userProperties}) =>
-      identifies.add(userId);
+  void identify(String userId, {Map<String, Object>? userProperties}) {
+    identifies.add(userId);
+    identifyProperties.add(userProperties);
+  }
 
   @override
   void reset() => resets++;
@@ -59,8 +62,12 @@ final class _FakeAuthCtrl extends AuthCtrl {
   }
 }
 
-UserProfile _profile(String id) =>
-    const UserProfile(id: 'u-1', email: 'ana@example.com', name: 'Ana');
+UserProfile _profile(String id) => UserProfile(
+  id: id,
+  email: 'ana@example.com',
+  name: 'Ana',
+  learningLanguage: 'en',
+);
 
 Future<void> _settle() async {
   await Future<void>.delayed(Duration.zero);
@@ -88,6 +95,11 @@ void main() {
 
       expect(recording.identifies, ['u-1']);
       expect(recording.identifies, isNot(contains('ana@example.com')));
+      final props = recording.identifyProperties.single;
+      expect(props, isNotNull);
+      expect(props!.containsKey('email'), isFalse);
+      expect(props.containsKey('name'), isFalse);
+      expect(props['learning_language'], 'en');
     },
   );
 
