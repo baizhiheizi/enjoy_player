@@ -22,6 +22,15 @@ final class IsolateCancelled implements Exception {
   const IsolateCancelled();
 }
 
+final class IsolateCrashed implements Exception {
+  const IsolateCrashed(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'IsolateCrashed($message)';
+}
+
 final class AlignIsolateJob {
   const AlignIsolateJob({
     required this.sourcePcm,
@@ -98,18 +107,50 @@ final class _AlignWorkerCancel {
   final int id;
 }
 
+final class _AlignWholeMeta {
+  const _AlignWholeMeta({
+    required this.transcript,
+    required this.language,
+    required this.timeOffset,
+    required this.reference,
+  });
+
+  final String transcript;
+  final String language;
+  final double timeOffset;
+  final ReferenceAudio? reference;
+}
+
+final class _AlignSegmentsMeta {
+  const _AlignSegmentsMeta({required this.language, required this.cues});
+
+  final String language;
+  final List<AlignCueSpec> cues;
+}
+
 final class _AlignWorkerRequest {
   const _AlignWorkerRequest({
     required this.id,
     required this.reply,
-    this.wholeJob,
-    this.segmentsJob,
+    this.progressPort,
+    this.transferredPcm,
+    this.wholeMeta,
+    this.segmentsMeta,
   });
 
   final int id;
   final SendPort reply;
-  final AlignIsolateJob? wholeJob;
-  final AlignSegmentsIsolateJob? segmentsJob;
+  final SendPort? progressPort;
+  // TransferableTypedData moves PCM ownership across the SendPort without
+  // duplicating multi-MB Float32 buffers on every job.
+  final TransferableTypedData? transferredPcm;
+  final _AlignWholeMeta? wholeMeta;
+  final _AlignSegmentsMeta? segmentsMeta;
+}
+
+Float32List _materializePcm(TransferableTypedData? transferred) {
+  if (transferred == null) return Float32List(0);
+  return transferred.materialize().asFloat32List();
 }
 
 @pragma('vm:entry-point')
@@ -118,12 +159,17 @@ void _alignWorkerMain(SendPort ready) {
   var cancelled = false;
   int? currentId;
 
-  void handleWhole(int id, SendPort reply, AlignIsolateJob job) {
+  void handleWhole(
+    int id,
+    SendPort reply,
+    Float32List sourcePcm,
+    _AlignWholeMeta job,
+  ) {
     currentId = id;
     cancelled = false;
     try {
       final result = runAlignPipeline(
-        sourcePcm: job.sourcePcm,
+        sourcePcm: sourcePcm,
         transcript: job.transcript,
         language: job.language,
         timeOffset: job.timeOffset,
@@ -144,12 +190,19 @@ void _alignWorkerMain(SendPort ready) {
     }
   }
 
-  void handleSegments(int id, SendPort reply, AlignSegmentsIsolateJob job) {
+  void handleSegments(
+    int id,
+    SendPort reply,
+    SendPort? progressPort,
+    Float32List sourcePcm,
+    _AlignSegmentsMeta job,
+  ) {
     currentId = id;
     cancelled = false;
     try {
       final successes = <TimelineEntry>[];
       AlignmentFailureReason? lastCueFailure;
+      var completed = 0;
       for (final cue in job.cues) {
         if (cancelled) {
           reply.send(
@@ -163,7 +216,7 @@ void _alignWorkerMain(SendPort ready) {
           return;
         }
         final slice = Float32List.sublistView(
-          job.sourcePcm,
+          sourcePcm,
           cue.startSample,
           cue.endSample,
         );
@@ -199,6 +252,8 @@ void _alignWorkerMain(SendPort ready) {
           }
           lastCueFailure = outcome.reason;
         }
+        completed++;
+        progressPort?.send(completed);
       }
       reply.send(
         AlignSegmentsIsolateResult(
@@ -229,10 +284,17 @@ void _alignWorkerMain(SendPort ready) {
       return;
     }
     if (message is! _AlignWorkerRequest) return;
-    if (message.wholeJob != null) {
-      handleWhole(message.id, message.reply, message.wholeJob!);
-    } else if (message.segmentsJob != null) {
-      handleSegments(message.id, message.reply, message.segmentsJob!);
+    final sourcePcm = _materializePcm(message.transferredPcm);
+    if (message.wholeMeta != null) {
+      handleWhole(message.id, message.reply, sourcePcm, message.wholeMeta!);
+    } else if (message.segmentsMeta != null) {
+      handleSegments(
+        message.id,
+        message.reply,
+        message.progressPort,
+        sourcePcm,
+        message.segmentsMeta!,
+      );
     }
   });
   ready.send(inbox.sendPort);
@@ -241,34 +303,101 @@ void _alignWorkerMain(SendPort ready) {
 final class _AlignWorkerHost {
   static Isolate? _isolate;
   static SendPort? _commands;
+  static ReceivePort? _errorPort;
+  static ReceivePort? _exitPort;
+  // Long-lived host subscriptions are cancelled in _resetHostState().
+  // ignore: cancel_subscriptions
+  static StreamSubscription<Object?>? _errorSub;
+  // ignore: cancel_subscriptions
+  static StreamSubscription<Object?>? _exitSub;
+  static Completer<SendPort>? _readyCompleter;
+  static Completer<Object>? _activeDone;
+  static int? _activeId;
   static Future<void>? _starting;
   static Future<void> _queue = Future<void>.value();
   static int _nextId = 1;
   static int _debugSpawnCount = 0;
+  static void Function(SendPort ready)? _debugEntryOverride;
+
+  static void _resetHostState() {
+    final errorSub = _errorSub;
+    final exitSub = _exitSub;
+    final errorPort = _errorPort;
+    final exitPort = _exitPort;
+    _errorSub = null;
+    _exitSub = null;
+    _errorPort = null;
+    _exitPort = null;
+    _isolate = null;
+    _commands = null;
+    _starting = null;
+    if (errorSub != null) unawaited(errorSub.cancel());
+    if (exitSub != null) unawaited(exitSub.cancel());
+    errorPort?.close();
+    exitPort?.close();
+  }
+
+  static void _handleWorkerCrash(String message) {
+    _log.warning(message);
+    _resetHostState();
+    final err = IsolateCrashed(message);
+    final ready = _readyCompleter;
+    _readyCompleter = null;
+    if (ready != null && !ready.isCompleted) {
+      ready.completeError(err);
+    }
+    final active = _activeDone;
+    _activeDone = null;
+    _activeId = null;
+    if (active != null && !active.isCompleted) {
+      active.completeError(err);
+    }
+  }
 
   static Future<void> _ensureStarted() async {
     if (_commands != null) return;
     _starting ??= () async {
       final ready = ReceivePort();
+      final readyCompleter = Completer<SendPort>();
+      final errorPort = ReceivePort();
+      final exitPort = ReceivePort();
+      _readyCompleter = readyCompleter;
+      _errorPort = errorPort;
+      _exitPort = exitPort;
+      _errorSub = errorPort.listen((message) {
+        if (!identical(_errorPort, errorPort)) return;
+        _handleWorkerCrash('alignment isolate crashed: $message');
+      });
+      _exitSub = exitPort.listen((_) {
+        if (!identical(_exitPort, exitPort)) return;
+        _handleWorkerCrash('alignment isolate exited unexpectedly');
+      });
+      final readySub = ready.listen((message) {
+        if (!readyCompleter.isCompleted) {
+          readyCompleter.complete(message as SendPort);
+        }
+      });
       try {
         _debugSpawnCount++;
         final isolate = await Isolate.spawn(
-          _alignWorkerMain,
+          _debugEntryOverride ?? _alignWorkerMain,
           ready.sendPort,
+          onError: errorPort.sendPort,
+          onExit: exitPort.sendPort,
           debugName: 'forced_alignment_worker',
         );
         _isolate = isolate;
-        _commands = await ready.first as SendPort;
+        _commands = await readyCompleter.future;
       } finally {
+        _readyCompleter = null;
+        await readySub.cancel();
         ready.close();
       }
     }();
     try {
       await _starting;
     } catch (e, st) {
-      _starting = null;
-      _isolate = null;
-      _commands = null;
+      _resetHostState();
       _log.warning('failed to spawn alignment isolate', e, st);
       rethrow;
     }
@@ -276,9 +405,7 @@ final class _AlignWorkerHost {
 
   static void _killWorker() {
     final isolate = _isolate;
-    _isolate = null;
-    _commands = null;
-    _starting = null;
+    _resetHostState();
     isolate?.kill(priority: Isolate.immediate);
   }
 
@@ -287,6 +414,7 @@ final class _AlignWorkerHost {
     AlignSegmentsIsolateJob? segmentsJob,
     AlignmentCancelToken? cancel,
     required Duration timeout,
+    Duration? perItemTimeout,
   }) {
     if (cancel?.isCancelled ?? false) {
       return Future<Object>.error(const IsolateCancelled());
@@ -306,20 +434,71 @@ final class _AlignWorkerHost {
         }
         final id = _nextId++;
         final receive = ReceivePort();
+        final progress = perItemTimeout == null ? null : ReceivePort();
         final done = Completer<Object>();
+        _activeDone = done;
+        _activeId = id;
+
+        Timer? totalTimer;
+        Timer? itemWatchdog;
+
+        void triggerTimeout() {
+          if (done.isCompleted) return;
+          _commands?.send(_AlignWorkerCancel(id));
+          _killWorker();
+          if (cancel?.isCancelled ?? false) {
+            done.completeError(const IsolateCancelled());
+          } else {
+            done.completeError(const IsolateTimeout());
+          }
+        }
+
+        void armItemWatchdog() {
+          final budget = perItemTimeout;
+          if (budget == null) return;
+          itemWatchdog?.cancel();
+          itemWatchdog = Timer(budget, triggerTimeout);
+        }
+
+        totalTimer = Timer(timeout, triggerTimeout);
+        armItemWatchdog();
+
         final sub = receive.listen((message) {
           if (!done.isCompleted) done.complete(message as Object);
         });
+        final progressSub = progress?.listen((_) {
+          armItemWatchdog();
+        });
+
+        final sourcePcm = wholeJob?.sourcePcm ?? segmentsJob!.sourcePcm;
+        final transferredPcm = sourcePcm.isEmpty
+            ? null
+            : TransferableTypedData.fromList([sourcePcm]);
+
         _commands!.send(
           _AlignWorkerRequest(
             id: id,
             reply: receive.sendPort,
-            wholeJob: wholeJob,
-            segmentsJob: segmentsJob,
+            progressPort: progress?.sendPort,
+            transferredPcm: transferredPcm,
+            wholeMeta: wholeJob == null
+                ? null
+                : _AlignWholeMeta(
+                    transcript: wholeJob.transcript,
+                    language: wholeJob.language,
+                    timeOffset: wholeJob.timeOffset,
+                    reference: wholeJob.reference,
+                  ),
+            segmentsMeta: segmentsJob == null
+                ? null
+                : _AlignSegmentsMeta(
+                    language: segmentsJob.language,
+                    cues: segmentsJob.cues,
+                  ),
           ),
         );
         cancel?.onCancel(() {
-          if (done.isCompleted) return;
+          if (done.isCompleted || _activeId != id) return;
           _commands?.send(_AlignWorkerCancel(id));
           _killWorker();
           if (!done.isCompleted) {
@@ -327,16 +506,17 @@ final class _AlignWorkerHost {
           }
         });
         try {
-          return await done.future.timeout(timeout);
-        } on TimeoutException {
-          _commands?.send(_AlignWorkerCancel(id));
-          _killWorker();
-          if (cancel?.isCancelled ?? false) {
-            throw const IsolateCancelled();
-          }
-          throw const IsolateTimeout();
+          return await done.future;
         } finally {
+          totalTimer.cancel();
+          itemWatchdog?.cancel();
+          if (identical(_activeDone, done)) {
+            _activeDone = null;
+            _activeId = null;
+          }
           await sub.cancel();
+          await progressSub?.cancel();
+          progress?.close();
           receive.close();
         }
       } finally {
@@ -352,7 +532,17 @@ int get debugAlignWorkerSpawnCount => _AlignWorkerHost._debugSpawnCount;
 @visibleForTesting
 void debugResetAlignWorkerStats() {
   _AlignWorkerHost._debugSpawnCount = 0;
+  _AlignWorkerHost._debugEntryOverride = null;
 }
+
+@visibleForTesting
+void debugSetAlignWorkerEntryOverride(void Function(SendPort ready)? entry) {
+  _AlignWorkerHost._killWorker();
+  _AlignWorkerHost._debugEntryOverride = entry;
+}
+
+@visibleForTesting
+void debugKillAlignWorkerForTest() => _AlignWorkerHost._killWorker();
 
 /// Runs [runAlignPipeline] off the calling isolate. Kills the worker on
 /// cancel or timeout. Does not initialize eSpeak-NG.
@@ -363,9 +553,15 @@ Future<Object> runAlignJobInIsolate({
 }) => _AlignWorkerHost.run(wholeJob: job, cancel: cancel, timeout: timeout);
 
 /// Runs all cue DTW alignments for a multi-cue transcript inside one worker
-/// isolate so `sourcePcm` crosses the isolate boundary only once.
+/// isolate so `sourcePcm` crosses the isolate boundary only once (zero-copy).
 Future<Object> runAlignSegmentsJobInIsolate({
   required AlignSegmentsIsolateJob job,
   AlignmentCancelToken? cancel,
   required Duration timeout,
-}) => _AlignWorkerHost.run(segmentsJob: job, cancel: cancel, timeout: timeout);
+  Duration? perItemTimeout,
+}) => _AlignWorkerHost.run(
+  segmentsJob: job,
+  cancel: cancel,
+  timeout: timeout,
+  perItemTimeout: perItemTimeout,
+);

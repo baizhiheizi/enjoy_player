@@ -1,8 +1,8 @@
 /// Extracts embedded subtitle tracks from a media file using ffmpeg.
 library;
 
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
@@ -16,6 +16,7 @@ import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/transcript_row.dart';
+import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
@@ -80,6 +81,8 @@ class EmbeddedSubtitleService {
     this.runFfmpegProcess,
     this.loadIdentifyStderr,
     this.runsFfmpegKitOverride,
+    this.timeout = kFfmpegDefaultTimeout,
+    this.cancellation,
   });
 
   final Future<String?> Function()? resolveFfmpegExecutable;
@@ -87,6 +90,8 @@ class EmbeddedSubtitleService {
   final Future<String?> Function(String executable, String mediaInput)?
   loadIdentifyStderr;
   final bool? runsFfmpegKitOverride;
+  final Duration timeout;
+  final FfmpegCancellation? cancellation;
 
   static bool get _runsFfmpegKit => FfmpegMediaProbe.ffmpegKitRegistered(
     isAndroid: Platform.isAndroid,

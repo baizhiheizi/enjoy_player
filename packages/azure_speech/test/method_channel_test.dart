@@ -437,4 +437,115 @@ void main() {
       expect(synthOutcome.wordBoundaries.single.text, 'hello');
     },
   );
+
+  test(
+    'synthesize accepts binary map WAV payload without base64 or isolate offload',
+    () async {
+      debugResetAzureIsolateParseCount();
+      final largeAudio = Uint8List.fromList(
+        List<int>.generate(24 * 1024, (i) => i & 0xff),
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => <Object?, Object?>{
+              'audio': largeAudio,
+              'wordBoundaries': <Object?>[
+                <Object?, Object?>{
+                  'text': 'world',
+                  'audioOffset': 100000,
+                  'duration': 350000,
+                },
+              ],
+            },
+          );
+
+      final outcome = await AzureSpeech.instance.synthesize(
+        const AzureSpeechSynthesisParams(
+          text: 'world',
+          language: 'en-US',
+          subscriptionKey: 'sub-key',
+          region: 'eastus',
+        ),
+      );
+
+      expect(debugAzureIsolateParseCount, 0);
+      expect(outcome.audioBytes, largeAudio);
+      expect(outcome.wordBoundaries, hasLength(1));
+      expect(outcome.wordBoundaries.single.text, 'world');
+      expect(outcome.wordBoundaries.single.audioOffsetMs, 10);
+      expect(outcome.wordBoundaries.single.durationMs, 35);
+    },
+  );
+
+  test('synthesize accepts raw Uint8List payload', () async {
+    final audio = Uint8List.fromList([9, 8, 7, 6]);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => audio);
+
+    final outcome = await AzureSpeech.instance.synthesize(
+      const AzureSpeechSynthesisParams(
+        text: 'raw',
+        language: 'en-US',
+        token: 'tok',
+        region: 'eastus',
+      ),
+    );
+
+    expect(outcome.audioBytes, audio);
+    expect(outcome.wordBoundaries, isEmpty);
+  });
+
+  test(
+    'method channel timeouts map to AzureSpeechException(timeout)',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+            return null;
+          });
+
+      final sdk = AzureSpeech(timeout: const Duration(milliseconds: 20));
+      await expectLater(
+        sdk.assess(
+          const AzurePronunciationAssessmentParams(
+            audioPath: '/tmp/x.wav',
+            referenceText: 'hi',
+            language: 'en-US',
+            token: 'tok',
+            region: 'eastus',
+          ),
+        ),
+        throwsA(
+          isA<AzureSpeechException>().having((e) => e.code, 'code', 'timeout'),
+        ),
+      );
+      await expectLater(
+        sdk.transcribe(
+          const AzureSpeechTranscriptionParams(
+            audioPath: '/tmp/x.wav',
+            language: 'en-US',
+            subscriptionKey: 'key',
+            region: 'eastus',
+          ),
+        ),
+        throwsA(
+          isA<AzureSpeechException>().having((e) => e.code, 'code', 'timeout'),
+        ),
+      );
+      await expectLater(
+        sdk.synthesize(
+          const AzureSpeechSynthesisParams(
+            text: 'hi',
+            language: 'en-US',
+            token: 'tok',
+            region: 'eastus',
+          ),
+        ),
+        throwsA(
+          isA<AzureSpeechException>().having((e) => e.code, 'code', 'timeout'),
+        ),
+      );
+    },
+  );
 }

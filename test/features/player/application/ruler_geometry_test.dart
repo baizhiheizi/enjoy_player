@@ -73,4 +73,15 @@ void main() {
 
     expect(a, isNot(equals(b)));
   });
+
+  test('decimateRulerTickXs spaces dense ticks by at least 2px', () {
+    final fractions = List<double>.generate(1500, (i) => i / 1499);
+    final xs = decimateRulerTickXs(fractions, 300);
+
+    expect(xs.length, lessThanOrEqualTo(151));
+    for (var i = 1; i < xs.length; i++) {
+      expect(xs[i] - xs[i - 1], greaterThanOrEqualTo(2.0));
+    }
+    expect(xs.first, 0.0);
+  });
 }

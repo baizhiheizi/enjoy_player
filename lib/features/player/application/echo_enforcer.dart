@@ -66,6 +66,15 @@ class EchoEnforcer {
   /// Last derived non-override window for [_windowCacheKey].
   EchoWindow? _windowCache;
 
+  /// Synchronous check used by the raw position listener to skip allocating an
+  /// async enforcement closure while playback remains inside the active window.
+  bool needsEnforcement(double positionSeconds) {
+    if (_gate.inFlight) return false;
+    final window = _resolveWindow();
+    if (window == null) return false;
+    return decideEchoPlaybackTime(positionSeconds, window) is! EchoOk;
+  }
+
   /// Reactive per-tick enforcement. Called on every position event — the
   /// decision is cheap (pure reads), so the segment-end pause fires promptly.
   /// If enforcement is already in flight, this tick is dropped (single-flight):

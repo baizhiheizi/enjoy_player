@@ -1,9 +1,10 @@
-/// Best-effort JPEG poster from the engine's [PosterCapture] capability for
-/// local video rows.
+/// Best-effort JPEG poster for local video rows, preferring background FFmpeg
+/// extraction so playback is never interrupted by a seek/screenshot bounce.
 library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +14,8 @@ import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
+import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/files/video_poster_extract.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
@@ -20,10 +23,69 @@ import 'package:enjoy_player/features/player/application/player_engine_capabilit
 
 final _log = logNamed('VideoPosterCapture');
 
+typedef PosterFrameExtractor =
+    Future<Uint8List?> Function({
+      required String localPath,
+      required double seekSeconds,
+    });
+
+const Duration _kPosterExtractTimeout = Duration(seconds: 15);
+
+Future<Uint8List?> _defaultExtractPosterFrame({
+  required String localPath,
+  required double seekSeconds,
+}) async {
+  final tempDir = await Directory.systemTemp.createTemp('enjoy_poster_');
+  final outPath = '${tempDir.path}${Platform.pathSeparator}poster.jpg';
+  try {
+    final result = await runFfmpegArgv(
+      args: [
+        '-hide_banner',
+        '-nostdin',
+        '-y',
+        '-ss',
+        seekSeconds.toStringAsFixed(3),
+        '-i',
+        localPath,
+        '-frames:v',
+        '1',
+        '-q:v',
+        '3',
+        '-f',
+        'image2',
+        outPath,
+      ],
+      failLabel: 'poster extract',
+      cliBackend: FfmpegCliBackend.processStart,
+      kitBackend: FfmpegKitBackend.async,
+      timeout: _kPosterExtractTimeout,
+      outputPath: outPath,
+    );
+    if (!result.succeeded) return null;
+    final outFile = File(outPath);
+    if (!await outFile.exists()) return null;
+    final bytes = await outFile.readAsBytes();
+    return bytes.isEmpty ? null : bytes;
+  } on Object catch (e, st) {
+    _log.fine('background poster extract failed', e, st);
+    return null;
+  } finally {
+    try {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    } on Object catch (e, st) {
+      _log.fine('failed to delete temp poster dir ${tempDir.path}', e, st);
+    }
+  }
+}
+
 class VideoPosterCaptureService {
-  VideoPosterCaptureService(this._ref);
+  VideoPosterCaptureService(
+    this._ref, {
+    PosterFrameExtractor? extractPosterFrame,
+  }) : _extractPosterFrame = extractPosterFrame ?? _defaultExtractPosterFrame;
 
   final Ref _ref;
+  final PosterFrameExtractor _extractPosterFrame;
 
   void scheduleCapture({
     required String mediaId,
@@ -54,6 +116,15 @@ class VideoPosterCaptureService {
     );
   }
 
+  Future<String?> _resolveLocalVideoPath(VideoRow video) async {
+    final rawUri = video.localUri;
+    if (rawUri == null || rawUri.isEmpty) return null;
+    final input = FfmpegMediaProbe.mediaInputForFfmpeg(rawUri);
+    if (isNetworkMediaInput(input)) return null;
+    if (!await File(input).exists()) return null;
+    return input;
+  }
+
   Future<void> captureAndPersist({
     required String mediaId,
     required VideoRow video,
@@ -73,30 +144,42 @@ class VideoPosterCaptureService {
     try {
       if (restoredPositionMs == 0 && _ref.read(echoModeProvider).active) return;
 
-      await Future<void>.delayed(const Duration(milliseconds: 450));
-      if (gen != currentOpenGeneration()) return;
-      if (currentSessionMediaId() != mediaId) return;
-
       final sessionDur = sessionDurationSeconds();
       final durSec = video.durationSeconds > 0
           ? video.durationSeconds
           : (sessionDur != null && sessionDur > 0 ? sessionDur.floor() : 0);
-
       final posterSeconds = posterSeekSeconds(durSec > 0 ? durSec : null);
-      final posterMs = (posterSeconds * 1000).round();
 
-      final needSeekToPoster = restoredPositionMs == 0 && posterMs > 0;
-      if (needSeekToPoster) {
-        soughtForPoster = true;
-        await activeEngine.seek(Duration(milliseconds: posterMs));
-        await Future<void>.delayed(const Duration(milliseconds: 350));
+      Uint8List? bytes;
+      final localPath = await _resolveLocalVideoPath(video);
+      if (localPath != null) {
+        bytes = await _extractPosterFrame(
+          localPath: localPath,
+          seekSeconds: posterSeconds,
+        );
         if (gen != currentOpenGeneration()) return;
         if (currentSessionMediaId() != mediaId) return;
       }
 
-      final bytes = await capture?.screenshot(format: 'image/jpeg');
-      if (bytes == null || bytes.isEmpty) return;
-      if (gen != currentOpenGeneration()) return;
+      if (bytes == null || bytes.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        if (gen != currentOpenGeneration()) return;
+        if (currentSessionMediaId() != mediaId) return;
+
+        final posterMs = (posterSeconds * 1000).round();
+        final needSeekToPoster = restoredPositionMs == 0 && posterMs > 0;
+        if (needSeekToPoster) {
+          soughtForPoster = true;
+          await activeEngine.seek(Duration(milliseconds: posterMs));
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          if (gen != currentOpenGeneration()) return;
+          if (currentSessionMediaId() != mediaId) return;
+        }
+
+        bytes = await capture?.screenshot(format: 'image/jpeg');
+        if (bytes == null || bytes.isEmpty) return;
+        if (gen != currentOpenGeneration()) return;
+      }
 
       final db = _ref.read(appDatabaseProvider);
       final latest = await MediaRegistry(db).getVideoById(mediaId);

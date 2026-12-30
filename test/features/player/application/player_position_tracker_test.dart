@@ -1,7 +1,11 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/player/application/echo_enforcer.dart';
+import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
+import 'package:enjoy_player/features/player/application/word_loop_enforcer.dart';
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,6 +131,39 @@ void main() {
       expect(db.throwingVideoDao.insertCalls, 2);
       expect(session?.durationSeconds, 92);
       expect(records.where((r) => r.level >= Level.WARNING), isNotEmpty);
+    });
+
+    test('synchronous echo and word-loop guards skip in-bounds ticks', () {
+      final ref = refOf();
+      container
+          .read(echoModeProvider.notifier)
+          .activate(
+            startLineIndex: 0,
+            endLineIndex: 0,
+            startTimeSeconds: 2,
+            endTimeSeconds: 6,
+          );
+      final echoEnforcer = EchoEnforcer(
+        ref: ref,
+        getEngine: () => fake,
+        getSession: () => session,
+        getLines: () => null,
+      );
+      expect(echoEnforcer.needsEnforcement(3.0), isFalse);
+      expect(echoEnforcer.needsEnforcement(6.2), isTrue);
+      expect(echoEnforcer.needsEnforcement(1.5), isTrue);
+
+      final wordEnforcer = WordLoopEnforcer(
+        ref: ref,
+        getEngine: () => fake,
+        getSession: () => session,
+      );
+      container
+          .read(wordPracticeSessionProvider('v1').notifier)
+          .startLoop(lineIndex: 0, wordIndex: 0, startMs: 2500, endMs: 3500);
+      expect(wordEnforcer.inspectTick(3000), (needsRun: false, skipEcho: true));
+      expect(wordEnforcer.inspectTick(3600), (needsRun: true, skipEcho: true));
+      expect(wordEnforcer.inspectTick(9000), (needsRun: true, skipEcho: false));
     });
   });
 }

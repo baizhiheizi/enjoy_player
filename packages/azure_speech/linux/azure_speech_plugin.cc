@@ -3,10 +3,15 @@
 #include <flutter_linux/flutter_linux.h>
 #include <gtk/gtk.h>
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
-#include <cstdio>
+#include <deque>
 #include <exception>
+#include <functional>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -34,25 +39,104 @@ using Microsoft::CognitiveServices::Speech::Audio::AudioOutputStream;
   (G_TYPE_CHECK_INSTANCE_CAST((obj), azure_speech_plugin_get_type(), \
                               AzureSpeechPlugin))
 
-struct _AzureSpeechPlugin {
-  GObject parent_instance;
+namespace {
+
+constexpr size_t kMaxWorkers = 4;
+constexpr size_t kMaxPendingTasks = 16;
+constexpr auto kOperationTimeout = std::chrono::seconds(55);
+constexpr auto kPollSlice = std::chrono::milliseconds(100);
+
+struct PluginState {
+  std::mutex mutex;
+  std::condition_variable cv;
+  std::deque<std::function<void()>> queue;
+  size_t active_workers = 0;
+  std::vector<std::thread> workers;
+  std::atomic<bool> alive{true};
+  std::atomic<bool> shutdown{false};
+
+  ~PluginState() { Shutdown(); }
+
+  bool Enqueue(std::function<void()> task) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (shutdown.load() || queue.size() >= kMaxPendingTasks) {
+      return false;
+    }
+    queue.push_back(std::move(task));
+    if (workers.size() < kMaxWorkers &&
+        (active_workers + queue.size()) > workers.size()) {
+      workers.emplace_back([this]() { WorkerLoop(); });
+    }
+    cv.notify_one();
+    return true;
+  }
+
+  void Shutdown() {
+    alive.store(false);
+    std::vector<std::thread> to_join;
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      if (shutdown.exchange(true)) return;
+      queue.clear();
+      to_join = std::move(workers);
+    }
+    cv.notify_all();
+    for (auto& worker : to_join) {
+      if (worker.joinable()) worker.join();
+    }
+  }
+
+ private:
+  void WorkerLoop() {
+    while (true) {
+      std::function<void()> task;
+      {
+        std::unique_lock<std::mutex> lock(mutex);
+        cv.wait(lock, [this]() { return shutdown.load() || !queue.empty(); });
+        if (shutdown.load() && queue.empty()) return;
+        task = std::move(queue.front());
+        queue.pop_front();
+        active_workers++;
+      }
+      task();
+      {
+        std::lock_guard<std::mutex> lock(mutex);
+        active_workers--;
+      }
+    }
+  }
 };
 
-G_DEFINE_TYPE(AzureSpeechPlugin, azure_speech_plugin, g_object_get_type())
-
-namespace {
+struct WordBoundary {
+  std::string text;
+  int64_t audio_offset;
+  int64_t duration_ticks;
+};
 
 struct Outcome {
   bool ok = false;
+  bool is_binary_synthesis = false;
   std::string payload;
+  std::vector<uint8_t> audio;
+  std::vector<WordBoundary> word_boundaries;
   std::string code;
   std::string message;
 };
 
-Outcome Success(std::string payload) {
+Outcome SuccessText(std::string payload) {
   Outcome out;
   out.ok = true;
   out.payload = std::move(payload);
+  return out;
+}
+
+Outcome SuccessSynthesis(std::vector<uint8_t> audio,
+                         std::vector<WordBoundary> word_boundaries) {
+  Outcome out;
+  out.ok = true;
+  out.is_binary_synthesis = true;
+  out.audio = std::move(audio);
+  out.word_boundaries = std::move(word_boundaries);
   return out;
 }
 
@@ -63,33 +147,65 @@ Outcome Failure(std::string code, std::string message) {
   return out;
 }
 
-struct Args {
-  FlValue* map;
-
-  std::string String(const char* key) const {
-    FlValue* v = fl_value_lookup_string(map, key);
-    if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_STRING) {
-      return {};
-    }
-    return fl_value_get_string(v);
-  }
-
-  bool Bool(const char* key, bool def) const {
-    FlValue* v = fl_value_lookup_string(map, key);
-    if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_BOOL) {
-      return def;
-    }
-    return fl_value_get_bool(v);
-  }
-
-  int Int(const char* key, int def) const {
-    FlValue* v = fl_value_lookup_string(map, key);
-    if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_INT) {
-      return def;
-    }
-    return static_cast<int>(fl_value_get_int(v));
-  }
+// Plain C++ snapshot extracted on the GTK main thread so FlValue* is never
+// touched or unreffed from a worker thread.
+struct ParsedArgs {
+  std::string audio_path;
+  std::string reference_text;
+  std::string text;
+  std::string language;
+  std::string subscription_key;
+  std::string token;
+  std::string region;
+  std::string voice;
+  std::string granularity;
+  std::string phoneme_alphabet;
+  bool enable_prosody = true;
+  bool enable_miscue = true;
+  int nbest_phoneme_count = 1;
 };
+
+std::string ReadString(FlValue* map, const char* key) {
+  FlValue* v = fl_value_lookup_string(map, key);
+  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_STRING) {
+    return {};
+  }
+  return fl_value_get_string(v);
+}
+
+bool ReadBool(FlValue* map, const char* key, bool def) {
+  FlValue* v = fl_value_lookup_string(map, key);
+  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_BOOL) {
+    return def;
+  }
+  return fl_value_get_bool(v);
+}
+
+int ReadInt(FlValue* map, const char* key, int def) {
+  FlValue* v = fl_value_lookup_string(map, key);
+  if (v == nullptr || fl_value_get_type(v) != FL_VALUE_TYPE_INT) {
+    return def;
+  }
+  return static_cast<int>(fl_value_get_int(v));
+}
+
+ParsedArgs ParseArgsOnMainThread(FlValue* map) {
+  ParsedArgs out;
+  out.audio_path = ReadString(map, "audioPath");
+  out.reference_text = ReadString(map, "referenceText");
+  out.text = ReadString(map, "text");
+  out.language = ReadString(map, "language");
+  out.subscription_key = ReadString(map, "subscriptionKey");
+  out.token = ReadString(map, "token");
+  out.region = ReadString(map, "region");
+  out.voice = ReadString(map, "voice");
+  out.granularity = ReadString(map, "granularity");
+  out.phoneme_alphabet = ReadString(map, "phonemeAlphabet");
+  out.enable_prosody = ReadBool(map, "enableProsody", true);
+  out.enable_miscue = ReadBool(map, "enableMiscue", true);
+  out.nbest_phoneme_count = std::max(0, ReadInt(map, "nbestPhonemeCount", 1));
+  return out;
+}
 
 std::shared_ptr<SpeechConfig> MakeConfig(const std::string& subscription_key,
                                          const std::string& token,
@@ -105,64 +221,25 @@ PronunciationAssessmentGranularity ParseGranularity(const std::string& s) {
   return PronunciationAssessmentGranularity::Phoneme;
 }
 
-std::string Base64Encode(const std::vector<uint8_t>& data) {
-  static const char kTable[] =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  std::string out;
-  out.reserve(((data.size() + 2) / 3) * 4);
-  size_t i = 0;
-  while (i + 2 < data.size()) {
-    const uint32_t n = (static_cast<uint32_t>(data[i]) << 16) |
-                       (static_cast<uint32_t>(data[i + 1]) << 8) |
-                       static_cast<uint32_t>(data[i + 2]);
-    out.push_back(kTable[(n >> 18) & 63]);
-    out.push_back(kTable[(n >> 12) & 63]);
-    out.push_back(kTable[(n >> 6) & 63]);
-    out.push_back(kTable[n & 63]);
-    i += 3;
-  }
-  if (i < data.size()) {
-    uint32_t n = static_cast<uint32_t>(data[i]) << 16;
-    const bool two = i + 1 < data.size();
-    if (two) n |= static_cast<uint32_t>(data[i + 1]) << 8;
-    out.push_back(kTable[(n >> 18) & 63]);
-    out.push_back(kTable[(n >> 12) & 63]);
-    out.push_back(two ? kTable[(n >> 6) & 63] : '=');
-    out.push_back('=');
-  }
-  return out;
-}
+enum class WaitOutcome { kReady, kTimedOut, kShutdown };
 
-void AppendJsonString(std::string& json, const std::string& text) {
-  json += '"';
-  for (const char c : text) {
-    switch (c) {
-      case '"':
-        json += "\\\"";
-        break;
-      case '\\':
-        json += "\\\\";
-        break;
-      case '\n':
-        json += "\\n";
-        break;
-      case '\r':
-        json += "\\r";
-        break;
-      case '\t':
-        json += "\\t";
-        break;
-      default:
-        if (static_cast<unsigned char>(c) < 0x20) {
-          char buf[8];
-          snprintf(buf, sizeof(buf), "\\u%04x", c);
-          json += buf;
-        } else {
-          json += c;
-        }
+template <typename Future>
+WaitOutcome WaitForFuture(Future& future,
+                          const std::atomic<bool>& shutdown,
+                          std::chrono::milliseconds timeout) {
+  const auto deadline = std::chrono::steady_clock::now() + timeout;
+  while (!shutdown.load()) {
+    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+        deadline - std::chrono::steady_clock::now());
+    if (remaining <= std::chrono::milliseconds::zero()) {
+      return WaitOutcome::kTimedOut;
+    }
+    const auto slice = std::min(remaining, kPollSlice);
+    if (future.wait_for(slice) == std::future_status::ready) {
+      return WaitOutcome::kReady;
     }
   }
-  json += '"';
+  return WaitOutcome::kShutdown;
 }
 
 template <typename Details>
@@ -172,37 +249,48 @@ std::string CancellationMessage(const std::shared_ptr<Details>& cancel) {
   return oss.str();
 }
 
-Outcome RunAssess(const Args& args) {
-  const std::string audio_path = args.String("audioPath");
-  const std::string reference_text = args.String("referenceText");
-  std::string phoneme_alphabet = args.String("phonemeAlphabet");
-  if (phoneme_alphabet.empty()) phoneme_alphabet = "IPA";
+Outcome RunAssess(const ParsedArgs& args, const std::atomic<bool>& shutdown) {
+  if (args.audio_path.empty() || args.reference_text.empty() ||
+      args.language.empty() || args.region.empty() ||
+      (args.subscription_key.empty() && args.token.empty())) {
+    return Failure("bad_args", "Missing required assessment arguments");
+  }
+  std::string phoneme_alphabet =
+      args.phoneme_alphabet.empty() ? "IPA" : args.phoneme_alphabet;
 
-  auto config = MakeConfig(args.String("subscriptionKey"), args.String("token"),
-                           args.String("region"));
-  config->SetSpeechRecognitionLanguage(args.String("language"));
+  auto config = MakeConfig(args.subscription_key, args.token, args.region);
+  config->SetSpeechRecognitionLanguage(args.language);
 
-  auto audio_config = AudioConfig::FromWavFileInput(audio_path);
+  auto audio_config = AudioConfig::FromWavFileInput(args.audio_path);
   auto pronunciation_config = PronunciationAssessmentConfig::Create(
-      reference_text, PronunciationAssessmentGradingSystem::HundredMark,
-      ParseGranularity(args.String("granularity")),
-      args.Bool("enableMiscue", true));
-  if (args.Bool("enableProsody", true)) {
+      args.reference_text, PronunciationAssessmentGradingSystem::HundredMark,
+      ParseGranularity(args.granularity), args.enable_miscue);
+  if (args.enable_prosody) {
     pronunciation_config->EnableProsodyAssessment();
   }
   pronunciation_config->SetPhonemeAlphabet(phoneme_alphabet);
   pronunciation_config->SetNBestPhonemeCount(
-      static_cast<uint32_t>(args.Int("nbestPhonemeCount", 1)));
+      static_cast<uint32_t>(args.nbest_phoneme_count));
 
   auto recognizer = SpeechRecognizer::FromConfig(config, audio_config);
   pronunciation_config->ApplyTo(recognizer);
-  auto result = recognizer->RecognizeOnceAsync().get();
+  auto future = recognizer->RecognizeOnceAsync();
+  const auto wait = WaitForFuture(
+      future, shutdown,
+      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  if (wait == WaitOutcome::kShutdown) {
+    return Failure("cancelled", "Azure Speech plugin shutting down");
+  }
+  if (wait == WaitOutcome::kTimedOut) {
+    return Failure("timeout", "Azure Speech assessment timed out");
+  }
 
+  auto result = future.get();
   if (result->Reason == ResultReason::RecognizedSpeech) {
     std::string json = result->Properties.GetProperty(
         PropertyId::SpeechServiceResponse_JsonResult);
     if (json.empty()) return Failure("azure_speech_error", "Empty JsonResult");
-    return Success(std::move(json));
+    return SuccessText(std::move(json));
   }
   if (result->Reason == ResultReason::NoMatch) {
     return Failure("no_speech", "No speech detected");
@@ -211,18 +299,33 @@ Outcome RunAssess(const Args& args) {
                  CancellationMessage(CancellationDetails::FromResult(result)));
 }
 
-Outcome RunTranscribe(const Args& args) {
+Outcome RunTranscribe(const ParsedArgs& args,
+                      const std::atomic<bool>& shutdown) {
+  if (args.audio_path.empty() || args.language.empty() ||
+      args.subscription_key.empty() || args.region.empty()) {
+    return Failure("bad_args", "Missing required transcription arguments");
+  }
+
   auto config =
-      SpeechConfig::FromSubscription(args.String("subscriptionKey"),
-                                     args.String("region"));
-  config->SetSpeechRecognitionLanguage(args.String("language"));
+      SpeechConfig::FromSubscription(args.subscription_key, args.region);
+  config->SetSpeechRecognitionLanguage(args.language);
 
-  auto audio_config = AudioConfig::FromWavFileInput(args.String("audioPath"));
+  auto audio_config = AudioConfig::FromWavFileInput(args.audio_path);
   auto recognizer = SpeechRecognizer::FromConfig(config, audio_config);
-  auto result = recognizer->RecognizeOnceAsync().get();
+  auto future = recognizer->RecognizeOnceAsync();
+  const auto wait = WaitForFuture(
+      future, shutdown,
+      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  if (wait == WaitOutcome::kShutdown) {
+    return Failure("cancelled", "Azure Speech plugin shutting down");
+  }
+  if (wait == WaitOutcome::kTimedOut) {
+    return Failure("timeout", "Azure Speech transcription timed out");
+  }
 
+  auto result = future.get();
   if (result->Reason == ResultReason::RecognizedSpeech) {
-    return Success(result->Text);
+    return SuccessText(result->Text);
   }
   if (result->Reason == ResultReason::NoMatch) {
     return Failure("no_speech", "No speech detected");
@@ -231,53 +334,60 @@ Outcome RunTranscribe(const Args& args) {
                  CancellationMessage(CancellationDetails::FromResult(result)));
 }
 
-struct WordBoundary {
-  std::string text;
-  int64_t audio_offset;
-  int64_t duration_ticks;
-};
+Outcome RunSynthesize(const ParsedArgs& args,
+                      const std::atomic<bool>& shutdown) {
+  if (args.text.empty() || args.language.empty() || args.region.empty() ||
+      (args.subscription_key.empty() && args.token.empty())) {
+    return Failure("bad_args", "Missing required synthesis arguments");
+  }
 
-Outcome RunSynthesize(const Args& args) {
-  auto config = MakeConfig(args.String("subscriptionKey"), args.String("token"),
-                           args.String("region"));
-  config->SetSpeechSynthesisLanguage(args.String("language"));
-  const std::string voice = args.String("voice");
-  if (!voice.empty()) config->SetSpeechSynthesisVoiceName(voice);
+  auto config = MakeConfig(args.subscription_key, args.token, args.region);
+  config->SetSpeechSynthesisLanguage(args.language);
+  if (!args.voice.empty()) config->SetSpeechSynthesisVoiceName(args.voice);
 
   auto output_stream = AudioOutputStream::CreatePullStream();
   auto audio_config = AudioConfig::FromStreamOutput(output_stream);
   auto synthesizer = SpeechSynthesizer::FromConfig(config, audio_config);
 
-  std::mutex boundaries_mutex;
-  std::vector<WordBoundary> boundaries;
+  struct BoundaryState {
+    std::mutex mutex;
+    std::vector<WordBoundary> items;
+  };
+  auto boundary_state = std::make_shared<BoundaryState>();
   synthesizer->WordBoundary.Connect(
-      [&boundaries, &boundaries_mutex](const SpeechSynthesisWordBoundaryEventArgs& e) {
+      [boundary_state](const SpeechSynthesisWordBoundaryEventArgs& e) {
         const auto duration_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(e.Duration);
-        std::lock_guard<std::mutex> lock(boundaries_mutex);
-        boundaries.push_back({e.Text, static_cast<int64_t>(e.AudioOffset),
-                              duration_ms.count() * 10000});
+        std::lock_guard<std::mutex> lock(boundary_state->mutex);
+        boundary_state->items.push_back(
+            {e.Text, static_cast<int64_t>(e.AudioOffset),
+             duration_ms.count() * 10000});
       });
 
-  auto result = synthesizer->SpeakTextAsync(args.String("text")).get();
+  auto future = synthesizer->SpeakTextAsync(args.text);
+  const auto wait = WaitForFuture(
+      future, shutdown,
+      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  synthesizer->WordBoundary.DisconnectAll();
+  if (wait == WaitOutcome::kShutdown) {
+    return Failure("cancelled", "Azure Speech plugin shutting down");
+  }
+  if (wait == WaitOutcome::kTimedOut) {
+    return Failure("timeout", "Azure Speech synthesis timed out");
+  }
+
+  auto result = future.get();
   if (result->Reason == ResultReason::SynthesizingAudioCompleted) {
     const auto audio = result->GetAudioData();
     if (!audio || audio->empty()) {
       return Failure("azure_speech_error", "Empty synthesis audio");
     }
-    std::lock_guard<std::mutex> lock(boundaries_mutex);
-    std::string json = "{\"audio\":\"" + Base64Encode(*audio) +
-                       "\",\"wordBoundaries\":[";
-    for (size_t i = 0; i < boundaries.size(); i++) {
-      if (i > 0) json += ',';
-      json += "{\"text\":";
-      AppendJsonString(json, boundaries[i].text);
-      json += ",\"audioOffset\":" + std::to_string(boundaries[i].audio_offset);
-      json += ",\"duration\":" + std::to_string(boundaries[i].duration_ticks);
-      json += '}';
+    std::vector<WordBoundary> boundaries;
+    {
+      std::lock_guard<std::mutex> lock(boundary_state->mutex);
+      boundaries = boundary_state->items;
     }
-    json += "]}";
-    return Success(std::move(json));
+    return SuccessSynthesis(*audio, std::move(boundaries));
   }
   return Failure(
       "azure_speech_error",
@@ -285,30 +395,67 @@ Outcome RunSynthesize(const Args& args) {
 }
 
 struct PendingCall {
+  std::shared_ptr<PluginState> state;
   FlMethodCall* call;
   Outcome outcome;
 };
 
+FlValue* BuildSynthesisFlValue(const Outcome& outcome) {
+  FlValue* map = fl_value_new_map();
+  fl_value_set_string_take(
+      map, "audio",
+      fl_value_new_uint8_list(outcome.audio.data(), outcome.audio.size()));
+  FlValue* boundaries = fl_value_new_list();
+  for (const auto& wb : outcome.word_boundaries) {
+    FlValue* entry = fl_value_new_map();
+    fl_value_set_string_take(entry, "text",
+                             fl_value_new_string(wb.text.c_str()));
+    fl_value_set_string_take(entry, "audioOffset",
+                             fl_value_new_int(wb.audio_offset));
+    fl_value_set_string_take(entry, "duration",
+                             fl_value_new_int(wb.duration_ticks));
+    fl_value_append_take(boundaries, entry);
+  }
+  fl_value_set_string_take(map, "wordBoundaries", boundaries);
+  return map;
+}
+
 gboolean RespondOnMainThread(gpointer data) {
   std::unique_ptr<PendingCall> pending(static_cast<PendingCall*>(data));
-  g_autoptr(GError) error = nullptr;
-  if (pending->outcome.ok) {
-    g_autoptr(FlValue) value =
-        fl_value_new_string(pending->outcome.payload.c_str());
-    fl_method_call_respond_success(pending->call, value, &error);
-  } else {
-    fl_method_call_respond_error(pending->call, pending->outcome.code.c_str(),
-                                 pending->outcome.message.c_str(), nullptr,
-                                 &error);
-  }
-  if (error != nullptr) {
-    g_warning("azure_speech: failed to respond: %s", error->message);
+  if (pending->state->alive.load()) {
+    g_autoptr(GError) error = nullptr;
+    if (pending->outcome.ok) {
+      g_autoptr(FlValue) value =
+          pending->outcome.is_binary_synthesis
+              ? BuildSynthesisFlValue(pending->outcome)
+              : fl_value_new_string(pending->outcome.payload.c_str());
+      fl_method_call_respond_success(pending->call, value, &error);
+    } else {
+      fl_method_call_respond_error(
+          pending->call,
+          pending->outcome.code.empty() ? "azure_speech_error"
+                                        : pending->outcome.code.c_str(),
+          pending->outcome.message.c_str(), nullptr, &error);
+    }
+    if (error != nullptr) {
+      g_warning("azure_speech: failed to respond: %s", error->message);
+    }
   }
   g_object_unref(pending->call);
   return G_SOURCE_REMOVE;
 }
 
-void HandleMethodCall(FlMethodCall* method_call) {
+}  // namespace
+
+struct _AzureSpeechPlugin {
+  GObject parent_instance;
+  std::shared_ptr<PluginState>* state;
+};
+
+G_DEFINE_TYPE(AzureSpeechPlugin, azure_speech_plugin, g_object_get_type())
+
+static void HandleMethodCall(AzureSpeechPlugin* plugin,
+                             FlMethodCall* method_call) {
   const std::string method = fl_method_call_get_name(method_call);
   FlValue* args = fl_method_call_get_args(method_call);
 
@@ -324,40 +471,75 @@ void HandleMethodCall(FlMethodCall* method_call) {
     return;
   }
 
+  auto state = *plugin->state;
+  ParsedArgs parsed = ParseArgsOnMainThread(args);
   g_object_ref(method_call);
-  fl_value_ref(args);
-  std::thread([method, method_call, args]() {
-    Outcome outcome;
-    try {
-      const Args parsed{args};
-      if (method == "assess") {
-        outcome = RunAssess(parsed);
-      } else if (method == "transcribe") {
-        outcome = RunTranscribe(parsed);
-      } else {
-        outcome = RunSynthesize(parsed);
-      }
-    } catch (const std::exception& e) {
-      outcome = Failure("azure_speech_error", e.what());
-    } catch (...) {
-      outcome = Failure("azure_speech_error", "Unknown native error");
-    }
-    fl_value_unref(args);
-    g_idle_add(RespondOnMainThread,
-               new PendingCall{method_call, std::move(outcome)});
-  }).detach();
+
+  const bool accepted =
+      state->Enqueue([method, parsed = std::move(parsed), method_call, state]() {
+        if (state->shutdown.load()) {
+          g_idle_add(
+              RespondOnMainThread,
+              new PendingCall{state, method_call,
+                              Failure("cancelled",
+                                      "Azure Speech plugin shutting down")});
+          return;
+        }
+        Outcome outcome;
+        try {
+          if (method == "assess") {
+            outcome = RunAssess(parsed, state->shutdown);
+          } else if (method == "transcribe") {
+            outcome = RunTranscribe(parsed, state->shutdown);
+          } else {
+            outcome = RunSynthesize(parsed, state->shutdown);
+          }
+        } catch (const std::exception& e) {
+          outcome = Failure("azure_speech_error", e.what());
+        } catch (...) {
+          outcome = Failure("azure_speech_error", "Unknown native error");
+        }
+        g_idle_add(RespondOnMainThread,
+                   new PendingCall{state, method_call, std::move(outcome)});
+      });
+  if (!accepted) {
+    fl_method_call_respond_error(
+        method_call, state->shutdown.load() ? "cancelled" : "busy",
+        state->shutdown.load() ? "Azure Speech plugin shutting down"
+                               : "Azure Speech worker queue is full",
+        nullptr, nullptr);
+    g_object_unref(method_call);
+  }
 }
 
-void MethodCallCb(FlMethodChannel* channel, FlMethodCall* method_call,
-                  gpointer user_data) {
-  HandleMethodCall(method_call);
+static void MethodCallCb(FlMethodChannel* channel, FlMethodCall* method_call,
+                         gpointer user_data) {
+  HandleMethodCall(AZURE_SPEECH_PLUGIN(user_data), method_call);
 }
 
-}  // namespace
+static void azure_speech_plugin_dispose(GObject* object) {
+  AzureSpeechPlugin* self = AZURE_SPEECH_PLUGIN(object);
+  if (self->state != nullptr && *self->state != nullptr) {
+    (*self->state)->Shutdown();
+  }
+  G_OBJECT_CLASS(azure_speech_plugin_parent_class)->dispose(object);
+}
 
-static void azure_speech_plugin_class_init(AzureSpeechPluginClass* klass) {}
+static void azure_speech_plugin_finalize(GObject* object) {
+  AzureSpeechPlugin* self = AZURE_SPEECH_PLUGIN(object);
+  delete self->state;
+  self->state = nullptr;
+  G_OBJECT_CLASS(azure_speech_plugin_parent_class)->finalize(object);
+}
 
-static void azure_speech_plugin_init(AzureSpeechPlugin* self) {}
+static void azure_speech_plugin_class_init(AzureSpeechPluginClass* klass) {
+  G_OBJECT_CLASS(klass)->dispose = azure_speech_plugin_dispose;
+  G_OBJECT_CLASS(klass)->finalize = azure_speech_plugin_finalize;
+}
+
+static void azure_speech_plugin_init(AzureSpeechPlugin* self) {
+  self->state = new std::shared_ptr<PluginState>(std::make_shared<PluginState>());
+}
 
 void azure_speech_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
   AzureSpeechPlugin* plugin = AZURE_SPEECH_PLUGIN(

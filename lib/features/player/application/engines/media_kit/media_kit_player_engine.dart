@@ -23,10 +23,14 @@ import 'package:enjoy_player/core/media/playable_source.dart';
 /// main isolate with an unnecessary native allocation (issue #283, P8).
 class MediaKitPlayerEngine
     implements PlayerEngine, PosterCapture, SubtitleTrackControl {
-  MediaKitPlayerEngine({@visibleForTesting mk.Player Function()? playerFactory})
-    : _playerFactory = playerFactory ?? mk.Player.new;
+  MediaKitPlayerEngine({
+    @visibleForTesting mk.Player Function()? playerFactory,
+    bool? enableHardwareAcceleration,
+  }) : _playerFactory = playerFactory ?? mk.Player.new,
+       _enableHardwareAccelerationOverride = enableHardwareAcceleration;
 
   final mk.Player Function() _playerFactory;
+  final bool? _enableHardwareAccelerationOverride;
   mk.Player? __player;
 
   final StreamController<Duration> _positionController =
@@ -116,17 +120,54 @@ class MediaKitPlayerEngine
 
   VideoController? _videoController;
 
-  static VideoControllerConfiguration get _videoControllerConfiguration {
-    if (Platform.isAndroid || Platform.isIOS) {
+  /// Returns true when Mesa software GL has been requested via environment
+  /// (including the Linux runner's startup hook for the `webview_software_gl`
+  /// marker file).
+  @visibleForTesting
+  static bool isSoftwareGlEnvironment(Map<String, String> environment) {
+    final raw = environment['LIBGL_ALWAYS_SOFTWARE']?.trim().toLowerCase();
+    if (raw == null || raw.isEmpty) return false;
+    return raw != '0' && raw != 'false' && raw != 'no';
+  }
+
+  /// Resolves the [VideoControllerConfiguration] for the target platform.
+  ///
+  /// Desktop defaults to hardware acceleration with uncapped framebuffer size
+  /// so native textures track the video's resolution instead of downscaling or
+  /// over-allocating a fixed 1920x1080 surface. Software rendering remains
+  /// available explicitly or when Linux software GL is active.
+  @visibleForTesting
+  static VideoControllerConfiguration videoControllerConfigurationFor({
+    required bool isAndroid,
+    required bool isIOS,
+    required bool isLinux,
+    required Map<String, String> environment,
+    bool? enableHardwareAccelerationOverride,
+  }) {
+    if (isAndroid || isIOS) {
       return const VideoControllerConfiguration();
     }
-    return const VideoControllerConfiguration(
-      width: kVideoControllerWidth,
-      height: kVideoControllerHeight,
+    final useHwAccel =
+        enableHardwareAccelerationOverride ??
+        !(isLinux && isSoftwareGlEnvironment(environment));
+    return VideoControllerConfiguration(
       hwdec: 'auto-safe',
-      enableHardwareAcceleration: false,
+      enableHardwareAcceleration: useHwAccel,
     );
   }
+
+  VideoControllerConfiguration get _videoControllerConfiguration =>
+      videoControllerConfigurationFor(
+        isAndroid: Platform.isAndroid,
+        isIOS: Platform.isIOS,
+        isLinux: Platform.isLinux,
+        environment: Platform.environment,
+        enableHardwareAccelerationOverride: _enableHardwareAccelerationOverride,
+      );
+
+  @visibleForTesting
+  VideoControllerConfiguration get debugVideoControllerConfiguration =>
+      _videoControllerConfiguration;
 
   VideoController get videoController {
     final existing = _videoController;

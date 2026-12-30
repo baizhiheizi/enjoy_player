@@ -63,8 +63,11 @@ class _RulerTickPainter extends CustomPainter {
     final t = tokens;
     final trackTop = size.height / 2 - t.strokeRulerTrack / 2;
 
+    var lastTickX = -double.infinity;
     for (final f in geometry.lineStartFractions) {
       final x = size.width * f;
+      if (x - lastTickX < 2.0) continue;
+      lastTickX = x;
       canvas.drawLine(
         Offset(x, trackTop - 4),
         Offset(x, trackTop + t.strokeRulerTrack + 4),

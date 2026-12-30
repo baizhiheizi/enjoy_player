@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -293,6 +295,69 @@ void main() {
         expect(batchRows[i].referenceId, fallbackRows[i].referenceId);
         expect(batchRows[i].timelineJson, fallbackRows[i].timelineJson);
       }
+    },
+  );
+
+  test(
+    'single-stream extract decodes raw GBK/GB18030 bytes instead of forcing UTF-8',
+    () async {
+      final gbkBytes = Uint8List.fromList([
+        ...ascii.encode('1\n00:00:01,000 --> 00:00:02,000\n'),
+        0xC4, 0xE3, 0xBA, 0xC3, // 你好 in GBK
+        0x0A,
+      ]);
+      final service = EmbeddedSubtitleService(
+        runsFfmpegKitOverride: false,
+        resolveFfmpegExecutable: () async => 'stub-ffmpeg',
+        runFfmpegProcess: (exe, args) async =>
+            ProcessResult(0, 0, gbkBytes, ''),
+      );
+
+      final rows = await service.extractTracks(
+        targetId: 'vid-gbk',
+        targetTypeDexie: 'Video',
+        mediaSourceUri: '/tmp/gbk.mkv',
+        tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
+      );
+
+      expect(rows, hasLength(1));
+      final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
+      expect((decoded.first as Map<String, dynamic>)['text'], '你好');
+    },
+  );
+
+  test(
+    'default CLI path routes single-stream extract through runFfmpegArgv binary stdout',
+    () async {
+      if (Platform.isWindows) return;
+      final dir = await Directory.systemTemp.createTemp('enjoy_sub_stub_');
+      addTearDown(() async {
+        FfmpegMediaProbe.debugExecutableOverride = null;
+        if (await dir.exists()) await dir.delete(recursive: true);
+      });
+      final script = File('${dir.path}/stub_ffmpeg.sh');
+      await script.writeAsString(
+        '#!/bin/sh\n'
+        'printf "1\\n00:00:01,000 --> 00:00:02,000\\n\\304\\343\\272\\303\\n"\n',
+      );
+      await Process.run('chmod', ['+x', script.path]);
+      FfmpegMediaProbe.debugExecutableOverride = script.path;
+
+      final service = EmbeddedSubtitleService(
+        runsFfmpegKitOverride: false,
+        resolveFfmpegExecutable: () async => script.path,
+      );
+
+      final rows = await service.extractTracks(
+        targetId: 'vid-argv-gbk',
+        targetTypeDexie: 'Video',
+        mediaSourceUri: '/tmp/gbk.mkv',
+        tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
+      );
+
+      expect(rows, hasLength(1));
+      final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
+      expect((decoded.first as Map<String, dynamic>)['text'], '你好');
     },
   );
 }

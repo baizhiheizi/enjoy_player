@@ -31,6 +31,37 @@ class WordLoopEnforcer {
   /// whose media is gone. Same mechanics as [EchoEnforcer].
   final SingleFlightGate _gate = SingleFlightGate();
 
+  /// Synchronous pre-check mirroring [enforceTick] so raw position ticks avoid
+  /// allocating an async closure while playback stays inside the word window.
+  ({bool needsRun, bool skipEcho}) inspectTick(int positionMs) {
+    final mediaId = getSession()?.mediaId;
+    if (mediaId == null) return (needsRun: false, skipEcho: false);
+    if (!ref.read(wordPracticeSessionProvider(mediaId).exists)) {
+      return (needsRun: false, skipEcho: false);
+    }
+    final loop = ref.read(wordPracticeSessionProvider(mediaId));
+    if (!loop.isLooping) return (needsRun: false, skipEcho: false);
+
+    final echo = ref.read(echoModeProvider);
+    if (echo.active &&
+        loop.loopLineIndex != null &&
+        (loop.loopLineIndex! < echo.startLineIndex ||
+            loop.loopLineIndex! > echo.endLineIndex)) {
+      return (needsRun: true, skipEcho: false);
+    }
+
+    final decision = decideWordLoopTick(
+      positionMs: positionMs,
+      startMs: loop.loopStartMs!,
+      endMs: loop.loopEndMs!,
+    );
+    return switch (decision) {
+      WordLoopTickDecision.ok => (needsRun: false, skipEcho: true),
+      WordLoopTickDecision.cancel => (needsRun: true, skipEcho: false),
+      WordLoopTickDecision.wrap => (needsRun: !_gate.inFlight, skipEcho: true),
+    };
+  }
+
   /// Reactive wrap. Returns whether echo enforcement should skip this tick.
   Future<bool> enforceTick(int positionMs) async {
     final mediaId = getSession()?.mediaId;

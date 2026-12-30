@@ -94,6 +94,13 @@ Future<AlignmentOutcome> _runJob({
     return const AlignmentFailed(
       AlignmentFailure(reason: AlignmentFailureReason.cancelled),
     );
+  } on IsolateCrashed catch (e) {
+    return AlignmentFailed(
+      AlignmentFailure(
+        reason: AlignmentFailureReason.internal,
+        message: e.message,
+      ),
+    );
   } catch (e, st) {
     _log.warning('alignment job failed', e, st);
     return AlignmentFailed(
@@ -223,9 +230,10 @@ Future<AlignmentOutcome> alignSegments({
 
   final successes = <TimelineEntry>[];
   if (cues.isNotEmpty) {
-    final batchTimeout = Duration(
-      milliseconds: cueTimeout.inMilliseconds * cues.length,
-    );
+    // Bound total wall clock separately from the per-cue progress watchdog so
+    // a wedged cue fails in ~30s instead of 30s * cues.length (hours).
+    const maxBatchCap = Duration(minutes: 30);
+    final totalTimeout = cueTimeout > maxBatchCap ? cueTimeout : maxBatchCap;
     try {
       final raw = await runAlignSegmentsJobInIsolate(
         job: AlignSegmentsIsolateJob(
@@ -234,7 +242,8 @@ Future<AlignmentOutcome> alignSegments({
           cues: cues,
         ),
         cancel: cancel,
-        timeout: batchTimeout,
+        timeout: totalTimeout,
+        perItemTimeout: cueTimeout,
       );
       if (cancel?.isCancelled ?? false) {
         return const AlignmentFailed(
@@ -261,6 +270,13 @@ Future<AlignmentOutcome> alignSegments({
     } on IsolateCancelled {
       return const AlignmentFailed(
         AlignmentFailure(reason: AlignmentFailureReason.cancelled),
+      );
+    } on IsolateCrashed catch (e) {
+      return AlignmentFailed(
+        AlignmentFailure(
+          reason: AlignmentFailureReason.internal,
+          message: e.message,
+        ),
       );
     } catch (e, st) {
       _log.warning('alignment segments job failed', e, st);

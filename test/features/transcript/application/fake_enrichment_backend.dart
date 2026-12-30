@@ -60,7 +60,11 @@ class FakeEnrichmentBackend implements EnrichmentBackend {
   int downloadHttpCalls = 0;
 
   @override
-  Future<Float32List> decodeFile(String pathOrUri) {
+  Future<Float32List> decodeFile(
+    String pathOrUri, {
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
+  }) {
     decodeFileCalls++;
     final fn = decodeFileFn;
     if (fn == null) fail('FakeEnrichmentBackend.decodeFile not configured');
@@ -72,6 +76,8 @@ class FakeEnrichmentBackend implements EnrichmentBackend {
     required String pathOrUri,
     required double startSeconds,
     required double durationSeconds,
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
   }) {
     decodeWindowCalls++;
     final fn = decodeWindowFn;

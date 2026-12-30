@@ -16,6 +16,21 @@ export 'package:enjoy_player/data/audio/wav_pcm16k_decoder.dart'
 
 final _log = logNamed('audio.pcm16k');
 
+/// Default wall-clock budget for decoding a local file or macro-chunk window.
+const Duration kPcm16kDefaultTimeout = Duration(seconds: 60);
+
+final class _AlignmentFfmpegCancellation implements FfmpegCancellation {
+  const _AlignmentFfmpegCancellation(this._token);
+
+  final AlignmentCancelToken _token;
+
+  @override
+  bool get isCancelled => _token.isCancelled;
+
+  @override
+  void onCancel(void Function() handler) => _token.onCancel(handler);
+}
+
 /// Thrown when Craft bytes cannot be decoded to 16 kHz mono PCM.
 final class Pcm16kDecodeException implements Exception {
   const Pcm16kDecodeException(this.message);
@@ -32,15 +47,25 @@ final class Pcm16kDecodeException implements Exception {
 /// encodings fall back to a temp-file FFmpeg convert (`pcm_s16le -ar 16000
 /// -ac 1`): CLI when a binary is on PATH (Windows bundled / Linux),
 /// otherwise FFmpegKit (Android / iOS / macOS). Does not import ASR.
-Future<Float32List> decodeToPcm16kMono(Uint8List bytes) async {
+Future<Float32List> decodeToPcm16kMono(
+  Uint8List bytes, {
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
+}) async {
+  if (cancel?.isCancelled ?? false) {
+    throw const Pcm16kDecodeException('decode cancelled');
+  }
   final inProcess = await Isolate.run(
     () => decodePcmWavTo16kMono(bytes),
     debugName: 'pcm16k-wav-decode',
   );
+  if (cancel?.isCancelled ?? false) {
+    throw const Pcm16kDecodeException('decode cancelled');
+  }
   if (inProcess != null && inProcess.isNotEmpty) {
     return inProcess;
   }
-  return _ffmpegFallback(bytes);
+  return _ffmpegFallback(bytes, cancel: cancel, timeout: timeout);
 }
 
 /// True when [pathOrUri] is an HTTP(S) URL (owned cloud library).
@@ -69,16 +94,31 @@ Future<String> _validatedLocalInput(String pathOrUri) async {
 /// isolate; when the file is not an in-process-decodable PCM WAV, FFmpeg
 /// receives the file **path** directly (no multi-hundred-MB byte round-trip
 /// through the UI isolate).
-Future<Float32List> decodeFileToPcm16kMono(String pathOrUri) async {
+Future<Float32List> decodeFileToPcm16kMono(
+  String pathOrUri, {
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
+}) async {
+  if (cancel?.isCancelled ?? false) {
+    throw const Pcm16kDecodeException('convert cancelled');
+  }
   final input = await _validatedLocalInput(pathOrUri);
   final inProcess = await Isolate.run(
     () => decodeWavFileTo16kMono(input),
     debugName: 'pcm16k-file-decode',
   );
+  if (cancel?.isCancelled ?? false) {
+    throw const Pcm16kDecodeException('convert cancelled');
+  }
   if (inProcess != null && inProcess.isNotEmpty) {
     return inProcess;
   }
-  return _ffmpegConvertInputToPcm(input, failLabel: 'convert');
+  return _ffmpegConvertInputToPcm(
+    input,
+    failLabel: 'convert',
+    cancel: cancel,
+    timeout: timeout,
+  );
 }
 
 /// Decode a time window of a local media file to 16 kHz mono Float32.
@@ -89,7 +129,12 @@ Future<Float32List> decodeFileWindowToPcm16kMono({
   required String pathOrUri,
   required double startSeconds,
   required double durationSeconds,
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
 }) async {
+  if (cancel?.isCancelled ?? false) {
+    throw const Pcm16kDecodeException('window extract cancelled');
+  }
   final input = await _validatedLocalInput(pathOrUri);
   final start = startSeconds < 0 ? 0.0 : startSeconds;
   final duration = durationSeconds <= 0 ? 0.05 : durationSeconds;
@@ -99,6 +144,8 @@ Future<Float32List> decodeFileWindowToPcm16kMono({
     tempPrefix: 'enjoy_pcm16k_win_',
     startSeconds: start,
     durationSeconds: duration,
+    cancel: cancel,
+    timeout: timeout,
   );
 }
 
@@ -118,7 +165,11 @@ Future<T> _withTempDir<T>(
   }
 }
 
-Future<Float32List> _ffmpegFallback(Uint8List bytes) {
+Future<Float32List> _ffmpegFallback(
+  Uint8List bytes, {
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
+}) {
   return _withTempDir('enjoy_pcm16k_', (dir) async {
     final input = File('${dir.path}${Platform.pathSeparator}in.bin');
     await input.writeAsBytes(bytes, flush: true);
@@ -126,6 +177,8 @@ Future<Float32List> _ffmpegFallback(Uint8List bytes) {
       dir: dir,
       input: input.path,
       failLabel: 'convert',
+      cancel: cancel,
+      timeout: timeout,
     );
   });
 }
@@ -137,6 +190,8 @@ Future<Float32List> _ffmpegConvertInputToPcm(
   String tempPrefix = 'enjoy_pcm16k_in_',
   double? startSeconds,
   double? durationSeconds,
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
 }) {
   return _withTempDir(
     tempPrefix,
@@ -146,6 +201,8 @@ Future<Float32List> _ffmpegConvertInputToPcm(
       failLabel: failLabel,
       startSeconds: startSeconds,
       durationSeconds: durationSeconds,
+      cancel: cancel,
+      timeout: timeout,
     ),
   );
 }
@@ -156,6 +213,8 @@ Future<Float32List> _ffmpegConvertInDir({
   required String failLabel,
   double? startSeconds,
   double? durationSeconds,
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
 }) async {
   final output = File('${dir.path}${Platform.pathSeparator}out.wav');
   await _runFfmpegToWav(
@@ -164,7 +223,12 @@ Future<Float32List> _ffmpegConvertInDir({
     startSeconds: startSeconds,
     durationSeconds: durationSeconds,
     failLabel: failLabel,
+    cancel: cancel,
+    timeout: timeout,
   );
+  if (cancel?.isCancelled ?? false) {
+    throw Pcm16kDecodeException('ffmpeg $failLabel cancelled');
+  }
   final outputPath = output.path;
   final decoded = await Isolate.run(
     () => decodeWavFileTo16kMono(outputPath),
@@ -192,6 +256,8 @@ Future<void> _runFfmpegToWav({
   required String failLabel,
   double? startSeconds,
   double? durationSeconds,
+  AlignmentCancelToken? cancel,
+  Duration? timeout,
 }) async {
   final args = <String>[
     '-hide_banner',
@@ -214,6 +280,10 @@ Future<void> _runFfmpegToWav({
   final result = await runFfmpegArgv(
     args: args,
     failLabel: failLabel,
+    cliBackend: FfmpegCliBackend.processStart,
+    kitBackend: FfmpegKitBackend.async,
+    timeout: timeout ?? kPcm16kDefaultTimeout,
+    cancellation: cancel == null ? null : _AlignmentFfmpegCancellation(cancel),
     outputPath: outputPath,
   );
   if (!result.succeeded) {

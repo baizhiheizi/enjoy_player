@@ -12,13 +12,19 @@ import 'package:forced_alignment/forced_alignment.dart';
 /// `forced_alignment` engine + HTTP download) and an in-memory test fake.
 abstract interface class EnrichmentBackend {
   /// Decodes a whole local file or URI to 16 kHz mono float PCM.
-  Future<Float32List> decodeFile(String pathOrUri);
+  Future<Float32List> decodeFile(
+    String pathOrUri, {
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
+  });
 
   /// Decodes one `[startSeconds, startSeconds + durationSeconds)` window.
   Future<Float32List> decodeWindow({
     required String pathOrUri,
     required double startSeconds,
     required double durationSeconds,
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
   });
 
   /// Aligns pre-timed cue segments against the whole-clip PCM.
