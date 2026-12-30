@@ -98,7 +98,7 @@ class _VocabularyAnkiExportDialogState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final status = ref.watch(subscriptionStatusProvider).value;
+    final status = ref.watch(subscriptionStatusViewProvider).value;
     final isPaid = vocabularyAnkiExportAllowedFrom(
       tier: ref.watch(currentTierProvider),
       subscriptionIsPaid: status?.isPaidTier,
@@ -238,7 +238,7 @@ class _VocabularyAnkiExportDialogState
     });
     try {
       final repo = ref.read(vocabularyRepositoryProvider);
-      final status = ref.read(subscriptionStatusProvider).value;
+      final status = ref.read(subscriptionStatusViewProvider).value;
       final isPaid = vocabularyAnkiExportAllowedFrom(
         tier: ref.read(currentTierProvider),
         subscriptionIsPaid: status?.isPaidTier,

@@ -116,7 +116,7 @@ class UnifiedPurchaseSheetBodyState
     final tt = Theme.of(context).textTheme;
     final plansAsync = ref.watch(subscriptionPlansProvider);
     final busy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
-    final status = ref.watch(subscriptionStatusProvider).value;
+    final status = ref.watch(subscriptionStatusViewProvider).value;
     final hasActiveAutoRenew =
         (status?.hasActiveAutoRenewPlan ?? false) ||
         (status?.hasActiveStoreManagedPlan ?? false);

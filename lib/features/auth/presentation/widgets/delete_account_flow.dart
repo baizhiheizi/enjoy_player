@@ -40,7 +40,7 @@ Future<bool> confirmAndDeleteAccount(
   ValueChanged<bool>? onDeletingChanged,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final status = ref.read(subscriptionStatusProvider).value;
+  final status = ref.read(subscriptionStatusViewProvider).value;
   final storeNotice = _resolveStoreNotice(status);
 
   final confirmed = await showEnjoyConfirmDialog(

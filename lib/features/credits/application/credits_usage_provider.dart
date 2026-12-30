@@ -15,7 +15,10 @@ part 'credits_usage_provider.g.dart';
 @Riverpod(keepAlive: true)
 class CreditsUsageFiltersCtrl extends _$CreditsUsageFiltersCtrl {
   @override
-  CreditsUsageFilters build() => CreditsUsageFilters.initial;
+  CreditsUsageFilters build() {
+    ref.watch(accountSessionCtrlProvider.select((s) => s.userId));
+    return CreditsUsageFilters.initial;
+  }
 
   void setStartDate(String? ymd) {
     final s = state;

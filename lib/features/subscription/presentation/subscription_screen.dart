@@ -81,7 +81,7 @@ class _SubscriptionBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final statusAsync = ref.watch(subscriptionStatusProvider);
+    final statusAsync = ref.watch(subscriptionStatusViewProvider);
     final pad = metrics.padding(top: t.space16, bottom: t.space32);
 
     return EnjoyRefreshIndicator(

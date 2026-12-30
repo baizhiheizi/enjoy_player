@@ -79,7 +79,6 @@ class _CreditsUsageBody extends ConsumerWidget {
                   child: FiltersGroup(filters: filters, ctrl: ctrl),
                 ),
                 pageAsync.when(
-                  skipLoadingOnReload: true,
                   data: (CreditsUsagePage page) => creditsUsageLogsSliverGroup(
                     context,
                     filters: filters,

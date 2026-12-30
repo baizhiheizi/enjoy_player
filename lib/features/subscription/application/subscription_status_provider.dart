@@ -26,3 +26,27 @@ Future<SubscriptionStatus> subscriptionStatus(Ref ref) async {
   final repo = ref.watch(subscriptionRepositoryProvider);
   return repo.getStatus();
 }
+
+/// Session-scoped view of [subscriptionStatusProvider] that strips prior-user
+/// data during reloads and errors after an account switch while preserving
+/// same-user refresh continuity.
+@Riverpod(keepAlive: true)
+class SubscriptionStatusView extends _$SubscriptionStatusView {
+  String? _lastResolvedUserId;
+
+  @override
+  AsyncValue<SubscriptionStatus> build() {
+    final userId = ref.watch(
+      accountSessionCtrlProvider.select((s) => s.userId),
+    );
+    final async = ref.watch(subscriptionStatusProvider);
+    if (!async.isLoading && !async.hasError && async.hasValue) {
+      _lastResolvedUserId = userId;
+      return async;
+    }
+    if (_lastResolvedUserId == userId) {
+      return async;
+    }
+    return async.unwrapPrevious();
+  }
+}

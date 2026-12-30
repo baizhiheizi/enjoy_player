@@ -26,7 +26,7 @@ SubscriptionTier currentTier(Ref ref) {
   if (auth is! AuthSignedIn) {
     return SubscriptionTier.free;
   }
-  final status = ref.watch(subscriptionStatusProvider).value;
+  final status = ref.watch(subscriptionStatusViewProvider).value;
   if (status != null) {
     return status.effectiveTier;
   }

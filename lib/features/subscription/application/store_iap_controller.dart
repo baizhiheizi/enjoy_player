@@ -119,7 +119,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     state = state.copyWith(started: true, available: true);
     _pipeline.warmAccountToken(
       userId: ref.read(accountSessionCtrlProvider).userId,
-      statusAsync: ref.read(subscriptionStatusProvider),
+      statusAsync: ref.read(subscriptionStatusViewProvider),
     );
     if (_pipeline.hasDeferred) {
       unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
@@ -150,7 +150,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
     if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
-    final status = ref.read(subscriptionStatusProvider).value;
+    final status = ref.read(subscriptionStatusViewProvider).value;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
         !status.isStoreManaged) {

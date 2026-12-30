@@ -99,7 +99,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   void Function(SubscriptionTier?) prepareSubscriptionCheckout() {
     SubscriptionStatus? status;
     if (ref.read(subscriptionStatusProvider.exists)) {
-      status = ref.read(subscriptionStatusProvider).value;
+      status = ref.read(subscriptionStatusViewProvider).value;
     }
     UserProfile? profile;
     if (ref.read(authCtrlProvider.exists)) {

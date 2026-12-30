@@ -84,4 +84,4 @@ final class DailyCreditsLimitProvider extends $FunctionalProvider<int, int, int>
   }
 }
 
-String _$dailyCreditsLimitHash() => r'820454fc74afc4f74d4efa05f319749f82ecdd75';
+String _$dailyCreditsLimitHash() => r'32a01b11be76ff5bb3474f19e290da6c190d9a3b';

@@ -23,7 +23,7 @@ part 'daily_credits_limit_provider.g.dart';
 /// source-of-truth in this directory that disposes between routes.
 @Riverpod(keepAlive: true)
 int dailyCreditsLimit(Ref ref) {
-  final status = ref.watch(subscriptionStatusProvider).value;
+  final status = ref.watch(subscriptionStatusViewProvider).value;
   final tier = ref.watch(currentTierProvider);
   return status?.dailyCreditsLimit ?? dailyCreditsLimitForTier(tier);
 }
