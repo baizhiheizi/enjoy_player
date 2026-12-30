@@ -335,8 +335,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
                 creditsGranted: creditsGranted,
               );
             case IapSubscriptionVerifyResult():
-            case IapUnknownVerifyResult():
               _emitNotice(StoreIapNoticeKind.subscriptionActivated);
+            case IapUnknownVerifyResult():
+              _emitNotice(StoreIapNoticeKind.verificationPending);
           }
         }
       }

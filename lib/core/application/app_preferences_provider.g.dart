@@ -34,7 +34,7 @@ final class AppPreferencesCtrlProvider
 }
 
 String _$appPreferencesCtrlHash() =>
-    r'9448238c5ee268dde01b249928e46eaa804fd642';
+    r'e2a8e586a7970044560808fa5cc817ec55612dd3';
 
 abstract class _$AppPreferencesCtrl
     extends $AsyncNotifier<AppPreferencesState> {

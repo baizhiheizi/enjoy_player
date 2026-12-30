@@ -4,6 +4,7 @@ library;
 enum StoreIapNoticeKind {
   subscriptionActivated,
   creditsGranted,
+  verificationPending,
   restored,
   restoreEmpty,
   stripeConflict,

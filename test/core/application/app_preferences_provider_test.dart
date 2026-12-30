@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
@@ -1508,6 +1510,94 @@ void main() {
           expect(state.nativeLanguage, 'ko-KR');
         },
       );
+
+      test(
+        'delayed settings read across A -> B switch does not apply A profile or call updateProfile on B',
+        () async {
+          final firstSelectStarted = Completer<void>();
+          final releaseFirstSelect = Completer<void>();
+          var blockedOnce = false;
+          final gate = _DelayedSettingsSelectInterceptor(
+            onSettingsSelect: () async {
+              if (!blockedOnce) {
+                blockedOnce = true;
+                firstSelectStarted.complete();
+                await releaseFirstSelect.future;
+              }
+            },
+          );
+          final db = AppDatabase(
+            executor: NativeDatabase.memory().interceptWith(gate),
+          );
+          addTearDown(db.close);
+
+          const profileA = UserProfile(
+            id: 'user-a',
+            email: 'a@example.com',
+            name: 'A',
+            locale: 'fr-FR',
+            learningLanguage: 'fr-FR',
+            nativeLanguage: 'fr-FR',
+          );
+          const profileB = UserProfile(
+            id: 'user-b',
+            email: 'b@example.com',
+            name: 'B',
+            locale: 'ja-JP',
+            learningLanguage: 'es-ES',
+            nativeLanguage: 'en-US',
+          );
+
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(profileA)),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          final sub = container.listen(appPreferencesCtrlProvider, (_, _) {});
+          addTearDown(sub.close);
+
+          await container.read(authCtrlProvider.future);
+          await firstSelectStarted.future;
+
+          final authCtrl =
+              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+          authCtrl.state = const AsyncData(AuthSignedIn(profile: profileB));
+          await _pump();
+
+          releaseFirstSelect.complete();
+          final resolved = await container.read(
+            appPreferencesCtrlProvider.future,
+          );
+          await _pump();
+
+          expect(authCtrl.updateProfileCalls, isEmpty);
+          expect(resolved.effectiveLearningLanguage, 'es-ES');
+          expect(resolved.effectiveNativeLanguage, 'en-US');
+          expect(resolved.effectiveDisplayLocale, const Locale('ja', 'JP'));
+        },
+      );
     });
   });
+}
+
+class _DelayedSettingsSelectInterceptor extends drift.QueryInterceptor {
+  _DelayedSettingsSelectInterceptor({required this.onSettingsSelect});
+
+  final Future<void> Function() onSettingsSelect;
+  static final _settingsTable = RegExp(r'FROM\s+"?settings"?');
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    drift.QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (_settingsTable.hasMatch(statement)) {
+      await onSettingsSelect();
+    }
+    return executor.runSelect(statement, args);
+  }
 }

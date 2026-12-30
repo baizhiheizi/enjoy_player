@@ -60,6 +60,8 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       final sig = _profileSignature(v.profile);
       if (sig == _lastAppliedProfileSignature) return;
       _lastAppliedProfileSignature = sig;
+      final scheduledEpoch = ref.read(accountSessionCtrlProvider).epoch;
+      final scheduledProfileId = v.profile.id;
       final prevSignedIn = previous?.value;
       final localeChangedOnProfile =
           prevSignedIn is! AuthSignedIn ||
@@ -68,9 +70,17 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       unawaited(
         Future<void>.microtask(() {
           if (!ref.mounted) return Future<void>.value();
+          final curSession = ref.read(accountSessionCtrlProvider);
+          final curAuth = ref.read(authCtrlProvider).value;
+          if (curSession.epoch != scheduledEpoch ||
+              curAuth is! AuthSignedIn ||
+              curAuth.profile.id != scheduledProfileId) {
+            return Future<void>.value();
+          }
           return applyFromUserProfile(
             v.profile,
             applyLocale: localeChangedOnProfile,
+            expectedAccountEpoch: scheduledEpoch,
           );
         }),
       );
@@ -308,9 +318,20 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   Future<void> applyFromUserProfile(
     UserProfile profile, {
     bool applyLocale = true,
+    int? expectedAccountEpoch,
   }) async {
+    bool isExpectedAccount() {
+      if (!ref.mounted) return false;
+      if (expectedAccountEpoch == null) return true;
+      final curSession = ref.read(accountSessionCtrlProvider);
+      final curAuth = ref.read(authCtrlProvider).value;
+      return curSession.epoch == expectedAccountEpoch &&
+          curAuth is AuthSignedIn &&
+          curAuth.profile.id == profile.id;
+    }
+
     final prev = await future;
-    if (!ref.mounted) return;
+    if (!isExpectedAccount()) return;
     Locale? nextLocale = prev.locale;
     if (applyLocale &&
         profile.locale != null &&
@@ -348,7 +369,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       };
       if (updates.isNotEmpty) {
         await ref.read(appDatabaseProvider).settingsDao.writeSettings(updates);
-        if (!ref.mounted) return;
+        if (!isExpectedAccount()) return;
       }
     }
 
@@ -359,9 +380,12 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     final needsPatchNative =
         serverNative != null && !tagsEqual(serverNative, nativeCoerced);
     if (needsPatchLearn || needsPatchNative) {
+      if (!isExpectedAccount()) return;
       await _syncLanguageFieldsToServerIfSignedIn(
         learningLanguage: learnCanonical,
         nativeLanguage: nativeCoerced,
+        expectedAccountEpoch: expectedAccountEpoch,
+        expectedUserId: expectedAccountEpoch == null ? null : profile.id,
       );
     }
   }
@@ -369,9 +393,17 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   Future<void> _syncLanguageFieldsToServerIfSignedIn({
     String? learningLanguage,
     String? nativeLanguage,
+    int? expectedAccountEpoch,
+    String? expectedUserId,
   }) async {
+    if (!ref.mounted) return;
+    if (expectedAccountEpoch != null &&
+        ref.read(accountSessionCtrlProvider).epoch != expectedAccountEpoch) {
+      return;
+    }
     final cur = ref.read(authCtrlProvider).value;
     if (cur is! AuthSignedIn) return;
+    if (expectedUserId != null && cur.profile.id != expectedUserId) return;
     await ref
         .read(authCtrlProvider.notifier)
         .updateProfile(
