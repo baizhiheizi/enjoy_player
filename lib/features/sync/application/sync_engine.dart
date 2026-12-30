@@ -440,8 +440,8 @@ class SyncEngine {
         case SyncFailureKind.offline:
           _log.warning(
             'sync paused (offline/auth) ${item.entityType}:${item.entityId} '
-            '${item.action}',
-            e,
+            '${item.action}: ${safeSyncErrorLabel(e)}',
+            safeSyncErrorObject(e),
             st,
           );
           return _SyncItemOutcome.offline;

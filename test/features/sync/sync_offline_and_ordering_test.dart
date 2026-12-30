@@ -24,6 +24,7 @@ import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 
 SyncEngine _engine(
   AppDatabase db,
@@ -645,6 +646,124 @@ void main() {
         ]);
         expect(remoteExists, isTrue);
         expect(await db.select(db.syncQueue).get(), isEmpty);
+      },
+    );
+
+    test(
+      'Craft queue upload ClientException redacts signed query params from api and sync logs and preserves retry budget',
+      () async {
+        final queryValue = ['signed', 'craft', 'redact', 'value'].join('-');
+        final signedUrl = Uri.parse(
+          'https://storage.example.com/upload/craft-blob?X-Amz-Signature=$queryValue',
+        );
+        final mock = MockClient((request) async {
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/direct_uploads') {
+            return http.Response(
+              jsonEncode({
+                'signedId': 'signed-blob-1',
+                'directUpload': {
+                  'url': signedUrl.toString(),
+                  'headers': {'Content-Type': 'audio/mpeg'},
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.method == 'PUT' &&
+              request.url.host == 'storage.example.com') {
+            throw http.ClientException('upload reset', signedUrl);
+          }
+          return http.Response('unexpected', 500);
+        });
+
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final queue = SyncQueueRepository(db);
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://enjoy.example.com',
+          getAccessToken: () async => ['tok', 'sync'].join('-'),
+          maxRetries: 0,
+        );
+        final uploader = CraftAudioCloudUploader(
+          fileStorage: _BlockingFileStorage(
+            onRead: () async => Uint8List.fromList([1, 2, 3, 4]),
+          ),
+          directUploadsApi: DirectUploadsApi(client),
+        );
+        final engine = SyncEngine(
+          db: db,
+          queue: queue,
+          upload: SyncUploadService(
+            db: db,
+            audioApi: AudioApi(client),
+            videoApi: VideoApi(client),
+            recordingApi: RecordingApi(client),
+            vocabularyApi: VocabularyApi(client),
+            craftAudioCloudUploader: uploader,
+          ),
+          download: SyncDownloadService(
+            db: db,
+            vocabularyApi: VocabularyApi(client),
+          ),
+        );
+        addTearDown(engine.dispose);
+
+        final now = DateTime.utc(2026, 7, 1);
+        await db.audioDao.insertRow(
+          AudioRow(
+            id: 'craft-log',
+            aid: 'aid-log',
+            provider: 'craft',
+            title: 'Craft Log',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 1,
+            language: 'en',
+            translationKey: null,
+            sourceText: null,
+            voice: null,
+            source: null,
+            localUri: 'craft/log.mp3',
+            md5: 'abcd1234',
+            size: 4,
+            localMtimeMs: null,
+            mediaUrl: null,
+            syncStatus: 'pending',
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        final id = await queue.addOrUpsert(
+          entityType: 'audio',
+          entityId: 'craft-log',
+          action: 'create',
+        );
+
+        final apiRecords = <LogRecord>[];
+        final syncRecords = <LogRecord>[];
+        final apiSub = Logger('api').onRecord.listen(apiRecords.add);
+        final syncSub = Logger('sync').onRecord.listen(syncRecords.add);
+        addTearDown(apiSub.cancel);
+        addTearDown(syncSub.cancel);
+
+        final result = await engine.processQueue(const SyncOptions());
+        expect(result.success, isFalse);
+
+        final row = await (db.select(
+          db.syncQueue,
+        )..where((t) => t.id.equals(id))).getSingle();
+        expect(row.retryCount, 0);
+
+        expect(apiRecords, isNotEmpty);
+        expect(syncRecords, isNotEmpty);
+        for (final record in [...apiRecords, ...syncRecords]) {
+          expect(record.message, isNot(contains(queryValue)));
+          expect(record.error?.toString() ?? '', isNot(contains(queryValue)));
+        }
       },
     );
   });

@@ -47,6 +47,14 @@ SyncFailureKind classifySyncError(Object error) {
   return SyncFailureKind.transient;
 }
 
+/// Redacts [http.ClientException] details because they embed the full URI
+/// (including signed direct-upload query parameters).
+String safeSyncErrorLabel(Object error) =>
+    error is http.ClientException ? '${error.runtimeType}' : '$error';
+
+Object? safeSyncErrorObject(Object error) =>
+    error is http.ClientException ? null : error;
+
 /// Prefer deletes before creates/updates for the same entity so a
 /// delete-then-reimport cannot race cloud DELETE with POST.
 int syncActionProcessOrder(String action) => switch (action) {
