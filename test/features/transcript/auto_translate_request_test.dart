@@ -6,7 +6,7 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/translation_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';

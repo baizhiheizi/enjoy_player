@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -26,7 +26,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_fetch_co
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/dictate_hint_pill.dart';

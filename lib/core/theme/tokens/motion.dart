@@ -63,6 +63,20 @@ final class _MotionTokens {
       ),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _MotionTokens &&
+            motionFast == other.motionFast &&
+            motionStandard == other.motionStandard &&
+            motionMedium == other.motionMedium &&
+            motionMargin == other.motionMargin;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(motionFast, motionStandard, motionMedium, motionMargin);
 }
 
 extension MotionTokenAccessors on EnjoyThemeTokens {

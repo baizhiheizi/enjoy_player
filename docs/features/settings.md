@@ -103,8 +103,8 @@ Confirmation dialog explains cloud-side consequences (per-target recordings will
 | Section card | [`lib/features/settings/presentation/widgets/settings_section_card.dart`](../../lib/features/settings/presentation/widgets/settings_section_card.dart) |
 | Section content | [`lib/features/settings/presentation/widgets/sections/`](../../lib/features/settings/presentation/widgets/sections/) |
 | Profile identity row (avatar + name + secondary line) | [`lib/features/settings/presentation/widgets/profile_identity.dart`](../../lib/features/settings/presentation/widgets/profile_identity.dart) |
-| Profile tab body (replaces the old in-Settings account section) | [`lib/features/auth/presentation/widgets/profile_content.dart`](../../lib/features/auth/presentation/widgets/profile_content.dart) |
-| Profile preferences sub-screen | [`lib/features/auth/presentation/profile_preferences_screen.dart`](../../lib/features/auth/presentation/profile_preferences_screen.dart) |
+| Profile tab body (replaces the old in-Settings account section) | [`lib/shell/profile/profile_content.dart`](../../lib/shell/profile/profile_content.dart) |
+| Profile preferences sub-screen | [`lib/shell/profile/profile_preferences_screen.dart`](../../lib/shell/profile/profile_preferences_screen.dart) |
 | Search registry + filter | [`lib/features/settings/domain/settings_search_entry.dart`](../../lib/features/settings/domain/settings_search_entry.dart) |
 | Section specs (icon/l10n/visibility/body per section) + shared visible-section helper | [`lib/features/settings/presentation/settings_section_spec.dart`](../../lib/features/settings/presentation/settings_section_spec.dart) |
 | Search/selection/collapse providers | [`lib/features/settings/application/`](../../lib/features/settings/application/) |

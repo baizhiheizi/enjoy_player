@@ -24,6 +24,8 @@ import 'package:enjoy_player/features/settings/presentation/widgets/profile_iden
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
+import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/presentation/delete_account_store_notice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class AccountSection extends ConsumerStatefulWidget {
@@ -180,9 +182,13 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
   }
 
   Future<void> _confirmAndDeleteAccount() async {
+    final storeNotice = resolveDeleteAccountStoreNotice(
+      ref.read(subscriptionStatusViewProvider).value,
+    );
     await confirmAndDeleteAccount(
       context,
       ref,
+      storeNotice: storeNotice,
       onDeletingChanged: (deleting) {
         if (mounted) setState(() => _deletingAccount = deleting);
       },

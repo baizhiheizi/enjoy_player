@@ -7,7 +7,7 @@ import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/api/services/auth_api.dart';
 import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/auth_session_lost_hook.dart';
 import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 
 part 'auth_repository_provider.g.dart';
@@ -23,7 +23,7 @@ AuthRepository authRepository(Ref ref) {
     directUploadsApi: DirectUploadsApi(userClient),
     tokenStore: ref.watch(secureTokenStoreProvider),
     getBaseUrl: () => ref.read(apiBaseUrlProvider.future),
-    onSessionLost: () => ref.invalidate(authCtrlProvider),
+    onSessionLost: () => ref.read(authSessionLostHookProvider).notifyLost(),
   );
 
   final refresher = ref.read(apiTokenRefresherProvider);
@@ -32,7 +32,7 @@ AuthRepository authRepository(Ref ref) {
     if (!ok) {
       final hasToken = await repo.hasAccessToken();
       if (!hasToken) {
-        ref.invalidate(authCtrlProvider);
+        ref.read(authSessionLostHookProvider).notifyLost();
       }
     }
     return ok;

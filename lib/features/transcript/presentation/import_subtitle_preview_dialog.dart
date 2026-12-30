@@ -11,7 +11,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class SubtitleImportPlan {

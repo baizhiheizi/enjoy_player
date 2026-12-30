@@ -3,19 +3,6 @@ part of 'app_theme.dart';
 mixin _AppThemeInputs on _AppThemeBase {
   late final BorderRadius inputRadius = BorderRadius.circular(t.radiusControl);
 
-  late final MenuStyle menuStyle = MenuStyle(
-    backgroundColor: WidgetStatePropertyAll(t.raised),
-    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    elevation: const WidgetStatePropertyAll(6),
-    shadowColor: WidgetStatePropertyAll(
-      Colors.black.withValues(alpha: light ? 0.14 : 0.45),
-    ),
-    shape: WidgetStatePropertyAll(
-      enjoyShape(t.radiusCard - 2, side: BorderSide(color: t.line)),
-    ),
-    padding: WidgetStatePropertyAll(EdgeInsets.all(t.space4 + 2)),
-  );
-
   OutlineInputBorder inputBorder(Color color, [double width = 1]) {
     return OutlineInputBorder(
       borderRadius: inputRadius,
@@ -35,25 +22,6 @@ mixin _AppThemeInputs on _AppThemeBase {
     position: PopupMenuPosition.under,
     iconColor: cs.onSurfaceVariant,
     iconSize: 18,
-  );
-
-  late final MenuThemeData menuTheme = MenuThemeData(style: menuStyle);
-
-  late final DropdownMenuThemeData dropdownMenuTheme = DropdownMenuThemeData(
-    menuStyle: menuStyle,
-    textStyle: tt.bodyMedium,
-    inputDecorationTheme: InputDecorationThemeData(
-      filled: true,
-      fillColor: t.paper,
-      isDense: true,
-      contentPadding: EdgeInsets.symmetric(
-        horizontal: t.space12,
-        vertical: t.space8,
-      ),
-      border: inputBorder(t.line),
-      enabledBorder: inputBorder(t.line),
-      focusedBorder: inputBorder(t.original, 1.5),
-    ),
   );
 
   late final TooltipThemeData tooltipTheme = TooltipThemeData(

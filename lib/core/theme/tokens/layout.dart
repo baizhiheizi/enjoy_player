@@ -174,6 +174,54 @@ final class _LayoutTokens {
       pageMaxForm: lerpDouble(pageMaxForm, other.pageMaxForm, t)!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _LayoutTokens &&
+            breakpointCompact == other.breakpointCompact &&
+            breakpointRail == other.breakpointRail &&
+            breakpointMarginDrawer == other.breakpointMarginDrawer &&
+            hubMaxWidth == other.hubMaxWidth &&
+            sidebarWidth == other.sidebarWidth &&
+            bottomNavHeight == other.bottomNavHeight &&
+            modalMaxWidth == other.modalMaxWidth &&
+            modalMaxWidthLarge == other.modalMaxWidthLarge &&
+            playerTopBarHeight == other.playerTopBarHeight &&
+            rulerHitHeight == other.rulerHitHeight &&
+            transcriptMaxListen == other.transcriptMaxListen &&
+            transcriptMaxEcho == other.transcriptMaxEcho &&
+            videoColumnMin == other.videoColumnMin &&
+            videoColumnMax == other.videoColumnMax &&
+            videoColumnShare == other.videoColumnShare &&
+            pageMaxBrowse == other.pageMaxBrowse &&
+            pageMaxCraft == other.pageMaxCraft &&
+            pageMaxHub == other.pageMaxHub &&
+            pageMaxForm == other.pageMaxForm;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    breakpointCompact,
+    breakpointRail,
+    breakpointMarginDrawer,
+    hubMaxWidth,
+    sidebarWidth,
+    bottomNavHeight,
+    modalMaxWidth,
+    modalMaxWidthLarge,
+    playerTopBarHeight,
+    rulerHitHeight,
+    transcriptMaxListen,
+    transcriptMaxEcho,
+    videoColumnMin,
+    videoColumnMax,
+    videoColumnShare,
+    pageMaxBrowse,
+    pageMaxCraft,
+    pageMaxHub,
+    pageMaxForm,
+  );
 }
 
 extension LayoutTokenAccessors on EnjoyThemeTokens {

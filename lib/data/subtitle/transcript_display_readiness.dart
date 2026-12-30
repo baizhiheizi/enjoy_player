@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
 
 /// Derived display capability for the current primary transcript.

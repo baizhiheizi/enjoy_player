@@ -2,7 +2,7 @@
 /// window, used by both enforcement and loop-clip export.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 

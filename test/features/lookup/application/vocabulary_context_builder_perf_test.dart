@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/sentence_boundaries.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';

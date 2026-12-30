@@ -235,4 +235,66 @@ final class _AccentColors {
       vocabMastered: Color.lerp(vocabMastered, other.vocabMastered, t)!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _AccentColors &&
+            echoActive == other.echoActive &&
+            scoreGood == other.scoreGood &&
+            scoreWarn == other.scoreWarn &&
+            scoreBad == other.scoreBad &&
+            scoreGoodContainer == other.scoreGoodContainer &&
+            scoreWarnContainer == other.scoreWarnContainer &&
+            scoreBadContainer == other.scoreBadContainer &&
+            ccBadge == other.ccBadge &&
+            original == other.original &&
+            originalInk == other.originalInk &&
+            originalSoft == other.originalSoft &&
+            originalLine == other.originalLine &&
+            you == other.you &&
+            youInk == other.youInk &&
+            youSoft == other.youSoft &&
+            youLine == other.youLine &&
+            onYou == other.onYou &&
+            brandInk == other.brandInk &&
+            brandSoft == other.brandSoft &&
+            primary == other.primary &&
+            onPrimary == other.onPrimary &&
+            danger == other.danger &&
+            vocabNew == other.vocabNew &&
+            vocabLearning == other.vocabLearning &&
+            vocabReviewing == other.vocabReviewing &&
+            vocabMastered == other.vocabMastered;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    echoActive,
+    scoreGood,
+    scoreWarn,
+    scoreBad,
+    scoreGoodContainer,
+    scoreWarnContainer,
+    scoreBadContainer,
+    ccBadge,
+    original,
+    originalInk,
+    originalSoft,
+    originalLine,
+    you,
+    youInk,
+    youSoft,
+    youLine,
+    onYou,
+    brandInk,
+    brandSoft,
+    primary,
+    onPrimary,
+    danger,
+    vocabNew,
+    vocabLearning,
+    vocabReviewing,
+    vocabMastered,
+  ]);
 }

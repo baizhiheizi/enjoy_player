@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/take_assessment_notes.dart';
 import 'package:enjoy_player/features/transcript/application/take_assessment_notes_provider.dart';

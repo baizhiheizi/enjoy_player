@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/data/subscription_repository.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 
 part 'subscription_status_provider.g.dart';
 

@@ -3,7 +3,7 @@
 /// Loaded by `CraftLibraryRepository.getCraftEditSource`.
 library;
 
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 class CraftEditSource {

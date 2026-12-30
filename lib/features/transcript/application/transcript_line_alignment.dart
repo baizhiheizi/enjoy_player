@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 
 /// Fast matcher for [transcriptMatchSecondary] when many primaries are resolved

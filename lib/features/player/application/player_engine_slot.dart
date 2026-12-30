@@ -11,10 +11,10 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
+import 'package:enjoy_player/features/player/application/open_steps.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
-import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
 import 'package:enjoy_player/core/media/playable_source.dart';
 
 final _log = logNamed('PlayerEngineSlot');
@@ -51,13 +51,38 @@ class PlayerEngineSlot {
   final PlayerEngine Function() allocateDefault;
 
   /// Whether the owning controller has been disposed.
-  final bool Function() isDisposed;
+  bool Function() isDisposed;
 
-  final int Function() _currentOpenGeneration;
-  final void Function() _abandonPendingOpen;
-  final bool Function() _hasSession;
-  final Duration Function() _evictionDelay;
+  int Function() _currentOpenGeneration;
+  void Function() _abandonPendingOpen;
+  bool Function() _hasSession;
+  Duration Function() _evictionDelay;
   final Future<YouTubeAvailability> Function() _resolveYoutubeAvailability;
+
+  /// Binds controller lifecycle delegates onto a shared slot owned by a
+  /// keep-alive provider.
+  void attachControllerDelegates({
+    required bool Function() isDisposed,
+    required int Function() currentOpenGeneration,
+    required void Function() abandonPendingOpen,
+    required bool Function() hasSession,
+    required Duration Function() evictionDelay,
+  }) {
+    this.isDisposed = isDisposed;
+    _currentOpenGeneration = currentOpenGeneration;
+    _abandonPendingOpen = abandonPendingOpen;
+    _hasSession = hasSession;
+    _evictionDelay = evictionDelay;
+  }
+
+  /// Restores standalone defaults when the bound controller is disposed.
+  void detachControllerDelegates() {
+    isDisposed = () => false;
+    _currentOpenGeneration = () => 0;
+    _abandonPendingOpen = () {};
+    _hasSession = () => false;
+    _evictionDelay = () => kWarmedYoutubeSurfaceEvictionDelay;
+  }
 
   /// Owned engine slot; raw writes bypass [bumpRev] for test seams, while
   /// production installs publish through [setOwned].

@@ -1,6 +1,6 @@
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TranscriptLine _line(String text, {int startMs = 0, int endMs = 1000}) =>

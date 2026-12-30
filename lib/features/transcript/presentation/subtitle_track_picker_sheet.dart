@@ -11,7 +11,7 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/transcript/application/active_transcript_provider.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
@@ -36,10 +36,14 @@ Future<void> showSubtitleTrackPicker(
   final w = MediaQuery.sizeOf(context).width;
   final tokens = EnjoyThemeTokens.of(context);
   if (w >= tokens.breakpointRail) {
-    return Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(subtitlesPopoverRoute(mediaId: mediaId));
+    return Navigator.of(context, rootNavigator: true).push(
+      subtitlesPopoverRoute(
+        child: SubtitleTrackPickerSheet(
+          mediaId: mediaId,
+          presentation: SubtitleTrackPickerPresentation.dialog,
+        ),
+      ),
+    );
   }
   return showEnjoySheet<void>(
     context: context,

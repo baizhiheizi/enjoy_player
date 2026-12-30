@@ -137,6 +137,46 @@ final class _SurfaceColors {
       video: Color.lerp(video, other.video, t)!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _SurfaceColors &&
+            fill == other.fill &&
+            logoStart == other.logoStart &&
+            logoEnd == other.logoEnd &&
+            ground == other.ground &&
+            paper == other.paper &&
+            raised == other.raised &&
+            sunk == other.sunk &&
+            line == other.line &&
+            ink == other.ink &&
+            ink2 == other.ink2 &&
+            ink3 == other.ink3 &&
+            shape == other.shape &&
+            tick == other.tick &&
+            scrim == other.scrim &&
+            video == other.video;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    fill,
+    logoStart,
+    logoEnd,
+    ground,
+    paper,
+    raised,
+    sunk,
+    line,
+    ink,
+    ink2,
+    ink3,
+    shape,
+    tick,
+    scrim,
+    video,
+  );
 }
 
 extension PaletteTokenAccessors on EnjoyThemeTokens {

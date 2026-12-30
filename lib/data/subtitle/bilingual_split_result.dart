@@ -1,7 +1,7 @@
 /// Result models for bilingual subtitle detection and splitting.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 const int kBilingualPairToleranceMs = 250;
 

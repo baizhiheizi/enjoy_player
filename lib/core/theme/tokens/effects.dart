@@ -23,6 +23,16 @@ final class _EffectTokens {
       echoLensOpacity: _lerpDoubles(echoLensOpacity, other.echoLensOpacity, t),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _EffectTokens &&
+            listEquals(echoLensOpacity, other.echoLensOpacity);
+  }
+
+  @override
+  int get hashCode => Object.hashAll(echoLensOpacity);
 }
 
 extension EffectTokenAccessors on EnjoyThemeTokens {

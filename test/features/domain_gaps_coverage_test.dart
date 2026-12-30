@@ -1,7 +1,7 @@
 /// Covers small remaining gaps across multiple domain files.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_mapper.dart';

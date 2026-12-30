@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 
 import 'package:enjoy_player/data/subtitle/attach_alignment_to_lines.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Echogarden-shaped fixture: one segment with two words, phones on word 0.
 AlignmentResult _echogardenShapedFixture() {

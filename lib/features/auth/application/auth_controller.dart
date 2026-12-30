@@ -15,9 +15,10 @@ import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
-import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/device_global_database_provider.dart';
 import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_repository_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_session_lost_hook.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/data/google_sign_in_service.dart';
 import 'package:enjoy_player/features/auth/domain/auth_callback.dart';
@@ -25,8 +26,6 @@ import 'package:enjoy_player/features/auth/domain/auth_platform_support.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/pkce.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
-
-export 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 part 'auth_controller.g.dart';
 
@@ -41,7 +40,18 @@ class AuthCtrl extends _$AuthCtrl {
 
   @override
   Future<AuthState> build() async {
-    ref.onDispose(_cancelPkceTimeout);
+    final sessionLostHook = ref.read(authSessionLostHookProvider);
+    void onSessionLost() {
+      if (ref.mounted) {
+        ref.invalidateSelf();
+      }
+    }
+
+    sessionLostHook.register(onSessionLost);
+    ref.onDispose(() {
+      sessionLostHook.clear(onSessionLost);
+      _cancelPkceTimeout();
+    });
     final sw = Stopwatch()..start();
     _log.info('auth: loadInitialAuthState start');
     try {

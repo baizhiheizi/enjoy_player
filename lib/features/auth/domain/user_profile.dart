@@ -3,9 +3,9 @@ library;
 
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/core/utils/avatar_url.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 
-export 'package:enjoy_player/features/subscription/domain/subscription_tier.dart'
+export 'package:enjoy_player/domain/subscription_tier.dart'
     show SubscriptionTier, subscriptionTierFromJson;
 
 class UserProfile {

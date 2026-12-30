@@ -131,6 +131,42 @@ final class _ComponentTokens {
       )!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _ComponentTokens &&
+            controlHeightSm == other.controlHeightSm &&
+            controlHeight == other.controlHeight &&
+            controlHeightLg == other.controlHeightLg &&
+            iconButtonSize == other.iconButtonSize &&
+            iconButtonSizePhone == other.iconButtonSizePhone &&
+            segmentHeight == other.segmentHeight &&
+            playButtonSize == other.playButtonSize &&
+            playButtonSizePhone == other.playButtonSizePhone &&
+            recordButtonSize == other.recordButtonSize &&
+            recordButtonSizePhone == other.recordButtonSizePhone &&
+            originalPillWidth == other.originalPillWidth &&
+            originalPillHeight == other.originalPillHeight &&
+            originalButtonPhoneSize == other.originalButtonPhoneSize;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    controlHeightSm,
+    controlHeight,
+    controlHeightLg,
+    iconButtonSize,
+    iconButtonSizePhone,
+    segmentHeight,
+    playButtonSize,
+    playButtonSizePhone,
+    recordButtonSize,
+    recordButtonSizePhone,
+    originalPillWidth,
+    originalPillHeight,
+    originalButtonPhoneSize,
+  );
 }
 
 extension ComponentTokenAccessors on EnjoyThemeTokens {

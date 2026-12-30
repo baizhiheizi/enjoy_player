@@ -1,7 +1,7 @@
 /// Default shortcuts for enjoy_player (subset of web `HOTKEY_DEFINITIONS`).
 library;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:meta/meta.dart';
 
 import 'hotkey_definition.dart';
 

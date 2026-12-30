@@ -7,6 +7,7 @@ import '_arch_scanner.dart';
 
 const String _hapticsOwner = 'lib/core/interaction/haptics.dart';
 const String _jsonMapOwner = 'lib/core/json/json_cast.dart';
+const String _mediaKitInitOwner = 'lib/core/audio/media_kit_init.dart';
 const String _modalOwner = 'lib/core/theme/widgets/enjoy_modal.dart';
 const String _noticeOwner = 'lib/core/notices/app_notice.dart';
 const String _lruStoreOwner = 'lib/core/cache/lru_store.dart';
@@ -30,6 +31,9 @@ final RegExp _kIsWebPattern = RegExp(r'\bkIsWeb\b');
 final RegExp _hapticPattern = RegExp(r'\bHapticFeedback\.');
 final RegExp _jsonMapTypedefPattern = RegExp(r'\btypedef\s+JsonMap\b');
 final RegExp _playerCtorPattern = RegExp(r'(?<![A-Za-z0-9_])Player\s*\(');
+final RegExp _mediaKitEnsureInitPattern = RegExp(
+  r'\bMediaKit\.ensureInitialized\b',
+);
 final RegExp _rawModalPattern = RegExp(
   r'\b(?:showDialog|showGeneralDialog|showModalBottomSheet|'
   r'showCupertinoDialog|showCupertinoModalPopup)\s*[<(]',
@@ -129,6 +133,16 @@ void main() {
       libFiles,
       _playerCtorPattern,
       allowFiles: _mediaKitPlayerOwners,
+    );
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
+  test('MediaKit.ensureInitialized is only used in $_mediaKitInitOwner', () {
+    final offenders = _findCodeMatches(
+      scanner,
+      libFiles,
+      _mediaKitEnsureInitPattern,
+      allowFiles: const {_mediaKitInitOwner},
     );
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });

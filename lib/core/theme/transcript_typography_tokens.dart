@@ -204,4 +204,27 @@ class TranscriptTypographyTokens
       )!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is TranscriptTypographyTokens &&
+            runtimeType == other.runtimeType &&
+            useSerif == other.useSerif &&
+            bodyStyle == other.bodyStyle &&
+            secondaryStyle == other.secondaryStyle &&
+            timestampStyle == other.timestampStyle &&
+            monoStyle == other.monoStyle &&
+            displaySerifStyle == other.displaySerifStyle;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    useSerif,
+    bodyStyle,
+    secondaryStyle,
+    timestampStyle,
+    monoStyle,
+    displaySerifStyle,
+  );
 }

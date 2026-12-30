@@ -25,7 +25,7 @@ import 'package:flutter/foundation.dart'
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_monotonic_clock.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session_contracts.dart';
 
 final _logPolicy = logNamed('YouTubeAudiblePlaybackPolicy');
 
@@ -102,7 +102,7 @@ class YoutubeAudiblePlaybackPolicy {
   /// to skip or freeze the minimum-delay gate (issue #665).
   final MonotonicClock _clock;
 
-  final YoutubeSession session;
+  final YoutubeAudibilitySession session;
   final YoutubeReapplyVolumeFn reapplyVolume;
   final YoutubeHealPlayFn healPlay;
 

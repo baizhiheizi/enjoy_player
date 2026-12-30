@@ -8,7 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 class TranscriptKaraokeUnderline extends SingleChildRenderObjectWidget {
   const TranscriptKaraokeUnderline({

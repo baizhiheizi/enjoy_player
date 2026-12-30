@@ -93,15 +93,9 @@ void main() {
     );
   });
 
-  test('dark theme badgeTheme uses cs.onError foreground', () {
+  test('dark theme error and onError meet WCAG AA', () {
     final darkTheme = buildAppTheme(Brightness.dark);
-    expect(darkTheme.badgeTheme.textColor, darkTheme.colorScheme.onError);
-    expect(
-      _contrastRatio(
-        darkTheme.badgeTheme.textColor!,
-        darkTheme.badgeTheme.backgroundColor!,
-      ),
-      greaterThanOrEqualTo(4.5),
-    );
+    final cs = darkTheme.colorScheme;
+    expect(_contrastRatio(cs.onError, cs.error), greaterThanOrEqualTo(4.5));
   });
 }

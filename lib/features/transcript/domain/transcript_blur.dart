@@ -10,7 +10,7 @@ library;
 import 'package:meta/meta.dart';
 
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Fixed tap-reveal hold duration (seconds). Not user-configurable.
 const int kTapRevealHoldSeconds = 3;

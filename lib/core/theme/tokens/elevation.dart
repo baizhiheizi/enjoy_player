@@ -189,6 +189,30 @@ final class _ElevationTokens {
       )!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _ElevationTokens &&
+            focusRingWidth == other.focusRingWidth &&
+            listEquals(shadowLift, other.shadowLift) &&
+            listEquals(shadowFloat, other.shadowFloat) &&
+            strokeLoopBracket == other.strokeLoopBracket &&
+            strokeRulerTrack == other.strokeRulerTrack &&
+            listEquals(shadowBrandButton, other.shadowBrandButton) &&
+            listEquals(shadowRecordButton, other.shadowRecordButton);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    focusRingWidth,
+    Object.hashAll(shadowLift),
+    Object.hashAll(shadowFloat),
+    strokeLoopBracket,
+    strokeRulerTrack,
+    Object.hashAll(shadowBrandButton),
+    Object.hashAll(shadowRecordButton),
+  );
 }
 
 extension ElevationTokenAccessors on EnjoyThemeTokens {

@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/audio/http_media_download.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/data/subtitle/alignment_language.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enricher_phonemize.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_owned_alignment.dart';

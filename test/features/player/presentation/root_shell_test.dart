@@ -3,7 +3,7 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_bottom_nav.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/app_sidebar.dart';
+import 'package:enjoy_player/shell/app_sidebar.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
@@ -12,7 +12,7 @@ import 'package:enjoy_player/features/player/application/player_engine_test_doub
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/craft/domain/craft_route.dart';
-import 'package:enjoy_player/features/player/presentation/root_shell.dart';
+import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';

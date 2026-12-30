@@ -4,7 +4,7 @@ library;
 
 import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 
 /// Resolves the catalog row for [tier] billed at [interval], or `null` when
 /// [plans] holds no matching row — callers fall back to the monthly row or

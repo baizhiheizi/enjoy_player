@@ -21,7 +21,7 @@
 library;
 
 import 'package:enjoy_player/core/utils/text_normalization.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 
 const _sentenceTerminators = <String>{'.', '?', '!', '。', '？', '！'};

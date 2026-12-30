@@ -3,31 +3,28 @@ library;
 
 import 'dart:async';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/player/player_metadata_patcher.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/completion_loop.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
-import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
-import 'package:enjoy_player/features/player/application/player_engine_rev.dart';
 import 'package:enjoy_player/features/player/application/player_engine_slot.dart';
-import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
+import 'package:enjoy_player/features/player/application/player_engine_slot_provider.dart';
 import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
-import 'open_media_provider.dart';
 import 'playback_session_persister.dart';
 
 part 'player_controller.g.dart';
@@ -49,16 +46,7 @@ class PlayerController extends _$PlayerController {
   /// Backwards-compatible alias for [engineSlot] consumed by surface hosts.
   PlayerEngineSlot get engineIdentity => engineSlot;
 
-  late final PlayerEngineSlot engineSlot = PlayerEngineSlot(
-    bumpRev: () => ref.read(playerEngineRevProvider.notifier).bump(),
-    testDouble: () => ref.read(playerEngineTestDoubleProvider),
-    allocateDefault: MediaKitPlayerEngine.new,
-    isDisposed: () => _disposed,
-    currentOpenGeneration: () => _openGate.generation,
-    abandonPendingOpen: abandonPendingOpen,
-    hasSession: () => state != null,
-    evictionDelay: () => warmedYoutubeEvictionDelay,
-  );
+  late final PlayerEngineSlot engineSlot = ref.read(playerEngineSlotProvider);
 
   late final PlayerPositionTracker _positionTracker = PlayerPositionTracker(
     ref: ref,
@@ -119,8 +107,58 @@ class PlayerController extends _$PlayerController {
 
   @override
   PlaybackSession? build() {
+    engineSlot.attachControllerDelegates(
+      isDisposed: () => _disposed,
+      currentOpenGeneration: () => _openGate.generation,
+      abandonPendingOpen: abandonPendingOpen,
+      hasSession: () => state != null,
+      evictionDelay: () => warmedYoutubeEvictionDelay,
+    );
+    final patcher = ref.read(playerMetadataPatcherProvider);
+    void onPatchIfCurrent({
+      required String mediaId,
+      int? openGeneration,
+      String? title,
+      String? thumbnailUrl,
+      String? language,
+    }) {
+      if (openGeneration != null && this.openGeneration != openGeneration) {
+        return;
+      }
+      final current = state;
+      if (current?.mediaId != mediaId) return;
+      applySessionPatch(
+        current!.copyWith(
+          mediaTitle: title,
+          thumbnailUrl: thumbnailUrl,
+          language: language,
+        ),
+      );
+    }
+
+    void onPatchLanguageIfUnknown({
+      required String mediaId,
+      required String language,
+    }) {
+      final current = state;
+      if (current == null ||
+          current.mediaId != mediaId ||
+          !isUnknownMediaLanguageTag(current.language)) {
+        return;
+      }
+      onPatchIfCurrent(mediaId: mediaId, language: language);
+    }
+
+    patcher.register(
+      patchLanguageIfUnknown: onPatchLanguageIfUnknown,
+      patchIfCurrent: onPatchIfCurrent,
+    );
     final persister = ref.read(playbackSessionPersisterProvider);
     ref.onDispose(() {
+      patcher.clear(
+        patchLanguageIfUnknown: onPatchLanguageIfUnknown,
+        patchIfCurrent: onPatchIfCurrent,
+      );
       _teardown = _disposeResources(persister);
     });
 
@@ -131,21 +169,13 @@ class PlayerController extends _$PlayerController {
     if (_disposed) return;
     _disposed = true;
     engineSlot.cancelEviction();
+    engineSlot.detachControllerDelegates();
     _completionLoop.bump();
     persister.cancel();
     await _positionTracker.cancel();
-    await ownedEngine?.dispose();
-  }
-
-  Future<void> relocateAndOpen(String mediaId, XFile picked) async {
-    final lib = ref.read(mediaLibraryRepositoryProvider);
-    await lib.relocateLocalFile(mediaId: mediaId, picked: picked);
-    state = null;
-    await openMedia(mediaId);
-    ref.invalidate(openMediaActionProvider(mediaId));
-    ref.invalidate(
-      openMediaLaunchProvider(PlayerLaunchRequest(mediaId: mediaId)),
-    );
+    final engine = ownedEngine;
+    ownedEngine = null;
+    await engine?.dispose();
   }
 
   Future<void> openMedia(

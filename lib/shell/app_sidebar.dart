@@ -16,14 +16,14 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/core/theme/widgets/nav_item_pill.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
-import 'package:enjoy_player/features/auth/presentation/widgets/sidebar_account_chip.dart';
+import 'package:enjoy_player/shell/sidebar_account_chip.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
-import 'package:enjoy_player/features/library/application/library_search_focus.dart';
+import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/app_sidebar_widgets.dart';
+import 'package:enjoy_player/shell/app_sidebar_widgets.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class AppSidebar extends ConsumerStatefulWidget {

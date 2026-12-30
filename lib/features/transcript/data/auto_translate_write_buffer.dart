@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:logging/logging.dart';
 
 import '../../../core/logging/log.dart';
-import '../../../data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import '../domain/auto_translate.dart';
 
 typedef PendingAutoTranslateLine = ({String text, String? sourceKey});

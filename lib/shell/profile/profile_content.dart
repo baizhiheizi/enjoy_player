@@ -21,17 +21,19 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/application/profile_practice_stats_provider.dart';
+import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
-import 'package:enjoy_player/features/auth/presentation/widgets/profile_hero_card.dart';
+import 'package:enjoy_player/shell/profile/profile_hero_card.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/library/application/learning_statistics_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_entry_cards.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
+import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/presentation/delete_account_store_notice.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/features/update/presentation/update_notification_dot.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
@@ -87,9 +89,13 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
   }
 
   Future<void> _confirmAndDeleteAccount() async {
+    final storeNotice = resolveDeleteAccountStoreNotice(
+      ref.read(subscriptionStatusViewProvider).value,
+    );
     await confirmAndDeleteAccount(
       context,
       ref,
+      storeNotice: storeNotice,
       onDeletingChanged: (deleting) {
         if (mounted) setState(() => _deletingAccount = deleting);
       },

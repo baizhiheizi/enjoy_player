@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// UTF-16 offsets into plain (markup-stripped) line text.
 @immutable

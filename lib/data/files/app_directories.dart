@@ -1,49 +1,83 @@
-/// Process-level memoization for `path_provider` directories, scoped by
-/// [PathProviderPlatform.instance] identity so unit tests that swap mocks
-/// stay isolated.
+/// Process-level memoization for `path_provider` directories.
 library;
 
 import 'dart:async' show unawaited;
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-final Expando<Future<Directory>> _docsDirs = Expando<Future<Directory>>(
-  'cachedDocsDir',
-);
-final Expando<Future<Directory>> _tempDirs = Expando<Future<Directory>>(
-  'cachedTempDir',
-);
-final Expando<Future<Directory>> _cacheDirs = Expando<Future<Directory>>(
-  'cachedAppCacheDir',
-);
-
-Future<Directory> _memoized(
-  Expando<Future<Directory>> memo,
-  Future<Directory> Function() load,
-) {
-  final platform = PathProviderPlatform.instance;
-  final existing = memo[platform];
-  if (existing != null) return existing;
-  final future = load();
-  memo[platform] = future;
-  unawaited(
-    future.catchError((Object _, StackTrace _) {
-      if (identical(memo[platform], future)) {
-        memo[platform] = null;
-      }
-      return Directory('');
-    }),
-  );
-  return future;
+/// Abstraction over platform directory resolution for Riverpod callers and tests.
+abstract interface class AppDirectories {
+  Future<Directory> applicationDocumentsDirectory();
+  Future<Directory> temporaryDirectory();
+  Future<Directory> applicationCacheDirectory();
 }
 
+final class _CachedDirSlot {
+  Future<Directory>? _value;
+
+  Future<Directory> load(Future<Directory> Function() fetcher) {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return fetcher();
+    }
+    final existing = _value;
+    if (existing != null) return existing;
+    final future = fetcher();
+    _value = future;
+    unawaited(
+      future.catchError((Object _, StackTrace _) {
+        if (identical(_value, future)) {
+          _value = null;
+        }
+        return Directory('');
+      }),
+    );
+    return future;
+  }
+
+  void reset() {
+    _value = null;
+  }
+}
+
+final _CachedDirSlot _docsDir = _CachedDirSlot();
+final _CachedDirSlot _tempDir = _CachedDirSlot();
+final _CachedDirSlot _cacheDir = _CachedDirSlot();
+
+/// Default [AppDirectories] backed by process-memoized `path_provider` calls.
+final class DefaultAppDirectories implements AppDirectories {
+  const DefaultAppDirectories();
+
+  @override
+  Future<Directory> applicationDocumentsDirectory() =>
+      cachedApplicationDocumentsDirectory();
+
+  @override
+  Future<Directory> temporaryDirectory() => cachedTemporaryDirectory();
+
+  @override
+  Future<Directory> applicationCacheDirectory() =>
+      cachedApplicationCacheDirectory();
+}
+
+final appDirectoriesProvider = Provider<AppDirectories>(
+  (ref) => const DefaultAppDirectories(),
+);
+
 Future<Directory> cachedApplicationDocumentsDirectory() =>
-    _memoized(_docsDirs, getApplicationDocumentsDirectory);
+    _docsDir.load(getApplicationDocumentsDirectory);
 
 Future<Directory> cachedTemporaryDirectory() =>
-    _memoized(_tempDirs, getTemporaryDirectory);
+    _tempDir.load(getTemporaryDirectory);
 
 Future<Directory> cachedApplicationCacheDirectory() =>
-    _memoized(_cacheDirs, getApplicationCacheDirectory);
+    _cacheDir.load(getApplicationCacheDirectory);
+
+@visibleForTesting
+void resetCachedAppDirectoriesForTesting() {
+  _docsDir.reset();
+  _tempDir.reset();
+  _cacheDir.reset();
+}

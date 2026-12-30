@@ -7,7 +7,7 @@ import 'dart:isolate';
 import 'package:enjoy_player/data/subtitle/ass_parser.dart';
 import 'package:enjoy_player/data/subtitle/bilingual_script_heuristics.dart';
 import 'package:enjoy_player/data/subtitle/bilingual_split_result.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 export 'package:enjoy_player/data/subtitle/bilingual_split_result.dart'
     show BilingualCuePair, BilingualSplitResult;
