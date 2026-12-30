@@ -55,9 +55,13 @@ final Logger _recoveryLog = logNamed('app-recovery');
 /// caches so stale files are purged even if lazy cache providers were never
 /// read during the current process lifetime.
 final accountAudioCachePurgeProvider = Provider<void>((ref) {
+  setActiveDefaultAudioCacheScope(ref.read(accountSessionCtrlProvider).userId);
   ref.listen(accountSessionCtrlProvider, (prev, next) {
-    if (prev?.userId != null && next.userId != prev?.userId) {
-      unawaited(clearDefaultAccountAudioCaches());
+    final prevUserId = prev?.userId;
+    final nextUserId = next.userId;
+    setActiveDefaultAudioCacheScope(nextUserId);
+    if (prevUserId != null && nextUserId != prevUserId) {
+      unawaited(clearDefaultAccountAudioCaches(keepScope: nextUserId));
     }
   });
 });

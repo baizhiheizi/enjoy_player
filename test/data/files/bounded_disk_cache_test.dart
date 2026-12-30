@@ -344,4 +344,201 @@ void main() {
       expect(speechFile.existsSync(), isFalse);
     },
   );
+
+  test(
+    'A->B switch while A cleanup is paused preserves B files and deletes A files',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync('ab_switch_purge_');
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() {
+        setActiveDefaultAudioCacheScope(null);
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
+
+      final craftA =
+          File(
+              p.join(
+                root.path,
+                '.os_cache',
+                'craft_cache',
+                'acct_a',
+                'old.mp3',
+              ),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+      final speechA =
+          File(
+              p.join(
+                root.path,
+                '.os_cache',
+                'speech_dna_audio',
+                'acct_a',
+                'old.wav',
+              ),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([4, 5, 6]);
+      final legacyFile =
+          File(p.join(root.path, '.os_cache', 'craft_cache', 'legacy.mp3'))
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([9, 9]);
+
+      setActiveDefaultAudioCacheScope('acct_a');
+      final pauseGate = Completer<void>();
+      final enteredDelete = Completer<void>();
+      final cleanupFuture = clearDefaultAccountAudioCaches(
+        beforeDelete: (name) async {
+          if (!enteredDelete.isCompleted) {
+            enteredDelete.complete();
+          }
+          await pauseGate.future;
+        },
+      );
+
+      await enteredDelete.future;
+      setActiveDefaultAudioCacheScope('acct_b');
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([7, 8, 9], 200),
+        ),
+        accountScope: 'acct_b',
+      );
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([6, 7, 8], 200),
+        ),
+        accountScope: 'acct_b',
+      );
+      final craftB = await craftCache.getOrDownload(
+        'https://example.test/b.mp3',
+      );
+      final speechB = await speechCache.resolvePlayableFile(
+        'https://example.test/b.wav',
+      );
+
+      pauseGate.complete();
+      await cleanupFuture;
+
+      expect(craftA.existsSync(), isFalse);
+      expect(speechA.existsSync(), isFalse);
+      expect(legacyFile.existsSync(), isFalse);
+      expect(craftB.existsSync(), isTrue);
+      expect(await craftB.readAsBytes(), [7, 8, 9]);
+      expect(speechB.existsSync(), isTrue);
+      expect(await speechB.readAsBytes(), [6, 7, 8]);
+    },
+  );
+
+  test(
+    'concurrent oversized downloads both succeed and remain on disk',
+    () async {
+      final root = Directory.systemTemp.createTempSync('concurrent_oversized_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+      final firstGate = Completer<void>();
+      final secondStarted = Completer<void>();
+
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient((req) async {
+          if (req.url.path.endsWith('1.mp3')) {
+            await firstGate.future;
+            return http.Response.bytes(List<int>.filled(32, 1), 200);
+          }
+          secondStarted.complete();
+          return http.Response.bytes(List<int>.filled(32, 2), 200);
+        }),
+        resolveCacheDir: () async => craftDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient((req) async {
+          if (req.url.path.endsWith('1.wav')) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            return http.Response.bytes(List<int>.filled(32, 3), 200);
+          }
+          return http.Response.bytes(List<int>.filled(32, 4), 200);
+        }),
+        resolveCacheDir: () async => speechDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+
+      final c1Future = craftCache.getOrDownload('https://example.test/1.mp3');
+      final c2 = await craftCache.getOrDownload('https://example.test/2.mp3');
+      await secondStarted.future;
+      firstGate.complete();
+      final c1 = await c1Future;
+
+      final speechResults = await Future.wait([
+        speechCache.resolvePlayableFile('https://example.test/1.wav'),
+        speechCache.resolvePlayableFile('https://example.test/2.wav'),
+      ]);
+
+      expect(c1.existsSync(), isTrue);
+      expect(c2.existsSync(), isTrue);
+      expect(c1.path, isNot(c2.path));
+      expect(await c1.readAsBytes(), List<int>.filled(32, 1));
+      expect(await c2.readAsBytes(), List<int>.filled(32, 2));
+      expect(speechResults[0].existsSync(), isTrue);
+      expect(speechResults[1].existsSync(), isTrue);
+      expect(speechResults[0].path, isNot(speechResults[1].path));
+    },
+  );
+
+  test(
+    'cache hit interrupted by account switch during touch does not return old path',
+    () async {
+      final root = Directory.systemTemp.createTempSync('hit_switch_race_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+
+      var switchCraftOnTouch = false;
+      late final CraftAudioCache craftCache;
+      craftCache = CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([1, 2, 3, 4], 200),
+        ),
+        resolveCacheDir: () async => craftDir,
+        accountScope: 'u1',
+        onTouch: (_) async {
+          if (switchCraftOnTouch) {
+            craftCache.setAccountScope('u2');
+          }
+        },
+      );
+      await craftCache.getOrDownload('https://example.test/hit.mp3');
+      switchCraftOnTouch = true;
+      await expectLater(
+        craftCache.getOrDownload('https://example.test/hit.mp3'),
+        throwsStateError,
+      );
+
+      var switchSpeechOnTouch = false;
+      late final SpeechDnaAudioCache speechCache;
+      speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([5, 6, 7, 8], 200),
+        ),
+        resolveCacheDir: () async => speechDir,
+        accountScope: 'u1',
+        onTouch: (_) async {
+          if (switchSpeechOnTouch) {
+            speechCache.setAccountScope('u2');
+          }
+        },
+      );
+      await speechCache.resolvePlayableFile('https://example.test/hit.wav');
+      switchSpeechOnTouch = true;
+      await expectLater(
+        speechCache.resolvePlayableFile('https://example.test/hit.wav'),
+        throwsStateError,
+      );
+    },
+  );
 }

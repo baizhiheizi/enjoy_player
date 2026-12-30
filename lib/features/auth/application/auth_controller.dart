@@ -257,6 +257,7 @@ class AuthCtrl extends _$AuthCtrl {
       _log.warning('failed to read refresh token before sign-out', e, st);
     }
     await repo.clearSession();
+    setActiveDefaultAudioCacheScope(null);
     state = const AsyncData(AuthSignedOut());
     unawaited(clearDefaultAccountAudioCaches());
     unawaited(repo.revokeRefreshTokenBestEffort(refreshToken));
@@ -300,7 +301,7 @@ class AuthCtrl extends _$AuthCtrl {
     }
     final activeUserId = ref.mounted ? accountId(state.value) : null;
     if (activeUserId != userId) {
-      unawaited(clearDefaultAccountAudioCaches());
+      unawaited(clearDefaultAccountAudioCacheScope(userId));
       try {
         await deleteUserSessionDatabase(userId);
       } catch (e, st) {

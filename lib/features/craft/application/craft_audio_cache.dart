@@ -38,6 +38,7 @@ final class CraftAudioCache {
     Duration maxAge = kCraftAudioCacheMaxAge,
     DateTime Function()? clock,
     String? accountScope,
+    Future<void> Function(File file)? onTouch,
   }) : _resolveCacheDir = resolveCacheDir ?? _defaultCacheDir,
        _clock = clock ?? DateTime.now {
     _accountScope = accountScope;
@@ -46,6 +47,7 @@ final class CraftAudioCache {
       maxBytes: maxBytes,
       maxAge: maxAge,
       clock: _clock,
+      onTouch: onTouch,
     );
   }
 
@@ -102,11 +104,13 @@ final class CraftAudioCache {
   bool _isStale(int gen, String? scope) =>
       gen != _sessionGeneration || scope != _accountScope;
 
-  Future<void> clear() {
+  Future<void> clear({String? keepScope}) {
     _sessionGeneration++;
     _inFlight.clear();
-    return _diskCache.clear();
+    return _diskCache.clear(keepScope: keepScope);
   }
+
+  Future<void> clearScope(String scope) => _diskCache.clearScope(scope);
 
   Future<void> prune() => _diskCache.prune();
 
@@ -115,14 +119,19 @@ final class CraftAudioCache {
     required int gen,
     required String? scope,
   }) async {
-    final root = await _resolveCacheDir();
     final dir = await _scopedDirFor(scope);
     if (_isStale(gen, scope)) {
       throw StateError('Craft audio cache session changed');
     }
     final file = File(p.join(dir.path, '${keyForUrl(url)}.mp3'));
     if (await file.exists() && await file.length() > 0) {
+      if (_isStale(gen, scope)) {
+        throw StateError('Craft audio cache session changed');
+      }
       await _diskCache.touch(file);
+      if (_isStale(gen, scope)) {
+        throw StateError('Craft audio cache session changed');
+      }
       return file;
     }
     final response = await httpClient.get(Uri.parse(url));
@@ -140,8 +149,9 @@ final class CraftAudioCache {
       throw const FormatException('Empty audio response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
-      final tempFile = await _diskCache.writeOversizedTemp(root, bytes, '.mp3');
+      final tempFile = await _diskCache.writeOversizedTemp(dir, bytes, '.mp3');
       if (_isStale(gen, scope)) {
+        _diskCache.releaseOversizedTemp(tempFile);
         if (await tempFile.exists()) await tempFile.delete();
         throw StateError('Craft audio cache session changed');
       }
@@ -161,6 +171,10 @@ final class CraftAudioCache {
         throw StateError('Craft audio cache session changed');
       }
       await _diskCache.touch(file);
+      if (_isStale(gen, scope)) {
+        if (await file.exists()) await file.delete();
+        throw StateError('Craft audio cache session changed');
+      }
     } on Object {
       if (await partial.exists()) await partial.delete();
       rethrow;
@@ -175,15 +189,20 @@ final class CraftAudioCache {
 }
 
 final craftAudioCacheProvider = Provider<CraftAudioCache>((ref) {
+  final initialUserId = ref.read(accountSessionCtrlProvider).userId;
+  setActiveDefaultAudioCacheScope(initialUserId);
   final cache = CraftAudioCache(
     httpClient: ref.watch(httpClientProvider),
-    accountScope: ref.read(accountSessionCtrlProvider).userId,
+    accountScope: initialUserId,
   );
   ref.listen(accountSessionCtrlProvider, (prev, next) {
-    final changed = next.userId != prev?.userId;
-    cache.setAccountScope(next.userId);
-    if (prev?.userId != null && changed) {
-      unawaited(cache.clear());
+    final prevUserId = prev?.userId;
+    final nextUserId = next.userId;
+    if (nextUserId == prevUserId) return;
+    setActiveDefaultAudioCacheScope(nextUserId);
+    cache.setAccountScope(nextUserId);
+    if (prevUserId != null) {
+      unawaited(cache.clearScope(prevUserId));
     }
   });
   return cache;
