@@ -373,5 +373,51 @@ void main() {
       final fromProvider = container.read(audioFocusCoordinatorProvider);
       expect(identical(bootstrapped, fromProvider), isTrue);
     });
+
+    test(
+      'overlapping beginLesson calls for same token do not clear newer owner',
+      () async {
+        final lesson = Object();
+        final enteredFirst = Completer<void>();
+        final gateFirst = Completer<bool>();
+        session.setActiveTrueEntered = enteredFirst;
+        session.pendingSetActiveTrue = gateFirst;
+
+        final first = coordinator.beginLesson(lesson);
+        await enteredFirst.future;
+        session.setActiveTrueEntered = null;
+
+        final second = coordinator.beginLesson(lesson);
+        gateFirst.complete(true);
+
+        expect(await first, isFalse);
+        expect(await second, isTrue);
+        expect(coordinator.isPlaybackActive(lesson), isTrue);
+      },
+    );
+
+    test(
+      'interruption begin during pending activation invalidates grant',
+      () async {
+        final lesson = Object();
+        final entered = Completer<void>();
+        final gate = Completer<bool>();
+        session.setActiveTrueEntered = entered;
+        session.pendingSetActiveTrue = gate;
+
+        final pending = coordinator.beginLesson(lesson);
+        await entered.future;
+        session.setActiveTrueEntered = null;
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+        gate.complete(true);
+
+        expect(await pending, isFalse);
+        expect(coordinator.isPlaybackActive(lesson), isFalse);
+      },
+    );
   });
 }

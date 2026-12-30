@@ -267,4 +267,44 @@ void main() {
       expect(fakePlayer.pauseCalls, 1);
     },
   );
+
+  test(
+    'interruption arriving during delayed open stops playback before resume',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer();
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      )..noteVideoControllerAttachedForTest();
+      addTearDown(engine.dispose);
+
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      fakePlayer.openEntered = entered;
+      fakePlayer.openGate = gate;
+
+      final openFuture = engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/interrupted.mp3'),
+      );
+      await entered.future;
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gate.complete();
+      await openFuture;
+
+      expect(fakePlayer.openCalls, 1);
+      expect(fakePlayer.playCalls, 0);
+      expect(fakePlayer.stopCalls, 1);
+    },
+  );
 }

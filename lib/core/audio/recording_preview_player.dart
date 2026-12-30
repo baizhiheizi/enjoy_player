@@ -32,8 +32,8 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     this._idleTimeout = kRecordingPreviewIdleTimeout,
     this._audioFocus,
     this._resolveAudioFocus,
-    @visibleForTesting mk.Player Function()? playerFactory,
-    @visibleForTesting void Function()? ensureInitialized,
+    mk.Player Function()? playerFactory,
+    void Function()? ensureInitialized,
   }) : _playerFactory = playerFactory ?? mk.Player.new,
        _ensureInitialized =
            ensureInitialized ??
@@ -234,6 +234,12 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   /// Plays [path] from disk from the start; stops any current preview first.
   @override
   Future<void> play(String path) async {
+    await playFile(path);
+  }
+
+  /// Plays [path] from disk, returning `false` if audio focus was denied.
+  @override
+  Future<bool> playFile(String path) async {
     _requireNotDisposed();
     final file = File(path);
     if (!await file.exists()) {
@@ -242,18 +248,19 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _requireNotDisposed();
     final abs = file.absolute.path;
     final uri = Uri.file(abs).toString();
-    await _openAndPlay(
+    return _openAndPlay(
       media: mk.Media(uri),
       loadedPath: abs,
       failureMessage: 'preview playback failed',
     );
   }
 
-  /// Streams [url] directly through `media_kit`.
+  /// Streams [url] directly through `media_kit`, returning `false` if audio
+  /// focus was denied.
   @override
-  Future<void> playUrl(String url) async {
+  Future<bool> playUrl(String url) {
     _requireNotDisposed();
-    await _openAndPlay(
+    return _openAndPlay(
       media: mk.Media(url),
       loadedPath: null,
       failureMessage: 'preview url playback failed',
@@ -271,7 +278,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     );
   }
 
-  Future<void> _openAndPlay({
+  Future<bool> _openAndPlay({
     required mk.Media media,
     required String? loadedPath,
     required String failureMessage,
@@ -290,11 +297,11 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
         _playing = false;
       }
       _loadedPath = null;
-      if (_disposed || gen != _clipGeneration) return;
+      if (_disposed || gen != _clipGeneration) return false;
       _ensureFocusRegistered();
       final focus = _registeredFocus;
-      if (focus != null && !await focus.beginPreview(this)) return;
-      if (_disposed || gen != _clipGeneration) return;
+      if (focus != null && !await focus.beginPreview(this)) return false;
+      if (_disposed || gen != _clipGeneration) return false;
       final player = _ensurePlayer();
       await player.open(media, play: false);
       if (_disposed ||
@@ -302,7 +309,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
           (focus != null && !focus.isPlaybackActive(this))) {
         await player.stop();
         focus?.releasePreview(this);
-        return;
+        return false;
       }
       _loadedPath = loadedPath;
       await player.play();
@@ -312,10 +319,11 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
         await player.stop();
         _loadedPath = null;
         focus?.releasePreview(this);
-        return;
+        return false;
       }
       _playing = true;
       if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
+      return true;
     } catch (e, st) {
       _log.warning(failureMessage, e, st);
       _playing = false;

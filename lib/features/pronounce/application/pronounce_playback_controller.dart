@@ -60,15 +60,15 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
 
   /// Plays [url], recreating the engine once if the existing instance is stale
   /// (common after hot reload of the keepAlive controller).
-  Future<void> _playUrl(String url, int gen) async {
+  Future<bool> _playUrl(String url, int gen) async {
     final engine = _ensureEngine();
     try {
-      await engine.playUrl(url);
+      return await engine.playUrl(url);
     } on Object {
-      if (_gate.isStale(gen) || !ref.mounted) return;
+      if (_gate.isStale(gen) || !ref.mounted) return false;
       await _resetEngine();
-      if (_gate.isStale(gen) || !ref.mounted) return;
-      await _ensureEngine().playUrl(url);
+      if (_gate.isStale(gen) || !ref.mounted) return false;
+      return _ensureEngine().playUrl(url);
     }
   }
 
@@ -121,9 +121,13 @@ class PronouncePlaybackController extends _$PronouncePlaybackController {
 
       if (_gate.isStale(gen) || !ref.mounted) return;
 
-      await _playUrl(url, gen);
+      final started = await _playUrl(url, gen);
       if (_gate.isStale(gen) || !ref.mounted) {
         await _engine?.stop();
+        return;
+      }
+      if (!started) {
+        state = const PronouncePlaybackState.idle();
         return;
       }
       state = PronouncePlaybackState(

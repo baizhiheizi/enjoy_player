@@ -278,6 +278,16 @@ void main() {
     expect(engine.playedUrls, isEmpty);
     container = makeContainer();
   });
+
+  test('denied focus returns idle instead of entering playing state', () async {
+    engine.allowPlay = false;
+    container = makeContainer();
+    final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+
+    await ctrl.play(target('blocked'));
+    expect(container.read(pronouncePlaybackControllerProvider).isIdle, isTrue);
+    expect(engine.playedUrls, isEmpty);
+  });
 }
 
 Never _boomThrowSite() {
@@ -289,7 +299,7 @@ final class _ThrowingPronounceAudioEngine implements PronounceAudioEngine {
   Stream<void> get onComplete => const Stream<void>.empty();
 
   @override
-  Future<void> playUrl(String url) async => _boomThrowSite();
+  Future<bool> playUrl(String url) async => _boomThrowSite();
 
   @override
   Future<void> stop() async {}

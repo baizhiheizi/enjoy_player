@@ -118,6 +118,7 @@ class MediaKitPlayerEngine
     if (_disposed) return;
     final player = __player;
     if (player == null) return;
+    if (!await _notifyLessonPlay() || _disposed) return;
     await player.play();
   }
 

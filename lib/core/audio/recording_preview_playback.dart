@@ -49,5 +49,11 @@ abstract interface class RecordingPreviewTransport
   Stream<void> get completed;
   Future<void> pause();
   Future<void> resume();
-  Future<void> playUrl(String url);
+
+  /// Returns `true` when playback started, or `false` when focus was denied.
+  Future<bool> playUrl(String url);
+
+  /// Returns `true` when local file playback started, or `false` when focus
+  /// was denied.
+  Future<bool> playFile(String path);
 }

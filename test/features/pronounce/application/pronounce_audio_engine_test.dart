@@ -33,6 +33,7 @@ final class _FakePreviewTransport implements RecordingPreviewTransport {
   int stopCalls = 0;
   int disposeCalls = 0;
   bool failPlayUrl = false;
+  bool allowPlayUrl = true;
   bool lastPlayedFileExisted = false;
 
   @override
@@ -51,17 +52,24 @@ final class _FakePreviewTransport implements RecordingPreviewTransport {
   Stream<void> get completed => _completed.stream;
 
   @override
-  Future<void> playUrl(String url) async {
+  Future<bool> playUrl(String url) async {
     playedUrls.add(url);
     if (failPlayUrl) {
       throw StateError('direct url failed');
     }
+    return allowPlayUrl;
+  }
+
+  @override
+  Future<bool> playFile(String path) async {
+    lastPlayedFileExisted = File(path).existsSync();
+    playedPaths.add(path);
+    return true;
   }
 
   @override
   Future<void> play(String path) async {
-    lastPlayedFileExisted = File(path).existsSync();
-    playedPaths.add(path);
+    await playFile(path);
   }
 
   @override
@@ -157,5 +165,17 @@ void main() {
       engine.playUrl('https://cdn.example/slow.mp3'),
       throwsA(isA<TimeoutException>()),
     );
+  });
+
+  test('focus denial returns false without triggering HTTP fallback', () async {
+    final client = _CountingHttpClient();
+    final player = _FakePreviewTransport()..allowPlayUrl = false;
+    final engine = MediaKitPronounceEngine(player: player, httpClient: client);
+    addTearDown(engine.dispose);
+
+    final started = await engine.playUrl('https://cdn.example/blocked.mp3');
+    expect(started, isFalse);
+    expect(client.getCalls, 0);
+    expect(player.playedPaths, isEmpty);
   });
 }

@@ -12,7 +12,9 @@ import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 
 abstract interface class PronounceAudioEngine {
-  Future<void> playUrl(String url);
+  /// Returns `true` when playback started, or `false` when focus was denied
+  /// or the request was superseded.
+  Future<bool> playUrl(String url);
   Future<void> stop();
   Stream<void> get onComplete;
   Future<void> dispose();
@@ -38,7 +40,7 @@ final class MediaKitPronounceEngine implements PronounceAudioEngine {
            RecordingPreviewPlayer(
              audioFocus: audioFocus,
              resolveAudioFocus: audioFocus == null
-                 ? () => AudioFocusCoordinator.processActive
+                 ? AudioFocusCoordinator.ensureProcessActive
                  : null,
            ),
        _customHttpGet = httpGet,
@@ -80,27 +82,26 @@ final class MediaKitPronounceEngine implements PronounceAudioEngine {
   Stream<void> get onComplete => _complete.stream;
 
   @override
-  Future<void> playUrl(String url) async {
-    if (_disposed) return;
+  Future<bool> playUrl(String url) async {
+    if (_disposed) return false;
     final gen = ++_playGen;
     _ensureWired();
     await _player.stop();
     await _cleanupTempDir();
-    if (_disposed || gen != _playGen) return;
+    if (_disposed || gen != _playGen) return false;
     try {
-      await _player.playUrl(url);
-      return;
+      return await _player.playUrl(url);
     } on Object catch (e, st) {
-      if (_disposed || gen != _playGen) return;
+      if (_disposed || gen != _playGen) return false;
       _log.info('Direct URL playback failed; falling back to temp file', e, st);
     }
-    await _playViaTempFile(url, gen);
+    return _playViaTempFile(url, gen);
   }
 
-  Future<void> _playViaTempFile(String url, int gen) async {
+  Future<bool> _playViaTempFile(String url, int gen) async {
     final uri = Uri.parse(url);
     final response = await _get(uri);
-    if (_disposed || gen != _playGen) return;
+    if (_disposed || gen != _playGen) return false;
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(
         'Pronounce audio download failed: HTTP ${response.statusCode}',
@@ -118,10 +119,17 @@ final class MediaKitPronounceEngine implements PronounceAudioEngine {
       await tempFile.writeAsBytes(bytes, flush: true);
       if (_disposed || gen != _playGen) {
         await _deleteDir(tempDir);
-        return;
+        return false;
       }
       _tempDir = tempDir;
-      await _player.play(tempFile.path);
+      final started = await _player.playFile(tempFile.path);
+      if (!started) {
+        if (identical(_tempDir, tempDir)) {
+          _tempDir = null;
+        }
+        await _deleteDir(tempDir);
+      }
+      return started;
     } on Object {
       if (identical(_tempDir, tempDir)) {
         _tempDir = null;

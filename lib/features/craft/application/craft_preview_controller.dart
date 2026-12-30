@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+import 'package:media_kit/media_kit.dart' as mk;
+
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
@@ -12,12 +14,16 @@ class CraftPreviewController implements CraftCardAudioEngine {
     RecordingPreviewTransport? player,
     bool? ownsPlayer,
     this._audioFocus,
+    this._playerFactory,
+    this._ensureInitialized,
   }) : _injectedPlayer = player,
        _ownsPlayer = ownsPlayer ?? (player == null);
 
   final RecordingPreviewTransport? _injectedPlayer;
   final bool _ownsPlayer;
   final AudioFocusCoordinator? _audioFocus;
+  final mk.Player Function()? _playerFactory;
+  final void Function()? _ensureInitialized;
   RecordingPreviewTransport? _player;
   StreamSubscription<void>? _completeSub;
   final _completeController = StreamController<void>.broadcast();
@@ -84,8 +90,10 @@ class CraftPreviewController implements CraftCardAudioEngine {
         RecordingPreviewPlayer(
           audioFocus: _audioFocus,
           resolveAudioFocus: _audioFocus == null
-              ? () => AudioFocusCoordinator.processActive
+              ? AudioFocusCoordinator.ensureProcessActive
               : null,
+          playerFactory: _playerFactory,
+          ensureInitialized: _ensureInitialized,
         );
     _player = created;
     _completeSub = created.completed.listen((_) {
