@@ -10,12 +10,11 @@ import 'package:enjoy_player/features/player/presentation/widgets/media_kit_vide
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_video_stage.dart';
 
 /// Builds the video stage widget the surface host mounts for [engine].
-typedef PlayerStageBuilder =
-    Widget Function(
-      PlayerEngine engine, {
-      required double maxWidth,
-      required double maxHeight,
-    });
+typedef PlayerStageBuilder = Widget Function(
+  PlayerEngine engine, {
+  required double maxWidth,
+  required double maxHeight,
+});
 
 /// The production engine → stage mapping.
 ///

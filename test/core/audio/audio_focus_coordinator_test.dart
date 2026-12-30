@@ -479,129 +479,117 @@ void main() {
       },
     );
 
-    test(
-      'interruption begin during pending capture setActive invalidates grant and unwinds session',
-      () async {
-        final capture = Object();
-        final entered = Completer<void>();
-        final gate = Completer<bool>();
-        session.setActiveTrueEntered = entered;
-        session.pendingSetActiveTrue = gate;
+    test('interruption begin during pending capture setActive invalidates grant and unwinds session', () async {
+      final capture = Object();
+      final entered = Completer<void>();
+      final gate = Completer<bool>();
+      session.setActiveTrueEntered = entered;
+      session.pendingSetActiveTrue = gate;
 
-        final pending = coordinator.beginCapture(capture);
-        await entered.future;
-        session.setActiveTrueEntered = null;
+      final pending = coordinator.beginCapture(capture);
+      await entered.future;
+      session.setActiveTrueEntered = null;
 
-        session.interruptionsController.add(
-          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
-        );
-        await Future<void>.delayed(Duration.zero);
-        gate.complete(true);
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gate.complete(true);
 
-        expect(await pending, isFalse);
-        expect(coordinator.isCapturing, isFalse);
-        expect(session.events, [
-          'configureRecording',
-          'setActive(true)',
-          'setActive(false)',
-          'configurePlayback',
-        ]);
-      },
-    );
+      expect(await pending, isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(session.events, [
+        'configureRecording',
+        'setActive(true)',
+        'setActive(false)',
+        'configurePlayback',
+      ]);
+    });
 
-    test(
-      'interruption begin during pending configureRecording invalidates capture without activating',
-      () async {
-        final capture = Object();
-        final entered = Completer<void>();
-        final gate = Completer<void>();
-        session.configureRecordingEntered = entered;
-        session.pendingConfigureRecording = gate;
+    test('interruption begin during pending configureRecording invalidates capture without activating', () async {
+      final capture = Object();
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      session.configureRecordingEntered = entered;
+      session.pendingConfigureRecording = gate;
 
-        final pending = coordinator.beginCapture(capture);
-        await entered.future;
-        session.configureRecordingEntered = null;
+      final pending = coordinator.beginCapture(capture);
+      await entered.future;
+      session.configureRecordingEntered = null;
 
-        session.interruptionsController.add(
-          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
-        );
-        await Future<void>.delayed(Duration.zero);
-        gate.complete();
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gate.complete();
 
-        expect(await pending, isFalse);
-        expect(coordinator.isCapturing, isFalse);
-        expect(session.events, ['configureRecording', 'configurePlayback']);
-      },
-    );
+      expect(await pending, isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(session.events, ['configureRecording', 'configurePlayback']);
+    });
 
-    test(
-      'interruption begin and end during pending capture setActive still invalidates attempt',
-      () async {
-        final capture = Object();
-        final entered = Completer<void>();
-        final gate = Completer<bool>();
-        session.setActiveTrueEntered = entered;
-        session.pendingSetActiveTrue = gate;
+    test('interruption begin and end during pending capture setActive still invalidates attempt', () async {
+      final capture = Object();
+      final entered = Completer<void>();
+      final gate = Completer<bool>();
+      session.setActiveTrueEntered = entered;
+      session.pendingSetActiveTrue = gate;
 
-        final pending = coordinator.beginCapture(capture);
-        await entered.future;
-        session.setActiveTrueEntered = null;
+      final pending = coordinator.beginCapture(capture);
+      await entered.future;
+      session.setActiveTrueEntered = null;
 
-        session.interruptionsController.add(
-          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
-        );
-        await Future<void>.delayed(Duration.zero);
-        session.interruptionsController.add(
-          AudioInterruptionEvent(false, AudioInterruptionType.pause),
-        );
-        await Future<void>.delayed(Duration.zero);
-        gate.complete(true);
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      session.interruptionsController.add(
+        AudioInterruptionEvent(false, AudioInterruptionType.pause),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gate.complete(true);
 
-        expect(await pending, isFalse);
-        expect(coordinator.isCapturing, isFalse);
-        expect(session.events, [
-          'configureRecording',
-          'setActive(true)',
-          'setActive(false)',
-          'configurePlayback',
-        ]);
-      },
-    );
+      expect(await pending, isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(session.events, [
+        'configureRecording',
+        'setActive(true)',
+        'setActive(false)',
+        'configurePlayback',
+      ]);
+    });
 
-    test(
-      'overlapping captures interrupted during first activation unwind session when both drain',
-      () async {
-        final captureA = Object();
-        final captureB = Object();
-        final entered = Completer<void>();
-        final gate = Completer<bool>();
-        session.setActiveTrueEntered = entered;
-        session.pendingSetActiveTrue = gate;
+    test('overlapping captures interrupted during first activation unwind session when both drain', () async {
+      final captureA = Object();
+      final captureB = Object();
+      final entered = Completer<void>();
+      final gate = Completer<bool>();
+      session.setActiveTrueEntered = entered;
+      session.pendingSetActiveTrue = gate;
 
-        final pendingA = coordinator.beginCapture(captureA);
-        await entered.future;
-        session.setActiveTrueEntered = null;
+      final pendingA = coordinator.beginCapture(captureA);
+      await entered.future;
+      session.setActiveTrueEntered = null;
 
-        final pendingB = coordinator.beginCapture(captureB);
-        await Future<void>.delayed(Duration.zero);
+      final pendingB = coordinator.beginCapture(captureB);
+      await Future<void>.delayed(Duration.zero);
 
-        session.interruptionsController.add(
-          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
-        );
-        await Future<void>.delayed(Duration.zero);
-        gate.complete(true);
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      gate.complete(true);
 
-        expect(await pendingA, isFalse);
-        expect(await pendingB, isFalse);
-        expect(coordinator.isCapturing, isFalse);
-        expect(session.events, [
-          'configureRecording',
-          'setActive(true)',
-          'setActive(false)',
-          'configurePlayback',
-        ]);
-      },
-    );
+      expect(await pendingA, isFalse);
+      expect(await pendingB, isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(session.events, [
+        'configureRecording',
+        'setActive(true)',
+        'setActive(false)',
+        'configurePlayback',
+      ]);
+    });
 
     test(
       'capture rolls back token when any active client pause callback throws',
@@ -622,145 +610,136 @@ void main() {
       },
     );
 
-    test(
-      'release during pending activation invalidates grant and only deactivates when ownerless',
-      () async {
-        final first = Object();
-        final enteredFirst = Completer<void>();
-        final gateFirst = Completer<bool>();
-        session.setActiveTrueEntered = enteredFirst;
-        session.pendingSetActiveTrue = gateFirst;
+    test('release during pending activation invalidates grant and only deactivates when ownerless', () async {
+      final first = Object();
+      final enteredFirst = Completer<void>();
+      final gateFirst = Completer<bool>();
+      session.setActiveTrueEntered = enteredFirst;
+      session.pendingSetActiveTrue = gateFirst;
 
-        final pendingFirst = coordinator.beginPreview(first);
-        await enteredFirst.future;
-        session.setActiveTrueEntered = null;
+      final pendingFirst = coordinator.beginPreview(first);
+      await enteredFirst.future;
+      session.setActiveTrueEntered = null;
 
-        coordinator.releasePreview(first);
-        gateFirst.complete(true);
+      coordinator.releasePreview(first);
+      gateFirst.complete(true);
 
-        expect(await pendingFirst, isFalse);
-        expect(coordinator.isPlaybackActive(first), isFalse);
-        expect(session.events, [
-          'configurePlayback',
-          'setActive(true)',
-          'setActive(false)',
-        ]);
+      expect(await pendingFirst, isFalse);
+      expect(coordinator.isPlaybackActive(first), isFalse);
+      expect(session.events, [
+        'configurePlayback',
+        'setActive(true)',
+        'setActive(false)',
+      ]);
 
-        session.events.clear();
-        final secondEntered = Completer<void>();
-        final secondGate = Completer<bool>();
-        final oldPreview = Object();
-        final successor = Object();
-        session.setActiveTrueEntered = secondEntered;
-        session.pendingSetActiveTrue = secondGate;
+      session.events.clear();
+      final secondEntered = Completer<void>();
+      final secondGate = Completer<bool>();
+      final oldPreview = Object();
+      final successor = Object();
+      session.setActiveTrueEntered = secondEntered;
+      session.pendingSetActiveTrue = secondGate;
 
-        final pendingOld = coordinator.beginPreview(oldPreview);
-        await secondEntered.future;
-        session.setActiveTrueEntered = null;
+      final pendingOld = coordinator.beginPreview(oldPreview);
+      await secondEntered.future;
+      session.setActiveTrueEntered = null;
 
-        coordinator.releasePreview(oldPreview);
-        final pendingSuccessor = coordinator.beginPreview(successor);
-        secondGate.complete(true);
+      coordinator.releasePreview(oldPreview);
+      final pendingSuccessor = coordinator.beginPreview(successor);
+      secondGate.complete(true);
 
-        expect(await pendingOld, isFalse);
-        expect(await pendingSuccessor, isTrue);
-        expect(coordinator.isPlaybackActive(oldPreview), isFalse);
-        expect(coordinator.isPlaybackActive(successor), isTrue);
-        expect(session.events, ['setActive(true)', 'setActive(true)']);
-      },
-    );
+      expect(await pendingOld, isFalse);
+      expect(await pendingSuccessor, isTrue);
+      expect(coordinator.isPlaybackActive(oldPreview), isFalse);
+      expect(coordinator.isPlaybackActive(successor), isTrue);
+      expect(session.events, ['setActive(true)', 'setActive(true)']);
+    });
 
-    test(
-      'beginPreview aborts and preserves lesson ownership when lesson pause throws',
-      () async {
-        final lesson = Object();
-        final preview = Object();
-        var failPause = false;
-        coordinator.registerLesson(
-          lesson,
-          AudioFocusClientCallbacks(
-            pause: () {
-              if (failPause) throw StateError('lesson-pause-boom');
-            },
-          ),
-        );
-        expect(await coordinator.beginLesson(lesson), isTrue);
-        session.events.clear();
+    test('beginPreview aborts and preserves lesson ownership when lesson pause throws', () async {
+      final lesson = Object();
+      final preview = Object();
+      var failPause = false;
+      coordinator.registerLesson(
+        lesson,
+        AudioFocusClientCallbacks(
+          pause: () {
+            if (failPause) throw StateError('lesson-pause-boom');
+          },
+        ),
+      );
+      expect(await coordinator.beginLesson(lesson), isTrue);
+      session.events.clear();
 
-        failPause = true;
-        expect(await coordinator.beginPreview(preview), isFalse);
-        expect(coordinator.isPlaybackActive(preview), isFalse);
-        expect(coordinator.isPlaybackActive(lesson), isTrue);
-        expect(session.events, isEmpty);
+      failPause = true;
+      expect(await coordinator.beginPreview(preview), isFalse);
+      expect(coordinator.isPlaybackActive(preview), isFalse);
+      expect(coordinator.isPlaybackActive(lesson), isTrue);
+      expect(session.events, isEmpty);
 
-        failPause = false;
-        expect(await coordinator.beginPreview(preview), isTrue);
-        expect(coordinator.isPlaybackActive(preview), isTrue);
-        expect(coordinator.isPlaybackActive(lesson), isFalse);
-        expect(session.events, ['setActive(true)']);
-      },
-    );
+      failPause = false;
+      expect(await coordinator.beginPreview(preview), isTrue);
+      expect(coordinator.isPlaybackActive(preview), isTrue);
+      expect(coordinator.isPlaybackActive(lesson), isFalse);
+      expect(session.events, ['setActive(true)']);
+    });
 
-    test(
-      'failed handoff does not resurrect prior owner released or unregistered mid-pause',
-      () async {
-        final prior = Object();
-        final next = Object();
-        final pauseEntered = Completer<void>();
-        final pauseGate = Completer<void>();
-        late void Function() unregisterPrior;
-        unregisterPrior = coordinator.registerPreview(
-          prior,
-          AudioFocusClientCallbacks(
-            pause: () async {
-              if (!pauseEntered.isCompleted) pauseEntered.complete();
-              await pauseGate.future;
-              throw StateError('pause-failed-after-release');
-            },
-          ),
-        );
-        expect(await coordinator.beginPreview(prior), isTrue);
-        session.events.clear();
+    test('failed handoff does not resurrect prior owner released or unregistered mid-pause', () async {
+      final prior = Object();
+      final next = Object();
+      final pauseEntered = Completer<void>();
+      final pauseGate = Completer<void>();
+      late void Function() unregisterPrior;
+      unregisterPrior = coordinator.registerPreview(
+        prior,
+        AudioFocusClientCallbacks(
+          pause: () async {
+            if (!pauseEntered.isCompleted) pauseEntered.complete();
+            await pauseGate.future;
+            throw StateError('pause-failed-after-release');
+          },
+        ),
+      );
+      expect(await coordinator.beginPreview(prior), isTrue);
+      session.events.clear();
 
-        final pendingNext = coordinator.beginLesson(next);
-        await pauseEntered.future;
-        unregisterPrior();
-        pauseGate.complete();
+      final pendingNext = coordinator.beginLesson(next);
+      await pauseEntered.future;
+      unregisterPrior();
+      pauseGate.complete();
 
-        expect(await pendingNext, isFalse);
-        expect(coordinator.isPlaybackActive(prior), isFalse);
-        expect(coordinator.isPlaybackActive(next), isFalse);
-        await Future<void>.delayed(Duration.zero);
-        expect(session.events, ['setActive(false)']);
+      expect(await pendingNext, isFalse);
+      expect(coordinator.isPlaybackActive(prior), isFalse);
+      expect(coordinator.isPlaybackActive(next), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(session.events, ['setActive(false)']);
 
-        session.events.clear();
-        final capturePrior = Object();
-        final captureEntered = Completer<void>();
-        final captureGate = Completer<void>();
-        coordinator.registerPreview(
-          capturePrior,
-          AudioFocusClientCallbacks(
-            pause: () async {
-              if (!captureEntered.isCompleted) captureEntered.complete();
-              await captureGate.future;
-              throw StateError('capture-pause-failed-after-release');
-            },
-          ),
-        );
-        expect(await coordinator.beginPreview(capturePrior), isTrue);
-        session.events.clear();
+      session.events.clear();
+      final capturePrior = Object();
+      final captureEntered = Completer<void>();
+      final captureGate = Completer<void>();
+      coordinator.registerPreview(
+        capturePrior,
+        AudioFocusClientCallbacks(
+          pause: () async {
+            if (!captureEntered.isCompleted) captureEntered.complete();
+            await captureGate.future;
+            throw StateError('capture-pause-failed-after-release');
+          },
+        ),
+      );
+      expect(await coordinator.beginPreview(capturePrior), isTrue);
+      session.events.clear();
 
-        final pendingCapture = coordinator.beginCapture(Object());
-        await captureEntered.future;
-        coordinator.releasePreview(capturePrior);
-        captureGate.complete();
+      final pendingCapture = coordinator.beginCapture(Object());
+      await captureEntered.future;
+      coordinator.releasePreview(capturePrior);
+      captureGate.complete();
 
-        expect(await pendingCapture, isFalse);
-        expect(coordinator.isCapturing, isFalse);
-        expect(coordinator.isPlaybackActive(capturePrior), isFalse);
-        await Future<void>.delayed(Duration.zero);
-        expect(session.events, ['setActive(false)']);
-      },
-    );
+      expect(await pendingCapture, isFalse);
+      expect(coordinator.isCapturing, isFalse);
+      expect(coordinator.isPlaybackActive(capturePrior), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(session.events, ['setActive(false)']);
+    });
   });
 }

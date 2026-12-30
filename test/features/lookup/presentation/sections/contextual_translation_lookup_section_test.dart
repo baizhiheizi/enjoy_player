@@ -229,9 +229,8 @@ void main() {
       expect(find.text('HTTP 402'), findsNothing);
       expect(
         find.text(
-          lookupAppLocalizations(
-            const Locale('en'),
-          ).subscriptionViewPlansAndPackages,
+          lookupAppLocalizations(const Locale('en'))
+              .subscriptionViewPlansAndPackages,
         ),
         findsNothing,
       );
@@ -299,9 +298,8 @@ void main() {
     );
     expect(
       find.text(
-        lookupAppLocalizations(
-          const Locale('en'),
-        ).subscriptionViewPlansAndPackages,
+        lookupAppLocalizations(const Locale('en'))
+            .subscriptionViewPlansAndPackages,
       ),
       findsNothing,
     );

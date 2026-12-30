@@ -43,10 +43,13 @@ final class HighlightClipSaveResult {
   final int cueCount;
 }
 
-typedef HighlightClipFfmpegFn =
-    Future<String> Function(HighlightClipFfmpegRequest request);
-typedef HighlightClipSourceUriResolver =
-    Future<String?> Function(AppDatabase db, String mediaId);
+typedef HighlightClipFfmpegFn = Future<String> Function(
+  HighlightClipFfmpegRequest request,
+);
+typedef HighlightClipSourceUriResolver = Future<String?> Function(
+  AppDatabase db,
+  String mediaId,
+);
 typedef HighlightClipTempDirResolver = Future<Directory> Function();
 
 final highlightClipServiceProvider = Provider<HighlightClipService>(

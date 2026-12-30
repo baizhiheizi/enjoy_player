@@ -23,9 +23,10 @@ void main() {
   ].join('\n===\n');
 
   /// All handler names the JS side calls, e.g. `callHandler('onVideoEvent',…)`.
-  final jsCalledHandlers = RegExp(
-    r"callHandler\(\s*'([A-Za-z]+)'",
-  ).allMatches(jsSources).map((m) => m.group(1)!).toSet();
+  final jsCalledHandlers = RegExp(r"callHandler\(\s*'([A-Za-z]+)'")
+      .allMatches(jsSources)
+      .map((m) => m.group(1)!)
+      .toSet();
 
   /// Event names emitted with a literal second argument.
   final literalEventNames = RegExp(
@@ -37,9 +38,9 @@ void main() {
   final arrayEventNames = RegExp(r'var events=\[([^\]]*)\]')
       .allMatches(jsSources)
       .expand((m) {
-        return RegExp(
-          r"'([a-zA-Z]+)'",
-        ).allMatches(m.group(1)!).map((inner) => inner.group(1)!);
+        return RegExp(r"'([a-zA-Z]+)'")
+            .allMatches(m.group(1)!)
+            .map((inner) => inner.group(1)!);
       })
       .toSet();
 

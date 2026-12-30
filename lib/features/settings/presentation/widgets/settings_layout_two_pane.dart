@@ -103,10 +103,8 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 6, bottom: 20),
                   child: Text(
                     spec.hint(l10n),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 13.5,
-                      color: t.ink3,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 13.5, color: t.ink3),
                   ),
                 ),
                 spec.wrapInCard

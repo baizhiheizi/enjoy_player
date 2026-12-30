@@ -105,9 +105,9 @@ class _FlashcardBack extends StatelessWidget {
                           unselectedLabelColor: cs.onSurfaceVariant,
                           labelStyle: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(fontWeight: FontWeight.w600),
-                          unselectedLabelStyle: Theme.of(
-                            context,
-                          ).textTheme.labelSmall,
+                          unselectedLabelStyle: Theme.of(context)
+                              .textTheme
+                              .labelSmall,
                           labelPadding: EdgeInsets.symmetric(
                             horizontal: t.space12,
                           ),

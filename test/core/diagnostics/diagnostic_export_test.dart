@@ -79,9 +79,9 @@ void main() {
       final archive = buildDiagnosticArchive(manifest: manifest);
       expect(archive.files.length, 1);
       expect(archive.files.first.name, 'manifest.json');
-      final decoded =
-          jsonDecode(utf8.decode(archive.files.first.content as List<int>))
-              as Map<String, dynamic>;
+      final decoded = jsonDecode(
+        utf8.decode(archive.files.first.content as List<int>),
+      ) as Map<String, dynamic>;
       expect(decoded['appVersion'], '1');
     });
 

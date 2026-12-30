@@ -14,6 +14,7 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 class _FakeMicRecorder implements MicRecorder {
@@ -268,27 +269,24 @@ void main() {
       },
     );
 
-    test(
-      'echoRegionRecordingsOnceProvider does not cache stale empty results across writes',
-      () async {
-        final before = await container.read(
-          echoRegionRecordingsOnceProvider(query).future,
-        );
-        expect(before, isEmpty);
+    test('echoRegionRecordingsOnceProvider does not cache stale empty results across writes', () async {
+      final before = await container.read(
+        echoRegionRecordingsOnceProvider(query).future,
+      );
+      expect(before, isEmpty);
 
-        await insert(
-          id: 'fresh-take',
-          referenceStart: 1200,
-          referenceDuration: 500,
-        );
-        await Future<void>.delayed(Duration.zero);
+      await insert(
+        id: 'fresh-take',
+        referenceStart: 1200,
+        referenceDuration: 500,
+      );
+      await Future<void>.delayed(Duration.zero);
 
-        final after = await container.read(
-          echoRegionRecordingsOnceProvider(query).future,
-        );
-        expect(after.map((r) => r.id), ['fresh-take']);
-      },
-    );
+      final after = await container.read(
+        echoRegionRecordingsOnceProvider(query).future,
+      );
+      expect(after.map((r) => r.id), ['fresh-take']);
+    });
   });
 
   test('query equality compares all five fields', () {

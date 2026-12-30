@@ -164,9 +164,9 @@ void main() {
         final repo = _FakeCreditsPackagesRepository()..response = first;
         final container = _container(repo: repo);
         addTearDown(container.dispose);
-        final account =
-            container.read(accountSessionCtrlProvider.notifier)
-                as CheckoutAccount;
+        final account = container.read(
+          accountSessionCtrlProvider.notifier,
+        ) as CheckoutAccount;
         Future<CreditsPackagePurchaseSession?> buy() => container
             .read(creditsPackagePurchaseCtrlProvider.notifier)
             .purchaseExternal(packageId: 'pkg-1', expectedCredits: 100000);
@@ -250,9 +250,9 @@ void main() {
         );
         final container = _container(repo: repo);
         addTearDown(container.dispose);
-        final account =
-            container.read(accountSessionCtrlProvider.notifier)
-                as CheckoutAccount;
+        final account = container.read(
+          accountSessionCtrlProvider.notifier,
+        ) as CheckoutAccount;
         if (duringLaunch) fakeUrlLauncher.delayed = Completer<bool>();
         final pending = container
             .read(creditsPackagePurchaseCtrlProvider.notifier)

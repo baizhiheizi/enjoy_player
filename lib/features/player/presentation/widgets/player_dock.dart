@@ -81,9 +81,8 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
       playerIsBufferingProvider.select((a) => a.value ?? false),
     );
     final hasLines = ref.watch(
-      transcriptHasLinesForMediaProvider(
-        chrome.mediaId,
-      ).select((a) => a.value ?? false),
+      transcriptHasLinesForMediaProvider(chrome.mediaId)
+          .select((a) => a.value ?? false),
     );
     final playbackRate = ref.watch(
       playerPreferencesCtrlProvider.select((p) => p.playbackRate),

@@ -25,14 +25,13 @@ import 'diagnostic_session_header.dart';
 import 'log_file_sink.dart';
 import 'log_redaction.dart';
 
-typedef DeveloperLogCallback =
-    void Function(
-      String message, {
-      String name,
-      int level,
-      Object? error,
-      StackTrace? stackTrace,
-    });
+typedef DeveloperLogCallback = void Function(
+  String message, {
+  String name,
+  int level,
+  Object? error,
+  StackTrace? stackTrace,
+});
 
 void _defaultDeveloperLog(
   String message, {

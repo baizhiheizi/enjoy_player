@@ -41,9 +41,8 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: [
-          allTranscriptsForMediaProvider(
-            mediaId,
-          ).overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
+          allTranscriptsForMediaProvider(mediaId)
+              .overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
           transcriptFetchCtrlProvider(mediaId).overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.loading),
           ),

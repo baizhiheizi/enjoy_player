@@ -55,9 +55,9 @@ void main() {
   });
 
   test('one job occupies the shared pool', () {
-    final poolJobs = RegExp(
-      r'runs-on: \[self-hosted, Linux, ci\]',
-    ).allMatches(workflow).length;
+    final poolJobs = RegExp(r'runs-on: \[self-hosted, Linux, ci\]')
+        .allMatches(workflow)
+        .length;
     expect(
       poolJobs,
       1,

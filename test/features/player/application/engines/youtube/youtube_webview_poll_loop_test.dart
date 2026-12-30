@@ -1,19 +1,20 @@
 import 'dart:async';
 
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
+
 import '../../../helpers/fake_monotonic_clock.dart';
+
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_play_retry_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_poll_loop.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-typedef _ResultFn =
-    void Function({
-      required Duration position,
-      Duration? newDuration,
-      required bool jsPaused,
-      required bool jsEnded,
-    });
+typedef _ResultFn = void Function({
+  required Duration position,
+  Duration? newDuration,
+  required bool jsPaused,
+  required bool jsEnded,
+});
 
 class _FakePollDriver {
   _ResultFn? latest;

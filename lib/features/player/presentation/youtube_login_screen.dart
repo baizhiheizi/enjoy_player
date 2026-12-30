@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -71,9 +72,8 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
       final controller = _controller;
       final environment = await ensureAppWebViewEnvironment();
       if (!mounted) return;
-      await CookieManager.instance(
-        webViewEnvironment: environment,
-      ).deleteAllCookies();
+      await CookieManager.instance(webViewEnvironment: environment)
+          .deleteAllCookies();
       if (!mounted) return;
       await controller?.loadUrl(
         urlRequest: URLRequest(url: WebUri('https://m.youtube.com')),

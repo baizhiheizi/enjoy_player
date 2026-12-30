@@ -119,36 +119,30 @@ void main() {
     },
   );
 
-  test(
-    'reuses injected pooled http.Client across fallback downloads and cleans temp files',
-    () async {
-      final client = _CountingHttpClient();
-      final player = _FakePreviewTransport()..failPlayUrl = true;
-      final engine = MediaKitPronounceEngine(
-        player: player,
-        httpClient: client,
-      );
+  test('reuses injected pooled http.Client across fallback downloads and cleans temp files', () async {
+    final client = _CountingHttpClient();
+    final player = _FakePreviewTransport()..failPlayUrl = true;
+    final engine = MediaKitPronounceEngine(player: player, httpClient: client);
 
-      await engine.playUrl('https://cdn.example/one.mp3');
-      expect(player.lastPlayedFileExisted, isTrue);
-      final firstPath = player.playedPaths.last;
+    await engine.playUrl('https://cdn.example/one.mp3');
+    expect(player.lastPlayedFileExisted, isTrue);
+    final firstPath = player.playedPaths.last;
 
-      await engine.playUrl('https://cdn.example/two.mp3');
-      expect(File(firstPath).existsSync(), isFalse);
-      expect(player.lastPlayedFileExisted, isTrue);
-      final secondPath = player.playedPaths.last;
+    await engine.playUrl('https://cdn.example/two.mp3');
+    expect(File(firstPath).existsSync(), isFalse);
+    expect(player.lastPlayedFileExisted, isTrue);
+    final secondPath = player.playedPaths.last;
 
-      expect(client.getCalls, 2);
-      expect(client.closeCalls, 0);
+    expect(client.getCalls, 2);
+    expect(client.closeCalls, 0);
 
-      await engine.stop();
-      expect(File(secondPath).existsSync(), isFalse);
+    await engine.stop();
+    expect(File(secondPath).existsSync(), isFalse);
 
-      await engine.dispose();
-      expect(client.closeCalls, 0);
-      expect(player.disposeCalls, 1);
-    },
-  );
+    await engine.dispose();
+    expect(client.closeCalls, 0);
+    expect(player.disposeCalls, 1);
+  });
 
   test('applies download timeout to fallback HTTP fetch', () async {
     final client = _CountingHttpClient()

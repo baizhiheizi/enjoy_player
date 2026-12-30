@@ -86,20 +86,17 @@ void main() {
       expect(await db.transcriptDao.getById('keep'), isNotNull);
     });
 
-    test(
-      'upsert nudges updatedAt forward on a same-second rewrite (issue #810 D5)',
-      () async {
-        final first = _transcript(id: 't-1', label: 'first');
-        await db.transcriptDao.upsert(first);
-        await db.transcriptDao.upsert(_transcript(id: 't-1', label: 'second'));
+    test('upsert nudges updatedAt forward on a same-second rewrite (issue #810 D5)', () async {
+      final first = _transcript(id: 't-1', label: 'first');
+      await db.transcriptDao.upsert(first);
+      await db.transcriptDao.upsert(_transcript(id: 't-1', label: 'second'));
 
-        final stored = await db.transcriptDao.getById('t-1');
-        expect(
-          stored!.updatedAt.difference(first.updatedAt),
-          const Duration(seconds: 1),
-        );
-      },
-    );
+      final stored = await db.transcriptDao.getById('t-1');
+      expect(
+        stored!.updatedAt.difference(first.updatedAt),
+        const Duration(seconds: 1),
+      );
+    });
 
     test(
       'upsert keeps the caller updatedAt when writes are a second apart',

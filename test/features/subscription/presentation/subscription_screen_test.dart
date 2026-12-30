@@ -342,9 +342,8 @@ void main() {
     'expired lite status renders free plan with never-expires and selectable Lite/Pro',
     (tester) async {
       const expiredIso = '2026-11-11T00:00:00.000Z';
-      final formattedExpired = DateFormat.yMMMMd(
-        'en',
-      ).format(DateTime.parse(expiredIso).toLocal());
+      final formattedExpired = DateFormat.yMMMMd('en')
+          .format(DateTime.parse(expiredIso).toLocal());
 
       await tester.pumpWidget(
         _harness(

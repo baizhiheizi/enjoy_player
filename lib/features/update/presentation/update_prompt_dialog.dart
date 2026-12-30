@@ -312,9 +312,8 @@ class _UpdateProgressBody extends StatelessWidget {
     if (p.phase == UpdateInstallPhase.failed) {
       return Text(
         _failureMessage(l10n, p.failureReason),
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: colorScheme.error),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: colorScheme.error),
       );
     }
 

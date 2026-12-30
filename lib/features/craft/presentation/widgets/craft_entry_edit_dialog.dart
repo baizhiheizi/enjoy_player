@@ -14,12 +14,11 @@ import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_sections.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-typedef CraftEditSourceCallback =
-    Future<bool> Function(
-      String newSourceText, {
-      String? contextNote,
-      bool includeContextNote,
-    });
+typedef CraftEditSourceCallback = Future<bool> Function(
+  String newSourceText, {
+  String? contextNote,
+  bool includeContextNote,
+});
 
 Future<void> showCraftEntryEditSourceDialog(
   BuildContext context, {

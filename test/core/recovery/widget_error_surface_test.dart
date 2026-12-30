@@ -38,9 +38,9 @@ void main() {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(WidgetErrorSurface)),
     )!;
-    final surface = Theme.of(
-      tester.element(find.byType(RecoveryErrorPanel)),
-    ).colorScheme.surface;
+    final surface = Theme.of(tester.element(find.byType(RecoveryErrorPanel)))
+        .colorScheme
+        .surface;
 
     expect(find.byType(RecoveryErrorLayout), findsOneWidget);
     expect(find.byType(RecoveryErrorPanel), findsOneWidget);

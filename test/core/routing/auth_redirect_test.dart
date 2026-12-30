@@ -295,39 +295,36 @@ void main() {
       );
     });
 
-    test(
-      'checkoutReturnTarget maps credits_package to /credits and others to /subscription',
-      () {
-        expect(
-          checkoutReturnTarget(
-            Uri.parse(
-              'enjoyplayer://checkout/return?result=success&kind=credits_package',
-            ),
+    test('checkoutReturnTarget maps credits_package to /credits and others to /subscription', () {
+      expect(
+        checkoutReturnTarget(
+          Uri.parse(
+            'enjoyplayer://checkout/return?result=success&kind=credits_package',
           ),
-          kCreditsRoutePath,
-        );
-        expect(
-          checkoutReturnTarget(
-            Uri.parse(
-              'enjoyplayer://checkout/return?result=success&kind=auto_renew',
-            ),
+        ),
+        kCreditsRoutePath,
+      );
+      expect(
+        checkoutReturnTarget(
+          Uri.parse(
+            'enjoyplayer://checkout/return?result=success&kind=auto_renew',
           ),
-          kSubscriptionRoutePath,
-        );
-        expect(
-          checkoutReturnTarget(
-            Uri.parse(
-              'enjoyplayer://checkout/return?result=cancel&kind=subscription',
-            ),
+        ),
+        kSubscriptionRoutePath,
+      );
+      expect(
+        checkoutReturnTarget(
+          Uri.parse(
+            'enjoyplayer://checkout/return?result=cancel&kind=subscription',
           ),
-          kSubscriptionRoutePath,
-        );
-        expect(
-          checkoutReturnTarget(Uri.parse('enjoyplayer://checkout/return')),
-          kSubscriptionRoutePath,
-        );
-      },
-    );
+        ),
+        kSubscriptionRoutePath,
+      );
+      expect(
+        checkoutReturnTarget(Uri.parse('enjoyplayer://checkout/return')),
+        kSubscriptionRoutePath,
+      );
+    });
 
     test('resolveCheckoutReturnRedirect respects auth state and target', () {
       const signedIn = AsyncData<AuthState>(AuthSignedIn(profile: _profile));
@@ -464,18 +461,15 @@ void main() {
       },
     );
 
-    test(
-      'AndroidManifest registers intent-filters for auth/callback and checkout/return',
-      () {
-        final manifest = File('android/app/src/main/AndroidManifest.xml');
-        expect(manifest.existsSync(), isTrue);
-        final xml = manifest.readAsStringSync();
-        expect(xml, contains('android:scheme="enjoyplayer"'));
-        expect(xml, contains('android:host="auth"'));
-        expect(xml, contains('android:path="/callback"'));
-        expect(xml, contains('android:host="checkout"'));
-        expect(xml, contains('android:path="/return"'));
-      },
-    );
+    test('AndroidManifest registers intent-filters for auth/callback and checkout/return', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml');
+      expect(manifest.existsSync(), isTrue);
+      final xml = manifest.readAsStringSync();
+      expect(xml, contains('android:scheme="enjoyplayer"'));
+      expect(xml, contains('android:host="auth"'));
+      expect(xml, contains('android:path="/callback"'));
+      expect(xml, contains('android:host="checkout"'));
+      expect(xml, contains('android:path="/return"'));
+    });
   });
 }

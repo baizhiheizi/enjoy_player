@@ -47,9 +47,8 @@ void main() {
         return http.Response('[]', 200);
       });
 
-      await AudioApi(
-        _client(mock),
-      ).audios(limit: 200, page: 2, sort: 'updated_at', direction: 'desc');
+      await AudioApi(_client(mock))
+          .audios(limit: 200, page: 2, sort: 'updated_at', direction: 'desc');
 
       expect(captured!.url.path, '/api/v1/mine/audios');
       final qp = captured!.url.queryParameters;
@@ -109,9 +108,8 @@ void main() {
         return http.Response('{"audio": {"id": "a1"}}', 200);
       });
 
-      final out = await AudioApi(
-        _client(mock),
-      ).uploadAudio(<String, dynamic>{'id': 'a1'});
+      final out = await AudioApi(_client(mock))
+          .uploadAudio(<String, dynamic>{'id': 'a1'});
       expect(captured, isA<http.Request>());
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);

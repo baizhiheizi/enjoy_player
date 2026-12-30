@@ -90,18 +90,14 @@ Future<List<TranscriptAction>> _actions(
                   language: 'en',
                 ),
         ),
-        allTranscriptsForMediaProvider(
-          _mediaId,
-        ).overrideWith((ref) => Stream.value(tracks)),
-        transcriptHasLinesForMediaProvider(
-          _mediaId,
-        ).overrideWith((ref) => Stream.value(hasTranscript)),
-        transcriptDisplayReadinessForMediaProvider(
-          _mediaId,
-        ).overrideWithValue(readiness ?? _readiness(showEnrich: false)),
-        transcriptEnrichmentControllerProvider(
-          _mediaId,
-        ).overrideWithValue(enrich),
+        allTranscriptsForMediaProvider(_mediaId)
+            .overrideWith((ref) => Stream.value(tracks)),
+        transcriptHasLinesForMediaProvider(_mediaId)
+            .overrideWith((ref) => Stream.value(hasTranscript)),
+        transcriptDisplayReadinessForMediaProvider(_mediaId)
+            .overrideWithValue(readiness ?? _readiness(showEnrich: false)),
+        transcriptEnrichmentControllerProvider(_mediaId)
+            .overrideWithValue(enrich),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,

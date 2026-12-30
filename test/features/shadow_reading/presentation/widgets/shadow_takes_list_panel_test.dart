@@ -130,9 +130,8 @@ Widget _wrap({
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       recordingPreviewPlayerProvider.overrideWithValue(preview),
-      echoRegionRecordingsProvider(
-        _query,
-      ).overrideWithValue(Stream.value(takes)),
+      echoRegionRecordingsProvider(_query)
+          .overrideWithValue(Stream.value(takes)),
     ],
     child: MaterialApp(
       localizationsDelegates: const [
@@ -262,9 +261,8 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             recordingPreviewPlayerProvider.overrideWithValue(preview),
-            echoRegionRecordingsProvider(
-              _query,
-            ).overrideWithValue(controller.stream),
+            echoRegionRecordingsProvider(_query)
+                .overrideWithValue(controller.stream),
           ],
           child: MaterialApp(
             localizationsDelegates: const [

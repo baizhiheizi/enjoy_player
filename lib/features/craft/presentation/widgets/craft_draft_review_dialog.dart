@@ -255,9 +255,9 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                                 vertical: t.space8,
                               ),
                               decoration: ShapeDecoration(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.errorContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .errorContainer,
                                 shape: RoundedSuperellipseBorder(
                                   borderRadius: BorderRadius.circular(
                                     t.radiusControl,

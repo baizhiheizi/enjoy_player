@@ -161,9 +161,8 @@ void main() {
       () {
         expect(openMediaActionProvider('m1').retry, same(noProviderRetry));
         expect(
-          openMediaLaunchProvider(
-            const PlayerLaunchRequest(mediaId: 'm1'),
-          ).retry,
+          openMediaLaunchProvider(const PlayerLaunchRequest(mediaId: 'm1'))
+              .retry,
           same(noProviderRetry),
         );
         expect(

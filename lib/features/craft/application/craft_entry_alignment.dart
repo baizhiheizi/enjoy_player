@@ -18,12 +18,11 @@ import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 
 final _alignmentLog = logNamed('craft.playback');
 
-typedef CraftEntryAlignFn =
-    Future<List<Map<String, Object>>?> Function({
-      required File audioFile,
-      required String text,
-      required String language,
-    });
+typedef CraftEntryAlignFn = Future<List<Map<String, Object>>?> Function({
+  required File audioFile,
+  required String text,
+  required String language,
+});
 
 Future<List<Map<String, Object>>?> _defaultCraftEntryAligner({
   required File audioFile,

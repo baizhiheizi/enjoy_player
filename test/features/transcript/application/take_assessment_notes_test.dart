@@ -99,9 +99,8 @@ void main() {
   test('provider memoizes notes for one assessment revision', () async {
     final container = ProviderContainer(
       overrides: [
-        transcriptLinesForMediaProvider(
-          'm1',
-        ).overrideWith((ref) => Stream.value(_lines)),
+        transcriptLinesForMediaProvider('m1')
+            .overrideWith((ref) => Stream.value(_lines)),
       ],
     );
     addTearDown(container.dispose);
@@ -144,9 +143,8 @@ void main() {
   test('a different assessment revision recomputes', () async {
     final container = ProviderContainer(
       overrides: [
-        transcriptLinesForMediaProvider(
-          'm1',
-        ).overrideWith((ref) => Stream.value(_lines)),
+        transcriptLinesForMediaProvider('m1')
+            .overrideWith((ref) => Stream.value(_lines)),
       ],
     );
     addTearDown(container.dispose);

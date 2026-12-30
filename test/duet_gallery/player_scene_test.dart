@@ -271,15 +271,12 @@ List<Override> _listenOverrides(
 }) => [
   ...baseOverrides(db, playerController: _SessionController.new),
   playerEngineTestDoubleProvider.overrideWithValue(engine),
-  dexieTargetTypeForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) async => sceneIsVideo ? 'Video' : 'Audio'),
-  transcriptHasLinesForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(true)),
-  transcriptLinesForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(_lines)),
+  dexieTargetTypeForMediaProvider(_mediaId)
+      .overrideWith((ref) async => sceneIsVideo ? 'Video' : 'Audio'),
+  transcriptHasLinesForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(true)),
+  transcriptLinesForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(_lines)),
   playerIsPlayingProvider.overrideWith((ref) => Stream.value(playing)),
   displayPositionProvider.overrideWith(
     (ref) => Stream.value(const Duration(seconds: 22)),
@@ -287,13 +284,11 @@ List<Override> _listenOverrides(
   transportSliderPositionProvider.overrideWith(
     (ref) => Stream.value(const Duration(seconds: 22)),
   ),
-  secondaryTranscriptLinesForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(_translations)),
+  secondaryTranscriptLinesForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(_translations)),
   playerIsBufferingProvider.overrideWith((ref) => Stream.value(false)),
-  allTranscriptsForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
+  allTranscriptsForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
   transcriptFetchCtrlProvider(_mediaId).overrideWithValue(
     const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
   ),

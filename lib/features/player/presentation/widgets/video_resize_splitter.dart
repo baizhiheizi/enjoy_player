@@ -46,9 +46,8 @@ class VideoResizeSplitter extends StatelessWidget {
                 width: hovered ? 4 : 3,
                 height: 88,
                 decoration: BoxDecoration(
-                  color: EnjoyThemeTokens.of(
-                    context,
-                  ).ink3.withValues(alpha: hovered ? 0.65 : 0.25),
+                  color: EnjoyThemeTokens.of(context).ink3
+                      .withValues(alpha: hovered ? 0.65 : 0.25),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

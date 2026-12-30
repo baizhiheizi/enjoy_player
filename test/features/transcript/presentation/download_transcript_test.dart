@@ -73,9 +73,8 @@ Widget _harness(List<TranscriptLine> lines) {
   return ProviderScope(
     overrides: [
       playerControllerProvider.overrideWith(() => _Session('The Ferry at Six')),
-      transcriptLinesForMediaProvider(
-        _mediaId,
-      ).overrideWith((ref) => Stream.value(lines)),
+      transcriptLinesForMediaProvider(_mediaId)
+          .overrideWith((ref) => Stream.value(lines)),
     ],
     child: MaterialApp(
       theme: ThemeData(

@@ -53,9 +53,8 @@ Future<void> launchAsrGeneration(
     if (context.mounted) {
       AppNotice.success(
         context,
-        AppLocalizations.of(
-          context,
-        )!.asrPreflightLocalSubtitlesFound(autoDetected),
+        AppLocalizations.of(context)!
+            .asrPreflightLocalSubtitlesFound(autoDetected),
       );
     }
     return;

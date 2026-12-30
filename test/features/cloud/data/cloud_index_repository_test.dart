@@ -173,33 +173,30 @@ void main() {
       expect(items.first.updatedAt, DateTime.parse('2026-03-02T09:00:00.000Z'));
     });
 
-    test(
-      'passes default newestFirst sort, page=1, and includeDeleted=false to video API',
-      () async {
-        ({
-          int? limit,
-          int? page,
-          String? sort,
-          String? direction,
-          bool? includeDeleted,
-        })?
-        captured;
-        final fake = _CapturingVideoApi((args) => captured = args);
-        final repo = CloudIndexRepository(
-          audioApi: _FakeAudioApi(<Map<String, dynamic>>[]),
-          videoApi: fake,
-        );
+    test('passes default newestFirst sort, page=1, and includeDeleted=false to video API', () async {
+      ({
+        int? limit,
+        int? page,
+        String? sort,
+        String? direction,
+        bool? includeDeleted,
+      })?
+      captured;
+      final fake = _CapturingVideoApi((args) => captured = args);
+      final repo = CloudIndexRepository(
+        audioApi: _FakeAudioApi(<Map<String, dynamic>>[]),
+        videoApi: fake,
+      );
 
-        await repo.fetchVideos();
-        expect(captured, (
-          limit: 200,
-          page: 1,
-          sort: 'updated_at',
-          direction: 'desc',
-          includeDeleted: false,
-        ));
-      },
-    );
+      await repo.fetchVideos();
+      expect(captured, (
+        limit: 200,
+        page: 1,
+        sort: 'updated_at',
+        direction: 'desc',
+        includeDeleted: false,
+      ));
+    });
 
     test('forwards custom page and sort order to video API', () async {
       ({

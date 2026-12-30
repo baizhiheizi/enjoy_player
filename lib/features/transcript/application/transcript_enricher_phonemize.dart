@@ -41,9 +41,8 @@ Future<EnrichAttachment> phonemizeTranscriptLines({
   }
   switch (outcome) {
     case PhonemizeFailed(:final failure):
-      logNamed(
-        'transcript.enrichment',
-      ).warning('phonemize failed: ${failure.reason.name}');
+      logNamed('transcript.enrichment')
+          .warning('phonemize failed: ${failure.reason.name}');
       return EnrichRejected(failure.reason.name);
     case PhonemizeSuccess(lines: final phonemeLines):
       try {
@@ -51,9 +50,8 @@ Future<EnrichAttachment> phonemizeTranscriptLines({
         onProgress?.call(completed: lines.length, total: lines.length);
         return EnrichAttached(attached);
       } on Object catch (e, st) {
-        logNamed(
-          'transcript.enrichment',
-        ).warning('phoneme mapping failed: $e', e, st);
+        logNamed('transcript.enrichment')
+            .warning('phoneme mapping failed: $e', e, st);
         return const EnrichRejected('internal');
       }
   }

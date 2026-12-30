@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
@@ -176,19 +177,16 @@ void main() {
       expect(await tokenStore.readRefreshToken(), isNull);
     });
 
-    test(
-      'returns false and keeps session on HTTP 400 (malformed request, not auth revocation)',
-      () async {
-        final client = MockClient((_) async => http.Response('bad', 400));
-        final repo = build(client);
+    test('returns false and keeps session on HTTP 400 (malformed request, not auth revocation)', () async {
+      final client = MockClient((_) async => http.Response('bad', 400));
+      final repo = build(client);
 
-        final ok = await repo.refreshSession();
+      final ok = await repo.refreshSession();
 
-        expect(ok, isFalse);
-        expect(await tokenStore.readAccessToken(), 'access-1');
-        expect(await tokenStore.readRefreshToken(), 'refresh-1');
-      },
-    );
+      expect(ok, isFalse);
+      expect(await tokenStore.readAccessToken(), 'access-1');
+      expect(await tokenStore.readRefreshToken(), 'refresh-1');
+    });
 
     test('returns false when no refresh token is stored', () async {
       await tokenStore.clearAllAuthSecrets();
@@ -429,47 +427,41 @@ void main() {
       expect(uri.queryParameters['state'], 'state-123');
     });
 
-    test(
-      'revokeRefreshTokenBestEffort posts the refresh token to /api/v1/auth/logout',
-      () async {
-        final tokenStore = SecureTokenStore(const FlutterSecureStorage());
-        String? postedPath;
-        Map<String, dynamic>? postedBody;
-        final client = MockClient((request) async {
-          postedPath = request.url.path;
-          postedBody = jsonDecode(request.body) as Map<String, dynamic>;
-          return http.Response('', 204);
-        });
-        final repo = buildRepo(client, tokenStore);
+    test('revokeRefreshTokenBestEffort posts the refresh token to /api/v1/auth/logout', () async {
+      final tokenStore = SecureTokenStore(const FlutterSecureStorage());
+      String? postedPath;
+      Map<String, dynamic>? postedBody;
+      final client = MockClient((request) async {
+        postedPath = request.url.path;
+        postedBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response('', 204);
+      });
+      final repo = buildRepo(client, tokenStore);
 
-        await repo.revokeRefreshTokenBestEffort('refresh-xyz');
+      await repo.revokeRefreshTokenBestEffort('refresh-xyz');
 
-        expect(postedPath, '/api/v1/auth/logout');
-        expect(postedBody, {'refresh_token': 'refresh-xyz'});
-      },
-    );
+      expect(postedPath, '/api/v1/auth/logout');
+      expect(postedBody, {'refresh_token': 'refresh-xyz'});
+    });
 
-    test(
-      'revokeRefreshTokenBestEffort swallows the server error and skips absent or empty tokens',
-      () async {
-        final tokenStore = SecureTokenStore(const FlutterSecureStorage());
-        var networkCalls = 0;
-        final client = MockClient((_) async {
-          networkCalls++;
-          return http.Response('boom', 500);
-        });
-        final repo = buildRepo(client, tokenStore);
+    test('revokeRefreshTokenBestEffort swallows the server error and skips absent or empty tokens', () async {
+      final tokenStore = SecureTokenStore(const FlutterSecureStorage());
+      var networkCalls = 0;
+      final client = MockClient((_) async {
+        networkCalls++;
+        return http.Response('boom', 500);
+      });
+      final repo = buildRepo(client, tokenStore);
 
-        await expectLater(repo.revokeRefreshTokenBestEffort(null), completes);
-        await expectLater(repo.revokeRefreshTokenBestEffort(''), completes);
-        expect(networkCalls, 0);
+      await expectLater(repo.revokeRefreshTokenBestEffort(null), completes);
+      await expectLater(repo.revokeRefreshTokenBestEffort(''), completes);
+      expect(networkCalls, 0);
 
-        await expectLater(
-          repo.revokeRefreshTokenBestEffort('refresh-xyz'),
-          completes,
-        );
-        expect(networkCalls, 1);
-      },
-    );
+      await expectLater(
+        repo.revokeRefreshTokenBestEffort('refresh-xyz'),
+        completes,
+      );
+      expect(networkCalls, 1);
+    });
   });
 }

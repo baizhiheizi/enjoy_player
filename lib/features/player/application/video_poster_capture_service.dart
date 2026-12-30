@@ -23,11 +23,10 @@ import 'package:enjoy_player/features/player/application/player_engine_capabilit
 
 final _log = logNamed('VideoPosterCapture');
 
-typedef PosterFrameExtractor =
-    Future<Uint8List?> Function({
-      required String localPath,
-      required double seekSeconds,
-    });
+typedef PosterFrameExtractor = Future<Uint8List?> Function({
+  required String localPath,
+  required double seekSeconds,
+});
 
 const Duration _kPosterExtractTimeout = Duration(seconds: 15);
 

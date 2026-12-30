@@ -80,9 +80,8 @@ class SyncDownloadService {
   }
 
   Future<SyncResult> _queueVocabularyPull({required bool fresh}) =>
-      SyncPullFeed.forDatabase(
-        _db,
-      ).vocabulary(fresh, () => _downloadVocabulary(resetCursor: fresh));
+      SyncPullFeed.forDatabase(_db)
+          .vocabulary(fresh, () => _downloadVocabulary(resetCursor: fresh));
 
   Future<SyncResult> _downloadVocabulary({required bool resetCursor}) async {
     final results = await Future.wait([

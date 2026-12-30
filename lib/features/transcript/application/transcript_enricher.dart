@@ -42,9 +42,8 @@ final class TranscriptEnricher {
       'mapped=$alignmentLanguage extractable=$extractable lines=${lines.length}',
     );
     if (alignmentLanguage == null) {
-      logNamed(
-        'transcript.enrichment',
-      ).warning('enrich failed: unsupportedLanguage lang=$language');
+      logNamed('transcript.enrichment')
+          .warning('enrich failed: unsupportedLanguage lang=$language');
       return const TranscriptEnrichmentErr('unsupportedLanguage');
     }
     if (cancel?.isCancelled ?? false) {
@@ -73,9 +72,8 @@ final class TranscriptEnricher {
         if (cancel?.isCancelled ?? false) {
           return const TranscriptEnrichmentErr('cancelled');
         }
-        logNamed(
-          'transcript.enrichment',
-        ).warning('HTTP media download failed: $e', e, st);
+        logNamed('transcript.enrichment')
+            .warning('HTTP media download failed: $e', e, st);
         return const TranscriptEnrichmentErr('audioUnavailable');
       }
     }
@@ -119,9 +117,8 @@ final class TranscriptEnricher {
             cancel: cancel,
           );
         } on Object catch (e, st) {
-          logNamed(
-            'transcript.enrichment',
-          ).warning('phoneme mapping failed: $e', e, st);
+          logNamed('transcript.enrichment')
+              .warning('phoneme mapping failed: $e', e, st);
           return const TranscriptEnrichmentErr('internal');
         }
       case EnrichRejected(:final reason):
@@ -171,9 +168,8 @@ final class TranscriptEnricher {
       (line) => line.timeline != null && line.timeline!.isNotEmpty,
     );
     if (!anyNested) {
-      logNamed(
-        'transcript.enrichment',
-      ).warning('enrich failed: noNestedWords id=$transcriptId');
+      logNamed('transcript.enrichment')
+          .warning('enrich failed: noNestedWords id=$transcriptId');
       return const TranscriptEnrichmentErr('noNestedWords');
     }
     if (cancel?.isCancelled ?? false) {

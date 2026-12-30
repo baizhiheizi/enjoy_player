@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir_cleanup.dart';
 
 void main() {
@@ -61,9 +62,8 @@ void main() {
       String? browserBaseUrl,
     }) {
       final toolDir = Directory('${workspace.path}/tool')..createSync();
-      File(
-        'tool/prefetch_sqlite3_libs.sh',
-      ).copySync('${toolDir.path}/prefetch_sqlite3_libs.sh');
+      File('tool/prefetch_sqlite3_libs.sh')
+          .copySync('${toolDir.path}/prefetch_sqlite3_libs.sh');
       File('${workspace.path}/pubspec.lock').writeAsStringSync('''
 packages:
   sqlite3:

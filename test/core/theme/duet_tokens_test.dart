@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,9 +14,8 @@ Color _parseColor(String raw) {
   if (raw.startsWith('#')) {
     return Color(0xFF000000 | int.parse(raw.substring(1), radix: 16));
   }
-  final match = RegExp(
-    r'rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)',
-  ).firstMatch(raw);
+  final match = RegExp(r'rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)')
+      .firstMatch(raw);
   if (match == null) {
     throw ArgumentError.value(raw, 'raw', 'unsupported color syntax');
   }

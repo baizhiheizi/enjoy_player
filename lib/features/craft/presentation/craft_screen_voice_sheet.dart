@@ -64,9 +64,9 @@ Future<CraftLanguageVoicePick?> showCraftLanguageVoiceSheet({
                       _LanguageChip(
                         label: choice.label,
                         selected: choice.value == targetLanguage,
-                        onTap: () => Navigator.of(
-                          sheetCtx,
-                        ).pop((language: choice.value, voice: null)),
+                        onTap: () =>
+                            Navigator.of(sheetCtx)
+                                .pop((language: choice.value, voice: null)),
                       ),
                   ],
                 ),
@@ -83,9 +83,9 @@ Future<CraftLanguageVoicePick?> showCraftLanguageVoiceSheet({
                   _VoiceOptionRow(
                     voice: voice,
                     selected: voice.id == activeVoice?.id,
-                    onTap: () => Navigator.of(
-                      sheetCtx,
-                    ).pop((language: null, voice: voice)),
+                    onTap: () =>
+                        Navigator.of(sheetCtx)
+                            .pop((language: null, voice: voice)),
                   ),
                   SizedBox(height: t.space8),
                 ],

@@ -3,9 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final workflow = File(
-    '.github/workflows/release_publish.yml',
-  ).readAsStringSync();
+  final workflow = File('.github/workflows/release_publish.yml')
+      .readAsStringSync();
 
   test(
     'release_publish.yml checks out the resolved tag for the release body',
@@ -14,14 +13,11 @@ void main() {
     },
   );
 
-  test(
-    'release_publish.yml reaches the notes step via env, not step-local shell vars',
-    () {
-      expect(workflow, contains(r'TAG: ${{ steps.tag.outputs.tag }}'));
-      expect(workflow, contains(r'version="${TAG#v}"'));
-      expect(workflow, isNot(contains(r'version="${tag#v}"')));
-    },
-  );
+  test('release_publish.yml reaches the notes step via env, not step-local shell vars', () {
+    expect(workflow, contains(r'TAG: ${{ steps.tag.outputs.tag }}'));
+    expect(workflow, contains(r'version="${TAG#v}"'));
+    expect(workflow, isNot(contains(r'version="${tag#v}"')));
+  });
 
   test(
     'release_publish.yml extracts the version section, not the whole CHANGELOG',

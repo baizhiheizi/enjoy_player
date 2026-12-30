@@ -104,169 +104,163 @@ void main() {
     expect(rev3, greaterThan(rev2));
   });
 
-  test(
-    'HotkeysCtrl build catch path bumps bindingsRevision and invalidates dispatch index',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      var closed = false;
-      addTearDown(() async {
-        if (!closed) {
-          await db.close();
-        }
-      });
-
-      final container = ProviderContainer(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
-      );
-      addTearDown(container.dispose);
-
-      await container.read(hotkeysCtrlProvider.future);
-      final ctrl = container.read(hotkeysCtrlProvider.notifier);
-      expect(await ctrl.setBinding('player.togglePlay', 'k'), isTrue);
-      final revBeforeError = ctrl.bindingsRevision;
-
-      final ctx = HotkeyCtx(read: container.read);
-      final cmd = _TestCommand('player.togglePlay', gate: true);
-      final commands = [cmd];
-
-      expect(
-        dispatchHotkey(
-          event: _keyDown(LogicalKeyboardKey.keyK),
-          ctrl: ctrl,
-          ctx: ctx,
-          commands: commands,
-        ),
-        isTrue,
-      );
-      expect(cmd.executed, 1);
-      expect(
-        dispatchHotkey(
-          event: _keyDown(LogicalKeyboardKey.space),
-          ctrl: ctrl,
-          ctx: ctx,
-          commands: commands,
-        ),
-        isFalse,
-      );
-
-      closed = true;
-      await db.close();
-      container.invalidate(hotkeysCtrlProvider);
-      final fallback = await container.read(hotkeysCtrlProvider.future);
-      expect(fallback, isEmpty);
-      expect(ctrl.bindingsRevision, greaterThan(revBeforeError));
-
-      expect(
-        dispatchHotkey(
-          event: _keyDown(LogicalKeyboardKey.keyK),
-          ctrl: ctrl,
-          ctx: ctx,
-          commands: commands,
-        ),
-        isFalse,
-      );
-      expect(
-        dispatchHotkey(
-          event: _keyDown(LogicalKeyboardKey.space),
-          ctrl: ctrl,
-          ctx: ctx,
-          commands: commands,
-        ),
-        isTrue,
-      );
-      expect(cmd.executed, 2);
-    },
-  );
-
-  test(
-    'indexed dispatchHotkey matches linear scan across bindings, collisions, and macOS aliasing',
-    () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final ctx = HotkeyCtx(read: container.read);
-
-      final bindings = <String, String>{
-        for (final d in hotkeyDefinitions) d.id: d.defaultKeys,
-        'global.help': '{',
-        'player.togglePlay': 'space',
-        'craft.togglePlay': 'space',
-        'global.search': 'ctrl+k',
-      };
-      final ctrl = _MutableHotkeysCtrl(bindings);
-      final cCtrl = container.read(hotkeysCtrlProvider.notifier);
-      expect(cCtrl, isNotNull);
-
-      final indexedContainer = ProviderContainer(
-        overrides: [hotkeysCtrlProvider.overrideWith(() => ctrl)],
-      );
-      addTearDown(indexedContainer.dispose);
-      await indexedContainer.read(hotkeysCtrlProvider.future);
-      final activeCtrl = indexedContainer.read(hotkeysCtrlProvider.notifier);
-
-      final commandsIndexed = [
-        _TestCommand('modal.close', gate: false),
-        _TestCommand('craft.togglePlay', gate: false),
-        _TestCommand('player.togglePlay', gate: true),
-        _TestCommand('global.help', gate: true),
-        _TestCommand('global.search', gate: true),
-        _TestCommand('player.nextLine', gate: true),
-      ];
-      final commandsLinear = [
-        _TestCommand('modal.close', gate: false),
-        _TestCommand('craft.togglePlay', gate: false),
-        _TestCommand('player.togglePlay', gate: true),
-        _TestCommand('global.help', gate: true),
-        _TestCommand('global.search', gate: true),
-        _TestCommand('player.nextLine', gate: true),
-      ];
-
-      final events = <KeyDownEvent>[
-        _keyDown(LogicalKeyboardKey.space),
-        _keyDown(LogicalKeyboardKey.escape),
-        _keyDown(LogicalKeyboardKey.braceLeft),
-        _keyDown(LogicalKeyboardKey.arrowRight),
-        _keyDown(LogicalKeyboardKey.keyK),
-        _keyDown(LogicalKeyboardKey.keyZ),
-        _keyDown(LogicalKeyboardKey.keyJ),
-      ];
-
-      for (final ev in events) {
-        final hitIndexed = dispatchHotkey(
-          event: ev,
-          ctrl: activeCtrl,
-          ctx: ctx,
-          commands: commandsIndexed,
-        );
-        final hitLinear = _linearDispatch(
-          event: ev,
-          ctrl: activeCtrl,
-          ctx: ctx,
-          commands: commandsLinear,
-          macOs: Platform.isMacOS,
-        );
-        expect(hitIndexed, hitLinear != null);
+  test('HotkeysCtrl build catch path bumps bindingsRevision and invalidates dispatch index', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    var closed = false;
+    addTearDown(() async {
+      if (!closed) {
+        await db.close();
       }
+    });
 
-      expect(commandsIndexed.map((c) => c.executed).toList(), [
-        for (final c in commandsLinear) c.executed,
-      ]);
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
 
-      ctrl.updateLocalBinding('player.togglePlay', 'j');
-      final hitAfterMut = dispatchHotkey(
-        event: _keyDown(LogicalKeyboardKey.keyJ),
+    await container.read(hotkeysCtrlProvider.future);
+    final ctrl = container.read(hotkeysCtrlProvider.notifier);
+    expect(await ctrl.setBinding('player.togglePlay', 'k'), isTrue);
+    final revBeforeError = ctrl.bindingsRevision;
+
+    final ctx = HotkeyCtx(read: container.read);
+    final cmd = _TestCommand('player.togglePlay', gate: true);
+    final commands = [cmd];
+
+    expect(
+      dispatchHotkey(
+        event: _keyDown(LogicalKeyboardKey.keyK),
+        ctrl: ctrl,
+        ctx: ctx,
+        commands: commands,
+      ),
+      isTrue,
+    );
+    expect(cmd.executed, 1);
+    expect(
+      dispatchHotkey(
+        event: _keyDown(LogicalKeyboardKey.space),
+        ctrl: ctrl,
+        ctx: ctx,
+        commands: commands,
+      ),
+      isFalse,
+    );
+
+    closed = true;
+    await db.close();
+    container.invalidate(hotkeysCtrlProvider);
+    final fallback = await container.read(hotkeysCtrlProvider.future);
+    expect(fallback, isEmpty);
+    expect(ctrl.bindingsRevision, greaterThan(revBeforeError));
+
+    expect(
+      dispatchHotkey(
+        event: _keyDown(LogicalKeyboardKey.keyK),
+        ctrl: ctrl,
+        ctx: ctx,
+        commands: commands,
+      ),
+      isFalse,
+    );
+    expect(
+      dispatchHotkey(
+        event: _keyDown(LogicalKeyboardKey.space),
+        ctrl: ctrl,
+        ctx: ctx,
+        commands: commands,
+      ),
+      isTrue,
+    );
+    expect(cmd.executed, 2);
+  });
+
+  test('indexed dispatchHotkey matches linear scan across bindings, collisions, and macOS aliasing', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final ctx = HotkeyCtx(read: container.read);
+
+    final bindings = <String, String>{
+      for (final d in hotkeyDefinitions) d.id: d.defaultKeys,
+      'global.help': '{',
+      'player.togglePlay': 'space',
+      'craft.togglePlay': 'space',
+      'global.search': 'ctrl+k',
+    };
+    final ctrl = _MutableHotkeysCtrl(bindings);
+    final cCtrl = container.read(hotkeysCtrlProvider.notifier);
+    expect(cCtrl, isNotNull);
+
+    final indexedContainer = ProviderContainer(
+      overrides: [hotkeysCtrlProvider.overrideWith(() => ctrl)],
+    );
+    addTearDown(indexedContainer.dispose);
+    await indexedContainer.read(hotkeysCtrlProvider.future);
+    final activeCtrl = indexedContainer.read(hotkeysCtrlProvider.notifier);
+
+    final commandsIndexed = [
+      _TestCommand('modal.close', gate: false),
+      _TestCommand('craft.togglePlay', gate: false),
+      _TestCommand('player.togglePlay', gate: true),
+      _TestCommand('global.help', gate: true),
+      _TestCommand('global.search', gate: true),
+      _TestCommand('player.nextLine', gate: true),
+    ];
+    final commandsLinear = [
+      _TestCommand('modal.close', gate: false),
+      _TestCommand('craft.togglePlay', gate: false),
+      _TestCommand('player.togglePlay', gate: true),
+      _TestCommand('global.help', gate: true),
+      _TestCommand('global.search', gate: true),
+      _TestCommand('player.nextLine', gate: true),
+    ];
+
+    final events = <KeyDownEvent>[
+      _keyDown(LogicalKeyboardKey.space),
+      _keyDown(LogicalKeyboardKey.escape),
+      _keyDown(LogicalKeyboardKey.braceLeft),
+      _keyDown(LogicalKeyboardKey.arrowRight),
+      _keyDown(LogicalKeyboardKey.keyK),
+      _keyDown(LogicalKeyboardKey.keyZ),
+      _keyDown(LogicalKeyboardKey.keyJ),
+    ];
+
+    for (final ev in events) {
+      final hitIndexed = dispatchHotkey(
+        event: ev,
         ctrl: activeCtrl,
         ctx: ctx,
         commands: commandsIndexed,
       );
-      expect(hitAfterMut, isTrue);
-      expect(
-        commandsIndexed
-            .firstWhere((c) => c.actionId == 'player.togglePlay')
-            .executed,
-        2,
+      final hitLinear = _linearDispatch(
+        event: ev,
+        ctrl: activeCtrl,
+        ctx: ctx,
+        commands: commandsLinear,
+        macOs: Platform.isMacOS,
       );
-    },
-  );
+      expect(hitIndexed, hitLinear != null);
+    }
+
+    expect(commandsIndexed.map((c) => c.executed).toList(), [
+      for (final c in commandsLinear) c.executed,
+    ]);
+
+    ctrl.updateLocalBinding('player.togglePlay', 'j');
+    final hitAfterMut = dispatchHotkey(
+      event: _keyDown(LogicalKeyboardKey.keyJ),
+      ctrl: activeCtrl,
+      ctx: ctx,
+      commands: commandsIndexed,
+    );
+    expect(hitAfterMut, isTrue);
+    expect(
+      commandsIndexed
+          .firstWhere((c) => c.actionId == 'player.togglePlay')
+          .executed,
+      2,
+    );
+  });
 
   test(
     '10k-event hotkey dispatch A/B microbenchmark (indexed vs linear)',

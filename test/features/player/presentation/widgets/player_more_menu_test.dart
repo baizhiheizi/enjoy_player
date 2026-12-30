@@ -45,18 +45,14 @@ Future<(PlayerMoreMenuPanel, List<PlayerMenuChoice>)> _pump(
       overrides: [
         playerControllerProvider.overrideWith(() => _Session()),
         videoRowForMediaProvider(_mediaId).overrideWith((ref) async => null),
-        allTranscriptsForMediaProvider(
-          _mediaId,
-        ).overrideWith((ref) => Stream.value(const [])),
-        transcriptDisplayReadinessForMediaProvider(
-          _mediaId,
-        ).overrideWithValue(TranscriptDisplayReadiness.empty),
-        transcriptEnrichmentControllerProvider(
-          _mediaId,
-        ).overrideWithValue(const TranscriptEnrichmentState.idle()),
-        loopClipExportAvailableProvider(
-          _mediaId,
-        ).overrideWith((ref) async => exportAvailable),
+        allTranscriptsForMediaProvider(_mediaId)
+            .overrideWith((ref) => Stream.value(const [])),
+        transcriptDisplayReadinessForMediaProvider(_mediaId)
+            .overrideWithValue(TranscriptDisplayReadiness.empty),
+        transcriptEnrichmentControllerProvider(_mediaId)
+            .overrideWithValue(const TranscriptEnrichmentState.idle()),
+        loopClipExportAvailableProvider(_mediaId)
+            .overrideWith((ref) async => exportAvailable),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,

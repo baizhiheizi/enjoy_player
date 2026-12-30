@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -519,62 +521,59 @@ void main() {
     );
   });
 
-  test(
-    'emits notices for micDenied, silentTake, fileNotFound, saveFailed, playbackFailed',
-    () async {
-      final container = makeContainer();
-      final session = container.read(echoPracticeSessionProvider.notifier);
-      session.bindTarget(
-        token: Object(),
-        region: _region(),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
-        keepAliveWithPlayerEcho: false,
-      );
+  test('emits notices for micDenied, silentTake, fileNotFound, saveFailed, playbackFailed', () async {
+    final container = makeContainer();
+    final session = container.read(echoPracticeSessionProvider.notifier);
+    session.bindTarget(
+      token: Object(),
+      region: _region(),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+      keepAliveWithPlayerEcho: false,
+    );
 
-      recorder.permissionGranted = false;
-      await session.toggleRecording();
-      expect(
-        container.read(echoPracticeSessionProvider).feedback?.notice,
-        const EchoPracticeNotice(kind: EchoPracticeNoticeKind.micDenied),
-      );
+    recorder.permissionGranted = false;
+    await session.toggleRecording();
+    expect(
+      container.read(echoPracticeSessionProvider).feedback?.notice,
+      const EchoPracticeNotice(kind: EchoPracticeNoticeKind.micDenied),
+    );
 
-      recorder.permissionGranted = true;
-      recorder.stopResult = () => '${tempDir.path}/missing.wav';
-      await session.toggleRecording();
-      await session.toggleRecording();
-      expect(
-        container.read(echoPracticeSessionProvider).feedback?.notice,
-        const EchoPracticeNotice(kind: EchoPracticeNoticeKind.fileNotFound),
-      );
+    recorder.permissionGranted = true;
+    recorder.stopResult = () => '${tempDir.path}/missing.wav';
+    await session.toggleRecording();
+    await session.toggleRecording();
+    expect(
+      container.read(echoPracticeSessionProvider).feedback?.notice,
+      const EchoPracticeNotice(kind: EchoPracticeNoticeKind.fileNotFound),
+    );
 
-      recorder.stopResult = () {
-        final path = recorder.startedPaths.last;
-        File(path).writeAsBytesSync(_silentWavBytes());
-        return path;
-      };
-      await session.toggleRecording();
-      await session.toggleRecording();
-      expect(
-        container.read(echoPracticeSessionProvider).feedback?.notice,
-        const EchoPracticeNotice(kind: EchoPracticeNoticeKind.silentTake),
-      );
+    recorder.stopResult = () {
+      final path = recorder.startedPaths.last;
+      File(path).writeAsBytesSync(_silentWavBytes());
+      return path;
+    };
+    await session.toggleRecording();
+    await session.toggleRecording();
+    expect(
+      container.read(echoPracticeSessionProvider).feedback?.notice,
+      const EchoPracticeNotice(kind: EchoPracticeNoticeKind.silentTake),
+    );
 
-      recorder.startError = StateError('boom');
-      await session.toggleRecording();
-      expect(
-        container.read(echoPracticeSessionProvider).feedback?.notice.kind,
-        EchoPracticeNoticeKind.saveFailed,
-      );
+    recorder.startError = StateError('boom');
+    await session.toggleRecording();
+    expect(
+      container.read(echoPracticeSessionProvider).feedback?.notice.kind,
+      EchoPracticeNoticeKind.saveFailed,
+    );
 
-      preview.throwOnPlay = true;
-      await session.playOrPauseTake('/tmp/any.wav');
-      expect(
-        container.read(echoPracticeSessionProvider).feedback?.notice,
-        const EchoPracticeNotice(kind: EchoPracticeNoticeKind.playbackFailed),
-      );
-    },
-  );
+    preview.throwOnPlay = true;
+    await session.playOrPauseTake('/tmp/any.wav');
+    expect(
+      container.read(echoPracticeSessionProvider).feedback?.notice,
+      const EchoPracticeNotice(kind: EchoPracticeNoticeKind.playbackFailed),
+    );
+  });
 
   test('player-bound session clears when player session clears', () async {
     final container = makeContainer();
@@ -618,77 +617,74 @@ void main() {
     expect(container.read(echoPracticeSessionProvider).activeRegion, isNull);
   });
 
-  test(
-    'consumeAssessmentTick and consumeFeedback allow one claim per signal and respect active token',
-    () async {
-      final container = makeContainer();
-      final session = container.read(echoPracticeSessionProvider.notifier);
-      final tokenA = Object();
-      final tokenB = Object();
+  test('consumeAssessmentTick and consumeFeedback allow one claim per signal and respect active token', () async {
+    final container = makeContainer();
+    final session = container.read(echoPracticeSessionProvider.notifier);
+    final tokenA = Object();
+    final tokenB = Object();
 
-      expect(session.consumeAssessmentTick(0), isFalse);
-      expect(session.consumeFeedback(0), isFalse);
+    expect(session.consumeAssessmentTick(0), isFalse);
+    expect(session.consumeFeedback(0), isFalse);
 
-      session.bindTarget(
-        token: tokenA,
-        region: _region(text: 'one'),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
-        keepAliveWithPlayerEcho: true,
-      );
-      session.bindTarget(
-        token: tokenB,
-        region: _region(text: 'two'),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceFlashcard,
-        keepAliveWithPlayerEcho: false,
-      );
+    session.bindTarget(
+      token: tokenA,
+      region: _region(text: 'one'),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+      keepAliveWithPlayerEcho: true,
+    );
+    session.bindTarget(
+      token: tokenB,
+      region: _region(text: 'two'),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceFlashcard,
+      keepAliveWithPlayerEcho: false,
+    );
 
-      session.requestAssessment();
-      final tick = container
-          .read(echoPracticeSessionProvider)
-          .assessmentRequestTick;
-      expect(tick, 1);
-      expect(session.consumeAssessmentTick(tick, token: tokenA), isFalse);
-      expect(session.consumeAssessmentTick(tick, token: tokenB), isTrue);
-      expect(session.consumeAssessmentTick(tick, token: tokenB), isFalse);
-      expect(session.consumeAssessmentTick(tick), isFalse);
+    session.requestAssessment();
+    final tick = container
+        .read(echoPracticeSessionProvider)
+        .assessmentRequestTick;
+    expect(tick, 1);
+    expect(session.consumeAssessmentTick(tick, token: tokenA), isFalse);
+    expect(session.consumeAssessmentTick(tick, token: tokenB), isTrue);
+    expect(session.consumeAssessmentTick(tick, token: tokenB), isFalse);
+    expect(session.consumeAssessmentTick(tick), isFalse);
 
-      recorder.permissionGranted = false;
-      await session.toggleRecording();
-      final seq = container.read(echoPracticeSessionProvider).feedback!.seq;
-      expect(session.consumeFeedback(seq, token: tokenA), isFalse);
-      expect(session.consumeFeedback(seq, token: tokenB), isTrue);
-      expect(session.consumeFeedback(seq, token: tokenB), isFalse);
-      expect(session.consumeFeedback(seq), isFalse);
+    recorder.permissionGranted = false;
+    await session.toggleRecording();
+    final seq = container.read(echoPracticeSessionProvider).feedback!.seq;
+    expect(session.consumeFeedback(seq, token: tokenA), isFalse);
+    expect(session.consumeFeedback(seq, token: tokenB), isTrue);
+    expect(session.consumeFeedback(seq, token: tokenB), isFalse);
+    expect(session.consumeFeedback(seq), isFalse);
 
-      await session.releaseTarget(tokenB);
-      container.read(playerControllerProvider);
-      playerCtrl.setSession(_audioSession());
-      container
-          .read(echoModeProvider.notifier)
-          .activate(
-            startLineIndex: 0,
-            endLineIndex: 0,
-            startTimeSeconds: 0,
-            endTimeSeconds: 2,
-          );
-      session.bindTarget(
-        token: tokenA,
-        region: _region(text: 'one'),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
-        keepAliveWithPlayerEcho: true,
-      );
-      await session.releaseTarget(tokenA);
-      await session.toggleRecording();
-      final fallbackSeq = container
-          .read(echoPracticeSessionProvider)
-          .feedback!
-          .seq;
-      expect(fallbackSeq, greaterThan(seq));
-      expect(session.consumeFeedback(fallbackSeq), isTrue);
-      expect(session.consumeFeedback(fallbackSeq), isFalse);
-    },
-  );
+    await session.releaseTarget(tokenB);
+    container.read(playerControllerProvider);
+    playerCtrl.setSession(_audioSession());
+    container
+        .read(echoModeProvider.notifier)
+        .activate(
+          startLineIndex: 0,
+          endLineIndex: 0,
+          startTimeSeconds: 0,
+          endTimeSeconds: 2,
+        );
+    session.bindTarget(
+      token: tokenA,
+      region: _region(text: 'one'),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+      keepAliveWithPlayerEcho: true,
+    );
+    await session.releaseTarget(tokenA);
+    await session.toggleRecording();
+    final fallbackSeq = container
+        .read(echoPracticeSessionProvider)
+        .feedback!
+        .seq;
+    expect(fallbackSeq, greaterThan(seq));
+    expect(session.consumeFeedback(fallbackSeq), isTrue);
+    expect(session.consumeFeedback(fallbackSeq), isFalse);
+  });
 }

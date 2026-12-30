@@ -111,19 +111,22 @@ const cueCurlyApostrophe = CapturedCue('don’t stop the music.', 1.5, [
 ]);
 
 /// Non-BMP character shifts eSpeak code-point positions by one.
-const cueEmoji =
-    CapturedCue('The crowd cheered 🎉 loudly when the team scored.', 3.0, [
-      (1, 3, 0),
-      (5, 5, 108),
-      (11, 7, 469),
-      (19, 1, 832),
-      (20, 1, 1176),
-      (21, 6, 1534),
-      (28, 4, 1881),
-      (33, 3, 2070),
-      (37, 4, 2177),
-      (42, 6, 2467),
-    ]);
+const cueEmoji = CapturedCue(
+  'The crowd cheered 🎉 loudly when the team scored.',
+  3.0,
+  [
+    (1, 3, 0),
+    (5, 5, 108),
+    (11, 7, 469),
+    (19, 1, 832),
+    (20, 1, 1176),
+    (21, 6, 1534),
+    (28, 4, 1881),
+    (33, 3, 2070),
+    (37, 4, 2177),
+    (42, 6, 2467),
+  ],
+);
 
 /// Leading punctuation: the first event lands at 109 ms, not 0.
 const cueQuoted = CapturedCue(

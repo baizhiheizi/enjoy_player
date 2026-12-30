@@ -99,9 +99,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       final t = _tokens(brightness);
-      final cs = Theme.of(
-        tester.element(find.byType(FilledButton)),
-      ).colorScheme;
+      final cs = Theme.of(tester.element(find.byType(FilledButton)))
+          .colorScheme;
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
       expect(button.style?.backgroundColor?.resolve({}), t.danger);
       expect(button.style?.foregroundColor?.resolve({}), cs.onError);

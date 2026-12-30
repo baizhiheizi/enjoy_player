@@ -32,54 +32,51 @@ void main() {
       },
     );
 
-    test(
-      'subtitle decode, parse, bilingual split, and timeline codec cross isolate gates',
-      () async {
-        final srtBuffer = StringBuffer();
-        for (var i = 0; i < 320; i++) {
-          final startSec = (i * 2) % 60;
-          final startMin = (i * 2) ~/ 60;
-          final endSec = (i * 2 + 1) % 60;
-          final endMin = (i * 2 + 1) ~/ 60;
-          final sm = startMin.toString().padLeft(2, '0');
-          final ss = startSec.toString().padLeft(2, '0');
-          final em = endMin.toString().padLeft(2, '0');
-          final es = endSec.toString().padLeft(2, '0');
-          srtBuffer.writeln(i + 1);
-          srtBuffer.writeln('00:$sm:$ss,000 --> 00:$em:$es,000');
-          srtBuffer.writeln('Hello line number $i for isolate parsing.');
-          srtBuffer.writeln('这是第 $i 行用于测试隔离区解析的字幕。');
-          srtBuffer.writeln();
-        }
-        final srt = srtBuffer.toString();
-        expect(srt.length, greaterThan(kParseSubtitleComputeBytes));
+    test('subtitle decode, parse, bilingual split, and timeline codec cross isolate gates', () async {
+      final srtBuffer = StringBuffer();
+      for (var i = 0; i < 320; i++) {
+        final startSec = (i * 2) % 60;
+        final startMin = (i * 2) ~/ 60;
+        final endSec = (i * 2 + 1) % 60;
+        final endMin = (i * 2 + 1) ~/ 60;
+        final sm = startMin.toString().padLeft(2, '0');
+        final ss = startSec.toString().padLeft(2, '0');
+        final em = endMin.toString().padLeft(2, '0');
+        final es = endSec.toString().padLeft(2, '0');
+        srtBuffer.writeln(i + 1);
+        srtBuffer.writeln('00:$sm:$ss,000 --> 00:$em:$es,000');
+        srtBuffer.writeln('Hello line number $i for isolate parsing.');
+        srtBuffer.writeln('这是第 $i 行用于测试隔离区解析的字幕。');
+        srtBuffer.writeln();
+      }
+      final srt = srtBuffer.toString();
+      expect(srt.length, greaterThan(kParseSubtitleComputeBytes));
 
-        final bytes = Uint8List.fromList(utf8.encode(srt));
-        final decoded = await decodeSubtitleBytesGated(bytes);
-        expect(decoded.encoding, SubtitleEncoding.utf8);
-        expect(decoded.text, srt);
+      final bytes = Uint8List.fromList(utf8.encode(srt));
+      final decoded = await decodeSubtitleBytesGated(bytes);
+      expect(decoded.encoding, SubtitleEncoding.utf8);
+      expect(decoded.text, srt);
 
-        final lines = await const SubtitleParserFacade().parseWithHintGated(
-          decoded.text,
-          fileName: 'sample.srt',
-        );
-        expect(lines.length, 320);
+      final lines = await const SubtitleParserFacade().parseWithHintGated(
+        decoded.text,
+        fileName: 'sample.srt',
+      );
+      expect(lines.length, 320);
 
-        final split = await splitBilingualLinesGated(
-          lines,
-          learningLanguage: 'en',
-          nativeLanguage: 'zh',
-        );
-        expect(split.isBilingual, isTrue);
-        expect(split.primaryLines.length, 320);
-        expect(split.secondaryLines.length, 320);
+      final split = await splitBilingualLinesGated(
+        lines,
+        learningLanguage: 'en',
+        nativeLanguage: 'zh',
+      );
+      expect(split.isBilingual, isTrue);
+      expect(split.primaryLines.length, 320);
+      expect(split.secondaryLines.length, 320);
 
-        final encodedTimeline = await encodeTimelineJsonGated(lines);
-        expect(encodedTimeline.length, greaterThan(kPreloadTimelineJsonBytes));
-        final decodedTimeline = await decodeTimelineJsonGated(encodedTimeline);
-        expect(decodedTimeline.length, 320);
-      },
-    );
+      final encodedTimeline = await encodeTimelineJsonGated(lines);
+      expect(encodedTimeline.length, greaterThan(kPreloadTimelineJsonBytes));
+      final decodedTimeline = await decodeTimelineJsonGated(encodedTimeline);
+      expect(decodedTimeline.length, 320);
+    });
 
     test('parseAssEventsGated parses large ASS payload in isolate', () async {
       final ass = StringBuffer()
@@ -101,36 +98,33 @@ void main() {
       expect(events.length, 320);
     });
 
-    test(
-      'JsonFeedParser.parseGated and parseBytesGated handle large feeds',
-      () async {
-        final feed = {
-          'version': 'https://jsonfeed.org/version/1.1',
-          'title': 'Sample - YouTube',
-          'home_page_url': 'https://www.youtube.com/channel/UC1234567890',
-          'items': [
-            for (var i = 0; i < 200; i++)
-              {
-                'id':
-                    'https://www.youtube.com/watch?v=abcde${i.toString().padLeft(6, '0')}',
-                'title': 'Episode $i with some extra characters for size gate',
-              },
-          ],
-        };
-        final body = jsonEncode(feed);
-        expect(body.length, greaterThan(kGatedJsonDecodeChars));
+    test('JsonFeedParser.parseGated and parseBytesGated handle large feeds', () async {
+      final feed = {
+        'version': 'https://jsonfeed.org/version/1.1',
+        'title': 'Sample - YouTube',
+        'home_page_url': 'https://www.youtube.com/channel/UC1234567890',
+        'items': [
+          for (var i = 0; i < 200; i++)
+            {
+              'id':
+                  'https://www.youtube.com/watch?v=abcde${i.toString().padLeft(6, '0')}',
+              'title': 'Episode $i with some extra characters for size gate',
+            },
+        ],
+      };
+      final body = jsonEncode(feed);
+      expect(body.length, greaterThan(kGatedJsonDecodeChars));
 
-        final parser = JsonFeedParser();
-        final fromString = await parser.parseGated(body);
-        expect(fromString.displayName, 'Sample');
-        expect(fromString.entries.length, 200);
+      final parser = JsonFeedParser();
+      final fromString = await parser.parseGated(body);
+      expect(fromString.displayName, 'Sample');
+      expect(fromString.entries.length, 200);
 
-        final fromBytes = await parser.parseBytesGated(
-          Uint8List.fromList(utf8.encode(body)),
-        );
-        expect(fromBytes.entries.length, 200);
-      },
-    );
+      final fromBytes = await parser.parseBytesGated(
+        Uint8List.fromList(utf8.encode(body)),
+      );
+      expect(fromBytes.entries.length, 200);
+    });
 
     test(
       'buildCraftPrimaryTimelineJsonGated handles >200 word boundaries',

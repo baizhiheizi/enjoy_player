@@ -41,9 +41,8 @@ void main() {
   test(
     'pronunciation route is registered as a secondary route, not primary nav',
     () {
-      final routesSource = File(
-        'lib/core/routing/app_router_routes.dart',
-      ).readAsStringSync();
+      final routesSource = File('lib/core/routing/app_router_routes.dart')
+          .readAsStringSync();
       final primaryStart = routesSource.indexOf(
         'List<RouteBase> _primaryShellRoutes(',
       );

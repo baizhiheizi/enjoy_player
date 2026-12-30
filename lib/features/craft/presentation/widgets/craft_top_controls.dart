@@ -201,10 +201,8 @@ class CraftDailyEchoPill extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: t.youInk,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: t.youInk, fontWeight: FontWeight.w600),
             ),
           ],
         ),

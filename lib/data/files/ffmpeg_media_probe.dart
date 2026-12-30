@@ -118,9 +118,8 @@ class FfmpegMediaProbe {
 
   /// `Duration: HH:MM:SS.xx` from ffmpeg identify stderr.
   static int? parseDurationSeconds(String stderr) {
-    final m = RegExp(
-      r'Duration:\s*(\d+):(\d+):(\d+)\.(\d+)',
-    ).firstMatch(stderr);
+    final m = RegExp(r'Duration:\s*(\d+):(\d+):(\d+)\.(\d+)')
+        .firstMatch(stderr);
     if (m == null) return null;
     return tryParseHmsDuration(
       '${m.group(1)!}:${m.group(2)!}:${m.group(3)!}.${m.group(4)!}',

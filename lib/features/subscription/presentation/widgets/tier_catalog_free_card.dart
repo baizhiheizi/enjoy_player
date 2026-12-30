@@ -29,9 +29,8 @@ class TierFreeCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
-    final freeCredits = cachedDecimalPattern(
-      locale,
-    ).format(dailyCreditsLimitForTier(SubscriptionTier.free));
+    final freeCredits = cachedDecimalPattern(locale)
+        .format(dailyCreditsLimitForTier(SubscriptionTier.free));
 
     return TierCardScaffold(
       expand: expand,

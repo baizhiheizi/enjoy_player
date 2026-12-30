@@ -164,225 +164,214 @@ void main() {
     });
   });
 
-  test(
-    'stale push expiry stops interpolation and fallback poll holds corrected position',
-    () {
-      fakeAsync((async) {
-        final clock = FakeMonotonicClock();
-        final session = YoutubeSession()..resetForOpen('abc12345678');
-        void Function({
-          required Duration position,
-          Duration? newDuration,
-          required bool jsPaused,
-          required bool jsEnded,
-        })?
-        emitPoll;
-        final loop = YoutubeWebViewPollLoop(
-          session: session,
-          jsChannel: () => null,
-          onFirstPlaying: session.markFirstPlayingLogged,
-          clock: clock,
-          pollFn:
-              ({
-                required bool disposed,
-                required YoutubeJsChannel? channel,
-                required void Function({
-                  required Duration position,
-                  Duration? newDuration,
-                  required bool jsPaused,
-                  required bool jsEnded,
-                })
-                onResult,
-              }) async {
-                emitPoll = onResult;
-              },
-        );
-
-        loop.notePushState(
-          position: const Duration(seconds: 10),
-          newDuration: const Duration(seconds: 120),
-          playbackRate: 1.0,
-          jsPaused: false,
-          jsEnded: false,
-        );
-        session.emitBuffering(false);
-        loop.noteBuffering(false);
-        expect(loop.isInterpolating, isTrue);
-
-        for (var i = 0; i < 82; i++) {
-          clock.advance(const Duration(milliseconds: 50));
-          async.elapse(const Duration(milliseconds: 50));
-        }
-        expect(loop.isInterpolating, isFalse);
-
-        for (var i = 0; i < 20; i++) {
-          clock.advance(const Duration(milliseconds: 50));
-          async.elapse(const Duration(milliseconds: 50));
-        }
-        expect(emitPoll, isNotNull);
-
-        emitPoll!(
-          position: const Duration(seconds: 10),
-          newDuration: const Duration(seconds: 120),
-          jsPaused: false,
-          jsEnded: false,
-        );
-        expect(session.lastPosition, const Duration(seconds: 10));
-        expect(loop.isInterpolating, isFalse);
-
-        for (var i = 0; i < 10; i++) {
-          clock.advance(const Duration(milliseconds: 50));
-          async.elapse(const Duration(milliseconds: 50));
-        }
-        expect(session.lastPosition, const Duration(seconds: 10));
-
-        loop.stop();
-        unawaited(session.closeStreams());
-        async.flushMicrotasks();
-      });
-    },
-  );
-
-  test(
-    'missing poll result after stale push expiry does not drift to end of media',
-    () {
-      fakeAsync((async) {
-        final clock = FakeMonotonicClock();
-        final session = YoutubeSession()..resetForOpen('abc12345678');
-        final loop = YoutubeWebViewPollLoop(
-          session: session,
-          jsChannel: () => null,
-          onFirstPlaying: session.markFirstPlayingLogged,
-          clock: clock,
-          pollFn:
-              ({
-                required bool disposed,
-                required YoutubeJsChannel? channel,
-                required void Function({
-                  required Duration position,
-                  Duration? newDuration,
-                  required bool jsPaused,
-                  required bool jsEnded,
-                })
-                onResult,
-              }) async {},
-        );
-
-        loop.notePushState(
-          position: const Duration(seconds: 10),
-          newDuration: const Duration(seconds: 120),
-          playbackRate: 1.0,
-          jsPaused: false,
-          jsEnded: false,
-        );
-        session.emitBuffering(false);
-        loop.noteBuffering(false);
-
-        for (var i = 0; i < 200; i++) {
-          clock.advance(const Duration(milliseconds: 50));
-          async.elapse(const Duration(milliseconds: 50));
-        }
-
-        expect(loop.isInterpolating, isFalse);
-        expect(
-          session.lastPosition,
-          lessThan(const Duration(seconds: 15)),
-          reason: 'position must stop advancing once pushes go stale',
-        );
-
-        loop.stop();
-        unawaited(session.closeStreams());
-        async.flushMicrotasks();
-      });
-    },
-  );
-
-  test(
-    'seeking suppresses interpolation across intervening snapshots until seeked',
-    () {
-      fakeAsync((async) {
-        final clock = FakeMonotonicClock();
-        final session = YoutubeSession()..resetForOpen('abc12345678');
-        final loop = YoutubeWebViewPollLoop(
-          session: session,
-          jsChannel: () => null,
-          onFirstPlaying: session.markFirstPlayingLogged,
-          clock: clock,
-          pollFn:
-              ({
-                required bool disposed,
-                required YoutubeJsChannel? channel,
-                required void Function({
-                  required Duration position,
-                  Duration? newDuration,
-                  required bool jsPaused,
-                  required bool jsEnded,
-                })
-                onResult,
-              }) async {},
-        );
-        final events = YoutubeWebViewEvents(
-          session: session,
-          jsChannel: () => null,
-          onFirstPlaying: session.markFirstPlayingLogged,
-          startPolling: loop.start,
-          stopPolling: loop.stop,
-          seekTo: (_) async {},
-          audibility: session.audibility,
-          onPushState:
-              ({
+  test('stale push expiry stops interpolation and fallback poll holds corrected position', () {
+    fakeAsync((async) {
+      final clock = FakeMonotonicClock();
+      final session = YoutubeSession()..resetForOpen('abc12345678');
+      void Function({
+        required Duration position,
+        Duration? newDuration,
+        required bool jsPaused,
+        required bool jsEnded,
+      })?
+      emitPoll;
+      final loop = YoutubeWebViewPollLoop(
+        session: session,
+        jsChannel: () => null,
+        onFirstPlaying: session.markFirstPlayingLogged,
+        clock: clock,
+        pollFn:
+            ({
+              required bool disposed,
+              required YoutubeJsChannel? channel,
+              required void Function({
                 required Duration position,
                 Duration? newDuration,
-                required double playbackRate,
                 required bool jsPaused,
                 required bool jsEnded,
-              }) => loop.notePushState(
-                position: position,
-                newDuration: newDuration,
-                playbackRate: playbackRate,
-                jsPaused: jsPaused,
-                jsEnded: jsEnded,
-              ),
-          onPauseEvent: loop.notePauseEvent,
-          onBufferingChanged: loop.noteBuffering,
-          onSeeking: loop.noteSeeking,
-          onSeeked: loop.noteSeeked,
-          onRateChange: loop.noteRateChange,
-        );
+              })
+              onResult,
+            }) async {
+              emitPoll = onResult;
+            },
+      );
 
-        events.handleVideoState(['{"t":10.0,"d":120.0,"r":1.0,"s":1}']);
-        events.handle(['playing']);
-        expect(loop.isInterpolating, isTrue);
+      loop.notePushState(
+        position: const Duration(seconds: 10),
+        newDuration: const Duration(seconds: 120),
+        playbackRate: 1.0,
+        jsPaused: false,
+        jsEnded: false,
+      );
+      session.emitBuffering(false);
+      loop.noteBuffering(false);
+      expect(loop.isInterpolating, isTrue);
 
-        events.handle(['seeking', 45.0]);
+      for (var i = 0; i < 82; i++) {
+        clock.advance(const Duration(milliseconds: 50));
+        async.elapse(const Duration(milliseconds: 50));
+      }
+      expect(loop.isInterpolating, isFalse);
+
+      for (var i = 0; i < 20; i++) {
+        clock.advance(const Duration(milliseconds: 50));
+        async.elapse(const Duration(milliseconds: 50));
+      }
+      expect(emitPoll, isNotNull);
+
+      emitPoll!(
+        position: const Duration(seconds: 10),
+        newDuration: const Duration(seconds: 120),
+        jsPaused: false,
+        jsEnded: false,
+      );
+      expect(session.lastPosition, const Duration(seconds: 10));
+      expect(loop.isInterpolating, isFalse);
+
+      for (var i = 0; i < 10; i++) {
+        clock.advance(const Duration(milliseconds: 50));
+        async.elapse(const Duration(milliseconds: 50));
+      }
+      expect(session.lastPosition, const Duration(seconds: 10));
+
+      loop.stop();
+      unawaited(session.closeStreams());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('missing poll result after stale push expiry does not drift to end of media', () {
+    fakeAsync((async) {
+      final clock = FakeMonotonicClock();
+      final session = YoutubeSession()..resetForOpen('abc12345678');
+      final loop = YoutubeWebViewPollLoop(
+        session: session,
+        jsChannel: () => null,
+        onFirstPlaying: session.markFirstPlayingLogged,
+        clock: clock,
+        pollFn: ({
+          required bool disposed,
+          required YoutubeJsChannel? channel,
+          required void Function({
+            required Duration position,
+            Duration? newDuration,
+            required bool jsPaused,
+            required bool jsEnded,
+          })
+          onResult,
+        }) async {},
+      );
+
+      loop.notePushState(
+        position: const Duration(seconds: 10),
+        newDuration: const Duration(seconds: 120),
+        playbackRate: 1.0,
+        jsPaused: false,
+        jsEnded: false,
+      );
+      session.emitBuffering(false);
+      loop.noteBuffering(false);
+
+      for (var i = 0; i < 200; i++) {
+        clock.advance(const Duration(milliseconds: 50));
+        async.elapse(const Duration(milliseconds: 50));
+      }
+
+      expect(loop.isInterpolating, isFalse);
+      expect(
+        session.lastPosition,
+        lessThan(const Duration(seconds: 15)),
+        reason: 'position must stop advancing once pushes go stale',
+      );
+
+      loop.stop();
+      unawaited(session.closeStreams());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('seeking suppresses interpolation across intervening snapshots until seeked', () {
+    fakeAsync((async) {
+      final clock = FakeMonotonicClock();
+      final session = YoutubeSession()..resetForOpen('abc12345678');
+      final loop = YoutubeWebViewPollLoop(
+        session: session,
+        jsChannel: () => null,
+        onFirstPlaying: session.markFirstPlayingLogged,
+        clock: clock,
+        pollFn: ({
+          required bool disposed,
+          required YoutubeJsChannel? channel,
+          required void Function({
+            required Duration position,
+            Duration? newDuration,
+            required bool jsPaused,
+            required bool jsEnded,
+          })
+          onResult,
+        }) async {},
+      );
+      final events = YoutubeWebViewEvents(
+        session: session,
+        jsChannel: () => null,
+        onFirstPlaying: session.markFirstPlayingLogged,
+        startPolling: loop.start,
+        stopPolling: loop.stop,
+        seekTo: (_) async {},
+        audibility: session.audibility,
+        onPushState:
+            ({
+              required Duration position,
+              Duration? newDuration,
+              required double playbackRate,
+              required bool jsPaused,
+              required bool jsEnded,
+            }) => loop.notePushState(
+              position: position,
+              newDuration: newDuration,
+              playbackRate: playbackRate,
+              jsPaused: jsPaused,
+              jsEnded: jsEnded,
+            ),
+        onPauseEvent: loop.notePauseEvent,
+        onBufferingChanged: loop.noteBuffering,
+        onSeeking: loop.noteSeeking,
+        onSeeked: loop.noteSeeked,
+        onRateChange: loop.noteRateChange,
+      );
+
+      events.handleVideoState(['{"t":10.0,"d":120.0,"r":1.0,"s":1}']);
+      events.handle(['playing']);
+      expect(loop.isInterpolating, isTrue);
+
+      events.handle(['seeking', 45.0]);
+      events.handleVideoState(['{"t":45.0,"d":120.0,"r":1.0,"s":1}']);
+      expect(loop.isInterpolating, isFalse);
+
+      for (var i = 0; i < 10; i++) {
+        clock.advance(const Duration(milliseconds: 50));
+        async.elapse(const Duration(milliseconds: 50));
         events.handleVideoState(['{"t":45.0,"d":120.0,"r":1.0,"s":1}']);
-        expect(loop.isInterpolating, isFalse);
+      }
+      expect(loop.isInterpolating, isFalse);
+      expect(session.lastPosition, const Duration(seconds: 45));
 
-        for (var i = 0; i < 10; i++) {
-          clock.advance(const Duration(milliseconds: 50));
-          async.elapse(const Duration(milliseconds: 50));
-          events.handleVideoState(['{"t":45.0,"d":120.0,"r":1.0,"s":1}']);
-        }
-        expect(loop.isInterpolating, isFalse);
-        expect(session.lastPosition, const Duration(seconds: 45));
+      events.handle(['seeked', 45.0]);
+      events.handleVideoState(['{"t":45.0,"d":120.0,"r":1.0,"s":1}']);
+      expect(loop.isInterpolating, isTrue);
 
-        events.handle(['seeked', 45.0]);
-        events.handleVideoState(['{"t":45.0,"d":120.0,"r":1.0,"s":1}']);
-        expect(loop.isInterpolating, isTrue);
+      clock.advance(const Duration(milliseconds: 200));
+      async.elapse(const Duration(milliseconds: 200));
+      expect(
+        session.lastPosition.inMilliseconds,
+        inInclusiveRange(45150, 45250),
+      );
 
-        clock.advance(const Duration(milliseconds: 200));
-        async.elapse(const Duration(milliseconds: 200));
-        expect(
-          session.lastPosition.inMilliseconds,
-          inInclusiveRange(45150, 45250),
-        );
-
-        loop.stop();
-        unawaited(session.closeStreams());
-        async.flushMicrotasks();
-      });
-    },
-  );
+      loop.stop();
+      unawaited(session.closeStreams());
+      async.flushMicrotasks();
+    });
+  });
 
   test(
     'extreme or non-finite playbackRate values are clamped without throwing',
@@ -411,18 +400,17 @@ void main() {
           jsChannel: () => null,
           onFirstPlaying: session.markFirstPlayingLogged,
           clock: clock,
-          pollFn:
-              ({
-                required bool disposed,
-                required YoutubeJsChannel? channel,
-                required void Function({
-                  required Duration position,
-                  Duration? newDuration,
-                  required bool jsPaused,
-                  required bool jsEnded,
-                })
-                onResult,
-              }) async {},
+          pollFn: ({
+            required bool disposed,
+            required YoutubeJsChannel? channel,
+            required void Function({
+              required Duration position,
+              Duration? newDuration,
+              required bool jsPaused,
+              required bool jsEnded,
+            })
+            onResult,
+          }) async {},
         );
         final events = YoutubeWebViewEvents(
           session: session,

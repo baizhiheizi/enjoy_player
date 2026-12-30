@@ -332,54 +332,51 @@ void main() {
     return result;
   }
 
-  test(
-    'short-form happy path extracts, transcribes, persists, updates language, clears attempt, and succeeds',
-    () async {
-      final attemptStore = AsrLongFormAttemptStore(db);
-      await attemptStore.save(
-        AsrLongFormAttempt(
-          mediaId: 'short-1',
-          idempotencyKey: 'stale-key',
-          declaredDurationSeconds: 12,
-          startedAt: DateTime.utc(2026),
-        ),
-      );
-      final libraryRepo = _StubMediaLibraryRepository(db);
-      final transcriptRepo = _StubTranscriptRepository(db);
-      final extractor = _StubAudioExtractor();
-
-      final result = await executePipeline(
+  test('short-form happy path extracts, transcribes, persists, updates language, clears attempt, and succeeds', () async {
+    final attemptStore = AsrLongFormAttemptStore(db);
+    await attemptStore.save(
+      AsrLongFormAttempt(
         mediaId: 'short-1',
-        extractor: extractor,
-        transcriptRepo: transcriptRepo,
-        libraryRepo: libraryRepo,
-        capability: _StubAsrCapability(
-          (_) async => const AsrResult(
-            text: 'Hello there.',
-            language: 'en',
-            segments: [AsrSegment(start: 0, end: 1.5, text: 'Hello there.')],
-          ),
-        ),
-      );
+        idempotencyKey: 'stale-key',
+        declaredDurationSeconds: 12,
+        startedAt: DateTime.utc(2026),
+      ),
+    );
+    final libraryRepo = _StubMediaLibraryRepository(db);
+    final transcriptRepo = _StubTranscriptRepository(db);
+    final extractor = _StubAudioExtractor();
 
-      expect(extractor.callCount, 1);
-      expect(result.phases, [
-        AsrGenerationPhase.extracting,
-        AsrGenerationPhase.recognizing,
-        AsrGenerationPhase.persisting,
-      ]);
-      expect(result.progress, [0.5]);
-      expect(transcriptRepo.upsertCalls, 1);
-      expect(transcriptRepo.lastLanguage, 'en');
-      expect(libraryRepo.updates, [(mediaId: 'short-1', language: 'en')]);
-      expect(await attemptStore.load('short-1'), isNull);
-      expect(result.errors, isEmpty);
-      expect(result.cancelledCount, 0);
-      expect(result.successes, [
-        (language: 'en', detectedLanguage: 'en', trackId: 'track-1'),
-      ]);
-    },
-  );
+    final result = await executePipeline(
+      mediaId: 'short-1',
+      extractor: extractor,
+      transcriptRepo: transcriptRepo,
+      libraryRepo: libraryRepo,
+      capability: _StubAsrCapability(
+        (_) async => const AsrResult(
+          text: 'Hello there.',
+          language: 'en',
+          segments: [AsrSegment(start: 0, end: 1.5, text: 'Hello there.')],
+        ),
+      ),
+    );
+
+    expect(extractor.callCount, 1);
+    expect(result.phases, [
+      AsrGenerationPhase.extracting,
+      AsrGenerationPhase.recognizing,
+      AsrGenerationPhase.persisting,
+    ]);
+    expect(result.progress, [0.5]);
+    expect(transcriptRepo.upsertCalls, 1);
+    expect(transcriptRepo.lastLanguage, 'en');
+    expect(libraryRepo.updates, [(mediaId: 'short-1', language: 'en')]);
+    expect(await attemptStore.load('short-1'), isNull);
+    expect(result.errors, isEmpty);
+    expect(result.cancelledCount, 0);
+    expect(result.successes, [
+      (language: 'en', detectedLanguage: 'en', trackId: 'track-1'),
+    ]);
+  });
 
   test('long-form resume with persisted jobId skips extraction', () async {
     await AsrLongFormAttemptStore(db).save(
@@ -747,9 +744,11 @@ void main() {
         mediaId: 'short-1',
         transcriptRepo: _StubTranscriptRepository(
           db,
-          onUpsert:
-              ({required mediaId, required language, required lines}) async =>
-                  null,
+          onUpsert: ({
+            required mediaId,
+            required language,
+            required lines,
+          }) async => null,
         ),
         capability: _StubAsrCapability(
           (_) async => const AsrResult(text: 'Hello.'),
@@ -796,9 +795,11 @@ void main() {
       mediaId: 'short-1',
       transcriptRepo: _StubTranscriptRepository(
         db,
-        onUpsert:
-            ({required mediaId, required language, required lines}) async =>
-                throw const NetworkFailure('offline'),
+        onUpsert: ({
+          required mediaId,
+          required language,
+          required lines,
+        }) async => throw const NetworkFailure('offline'),
       ),
       capability: _StubAsrCapability(
         (_) async => const AsrResult(text: 'Hello.'),

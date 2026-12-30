@@ -57,12 +57,11 @@ class _CloudEmptyState extends StatelessWidget {
   }
 }
 
-typedef _CloudPageContent =
-    Widget Function(
-      BuildContext context,
-      ScrollController scroll,
-      _CloudPagedList page,
-    );
+typedef _CloudPageContent = Widget Function(
+  BuildContext context,
+  ScrollController scroll,
+  _CloudPagedList page,
+);
 
 class _CloudPagedMedia extends ConsumerStatefulWidget {
   const _CloudPagedMedia({

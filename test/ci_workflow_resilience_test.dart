@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'helpers/temp_dir_cleanup.dart';
 
 const _diskGuardPath = '.github/scripts/ensure_macos_disk_headroom.sh';
@@ -425,21 +426,17 @@ exit 0
       );
     });
 
-    test(
-      'the platform installer leaves the pf config alone when it exits early',
-      () async {
-        final sandbox = await Directory.systemTemp.createTemp('pf_install_');
-        addTearDown(() => deleteTempDir(sandbox));
-        final stubBin = Directory('${sandbox.path}/bin')
-          ..createSync(recursive: true);
+    test('the platform installer leaves the pf config alone when it exits early', () async {
+      final sandbox = await Directory.systemTemp.createTemp('pf_install_');
+      addTearDown(() => deleteTempDir(sandbox));
+      final stubBin = Directory('${sandbox.path}/bin')
+        ..createSync(recursive: true);
 
-        final pfConf = File('${sandbox.path}/pf.conf')
-          ..writeAsStringSync(
-            '# original configuration\nanchor "com.apple/*"\n',
-          );
-        final original = pfConf.readAsStringSync();
+      final pfConf = File('${sandbox.path}/pf.conf')
+        ..writeAsStringSync('# original configuration\nanchor "com.apple/*"\n');
+      final original = pfConf.readAsStringSync();
 
-        File('${stubBin.path}/xcodebuild').writeAsStringSync(r'''#!/bin/sh
+      File('${stubBin.path}/xcodebuild').writeAsStringSync(r'''#!/bin/sh
 case "$*" in
   *-showdestinations*)
     printf 'Available destinations for the "Runner" scheme:\n'
@@ -448,40 +445,39 @@ case "$*" in
 esac
 exit 0
 ''');
-        final pfctlLog = File('${sandbox.path}/pfctl.log');
-        File('${stubBin.path}/pfctl').writeAsStringSync(r'''#!/bin/sh
+      final pfctlLog = File('${sandbox.path}/pfctl.log');
+      File('${stubBin.path}/pfctl').writeAsStringSync(r'''#!/bin/sh
 echo "$@" >> "$PFCTL_LOG"
 exit 0
 ''');
-        Process.runSync('chmod', ['+x', '${stubBin.path}/xcodebuild']);
-        Process.runSync('chmod', ['+x', '${stubBin.path}/pfctl']);
+      Process.runSync('chmod', ['+x', '${stubBin.path}/xcodebuild']);
+      Process.runSync('chmod', ['+x', '${stubBin.path}/pfctl']);
 
-        final result = await Process.run(
-          'bash',
-          [_platformInstallerPath],
-          environment: {
-            'PATH': '${stubBin.path}:${Platform.environment['PATH']}',
-            'PFCTL_LOG': pfctlLog.path,
-            'INSTALL_APPLE_PLATFORM_PF_CONF': pfConf.path,
-          },
-        );
+      final result = await Process.run(
+        'bash',
+        [_platformInstallerPath],
+        environment: {
+          'PATH': '${stubBin.path}:${Platform.environment['PATH']}',
+          'PFCTL_LOG': pfctlLog.path,
+          'INSTALL_APPLE_PLATFORM_PF_CONF': pfConf.path,
+        },
+      );
 
-        expect(result.exitCode, 0, reason: result.stderr.toString());
-        expect(
-          pfConf.readAsStringSync(),
-          original,
-          reason:
-              'the cleanup must not restore a backup that was never taken — the '
-              'mktemp file is empty, and copying it over the configuration would '
-              'wipe the host\'s pf.conf',
-        );
-        expect(
-          pfctlLog.existsSync() ? pfctlLog.readAsStringSync() : '',
-          isNot(contains('-f ')),
-          reason: 'the running ruleset must not be reloaded on the early exit',
-        );
-      },
-    );
+      expect(result.exitCode, 0, reason: result.stderr.toString());
+      expect(
+        pfConf.readAsStringSync(),
+        original,
+        reason:
+            'the cleanup must not restore a backup that was never taken — the '
+            'mktemp file is empty, and copying it over the configuration would '
+            'wipe the host\'s pf.conf',
+      );
+      expect(
+        pfctlLog.existsSync() ? pfctlLog.readAsStringSync() : '',
+        isNot(contains('-f ')),
+        reason: 'the running ruleset must not be reloaded on the early exit',
+      );
+    });
 
     test('the pf ruleset blocks UDP/443 last', () async {
       final result = await Process.run('bash', [
@@ -645,22 +641,20 @@ exit 0
 
         final scriptDir = Directory('${sandbox.path}/tool')
           ..createSync(recursive: true);
-        File(
-          '${scriptDir.path}/prefetch_gradle_distribution.sh',
-        ).writeAsStringSync(_read(_gradlePrefetchPath));
+        File('${scriptDir.path}/prefetch_gradle_distribution.sh')
+            .writeAsStringSync(_read(_gradlePrefetchPath));
         final androidDir = Directory('${sandbox.path}/android')
           ..createSync(recursive: true);
         final wrapperDir = Directory('${androidDir.path}/gradle/wrapper')
           ..createSync(recursive: true);
-        File('${wrapperDir.path}/gradle-wrapper.properties').writeAsStringSync(
-          '''
+        File('${wrapperDir.path}/gradle-wrapper.properties')
+            .writeAsStringSync('''
 distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 zipStoreBase=GRADLE_USER_HOME
 zipStorePath=wrapper/dists
 distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-all.zip
-''',
-        );
+''');
         File('${wrapperDir.path}/gradle-wrapper.jar').writeAsStringSync('jar');
 
         File('${androidDir.path}/gradlew').writeAsStringSync(r'''#!/bin/sh

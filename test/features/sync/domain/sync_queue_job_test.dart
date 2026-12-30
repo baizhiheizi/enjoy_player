@@ -434,34 +434,31 @@ void main() {
       );
     });
 
-    test(
-      'SyncYoutubeUploadRetry reproduces the #726 producer payload byte-for-byte',
-      () {
-        const timeline = [
-          {'text': 'hello', 'start': 0, 'duration': 1000},
-          {'text': 'world', 'start': 1000, 'duration': 1500},
-        ];
-        final encoded = const SyncYoutubeUploadRetry(
-          videoId: 'dQw4w9WgXcQ',
-          language: 'en',
-          source: 'official',
-          timeline: timeline,
-        ).encode();
-        expect(encoded.entityType, 'video');
-        expect(encoded.entityId, 'dQw4w9WgXcQ/en');
-        expect(encoded.action, 'update');
-        expect(
-          encoded.payloadJson,
-          jsonEncode({
-            'kind': 'youtube_upload',
-            'videoId': 'dQw4w9WgXcQ',
-            'language': 'en',
-            'source': 'official',
-            'timeline': timeline,
-          }),
-        );
-      },
-    );
+    test('SyncYoutubeUploadRetry reproduces the #726 producer payload byte-for-byte', () {
+      const timeline = [
+        {'text': 'hello', 'start': 0, 'duration': 1000},
+        {'text': 'world', 'start': 1000, 'duration': 1500},
+      ];
+      final encoded = const SyncYoutubeUploadRetry(
+        videoId: 'dQw4w9WgXcQ',
+        language: 'en',
+        source: 'official',
+        timeline: timeline,
+      ).encode();
+      expect(encoded.entityType, 'video');
+      expect(encoded.entityId, 'dQw4w9WgXcQ/en');
+      expect(encoded.action, 'update');
+      expect(
+        encoded.payloadJson,
+        jsonEncode({
+          'kind': 'youtube_upload',
+          'videoId': 'dQw4w9WgXcQ',
+          'language': 'en',
+          'source': 'official',
+          'timeline': timeline,
+        }),
+      );
+    });
 
     test('encode/decode round-trips the youtube_upload retry row', () async {
       const retry = SyncYoutubeUploadRetry(

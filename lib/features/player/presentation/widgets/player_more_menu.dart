@@ -148,9 +148,8 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                       lineIndex = idx;
                       final line = lines[idx];
                       endSec = (line.startMs + line.durationMs) / 1000.0;
-                      final plain = transcriptPlainForSelection(
-                        line.text,
-                      ).trim();
+                      final plain = transcriptPlainForSelection(line.text)
+                          .trim();
                       if (plain.isNotEmpty) quote = plain;
                     }
                     final route = craftContextualRoutePath(
@@ -232,10 +231,8 @@ class PlayerMenuRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 14,
-                      color: t.ink,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontSize: 14, color: t.ink),
                   ),
                 ),
                 ?trailing,

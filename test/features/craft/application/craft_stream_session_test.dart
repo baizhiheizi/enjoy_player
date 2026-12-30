@@ -386,34 +386,31 @@ void main() {
       },
     );
 
-    test(
-      'error event maps HTTP 403 pro_required error field to CraftProRequiredFailure',
-      () async {
-        final controller = StreamController<CraftStreamEvent>();
-        addTearDown(() => controller.close());
-        final failures = <CraftFailure>[];
-        final session = CraftStreamSession(
-          inputKind: CraftInputKind.text,
-          initialEntry: _accumulator(),
-          streamFactory: () => controller.stream,
-          onStep: (_) {},
-          onFailure: failures.add,
-        );
+    test('error event maps HTTP 403 pro_required error field to CraftProRequiredFailure', () async {
+      final controller = StreamController<CraftStreamEvent>();
+      addTearDown(() => controller.close());
+      final failures = <CraftFailure>[];
+      final session = CraftStreamSession(
+        inputKind: CraftInputKind.text,
+        initialEntry: _accumulator(),
+        streamFactory: () => controller.stream,
+        onStep: (_) {},
+        onFailure: failures.add,
+      );
 
-        final done = session.run();
-        controller.add(
-          const CraftErrorEvent(
-            error: 'pro_required',
-            message: 'Upgrade to Pro',
-            statusCode: 403,
-          ),
-        );
-        await controller.close();
-        await done;
+      final done = session.run();
+      controller.add(
+        const CraftErrorEvent(
+          error: 'pro_required',
+          message: 'Upgrade to Pro',
+          statusCode: 403,
+        ),
+      );
+      await controller.close();
+      await done;
 
-        expect(failures, hasLength(1));
-        expect(failures.single, isA<CraftProRequiredFailure>());
-      },
-    );
+      expect(failures, hasLength(1));
+      expect(failures.single, isA<CraftProRequiredFailure>());
+    });
   });
 }

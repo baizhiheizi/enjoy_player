@@ -58,9 +58,8 @@ Future<void> clearLivePlaybackSessionWith(
   return _clearLiveSession(
     onPlayerRoute: false,
     hasLiveSession: read(playerControllerProvider) != null,
-    practiceOwnsVideoStage: read(
-      vocabularyReviewSessionProvider,
-    ).practiceOwnsVideoStage,
+    practiceOwnsVideoStage: read(vocabularyReviewSessionProvider)
+        .practiceOwnsVideoStage,
     clear: () => read(playerControllerProvider.notifier).clear(),
   );
 }

@@ -90,33 +90,29 @@ void main() {
   group('with an active player session', () {
     test('toggleRecording invokes session.toggleRecording', () {
       final h = harness(session: _videoSession());
-      commandFor(
-        'player.toggleRecording',
-      ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
+      commandFor('player.toggleRecording')
+          .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
       expect(h.session.toggleRecordingCalls, 1);
     });
 
     test('playRecording invokes session.playOrPauseSelectedTake', () {
       final h = harness(session: _videoSession());
-      commandFor(
-        'player.playRecording',
-      ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
+      commandFor('player.playRecording')
+          .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
       expect(h.session.playOrPauseSelectedCalls, 1);
     });
 
     test('togglePitchContour invokes session.togglePitchContour', () {
       final h = harness(session: _videoSession());
-      commandFor(
-        'player.togglePitchContour',
-      ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
+      commandFor('player.togglePitchContour')
+          .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
       expect(h.session.togglePitchContourCalls, 1);
     });
 
     test('toggleAssessment invokes session.requestAssessment', () {
       final h = harness(session: _videoSession());
-      commandFor(
-        'player.toggleAssessment',
-      ).execute(HotkeyCtx(read: h.container.read, listenerContext: null));
+      commandFor('player.toggleAssessment')
+          .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
       expect(h.session.requestAssessmentCalls, 1);
     });
   });

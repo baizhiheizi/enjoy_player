@@ -75,9 +75,8 @@ String _rawPubspecVersion() {
 }
 
 String? _installerVersion() {
-  final installer = File(
-    'windows/installer/enjoy_player.iss',
-  ).readAsStringSync();
+  final installer = File('windows/installer/enjoy_player.iss')
+      .readAsStringSync();
   final match = RegExp(r'#define MyAppVersion "([^"]+)"').firstMatch(installer);
   return match?.group(1);
 }

@@ -44,53 +44,55 @@ final class EspeakEvent extends Struct {
   external Array<Uint8> idBytes;
 }
 
-typedef EspeakCallbackNative =
-    Int32 Function(
-      Pointer<Int16> wav,
-      Int32 numsamples,
-      Pointer<EspeakEvent> events,
-    );
+typedef EspeakCallbackNative = Int32 Function(
+  Pointer<Int16> wav,
+  Int32 numsamples,
+  Pointer<EspeakEvent> events,
+);
 
-typedef InitializeNative =
-    Int32 Function(
-      Int32 output,
-      Int32 buflength,
-      Pointer<Utf8> path,
-      Int32 options,
-    );
-typedef InitializeDart =
-    int Function(int output, int buflength, Pointer<Utf8> path, int options);
+typedef InitializeNative = Int32 Function(
+  Int32 output,
+  Int32 buflength,
+  Pointer<Utf8> path,
+  Int32 options,
+);
+typedef InitializeDart = int Function(
+  int output,
+  int buflength,
+  Pointer<Utf8> path,
+  int options,
+);
 
 typedef SetVoiceByNameNative = Int32 Function(Pointer<Utf8> name);
 typedef SetVoiceByNameDart = int Function(Pointer<Utf8> name);
 
-typedef SetSynthCallbackNative =
-    Void Function(Pointer<NativeFunction<EspeakCallbackNative>>);
-typedef SetSynthCallbackDart =
-    void Function(Pointer<NativeFunction<EspeakCallbackNative>>);
+typedef SetSynthCallbackNative = Void Function(
+  Pointer<NativeFunction<EspeakCallbackNative>>,
+);
+typedef SetSynthCallbackDart = void Function(
+  Pointer<NativeFunction<EspeakCallbackNative>>,
+);
 
-typedef SynthNative =
-    Int32 Function(
-      Pointer<Utf8> text,
-      Size size,
-      Uint32 position,
-      Int32 positionType,
-      Uint32 endPosition,
-      Uint32 flags,
-      Pointer<Uint32> uniqueIdentifier,
-      Pointer<Void> userData,
-    );
-typedef SynthDart =
-    int Function(
-      Pointer<Utf8> text,
-      int size,
-      int position,
-      int positionType,
-      int endPosition,
-      int flags,
-      Pointer<Uint32> uniqueIdentifier,
-      Pointer<Void> userData,
-    );
+typedef SynthNative = Int32 Function(
+  Pointer<Utf8> text,
+  Size size,
+  Uint32 position,
+  Int32 positionType,
+  Uint32 endPosition,
+  Uint32 flags,
+  Pointer<Uint32> uniqueIdentifier,
+  Pointer<Void> userData,
+);
+typedef SynthDart = int Function(
+  Pointer<Utf8> text,
+  int size,
+  int position,
+  int positionType,
+  int endPosition,
+  int flags,
+  Pointer<Uint32> uniqueIdentifier,
+  Pointer<Void> userData,
+);
 
 typedef SynchronizeNative = Int32 Function();
 typedef SynchronizeDart = int Function();

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4457,8 +4458,7 @@ class AppLocalizationsAr extends AppLocalizations {
       locale: localeName,
       other:
           'تم العثور على $count مسارات ترجمة محلية واستيرادها بدلًا من التفريغ السحابي.',
-      one:
-          'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
+      one: 'تم العثور على مسار ترجمة محلي واحد واستيراده بدلًا من التفريغ السحابي.',
     );
     return '$_temp0';
   }

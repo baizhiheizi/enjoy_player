@@ -43,8 +43,7 @@ class _DictationVoiceView extends StatelessWidget {
         children: [
           Text(
             isDesktop
-                ? l10n?.playerDictationVoiceHintHotkey ??
-                      'Listen and retell by voice. Tap Record or press R when ready.'
+                ? l10n?.playerDictationVoiceHintHotkey ?? 'Listen and retell by voice. Tap Record or press R when ready.'
                 : l10n?.playerDictationVoiceHint ??
                       'Listen and retell by voice. Tap Record when ready.',
             style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),

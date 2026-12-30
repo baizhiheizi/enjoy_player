@@ -18,12 +18,11 @@ import 'package:enjoy_player/data/subtitle/attach_alignment_to_lines.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Aligns pre-timed segments against 16 kHz mono PCM.
-typedef AlignSegmentsFn =
-    Future<AlignmentOutcome> Function({
-      required Float32List sourcePcm16k,
-      required String language,
-      required List<AlignmentSegment> segments,
-    });
+typedef AlignSegmentsFn = Future<AlignmentOutcome> Function({
+  required Float32List sourcePcm16k,
+  required String language,
+  required List<AlignmentSegment> segments,
+});
 
 /// The result of running the shared alignment pipeline.
 sealed class AlignLinesOutcome {

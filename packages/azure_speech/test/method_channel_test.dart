@@ -438,45 +438,42 @@ void main() {
     },
   );
 
-  test(
-    'synthesize accepts binary map WAV payload without base64 or isolate offload',
-    () async {
-      debugResetAzureIsolateParseCount();
-      final largeAudio = Uint8List.fromList(
-        List<int>.generate(24 * 1024, (i) => i & 0xff),
-      );
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            channel,
-            (call) async => <Object?, Object?>{
-              'audio': largeAudio,
-              'wordBoundaries': <Object?>[
-                <Object?, Object?>{
-                  'text': 'world',
-                  'audioOffset': 100000,
-                  'duration': 350000,
-                },
-              ],
-            },
-          );
+  test('synthesize accepts binary map WAV payload without base64 or isolate offload', () async {
+    debugResetAzureIsolateParseCount();
+    final largeAudio = Uint8List.fromList(
+      List<int>.generate(24 * 1024, (i) => i & 0xff),
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async => <Object?, Object?>{
+            'audio': largeAudio,
+            'wordBoundaries': <Object?>[
+              <Object?, Object?>{
+                'text': 'world',
+                'audioOffset': 100000,
+                'duration': 350000,
+              },
+            ],
+          },
+        );
 
-      final outcome = await AzureSpeech.instance.synthesize(
-        const AzureSpeechSynthesisParams(
-          text: 'world',
-          language: 'en-US',
-          subscriptionKey: 'sub-key',
-          region: 'eastus',
-        ),
-      );
+    final outcome = await AzureSpeech.instance.synthesize(
+      const AzureSpeechSynthesisParams(
+        text: 'world',
+        language: 'en-US',
+        subscriptionKey: 'sub-key',
+        region: 'eastus',
+      ),
+    );
 
-      expect(debugAzureIsolateParseCount, 0);
-      expect(outcome.audioBytes, largeAudio);
-      expect(outcome.wordBoundaries, hasLength(1));
-      expect(outcome.wordBoundaries.single.text, 'world');
-      expect(outcome.wordBoundaries.single.audioOffsetMs, 10);
-      expect(outcome.wordBoundaries.single.durationMs, 35);
-    },
-  );
+    expect(debugAzureIsolateParseCount, 0);
+    expect(outcome.audioBytes, largeAudio);
+    expect(outcome.wordBoundaries, hasLength(1));
+    expect(outcome.wordBoundaries.single.text, 'world');
+    expect(outcome.wordBoundaries.single.audioOffsetMs, 10);
+    expect(outcome.wordBoundaries.single.durationMs, 35);
+  });
 
   test('synthesize accepts raw Uint8List payload', () async {
     final audio = Uint8List.fromList([9, 8, 7, 6]);

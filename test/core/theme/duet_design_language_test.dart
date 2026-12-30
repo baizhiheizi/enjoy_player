@@ -177,36 +177,33 @@ void main() {
     );
   });
 
-  test(
-    'no BackdropFilter or ImageFilter.blur in the player, transcript, or shadow reading',
-    () {
-      final scanned = <String>[
-        'lib/features/player',
-        'lib/features/transcript',
-        'lib/features/shadow_reading',
-      ];
-      final offenders = <String>[];
-      for (final dir in scanned) {
-        for (final f in _dartSources(Directory('${root.path}/$dir'))) {
-          final lines = f.readAsLinesSync();
-          for (var i = 0; i < lines.length; i++) {
-            final line = lines[i];
-            if (line.contains('BackdropFilter') ||
-                line.contains('ImageFilter.blur')) {
-              offenders.add('${_relativePosix(root, f)}:${i + 1}');
-            }
+  test('no BackdropFilter or ImageFilter.blur in the player, transcript, or shadow reading', () {
+    final scanned = <String>[
+      'lib/features/player',
+      'lib/features/transcript',
+      'lib/features/shadow_reading',
+    ];
+    final offenders = <String>[];
+    for (final dir in scanned) {
+      for (final f in _dartSources(Directory('${root.path}/$dir'))) {
+        final lines = f.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          final line = lines[i];
+          if (line.contains('BackdropFilter') ||
+              line.contains('ImageFilter.blur')) {
+            offenders.add('${_relativePosix(root, f)}:${i + 1}');
           }
         }
       }
-      expect(
-        offenders,
-        isEmpty,
-        reason:
-            'Duet paints hidden text as shapes and flat surfaces; blur filters '
-            'are banned.\n${offenders.join('\n')}',
-      );
-    },
-  );
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Duet paints hidden text as shapes and flat surfaces; blur filters '
+          'are banned.\n${offenders.join('\n')}',
+    );
+  });
 
   test('no references to deleted Aurora symbols', () {
     const deleted = [

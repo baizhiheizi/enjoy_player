@@ -103,62 +103,59 @@ void main() {
     },
   );
 
-  test(
-    'uploadVideo throws SyncDuplicateMissingError when mine GET 404s after race',
-    () async {
-      final mock = MockClient((request) async {
-        final path = request.url.path;
-        if (request.method == 'POST' && path == '/api/v1/mine/videos') {
-          return http.Response(
-            jsonEncode('Key (id)=(missing) already exists.'),
-            400,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-        return http.Response('null', 404);
-      });
+  test('uploadVideo throws SyncDuplicateMissingError when mine GET 404s after race', () async {
+    final mock = MockClient((request) async {
+      final path = request.url.path;
+      if (request.method == 'POST' && path == '/api/v1/mine/videos') {
+        return http.Response(
+          jsonEncode('Key (id)=(missing) already exists.'),
+          400,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('null', 404);
+    });
 
-      final client = ApiClient(
-        httpClient: mock,
-        getBaseUrl: () async => 'https://enjoy.example.com',
-        getAccessToken: () async => 'tok',
-      );
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
+    final client = ApiClient(
+      httpClient: mock,
+      getBaseUrl: () async => 'https://enjoy.example.com',
+      getAccessToken: () async => 'tok',
+    );
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
 
-      final now = DateTime.utc(2026, 6, 1);
-      final row = VideoRow(
-        id: 'missing',
-        vid: 'abcdefghijk',
-        provider: 'youtube',
-        title: 'Gone',
-        description: null,
-        thumbnailUrl: null,
-        durationSeconds: 1,
-        language: 'en',
-        source: 'youtube',
-        localUri: null,
-        md5: null,
-        size: null,
-        mediaUrl: null,
-        syncStatus: 'pending',
-        serverUpdatedAt: null,
-        createdAt: now,
-        updatedAt: now,
-      );
+    final now = DateTime.utc(2026, 6, 1);
+    final row = VideoRow(
+      id: 'missing',
+      vid: 'abcdefghijk',
+      provider: 'youtube',
+      title: 'Gone',
+      description: null,
+      thumbnailUrl: null,
+      durationSeconds: 1,
+      language: 'en',
+      source: 'youtube',
+      localUri: null,
+      md5: null,
+      size: null,
+      mediaUrl: null,
+      syncStatus: 'pending',
+      serverUpdatedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    );
 
-      final upload = SyncUploadService(
-        db: db,
-        audioApi: AudioApi(client),
-        videoApi: VideoApi(client),
-        recordingApi: RecordingApi(client),
-        vocabularyApi: VocabularyApi(client),
-      );
+    final upload = SyncUploadService(
+      db: db,
+      audioApi: AudioApi(client),
+      videoApi: VideoApi(client),
+      recordingApi: RecordingApi(client),
+      vocabularyApi: VocabularyApi(client),
+    );
 
-      await expectLater(
-        upload.uploadVideo(row),
-        throwsA(isA<SyncDuplicateMissingError>()),
-      );
-    },
-  );
+    await expectLater(
+      upload.uploadVideo(row),
+      throwsA(isA<SyncDuplicateMissingError>()),
+    );
+  });
 }

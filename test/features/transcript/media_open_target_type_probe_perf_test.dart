@@ -345,42 +345,39 @@ Future<void> _benchLegacyPass(AppDatabase db) async {
     mediaId,
   ) {
     final target = ref.watch(appDatabaseProvider);
-    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId)).asyncExpand(
-      (tt) {
-        if (tt == null) return Stream<String?>.value(null);
-        return target.echoSessionDao
-            .watchActiveTranscriptIds(tt, mediaId)
-            .map((row) => row?.transcriptId)
-            .distinct();
-      },
-    );
+    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId))
+        .asyncExpand((tt) {
+          if (tt == null) return Stream<String?>.value(null);
+          return target.echoSessionDao
+              .watchActiveTranscriptIds(tt, mediaId)
+              .map((row) => row?.transcriptId)
+              .distinct();
+        });
   });
   final legacySecondary = StreamProvider.autoDispose.family<String?, String>((
     ref,
     mediaId,
   ) {
     final target = ref.watch(appDatabaseProvider);
-    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId)).asyncExpand(
-      (tt) {
-        if (tt == null) return Stream<String?>.value(null);
-        return target.echoSessionDao
-            .watchActiveTranscriptIds(tt, mediaId)
-            .map((row) => row?.secondaryTranscriptId)
-            .distinct();
-      },
-    );
+    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId))
+        .asyncExpand((tt) {
+          if (tt == null) return Stream<String?>.value(null);
+          return target.echoSessionDao
+              .watchActiveTranscriptIds(tt, mediaId)
+              .map((row) => row?.secondaryTranscriptId)
+              .distinct();
+        });
   });
   final legacyHasLines = StreamProvider.autoDispose.family<bool, String>((
     ref,
     mediaId,
   ) {
     final target = ref.watch(appDatabaseProvider);
-    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId)).asyncExpand(
-      (tt) {
-        if (tt == null) return Stream.value(false);
-        return target.transcriptDao.watchExistsForTarget(tt, mediaId);
-      },
-    );
+    return Stream.fromFuture(dexieTargetTypeForId(target, mediaId))
+        .asyncExpand((tt) {
+          if (tt == null) return Stream.value(false);
+          return target.transcriptDao.watchExistsForTarget(tt, mediaId);
+        });
   });
   final container = ProviderContainer(
     overrides: [appDatabaseProvider.overrideWithValue(db)],

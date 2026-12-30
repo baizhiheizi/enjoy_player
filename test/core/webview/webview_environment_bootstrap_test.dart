@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 class _FakeWebViewEnvironment implements WebViewEnvironment {
@@ -47,63 +48,60 @@ void main() {
     },
   );
 
-  test(
-    'matching platform creates folder, memoizes environment, and logs info',
-    () async {
-      final tempRoot = await Directory.systemTemp.createTemp(
-        'enjoy_webview_bootstrap_',
-      );
-      addTearDown(() async {
-        deleteTempDir(tempRoot);
-      });
+  test('matching platform creates folder, memoizes environment, and logs info', () async {
+    final tempRoot = await Directory.systemTemp.createTemp(
+      'enjoy_webview_bootstrap_',
+    );
+    addTearDown(() async {
+      deleteTempDir(tempRoot);
+    });
 
-      final created = _FakeWebViewEnvironment();
-      final createCompleter = Completer<WebViewEnvironment?>();
-      WebViewEnvironmentSettings? capturedSettings;
-      var createCalls = 0;
+    final created = _FakeWebViewEnvironment();
+    final createCompleter = Completer<WebViewEnvironment?>();
+    WebViewEnvironmentSettings? capturedSettings;
+    var createCalls = 0;
 
-      final records = <LogRecord>[];
-      final logger = Logger('WebViewEnvironment');
-      final sub = logger.onRecord.listen(records.add);
-      addTearDown(sub.cancel);
+    final records = <LogRecord>[];
+    final logger = Logger('WebViewEnvironment');
+    final sub = logger.onRecord.listen(records.add);
+    addTearDown(sub.cancel);
 
-      final bootstrap = WebViewEnvironmentBootstrap(
-        platformMatches: () => true,
-        userDataFolderName: 'WPEWebView',
-        logLabel: 'WPE WebView',
-        resolveSupportDirectory: () async => tempRoot,
-        createEnvironment: (settings) {
-          createCalls++;
-          capturedSettings = settings;
-          return createCompleter.future;
-        },
-      );
+    final bootstrap = WebViewEnvironmentBootstrap(
+      platformMatches: () => true,
+      userDataFolderName: 'WPEWebView',
+      logLabel: 'WPE WebView',
+      resolveSupportDirectory: () async => tempRoot,
+      createEnvironment: (settings) {
+        createCalls++;
+        capturedSettings = settings;
+        return createCompleter.future;
+      },
+    );
 
-      final first = bootstrap.ensure();
-      final second = bootstrap.ensure();
-      expect(identical(first, second), isTrue);
+    final first = bootstrap.ensure();
+    final second = bootstrap.ensure();
+    expect(identical(first, second), isTrue);
 
-      createCompleter.complete(created);
-      final results = await Future.wait([first, second]);
+    createCompleter.complete(created);
+    final results = await Future.wait([first, second]);
 
-      final expectedFolder = p.join(tempRoot.path, 'WPEWebView');
-      expect(identical(results[0], created), isTrue);
-      expect(identical(results[1], created), isTrue);
-      expect(createCalls, 1);
-      expect(Directory(expectedFolder).existsSync(), isTrue);
-      expect(capturedSettings?.userDataFolder, expectedFolder);
-      expect(bootstrap.userDataFolder, expectedFolder);
-      expect(
-        records.any(
-          (r) =>
-              r.level == Level.INFO &&
-              r.message ==
-                  'WPE WebView environment ready userDataFolder=$expectedFolder',
-        ),
-        isTrue,
-      );
-    },
-  );
+    final expectedFolder = p.join(tempRoot.path, 'WPEWebView');
+    expect(identical(results[0], created), isTrue);
+    expect(identical(results[1], created), isTrue);
+    expect(createCalls, 1);
+    expect(Directory(expectedFolder).existsSync(), isTrue);
+    expect(capturedSettings?.userDataFolder, expectedFolder);
+    expect(bootstrap.userDataFolder, expectedFolder);
+    expect(
+      records.any(
+        (r) =>
+            r.level == Level.INFO &&
+            r.message ==
+                'WPE WebView environment ready userDataFolder=$expectedFolder',
+      ),
+      isTrue,
+    );
+  });
 
   test(
     'creation failure returns null, logs warning, and memoizes failure',

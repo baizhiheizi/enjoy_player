@@ -199,31 +199,28 @@ void main() {
       );
     });
 
-    test(
-      'sub-segments unsegmented CJK and kana runs with trailing unmatched slice',
-      () {
-        final azureWords = [
-          _azureWord('今日'),
-          _azureWord('あ', errorType: 'Insertion'),
-          _azureWord('は'),
-          _azureWord('いい'),
-        ];
+    test('sub-segments unsegmented CJK and kana runs with trailing unmatched slice', () {
+      final azureWords = [
+        _azureWord('今日'),
+        _azureWord('あ', errorType: 'Insertion'),
+        _azureWord('は'),
+        _azureWord('いい'),
+      ];
 
-        expect(
-          segmentCraftSurfaceForAzure(
-            '今日はいい天気ですね',
-            azureWords,
-            forIpaWrap: false,
-          ),
-          [
-            (text: '今日', azureWordIndex: 0),
-            (text: 'は', azureWordIndex: 2),
-            (text: 'いい', azureWordIndex: 3),
-            (text: '天気ですね', azureWordIndex: null),
-          ],
-        );
-      },
-    );
+      expect(
+        segmentCraftSurfaceForAzure(
+          '今日はいい天気ですね',
+          azureWords,
+          forIpaWrap: false,
+        ),
+        [
+          (text: '今日', azureWordIndex: 0),
+          (text: 'は', azureWordIndex: 2),
+          (text: 'いい', azureWordIndex: 3),
+          (text: '天気ですね', azureWordIndex: null),
+        ],
+      );
+    });
 
     test('uses combined multi-word fallback when direct match fails', () {
       final azureWords = [

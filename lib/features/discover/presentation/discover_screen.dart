@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -271,10 +272,8 @@ class _DiscoverFeedSliver extends ConsumerWidget {
                           newest,
                         ),
                       ),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 12.5,
-                        color: t.ink3,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 12.5, color: t.ink3),
                     ),
                   ],
                 ),

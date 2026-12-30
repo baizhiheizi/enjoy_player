@@ -181,13 +181,11 @@ void main() {
       reason: 'the Subtitles popover must follow the mirrored top bar',
     );
 
-    final resolvedRtl = playerMoreMenuRoute(
-      'media-1',
-    ).alignment.resolve(TextDirection.rtl);
+    final resolvedRtl = playerMoreMenuRoute('media-1').alignment
+        .resolve(TextDirection.rtl);
     expect(resolvedRtl, Alignment.topLeft);
-    final resolvedLtr = playerMoreMenuRoute(
-      'media-1',
-    ).alignment.resolve(TextDirection.ltr);
+    final resolvedLtr = playerMoreMenuRoute('media-1').alignment
+        .resolve(TextDirection.ltr);
     expect(resolvedLtr, Alignment.topRight);
   });
 

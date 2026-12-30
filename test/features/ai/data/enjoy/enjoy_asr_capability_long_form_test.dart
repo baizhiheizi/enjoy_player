@@ -148,9 +148,9 @@ void main() {
       }, status: 201),
       (req) {
         expect(req, isA<http.Request>());
-        final body =
-            jsonDecode(utf8.decode((req as http.Request).bodyBytes))
-                as Map<String, dynamic>;
+        final body = jsonDecode(
+          utf8.decode((req as http.Request).bodyBytes),
+        ) as Map<String, dynamic>;
         expect(body.containsKey('language'), isFalse);
         return _jsonResponse({
           'job_id': 'job-2',

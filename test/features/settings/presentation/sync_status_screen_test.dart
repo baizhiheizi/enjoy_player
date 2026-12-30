@@ -164,9 +164,9 @@ void main() {
       expect(find.textContaining('2025'), findsOneWidget);
       expect(
         find.text(
-          DateFormat.yMMMd('en').add_Hm().format(
-            DateTime.tryParse('2025-01-15T10:30:00.000Z')!.toLocal(),
-          ),
+          DateFormat.yMMMd('en')
+              .add_Hm()
+              .format(DateTime.tryParse('2025-01-15T10:30:00.000Z')!.toLocal()),
         ),
         findsOneWidget,
       );

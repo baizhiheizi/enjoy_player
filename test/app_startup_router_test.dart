@@ -197,61 +197,58 @@ void main() {
     },
   );
 
-  test(
-    'appLightThemeProvider and appDarkThemeProvider memoize across unrelated prefs reloads',
-    () async {
-      final prefsCtrl = _MutablePrefsCtrl(
-        const AppPreferencesState(
+  test('appLightThemeProvider and appDarkThemeProvider memoize across unrelated prefs reloads', () async {
+    final prefsCtrl = _MutablePrefsCtrl(
+      const AppPreferencesState(
+        locale: Locale('en'),
+        themeMode: ThemeMode.system,
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        appPreferencesCtrlProvider.overrideWith(() => prefsCtrl),
+        omarchyPaletteProvider.overrideWith(
+          (ref) => Stream<OmarchyPalette?>.value(null),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(appPreferencesCtrlProvider.future);
+    final lightInitial = container.read(appLightThemeProvider);
+    final darkInitial = container.read(appDarkThemeProvider);
+
+    prefsCtrl.emit(
+      const AsyncData(
+        AppPreferencesState(
           locale: Locale('en'),
+          learningLanguage: 'ja',
           themeMode: ThemeMode.system,
         ),
-      );
-      final container = ProviderContainer(
-        overrides: [
-          appPreferencesCtrlProvider.overrideWith(() => prefsCtrl),
-          omarchyPaletteProvider.overrideWith(
-            (ref) => Stream<OmarchyPalette?>.value(null),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+      ),
+    );
+    expect(
+      identical(container.read(appLightThemeProvider), lightInitial),
+      isTrue,
+    );
+    expect(
+      identical(container.read(appDarkThemeProvider), darkInitial),
+      isTrue,
+    );
 
-      await container.read(appPreferencesCtrlProvider.future);
-      final lightInitial = container.read(appLightThemeProvider);
-      final darkInitial = container.read(appDarkThemeProvider);
-
-      prefsCtrl.emit(
-        const AsyncData(
-          AppPreferencesState(
-            locale: Locale('en'),
-            learningLanguage: 'ja',
-            themeMode: ThemeMode.system,
-          ),
-        ),
-      );
-      expect(
-        identical(container.read(appLightThemeProvider), lightInitial),
-        isTrue,
-      );
-      expect(
-        identical(container.read(appDarkThemeProvider), darkInitial),
-        isTrue,
-      );
-
-      prefsCtrl.emit(
-        const AsyncData(
-          AppPreferencesState(locale: Locale('en'), themeMode: ThemeMode.light),
-        ),
-      );
-      expect(
-        identical(
-          container.read(appDarkThemeProvider),
-          container.read(appLightThemeProvider),
-        ),
-        isTrue,
-      );
-    },
-  );
+    prefsCtrl.emit(
+      const AsyncData(
+        AppPreferencesState(locale: Locale('en'), themeMode: ThemeMode.light),
+      ),
+    );
+    expect(
+      identical(
+        container.read(appDarkThemeProvider),
+        container.read(appLightThemeProvider),
+      ),
+      isTrue,
+    );
+  });
 
   testWidgets(
     'desktop loading to ready keeps AuthDeepLinkListener mounted and dispatches initial checkout link once',

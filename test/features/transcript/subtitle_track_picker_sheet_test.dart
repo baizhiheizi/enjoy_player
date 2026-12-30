@@ -31,6 +31,7 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_display
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+
 import '../../helpers/transcript_settings_overrides.dart';
 
 const _mediaId = 'media-picker-test';
@@ -47,29 +48,24 @@ List<Override> _pickerOverrides({
   _SpyAutoTranslateCtrl? autoTranslateCtrl,
 }) => [
   playerControllerProvider.overrideWith(() => _NoSessionPlayerController()),
-  allTranscriptsForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(tracks)),
+  allTranscriptsForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(tracks)),
   activeTranscriptIdProvider(_mediaId).overrideWith(
     (ref) => Stream.value(tracks.isEmpty ? null : tracks.first.id),
   ),
-  secondaryTranscriptIdProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(null)),
-  transcriptLinesForMediaProvider(
-    _mediaId,
-  ).overrideWith((ref) => Stream.value(const [])),
+  secondaryTranscriptIdProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(null)),
+  transcriptLinesForMediaProvider(_mediaId)
+      .overrideWith((ref) => Stream.value(const [])),
   videoRowForMediaProvider(_mediaId).overrideWith((ref) async => null),
   canTrustWordTimesProvider(_mediaId).overrideWith((ref) async => false),
   transcriptFetchStatusProvider(_mediaId).overrideWithValue(
     const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
   ),
-  autoTranslateCtrlProvider(
-    _mediaId,
-  ).overrideWith(() => autoTranslateCtrl ?? _SpyAutoTranslateCtrl()),
-  autoTranslateSelectionIdProvider(
-    _mediaId,
-  ).overrideWith((ref) async => 'ai-selection-id'),
+  autoTranslateCtrlProvider(_mediaId)
+      .overrideWith(() => autoTranslateCtrl ?? _SpyAutoTranslateCtrl()),
+  autoTranslateSelectionIdProvider(_mediaId)
+      .overrideWith((ref) async => 'ai-selection-id'),
   appPreferencesCtrlProvider.overrideWith(() => _ZhNativePrefsCtrl()),
   authCtrlProvider.overrideWith(() => _SignedInAuthCtrl()),
   ...transcriptIpaOverlayOffOverrides(),
@@ -400,29 +396,23 @@ void main() {
   ) async {
     final overrides = <Override>[
       playerControllerProvider.overrideWith(() => _NoSessionPlayerController()),
-      allTranscriptsForMediaProvider(
-        _mediaId,
-      ).overrideWith((ref) => const Stream.empty()),
-      activeTranscriptIdProvider(
-        _mediaId,
-      ).overrideWith((ref) => const Stream.empty()),
-      secondaryTranscriptIdProvider(
-        _mediaId,
-      ).overrideWith((ref) => const Stream.empty()),
-      transcriptLinesForMediaProvider(
-        _mediaId,
-      ).overrideWith((ref) => const Stream.empty()),
+      allTranscriptsForMediaProvider(_mediaId)
+          .overrideWith((ref) => const Stream.empty()),
+      activeTranscriptIdProvider(_mediaId)
+          .overrideWith((ref) => const Stream.empty()),
+      secondaryTranscriptIdProvider(_mediaId)
+          .overrideWith((ref) => const Stream.empty()),
+      transcriptLinesForMediaProvider(_mediaId)
+          .overrideWith((ref) => const Stream.empty()),
       videoRowForMediaProvider(_mediaId).overrideWith((ref) async => null),
       canTrustWordTimesProvider(_mediaId).overrideWith((ref) async => false),
       transcriptFetchStatusProvider(_mediaId).overrideWithValue(
         const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
       ),
-      autoTranslateCtrlProvider(
-        _mediaId,
-      ).overrideWith(_SpyAutoTranslateCtrl.new),
-      autoTranslateSelectionIdProvider(
-        _mediaId,
-      ).overrideWith((ref) async => 'ai-selection-id'),
+      autoTranslateCtrlProvider(_mediaId)
+          .overrideWith(_SpyAutoTranslateCtrl.new),
+      autoTranslateSelectionIdProvider(_mediaId)
+          .overrideWith((ref) async => 'ai-selection-id'),
       appPreferencesCtrlProvider.overrideWith(() => _ZhNativePrefsCtrl()),
       authCtrlProvider.overrideWith(() => _SignedInAuthCtrl()),
       ...transcriptIpaOverlayOffOverrides(),

@@ -51,9 +51,8 @@ class VideoLineInfoChip extends ConsumerWidget {
             '$caption$looping',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(fontSize: 12, color: Colors.white),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(fontSize: 12, color: Colors.white),
           ),
         ),
       ),

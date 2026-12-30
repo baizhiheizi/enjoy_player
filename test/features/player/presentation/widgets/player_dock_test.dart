@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
+
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -576,9 +577,8 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text(l10n.shadowRecordingMicDenied), findsOneWidget);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(PlayerDock)),
-      ).clearSnackBars();
+      ScaffoldMessenger.of(tester.element(find.byType(PlayerDock)))
+          .clearSnackBars();
       await tester.pump();
 
       await tester.pumpWidget(buildTree(mountPanel: true));

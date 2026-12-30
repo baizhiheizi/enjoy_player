@@ -147,9 +147,8 @@ void main() {
       final recorder = ui.PictureRecorder();
       final canvas = _RecordingCanvas(Canvas(recorder));
       const rect = Rect.fromLTWH(0, 0, 120, 120);
-      final shader = const LinearGradient(
-        colors: [Colors.blue, Colors.purple],
-      ).createShader(rect);
+      final shader = const LinearGradient(colors: [Colors.blue, Colors.purple])
+          .createShader(rect);
 
       paintLogoMarkPlanes(canvas, destination: rect, shader: shader);
       recorder.endRecording().dispose();
@@ -163,9 +162,8 @@ void main() {
       final recorder = ui.PictureRecorder();
       final canvas = _RecordingCanvas(Canvas(recorder));
       const rect = Rect.fromLTWH(24, 16, 120, 120);
-      final shader = const LinearGradient(
-        colors: [Colors.blue, Colors.purple],
-      ).createShader(rect);
+      final shader = const LinearGradient(colors: [Colors.blue, Colors.purple])
+          .createShader(rect);
 
       paintLogoMarkPlanes(canvas, destination: rect, shader: shader);
       recorder.endRecording().dispose();

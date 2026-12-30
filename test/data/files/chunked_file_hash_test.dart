@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:enjoy_player/data/files/chunked_file_hash.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() {

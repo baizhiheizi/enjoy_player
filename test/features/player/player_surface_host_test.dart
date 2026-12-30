@@ -1028,160 +1028,154 @@ void main() {
     },
   );
 
-  test(
-    'PlayerSurfaceRegistry arbitration enforces precedence and newest tie-break',
-    () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final registry = container.read(playerSurfaceRegistryProvider.notifier);
+  test('PlayerSurfaceRegistry arbitration enforces precedence and newest tie-break', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final registry = container.read(playerSurfaceRegistryProvider.notifier);
 
-      final loadingOwner = Object();
-      final expandedOwnerA = Object();
-      final expandedOwnerB = Object();
-      final clipOwner = Object();
+    final loadingOwner = Object();
+    final expandedOwnerA = Object();
+    final expandedOwnerB = Object();
+    final clipOwner = Object();
 
-      registry.attach(
-        PlayerSurfaceAttachment(
-          id: PlayerSurfaceIds.expandedPlayerLoading,
-          owner: loadingOwner,
-          offset: Offset.zero,
-          size: const Size(100, 100),
-        ),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(loadingOwner),
-      );
+    registry.attach(
+      PlayerSurfaceAttachment(
+        id: PlayerSurfaceIds.expandedPlayerLoading,
+        owner: loadingOwner,
+        offset: Offset.zero,
+        size: const Size(100, 100),
+      ),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(loadingOwner),
+    );
 
-      registry.attach(
-        PlayerSurfaceAttachment(
-          id: PlayerSurfaceIds.expandedPlayer,
-          owner: expandedOwnerA,
-          offset: Offset.zero,
-          size: const Size(200, 100),
-        ),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(expandedOwnerA),
-      );
+    registry.attach(
+      PlayerSurfaceAttachment(
+        id: PlayerSurfaceIds.expandedPlayer,
+        owner: expandedOwnerA,
+        offset: Offset.zero,
+        size: const Size(200, 100),
+      ),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(expandedOwnerA),
+    );
 
-      registry.attach(
-        PlayerSurfaceAttachment(
-          id: PlayerSurfaceIds.expandedPlayer,
-          owner: expandedOwnerB,
-          offset: Offset.zero,
-          size: const Size(300, 100),
-        ),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(expandedOwnerB),
-      );
-
-      registry.attach(
-        PlayerSurfaceAttachment(
-          id: PlayerSurfaceIds.vocabularyClip,
-          owner: clipOwner,
-          offset: Offset.zero,
-          size: const Size(240, 135),
-        ),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(clipOwner),
-      );
-
-      registry.update(
+    registry.attach(
+      PlayerSurfaceAttachment(
         id: PlayerSurfaceIds.expandedPlayer,
         owner: expandedOwnerB,
-        size: const Size(360, 200),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(clipOwner),
-      );
+        offset: Offset.zero,
+        size: const Size(300, 100),
+      ),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(expandedOwnerB),
+    );
 
-      registry.detach(PlayerSurfaceIds.vocabularyClip, clipOwner);
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(expandedOwnerB),
-      );
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.size,
-        const Size(360, 200),
-      );
+    registry.attach(
+      PlayerSurfaceAttachment(
+        id: PlayerSurfaceIds.vocabularyClip,
+        owner: clipOwner,
+        offset: Offset.zero,
+        size: const Size(240, 135),
+      ),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(clipOwner),
+    );
 
-      registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerB);
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(expandedOwnerA),
-      );
+    registry.update(
+      id: PlayerSurfaceIds.expandedPlayer,
+      owner: expandedOwnerB,
+      size: const Size(360, 200),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(clipOwner),
+    );
 
-      registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerA);
-      expect(
-        container.read(playerSurfaceRegistryProvider)?.owner,
-        same(loadingOwner),
-      );
+    registry.detach(PlayerSurfaceIds.vocabularyClip, clipOwner);
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(expandedOwnerB),
+    );
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.size,
+      const Size(360, 200),
+    );
 
-      registry.detach(PlayerSurfaceIds.expandedPlayerLoading, loadingOwner);
-      expect(container.read(playerSurfaceRegistryProvider), isNull);
-    },
-  );
+    registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerB);
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(expandedOwnerA),
+    );
 
-  test(
-    'PlayerSurfaceRegistry.update implicitly attaches missing entry when full geometry is supplied',
-    () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final owner = Object();
-      Widget overlay(BuildContext context) => const SizedBox.shrink();
+    registry.detach(PlayerSurfaceIds.expandedPlayer, expandedOwnerA);
+    expect(
+      container.read(playerSurfaceRegistryProvider)?.owner,
+      same(loadingOwner),
+    );
 
-      container
-          .read(playerSurfaceRegistryProvider.notifier)
-          .update(
-            id: PlayerSurfaceIds.expandedPlayer,
-            owner: owner,
-            size: const Size(320, 180),
-          );
-      expect(container.read(playerSurfaceRegistryProvider), isNull);
+    registry.detach(PlayerSurfaceIds.expandedPlayerLoading, loadingOwner);
+    expect(container.read(playerSurfaceRegistryProvider), isNull);
+  });
 
-      container
-          .read(playerSurfaceRegistryProvider.notifier)
-          .update(
-            id: PlayerSurfaceIds.expandedPlayer,
-            owner: owner,
-            offset: const Offset(12, 24),
-            size: const Size(320, 180),
-            overlayBuilder: overlay,
-          );
-      final attached = container.read(playerSurfaceRegistryProvider);
-      expect(attached?.id, PlayerSurfaceIds.expandedPlayer);
-      expect(attached?.owner, same(owner));
-      expect(attached?.offset, const Offset(12, 24));
-      expect(attached?.size, const Size(320, 180));
-      expect(attached?.overlayBuilder, same(overlay));
+  test('PlayerSurfaceRegistry.update implicitly attaches missing entry when full geometry is supplied', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final owner = Object();
+    Widget overlay(BuildContext context) => const SizedBox.shrink();
 
-      container.invalidate(playerSurfaceRegistryProvider);
-      expect(container.read(playerSurfaceRegistryProvider), isNull);
+    container
+        .read(playerSurfaceRegistryProvider.notifier)
+        .update(
+          id: PlayerSurfaceIds.expandedPlayer,
+          owner: owner,
+          size: const Size(320, 180),
+        );
+    expect(container.read(playerSurfaceRegistryProvider), isNull);
 
-      container
-          .read(playerSurfaceRegistryProvider.notifier)
-          .update(
-            id: PlayerSurfaceIds.expandedPlayer,
-            owner: owner,
-            offset: const Offset(20, 40),
-            size: const Size(480, 270),
-            clearOverlay: true,
-          );
-      final healed = container.read(playerSurfaceRegistryProvider);
-      expect(healed?.id, PlayerSurfaceIds.expandedPlayer);
-      expect(healed?.owner, same(owner));
-      expect(healed?.offset, const Offset(20, 40));
-      expect(healed?.size, const Size(480, 270));
-      expect(healed?.overlayBuilder, isNull);
-    },
-  );
+    container
+        .read(playerSurfaceRegistryProvider.notifier)
+        .update(
+          id: PlayerSurfaceIds.expandedPlayer,
+          owner: owner,
+          offset: const Offset(12, 24),
+          size: const Size(320, 180),
+          overlayBuilder: overlay,
+        );
+    final attached = container.read(playerSurfaceRegistryProvider);
+    expect(attached?.id, PlayerSurfaceIds.expandedPlayer);
+    expect(attached?.owner, same(owner));
+    expect(attached?.offset, const Offset(12, 24));
+    expect(attached?.size, const Size(320, 180));
+    expect(attached?.overlayBuilder, same(overlay));
+
+    container.invalidate(playerSurfaceRegistryProvider);
+    expect(container.read(playerSurfaceRegistryProvider), isNull);
+
+    container
+        .read(playerSurfaceRegistryProvider.notifier)
+        .update(
+          id: PlayerSurfaceIds.expandedPlayer,
+          owner: owner,
+          offset: const Offset(20, 40),
+          size: const Size(480, 270),
+          clearOverlay: true,
+        );
+    final healed = container.read(playerSurfaceRegistryProvider);
+    expect(healed?.id, PlayerSurfaceIds.expandedPlayer);
+    expect(healed?.owner, same(owner));
+    expect(healed?.offset, const Offset(20, 40));
+    expect(healed?.size, const Size(480, 270));
+    expect(healed?.overlayBuilder, isNull);
+  });
 }
 
 class _LoadingTargetShell extends StatelessWidget {

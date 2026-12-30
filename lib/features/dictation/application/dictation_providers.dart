@@ -23,9 +23,8 @@ bool _isCurrentDatabase(Ref ref, AppDatabase database) {
   try {
     return identical(ref.read(appDatabaseProvider), database);
   } on Object catch (e, st) {
-    logNamed(
-      'DictationProviders',
-    ).warning('appDatabaseProvider read failed', e, st);
+    logNamed('DictationProviders')
+        .warning('appDatabaseProvider read failed', e, st);
     return false;
   }
 }
@@ -279,9 +278,8 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
       final row = _dictationRow(userInput: recognizedText, diff: diff);
       await _persistAndApplyChecked(row, diff, stillCurrent, database);
     } catch (e, st) {
-      logNamed(
-        'DictationSessionCtrl',
-      ).warning('ASR transcription failed', e, st);
+      logNamed('DictationSessionCtrl')
+          .warning('ASR transcription failed', e, st);
       if (!stillCurrent()) return;
       state = state.copyWith(
         status: DictationAttemptStatus.failed,

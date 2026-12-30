@@ -407,49 +407,46 @@ void main() {
       },
     );
 
-    test(
-      'openMedia throws MediaNeedsRelocateException when local missing and hash set',
-      () async {
-        final now = DateTime.now();
-        const id = 'reloc-1';
-        const fingerprint =
-            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-        final missingPath = p.join(
-          Directory.systemTemp.path,
-          'enjoy_missing_${DateTime.now().microsecondsSinceEpoch}.mp4',
-        );
-        final uri = Uri.file(missingPath).toString();
+    test('openMedia throws MediaNeedsRelocateException when local missing and hash set', () async {
+      final now = DateTime.now();
+      const id = 'reloc-1';
+      const fingerprint =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      final missingPath = p.join(
+        Directory.systemTemp.path,
+        'enjoy_missing_${DateTime.now().microsecondsSinceEpoch}.mp4',
+      );
+      final uri = Uri.file(missingPath).toString();
 
-        await db.videoDao.insertRow(
-          VideoRow(
-            id: id,
-            vid: fingerprint,
-            provider: 'user',
-            title: 'From sync',
-            description: null,
-            thumbnailUrl: null,
-            durationSeconds: 1,
-            language: 'en',
-            source: null,
-            localUri: uri,
-            md5: fingerprint,
-            size: 100,
-            mediaUrl: null,
-            syncStatus: null,
-            serverUpdatedAt: null,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+      await db.videoDao.insertRow(
+        VideoRow(
+          id: id,
+          vid: fingerprint,
+          provider: 'user',
+          title: 'From sync',
+          description: null,
+          thumbnailUrl: null,
+          durationSeconds: 1,
+          language: 'en',
+          source: null,
+          localUri: uri,
+          md5: fingerprint,
+          size: 100,
+          mediaUrl: null,
+          syncStatus: null,
+          serverUpdatedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
 
-        final n = container.read(playerControllerProvider.notifier);
-        await expectLater(
-          n.openMedia(id),
-          throwsA(isA<MediaNeedsRelocateException>()),
-        );
-        expect(fake.openUris, isEmpty);
-      },
-    );
+      final n = container.read(playerControllerProvider.notifier);
+      await expectLater(
+        n.openMedia(id),
+        throwsA(isA<MediaNeedsRelocateException>()),
+      );
+      expect(fake.openUris, isEmpty);
+    });
 
     test('openMedia uses mediaUrl when local file is missing', () async {
       final id = await insertMedia(

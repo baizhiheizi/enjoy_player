@@ -127,26 +127,23 @@ void main() {
     },
   );
 
-  test(
-    'records emitted before LogFileSink.ensureInitialized resolves are captured',
-    () async {
-      final supportGate = Completer<void>();
-      PathProviderPlatform.instance = _GatedSupportPathProvider(
-        documentsPath,
-        supportPath: supportPath,
-        gate: supportGate.future,
-      );
-      DiagnosticLogConfig.debugPrimeSessionLoad(verbose: false);
+  test('records emitted before LogFileSink.ensureInitialized resolves are captured', () async {
+    final supportGate = Completer<void>();
+    PathProviderPlatform.instance = _GatedSupportPathProvider(
+      documentsPath,
+      supportPath: supportPath,
+      gate: supportGate.future,
+    );
+    DiagnosticLogConfig.debugPrimeSessionLoad(verbose: false);
 
-      final setupFuture = setupAppLogging();
-      Logger('network.proxy').info('network proxy: mode=system direct');
-      supportGate.complete();
-      await setupFuture;
-      await debugSessionBannerFuture!;
-      await LogFileSink.instance?.flush();
-      expect(await readLog(), contains('network proxy: mode=system direct'));
-    },
-  );
+    final setupFuture = setupAppLogging();
+    Logger('network.proxy').info('network proxy: mode=system direct');
+    supportGate.complete();
+    await setupFuture;
+    await debugSessionBannerFuture!;
+    await LogFileSink.instance?.flush();
+    expect(await readLog(), contains('network proxy: mode=system direct'));
+  });
 
   test(
     'banner awaits the persisted verbose flag before it is written',

@@ -58,14 +58,15 @@ class TranscriptEnrichmentState {
 }
 
 /// Cue-level progress for a long owned-media align (hundreds of windows).
-typedef EnrichProgressFn =
-    void Function({required int completed, required int total});
+typedef EnrichProgressFn = void Function({
+  required int completed,
+  required int total,
+});
 
-typedef ReplaceTimelineFn =
-    Future<bool> Function({
-      required String transcriptId,
-      required List<TranscriptLine> lines,
-    });
+typedef ReplaceTimelineFn = Future<bool> Function({
+  required String transcriptId,
+  required List<TranscriptLine> lines,
+});
 
 sealed class TranscriptEnrichmentOutcome {
   const TranscriptEnrichmentOutcome();

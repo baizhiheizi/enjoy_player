@@ -244,9 +244,8 @@ void main() {
     expect(find.byIcon(EnjoyIcons.wallet), findsOneWidget);
     expect(
       find.text(
-        lookupAppLocalizations(
-          const Locale('en'),
-        ).subscriptionViewPlansAndPackages,
+        lookupAppLocalizations(const Locale('en'))
+            .subscriptionViewPlansAndPackages,
       ),
       findsNothing,
     );

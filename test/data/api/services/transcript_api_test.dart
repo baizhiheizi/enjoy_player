@@ -92,9 +92,8 @@ void main() {
         return http.Response('{"transcript": {"id": "t1"}}', 200);
       });
 
-      final out = await TranscriptApi(
-        _client(mock),
-      ).uploadTranscript(<String, dynamic>{'id': 't1'});
+      final out = await TranscriptApi(_client(mock))
+          .uploadTranscript(<String, dynamic>{'id': 't1'});
       expect(captured, isA<http.Request>());
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);

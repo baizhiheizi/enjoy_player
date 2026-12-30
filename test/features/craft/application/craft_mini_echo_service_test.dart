@@ -198,153 +198,147 @@ CraftMiniEchoService _buildMiniEchoService({
 }
 
 void main() {
-  test(
-    'retainEchoTake stages .part, sweep removes unreferenced files, and pending delete survives until finalized',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_echo_svc_');
-      addTearDown(() => deleteTempDir(root));
+  test('retainEchoTake stages .part, sweep removes unreferenced files, and pending delete survives until finalized', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_echo_svc_');
+    addTearDown(() => deleteTempDir(root));
 
-      final entry = _entry('entry-1');
-      await db.craftEntryDao.insertRow(entry.toRow());
-      final env = _FakeSessionEnv(db);
-      final preview = _FakeTakePreview();
-      addTearDown(preview.dispose);
-      final pendingTimers = <String>{};
-      final known = <String, CraftEntryModel>{entry.id: entry};
+    final entry = _entry('entry-1');
+    await db.craftEntryDao.insertRow(entry.toRow());
+    final env = _FakeSessionEnv(db);
+    final preview = _FakeTakePreview();
+    addTearDown(preview.dispose);
+    final pendingTimers = <String>{};
+    final known = <String, CraftEntryModel>{entry.id: entry};
 
-      final container = ProviderContainer(
-        overrides: [
-          assessmentCapabilityProvider.overrideWithValue(
-            _FakeAssessmentCapability(),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        assessmentCapabilityProvider.overrideWithValue(
+          _FakeAssessmentCapability(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final service = _buildMiniEchoService(
-        env: env,
-        readPreviewPlayer: () => preview,
-        readAssessmentService: () => container.read(assessmentServiceProvider),
-        beforePreview: () async {},
-        focusEntry: (_) {},
-        readKnownEntry: (id) => known[id],
-        updateKnownEntry: (e) => known[e.id] = e,
-        isCaptureBusy: () => false,
-        hasPendingTombstoneTimer: pendingTimers.contains,
-        recoverPendingTombstones: (_, _) async {},
-        resolveSupportDirectory: () async => root,
-      );
-      addTearDown(service.dispose);
+    final service = _buildMiniEchoService(
+      env: env,
+      readPreviewPlayer: () => preview,
+      readAssessmentService: () => container.read(assessmentServiceProvider),
+      beforePreview: () async {},
+      focusEntry: (_) {},
+      readKnownEntry: (id) => known[id],
+      updateKnownEntry: (e) => known[e.id] = e,
+      isCaptureBusy: () => false,
+      hasPendingTombstoneTimer: pendingTimers.contains,
+      recoverPendingTombstones: (_, _) async {},
+      resolveSupportDirectory: () async => root,
+    );
+    addTearDown(service.dispose);
 
-      final srcWav = File(p.join(root.path, 'temp.wav'))
-        ..writeAsBytesSync([1, 2, 3, 4]);
-      final retained = await service.takes.retainEchoTake(
-        entry.id,
-        srcWav.path,
-        userId: 'u1',
-      );
-      expect(retained, isNotNull);
-      expect(await File(retained!).exists(), isTrue);
-      await db.craftEntryDao.updateLastAssessment(
-        entry.id,
-        assessmentJson: null,
-        assessmentVariant: 'natural',
-        takePath: retained,
-      );
+    final srcWav = File(p.join(root.path, 'temp.wav'))
+      ..writeAsBytesSync([1, 2, 3, 4]);
+    final retained = await service.takes.retainEchoTake(
+      entry.id,
+      srcWav.path,
+      userId: 'u1',
+    );
+    expect(retained, isNotNull);
+    expect(await File(retained!).exists(), isTrue);
+    await db.craftEntryDao.updateLastAssessment(
+      entry.id,
+      assessmentJson: null,
+      assessmentVariant: 'natural',
+      takePath: retained,
+    );
 
-      final orphan = File(
-        p.join(root.path, 'craft_takes', 'u1', 'craft_echo_orphan.wav'),
-      )..writeAsBytesSync([9]);
-      final partOrphan = File(
-        p.join(root.path, 'craft_takes', 'u1', 'craft_echo_old.wav.part'),
-      )..writeAsBytesSync([8]);
+    final orphan = File(
+      p.join(root.path, 'craft_takes', 'u1', 'craft_echo_orphan.wav'),
+    )..writeAsBytesSync([9]);
+    final partOrphan = File(
+      p.join(root.path, 'craft_takes', 'u1', 'craft_echo_old.wav.part'),
+    )..writeAsBytesSync([8]);
 
-      final pendingFile = File(
-        p.join(root.path, 'craft_takes', 'u1', 'craft_echo_pending.wav'),
-      )..writeAsBytesSync([7]);
-      pendingTimers.add('pending-1');
-      service.takes.recordPendingDelete(
-        'pending-1',
-        userId: 'u1',
-        takePath: pendingFile.path,
-      );
+    final pendingFile = File(
+      p.join(root.path, 'craft_takes', 'u1', 'craft_echo_pending.wav'),
+    )..writeAsBytesSync([7]);
+    pendingTimers.add('pending-1');
+    service.takes.recordPendingDelete(
+      'pending-1',
+      userId: 'u1',
+      takePath: pendingFile.path,
+    );
 
-      await service.takes.sweepOrphanedTakes();
+    await service.takes.sweepOrphanedTakes();
 
-      expect(await File(retained).exists(), isTrue);
-      expect(await pendingFile.exists(), isTrue);
-      expect(await orphan.exists(), isFalse);
-      expect(await partOrphan.exists(), isFalse);
+    expect(await File(retained).exists(), isTrue);
+    expect(await pendingFile.exists(), isTrue);
+    expect(await orphan.exists(), isFalse);
+    expect(await partOrphan.exists(), isFalse);
 
-      await service.takes.deleteRetainedTakeFile('pending-1');
-      expect(await pendingFile.exists(), isFalse);
-    },
-  );
+    await service.takes.deleteRetainedTakeFile('pending-1');
+    expect(await pendingFile.exists(), isFalse);
+  });
 
-  test(
-    'toggleTakePreview stops card playback, toggles play/pause, and aborts on account switch',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_echo_prev_');
-      addTearDown(() => deleteTempDir(root));
+  test('toggleTakePreview stops card playback, toggles play/pause, and aborts on account switch', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_echo_prev_');
+    addTearDown(() => deleteTempDir(root));
 
-      final takeFile = File(p.join(root.path, 'take.wav'))
-        ..writeAsBytesSync([1, 2, 3]);
-      final entry = _entry('entry-1').copyWith(lastTakePath: takeFile.path);
-      final env = _FakeSessionEnv(db);
-      final preview = _FakeTakePreview();
-      addTearDown(preview.dispose);
-      final stopGate = Completer<void>();
-      var cardStopCalls = 0;
+    final takeFile = File(p.join(root.path, 'take.wav'))
+      ..writeAsBytesSync([1, 2, 3]);
+    final entry = _entry('entry-1').copyWith(lastTakePath: takeFile.path);
+    final env = _FakeSessionEnv(db);
+    final preview = _FakeTakePreview();
+    addTearDown(preview.dispose);
+    final stopGate = Completer<void>();
+    var cardStopCalls = 0;
 
-      final container = ProviderContainer(
-        overrides: [
-          assessmentCapabilityProvider.overrideWithValue(
-            _FakeAssessmentCapability(),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        assessmentCapabilityProvider.overrideWithValue(
+          _FakeAssessmentCapability(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final service = _buildMiniEchoService(
-        env: env,
-        readPreviewPlayer: () => preview,
-        readAssessmentService: () => container.read(assessmentServiceProvider),
-        beforePreview: () async {
-          cardStopCalls++;
-          if (!stopGate.isCompleted) await stopGate.future;
-        },
-        focusEntry: (_) {},
-        readKnownEntry: (_) => entry,
-        updateKnownEntry: (_) {},
-        isCaptureBusy: () => false,
-        hasPendingTombstoneTimer: (_) => false,
-        recoverPendingTombstones: (_, _) async {},
-        resolveSupportDirectory: () async => root,
-      );
-      addTearDown(service.dispose);
+    final service = _buildMiniEchoService(
+      env: env,
+      readPreviewPlayer: () => preview,
+      readAssessmentService: () => container.read(assessmentServiceProvider),
+      beforePreview: () async {
+        cardStopCalls++;
+        if (!stopGate.isCompleted) await stopGate.future;
+      },
+      focusEntry: (_) {},
+      readKnownEntry: (_) => entry,
+      updateKnownEntry: (_) {},
+      isCaptureBusy: () => false,
+      hasPendingTombstoneTimer: (_) => false,
+      recoverPendingTombstones: (_, _) async {},
+      resolveSupportDirectory: () async => root,
+    );
+    addTearDown(service.dispose);
 
-      stopGate.complete();
-      await service.preview.toggle(entry);
-      expect(cardStopCalls, 1);
-      expect(preview.playCalls, 1);
-      expect(env.state.playingTakeEntryId, entry.id);
+    stopGate.complete();
+    await service.preview.toggle(entry);
+    expect(cardStopCalls, 1);
+    expect(preview.playCalls, 1);
+    expect(env.state.playingTakeEntryId, entry.id);
 
-      await service.preview.toggle(entry);
-      expect(preview.pauseCalls, 1);
-      await pumpEventQueue();
-      expect(env.state.playingTakeEntryId, isNull);
+    await service.preview.toggle(entry);
+    expect(preview.pauseCalls, 1);
+    await pumpEventQueue();
+    expect(env.state.playingTakeEntryId, isNull);
 
-      env.userId = 'u2';
-      final future = service.preview.toggle(entry);
-      env.userId = 'u1';
-      await future;
-      expect(preview.playCalls, 1);
-    },
-  );
+    env.userId = 'u2';
+    final future = service.preview.toggle(entry);
+    env.userId = 'u1';
+    await future;
+    expect(preview.playCalls, 1);
+  });
 
   test(
     'assessRecordedTake persists assessment and discards stale-account results',

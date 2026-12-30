@@ -143,74 +143,65 @@ void main() {
       expect(repo.calls.single.learningLanguage, 'en-US');
     });
 
-    test(
-      'resolveOnOpen checks isCloudFetchSkippable once and skips cloud fetch when skippable',
-      () async {
-        final skipRepo = _RecordingRepo(db, skippable: true);
-        final skipContainer = ProviderContainer(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            transcriptRepositoryProvider.overrideWithValue(skipRepo),
-            appPreferencesCtrlProvider.overrideWith(_NativePrefsCtrl.new),
-          ],
-        );
-        addTearDown(skipContainer.dispose);
-        await skipContainer.read(appPreferencesCtrlProvider.future);
+    test('resolveOnOpen checks isCloudFetchSkippable once and skips cloud fetch when skippable', () async {
+      final skipRepo = _RecordingRepo(db, skippable: true);
+      final skipContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          transcriptRepositoryProvider.overrideWithValue(skipRepo),
+          appPreferencesCtrlProvider.overrideWith(_NativePrefsCtrl.new),
+        ],
+      );
+      addTearDown(skipContainer.dispose);
+      await skipContainer.read(appPreferencesCtrlProvider.future);
 
-        const mediaId = 'media-skippable';
-        final ctrl = skipContainer.read(
-          transcriptFetchCtrlProvider(mediaId).notifier,
-        );
-        await ctrl.resolveOnOpen(signedIn: true);
+      const mediaId = 'media-skippable';
+      final ctrl = skipContainer.read(
+        transcriptFetchCtrlProvider(mediaId).notifier,
+      );
+      await ctrl.resolveOnOpen(signedIn: true);
 
-        expect(skipRepo.skippableChecks, 1);
-        expect(skipRepo.calls.single.fetchCloud, isFalse);
-      },
-    );
+      expect(skipRepo.skippableChecks, 1);
+      expect(skipRepo.calls.single.fetchCloud, isFalse);
+    });
 
-    test(
-      'patches playerControllerProvider session language when detectedLanguage arrives for unknown session',
-      () async {
-        final detectedRepo = _RecordingRepo(db, detectedLanguage: 'es-ES');
-        final patchContainer = ProviderContainer(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            transcriptRepositoryProvider.overrideWithValue(detectedRepo),
-            appPreferencesCtrlProvider.overrideWith(_NativePrefsCtrl.new),
-          ],
-        );
-        addTearDown(patchContainer.dispose);
-        await patchContainer.read(appPreferencesCtrlProvider.future);
+    test('patches playerControllerProvider session language when detectedLanguage arrives for unknown session', () async {
+      final detectedRepo = _RecordingRepo(db, detectedLanguage: 'es-ES');
+      final patchContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          transcriptRepositoryProvider.overrideWithValue(detectedRepo),
+          appPreferencesCtrlProvider.overrideWith(_NativePrefsCtrl.new),
+        ],
+      );
+      addTearDown(patchContainer.dispose);
+      await patchContainer.read(appPreferencesCtrlProvider.future);
 
-        const mediaId = 'media-detected-lang';
-        final now = DateTime.utc(2026);
-        patchContainer
-            .read(playerControllerProvider.notifier)
-            .publishSession(
-              PlaybackSession(
-                mediaId: mediaId,
-                dexieTargetType: 'Video',
-                mediaType: 'video',
-                mediaTitle: 'Test',
-                durationSeconds: 60,
-                currentTimeSeconds: 0,
-                currentSegmentIndex: 0,
-                language: 'und',
-                startedAt: now,
-                lastActiveAt: now,
-              ),
-            );
+      const mediaId = 'media-detected-lang';
+      final now = DateTime.utc(2026);
+      patchContainer
+          .read(playerControllerProvider.notifier)
+          .publishSession(
+            PlaybackSession(
+              mediaId: mediaId,
+              dexieTargetType: 'Video',
+              mediaType: 'video',
+              mediaTitle: 'Test',
+              durationSeconds: 60,
+              currentTimeSeconds: 0,
+              currentSegmentIndex: 0,
+              language: 'und',
+              startedAt: now,
+              lastActiveAt: now,
+            ),
+          );
 
-        final ctrl = patchContainer.read(
-          transcriptFetchCtrlProvider(mediaId).notifier,
-        );
-        await ctrl.resolveOnOpen(signedIn: true);
+      final ctrl = patchContainer.read(
+        transcriptFetchCtrlProvider(mediaId).notifier,
+      );
+      await ctrl.resolveOnOpen(signedIn: true);
 
-        expect(
-          patchContainer.read(playerControllerProvider)?.language,
-          'es-ES',
-        );
-      },
-    );
+      expect(patchContainer.read(playerControllerProvider)?.language, 'es-ES');
+    });
   });
 }

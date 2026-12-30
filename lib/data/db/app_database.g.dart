@@ -13623,52 +13623,50 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$VideosTableCreateCompanionBuilder =
-    VideosCompanion Function({
-      required String id,
-      Value<String> provider,
-      required String title,
-      Value<String?> description,
-      Value<String?> thumbnailUrl,
-      Value<int> durationSeconds,
-      Value<String> language,
-      Value<String?> source,
-      Value<String?> localUri,
-      Value<Uint8List?> bookmarkData,
-      Value<String?> md5,
-      Value<int?> size,
-      Value<int?> localMtimeMs,
-      Value<String?> mediaUrl,
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      required String vid,
-      Value<int> rowid,
-    });
-typedef $$VideosTableUpdateCompanionBuilder =
-    VideosCompanion Function({
-      Value<String> id,
-      Value<String> provider,
-      Value<String> title,
-      Value<String?> description,
-      Value<String?> thumbnailUrl,
-      Value<int> durationSeconds,
-      Value<String> language,
-      Value<String?> source,
-      Value<String?> localUri,
-      Value<Uint8List?> bookmarkData,
-      Value<String?> md5,
-      Value<int?> size,
-      Value<int?> localMtimeMs,
-      Value<String?> mediaUrl,
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<String> vid,
-      Value<int> rowid,
-    });
+typedef $$VideosTableCreateCompanionBuilder = VideosCompanion Function({
+  required String id,
+  Value<String> provider,
+  required String title,
+  Value<String?> description,
+  Value<String?> thumbnailUrl,
+  Value<int> durationSeconds,
+  Value<String> language,
+  Value<String?> source,
+  Value<String?> localUri,
+  Value<Uint8List?> bookmarkData,
+  Value<String?> md5,
+  Value<int?> size,
+  Value<int?> localMtimeMs,
+  Value<String?> mediaUrl,
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String vid,
+  Value<int> rowid,
+});
+typedef $$VideosTableUpdateCompanionBuilder = VideosCompanion Function({
+  Value<String> id,
+  Value<String> provider,
+  Value<String> title,
+  Value<String?> description,
+  Value<String?> thumbnailUrl,
+  Value<int> durationSeconds,
+  Value<String> language,
+  Value<String?> source,
+  Value<String?> localUri,
+  Value<Uint8List?> bookmarkData,
+  Value<String?> md5,
+  Value<int?> size,
+  Value<int?> localMtimeMs,
+  Value<String?> mediaUrl,
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> vid,
+  Value<int> rowid,
+});
 
 class $$VideosTableFilterComposer
     extends Composer<_$AppDatabase, $VideosTable> {
@@ -14106,58 +14104,56 @@ typedef $$VideosTableProcessedTableManager =
       VideoRow,
       PrefetchHooks Function()
     >;
-typedef $$AudiosTableCreateCompanionBuilder =
-    AudiosCompanion Function({
-      required String id,
-      Value<String> provider,
-      required String title,
-      Value<String?> description,
-      Value<String?> thumbnailUrl,
-      Value<int> durationSeconds,
-      Value<String> language,
-      Value<String?> source,
-      Value<String?> localUri,
-      Value<Uint8List?> bookmarkData,
-      Value<String?> md5,
-      Value<int?> size,
-      Value<int?> localMtimeMs,
-      Value<String?> mediaUrl,
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      required String aid,
-      Value<String?> translationKey,
-      Value<String?> sourceText,
-      Value<String?> voice,
-      Value<int> rowid,
-    });
-typedef $$AudiosTableUpdateCompanionBuilder =
-    AudiosCompanion Function({
-      Value<String> id,
-      Value<String> provider,
-      Value<String> title,
-      Value<String?> description,
-      Value<String?> thumbnailUrl,
-      Value<int> durationSeconds,
-      Value<String> language,
-      Value<String?> source,
-      Value<String?> localUri,
-      Value<Uint8List?> bookmarkData,
-      Value<String?> md5,
-      Value<int?> size,
-      Value<int?> localMtimeMs,
-      Value<String?> mediaUrl,
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<String> aid,
-      Value<String?> translationKey,
-      Value<String?> sourceText,
-      Value<String?> voice,
-      Value<int> rowid,
-    });
+typedef $$AudiosTableCreateCompanionBuilder = AudiosCompanion Function({
+  required String id,
+  Value<String> provider,
+  required String title,
+  Value<String?> description,
+  Value<String?> thumbnailUrl,
+  Value<int> durationSeconds,
+  Value<String> language,
+  Value<String?> source,
+  Value<String?> localUri,
+  Value<Uint8List?> bookmarkData,
+  Value<String?> md5,
+  Value<int?> size,
+  Value<int?> localMtimeMs,
+  Value<String?> mediaUrl,
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String aid,
+  Value<String?> translationKey,
+  Value<String?> sourceText,
+  Value<String?> voice,
+  Value<int> rowid,
+});
+typedef $$AudiosTableUpdateCompanionBuilder = AudiosCompanion Function({
+  Value<String> id,
+  Value<String> provider,
+  Value<String> title,
+  Value<String?> description,
+  Value<String?> thumbnailUrl,
+  Value<int> durationSeconds,
+  Value<String> language,
+  Value<String?> source,
+  Value<String?> localUri,
+  Value<Uint8List?> bookmarkData,
+  Value<String?> md5,
+  Value<int?> size,
+  Value<int?> localMtimeMs,
+  Value<String?> mediaUrl,
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> aid,
+  Value<String?> translationKey,
+  Value<String?> sourceText,
+  Value<String?> voice,
+  Value<int> rowid,
+});
 
 class $$AudiosTableFilterComposer
     extends Composer<_$AppDatabase, $AudiosTable> {
@@ -15904,48 +15900,46 @@ typedef $$EchoSessionsTableProcessedTableManager =
       EchoSessionRow,
       PrefetchHooks Function()
     >;
-typedef $$RecordingsTableCreateCompanionBuilder =
-    RecordingsCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      required String id,
-      required String targetType,
-      required String targetId,
-      required int referenceStart,
-      required int referenceDuration,
-      required String referenceText,
-      required String language,
-      required int duration,
-      Value<String?> md5,
-      Value<String?> audioUrl,
-      Value<int?> pronunciationScore,
-      Value<String?> assessmentJson,
-      Value<String?> localPath,
-      Value<int> rowid,
-    });
-typedef $$RecordingsTableUpdateCompanionBuilder =
-    RecordingsCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<String> id,
-      Value<String> targetType,
-      Value<String> targetId,
-      Value<int> referenceStart,
-      Value<int> referenceDuration,
-      Value<String> referenceText,
-      Value<String> language,
-      Value<int> duration,
-      Value<String?> md5,
-      Value<String?> audioUrl,
-      Value<int?> pronunciationScore,
-      Value<String?> assessmentJson,
-      Value<String?> localPath,
-      Value<int> rowid,
-    });
+typedef $$RecordingsTableCreateCompanionBuilder = RecordingsCompanion Function({
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String id,
+  required String targetType,
+  required String targetId,
+  required int referenceStart,
+  required int referenceDuration,
+  required String referenceText,
+  required String language,
+  required int duration,
+  Value<String?> md5,
+  Value<String?> audioUrl,
+  Value<int?> pronunciationScore,
+  Value<String?> assessmentJson,
+  Value<String?> localPath,
+  Value<int> rowid,
+});
+typedef $$RecordingsTableUpdateCompanionBuilder = RecordingsCompanion Function({
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> id,
+  Value<String> targetType,
+  Value<String> targetId,
+  Value<int> referenceStart,
+  Value<int> referenceDuration,
+  Value<String> referenceText,
+  Value<String> language,
+  Value<int> duration,
+  Value<String?> md5,
+  Value<String?> audioUrl,
+  Value<int?> pronunciationScore,
+  Value<String?> assessmentJson,
+  Value<String?> localPath,
+  Value<int> rowid,
+});
 
 class $$RecordingsTableFilterComposer
     extends Composer<_$AppDatabase, $RecordingsTable> {
@@ -16357,46 +16351,44 @@ typedef $$RecordingsTableProcessedTableManager =
       RecordingRow,
       PrefetchHooks Function()
     >;
-typedef $$DictationsTableCreateCompanionBuilder =
-    DictationsCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      required String id,
-      required String targetType,
-      required String targetId,
-      required int referenceStartMs,
-      required int referenceDurationMs,
-      required String referenceText,
-      required String language,
-      required String userInput,
-      required int accuracy,
-      required int correctWords,
-      required int missedWords,
-      required int extraWords,
-      Value<int> rowid,
-    });
-typedef $$DictationsTableUpdateCompanionBuilder =
-    DictationsCompanion Function({
-      Value<String?> syncStatus,
-      Value<DateTime?> serverUpdatedAt,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<String> id,
-      Value<String> targetType,
-      Value<String> targetId,
-      Value<int> referenceStartMs,
-      Value<int> referenceDurationMs,
-      Value<String> referenceText,
-      Value<String> language,
-      Value<String> userInput,
-      Value<int> accuracy,
-      Value<int> correctWords,
-      Value<int> missedWords,
-      Value<int> extraWords,
-      Value<int> rowid,
-    });
+typedef $$DictationsTableCreateCompanionBuilder = DictationsCompanion Function({
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String id,
+  required String targetType,
+  required String targetId,
+  required int referenceStartMs,
+  required int referenceDurationMs,
+  required String referenceText,
+  required String language,
+  required String userInput,
+  required int accuracy,
+  required int correctWords,
+  required int missedWords,
+  required int extraWords,
+  Value<int> rowid,
+});
+typedef $$DictationsTableUpdateCompanionBuilder = DictationsCompanion Function({
+  Value<String?> syncStatus,
+  Value<DateTime?> serverUpdatedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> id,
+  Value<String> targetType,
+  Value<String> targetId,
+  Value<int> referenceStartMs,
+  Value<int> referenceDurationMs,
+  Value<String> referenceText,
+  Value<String> language,
+  Value<String> userInput,
+  Value<int> accuracy,
+  Value<int> correctWords,
+  Value<int> missedWords,
+  Value<int> extraWords,
+  Value<int> rowid,
+});
 
 class $$DictationsTableFilterComposer
     extends Composer<_$AppDatabase, $DictationsTable> {
@@ -16793,30 +16785,28 @@ typedef $$DictationsTableProcessedTableManager =
       DictationRow,
       PrefetchHooks Function()
     >;
-typedef $$SyncQueueTableCreateCompanionBuilder =
-    SyncQueueCompanion Function({
-      Value<int> id,
-      required String entityType,
-      required String entityId,
-      required String action,
-      Value<String?> payloadJson,
-      Value<int> retryCount,
-      Value<DateTime?> lastAttempt,
-      Value<String?> error,
-      required DateTime createdAt,
-    });
-typedef $$SyncQueueTableUpdateCompanionBuilder =
-    SyncQueueCompanion Function({
-      Value<int> id,
-      Value<String> entityType,
-      Value<String> entityId,
-      Value<String> action,
-      Value<String?> payloadJson,
-      Value<int> retryCount,
-      Value<DateTime?> lastAttempt,
-      Value<String?> error,
-      Value<DateTime> createdAt,
-    });
+typedef $$SyncQueueTableCreateCompanionBuilder = SyncQueueCompanion Function({
+  Value<int> id,
+  required String entityType,
+  required String entityId,
+  required String action,
+  Value<String?> payloadJson,
+  Value<int> retryCount,
+  Value<DateTime?> lastAttempt,
+  Value<String?> error,
+  required DateTime createdAt,
+});
+typedef $$SyncQueueTableUpdateCompanionBuilder = SyncQueueCompanion Function({
+  Value<int> id,
+  Value<String> entityType,
+  Value<String> entityId,
+  Value<String> action,
+  Value<String?> payloadJson,
+  Value<int> retryCount,
+  Value<DateTime?> lastAttempt,
+  Value<String?> error,
+  Value<DateTime> createdAt,
+});
 
 class $$SyncQueueTableFilterComposer
     extends Composer<_$AppDatabase, $SyncQueueTable> {
@@ -17080,18 +17070,16 @@ typedef $$SyncQueueTableProcessedTableManager =
       SyncQueueRow,
       PrefetchHooks Function()
     >;
-typedef $$SettingsKvTableCreateCompanionBuilder =
-    SettingsKvCompanion Function({
-      required String key,
-      required String value,
-      Value<int> rowid,
-    });
-typedef $$SettingsKvTableUpdateCompanionBuilder =
-    SettingsKvCompanion Function({
-      Value<String> key,
-      Value<String> value,
-      Value<int> rowid,
-    });
+typedef $$SettingsKvTableCreateCompanionBuilder = SettingsKvCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$SettingsKvTableUpdateCompanionBuilder = SettingsKvCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
 
 class $$SettingsKvTableFilterComposer
     extends Composer<_$AppDatabase, $SettingsKvTable> {
@@ -17178,12 +17166,11 @@ class $$SettingsKvTableTableManager
               $$SettingsKvTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SettingsKvTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<String> value = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SettingsKvCompanion(key: key, value: value, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SettingsKvCompanion(key: key, value: value, rowid: rowid),
           createCompanionCallback:
               ({
                 required String key,
@@ -17818,26 +17805,24 @@ typedef $$YoutubeFeedEntriesTableProcessedTableManager =
       YoutubeFeedEntryRow,
       PrefetchHooks Function()
     >;
-typedef $$AiCacheTableCreateCompanionBuilder =
-    AiCacheCompanion Function({
-      required String kind,
-      required String key,
-      required String payloadJson,
-      required int updatedAt,
-      Value<String?> sourceLanguage,
-      Value<String?> targetLanguage,
-      Value<int> rowid,
-    });
-typedef $$AiCacheTableUpdateCompanionBuilder =
-    AiCacheCompanion Function({
-      Value<String> kind,
-      Value<String> key,
-      Value<String> payloadJson,
-      Value<int> updatedAt,
-      Value<String?> sourceLanguage,
-      Value<String?> targetLanguage,
-      Value<int> rowid,
-    });
+typedef $$AiCacheTableCreateCompanionBuilder = AiCacheCompanion Function({
+  required String kind,
+  required String key,
+  required String payloadJson,
+  required int updatedAt,
+  Value<String?> sourceLanguage,
+  Value<String?> targetLanguage,
+  Value<int> rowid,
+});
+typedef $$AiCacheTableUpdateCompanionBuilder = AiCacheCompanion Function({
+  Value<String> kind,
+  Value<String> key,
+  Value<String> payloadJson,
+  Value<int> updatedAt,
+  Value<String?> sourceLanguage,
+  Value<String?> targetLanguage,
+  Value<int> rowid,
+});
 
 class $$AiCacheTableFilterComposer
     extends Composer<_$AppDatabase, $AiCacheTable> {

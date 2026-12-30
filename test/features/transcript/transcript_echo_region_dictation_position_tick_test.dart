@@ -184,9 +184,8 @@ void main() {
               displayPositionProvider.overrideWith(
                 (ref) => const Stream.empty(),
               ),
-              transcriptLineRecordingCountsProvider(
-                'media-1',
-              ).overrideWithValue({}),
+              transcriptLineRecordingCountsProvider('media-1')
+                  .overrideWithValue({}),
               karaokeHighlightSettingsProvider.overrideWith(
                 _KaraokeHighlightOff.new,
               ),
@@ -344,9 +343,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           displayPositionProvider.overrideWith((ref) => positions.stream),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,

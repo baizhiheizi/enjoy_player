@@ -41,9 +41,13 @@ import '../../../data/subtitle/subtitle_preparation.dart';
 import '../../../data/subtitle/embedded_subtitle_service.dart';
 import '../../../data/subtitle/subtitle_encoding.dart';
 import '../../../data/subtitle/subtitle_parser.dart';
+
 import 'package:enjoy_player/domain/transcript_line.dart';
+
 import '../../../data/subtitle/subtitle_filename.dart';
+
 import 'package:enjoy_player/core/media/playable_source.dart';
+
 import '../domain/auto_translate.dart';
 import '../domain/transcript_content.dart';
 import '../domain/transcript_fetch_status.dart';
@@ -54,7 +58,9 @@ import '../../sync/domain/sync_types.dart';
 import 'auto_translate_write_buffer.dart';
 import 'sidecar_subtitle_discovery.dart';
 import 'transcript_primary_selector.dart';
+
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
+
 import 'transcript_timeline_parse.dart';
 import 'youtube_caption_fetcher.dart';
 
@@ -68,8 +74,10 @@ part 'transcript_repository_tracks.dart';
 part 'transcript_repository_youtube_fetch.dart';
 part 'transcript_repository_youtube_worker_cache.dart';
 
-typedef BackfillVideoLanguageFn =
-    Future<String?> Function(String mediaId, String language);
+typedef BackfillVideoLanguageFn = Future<String?> Function(
+  String mediaId,
+  String language,
+);
 
 /// Owns transcript rows for a media target: watching tracks, resolving the
 /// primary transcript on open, fetching cloud / YouTube transcripts,

@@ -51,12 +51,11 @@ void main() {
         decodePcm: _pcm,
         language: 'en-US',
         lines: _lines,
-        align:
-            ({
-              required sourcePcm16k,
-              required language,
-              required segments,
-            }) async => _successFor(segments),
+        align: ({
+          required sourcePcm16k,
+          required language,
+          required segments,
+        }) async => _successFor(segments),
         log: logNamed('test.align'),
       );
 
@@ -123,12 +122,11 @@ void main() {
         decodePcm: () async => Float32List(0),
         language: 'en-US',
         lines: _lines,
-        align:
-            ({
-              required sourcePcm16k,
-              required language,
-              required segments,
-            }) async => _successFor(segments),
+        align: ({
+          required sourcePcm16k,
+          required language,
+          required segments,
+        }) async => _successFor(segments),
         log: logNamed('test.align'),
       );
 
@@ -140,12 +138,11 @@ void main() {
         decodePcm: _pcm,
         language: 'en-US',
         lines: _lines,
-        align:
-            ({
-              required sourcePcm16k,
-              required language,
-              required segments,
-            }) async => throw StateError('engine died'),
+        align: ({
+          required sourcePcm16k,
+          required language,
+          required segments,
+        }) async => throw StateError('engine died'),
         log: logNamed('test.align'),
       );
 

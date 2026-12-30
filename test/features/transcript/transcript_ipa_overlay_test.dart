@@ -235,9 +235,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final renderer =
-        tester.renderObject(find.byType(AlignedWordsCanvas))
-            as RenderAlignedWordsCanvas;
+    final renderer = tester.renderObject(
+      find.byType(AlignedWordsCanvas),
+    ) as RenderAlignedWordsCanvas;
     final entries = renderer.debugEntries;
     expect(entries.map((e) => e.text), ['Hello', 'world']);
     expect(entries[0].ipa, isNull);
@@ -265,9 +265,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TranscriptAlignedWords), findsOneWidget);
-      final renderer =
-          tester.renderObject(find.byType(AlignedWordsCanvas))
-              as RenderAlignedWordsCanvas;
+      final renderer = tester.renderObject(
+        find.byType(AlignedWordsCanvas),
+      ) as RenderAlignedWordsCanvas;
       expect(renderer.debugEntries.map((e) => e.ipa), [helloIpa, worldIpa]);
     },
   );
@@ -291,9 +291,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final renderer =
-        tester.renderObject(find.byType(AlignedWordsCanvas))
-            as RenderAlignedWordsCanvas;
+    final renderer = tester.renderObject(
+      find.byType(AlignedWordsCanvas),
+    ) as RenderAlignedWordsCanvas;
     for (final entry in renderer.debugEntries) {
       expect(
         entry.ipaRect!.left - entry.wordRect.left,

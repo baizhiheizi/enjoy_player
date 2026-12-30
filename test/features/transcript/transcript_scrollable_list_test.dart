@@ -68,12 +68,10 @@ List<Override> _scrollTestOverrides({
   return [
     ..._scrollTestDbOverrides(),
     playerIsPlayingProvider.overrideWith((ref) => Stream.value(true)),
-    transcriptLinesForMediaProvider(
-      _mediaId,
-    ).overrideWith((ref) => Stream.value(lineList)),
-    secondaryTranscriptLinesForMediaProvider(
-      _mediaId,
-    ).overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+    transcriptLinesForMediaProvider(_mediaId)
+        .overrideWith((ref) => Stream.value(lineList)),
+    secondaryTranscriptLinesForMediaProvider(_mediaId)
+        .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
     if (echoLinkedRecordingCounts)
       transcriptLineRecordingCountsProvider(_mediaId).overrideWith((ref) {
         final idx = ref.watch(echoModeProvider.select((e) => e.startLineIndex));
@@ -81,9 +79,8 @@ List<Override> _scrollTestOverrides({
         return {idx: idx + 1};
       })
     else
-      transcriptLineRecordingCountsProvider(
-        _mediaId,
-      ).overrideWithValue(recordingCounts ?? const {}),
+      transcriptLineRecordingCountsProvider(_mediaId)
+          .overrideWithValue(recordingCounts ?? const {}),
     activeCueIndexProvider(_mediaId).overrideWithValue(highlightIndex),
     activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
   ];
@@ -95,16 +92,13 @@ List<Override> _scrollTestOverridesWithMutableHighlight({
   return [
     ..._scrollTestDbOverrides(),
     playerIsPlayingProvider.overrideWith((ref) => Stream.value(true)),
-    transcriptLinesForMediaProvider(
-      _mediaId,
-    ).overrideWith((ref) => Stream.value(lines)),
-    secondaryTranscriptLinesForMediaProvider(
-      _mediaId,
-    ).overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+    transcriptLinesForMediaProvider(_mediaId)
+        .overrideWith((ref) => Stream.value(lines)),
+    secondaryTranscriptLinesForMediaProvider(_mediaId)
+        .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
     transcriptLineRecordingCountsProvider(_mediaId).overrideWithValue(const {}),
-    activeCueIndexProvider(
-      _mediaId,
-    ).overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
+    activeCueIndexProvider(_mediaId)
+        .overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
     activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
   ];
 }
@@ -416,25 +410,19 @@ void main() {
         overrides: [
           ..._scrollTestDbOverrides(),
           playerIsPlayingProvider.overrideWith((ref) => Stream.value(true)),
-          transcriptLinesForMediaProvider(
-            _mediaId,
-          ).overrideWith((ref) => Stream.value(lines)),
-          secondaryTranscriptLinesForMediaProvider(
-            _mediaId,
-          ).overrideWith((ref) => Stream.value(aiLines)),
-          transcriptLineRecordingCountsProvider(
-            _mediaId,
-          ).overrideWithValue(const {}),
-          activeCueIndexProvider(
-            _mediaId,
-          ).overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
+          transcriptLinesForMediaProvider(_mediaId)
+              .overrideWith((ref) => Stream.value(lines)),
+          secondaryTranscriptLinesForMediaProvider(_mediaId)
+              .overrideWith((ref) => Stream.value(aiLines)),
+          transcriptLineRecordingCountsProvider(_mediaId)
+              .overrideWithValue(const {}),
+          activeCueIndexProvider(_mediaId)
+              .overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
           activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
-          autoTranslateCtrlProvider(
-            _mediaId,
-          ).overrideWith(_ActiveAutoTranslateCtrl.new),
-          secondaryTranscriptIdProvider(
-            _mediaId,
-          ).overrideWith((ref) => Stream.value('$_mediaId-ai')),
+          autoTranslateCtrlProvider(_mediaId)
+              .overrideWith(_ActiveAutoTranslateCtrl.new),
+          secondaryTranscriptIdProvider(_mediaId)
+              .overrideWith((ref) => Stream.value('$_mediaId-ai')),
         ],
         child: Builder(
           builder: (context) {

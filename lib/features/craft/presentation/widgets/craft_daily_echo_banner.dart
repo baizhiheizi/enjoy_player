@@ -47,10 +47,8 @@ class CraftDailyEchoBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.craftDailyEchoProgress(current, total),
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: t.youInk,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: t.youInk, fontWeight: FontWeight.w600),
                 ),
               ),
               EnjoyButton.secondary(

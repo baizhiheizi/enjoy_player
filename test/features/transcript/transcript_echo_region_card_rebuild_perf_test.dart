@@ -46,9 +46,8 @@ Widget _harness({
 }) {
   return ProviderScope(
     overrides: [
-      transcriptLineRecordingCountsProvider(
-        'media-1',
-      ).overrideWithValue(counts),
+      transcriptLineRecordingCountsProvider('media-1')
+          .overrideWithValue(counts),
       karaokeHighlightSettingsProvider.overrideWith(_KaraokeHighlightOff.new),
       ...transcriptWordPracticeOffOverrides(),
     ],

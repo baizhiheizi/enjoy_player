@@ -17,6 +17,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_display_
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+
 import 'download_transcript.dart';
 import 'import_subtitle_file.dart';
 import 'subtitle_track_picker_sheet_action_handlers.dart';

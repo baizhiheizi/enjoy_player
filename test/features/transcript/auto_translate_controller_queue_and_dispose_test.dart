@@ -60,9 +60,8 @@ void main() {
         fake: fake,
         authOverride: () => FakeAuthCtrl.signedIn(),
         extraOverrides: [
-          transcriptPlaybackHighlightProvider(
-            mediaId,
-          ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+          transcriptPlaybackHighlightProvider(mediaId)
+              .overrideWithValue((cueIndex: 0, wordIndex: null)),
         ],
       );
       await container.read(authCtrlProvider.future);
@@ -94,9 +93,8 @@ void main() {
         fake: fake,
         authOverride: () => FakeAuthCtrl.signedIn(),
         extraOverrides: [
-          transcriptPlaybackHighlightProvider(
-            mediaId,
-          ).overrideWithValue((cueIndex: 50, wordIndex: null)),
+          transcriptPlaybackHighlightProvider(mediaId)
+              .overrideWithValue((cueIndex: 50, wordIndex: null)),
         ],
       );
       await container.read(authCtrlProvider.future);
@@ -120,9 +118,8 @@ void main() {
           fake: fake,
           authOverride: () => FakeAuthCtrl.signedIn(),
           extraOverrides: [
-            transcriptPlaybackHighlightProvider(
-              mediaId,
-            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+            transcriptPlaybackHighlightProvider(mediaId)
+                .overrideWithValue((cueIndex: 0, wordIndex: null)),
           ],
         );
         await container.read(authCtrlProvider.future);
@@ -153,9 +150,8 @@ void main() {
           fake: fake,
           authOverride: () => FakeAuthCtrl.signedIn(),
           extraOverrides: [
-            transcriptPlaybackHighlightProvider(
-              mediaId,
-            ).overrideWithValue((cueIndex: 0, wordIndex: null)),
+            transcriptPlaybackHighlightProvider(mediaId)
+                .overrideWithValue((cueIndex: 0, wordIndex: null)),
           ],
         );
         await container.read(authCtrlProvider.future);

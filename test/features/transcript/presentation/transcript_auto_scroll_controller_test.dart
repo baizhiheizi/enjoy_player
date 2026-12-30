@@ -109,9 +109,8 @@ Future<(_HarnessState, _MutableEchoMode, ProviderContainer)> _pumpHarness(
       overrides: [
         playerIsPlayingProvider.overrideWith((ref) => Stream.value(playing)),
         echoModeProvider.overrideWith(() => echoCtrl),
-        activeCueIndexProvider(
-          _mediaId,
-        ).overrideWith((ref) => ref.watch(_cueProvider)),
+        activeCueIndexProvider(_mediaId)
+            .overrideWith((ref) => ref.watch(_cueProvider)),
         activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
       ],
       child: MaterialApp(

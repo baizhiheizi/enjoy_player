@@ -200,48 +200,42 @@ void main() {
     },
   );
 
-  test(
-    'invalidate resets consumed feedback sequence so new notices can be claimed',
-    () async {
-      final container = makeContainer();
-      final session = container.read(echoPracticeSessionProvider.notifier);
-      final token = Object();
-      session.bindTarget(
-        token: token,
-        region: _region(),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
-        keepAliveWithPlayerEcho: false,
-      );
+  test('invalidate resets consumed feedback sequence so new notices can be claimed', () async {
+    final container = makeContainer();
+    final session = container.read(echoPracticeSessionProvider.notifier);
+    final token = Object();
+    session.bindTarget(
+      token: token,
+      region: _region(),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+      keepAliveWithPlayerEcho: false,
+    );
 
-      recorder.permissionGranted = false;
-      await session.toggleRecording();
-      final firstSeq = container
-          .read(echoPracticeSessionProvider)
-          .feedback!
-          .seq;
-      expect(firstSeq, 1);
-      expect(session.consumeFeedback(firstSeq, token: token), isTrue);
+    recorder.permissionGranted = false;
+    await session.toggleRecording();
+    final firstSeq = container.read(echoPracticeSessionProvider).feedback!.seq;
+    expect(firstSeq, 1);
+    expect(session.consumeFeedback(firstSeq, token: token), isTrue);
 
-      container.invalidate(echoPracticeSessionProvider);
-      final rebuilt = container.read(echoPracticeSessionProvider.notifier);
-      final nextToken = Object();
-      rebuilt.bindTarget(
-        token: nextToken,
-        region: _region(),
-        dictate: false,
-        analyticsSurface: AnalyticsEvents.surfaceShadowReading,
-        keepAliveWithPlayerEcho: false,
-      );
-      await rebuilt.toggleRecording();
-      final rebuiltSeq = container
-          .read(echoPracticeSessionProvider)
-          .feedback!
-          .seq;
-      expect(rebuiltSeq, 1);
-      expect(rebuilt.consumeFeedback(rebuiltSeq, token: nextToken), isTrue);
-    },
-  );
+    container.invalidate(echoPracticeSessionProvider);
+    final rebuilt = container.read(echoPracticeSessionProvider.notifier);
+    final nextToken = Object();
+    rebuilt.bindTarget(
+      token: nextToken,
+      region: _region(),
+      dictate: false,
+      analyticsSurface: AnalyticsEvents.surfaceShadowReading,
+      keepAliveWithPlayerEcho: false,
+    );
+    await rebuilt.toggleRecording();
+    final rebuiltSeq = container
+        .read(echoPracticeSessionProvider)
+        .feedback!
+        .seq;
+    expect(rebuiltSeq, 1);
+    expect(rebuilt.consumeFeedback(rebuiltSeq, token: nextToken), isTrue);
+  });
 
   test(
     'fetchSelectedTake resolves selection updated while recordings refetch',

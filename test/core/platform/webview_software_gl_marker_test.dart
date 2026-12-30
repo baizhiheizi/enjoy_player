@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
@@ -22,9 +23,8 @@ void main() {
 
     expect(persisted, isTrue);
     expect(
-      File(
-        '${support.path}${Platform.pathSeparator}$softwareGlMarkerFileName',
-      ).existsSync(),
+      File('${support.path}${Platform.pathSeparator}$softwareGlMarkerFileName')
+          .existsSync(),
       isTrue,
     );
   });
@@ -49,9 +49,8 @@ void main() {
 
     expect(persisted, isTrue);
     expect(
-      File(
-        '${nested.path}${Platform.pathSeparator}$softwareGlMarkerFileName',
-      ).existsSync(),
+      File('${nested.path}${Platform.pathSeparator}$softwareGlMarkerFileName')
+          .existsSync(),
       isTrue,
     );
   });

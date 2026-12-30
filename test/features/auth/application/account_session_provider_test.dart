@@ -31,62 +31,59 @@ class _MutableAuthCtrl extends AuthCtrl {
 }
 
 void main() {
-  test(
-    'preserves session on authCtrlProvider reload and transient error with prior AuthSignedIn',
-    () async {
-      final authCtrl = _MutableAuthCtrl(const AuthSignedIn(profile: _userA));
-      final container = ProviderContainer(
-        overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
-      );
-      addTearDown(container.dispose);
+  test('preserves session on authCtrlProvider reload and transient error with prior AuthSignedIn', () async {
+    final authCtrl = _MutableAuthCtrl(const AuthSignedIn(profile: _userA));
+    final container = ProviderContainer(
+      overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
+    );
+    addTearDown(container.dispose);
 
-      await container.read(authCtrlProvider.future);
-      final initial = container.read(accountSessionCtrlProvider);
-      expect(initial.userId, 'user-a');
-      expect(initial.epoch, 0);
-      expect(container.read(authIsSignedInProvider), isTrue);
+    await container.read(authCtrlProvider.future);
+    final initial = container.read(accountSessionCtrlProvider);
+    expect(initial.userId, 'user-a');
+    expect(initial.epoch, 0);
+    expect(container.read(authIsSignedInProvider), isTrue);
 
-      final reloadGate = Completer<AuthState>();
-      authCtrl.nextBuild = reloadGate;
-      container.invalidate(authCtrlProvider);
-      await Future<void>.delayed(Duration.zero);
+    final reloadGate = Completer<AuthState>();
+    authCtrl.nextBuild = reloadGate;
+    container.invalidate(authCtrlProvider);
+    await Future<void>.delayed(Duration.zero);
 
-      final reloadState = container.read(authCtrlProvider);
-      expect(reloadState.isLoading, isTrue);
-      expect(reloadState.hasValue, isTrue);
+    final reloadState = container.read(authCtrlProvider);
+    expect(reloadState.isLoading, isTrue);
+    expect(reloadState.hasValue, isTrue);
 
-      final duringReload = container.read(accountSessionCtrlProvider);
-      expect(identical(duringReload, initial), isTrue);
-      expect(duringReload.epoch, 0);
-      expect(duringReload.isCurrent, isTrue);
-      expect(container.read(authIsSignedInProvider), isTrue);
+    final duringReload = container.read(accountSessionCtrlProvider);
+    expect(identical(duringReload, initial), isTrue);
+    expect(duringReload.epoch, 0);
+    expect(duringReload.isCurrent, isTrue);
+    expect(container.read(authIsSignedInProvider), isTrue);
 
-      reloadGate.completeError(StateError('transient'));
-      await Future<void>.delayed(Duration.zero);
+    reloadGate.completeError(StateError('transient'));
+    await Future<void>.delayed(Duration.zero);
 
-      final errorState = container.read(authCtrlProvider);
-      expect(errorState.hasError, isTrue);
-      expect(errorState.hasValue, isTrue);
+    final errorState = container.read(authCtrlProvider);
+    expect(errorState.hasError, isTrue);
+    expect(errorState.hasValue, isTrue);
 
-      final duringError = container.read(accountSessionCtrlProvider);
-      expect(identical(duringError, initial), isTrue);
-      expect(duringError.epoch, 0);
-      expect(duringError.isCurrent, isTrue);
-      expect(container.read(authIsSignedInProvider), isTrue);
+    final duringError = container.read(accountSessionCtrlProvider);
+    expect(identical(duringError, initial), isTrue);
+    expect(duringError.epoch, 0);
+    expect(duringError.isCurrent, isTrue);
+    expect(container.read(authIsSignedInProvider), isTrue);
 
-      authCtrl.emit(const AsyncData(AuthSignedOut()));
-      final signedOut = container.read(accountSessionCtrlProvider);
-      expect(signedOut.userId, isNull);
-      expect(signedOut.epoch, 1);
-      expect(initial.isCurrent, isFalse);
-      expect(container.read(authIsSignedInProvider), isFalse);
+    authCtrl.emit(const AsyncData(AuthSignedOut()));
+    final signedOut = container.read(accountSessionCtrlProvider);
+    expect(signedOut.userId, isNull);
+    expect(signedOut.epoch, 1);
+    expect(initial.isCurrent, isFalse);
+    expect(container.read(authIsSignedInProvider), isFalse);
 
-      authCtrl.emit(const AsyncData(AuthSignedIn(profile: _userB)));
-      final switched = container.read(accountSessionCtrlProvider);
-      expect(switched.userId, 'user-b');
-      expect(switched.epoch, 2);
-      expect(signedOut.isCurrent, isFalse);
-      expect(container.read(authIsSignedInProvider), isTrue);
-    },
-  );
+    authCtrl.emit(const AsyncData(AuthSignedIn(profile: _userB)));
+    final switched = container.read(accountSessionCtrlProvider);
+    expect(switched.userId, 'user-b');
+    expect(switched.epoch, 2);
+    expect(signedOut.isCurrent, isFalse);
+    expect(container.read(authIsSignedInProvider), isTrue);
+  });
 }

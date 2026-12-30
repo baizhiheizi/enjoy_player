@@ -215,9 +215,9 @@ class _SignInHub extends ConsumerWidget {
                   expand: true,
                   icon: EnjoyIcons.mail,
                   onPressed: () {
-                    final from = GoRouterState.of(
-                      context,
-                    ).uri.queryParameters['from'];
+                    final from = GoRouterState.of(context)
+                        .uri
+                        .queryParameters['from'];
                     unawaited(
                       context.push(AppRoutes.signInEmailWithFrom(from)),
                     );
@@ -269,9 +269,9 @@ class EmailEntryScreen extends ConsumerWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              final from = GoRouterState.of(
-                context,
-              ).uri.queryParameters['from'];
+              final from = GoRouterState.of(context)
+                  .uri
+                  .queryParameters['from'];
               context.go(AppRoutes.signInWithRawFrom(from));
             }
           },

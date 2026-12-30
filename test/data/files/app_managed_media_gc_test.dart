@@ -164,49 +164,46 @@ void main() {
     expect(managed.existsSync(), isTrue);
   });
 
-  test(
-    'cross-file probe SQL matches the Drift schema (schema-drift guard)',
-    () async {
-      final tableInfos = <String, TableInfo<Table, Object?>>{
-        for (final entity
-            in db.allSchemaEntities.whereType<TableInfo<Table, Object?>>())
-          entity.actualTableName: entity,
-      };
+  test('cross-file probe SQL matches the Drift schema (schema-drift guard)', () async {
+    final tableInfos = <String, TableInfo<Table, Object?>>{
+      for (final entity
+          in db.allSchemaEntities.whereType<TableInfo<Table, Object?>>())
+        entity.actualTableName: entity,
+    };
 
+    expect(
+      crossFileProbeLibraryTables,
+      unorderedEquals(<String>['audios', 'videos']),
+    );
+
+    expect(
+      () => crossFileProbeLocalUriSql('sqlite_master'),
+      throwsArgumentError,
+      reason:
+          'crossFileProbeLocalUriSql must throw ArgumentError for a '
+          'table outside crossFileProbeLibraryTables in every build mode',
+    );
+
+    for (final table in crossFileProbeLibraryTables) {
+      final info = tableInfos[table];
       expect(
-        crossFileProbeLibraryTables,
-        unorderedEquals(<String>['audios', 'videos']),
+        info,
+        isNotNull,
+        reason: 'probe table `$table` is not registered on AppDatabase',
       );
-
       expect(
-        () => crossFileProbeLocalUriSql('sqlite_master'),
-        throwsArgumentError,
+        info!.$columns.map((c) => c.name),
+        contains(crossFileProbeLocalUriColumn),
         reason:
-            'crossFileProbeLocalUriSql must throw ArgumentError for a '
-            'table outside crossFileProbeLibraryTables in every build mode',
+            'probe column `$crossFileProbeLocalUriColumn` missing from `$table`',
       );
 
-      for (final table in crossFileProbeLibraryTables) {
-        final info = tableInfos[table];
-        expect(
-          info,
-          isNotNull,
-          reason: 'probe table `$table` is not registered on AppDatabase',
-        );
-        expect(
-          info!.$columns.map((c) => c.name),
-          contains(crossFileProbeLocalUriColumn),
-          reason:
-              'probe column `$crossFileProbeLocalUriColumn` missing from `$table`',
-        );
-
-        await db
-            .customSelect(
-              crossFileProbeLocalUriSql(table),
-              variables: [Variable.withString('file:///drift-guard')],
-            )
-            .get();
-      }
-    },
-  );
+      await db
+          .customSelect(
+            crossFileProbeLocalUriSql(table),
+            variables: [Variable.withString('file:///drift-guard')],
+          )
+          .get();
+    }
+  });
 }

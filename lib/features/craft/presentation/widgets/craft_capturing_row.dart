@@ -264,9 +264,8 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
                     Flexible(
                       child: Text(
                         l10n.craftVoiceExtendLimitHint,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.labelSmall?.copyWith(color: t.ink3),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: t.ink3),
                       ),
                     ),
                     if (widget.onUpgradeVoiceLimit != null) ...[

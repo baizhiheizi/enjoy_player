@@ -226,14 +226,12 @@ void main() {
         playerControllerProvider.overrideWith(
           () => _SessionPlayerController(session),
         ),
-        transcriptHasLinesForMediaProvider(
-          session.mediaId,
-        ).overrideWith((ref) => Stream.value(false)),
+        transcriptHasLinesForMediaProvider(session.mediaId)
+            .overrideWith((ref) => Stream.value(false)),
         playerIsPlayingProvider.overrideWith((ref) => Stream.value(false)),
         playerIsBufferingProvider.overrideWith((ref) => Stream.value(false)),
-        allTranscriptsForMediaProvider(
-          session.mediaId,
-        ).overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
+        allTranscriptsForMediaProvider(session.mediaId)
+            .overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
         transcriptFetchCtrlProvider(session.mediaId).overrideWithValue(
           const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
         ),

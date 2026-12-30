@@ -95,9 +95,8 @@ Future<EchoRegionAnalysisResult> _decodeTempAndAnalyze(
       final f = File(tempPath);
       if (await f.exists()) await f.delete();
     } on Object catch (e, st) {
-      logNamed(
-        'EchoRegionPitchAnalyzer',
-      ).warning('temp raw cleanup failed for $tempPath', e, st);
+      logNamed('EchoRegionPitchAnalyzer')
+          .warning('temp raw cleanup failed for $tempPath', e, st);
     }
   }
 }

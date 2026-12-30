@@ -81,9 +81,8 @@ Widget _duetPrimitivesBoard(Brightness brightness) {
                       const SizedBox(height: 8),
                       Text(
                         'Deterministic bundled-font golden fixture.',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: t.ink2),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: t.ink2),
                       ),
                       const SizedBox(height: 20),
                       Wrap(

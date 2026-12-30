@@ -19,9 +19,8 @@ void main() {
               targetLanguage: 'zh',
             ),
           ),
-          secondaryTranscriptIdProvider(
-            'm-1',
-          ).overrideWith((ref) => Stream<String?>.value('ai-1')),
+          secondaryTranscriptIdProvider('m-1')
+              .overrideWith((ref) => Stream<String?>.value('ai-1')),
         ],
       );
       addTearDown(container.dispose);
@@ -45,9 +44,8 @@ void main() {
             aiTranscriptId: 'ai-1',
           ),
         ),
-        secondaryTranscriptIdProvider(
-          'm-1',
-        ).overrideWith((ref) => Stream<String?>.value('human-track')),
+        secondaryTranscriptIdProvider('m-1')
+            .overrideWith((ref) => Stream<String?>.value('human-track')),
       ],
     );
     addTearDown(container.dispose);
@@ -69,9 +67,8 @@ void main() {
           autoTranslateCtrlProvider('m-1').overrideWithValue(
             const AutoTranslateUiState(aiTranscriptId: 'ai-1'),
           ),
-          secondaryTranscriptIdProvider(
-            'm-1',
-          ).overrideWith((ref) => Stream<String?>.value('ai-1')),
+          secondaryTranscriptIdProvider('m-1')
+              .overrideWith((ref) => Stream<String?>.value('ai-1')),
         ],
       );
       addTearDown(container.dispose);

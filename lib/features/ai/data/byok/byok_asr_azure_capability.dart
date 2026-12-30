@@ -47,9 +47,8 @@ final class ByokAsrAzureCapability extends ByokAzureSpeechCapability
       sourceWavPath = reqPath;
     } else {
       tempWavPath = await newAzureAssessmentStagingWavPath();
-      await File(
-        tempWavPath,
-      ).writeAsBytes(request.audioBytes ?? const [], flush: true);
+      await File(tempWavPath)
+          .writeAsBytes(request.audioBytes ?? const [], flush: true);
       sourceWavPath = tempWavPath;
     }
 

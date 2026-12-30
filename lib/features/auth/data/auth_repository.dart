@@ -276,9 +276,9 @@ class AuthRepository {
     });
   }
 
-  Future<UserProfile?> readCachedProfile() => _readOrNull(
-    _tokenStore.readCachedProfileJson,
-  ).then(_decodeCachedProfileJson);
+  Future<UserProfile?> readCachedProfile() =>
+      _readOrNull(_tokenStore.readCachedProfileJson)
+          .then(_decodeCachedProfileJson);
 
   static UserProfile? _decodeCachedProfileJson(String? raw) {
     if (raw == null || raw.isEmpty) return null;

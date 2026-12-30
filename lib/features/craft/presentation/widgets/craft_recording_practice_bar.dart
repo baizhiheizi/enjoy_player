@@ -69,10 +69,8 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
                 const SizedBox(width: 6),
                 Text(
                   l10n.craftRecordingLabel,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: t.youInk,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: t.youInk, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<int>(

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 import 'package:enjoy_player/data/api/api_client.dart';
@@ -141,64 +142,61 @@ void main() {
   });
 
   group('StorePurchasePipeline', () {
-    test(
-      'onAccountChanged cancels in-flight token resolution, clears cache, and blocks stale warmAccountToken',
-      () async {
-        const mounted = true;
-        String? userId = 'u1';
-        final statusGate = Completer<SubscriptionStatus>();
-        final repo = _StubIapRepository();
-        final storeClient = _StubStoreClient();
+    test('onAccountChanged cancels in-flight token resolution, clears cache, and blocks stale warmAccountToken', () async {
+      const mounted = true;
+      String? userId = 'u1';
+      final statusGate = Completer<SubscriptionStatus>();
+      final repo = _StubIapRepository();
+      final storeClient = _StubStoreClient();
 
-        var session = AccountSession('u1');
-        final pipeline = StorePurchasePipeline(
-          session: session,
-          isMounted: () => mounted,
-          readUserId: () async => userId,
-          readStatusFuture: () => statusGate.future,
-          readIapRepository: () => repo,
-          readStoreClient: () => storeClient,
-        );
+      var session = AccountSession('u1');
+      final pipeline = StorePurchasePipeline(
+        session: session,
+        isMounted: () => mounted,
+        readUserId: () async => userId,
+        readStatusFuture: () => statusGate.future,
+        readIapRepository: () => repo,
+        readStoreClient: () => storeClient,
+      );
 
-        final inFlight = pipeline.requireAccountToken();
-        await Future<void>.delayed(Duration.zero);
+      final inFlight = pipeline.requireAccountToken();
+      await Future<void>.delayed(Duration.zero);
 
-        userId = 'u2';
-        pipeline.onAccountChanged(session = session.transition(userId));
+      userId = 'u2';
+      pipeline.onAccountChanged(session = session.transition(userId));
 
-        await expectLater(
-          inFlight,
-          throwsA(
-            isA<StateError>().having(
-              (e) => e.message,
-              'message',
-              'iap_account_token_unavailable',
-            ),
+      await expectLater(
+        inFlight,
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'iap_account_token_unavailable',
           ),
-        );
+        ),
+      );
 
-        pipeline.warmAccountToken(
-          userId: 'u2',
-          statusAsync: const AsyncData(
-            SubscriptionStatus(
-              subscriptionActive: false,
-              subscriptionTier: SubscriptionTier.free,
-              iapAccountToken: _tokenA,
-            ),
-          ),
-        );
-
-        statusGate.complete(
-          const SubscriptionStatus(
+      pipeline.warmAccountToken(
+        userId: 'u2',
+        statusAsync: const AsyncData(
+          SubscriptionStatus(
             subscriptionActive: false,
             subscriptionTier: SubscriptionTier.free,
-            iapAccountToken: _tokenB,
+            iapAccountToken: _tokenA,
           ),
-        );
+        ),
+      );
 
-        expect(await pipeline.requireAccountToken(), _tokenB);
-      },
-    );
+      statusGate.complete(
+        const SubscriptionStatus(
+          subscriptionActive: false,
+          subscriptionTier: SubscriptionTier.free,
+          iapAccountToken: _tokenB,
+        ),
+      );
+
+      expect(await pipeline.requireAccountToken(), _tokenB);
+    });
 
     test(
       'warmAccountToken seeds the initial pipeline session after sign-in',
@@ -241,173 +239,164 @@ void main() {
       },
     );
 
-    test(
-      'defers signed-out and owner-mismatched purchases and replays serialized single-pass-at-a-time',
-      () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        String? userId;
-        var currentToken = _tokenA;
-        final repo = _StubIapRepository();
-        final storeClient = _StubStoreClient();
+    test('defers signed-out and owner-mismatched purchases and replays serialized single-pass-at-a-time', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      String? userId;
+      var currentToken = _tokenA;
+      final repo = _StubIapRepository();
+      final storeClient = _StubStoreClient();
 
-        var session = AccountSession('u1');
-        final pipeline = StorePurchasePipeline(
-          session: session,
-          isMounted: () => true,
-          readUserId: () async => userId,
-          readStatusFuture: () async => SubscriptionStatus(
-            subscriptionActive: false,
-            subscriptionTier: SubscriptionTier.free,
-            iapAccountToken: currentToken,
-          ),
-          readIapRepository: () => repo,
-          readStoreClient: () => storeClient,
-        );
+      var session = AccountSession('u1');
+      final pipeline = StorePurchasePipeline(
+        session: session,
+        isMounted: () => true,
+        readUserId: () async => userId,
+        readStatusFuture: () async => SubscriptionStatus(
+          subscriptionActive: false,
+          subscriptionTier: SubscriptionTier.free,
+          iapAccountToken: currentToken,
+        ),
+        readIapRepository: () => repo,
+        readStoreClient: () => storeClient,
+      );
 
-        final purchaseA = _sk2Purchase(
-          purchaseId: 'tx-a',
-          appAccountToken: _tokenA,
-        );
+      final purchaseA = _sk2Purchase(
+        purchaseId: 'tx-a',
+        appAccountToken: _tokenA,
+      );
 
-        expect(
-          await pipeline.verifyPurchase(purchaseA),
-          isA<StorePurchaseDeferred>(),
-        );
-        expect(pipeline.hasDeferred, isTrue);
+      expect(
+        await pipeline.verifyPurchase(purchaseA),
+        isA<StorePurchaseDeferred>(),
+      );
+      expect(pipeline.hasDeferred, isTrue);
 
-        userId = 'u2';
-        currentToken = _tokenB;
-        pipeline.onAccountChanged(session = session.transition(userId));
-        expect(
-          await pipeline.verifyPurchase(purchaseA),
-          isA<StorePurchaseOwnerMismatchDeferred>(),
-        );
-        expect(pipeline.hasDeferred, isTrue);
-        expect(repo.appleCalls, 0);
+      userId = 'u2';
+      currentToken = _tokenB;
+      pipeline.onAccountChanged(session = session.transition(userId));
+      expect(
+        await pipeline.verifyPurchase(purchaseA),
+        isA<StorePurchaseOwnerMismatchDeferred>(),
+      );
+      expect(pipeline.hasDeferred, isTrue);
+      expect(repo.appleCalls, 0);
 
-        final firstPassGate = Completer<void>();
-        var replayPasses = 0;
-        final firstReplay = pipeline.replayDeferred((purchases) async {
-          replayPasses++;
-          if (replayPasses == 1) {
-            userId = 'u1';
-            currentToken = _tokenA;
-            pipeline.onAccountChanged(session = session.transition(userId));
-            unawaited(pipeline.replayDeferred((_) async {}));
-            await firstPassGate.future;
-            return;
-          }
-          for (final p in purchases) {
-            final outcome = await pipeline.verifyPurchase(p);
-            expect(outcome, isA<StorePurchaseVerified>());
-          }
-        });
+      final firstPassGate = Completer<void>();
+      var replayPasses = 0;
+      final firstReplay = pipeline.replayDeferred((purchases) async {
+        replayPasses++;
+        if (replayPasses == 1) {
+          userId = 'u1';
+          currentToken = _tokenA;
+          pipeline.onAccountChanged(session = session.transition(userId));
+          unawaited(pipeline.replayDeferred((_) async {}));
+          await firstPassGate.future;
+          return;
+        }
+        for (final p in purchases) {
+          final outcome = await pipeline.verifyPurchase(p);
+          expect(outcome, isA<StorePurchaseVerified>());
+        }
+      });
 
-        await Future<void>.delayed(Duration.zero);
-        expect(replayPasses, 1);
-        firstPassGate.complete();
-        await firstReplay;
+      await Future<void>.delayed(Duration.zero);
+      expect(replayPasses, 1);
+      firstPassGate.complete();
+      await firstReplay;
 
-        expect(replayPasses, 2);
-        expect(pipeline.hasDeferred, isFalse);
-        expect(repo.appleCalls, 1);
-        expect(storeClient.completeCalls, 1);
-      },
-    );
+      expect(replayPasses, 2);
+      expect(pipeline.hasDeferred, isFalse);
+      expect(repo.appleCalls, 1);
+      expect(storeClient.completeCalls, 1);
+    });
 
-    test(
-      'dedupes concurrent verifyPurchase calls by purchase key and releases key afterward',
-      () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        final verifyGate = Completer<IapVerifyResult>();
-        final repo = _StubIapRepository()..gate = verifyGate;
-        final storeClient = _StubStoreClient();
+    test('dedupes concurrent verifyPurchase calls by purchase key and releases key afterward', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final verifyGate = Completer<IapVerifyResult>();
+      final repo = _StubIapRepository()..gate = verifyGate;
+      final storeClient = _StubStoreClient();
 
-        final session = AccountSession('u1');
-        final pipeline = StorePurchasePipeline(
-          session: session,
-          isMounted: () => true,
-          readUserId: () async => 'u1',
-          readStatusFuture: () async => const SubscriptionStatus(
-            subscriptionActive: false,
-            subscriptionTier: SubscriptionTier.free,
-            iapAccountToken: _tokenA,
-          ),
-          readIapRepository: () => repo,
-          readStoreClient: () => storeClient,
-        );
+      final session = AccountSession('u1');
+      final pipeline = StorePurchasePipeline(
+        session: session,
+        isMounted: () => true,
+        readUserId: () async => 'u1',
+        readStatusFuture: () async => const SubscriptionStatus(
+          subscriptionActive: false,
+          subscriptionTier: SubscriptionTier.free,
+          iapAccountToken: _tokenA,
+        ),
+        readIapRepository: () => repo,
+        readStoreClient: () => storeClient,
+      );
 
-        final purchase = _sk2Purchase(
-          purchaseId: 'tx-dedupe',
-          appAccountToken: _tokenA,
-        );
+      final purchase = _sk2Purchase(
+        purchaseId: 'tx-dedupe',
+        appAccountToken: _tokenA,
+      );
 
-        final first = pipeline.verifyPurchase(purchase);
-        await Future<void>.delayed(Duration.zero);
-        expect(pipeline.isVerifyingEmpty, isFalse);
+      final first = pipeline.verifyPurchase(purchase);
+      await Future<void>.delayed(Duration.zero);
+      expect(pipeline.isVerifyingEmpty, isFalse);
 
-        final duplicate = await pipeline.verifyPurchase(purchase);
-        expect(duplicate, isA<StorePurchaseDuplicateSkipped>());
-        expect(repo.appleCalls, 1);
+      final duplicate = await pipeline.verifyPurchase(purchase);
+      expect(duplicate, isA<StorePurchaseDuplicateSkipped>());
+      expect(repo.appleCalls, 1);
 
-        verifyGate.complete(
-          const IapSubscriptionVerifyResult(
-            productId: 'enjoy_pro_yearly',
-            transactionId: 'tx-dedupe',
-          ),
-        );
+      verifyGate.complete(
+        const IapSubscriptionVerifyResult(
+          productId: 'enjoy_pro_yearly',
+          transactionId: 'tx-dedupe',
+        ),
+      );
 
-        final firstOutcome = await first;
-        expect(firstOutcome, isA<StorePurchaseVerified>());
-        expect(pipeline.isVerifyingEmpty, isTrue);
+      final firstOutcome = await first;
+      expect(firstOutcome, isA<StorePurchaseVerified>());
+      expect(pipeline.isVerifyingEmpty, isTrue);
 
-        repo.gate = null;
-        final replayAfterFinish = await pipeline.verifyPurchase(purchase);
-        expect(replayAfterFinish, isA<StorePurchaseVerified>());
-        expect(repo.appleCalls, 2);
-      },
-    );
+      repo.gate = null;
+      final replayAfterFinish = await pipeline.verifyPurchase(purchase);
+      expect(replayAfterFinish, isA<StorePurchaseVerified>());
+      expect(repo.appleCalls, 2);
+    });
 
-    test(
-      'returns StorePurchaseUserChanged after completing purchase when user switches mid-verify',
-      () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        String? userId = 'u1';
-        final verifyGate = Completer<IapVerifyResult>();
-        final repo = _StubIapRepository()..gate = verifyGate;
-        final storeClient = _StubStoreClient();
+    test('returns StorePurchaseUserChanged after completing purchase when user switches mid-verify', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      String? userId = 'u1';
+      final verifyGate = Completer<IapVerifyResult>();
+      final repo = _StubIapRepository()..gate = verifyGate;
+      final storeClient = _StubStoreClient();
 
-        var session = AccountSession('u1');
-        final pipeline = StorePurchasePipeline(
-          session: session,
-          isMounted: () => true,
-          readUserId: () async => userId,
-          readStatusFuture: () async => const SubscriptionStatus(
-            subscriptionActive: false,
-            subscriptionTier: SubscriptionTier.free,
-            iapAccountToken: _tokenA,
-          ),
-          readIapRepository: () => repo,
-          readStoreClient: () => storeClient,
-        );
+      var session = AccountSession('u1');
+      final pipeline = StorePurchasePipeline(
+        session: session,
+        isMounted: () => true,
+        readUserId: () async => userId,
+        readStatusFuture: () async => const SubscriptionStatus(
+          subscriptionActive: false,
+          subscriptionTier: SubscriptionTier.free,
+          iapAccountToken: _tokenA,
+        ),
+        readIapRepository: () => repo,
+        readStoreClient: () => storeClient,
+      );
 
-        final future = pipeline.verifyPurchase(
-          _sk2Purchase(purchaseId: 'tx-switch', appAccountToken: _tokenA),
-        );
-        await Future<void>.delayed(Duration.zero);
+      final future = pipeline.verifyPurchase(
+        _sk2Purchase(purchaseId: 'tx-switch', appAccountToken: _tokenA),
+      );
+      await Future<void>.delayed(Duration.zero);
 
-        userId = 'u2';
-        pipeline.onAccountChanged(session = session.transition(userId));
-        verifyGate.complete(
-          const IapSubscriptionVerifyResult(
-            productId: 'enjoy_pro_yearly',
-            transactionId: 'tx-switch',
-          ),
-        );
+      userId = 'u2';
+      pipeline.onAccountChanged(session = session.transition(userId));
+      verifyGate.complete(
+        const IapSubscriptionVerifyResult(
+          productId: 'enjoy_pro_yearly',
+          transactionId: 'tx-switch',
+        ),
+      );
 
-        expect(await future, isA<StorePurchaseUserChanged>());
-        expect(storeClient.completeCalls, 1);
-      },
-    );
+      expect(await future, isA<StorePurchaseUserChanged>());
+      expect(storeClient.completeCalls, 1);
+    });
   });
 }

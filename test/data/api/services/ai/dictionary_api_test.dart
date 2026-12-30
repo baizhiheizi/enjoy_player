@@ -48,9 +48,8 @@ void main() {
         return http.Response('{}', 200);
       });
 
-      await DictionaryApi(
-        _client(mock),
-      ).query(word: 'hello', sourceLanguage: 'en', targetLanguage: 'ja');
+      await DictionaryApi(_client(mock))
+          .query(word: 'hello', sourceLanguage: 'en', targetLanguage: 'ja');
 
       final body = _decode(captured!.body);
       expect(body.containsKey('force_refresh'), isFalse);

@@ -54,10 +54,8 @@ class MediaKitStageAttachHandle {
     }
     final wait = _pendingStageWait ??= Completer<void>();
     try {
-      await Future.any<void>([
-        _controllerAttached.future,
-        wait.future,
-      ]).timeout(timeout, onTimeout: () {});
+      await Future.any<void>([_controllerAttached.future, wait.future])
+          .timeout(timeout, onTimeout: () {});
     } finally {
       if (identical(_pendingStageWait, wait)) {
         _pendingStageWait = null;

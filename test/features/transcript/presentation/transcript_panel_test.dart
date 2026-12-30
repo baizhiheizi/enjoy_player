@@ -111,9 +111,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWith((ref) => Stream.error(Exception('boom'))),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWith((ref) => Stream.error(Exception('boom'))),
           transcriptFetchStatusProvider('m1').overrideWith(
             (ref) => const TranscriptFetchUiState(
               status: TranscriptFetchStatus.idle,
@@ -153,9 +152,8 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             deviceGlobalAppDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            transcriptLinesForMediaProvider(
-              'm1',
-            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptLinesForMediaProvider('m1')
+                .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
             transcriptFetchStatusProvider('m1').overrideWith(
               (ref) => const TranscriptFetchUiState(
                 status: TranscriptFetchStatus.error,
@@ -198,9 +196,8 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             deviceGlobalAppDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            transcriptLinesForMediaProvider(
-              'm1',
-            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptLinesForMediaProvider('m1')
+                .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
             transcriptFetchStatusProvider('m1').overrideWith(
               (ref) => const TranscriptFetchUiState(
                 status: TranscriptFetchStatus.loading,
@@ -244,9 +241,8 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             deviceGlobalAppDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            transcriptLinesForMediaProvider(
-              'm1',
-            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptLinesForMediaProvider('m1')
+                .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
             transcriptFetchStatusProvider('m1').overrideWith(
               (ref) => const TranscriptFetchUiState(
                 status: TranscriptFetchStatus.idle,
@@ -297,9 +293,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
           transcriptFetchStatusProvider('m1').overrideWith(
             (ref) => const TranscriptFetchUiState(
               status: TranscriptFetchStatus.idle,
@@ -349,9 +344,8 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             deviceGlobalAppDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            transcriptLinesForMediaProvider(
-              'm-yt-und',
-            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptLinesForMediaProvider('m-yt-und')
+                .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
             transcriptFetchStatusProvider('m-yt-und').overrideWith(
               (ref) => const TranscriptFetchUiState(
                 status: TranscriptFetchStatus.error,
@@ -400,9 +394,8 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             deviceGlobalAppDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            transcriptLinesForMediaProvider(
-              'm-yt-en',
-            ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+            transcriptLinesForMediaProvider('m-yt-en')
+                .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
             transcriptFetchStatusProvider('m-yt-en').overrideWith(
               (ref) => const TranscriptFetchUiState(
                 status: TranscriptFetchStatus.error,

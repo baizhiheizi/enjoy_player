@@ -65,17 +65,14 @@ class _FormatOptionRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: t.ink,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: t.ink, fontWeight: FontWeight.w600),
             ),
             SizedBox(height: t.space4),
             Text(
               hint,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: t.ink3),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: t.ink3),
             ),
           ],
         ),

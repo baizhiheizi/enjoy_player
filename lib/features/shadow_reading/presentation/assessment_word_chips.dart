@@ -21,9 +21,8 @@ class AssessmentWordLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final style = Theme.of(
-      context,
-    ).textTheme.labelSmall?.copyWith(fontSize: 11.5, color: t.ink3);
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(fontSize: 11.5, color: t.ink3);
 
     Widget entry(Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,

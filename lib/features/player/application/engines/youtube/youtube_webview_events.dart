@@ -15,14 +15,13 @@ final _logEvents = logNamed('YouTubeWebViewEvents');
 typedef YoutubeSeekFn = Future<void> Function(Duration target);
 typedef YoutubePollStartFn = void Function();
 typedef YoutubePollStopFn = void Function();
-typedef YoutubePushStateFn =
-    void Function({
-      required Duration position,
-      Duration? newDuration,
-      required double playbackRate,
-      required bool jsPaused,
-      required bool jsEnded,
-    });
+typedef YoutubePushStateFn = void Function({
+  required Duration position,
+  Duration? newDuration,
+  required double playbackRate,
+  required bool jsPaused,
+  required bool jsEnded,
+});
 
 /// Handles `onVideoEvent` and `onVideoState` callbacks from the watch page.
 class YoutubeWebViewEvents {

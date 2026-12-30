@@ -112,26 +112,23 @@ void main() {
     expect(h.enforcer.debugWindowDerivationCount, 1);
   });
 
-  test(
-    'replacing transcript lines invalidates cached bounds with unchanged echo and duration',
-    () async {
-      final h = _Harness(lines: lines());
-      addTearDown(h.dispose);
-      h.activateEcho(startSeconds: 0, endSeconds: 5);
+  test('replacing transcript lines invalidates cached bounds with unchanged echo and duration', () async {
+    final h = _Harness(lines: lines());
+    addTearDown(h.dispose);
+    h.activateEcho(startSeconds: 0, endSeconds: 5);
 
-      await h.enforcer.enforceTick(4.0);
-      expect(h.enforcer.debugWindowDerivationCount, 1);
-      expect(h.engine.pauseCallCount, 0);
+    await h.enforcer.enforceTick(4.0);
+    expect(h.enforcer.debugWindowDerivationCount, 1);
+    expect(h.engine.pauseCallCount, 0);
 
-      h.lines = const [
-        TranscriptLine(text: 'a', startMs: 0, durationMs: 1500),
-        TranscriptLine(text: 'b', startMs: 1500, durationMs: 1500),
-      ];
-      await h.enforcer.enforceTick(4.0);
-      expect(h.enforcer.debugWindowDerivationCount, 2);
-      expect(h.engine.pauseCallCount, 1);
-    },
-  );
+    h.lines = const [
+      TranscriptLine(text: 'a', startMs: 0, durationMs: 1500),
+      TranscriptLine(text: 'b', startMs: 1500, durationMs: 1500),
+    ];
+    await h.enforcer.enforceTick(4.0);
+    expect(h.enforcer.debugWindowDerivationCount, 2);
+    expect(h.engine.pauseCallCount, 1);
+  });
 }
 
 /// Wires an [EchoEnforcer] to a [FakePlayerEngine] through a real container so

@@ -31,9 +31,8 @@ class SummaryBody extends StatelessWidget {
     final hasToday =
         data.recordingsCountToday != null ||
         data.recordingsDurationToday != null;
-    final subStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
+    final subStyle = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: cs.onSurfaceVariant);
     const tabular = [FontFeature.tabularFigures()];
     final locale = Localizations.localeOf(context).toLanguageTag();
 
@@ -63,9 +62,8 @@ class SummaryBody extends StatelessWidget {
             children: [
               if (data.recordingsCountToday != null)
                 InlineMetric(
-                  value: cachedDecimalPattern(
-                    locale,
-                  ).format(data.recordingsCountToday),
+                  value: cachedDecimalPattern(locale)
+                      .format(data.recordingsCountToday),
                   label: l10n.homeRecordingsToday,
                   cs: cs,
                   tabular: tabular,

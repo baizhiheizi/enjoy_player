@@ -130,11 +130,10 @@ void main() {
             openMediaActionProvider('m-1').overrideWith((ref) async {
               actionBuilds++;
             }),
-            openMediaLaunchProvider(
-              const PlayerLaunchRequest(mediaId: 'm-1'),
-            ).overrideWith((ref) async {
-              launchBuilds++;
-            }),
+            openMediaLaunchProvider(const PlayerLaunchRequest(mediaId: 'm-1'))
+                .overrideWith((ref) async {
+                  launchBuilds++;
+                }),
           ],
           child: MaterialApp(
             home: ValueListenableBuilder<bool>(

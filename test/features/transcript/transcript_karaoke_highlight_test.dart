@@ -248,9 +248,8 @@ void main() {
       _harness(
         extraOverrides: [
           activeCueIndexProvider('test').overrideWithValue(0),
-          activeKaraokeWordProvider(
-            'test',
-          ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
+          activeKaraokeWordProvider('test')
+              .overrideWith((ref) => ref.watch(_wordIndexProvider)),
         ],
         child: Builder(
           builder: (context) {
@@ -295,9 +294,8 @@ void main() {
         _harness(
           extraOverrides: [
             activeCueIndexProvider('test').overrideWithValue(0),
-            activeKaraokeWordProvider(
-              'test',
-            ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
+            activeKaraokeWordProvider('test')
+                .overrideWith((ref) => ref.watch(_wordIndexProvider)),
           ],
           child: Builder(
             builder: (context) {
@@ -357,9 +355,8 @@ void main() {
           ipaOverlayOn: true,
           extraOverrides: [
             activeCueIndexProvider('test').overrideWithValue(0),
-            activeKaraokeWordProvider(
-              'test',
-            ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
+            activeKaraokeWordProvider('test')
+                .overrideWith((ref) => ref.watch(_wordIndexProvider)),
           ],
           child: Builder(
             builder: (context) {

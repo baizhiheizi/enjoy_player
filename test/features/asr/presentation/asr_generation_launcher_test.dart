@@ -20,6 +20,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 final DateTime _epoch = DateTime.utc(2024);
@@ -245,9 +246,8 @@ void main() {
   group('refresh after language dialog', () {
     setUp(() async {
       for (final name in ['refresh.mp4', 'deleted.mp4']) {
-        await File(
-          '${tempDir.path}/$name',
-        ).writeAsBytes(const <int>[0, 1, 2, 3]);
+        await File('${tempDir.path}/$name')
+            .writeAsBytes(const <int>[0, 1, 2, 3]);
       }
     });
 

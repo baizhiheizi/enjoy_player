@@ -6,16 +6,17 @@ import 'dart:async';
 import 'package:logging/logging.dart';
 
 import '../../../core/logging/log.dart';
+
 import 'package:enjoy_player/domain/transcript_line.dart';
+
 import '../domain/auto_translate.dart';
 
 typedef PendingAutoTranslateLine = ({String text, String? sourceKey});
 
-typedef AutoTranslateApplyFn =
-    Future<void> Function(
-      String aiTranscriptId,
-      Map<int, PendingAutoTranslateLine> updates,
-    );
+typedef AutoTranslateApplyFn = Future<void> Function(
+  String aiTranscriptId,
+  Map<int, PendingAutoTranslateLine> updates,
+);
 
 /// Coalesces per-line auto-translate writes into debounced row upserts.
 class AutoTranslateWriteBuffer {

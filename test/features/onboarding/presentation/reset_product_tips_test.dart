@@ -93,9 +93,8 @@ void main() {
     );
     await tester.tap(
       find.text(
-        MaterialLocalizations.of(
-          tester.element(find.byType(AlertDialog)),
-        ).cancelButtonLabel,
+        MaterialLocalizations.of(tester.element(find.byType(AlertDialog)))
+            .cancelButtonLabel,
       ),
     );
     await tester.pumpAndSettle();

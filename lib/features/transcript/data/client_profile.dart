@@ -147,8 +147,7 @@ const List<ClientProfile> kBuiltInClientProfiles = [
     clientName: 'IOS',
     clientVersion: '20.12.1',
     clientNameHeader: '5',
-    userAgent:
-        'com.google.ios.youtube/20.12.1 (iPhone17,1; U; CPU iOS 18_5 like Mac OS X;)',
+    userAgent: 'com.google.ios.youtube/20.12.1 (iPhone17,1; U; CPU iOS 18_5 like Mac OS X;)',
     context: {
       'deviceMake': 'Apple',
       'deviceModel': 'iPhone17,1',
@@ -162,8 +161,7 @@ const List<ClientProfile> kBuiltInClientProfiles = [
     clientName: 'ANDROID_VR',
     clientVersion: '1.62.20',
     clientNameHeader: '28',
-    userAgent:
-        'com.google.android.apps.youtube.vr.oculus/1.62.20 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+    userAgent: 'com.google.android.apps.youtube.vr.oculus/1.62.20 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
     context: {
       'deviceMake': 'Oculus',
       'deviceModel': 'Quest 3',
@@ -178,8 +176,7 @@ const List<ClientProfile> kBuiltInClientProfiles = [
     clientName: 'MWEB',
     clientVersion: '2.20251209.01.00',
     clientNameHeader: '2',
-    userAgent:
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
     context: {'platform': 'MOBILE', 'osName': 'iOS', 'osVersion': '17.5.1'},
   ),
   ClientProfile(
@@ -187,8 +184,7 @@ const List<ClientProfile> kBuiltInClientProfiles = [
     clientName: 'WEB',
     clientVersion: '2.20250709.00.00',
     clientNameHeader: '1',
-    userAgent:
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     context: {'platform': 'DESKTOP', 'osName': 'Windows', 'osVersion': '10.0'},
   ),
 ];

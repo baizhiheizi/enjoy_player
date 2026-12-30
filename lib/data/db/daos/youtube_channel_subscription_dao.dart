@@ -34,9 +34,9 @@ class YoutubeChannelSubscriptionDao extends DatabaseAccessor<AppDatabase>
         youtubeChannelSubscriptions,
       )..where((t) => t.channelId.equals(channelId))).getSingleOrNull();
 
-  Future<void> upsert(YoutubeChannelSubscriptionRow row) => into(
-    youtubeChannelSubscriptions,
-  ).insert(row, mode: InsertMode.insertOrReplace);
+  Future<void> upsert(YoutubeChannelSubscriptionRow row) =>
+      into(youtubeChannelSubscriptions)
+          .insert(row, mode: InsertMode.insertOrReplace);
 
   Future<void> deleteChannelId(String channelId) => (delete(
     youtubeChannelSubscriptions,

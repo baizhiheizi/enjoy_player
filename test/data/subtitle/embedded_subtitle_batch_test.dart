@@ -44,9 +44,8 @@ void main() {
           calls.add(args);
           final outs = _parseBatchOutputPaths(args);
           expect(outs.keys, orderedEquals([0, 1, 2]));
-          await File(
-            outs[0]!,
-          ).writeAsString(_srtSample(r'{\an8}Hello English'));
+          await File(outs[0]!)
+              .writeAsString(_srtSample(r'{\an8}Hello English'));
           await File(outs[1]!).writeAsString(_srtSample('Dup English'));
           await File(outs[2]!).writeAsString(_srtSample('Bonjour'));
           return ProcessResult(0, 0, '', '');
@@ -302,118 +301,108 @@ void main() {
     },
   );
 
-  test(
-    'single-stream extract decodes raw GBK/GB18030 bytes instead of forcing UTF-8',
-    () async {
-      final gbkBytes = Uint8List.fromList([
-        ...ascii.encode('1\n00:00:01,000 --> 00:00:02,000\n'),
-        0xC4, 0xE3, 0xBA, 0xC3, // 你好 in GBK
-        0x0A,
-      ]);
-      final service = EmbeddedSubtitleService(
-        runsFfmpegKitOverride: false,
-        resolveFfmpegExecutable: () async => 'stub-ffmpeg',
-        runFfmpegProcess: (exe, args) async =>
-            ProcessResult(0, 0, gbkBytes, ''),
-      );
+  test('single-stream extract decodes raw GBK/GB18030 bytes instead of forcing UTF-8', () async {
+    final gbkBytes = Uint8List.fromList([
+      ...ascii.encode('1\n00:00:01,000 --> 00:00:02,000\n'),
+      0xC4, 0xE3, 0xBA, 0xC3, // 你好 in GBK
+      0x0A,
+    ]);
+    final service = EmbeddedSubtitleService(
+      runsFfmpegKitOverride: false,
+      resolveFfmpegExecutable: () async => 'stub-ffmpeg',
+      runFfmpegProcess: (exe, args) async => ProcessResult(0, 0, gbkBytes, ''),
+    );
 
-      final rows = await service.extractTracks(
-        targetId: 'vid-gbk',
-        targetTypeDexie: 'Video',
-        mediaSourceUri: '/tmp/gbk.mkv',
-        tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
-      );
+    final rows = await service.extractTracks(
+      targetId: 'vid-gbk',
+      targetTypeDexie: 'Video',
+      mediaSourceUri: '/tmp/gbk.mkv',
+      tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
+    );
 
-      expect(rows, hasLength(1));
-      final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
-      expect((decoded.first as Map<String, dynamic>)['text'], '你好');
-    },
-  );
+    expect(rows, hasLength(1));
+    final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
+    expect((decoded.first as Map<String, dynamic>)['text'], '你好');
+  });
 
-  test(
-    'default CLI path routes single-stream extract through runFfmpegArgv binary stdout',
-    () async {
-      if (Platform.isWindows) return;
-      final dir = await Directory.systemTemp.createTemp('enjoy_sub_stub_');
-      addTearDown(() async {
-        FfmpegMediaProbe.debugExecutableOverride = null;
-        if (await dir.exists()) await dir.delete(recursive: true);
-      });
-      final script = File('${dir.path}/stub_ffmpeg.sh');
-      await script.writeAsString(
-        '#!/bin/sh\n'
-        'printf "1\\n00:00:01,000 --> 00:00:02,000\\n\\304\\343\\272\\303\\n"\n',
-      );
-      await Process.run('chmod', ['+x', script.path]);
-      FfmpegMediaProbe.debugExecutableOverride = script.path;
+  test('default CLI path routes single-stream extract through runFfmpegArgv binary stdout', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('enjoy_sub_stub_');
+    addTearDown(() async {
+      FfmpegMediaProbe.debugExecutableOverride = null;
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+    final script = File('${dir.path}/stub_ffmpeg.sh');
+    await script.writeAsString(
+      '#!/bin/sh\n'
+      'printf "1\\n00:00:01,000 --> 00:00:02,000\\n\\304\\343\\272\\303\\n"\n',
+    );
+    await Process.run('chmod', ['+x', script.path]);
+    FfmpegMediaProbe.debugExecutableOverride = script.path;
 
-      final service = EmbeddedSubtitleService(
-        runsFfmpegKitOverride: false,
-        resolveFfmpegExecutable: () async => script.path,
-      );
+    final service = EmbeddedSubtitleService(
+      runsFfmpegKitOverride: false,
+      resolveFfmpegExecutable: () async => script.path,
+    );
 
-      final rows = await service.extractTracks(
-        targetId: 'vid-argv-gbk',
-        targetTypeDexie: 'Video',
-        mediaSourceUri: '/tmp/gbk.mkv',
-        tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
-      );
+    final rows = await service.extractTracks(
+      targetId: 'vid-argv-gbk',
+      targetTypeDexie: 'Video',
+      mediaSourceUri: '/tmp/gbk.mkv',
+      tracks: const [SubtitleTrack('s0', 'Chinese', 'zho')],
+    );
 
-      expect(rows, hasLength(1));
-      final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
-      expect((decoded.first as Map<String, dynamic>)['text'], '你好');
-    },
-  );
+    expect(rows, hasLength(1));
+    final decoded = jsonDecode(rows.single.timelineJson) as List<dynamic>;
+    expect((decoded.first as Map<String, dynamic>)['text'], '你好');
+  });
 
-  test(
-    'FFmpegKit cancelled batch stops immediately with no per-track fallback sessions',
-    () async {
-      final originalPathProvider = PathProviderPlatform.instance;
-      final tmpRoot = await Directory.systemTemp.createTemp('enjoy_kit_sub_');
-      PathProviderPlatform.instance = TestPathProvider(tmpRoot.path);
-      addTearDown(() async {
-        PathProviderPlatform.instance = originalPathProvider;
-        if (await tmpRoot.exists()) await tmpRoot.delete(recursive: true);
-      });
+  test('FFmpegKit cancelled batch stops immediately with no per-track fallback sessions', () async {
+    final originalPathProvider = PathProviderPlatform.instance;
+    final tmpRoot = await Directory.systemTemp.createTemp('enjoy_kit_sub_');
+    PathProviderPlatform.instance = TestPathProvider(tmpRoot.path);
+    addTearDown(() async {
+      PathProviderPlatform.instance = originalPathProvider;
+      if (await tmpRoot.exists()) await tmpRoot.delete(recursive: true);
+    });
 
-      final token = _StubCancellation();
-      var kitCalls = 0;
-      final service = EmbeddedSubtitleService(
-        runsFfmpegKitOverride: true,
-        cancellation: token,
-        timeout: const Duration(seconds: 7),
-        probeStreams: (_) async => const [
-          EmbeddedSubtitleStreamInfo(index: 0, language: 'eng'),
-          EmbeddedSubtitleStreamInfo(index: 1, language: 'spa'),
-        ],
-        runFfmpegKit:
-            ({required args, required failLabel, timeout, cancellation}) async {
-              kitCalls++;
-              expect(timeout, const Duration(seconds: 7));
-              expect(identical(cancellation, token), isTrue);
-              token.cancel();
-              return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
-            },
-      );
+    final token = _StubCancellation();
+    var kitCalls = 0;
+    final service = EmbeddedSubtitleService(
+      runsFfmpegKitOverride: true,
+      cancellation: token,
+      timeout: const Duration(seconds: 7),
+      probeStreams: (_) async => const [
+        EmbeddedSubtitleStreamInfo(index: 0, language: 'eng'),
+        EmbeddedSubtitleStreamInfo(index: 1, language: 'spa'),
+      ],
+      runFfmpegKit:
+          ({required args, required failLabel, timeout, cancellation}) async {
+            kitCalls++;
+            expect(timeout, const Duration(seconds: 7));
+            expect(identical(cancellation, token), isTrue);
+            token.cancel();
+            return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
+          },
+    );
 
-      final rows = await service.extractTracks(
-        targetId: 'vid-kit-cancel',
-        targetTypeDexie: 'Video',
-        mediaSourceUri: '/tmp/movie.mkv',
-        tracks: const [
-          SubtitleTrack('s0', 'Eng', 'eng'),
-          SubtitleTrack('s1', 'Spa', 'spa'),
-        ],
-      );
+    final rows = await service.extractTracks(
+      targetId: 'vid-kit-cancel',
+      targetTypeDexie: 'Video',
+      mediaSourceUri: '/tmp/movie.mkv',
+      tracks: const [
+        SubtitleTrack('s0', 'Eng', 'eng'),
+        SubtitleTrack('s1', 'Spa', 'spa'),
+      ],
+    );
 
-      expect(rows, isEmpty);
-      expect(
-        kitCalls,
-        1,
-        reason: 'batch cancel must not start per-track fallback sessions',
-      );
-    },
-  );
+    expect(rows, isEmpty);
+    expect(
+      kitCalls,
+      1,
+      reason: 'batch cancel must not start per-track fallback sessions',
+    );
+  });
 }
 
 final class _StubCancellation implements FfmpegCancellation {

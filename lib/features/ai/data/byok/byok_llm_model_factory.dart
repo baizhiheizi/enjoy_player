@@ -22,12 +22,11 @@ typedef ByokProviderCacheKey = (
 
 typedef ByokModelFactory = LanguageModelV3 Function(String modelId);
 
-typedef ByokProviderFactoryBuilder =
-    ByokModelFactory Function({
-      required LlmApiSpec apiSpec,
-      required String baseUrl,
-      required String apiKey,
-    });
+typedef ByokProviderFactoryBuilder = ByokModelFactory Function({
+  required LlmApiSpec apiSpec,
+  required String baseUrl,
+  required String apiKey,
+});
 
 /// Returns a stable SHA-256 digest so plaintext API keys never sit in cache keys.
 String hashByokApiKey(String apiKey) =>

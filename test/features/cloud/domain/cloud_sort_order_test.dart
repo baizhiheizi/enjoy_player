@@ -99,39 +99,36 @@ void main() {
       },
     );
 
-    test(
-      'falls back to snake_case rawJson timestamps when camelCase is absent or empty',
-      () {
-        final t1 = DateTime.utc(2026, 1, 1, 10, 0);
-        final t2 = DateTime.utc(2026, 1, 1, 11, 0);
-        final t3 = DateTime.utc(2026, 1, 1, 12, 0);
+    test('falls back to snake_case rawJson timestamps when camelCase is absent or empty', () {
+      final t1 = DateTime.utc(2026, 1, 1, 10, 0);
+      final t2 = DateTime.utc(2026, 1, 1, 11, 0);
+      final t3 = DateTime.utc(2026, 1, 1, 12, 0);
 
-        final snakeOnly = _item(
-          id: 'snake',
-          title: 'Snake',
-          rawJson: {
-            'id': 'snake',
-            'updated_at': t2.toIso8601String(),
-            'created_at': t1.toIso8601String(),
-          },
-        );
-        final emptyCamel = _item(
-          id: 'empty-camel',
-          title: 'Empty Camel',
-          rawJson: {
-            'id': 'empty-camel',
-            'updatedAt': '',
-            'updated_at': t3.toIso8601String(),
-            'createdAt': '',
-            'created_at': t2.toIso8601String(),
-          },
-        );
+      final snakeOnly = _item(
+        id: 'snake',
+        title: 'Snake',
+        rawJson: {
+          'id': 'snake',
+          'updated_at': t2.toIso8601String(),
+          'created_at': t1.toIso8601String(),
+        },
+      );
+      final emptyCamel = _item(
+        id: 'empty-camel',
+        title: 'Empty Camel',
+        rawJson: {
+          'id': 'empty-camel',
+          'updatedAt': '',
+          'updated_at': t3.toIso8601String(),
+          'createdAt': '',
+          'created_at': t2.toIso8601String(),
+        },
+      );
 
-        expect(snakeOnly.effectiveUpdatedAt, t2);
-        expect(snakeOnly.effectiveCreatedAt, t1);
-        expect(emptyCamel.effectiveUpdatedAt, t3);
-        expect(emptyCamel.effectiveCreatedAt, t2);
-      },
-    );
+      expect(snakeOnly.effectiveUpdatedAt, t2);
+      expect(snakeOnly.effectiveCreatedAt, t1);
+      expect(emptyCamel.effectiveUpdatedAt, t3);
+      expect(emptyCamel.effectiveCreatedAt, t2);
+    });
   });
 }

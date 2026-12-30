@@ -135,10 +135,8 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
         children: [
           Text(
             l10n.transcriptEditorLineLabel(index),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: t.ink3,
-              letterSpacing: 0.4,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: t.ink3, letterSpacing: 0.4),
           ),
           SizedBox(height: t.space8),
           TextFormField(

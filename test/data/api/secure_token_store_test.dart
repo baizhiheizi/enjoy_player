@@ -166,9 +166,8 @@ void main() {
       'clearing the cached profile survives a missing entitlement',
       () async {
         final records = <LogRecord>[];
-        final subscription = Logger(
-          'secureTokenStore',
-        ).onRecord.listen(records.add);
+        final subscription = Logger('secureTokenStore').onRecord
+            .listen(records.add);
         addTearDown(subscription.cancel);
         final store = SecureTokenStore(_MissingEntitlementStorage());
 
@@ -184,9 +183,8 @@ void main() {
 
     test('clearing the session survives a missing entitlement', () async {
       final records = <LogRecord>[];
-      final subscription = Logger(
-        'secureTokenStore',
-      ).onRecord.listen(records.add);
+      final subscription = Logger('secureTokenStore').onRecord
+          .listen(records.add);
       addTearDown(subscription.cancel);
       final store = SecureTokenStore(_MissingEntitlementStorage());
 
@@ -203,9 +201,8 @@ void main() {
 
     test('signing out survives a missing entitlement', () async {
       final records = <LogRecord>[];
-      final subscription = Logger(
-        'secureTokenStore',
-      ).onRecord.listen(records.add);
+      final subscription = Logger('secureTokenStore').onRecord
+          .listen(records.add);
       addTearDown(subscription.cancel);
       final store = SecureTokenStore(_MissingEntitlementStorage());
 
@@ -220,32 +217,29 @@ void main() {
   });
 
   group('SecureTokenStore in-memory access token cache', () {
-    test(
-      'readAccessToken serves subsequent reads from memory and invalidates on write/clear',
-      () async {
-        final storage = _CountingAccessStorage({
-          'enjoy_player.access_token': 'initial',
-        });
-        final store = SecureTokenStore(storage);
+    test('readAccessToken serves subsequent reads from memory and invalidates on write/clear', () async {
+      final storage = _CountingAccessStorage({
+        'enjoy_player.access_token': 'initial',
+      });
+      final store = SecureTokenStore(storage);
 
-        expect(await store.readAccessToken(), 'initial');
-        expect(await store.readAccessToken(), 'initial');
-        expect(storage.readCalls, 1);
+      expect(await store.readAccessToken(), 'initial');
+      expect(await store.readAccessToken(), 'initial');
+      expect(storage.readCalls, 1);
 
-        await store.writeAccessToken('updated');
-        expect(await store.readAccessToken(), 'updated');
-        expect(storage.readCalls, 1);
+      await store.writeAccessToken('updated');
+      expect(await store.readAccessToken(), 'updated');
+      expect(storage.readCalls, 1);
 
-        await store.clearAccessToken();
-        expect(await store.readAccessToken(), isNull);
-        expect(storage.readCalls, 1);
+      await store.clearAccessToken();
+      expect(await store.readAccessToken(), isNull);
+      expect(storage.readCalls, 1);
 
-        await store.writeAccessToken('rehydrated');
-        await store.clearAllAuthSecrets();
-        expect(await store.readAccessToken(), isNull);
-        expect(storage.readCalls, 1);
-      },
-    );
+      await store.writeAccessToken('rehydrated');
+      await store.clearAllAuthSecrets();
+      expect(await store.readAccessToken(), isNull);
+      expect(storage.readCalls, 1);
+    });
   });
 }
 

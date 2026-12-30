@@ -51,9 +51,8 @@ class CreditsPackagePurchaseCtrl extends _$CreditsPackagePurchaseCtrl {
               await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
               if (!current()) return null;
             }
-            baseline = (await ref.read(
-              creditsSummaryProvider.future,
-            )).permanentAvailable;
+            baseline = (await ref.read(creditsSummaryProvider.future))
+                .permanentAvailable;
           } catch (e, st) {
             _log.fine('credits baseline fetch attempt $attempt failed', e, st);
           }

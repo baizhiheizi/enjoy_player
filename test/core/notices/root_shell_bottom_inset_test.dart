@@ -11,9 +11,8 @@ void main() {
           body: Builder(
             builder: (context) {
               return MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(padding: EdgeInsets.only(bottom: bottomInset)),
+                data: MediaQuery.of(context)
+                    .copyWith(padding: EdgeInsets.only(bottom: bottomInset)),
                 child: Builder(
                   builder: (innerCtx) {
                     final out = rootShellBottomNavClearance(innerCtx);

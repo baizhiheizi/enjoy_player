@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -17,8 +19,7 @@ void main() {
 
     test('falls back to the resolved executable outside AppImages', () {
       final exec = schemeHandlerExecValue(
-        resolvedExecutablePath:
-            '/home/u/Projects/enjoy_player/build/linux/x64/debug/bundle/enjoy_player',
+        resolvedExecutablePath: '/home/u/Projects/enjoy_player/build/linux/x64/debug/bundle/enjoy_player',
       );
       expect(
         exec,

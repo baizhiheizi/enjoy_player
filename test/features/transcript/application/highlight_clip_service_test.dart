@@ -132,15 +132,13 @@ void main() {
       final primary = tracks.firstWhere((t) => t.language == 'en-US');
       final secondary = tracks.firstWhere((t) => t.language == 'zh');
       expect(
-        decodeTimelineJson(
-          primary.timelineJson,
-        ).map((l) => (l.startMs, l.text)),
+        decodeTimelineJson(primary.timelineJson)
+            .map((l) => (l.startMs, l.text)),
         [(0, 'Sleep on it.'), (3000, 'Sounds fair.')],
       );
       expect(
-        decodeTimelineJson(
-          secondary.timelineJson,
-        ).map((l) => (l.startMs, l.text)),
+        decodeTimelineJson(secondary.timelineJson)
+            .map((l) => (l.startMs, l.text)),
         [(0, '考虑一晚。'), (3000, '听起来公平。')],
       );
 

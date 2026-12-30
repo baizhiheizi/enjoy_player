@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 
-typedef EnjoyPageBodyBuilder =
-    Widget Function(BuildContext context, EnjoyPageMetrics metrics);
+typedef EnjoyPageBodyBuilder = Widget Function(
+  BuildContext context,
+  EnjoyPageMetrics metrics,
+);
 
 /// Scaffold that applies [EnjoyPageKind] width rules and optional page chrome.
 ///

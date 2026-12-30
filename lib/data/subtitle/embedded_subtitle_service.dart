@@ -63,16 +63,17 @@ bool isTextSubtitleCodec(String? codec) {
   return !_kBitmapSubtitleCodecs.contains(normalized);
 }
 
-typedef EmbeddedSubtitleProcessRunner =
-    Future<ProcessResult> Function(String executable, List<String> arguments);
+typedef EmbeddedSubtitleProcessRunner = Future<ProcessResult> Function(
+  String executable,
+  List<String> arguments,
+);
 
-typedef EmbeddedSubtitleKitRunner =
-    Future<FfmpegRunResult> Function({
-      required List<String> args,
-      required String failLabel,
-      Duration? timeout,
-      FfmpegCancellation? cancellation,
-    });
+typedef EmbeddedSubtitleKitRunner = Future<FfmpegRunResult> Function({
+  required List<String> args,
+  required String failLabel,
+  Duration? timeout,
+  FfmpegCancellation? cancellation,
+});
 
 typedef EmbeddedSubtitleProbeRunner =
     Future<List<EmbeddedSubtitleStreamInfo>> Function(String mediaInput);

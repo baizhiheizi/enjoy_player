@@ -12,6 +12,7 @@ import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_audio_engine.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
+
 import '../helpers/fake_pronounce_audio_engine.dart';
 
 PronounceApi _stubApi({
@@ -157,51 +158,48 @@ void main() {
     },
   );
 
-  test(
-    'LRU cache promotes hits and evicts least-recently-used entry at capacity 32',
-    () async {
-      final fetched = <String>[];
-      final client = ApiClient(
-        httpClient: MockClient((request) async {
-          fetched.add(request.url.toString());
-          final n = fetched.length;
-          return http.Response(
-            '{"audio_url":"https://worker.example/$n.mp3","cached":false,'
-            '"locale":"en-US","voice":"v","format":"mp3","text":"w$n",'
-            '"provider":"azure"}',
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-        getBaseUrl: () async => 'https://worker.example.com',
-        getAccessToken: () async => 'tok',
-      );
-      container = makeContainer(api: PronounceApi(client));
-      final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+  test('LRU cache promotes hits and evicts least-recently-used entry at capacity 32', () async {
+    final fetched = <String>[];
+    final client = ApiClient(
+      httpClient: MockClient((request) async {
+        fetched.add(request.url.toString());
+        final n = fetched.length;
+        return http.Response(
+          '{"audio_url":"https://worker.example/$n.mp3","cached":false,'
+          '"locale":"en-US","voice":"v","format":"mp3","text":"w$n",'
+          '"provider":"azure"}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+      getBaseUrl: () async => 'https://worker.example.com',
+      getAccessToken: () async => 'tok',
+    );
+    container = makeContainer(api: PronounceApi(client));
+    final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
 
-      for (var i = 0; i < 32; i++) {
-        await ctrl.play(target('word$i'));
-        await ctrl.stop();
-      }
-      expect(fetched, hasLength(32));
-
-      await ctrl.play(target('word0'));
+    for (var i = 0; i < 32; i++) {
+      await ctrl.play(target('word$i'));
       await ctrl.stop();
-      expect(fetched, hasLength(32));
+    }
+    expect(fetched, hasLength(32));
 
-      await ctrl.play(target('word32'));
-      await ctrl.stop();
-      expect(fetched, hasLength(33));
+    await ctrl.play(target('word0'));
+    await ctrl.stop();
+    expect(fetched, hasLength(32));
 
-      await ctrl.play(target('word0'));
-      await ctrl.stop();
-      expect(fetched, hasLength(33));
+    await ctrl.play(target('word32'));
+    await ctrl.stop();
+    expect(fetched, hasLength(33));
 
-      await ctrl.play(target('word1'));
-      await ctrl.stop();
-      expect(fetched, hasLength(34));
-    },
-  );
+    await ctrl.play(target('word0'));
+    await ctrl.stop();
+    expect(fetched, hasLength(33));
+
+    await ctrl.play(target('word1'));
+    await ctrl.stop();
+    expect(fetched, hasLength(34));
+  });
 
   test(
     'AppFailure keeps error phase and message instead of resetting to idle',

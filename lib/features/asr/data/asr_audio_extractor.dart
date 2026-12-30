@@ -48,9 +48,8 @@ final class AsrExtractedAudio {
       final f = File(filePath);
       if (await f.exists()) await f.delete();
     } on Object catch (e, st) {
-      logNamed(
-        'AsrAudioExtractor',
-      ).warning('cleanup failed for $filePath', e, st);
+      logNamed('AsrAudioExtractor')
+          .warning('cleanup failed for $filePath', e, st);
     }
   }
 }
@@ -189,9 +188,8 @@ class AsrAudioExtractor {
           final f = File(outputPath);
           if (await f.exists()) await f.delete();
         } on Object catch (e, st) {
-          logNamed(
-            'AsrAudioExtractor',
-          ).warning('cleanup failed for $outputPath', e, st);
+          logNamed('AsrAudioExtractor')
+              .warning('cleanup failed for $outputPath', e, st);
         }
       }
     }

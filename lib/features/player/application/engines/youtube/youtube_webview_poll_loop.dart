@@ -18,18 +18,17 @@ import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 
 typedef YoutubePlaybackProgressFn = void Function(Duration position);
 
-typedef YoutubePollFn =
-    Future<void> Function({
-      required bool disposed,
-      required YoutubeJsChannel? channel,
-      required void Function({
-        required Duration position,
-        Duration? newDuration,
-        required bool jsPaused,
-        required bool jsEnded,
-      })
-      onResult,
-    });
+typedef YoutubePollFn = Future<void> Function({
+  required bool disposed,
+  required YoutubeJsChannel? channel,
+  required void Function({
+    required Duration position,
+    Duration? newDuration,
+    required bool jsPaused,
+    required bool jsEnded,
+  })
+  onResult,
+});
 
 typedef YoutubeRetryPlayFn = Future<void> Function(YoutubeJsChannel? channel);
 
@@ -412,17 +411,15 @@ class YoutubeWebViewPollLoop {
                 'youtube immediate pause retry vid=${session.videoId}',
               );
               unawaited(
-                retryPlay(jsChannel()).catchError((
-                  Object error,
-                  StackTrace stackTrace,
-                ) {
-                  _logPoll.warning(
-                    'youtube immediate pause retry failed '
-                    'vid=${session.videoId}',
-                    error,
-                    stackTrace,
-                  );
-                }),
+                retryPlay(jsChannel())
+                    .catchError((Object error, StackTrace stackTrace) {
+                      _logPoll.warning(
+                        'youtube immediate pause retry failed '
+                        'vid=${session.videoId}',
+                        error,
+                        stackTrace,
+                      );
+                    }),
               );
             case SurfacePause():
               if (immediate || session.explicitPlayAttempted) {

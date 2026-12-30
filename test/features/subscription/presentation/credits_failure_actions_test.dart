@@ -280,27 +280,24 @@ void main() {
       );
     });
 
-    test(
-      'does not misfire on unrelated exceptions whose toString contains sentinel text',
-      () {
-        expect(
-          purchaseErrorMessage(
-            Exception('unrelated error mentioning missing_pay_url'),
-            l10n,
-            fallback: l10n.creditsPackagePurchaseFailed,
-          ),
-          l10n.creditsPackagePurchaseFailed,
-        );
-        expect(
-          purchaseErrorMessage(
-            Exception('unrelated error mentioning launch_failed'),
-            l10n,
-            fallback: l10n.creditsPackagePurchaseFailed,
-          ),
-          l10n.creditsPackagePurchaseFailed,
-        );
-      },
-    );
+    test('does not misfire on unrelated exceptions whose toString contains sentinel text', () {
+      expect(
+        purchaseErrorMessage(
+          Exception('unrelated error mentioning missing_pay_url'),
+          l10n,
+          fallback: l10n.creditsPackagePurchaseFailed,
+        ),
+        l10n.creditsPackagePurchaseFailed,
+      );
+      expect(
+        purchaseErrorMessage(
+          Exception('unrelated error mentioning launch_failed'),
+          l10n,
+          fallback: l10n.creditsPackagePurchaseFailed,
+        ),
+        l10n.creditsPackagePurchaseFailed,
+      );
+    });
 
     test(
       'maps CreditsFailure, SubscriptionConflictFailure, and AppFailure',

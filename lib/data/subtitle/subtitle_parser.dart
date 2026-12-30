@@ -4,6 +4,7 @@ library;
 import 'dart:isolate';
 
 import 'ass_parser.dart';
+
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart'
     show tagStripRegExp;
 import 'package:enjoy_player/domain/transcript_line.dart';

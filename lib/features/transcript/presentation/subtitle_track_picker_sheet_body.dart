@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/transcript/application/all_transcripts_pro
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/data/subtitle/transcript_display_readiness.dart';
+
 import 'subtitle_track_picker_actions.dart';
 import 'subtitle_track_picker_helpers.dart';
 import 'subtitle_track_picker_primitives.dart';
@@ -252,9 +253,8 @@ Widget buildTracksContent({
         Text(
           l10n.transcriptErrorFriendlyHint,
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: cs.onSurfaceVariant),
         ),
         SizedBox(height: t.space16),
         EnjoyButton.tonal(

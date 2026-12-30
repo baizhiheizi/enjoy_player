@@ -123,9 +123,8 @@ void main() {
               wordIndex: ref.watch(_readoutWordProvider),
             ),
           ),
-          transcriptLineRecordingCountsProvider(
-            mediaId,
-          ).overrideWith((ref) => const <int, int>{0: 2}),
+          transcriptLineRecordingCountsProvider(mediaId)
+              .overrideWith((ref) => const <int, int>{0: 2}),
         ],
       );
       addTearDown(container.dispose);

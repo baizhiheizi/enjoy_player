@@ -35,9 +35,8 @@ void main() {
       setSliderState(() => sliderValue = 0.8);
       await tester.pump();
 
-      final shape2 = SliderTheme.of(
-        tester.element(find.byType(Slider)),
-      ).thumbShape;
+      final shape2 = SliderTheme.of(tester.element(find.byType(Slider)))
+          .thumbShape;
       final paints2 = debugSliderThumbCachedPaints(shape2)!;
       expect(identical(shape1, shape2), isTrue);
       for (var i = 0; i < paints1.length; i++) {

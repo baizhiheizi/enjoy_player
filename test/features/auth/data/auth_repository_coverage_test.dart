@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
@@ -1188,41 +1189,35 @@ void main() {
       expect((state as AuthSignedIn).profile.id, 'net-u');
     });
 
-    test(
-      'returns signed out and clears session when fetchProfile throws AuthFailure',
-      () async {
-        await tokenStore.writeAccessToken('valid-token');
-        await tokenStore.writeRefreshToken('ref-1');
+    test('returns signed out and clears session when fetchProfile throws AuthFailure', () async {
+      await tokenStore.writeAccessToken('valid-token');
+      await tokenStore.writeRefreshToken('ref-1');
 
-        final client = MockClient(
-          (_) async => http.Response('unauthorized', 401),
-        );
-        final repo = buildRepo(client, accessToken: 'valid-token');
+      final client = MockClient(
+        (_) async => http.Response('unauthorized', 401),
+      );
+      final repo = buildRepo(client, accessToken: 'valid-token');
 
-        final state = await repo.loadInitialAuthState();
+      final state = await repo.loadInitialAuthState();
 
-        expect(state, isA<AuthSignedOut>());
-        expect(await tokenStore.readAccessToken(), isNull);
-      },
-    );
+      expect(state, isA<AuthSignedOut>());
+      expect(await tokenStore.readAccessToken(), isNull);
+    });
 
-    test(
-      'returns signed out without clearing tokens on generic (non-AuthFailure) error',
-      () async {
-        await tokenStore.writeAccessToken('valid-token');
-        await tokenStore.writeRefreshToken('ref-1');
+    test('returns signed out without clearing tokens on generic (non-AuthFailure) error', () async {
+      await tokenStore.writeAccessToken('valid-token');
+      await tokenStore.writeRefreshToken('ref-1');
 
-        final client = MockClient((_) async {
-          throw const SocketException('network down');
-        });
-        final repo = buildRepo(client, accessToken: 'valid-token');
+      final client = MockClient((_) async {
+        throw const SocketException('network down');
+      });
+      final repo = buildRepo(client, accessToken: 'valid-token');
 
-        final state = await repo.loadInitialAuthState();
+      final state = await repo.loadInitialAuthState();
 
-        expect(state, isA<AuthSignedOut>());
-        expect(await tokenStore.readAccessToken(), 'valid-token');
-      },
-    );
+      expect(state, isA<AuthSignedOut>());
+      expect(await tokenStore.readAccessToken(), 'valid-token');
+    });
 
     test('token not expired when expiresAt is in the future', () async {
       await tokenStore.writeAccessToken('valid-token');
