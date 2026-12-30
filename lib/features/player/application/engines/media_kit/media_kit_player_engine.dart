@@ -30,6 +30,7 @@ class MediaKitPlayerEngine
   MediaKitPlayerEngine({
     @visibleForTesting mk.Player Function()? playerFactory,
     @visibleForTesting void Function()? ensureInitialized,
+    @visibleForTesting bool? useProcessAudioFocus,
     AudioFocusCoordinator? audioFocus,
     bool? enableHardwareAcceleration,
   }) : _playerFactory = playerFactory ?? mk.Player.new,
@@ -37,7 +38,9 @@ class MediaKitPlayerEngine
            ensureInitialized ??
            (playerFactory == null ? ensureMediaKitInitialized : _noop),
        _audioFocus = audioFocus,
-       _useProcessAudioFocus = audioFocus == null && playerFactory == null,
+       _useProcessAudioFocus =
+           useProcessAudioFocus ??
+           (audioFocus == null && playerFactory == null),
        _enableHardwareAccelerationOverride = enableHardwareAcceleration;
 
   final mk.Player Function() _playerFactory;
@@ -78,7 +81,9 @@ class MediaKitPlayerEngine
 
   AudioFocusCoordinator? get _activeAudioFocus =>
       _audioFocus ??
-      (_useProcessAudioFocus ? AudioFocusCoordinator.processActive : null);
+      (_useProcessAudioFocus
+          ? AudioFocusCoordinator.ensureProcessActive()
+          : null);
 
   void _ensureAudioFocusRegistered() {
     if (_audioFocusRegistered || _disposed) return;
@@ -116,9 +121,17 @@ class MediaKitPlayerEngine
     await player.play();
   }
 
-  Future<void> _notifyLessonPlay() async {
+  Future<bool> _notifyLessonPlay() async {
     _ensureAudioFocusRegistered();
-    await _activeAudioFocus?.beginLesson(this);
+    final focus = _activeAudioFocus;
+    if (focus == null) return true;
+    final granted = await focus.beginLesson(this);
+    return granted && !_disposed && focus.isPlaybackActive(this);
+  }
+
+  bool _isLessonFocusStillActive() {
+    final focus = _activeAudioFocus;
+    return focus == null || focus.isPlaybackActive(this);
   }
 
   void _notifyLessonInactive() {
@@ -358,9 +371,19 @@ class MediaKitPlayerEngine
     if (_disposed || openGen != _openGen) return;
     await awaitMountedStageVideoController();
     if (_disposed || openGen != _openGen) return;
-    await _notifyLessonPlay();
-    if (_disposed || openGen != _openGen) return;
-    await _player.open(mk.Media(uri));
+    final focus = _activeAudioFocus;
+    if (focus == null) {
+      await _player.open(mk.Media(uri));
+      return;
+    }
+    if (!await _notifyLessonPlay() || _disposed || openGen != _openGen) return;
+    await _player.open(mk.Media(uri), play: false);
+    if (_disposed || openGen != _openGen || !_isLessonFocusStillActive()) {
+      await _player.stop();
+      _notifyLessonInactive();
+      return;
+    }
+    await _player.play();
   }
 
   @override
@@ -392,8 +415,7 @@ class MediaKitPlayerEngine
     if (_disposed) return;
     final wasPlaying = __player?.state.playing ?? false;
     if (!wasPlaying) {
-      await _notifyLessonPlay();
-      if (_disposed) return;
+      if (!await _notifyLessonPlay() || _disposed) return;
     } else {
       _notifyLessonInactive();
     }
@@ -403,8 +425,7 @@ class MediaKitPlayerEngine
   @override
   Future<void> play() async {
     if (_disposed) return;
-    await _notifyLessonPlay();
-    if (_disposed) return;
+    if (!await _notifyLessonPlay() || _disposed) return;
     await _player.play();
   }
 

@@ -14,62 +14,16 @@ import 'package:media_kit/media_kit.dart' as mk;
 
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/media_kit_init.dart';
+import 'package:enjoy_player/core/audio/recording_preview_playback.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+
+export 'package:enjoy_player/core/audio/recording_preview_playback.dart';
 
 final _log = logNamed('recordingPreview');
 
 const Duration kRecordingPreviewIdleTimeout = Duration(seconds: 60);
 
 void _noop() {}
-
-/// Arms a one-shot listener that invokes [onEnd] when [position] reaches [end].
-///
-/// Used by [RecordingPreviewPlayer.playClip]; exposed for unit tests without
-/// constructing a native media_kit player.
-StreamSubscription<Duration> armClipEndWatcher({
-  required Stream<Duration> position,
-  required Duration end,
-  required void Function() onEnd,
-}) {
-  var done = false;
-  late final StreamSubscription<Duration> sub;
-  sub = position.listen((pos) {
-    if (done) return;
-    if (pos >= end) {
-      done = true;
-      onEnd();
-    }
-  });
-  return sub;
-}
-
-/// Take-preview API used by shadow-reading UI (ADR-0003 second player).
-///
-/// Production impl: [RecordingPreviewPlayer]. Tests may stub this without
-/// constructing a native media_kit [Player].
-abstract class RecordingPreviewPlayback {
-  String? get loadedPath;
-  Stream<Duration> get position;
-  Stream<Duration> get duration;
-  Stream<bool> get playing;
-
-  Future<void> play(String path);
-  Future<void> seek(Duration position);
-  Future<void> playClip(String path, Duration start, Duration end);
-  Future<void> playOrPauseTake(String path);
-  Future<void> stop();
-  Future<void> dispose();
-}
-
-/// Extended preview transport adding pause/resume, completion, and URL replay
-/// without widening [RecordingPreviewPlayback] for take-preview stubs.
-abstract interface class RecordingPreviewTransport
-    implements RecordingPreviewPlayback {
-  Stream<void> get completed;
-  Future<void> pause();
-  Future<void> resume();
-  Future<void> playUrl(String url);
-}
 
 /// Wraps a lazily allocated, idle-disposable `media_kit` player for local
 /// previews and short remote audio clips.
@@ -105,6 +59,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
   mk.Player? _player;
   Timer? _idleTimer;
   StreamSubscription<Duration>? _clipEndSub;
+  Duration? _activeClipEnd;
   AudioFocusCoordinator? _registeredFocus;
   void Function()? _unregisterFocus;
   String? _loadedPath;
@@ -164,8 +119,20 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
 
   Future<void> _resumeForFocus() async {
     if (_disposed || _player == null || !_paused) return;
+    final gen = _clipGeneration;
     _cancelIdleTimer();
+    _ensureFocusRegistered();
+    final focus = _registeredFocus;
+    if (focus != null && !await focus.beginPreview(this)) return;
+    if (_disposed ||
+        gen != _clipGeneration ||
+        (focus != null && !focus.isPlaybackActive(this))) {
+      focus?.releasePreview(this);
+      return;
+    }
     _paused = false;
+    final clipEnd = _activeClipEnd;
+    if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
     await _player?.play();
   }
 
@@ -213,6 +180,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
         if (!identical(_player, player)) return;
         _playing = false;
         _paused = false;
+        _activeClipEnd = null;
         _registeredFocus?.releasePreview(this);
         _armIdleTimer();
         if (!_completedController.isClosed) {
@@ -251,6 +219,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _loadedPath = null;
     _playing = false;
     _paused = false;
+    _activeClipEnd = null;
     _clipGeneration++;
     await _cancelClipWatcher();
     await _cancelPlayerSubs();
@@ -291,6 +260,17 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     );
   }
 
+  void _armClipEndWatcher(int gen, Duration end) {
+    _clipEndSub = armClipEndWatcher(
+      position: _positionController.stream,
+      end: end,
+      onEnd: () {
+        if (gen != _clipGeneration || _disposed) return;
+        unawaited(stop());
+      },
+    );
+  }
+
   Future<void> _openAndPlay({
     required mk.Media media,
     required String? loadedPath,
@@ -301,6 +281,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _cancelIdleTimer();
     _opening = true;
     _paused = false;
+    _activeClipEnd = clipEnd;
     try {
       await _cancelClipWatcher();
       final current = _player;
@@ -311,29 +292,35 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
       _loadedPath = null;
       if (_disposed || gen != _clipGeneration) return;
       _ensureFocusRegistered();
-      await _registeredFocus?.beginPreview(this);
+      final focus = _registeredFocus;
+      if (focus != null && !await focus.beginPreview(this)) return;
       if (_disposed || gen != _clipGeneration) return;
       final player = _ensurePlayer();
-      await player.open(media);
-      if (_disposed || gen != _clipGeneration) return;
+      await player.open(media, play: false);
+      if (_disposed ||
+          gen != _clipGeneration ||
+          (focus != null && !focus.isPlaybackActive(this))) {
+        await player.stop();
+        focus?.releasePreview(this);
+        return;
+      }
       _loadedPath = loadedPath;
       await player.play();
-      if (_disposed || gen != _clipGeneration) return;
-      _playing = true;
-      if (clipEnd != null) {
-        _clipEndSub = armClipEndWatcher(
-          position: _positionController.stream,
-          end: clipEnd,
-          onEnd: () {
-            if (gen != _clipGeneration || _disposed) return;
-            unawaited(stop());
-          },
-        );
+      if (_disposed ||
+          gen != _clipGeneration ||
+          (focus != null && !focus.isPlaybackActive(this))) {
+        await player.stop();
+        _loadedPath = null;
+        focus?.releasePreview(this);
+        return;
       }
+      _playing = true;
+      if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
     } catch (e, st) {
       _log.warning(failureMessage, e, st);
       _playing = false;
       _loadedPath = null;
+      _activeClipEnd = null;
       rethrow;
     } finally {
       _opening = false;
@@ -376,17 +363,24 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     final gen = _clipGeneration;
     _cancelIdleTimer();
     _ensureFocusRegistered();
-    await _registeredFocus?.beginPreview(this);
-    if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
+    final focus = _registeredFocus;
+    if (focus != null && !await focus.beginPreview(this)) return;
+    if (_disposed ||
+        gen != _clipGeneration ||
+        !identical(_player, player) ||
+        (focus != null && !focus.isPlaybackActive(this))) {
+      focus?.releasePreview(this);
       return;
     }
     _paused = false;
+    final clipEnd = _activeClipEnd;
+    if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
     try {
       await player.play();
       _playing = true;
     } on Object {
       _playing = false;
-      _registeredFocus?.releasePreview(this);
+      focus?.releasePreview(this);
       _armIdleTimer();
       rethrow;
     }
@@ -422,6 +416,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     final player = _player;
     if (_loadedPath != null && _loadedPath == abs && player != null) {
       await _cancelClipWatcher();
+      _activeClipEnd = null;
       final currentlyPlaying = _playing || player.state.playing;
       if (currentlyPlaying) {
         await pause();
@@ -441,6 +436,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _loadedPath = null;
     _paused = false;
     _playing = false;
+    _activeClipEnd = null;
     _registeredFocus?.releasePreview(this);
     final player = _player;
     if (player != null) {
@@ -461,6 +457,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
     _loadedPath = null;
     _playing = false;
     _paused = false;
+    _activeClipEnd = null;
     await _cancelClipWatcher();
     await _cancelPlayerSubs();
     final player = _player;

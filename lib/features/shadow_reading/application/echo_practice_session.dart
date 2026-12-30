@@ -283,11 +283,15 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     final captureToken = Object();
     _captureFocusCoordinator = focusCoordinator;
     _captureFocusToken = captureToken;
-    await focusCoordinator.beginCapture(captureToken);
-    if (!ref.mounted ||
+    final granted = await focusCoordinator.beginCapture(captureToken);
+    if (!granted ||
+        !ref.mounted ||
         opGen != _recordingOpGen ||
         state.phase != EchoRecordingPhase.pendingPermission) {
       await _releaseCaptureToken(focusCoordinator, captureToken);
+      if (!granted && ref.mounted && opGen == _recordingOpGen) {
+        _clearRecordingFlags();
+      }
       return;
     }
 
@@ -337,11 +341,20 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     if (state.phase == EchoRecordingPhase.idle) return;
     ++_recordingOpGen;
     final wasRecording = state.phase == EchoRecordingPhase.recording;
+    final coordinator = _captureFocusCoordinator;
+    final token = _captureFocusToken;
+    _captureFocusToken = null;
+    _captureFocusCoordinator = null;
     _clearRecordingFlags();
-    if (wasRecording) {
-      await _takeStore.cancel();
+    try {
+      if (wasRecording) {
+        await _takeStore.cancel();
+      }
+    } finally {
+      if (token != null && coordinator != null) {
+        await coordinator.endCapture(token);
+      }
     }
-    await _releaseCaptureFocus();
   }
 
   Future<RecordingRow?> fetchSelectedTake() async {

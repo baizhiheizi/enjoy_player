@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' as mk;
@@ -11,6 +12,7 @@ final class _FakeAudioSession implements AudioSessionAdapter {
       StreamController<AudioInterruptionEvent>.broadcast();
   final noisyController = StreamController<void>.broadcast();
   final events = <String>[];
+  bool setActiveResult = true;
 
   @override
   Future<void> configurePlayback() async => events.add('configurePlayback');
@@ -21,7 +23,7 @@ final class _FakeAudioSession implements AudioSessionAdapter {
   @override
   Future<bool> setActive(bool active) async {
     events.add('setActive($active)');
-    return true;
+    return !active || setActiveResult;
   }
 
   @override
@@ -77,14 +79,29 @@ final class _FakeMkPlayer implements mk.Player {
   final completedController = StreamController<bool>.broadcast();
 
   bool _playing = false;
+  int openCalls = 0;
   int playCalls = 0;
   int pauseCalls = 0;
+  int stopCalls = 0;
+  Completer<void>? openEntered;
+  Completer<void>? openGate;
 
   @override
   mk.PlayerState get state => mk.PlayerState(playing: _playing);
 
   @override
   late final mk.PlayerStream stream;
+
+  @override
+  Future<void> open(mk.Playable playable, {bool play = true}) async {
+    openCalls++;
+    openEntered?.complete();
+    final gate = openGate;
+    if (gate != null) {
+      openGate = null;
+      await gate.future;
+    }
+  }
 
   @override
   Future<void> play() async {
@@ -102,6 +119,7 @@ final class _FakeMkPlayer implements mk.Player {
 
   @override
   Future<void> stop() async {
+    stopCalls++;
     _playing = false;
     playingController.add(false);
   }
@@ -157,6 +175,95 @@ void main() {
       expect(fakePlayer.playCalls, 1);
 
       await coordinator.beginCapture(Object());
+      expect(fakePlayer.pauseCalls, 1);
+    },
+  );
+
+  test(
+    'open and play respect capture block, focus denial, and mid-open capture',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer();
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      )..noteVideoControllerAttachedForTest();
+      addTearDown(engine.dispose);
+
+      final capture = Object();
+      expect(await coordinator.beginCapture(capture), isTrue);
+      await engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/lesson.mp3'),
+      );
+      await engine.play();
+      expect(fakePlayer.openCalls, 0);
+      expect(fakePlayer.playCalls, 0);
+      await coordinator.endCapture(capture);
+
+      session.setActiveResult = false;
+      await engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/lesson.mp3'),
+      );
+      expect(fakePlayer.openCalls, 0);
+      session.setActiveResult = true;
+
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      fakePlayer.openEntered = entered;
+      fakePlayer.openGate = gate;
+
+      final openFuture = engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/lesson.mp3'),
+      );
+      await entered.future;
+      expect(await coordinator.beginCapture(Object()), isTrue);
+      gate.complete();
+      await openFuture;
+
+      expect(fakePlayer.openCalls, 1);
+      expect(fakePlayer.playCalls, 0);
+      expect(fakePlayer.stopCalls, 1);
+    },
+  );
+
+  test(
+    'cold-start default engine bootstraps audio focus without any preview',
+    () async {
+      final session = _FakeAudioSession();
+      addTearDown(() async {
+        await AudioFocusCoordinator.resetProcessActiveForTesting();
+        await session.close();
+      });
+      AudioFocusCoordinator.setDefaultSessionAdapterFactoryForTesting(
+        () => session,
+      );
+      addTearDown(
+        () => AudioFocusCoordinator.setDefaultSessionAdapterFactoryForTesting(
+          null,
+        ),
+      );
+
+      final fakePlayer = _FakeMkPlayer();
+      final engine = MediaKitPlayerEngine(
+        useProcessAudioFocus: true,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      );
+      addTearDown(engine.dispose);
+
+      await engine.play();
+      expect(session.events, ['configurePlayback', 'setActive(true)']);
+      expect(fakePlayer.playCalls, 1);
+
+      session.noisyController.add(null);
+      await Future<void>.delayed(Duration.zero);
       expect(fakePlayer.pauseCalls, 1);
     },
   );

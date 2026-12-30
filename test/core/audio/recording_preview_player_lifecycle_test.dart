@@ -1,9 +1,39 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' as mk;
+
+final class _FakeAudioSession implements AudioSessionAdapter {
+  final interruptionsController =
+      StreamController<AudioInterruptionEvent>.broadcast();
+  final noisyController = StreamController<void>.broadcast();
+
+  @override
+  Future<void> configurePlayback() async {}
+
+  @override
+  Future<void> configureRecording() async {}
+
+  @override
+  Future<bool> setActive(bool active) async => true;
+
+  @override
+  Stream<AudioInterruptionEvent> get interruptions =>
+      interruptionsController.stream;
+
+  @override
+  Stream<void> get becomingNoisy => noisyController.stream;
+
+  @override
+  Future<void> dispose() async {
+    await interruptionsController.close();
+    await noisyController.close();
+  }
+}
 
 final class _FakeMkPlayer implements mk.Player {
   _FakeMkPlayer() {
@@ -47,6 +77,8 @@ final class _FakeMkPlayer implements mk.Player {
   int pauseCalls = 0;
   int stopCalls = 0;
   int disposeCalls = 0;
+  Completer<void>? openGate;
+  Completer<void>? openEntered;
 
   @override
   mk.PlayerState get state => mk.PlayerState(playing: _playing);
@@ -57,6 +89,12 @@ final class _FakeMkPlayer implements mk.Player {
   @override
   Future<void> open(mk.Playable playable, {bool play = true}) async {
     openCalls++;
+    openEntered?.complete();
+    final gate = openGate;
+    if (gate != null) {
+      openGate = null;
+      await gate.future;
+    }
   }
 
   @override
@@ -217,4 +255,95 @@ void main() {
     await player.dispose();
     expect(created.single.disposeCalls, 1);
   });
+
+  test(
+    'rejects playback during capture and stops if capture starts during open',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final fake = _FakeMkPlayer();
+      var createCalls = 0;
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () {
+          createCalls++;
+          return fake;
+        },
+      );
+      addTearDown(player.dispose);
+
+      final captureA = Object();
+      expect(await coordinator.beginCapture(captureA), isTrue);
+      await player.playUrl('https://cdn.example/blocked.mp3');
+      expect(createCalls, 0);
+      await coordinator.endCapture(captureA);
+
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      fake.openEntered = entered;
+      fake.openGate = gate;
+
+      final playFuture = player.playUrl('https://cdn.example/raced.mp3');
+      await entered.future;
+      expect(await coordinator.beginCapture(Object()), isTrue);
+      gate.complete();
+      await playFuture;
+
+      expect(fake.openCalls, 1);
+      expect(fake.playCalls, 0);
+      expect(fake.stopCalls, greaterThanOrEqualTo(1));
+    },
+  );
+
+  test(
+    'preserves clip end boundary across interruption pause and resume',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final tmp = await Directory.systemTemp.createTemp('clip_resume_test_');
+      final file = File('${tmp.path}/clip.wav')..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      await player.playClip(
+        file.path,
+        const Duration(milliseconds: 100),
+        const Duration(milliseconds: 500),
+      );
+      expect(fake.playCalls, 1);
+
+      fake.positionController.add(const Duration(milliseconds: 250));
+      await Future<void>.delayed(Duration.zero);
+      session.interruptionsController.add(
+        AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(fake.pauseCalls, 1);
+
+      session.interruptionsController.add(
+        AudioInterruptionEvent(false, AudioInterruptionType.pause),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(fake.playCalls, 2);
+
+      final stopBeforeEnd = fake.stopCalls;
+      fake.positionController.add(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(fake.stopCalls, stopBeforeEnd + 1);
+    },
+  );
 }

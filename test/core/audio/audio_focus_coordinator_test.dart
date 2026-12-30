@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_session/audio_session.dart';
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/media_kit_init.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
@@ -10,6 +11,9 @@ final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
       StreamController<AudioInterruptionEvent>.broadcast();
   final noisyController = StreamController<void>.broadcast();
   final events = <String>[];
+  bool setActiveResult = true;
+  Completer<bool>? pendingSetActiveTrue;
+  Completer<void>? setActiveTrueEntered;
 
   @override
   Future<void> configurePlayback() async {
@@ -24,6 +28,15 @@ final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
   @override
   Future<bool> setActive(bool active) async {
     events.add('setActive($active)');
+    if (active) {
+      setActiveTrueEntered?.complete();
+      final pending = pendingSetActiveTrue;
+      if (pending != null) {
+        pendingSetActiveTrue = null;
+        return pending.future;
+      }
+      return setActiveResult;
+    }
     return true;
   }
 
@@ -252,6 +265,113 @@ void main() {
 
       expect(pauses, 2);
       expect(resumes, 0);
+    });
+
+    test(
+      'rejects lesson and preview playback while capture is active',
+      () async {
+        final capture = Object();
+        final lesson = Object();
+        final preview = Object();
+
+        expect(await coordinator.beginCapture(capture), isTrue);
+        session.events.clear();
+
+        expect(await coordinator.beginLesson(lesson), isFalse);
+        expect(await coordinator.beginPreview(preview), isFalse);
+        expect(coordinator.isPlaybackActive(lesson), isFalse);
+        expect(coordinator.isPlaybackActive(preview), isFalse);
+        expect(session.events, isEmpty);
+      },
+    );
+
+    test(
+      'capture starting during pending playback activation invalidates grant',
+      () async {
+        final preview = Object();
+        final capture = Object();
+        final entered = Completer<void>();
+        final gate = Completer<bool>();
+        session.setActiveTrueEntered = entered;
+        session.pendingSetActiveTrue = gate;
+
+        final previewFuture = coordinator.beginPreview(preview);
+        await entered.future;
+        session.setActiveTrueEntered = null;
+
+        final captureFuture = coordinator.beginCapture(capture);
+        gate.complete(true);
+
+        expect(await previewFuture, isFalse);
+        expect(await captureFuture, isTrue);
+        expect(coordinator.isCapturing, isTrue);
+        expect(coordinator.isPlaybackActive(preview), isFalse);
+      },
+    );
+
+    test(
+      'propagates OS setActive(true) denial and rolls back ownership',
+      () async {
+        session.setActiveResult = false;
+        final lesson = Object();
+        final preview = Object();
+        final capture = Object();
+
+        expect(await coordinator.beginLesson(lesson), isFalse);
+        expect(coordinator.isPlaybackActive(lesson), isFalse);
+
+        expect(await coordinator.beginPreview(preview), isFalse);
+        expect(coordinator.isPlaybackActive(preview), isFalse);
+
+        expect(await coordinator.beginCapture(capture), isFalse);
+        expect(coordinator.isCapturing, isFalse);
+      },
+    );
+
+    test(
+      'deactivates session when last owner releases, not across handoff',
+      () async {
+        final preview = Object();
+        final lesson = Object();
+
+        expect(await coordinator.beginPreview(preview), isTrue);
+        coordinator.releasePreview(preview);
+        await Future<void>.delayed(Duration.zero);
+        expect(session.events, [
+          'configurePlayback',
+          'setActive(true)',
+          'setActive(false)',
+        ]);
+
+        session.events.clear();
+        expect(await coordinator.beginPreview(preview), isTrue);
+        coordinator.releasePreview(preview);
+        expect(await coordinator.beginLesson(lesson), isTrue);
+        await Future<void>.delayed(Duration.zero);
+        expect(session.events, ['setActive(true)', 'setActive(true)']);
+      },
+    );
+
+    test('provider claims lazily bootstrapped process coordinator', () async {
+      final bootstrapSession = _FakeAudioSessionAdapter();
+      addTearDown(() async {
+        await AudioFocusCoordinator.resetProcessActiveForTesting();
+        await bootstrapSession.close();
+      });
+      AudioFocusCoordinator.setDefaultSessionAdapterFactoryForTesting(
+        () => bootstrapSession,
+      );
+      addTearDown(
+        () => AudioFocusCoordinator.setDefaultSessionAdapterFactoryForTesting(
+          null,
+        ),
+      );
+
+      final bootstrapped = AudioFocusCoordinator.ensureProcessActive();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final fromProvider = container.read(audioFocusCoordinatorProvider);
+      expect(identical(bootstrapped, fromProvider), isTrue);
     });
   });
 }

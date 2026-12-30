@@ -24,6 +24,7 @@ final class _FakeAudioSession implements AudioSessionAdapter {
       StreamController<AudioInterruptionEvent>.broadcast();
   final noisyController = StreamController<void>.broadcast();
   final events = <String>[];
+  bool setActiveResult = true;
 
   @override
   Future<void> configurePlayback() async => events.add('configurePlayback');
@@ -34,7 +35,7 @@ final class _FakeAudioSession implements AudioSessionAdapter {
   @override
   Future<bool> setActive(bool active) async {
     events.add('setActive($active)');
-    return true;
+    return !active || setActiveResult;
   }
 
   @override
@@ -162,4 +163,257 @@ void main() {
       ]);
     },
   );
+
+  test(
+    'capture focus denial rolls back to idle without starting recorder',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      final tempDir = await Directory.systemTemp.createTemp('echo_deny_test_');
+      final session = _FakeAudioSession()..setActiveResult = false;
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+        await db.close();
+        deleteTempDir(tempDir);
+      });
+
+      final recorder = FakeMicRecorder();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          audioFocusCoordinatorProvider.overrideWithValue(coordinator),
+          recordingInputDeviceCtrlProvider.overrideWith(
+            _TestInputDeviceCtrl.new,
+          ),
+          mediaAnalysisInputProvider('media-deny').overrideWith((ref) => null),
+          shadowTakeStoreFactoryProvider.overrideWithValue(
+            _TestStoreFactory(
+              db: db,
+              enqueueSync: (_, _, _) async {},
+              recorderFactory: () => recorder,
+              takeDirectory: tempDir,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(echoPracticeSessionProvider.notifier);
+      notifier.bindTarget(
+        token: Object(),
+        region: const EchoRegionKey(
+          targetType: 'Video',
+          targetId: 'media-deny',
+          startMs: 0,
+          durationMs: 1000,
+          referenceText: 'hello',
+          language: 'en-US',
+        ),
+        dictate: false,
+        analyticsSurface: 'test',
+        keepAliveWithPlayerEcho: false,
+      );
+
+      await notifier.toggleRecording();
+      expect(
+        container.read(echoPracticeSessionProvider).phase,
+        EchoRecordingPhase.idle,
+      );
+      expect(coordinator.isCapturing, isFalse);
+      expect(recorder.startedPaths, isEmpty);
+    },
+  );
+
+  test(
+    'delayed and failing cancelRecording releases only the snapshotted token',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      final tempDir = await Directory.systemTemp.createTemp(
+        'echo_cancel_test_',
+      );
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+        await db.close();
+        deleteTempDir(tempDir);
+      });
+
+      final cancelStarted = Completer<void>();
+      final cancelGate = Completer<void>();
+      final firstRecorder = _GatedStopRecorder(
+        onStop: () async {
+          if (!cancelStarted.isCompleted) cancelStarted.complete();
+          await cancelGate.future;
+          throw StateError('stop-failed');
+        },
+      );
+      final secondRecorder = FakeMicRecorder();
+      var callIndex = 0;
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          audioFocusCoordinatorProvider.overrideWithValue(coordinator),
+          recordingInputDeviceCtrlProvider.overrideWith(
+            _TestInputDeviceCtrl.new,
+          ),
+          mediaAnalysisInputProvider(
+            'media-cancel',
+          ).overrideWith((ref) => null),
+          shadowTakeStoreFactoryProvider.overrideWithValue(
+            _TestStoreFactory(
+              db: db,
+              enqueueSync: (_, _, _) async {},
+              recorderFactory: () =>
+                  callIndex++ == 0 ? firstRecorder : secondRecorder,
+              takeDirectory: tempDir,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(echoPracticeSessionProvider.notifier);
+      notifier.bindTarget(
+        token: Object(),
+        region: const EchoRegionKey(
+          targetType: 'Video',
+          targetId: 'media-cancel',
+          startMs: 0,
+          durationMs: 1000,
+          referenceText: 'hello',
+          language: 'en-US',
+        ),
+        dictate: false,
+        analyticsSurface: 'test',
+        keepAliveWithPlayerEcho: false,
+      );
+
+      await notifier.toggleRecording();
+      expect(coordinator.isCapturing, isTrue);
+
+      final cancelFuture = notifier.cancelRecording();
+      await cancelStarted.future;
+      await notifier.toggleRecording();
+      expect(coordinator.isCapturing, isTrue);
+
+      cancelGate.complete();
+      await cancelFuture;
+      expect(coordinator.isCapturing, isTrue);
+
+      await notifier.cancelRecording();
+      expect(coordinator.isCapturing, isFalse);
+    },
+  );
+
+  test(
+    'cancelRecording releases capture focus even when takeStore.cancel throws',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      final tempDir = await Directory.systemTemp.createTemp(
+        'echo_cancel_throw_test_',
+      );
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+        await db.close();
+        deleteTempDir(tempDir);
+      });
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          audioFocusCoordinatorProvider.overrideWithValue(coordinator),
+          recordingInputDeviceCtrlProvider.overrideWith(
+            _TestInputDeviceCtrl.new,
+          ),
+          mediaAnalysisInputProvider(
+            'media-cancel-throw',
+          ).overrideWith((ref) => null),
+          shadowTakeStoreFactoryProvider.overrideWithValue(
+            _ThrowingCancelStoreFactory(
+              db: db,
+              enqueueSync: (_, _, _) async {},
+              recorderFactory: FakeMicRecorder.new,
+              takeDirectory: tempDir,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(echoPracticeSessionProvider.notifier);
+      notifier.bindTarget(
+        token: Object(),
+        region: const EchoRegionKey(
+          targetType: 'Video',
+          targetId: 'media-cancel-throw',
+          startMs: 0,
+          durationMs: 1000,
+          referenceText: 'hello',
+          language: 'en-US',
+        ),
+        dictate: false,
+        analyticsSurface: 'test',
+        keepAliveWithPlayerEcho: false,
+      );
+
+      await notifier.toggleRecording();
+      expect(coordinator.isCapturing, isTrue);
+
+      await expectLater(notifier.cancelRecording(), throwsA(isA<StateError>()));
+      expect(coordinator.isCapturing, isFalse);
+    },
+  );
+}
+
+final class _ThrowingCancelStoreFactory extends ShadowTakeStoreFactory {
+  const _ThrowingCancelStoreFactory({
+    required super.db,
+    required super.enqueueSync,
+    required this.recorderFactory,
+    required this.takeDirectory,
+  });
+
+  final MicRecorder Function() recorderFactory;
+  final Directory takeDirectory;
+
+  @override
+  ShadowTakeStore call({
+    MicRecorder Function()? recorderFactory,
+    Directory? takeDirectory,
+  }) => _ThrowingCancelTakeStore(
+    db: db,
+    enqueueSync: enqueueSync,
+    recorderFactory: this.recorderFactory,
+    takeDirectory: this.takeDirectory,
+  );
+}
+
+final class _ThrowingCancelTakeStore extends ShadowTakeStore {
+  _ThrowingCancelTakeStore({
+    required super.db,
+    required super.enqueueSync,
+    required super.recorderFactory,
+    required super.takeDirectory,
+  });
+
+  @override
+  Future<void> cancel() async {
+    throw StateError('cancel-exploded');
+  }
+}
+
+final class _GatedStopRecorder extends FakeMicRecorder {
+  _GatedStopRecorder({required this.onStop});
+
+  final Future<String?> Function() onStop;
+
+  @override
+  Future<String?> stop() => onStop();
 }
