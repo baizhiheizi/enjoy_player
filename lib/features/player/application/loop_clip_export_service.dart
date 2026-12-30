@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
@@ -38,7 +37,7 @@ final loopClipExportServiceProvider = Provider<LoopClipExportService>(
     readRegistry: () => ref.read(mediaRegistryProvider),
     readEcho: () => ref.read(echoModeProvider),
     readTranscriptLines: (mediaId) =>
-        ref.read(transcriptLinesForMediaProvider(mediaId)).valueOrNull,
+        ref.read(transcriptLinesForMediaProvider(mediaId)).value,
     readDurationSeconds: () =>
         ref.read(playerControllerProvider)?.durationSeconds,
   ),

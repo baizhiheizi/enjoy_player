@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -46,7 +45,7 @@ Future<void> _importLocalMediaBatch(
   VoidCallback? onChooseSubtitle,
   VoidCallback? onTrySample,
 }) async {
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   if (auth is! AuthSignedIn) return;
   final repository = ref.read(mediaLibraryRepositoryProvider);
   final l10n = AppLocalizations.of(context)!;

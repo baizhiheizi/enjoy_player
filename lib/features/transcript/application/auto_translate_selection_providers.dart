@@ -4,7 +4,6 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/application/app_preferences_provider.dart';
-import '../../../core/riverpod/async_value_x.dart';
 import '../../../data/db/app_database_provider.dart';
 import '../../../data/db/media_target_resolver.dart';
 import '../../auth/application/auth_controller.dart';
@@ -16,11 +15,11 @@ part 'auto_translate_selection_providers.g.dart';
 /// Predicted AI track id for picker radio value (may not exist in DB yet).
 @riverpod
 Future<String?> autoTranslateSelectionId(Ref ref, String mediaId) async {
-  final auth = ref.watch(authCtrlProvider).valueOrNull;
+  final auth = ref.watch(authCtrlProvider).value;
   if (auth is! AuthSignedIn) return null;
   final native = ref
       .watch(appPreferencesCtrlProvider)
-      .valueOrNull
+      .value
       ?.effectiveNativeLanguage;
   if (native == null || native.isEmpty) return null;
 

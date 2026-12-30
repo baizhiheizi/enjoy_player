@@ -192,6 +192,7 @@ class CreditsPackagesCard extends ConsumerWidget {
               ref
                   .watch(storeProductsProvider)
                   .when(
+                    skipLoadingOnReload: true,
                     data: (products) {
                       final tiles = [
                         for (final sku in kIapConsumableSkus)
@@ -224,6 +225,7 @@ class CreditsPackagesCard extends ConsumerWidget {
               ref
                   .watch(creditsPackagesProvider)
                   .when(
+                    skipLoadingOnReload: true,
                     data: (packages) => _buildTilesGrid([
                       for (final pkg in packages)
                         _PackageTile(

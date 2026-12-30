@@ -26,7 +26,7 @@ final class LookupSheetTranslationProvider
     required LookupSheetTranslationFamily super.from,
     required (LookupTranslationParams, {bool forceRefresh}) super.argument,
   }) : super(
-         retry: null,
+         retry: noProviderRetry,
          name: r'lookupSheetTranslationProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -73,7 +73,7 @@ final class LookupSheetTranslationProvider
 }
 
 String _$lookupSheetTranslationHash() =>
-    r'38589df12ccd31669842e7c9583139d0aaaf0b9f';
+    r'783c2c0c7c545d0eeb5a1b8654b479f0bd63e639';
 
 final class LookupSheetTranslationFamily extends $Family
     with
@@ -83,7 +83,7 @@ final class LookupSheetTranslationFamily extends $Family
         > {
   LookupSheetTranslationFamily._()
     : super(
-        retry: null,
+        retry: noProviderRetry,
         name: r'lookupSheetTranslationProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -119,7 +119,7 @@ final class LookupSheetContextualProvider
     required LookupSheetContextualFamily super.from,
     required (LookupContextualParams, {bool forceRefresh}) super.argument,
   }) : super(
-         retry: null,
+         retry: noProviderRetry,
          name: r'lookupSheetContextualProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -165,7 +165,7 @@ final class LookupSheetContextualProvider
 }
 
 String _$lookupSheetContextualHash() =>
-    r'c5bebbce686463ec72ef5e03105adc544d431070';
+    r'5a41caab428ea7a11e6d765902833b28d46e40fd';
 
 final class LookupSheetContextualFamily extends $Family
     with
@@ -175,7 +175,7 @@ final class LookupSheetContextualFamily extends $Family
         > {
   LookupSheetContextualFamily._()
     : super(
-        retry: null,
+        retry: noProviderRetry,
         name: r'lookupSheetContextualProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
@@ -209,7 +209,7 @@ final class LookupSheetDictionaryProvider
     required LookupSheetDictionaryFamily super.from,
     required (LookupDictionaryParams, {bool forceRefresh}) super.argument,
   }) : super(
-         retry: null,
+         retry: noProviderRetry,
          name: r'lookupSheetDictionaryProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -255,7 +255,7 @@ final class LookupSheetDictionaryProvider
 }
 
 String _$lookupSheetDictionaryHash() =>
-    r'074061325c9238430299883c549739666a003baa';
+    r'351ef1f64640421b6e9c75c978cecf2d78af79dc';
 
 final class LookupSheetDictionaryFamily extends $Family
     with
@@ -265,7 +265,7 @@ final class LookupSheetDictionaryFamily extends $Family
         > {
   LookupSheetDictionaryFamily._()
     : super(
-        retry: null,
+        retry: noProviderRetry,
         name: r'lookupSheetDictionaryProvider',
         dependencies: null,
         $allTransitiveDependencies: null,

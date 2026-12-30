@@ -4,7 +4,6 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/utils/launch_pay_url.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
@@ -81,7 +80,7 @@ class SubscriptionPurchaseCtrl extends _$SubscriptionPurchaseCtrl {
     (result) => result.payUrl,
     (result) {
       final plans =
-          ref.read(subscriptionPlansProvider).valueOrNull ??
+          ref.read(subscriptionPlansProvider).value ??
           const <SubscriptionPlan>[];
       return plans
               .where((p) => p.id == planId)

@@ -10,7 +10,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -130,7 +129,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
   /// Ensures the AI track exists and sets it as secondary. Does not translate
   /// lines — the transcript list requests each line when it enters the viewport.
   Future<void> selectAutoTranslate() async {
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) {
       _block(AutoTranslateBlockReason.signedOut);
       return;
@@ -138,7 +137,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
 
     final native = ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     if (native == null || native.isEmpty) {
       _block(AutoTranslateBlockReason.noPrimary);

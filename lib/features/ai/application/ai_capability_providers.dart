@@ -39,8 +39,8 @@ AsrCapability resolveAsrCapability(Ref ref, AIServiceConfig config) {
   switch (config.provider) {
     case AIProvider.enjoy:
       return EnjoyAsrCapability(
-        ref.read(asrApiProvider),
-        uploadApi: ref.read(asrMediaUploadApiProvider),
+        ref.watch(asrApiProvider),
+        uploadApi: ref.watch(asrMediaUploadApiProvider),
       );
     case AIProvider.byok:
       final speechByok = config.speechByok;
@@ -48,12 +48,12 @@ AsrCapability resolveAsrCapability(Ref ref, AIServiceConfig config) {
       return switch (speechByok.kind) {
         SpeechByokKind.openAiCompatible => ByokAsrOpenAiCapability(
           config: speechByok,
-          secrets: ref.read(byokSecretStoreProvider),
-          httpClient: ref.read(httpClientProvider),
+          secrets: ref.watch(byokSecretStoreProvider),
+          httpClient: ref.watch(httpClientProvider),
         ),
         SpeechByokKind.azureSpeech => ByokAsrAzureCapability(
           config: speechByok,
-          secrets: ref.read(byokSecretStoreProvider),
+          secrets: ref.watch(byokSecretStoreProvider),
         ),
       };
   }
@@ -62,11 +62,11 @@ AsrCapability resolveAsrCapability(Ref ref, AIServiceConfig config) {
 LlmCapability resolveLlmCapability(Ref ref, AIServiceConfig config) {
   switch (config.provider) {
     case AIProvider.enjoy:
-      return EnjoyLlmCapability(ref.read(chatApiProvider));
+      return EnjoyLlmCapability(ref.watch(chatApiProvider));
     case AIProvider.byok:
       final llmByok = config.llmByok;
       if (llmByok == null) return const ByokNotConfiguredLlmCapability();
-      return ByokLlmCapability(llmByok, ref.read(byokSecretStoreProvider));
+      return ByokLlmCapability(llmByok, ref.watch(byokSecretStoreProvider));
   }
 }
 
@@ -76,7 +76,7 @@ TranslationCapability resolveTranslationCapability(
 ) {
   switch (config.provider) {
     case AIProvider.enjoy:
-      return EnjoyTranslationCapability(ref.read(translationApiProvider));
+      return EnjoyTranslationCapability(ref.watch(translationApiProvider));
     case AIProvider.byok:
       return ByokTranslationCapability(resolveLlmCapability(ref, config));
   }
@@ -88,7 +88,7 @@ DictionaryCapability resolveDictionaryCapability(
 ) {
   switch (config.provider) {
     case AIProvider.enjoy:
-      return EnjoyDictionaryCapability(ref.read(dictionaryApiProvider));
+      return EnjoyDictionaryCapability(ref.watch(dictionaryApiProvider));
     case AIProvider.byok:
       return ByokDictionaryCapability(resolveLlmCapability(ref, config));
   }
@@ -101,7 +101,7 @@ ContextualTranslationCapability resolveContextualTranslationCapability(
   switch (config.provider) {
     case AIProvider.enjoy:
       return EnjoyContextualTranslationCapability(
-        ref.read(llmCapabilityProvider),
+        ref.watch(llmCapabilityProvider),
       );
     case AIProvider.byok:
       return EnjoyContextualTranslationCapability(
@@ -113,19 +113,19 @@ ContextualTranslationCapability resolveContextualTranslationCapability(
 TtsCapability resolveTtsCapability(Ref ref, AIServiceConfig config) {
   switch (config.provider) {
     case AIProvider.enjoy:
-      return EnjoyTtsCapability(tokenCache: ref.read(azureTokenCacheProvider));
+      return EnjoyTtsCapability(tokenCache: ref.watch(azureTokenCacheProvider));
     case AIProvider.byok:
       final speechByok = config.speechByok;
       if (speechByok == null) return const ByokNotConfiguredTtsCapability();
       return switch (speechByok.kind) {
         SpeechByokKind.openAiCompatible => ByokTtsOpenAiCapability(
           config: speechByok,
-          secrets: ref.read(byokSecretStoreProvider),
-          httpClient: ref.read(httpClientProvider),
+          secrets: ref.watch(byokSecretStoreProvider),
+          httpClient: ref.watch(httpClientProvider),
         ),
         SpeechByokKind.azureSpeech => ByokTtsAzureCapability(
           config: speechByok,
-          secrets: ref.read(byokSecretStoreProvider),
+          secrets: ref.watch(byokSecretStoreProvider),
         ),
       };
   }
@@ -138,7 +138,7 @@ AssessmentCapability resolveAssessmentCapability(
   switch (config.provider) {
     case AIProvider.enjoy:
       return EnjoyAssessmentCapability(
-        tokenCache: ref.read(azureTokenCacheProvider),
+        tokenCache: ref.watch(azureTokenCacheProvider),
       );
     case AIProvider.byok:
       final speechByok = config.speechByok;
@@ -147,7 +147,7 @@ AssessmentCapability resolveAssessmentCapability(
       }
       return ByokAssessmentAzureCapability(
         config: speechByok,
-        secrets: ref.read(byokSecretStoreProvider),
+        secrets: ref.watch(byokSecretStoreProvider),
       );
   }
 }

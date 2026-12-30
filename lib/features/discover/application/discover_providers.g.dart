@@ -263,7 +263,7 @@ final class FilteredRecommendedChannelsProvider
 }
 
 String _$filteredRecommendedChannelsHash() =>
-    r'43e90de76e2b7962f8ef7dd1b493cad51e653af7';
+    r'fc42e4fd29328c934136ddb13d5af8444639c9a2';
 
 @ProviderFor(discoverSubscriptions)
 final discoverSubscriptionsProvider = DiscoverSubscriptionsProvider._();
@@ -508,7 +508,7 @@ final class DiscoverSelectedChannelProvider
 }
 
 String _$discoverSelectedChannelHash() =>
-    r'84d965d14d0532158236cfa8ed0a62386dfe9296';
+    r'1dc7118825ba2eafddc92d57e393caa7235eda64';
 
 /// Active Discover feed filter: `null` = all subscribed channels, else one channel.
 
@@ -589,7 +589,7 @@ final class RecommendedChannelAvatarProvider
 }
 
 String _$recommendedChannelAvatarHash() =>
-    r'40e2d87e8dba8785f76aa63fcd5516ace5abcbf2';
+    r'57bff51434897f95c57577790b51a2c6c336dbf2';
 
 /// Channel profile photo for recommended row: subscription avatar, bundled
 /// URL, then a one-time fetch from the public channel page.
@@ -702,7 +702,7 @@ final class DiscoverFeedRefreshSchedulerProvider
 }
 
 String _$discoverFeedRefreshSchedulerHash() =>
-    r'32d18862fc0c280a7c50f583221294b27353805a';
+    r'986f56cc4400e5a85b917cb27cb96f7d2880afd7';
 
 abstract class _$DiscoverFeedRefreshScheduler extends $Notifier<int> {
   int build();

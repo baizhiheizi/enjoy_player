@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
 import 'package:enjoy_player/features/ai/application/ai_cache_fingerprint.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
@@ -165,7 +166,7 @@ Future<T> _translation<T extends Object>(
   );
 }
 
-@riverpod
+@Riverpod(retry: noProviderRetry)
 Future<TranslationResult> lookupSheetTranslation(
   Ref ref,
   LookupTranslationParams params, {
@@ -190,7 +191,7 @@ Future<TranslationResult> lookupSheetTranslation(
   );
 }
 
-@riverpod
+@Riverpod(retry: noProviderRetry)
 Future<ContextualTranslationResult> lookupSheetContextual(
   Ref ref,
   LookupContextualParams params, {
@@ -205,7 +206,7 @@ Future<ContextualTranslationResult> lookupSheetContextual(
   );
 }
 
-@riverpod
+@Riverpod(retry: noProviderRetry)
 Future<DictionaryResult> lookupSheetDictionary(
   Ref ref,
   LookupDictionaryParams params, {

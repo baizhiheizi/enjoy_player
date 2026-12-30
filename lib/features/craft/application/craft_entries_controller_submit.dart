@@ -18,7 +18,7 @@ extension _CraftEntriesSubmit on CraftEntriesController {
 
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     await _sseRunner.run(
       inputKind: CraftInputKind.text,
@@ -46,7 +46,7 @@ extension _CraftEntriesSubmit on CraftEntriesController {
     _lastVoiceLimitReached = limitReached;
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     await _sseRunner.run(
       inputKind: CraftInputKind.voice,

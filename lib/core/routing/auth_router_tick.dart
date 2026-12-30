@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 
@@ -17,7 +16,7 @@ ValueNotifier<int> authRouterTick(Ref ref) {
   ref.onDispose(vn.dispose);
   ref.listen(
     authCtrlProvider.select(
-      (a) => (a.isLoading, a.hasError, a.valueOrNull is AuthSignedIn),
+      (a) => (a.isLoading, a.hasError, a.value is AuthSignedIn),
     ),
     (previous, next) {
       vn.value++;

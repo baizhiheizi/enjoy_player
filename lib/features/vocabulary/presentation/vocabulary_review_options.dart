@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -54,7 +53,7 @@ class _VocabularyCustomReviewState
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final items = ref.watch(vocabularyItemsProvider).valueOrNull ?? const [];
+    final items = ref.watch(vocabularyItemsProvider).value ?? const [];
     final languages = ref.watch(vocabularyListLanguagesProvider);
     final dueCount = ref.watch(
       vocabularyDuePreviewProvider.select((preview) => preview.count),

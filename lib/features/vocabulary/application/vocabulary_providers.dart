@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_list_controller.dart';
@@ -38,7 +37,7 @@ Stream<int> vocabularyDueCount(Ref ref) {
 /// Aggregated stats for the Vocabulary stats strip.
 @riverpod
 VocabularyStats vocabularyStats(Ref ref) {
-  final items = ref.watch(vocabularyItemsProvider).valueOrNull ?? const [];
+  final items = ref.watch(vocabularyItemsProvider).value ?? const [];
   return computeVocabularyStats(items, now: DateTime.now());
 }
 
@@ -50,8 +49,7 @@ VocabularyStats vocabularyStats(Ref ref) {
 @riverpod
 List<String> vocabularyListLanguages(Ref ref) {
   final items =
-      ref.watch(vocabularyItemsProvider).valueOrNull ??
-      const <VocabularyItem>[];
+      ref.watch(vocabularyItemsProvider).value ?? const <VocabularyItem>[];
   return items.map((i) => i.language).toSet().toList()..sort();
 }
 
@@ -62,8 +60,7 @@ List<String> vocabularyListLanguages(Ref ref) {
 @riverpod
 List<VocabularyItem> vocabularyVisibleItems(Ref ref) {
   final items =
-      ref.watch(vocabularyItemsProvider).valueOrNull ??
-      const <VocabularyItem>[];
+      ref.watch(vocabularyItemsProvider).value ?? const <VocabularyItem>[];
   return filterVocabularyItems(items, ref.watch(vocabularyListFiltersProvider));
 }
 
@@ -74,8 +71,7 @@ List<VocabularyItem> vocabularyVisibleItems(Ref ref) {
 @riverpod
 VocabularyDuePreview vocabularyDuePreview(Ref ref) {
   final items =
-      ref.watch(vocabularyItemsProvider).valueOrNull ??
-      const <VocabularyItem>[];
+      ref.watch(vocabularyItemsProvider).value ?? const <VocabularyItem>[];
   return buildVocabularyDuePreview(items: items, now: DateTime.now());
 }
 
@@ -103,7 +99,7 @@ Future<Map<String, String>> vocabularyFirstContexts(Ref ref) async {
   final keyList = ref.watch(
     vocabularyItemsProvider.select(
       (asyncItems) => _VocabularyContextKeyList([
-        for (final item in asyncItems.valueOrNull ?? const <VocabularyItem>[])
+        for (final item in asyncItems.value ?? const <VocabularyItem>[])
           (item.id, item.contextsCount),
       ]),
     ),

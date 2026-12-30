@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -275,7 +274,7 @@ class _ProfilePracticeCardSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ProfilePracticeCard(
-      stats: ref.watch(profilePracticeStatsProvider).valueOrNull,
+      stats: ref.watch(profilePracticeStatsProvider).value,
     );
   }
 }
@@ -287,10 +286,10 @@ class _ProfileCreditsCardSlot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tier = ref.watch(currentTierProvider);
     final dailyLimit = ref.watch(dailyCreditsLimitProvider);
-    final creditsUsed = ref.watch(todaysCreditsUsedProvider).valueOrNull;
+    final creditsUsed = ref.watch(todaysCreditsUsedProvider).value;
     final permanent = ref
         .watch(creditsSummaryProvider)
-        .valueOrNull
+        .value
         ?.permanentAvailable;
     return ProfileCreditsCard(
       used: creditsUsed,

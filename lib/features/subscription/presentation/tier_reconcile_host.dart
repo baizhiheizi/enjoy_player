@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
@@ -58,7 +57,7 @@ class _TierReconcileHostState extends ConsumerState<TierReconcileHost>
 
   void _onFirstFrame() {
     if (!mounted) return;
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return;
     _lastEmittedTier ??= auth.profile.subscriptionTier ?? SubscriptionTier.free;
     final reconcileCtrl = ref.read(tierReconcileCtrlProvider.notifier);
@@ -117,8 +116,8 @@ class _TierReconcileHostState extends ConsumerState<TierReconcileHost>
   @override
   Widget build(BuildContext context) {
     ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (prev, next) {
-      final prevAuth = prev?.valueOrNull;
-      final nextAuth = next.valueOrNull;
+      final prevAuth = prev?.value;
+      final nextAuth = next.value;
       if (nextAuth is AuthSignedIn &&
           (prevAuth is! AuthSignedIn ||
               prevAuth.profile.id != nextAuth.profile.id)) {

@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -78,8 +77,7 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final actions = watchTranscriptActions(ref, l10n, mediaId);
     final exportAvailable =
-        ref.watch(loopClipExportAvailableProvider(mediaId)).valueOrNull ??
-        false;
+        ref.watch(loopClipExportAvailableProvider(mediaId)).value ?? false;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -136,7 +134,7 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                     final lines =
                         ref
                             .read(transcriptLinesForMediaProvider(mediaId))
-                            .valueOrNull ??
+                            .value ??
                         const [];
                     int? lineIndex;
                     double? endSec;

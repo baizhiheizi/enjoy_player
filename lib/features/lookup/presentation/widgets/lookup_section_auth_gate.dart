@@ -4,7 +4,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
@@ -20,7 +19,7 @@ enum _AuthGatePhase { loading, error, signedIn, signedOut }
 _AuthGatePhase _authGatePhase(AsyncValue<AuthState> auth) {
   if (auth.isLoading && !auth.isRefreshing) return _AuthGatePhase.loading;
   if (auth.hasError) return _AuthGatePhase.error;
-  return auth.valueOrNull is AuthSignedIn
+  return auth.value is AuthSignedIn
       ? _AuthGatePhase.signedIn
       : _AuthGatePhase.signedOut;
 }

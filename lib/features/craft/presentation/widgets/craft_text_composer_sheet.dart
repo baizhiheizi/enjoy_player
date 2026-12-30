@@ -15,7 +15,6 @@ import 'package:uuid/uuid.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -151,7 +150,7 @@ class _CraftTextComposerSheetBodyState
       }
       final device = ref
           .read(recordingInputDeviceCtrlProvider)
-          .valueOrNull
+          .value
           ?.selectedDevice;
       await mic.start(
         directory: dir,

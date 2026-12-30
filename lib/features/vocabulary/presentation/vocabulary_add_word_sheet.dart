@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -68,7 +67,7 @@ class _VocabularyAddWordSheetState
   @override
   void initState() {
     super.initState();
-    _applyProfileLanguages(ref.read(appPreferencesCtrlProvider).valueOrNull);
+    _applyProfileLanguages(ref.read(appPreferencesCtrlProvider).value);
   }
 
   @override
@@ -152,8 +151,8 @@ class _VocabularyAddWordSheetState
   @override
   Widget build(BuildContext context) {
     ref.listen(appPreferencesCtrlProvider, (previous, next) {
-      final prefs = next.valueOrNull;
-      if (_languagesPicked || prefs == null || prefs == previous?.valueOrNull) {
+      final prefs = next.value;
+      if (_languagesPicked || prefs == null || prefs == previous?.value) {
         return;
       }
       setState(() => _applyProfileLanguages(prefs));

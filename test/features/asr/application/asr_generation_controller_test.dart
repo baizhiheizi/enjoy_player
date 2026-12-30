@@ -9,7 +9,6 @@ import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -88,7 +87,7 @@ void main() {
 
     return container
         .read(asrGenerationControllerProvider('audio-1'))
-        .valueOrNull
+        .value
         ?.errorMessage;
   }
 
@@ -117,7 +116,7 @@ void main() {
 
       final job = container
           .read(asrGenerationControllerProvider('audio-1'))
-          .valueOrNull;
+          .value;
       final rows = await db.transcriptDao.listForTarget('Audio', 'audio-1');
       final session = await db.echoSessionDao.getLatestForTarget(
         'Audio',
@@ -167,7 +166,7 @@ void main() {
 
       final job = container
           .read(asrGenerationControllerProvider('audio-1'))
-          .valueOrNull;
+          .value;
       expect(job?.phase, AsrGenerationPhase.error);
       expect(job?.errorMessage, 'asrErrorNoSpeech');
       expect(await db.transcriptDao.listForTarget('Audio', 'audio-1'), isEmpty);
@@ -187,7 +186,7 @@ void main() {
     expect(
       container
           .read(asrGenerationControllerProvider('audio-1'))
-          .valueOrNull
+          .value
           ?.errorMessage,
       'asrErrorByokMissing',
     );
@@ -208,7 +207,7 @@ void main() {
     expect(
       container
           .read(asrGenerationControllerProvider('audio-1'))
-          .valueOrNull
+          .value
           ?.errorMessage,
       'asrErrorCreditsExhausted',
     );
@@ -232,7 +231,7 @@ void main() {
 
     final job = container
         .read(asrGenerationControllerProvider('audio-1'))
-        .valueOrNull;
+        .value;
     expect(job?.creditsFailure, same(failure));
     expect(job?.creditsFailure?.remainingCredits, 600);
   });
@@ -252,7 +251,7 @@ void main() {
     expect(
       container
           .read(asrGenerationControllerProvider('audio-1'))
-          .valueOrNull
+          .value
           ?.errorMessage,
       'asrErrorNetwork',
     );

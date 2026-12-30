@@ -1,5 +1,4 @@
 import 'package:drift/native.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
@@ -162,7 +161,7 @@ void main() {
     addTearDown(sub.close);
 
     await _pumpUntil(() {
-      final lists = container.read(libraryFilteredListsProvider).valueOrNull;
+      final lists = container.read(libraryFilteredListsProvider).value;
       return lists != null &&
           lists.audio.length == 1 &&
           lists.video.length == 2;
@@ -197,7 +196,7 @@ void main() {
     addTearDown(sub.close);
 
     await _pumpUntil(() {
-      final counts = container.read(libraryKindCountsProvider).valueOrNull;
+      final counts = container.read(libraryKindCountsProvider).value;
       return counts != null && counts.video == 1 && counts.audio == 2;
     });
 

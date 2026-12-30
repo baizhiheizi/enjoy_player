@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -100,11 +99,11 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   void Function(SubscriptionTier?) prepareSubscriptionCheckout() {
     SubscriptionStatus? status;
     if (ref.read(subscriptionStatusProvider.exists)) {
-      status = ref.read(subscriptionStatusProvider).valueOrNull;
+      status = ref.read(subscriptionStatusProvider).value;
     }
     UserProfile? profile;
     if (ref.read(authCtrlProvider.exists)) {
-      final auth = ref.read(authCtrlProvider).valueOrNull;
+      final auth = ref.read(authCtrlProvider).value;
       if (auth is AuthSignedIn) {
         profile = auth.profile;
       }
@@ -172,7 +171,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       await reconcile();
       return TierResumeResult.none;
     }
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) {
       return TierResumeResult.none;
     }
@@ -195,7 +194,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   /// - `false` — eager poll timed out without confirmation
   /// - `null` — skipped (signed out, debounced, or another reconcile handled it)
   Future<bool?> reconcile({bool eager = false}) async {
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return null;
 
     if (_reconcileGate.inFlight) {

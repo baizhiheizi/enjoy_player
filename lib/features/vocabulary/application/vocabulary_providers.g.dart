@@ -187,7 +187,7 @@ final class VocabularyStatsProvider
   }
 }
 
-String _$vocabularyStatsHash() => r'7b0c923f7ddb6109fbe85d182e7f6820960c37e0';
+String _$vocabularyStatsHash() => r'eed401c04836cf79245548e844d3939af9dcd129';
 
 /// Distinct, sorted languages across all items for the word-list filter
 /// menu (issue #827 C2). Re-runs on every `vocabularyItemsProvider`
@@ -246,7 +246,7 @@ final class VocabularyListLanguagesProvider
 }
 
 String _$vocabularyListLanguagesHash() =>
-    r'8f70907c83f28d3957801bf5c5c34414a1770fd2';
+    r'894989fa3071423a39fb0d2562394488360cfbe9';
 
 /// [filterVocabularyItems] keyed on `(items, filters)` (issue #827 C2) —
 /// the word list watches this instead of re-filtering inside `build` on
@@ -308,7 +308,7 @@ final class VocabularyVisibleItemsProvider
 }
 
 String _$vocabularyVisibleItemsHash() =>
-    r'2953423e75ca2264871b9b5def1945eb1fdfdb34';
+    r'1acb2223a7d1948de9b11c5e324be7793ecc8c74';
 
 /// Due count + preview words for the Review tab's due card — same
 /// `isVocabularyItemDue` predicate and item order as the due-mode session
@@ -370,7 +370,7 @@ final class VocabularyDuePreviewProvider
 }
 
 String _$vocabularyDuePreviewHash() =>
-    r'567af5fbbbcfdb529d5fc7eb5e45fd1ff1e31a64';
+    r'a11b72feb9bec78fd5391c1863db823a11dbb54e';
 
 /// Earliest saved context sentence per visible word (the word list's second
 /// line).
@@ -432,4 +432,4 @@ final class VocabularyFirstContextsProvider
 }
 
 String _$vocabularyFirstContextsHash() =>
-    r'fd179fafb62e0064ab4b8d1290af2e1ec6456f1e';
+    r'a8df635e9fa8f3fc80419c98b0a445c413e0dbc1';

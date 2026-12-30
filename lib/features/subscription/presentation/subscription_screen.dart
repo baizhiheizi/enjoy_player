@@ -87,6 +87,7 @@ class _SubscriptionBody extends ConsumerWidget {
     return EnjoyRefreshIndicator(
       onRefresh: onRefresh,
       child: statusAsync.when(
+        skipLoadingOnReload: true,
         data: (status) {
           final externalCheckout = MembershipActions.current().externalCheckout;
           return ListView(

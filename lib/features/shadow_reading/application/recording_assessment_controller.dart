@@ -14,7 +14,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -132,7 +131,7 @@ class RecordingAssessmentController extends _$RecordingAssessmentController {
 
       final learningLanguage = ref
           .read(appPreferencesCtrlProvider)
-          .valueOrNull
+          .value
           ?.effectiveLearningLanguage;
       final assessmentLocale = resolveAzureAssessmentLocaleForPractice(
         row.language,

@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
@@ -250,7 +249,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       return;
     }
 
-    final deviceState = ref.read(recordingInputDeviceCtrlProvider).valueOrNull;
+    final deviceState = ref.read(recordingInputDeviceCtrlProvider).value;
     final selectedDevice = deviceState?.selectedDevice;
 
     try {

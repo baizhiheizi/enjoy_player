@@ -48,4 +48,4 @@ final class AnalyticsProvider
   }
 }
 
-String _$analyticsHash() => r'aefa38357d8218d9901a63452a8ec3b3a30837b0';
+String _$analyticsHash() => r'd0ee8c666d23443157cd26657eada457905d7525';

@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -29,10 +28,9 @@ Future<void> refreshCloudTranscripts(
   String mediaId,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  final signedIn = ref.read(authCtrlProvider).valueOrNull is AuthSignedIn;
+  final signedIn = ref.read(authCtrlProvider).value is AuthSignedIn;
   final hasTracks =
-      (ref.read(allTranscriptsForMediaProvider(mediaId)).valueOrNull ??
-              const [])
+      (ref.read(allTranscriptsForMediaProvider(mediaId)).value ?? const [])
           .isNotEmpty;
   await ref
       .read(transcriptFetchCtrlProvider(mediaId).notifier)

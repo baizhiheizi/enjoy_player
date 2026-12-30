@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_state.dart';
 import 'package:enjoy_player/core/application/language_preference_rules.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -105,7 +104,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     );
 
     ref.listen(authCtrlProvider, (previous, next) {
-      final v = next.valueOrNull;
+      final v = next.value;
       if (v is! AuthSignedIn) {
         _lastAppliedProfileSignature = null;
         return;
@@ -113,7 +112,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       final sig = _profileSignature(v.profile);
       if (sig == _lastAppliedProfileSignature) return;
       _lastAppliedProfileSignature = sig;
-      final prevSignedIn = previous?.valueOrNull;
+      final prevSignedIn = previous?.value;
       final localeChangedOnProfile =
           prevSignedIn is! AuthSignedIn ||
           prevSignedIn.profile.id != v.profile.id ||
@@ -207,7 +206,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   Future<void> setThemeMode(ThemeMode mode) async {
     final next = (await future).copyWith(themeMode: mode);
     state = AsyncData(next);
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return;
     await ref
         .read(appDatabaseProvider)
@@ -278,7 +277,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       SettingsKeys.prefsNativeLanguage: canonicalNative,
     });
 
-    final cur = ref.read(authCtrlProvider).valueOrNull;
+    final cur = ref.read(authCtrlProvider).value;
     if (cur is! AuthSignedIn) return;
     await ref
         .read(authCtrlProvider.notifier)
@@ -355,7 +354,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     String? learningLanguage,
     String? nativeLanguage,
   }) async {
-    final cur = ref.read(authCtrlProvider).valueOrNull;
+    final cur = ref.read(authCtrlProvider).value;
     if (cur is! AuthSignedIn) return;
     await ref
         .read(authCtrlProvider.notifier)

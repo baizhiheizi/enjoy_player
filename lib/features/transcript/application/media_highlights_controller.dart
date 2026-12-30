@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -155,7 +154,7 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
     );
 
     final sessionLang = ref.read(playerControllerProvider)?.language;
-    final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+    final prefs = ref.read(appPreferencesCtrlProvider).value;
     final language = (sessionLang != null && sessionLang.trim().isNotEmpty)
         ? sessionLang.trim()
         : (prefs?.effectiveLearningLanguage ?? 'en');
@@ -229,7 +228,7 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
       );
     }
     final sessionLang = ref.read(playerControllerProvider)?.language;
-    final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+    final prefs = ref.read(appPreferencesCtrlProvider).value;
     final language = (sessionLang != null && sessionLang.trim().isNotEmpty)
         ? sessionLang.trim()
         : (prefs?.effectiveLearningLanguage ?? 'en');

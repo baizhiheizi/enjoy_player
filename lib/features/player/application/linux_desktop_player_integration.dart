@@ -7,7 +7,6 @@ import 'dart:io' show Platform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/platform/linux_desktop_bridge.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
@@ -72,7 +71,7 @@ final linuxDesktopIntegrationProvider = Provider<void>((ref) {
     );
   });
 
-  final isPlaying = ref.watch(playerIsPlayingProvider).valueOrNull ?? false;
+  final isPlaying = ref.watch(playerIsPlayingProvider).value ?? false;
   final chrome = ref.watch(playerControllerProvider.select(playbackChromeOf));
 
   final inhibit = shouldInhibitScreenSaver(

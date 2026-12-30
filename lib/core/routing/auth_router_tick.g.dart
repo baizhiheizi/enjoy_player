@@ -54,4 +54,4 @@ final class AuthRouterTickProvider
   }
 }
 
-String _$authRouterTickHash() => r'937adb77099b9ab4f495eeb3bf16f8ee51615138';
+String _$authRouterTickHash() => r'02affa4fafb94785abe11bae781fa72e3848f1d2';

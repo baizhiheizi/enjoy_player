@@ -7,7 +7,6 @@ library;
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
@@ -22,7 +21,7 @@ final class _SessionTargetIdSet {
   factory _SessionTargetIdSet.fromAsync(
     AsyncValue<List<EchoSessionRow>> asyncSessions,
   ) {
-    final sessions = asyncSessions.valueOrNull;
+    final sessions = asyncSessions.value;
     if (sessions == null || sessions.isEmpty) return empty;
     return _SessionTargetIdSet({
       for (final session in sessions) session.targetId,
@@ -81,8 +80,8 @@ final continuePracticeMediaProvider = StreamProvider<Map<String, Media>>((ref) {
 
 /// Last practiced item to resume, or `null` when there is nothing to resume.
 final continuePracticeResumeProvider = Provider<PracticeResume?>((ref) {
-  final sessions = ref.watch(echoRecentSessionsProvider).valueOrNull;
-  final byId = ref.watch(continuePracticeMediaProvider).valueOrNull;
+  final sessions = ref.watch(echoRecentSessionsProvider).value;
+  final byId = ref.watch(continuePracticeMediaProvider).value;
   if (sessions == null || byId == null) return null;
   return resolvePracticeResume(
     sessions: sessions,

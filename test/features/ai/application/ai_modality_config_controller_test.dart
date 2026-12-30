@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
 import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
@@ -8,6 +10,7 @@ import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:drift/native.dart';
@@ -90,4 +93,171 @@ void main() {
     expect(configs.assessment.provider, AIProvider.enjoy);
     expect(configs.asr.provider, AIProvider.enjoy);
   });
+
+  test('resets and rehydrates on account switch and sign-out', () async {
+    final dbA = AppDatabase(executor: NativeDatabase.memory());
+    final dbB = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(dbA.close);
+    addTearDown(dbB.close);
+
+    final secretsA = FakeByokSecretStore();
+    final secretsB = FakeByokSecretStore();
+    final repoA = AiModalityConfigRepository(
+      dbA,
+      secretsA,
+      const ByokConfigValidator(),
+    );
+    final repoB = AiModalityConfigRepository(
+      dbB,
+      secretsB,
+      const ByokConfigValidator(),
+    );
+    await repoA.saveModality(
+      modality: ModalityKind.llm,
+      config: const AIServiceConfig(
+        provider: AIProvider.byok,
+        llmByok: LlmByokConfig(
+          apiSpec: LlmApiSpec.openAiCompatible,
+          baseUrl: 'https://api.openai.com/v1',
+          model: 'model-a',
+        ),
+      ),
+      apiKey: 'sk-a',
+    );
+
+    final sessionCtrl = _MutableAccountSessionCtrl('user-a');
+    final container = ProviderContainer(
+      overrides: [
+        accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
+        aiModalityConfigRepositoryProvider.overrideWith((ref) {
+          final uid = ref.watch(
+            accountSessionCtrlProvider.select((s) => s.userId),
+          );
+          return uid == 'user-a' ? repoA : repoB;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(aiModalityConfigCtrlProvider);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(aiModalityConfigCtrlProvider).llm.llmByok?.model,
+      'model-a',
+    );
+
+    sessionCtrl.setUserId('user-b');
+    expect(
+      container.read(aiModalityConfigCtrlProvider),
+      AiModalityConfigs.defaults,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(aiModalityConfigCtrlProvider),
+      AiModalityConfigs.defaults,
+    );
+
+    sessionCtrl.setUserId('user-a');
+    expect(
+      container.read(aiModalityConfigCtrlProvider),
+      AiModalityConfigs.defaults,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(aiModalityConfigCtrlProvider).llm.llmByok?.model,
+      'model-a',
+    );
+
+    sessionCtrl.setUserId(null);
+    expect(
+      container.read(aiModalityConfigCtrlProvider),
+      AiModalityConfigs.defaults,
+    );
+  });
+
+  test('stale hydrate cannot overwrite concurrent saveModality', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final secrets = FakeByokSecretStore();
+    final hydrateGate = Completer<void>();
+    final repo = _GatedLoadRepository(
+      db,
+      secrets,
+      const ByokConfigValidator(),
+      firstLoadGate: hydrateGate,
+    );
+    final sessionCtrl = _MutableAccountSessionCtrl('user-a');
+    final container = ProviderContainer(
+      overrides: [
+        accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
+        aiModalityConfigRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(aiModalityConfigCtrlProvider);
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.loadCalls, 1);
+
+    final saveResult = await container
+        .read(aiModalityConfigCtrlProvider.notifier)
+        .saveModality(
+          modality: ModalityKind.llm,
+          config: const AIServiceConfig(
+            provider: AIProvider.byok,
+            llmByok: LlmByokConfig(
+              apiSpec: LlmApiSpec.openAiCompatible,
+              baseUrl: 'https://api.openai.com/v1',
+              model: 'saved-model',
+            ),
+          ),
+          apiKey: 'sk-saved',
+        );
+    expect(saveResult.isValid, isTrue);
+    expect(
+      container.read(aiModalityConfigCtrlProvider).llm.llmByok?.model,
+      'saved-model',
+    );
+
+    hydrateGate.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(aiModalityConfigCtrlProvider).llm.llmByok?.model,
+      'saved-model',
+    );
+  });
+}
+
+class _MutableAccountSessionCtrl extends AccountSessionCtrl {
+  _MutableAccountSessionCtrl(this._initial);
+  final String? _initial;
+
+  @override
+  AccountSession build() => AccountSession(_initial);
+
+  void setUserId(String? userId) {
+    state = state.transition(userId);
+  }
+}
+
+class _GatedLoadRepository extends AiModalityConfigRepository {
+  _GatedLoadRepository(
+    super.db,
+    super.secrets,
+    super.validator, {
+    required this.firstLoadGate,
+  });
+
+  final Completer<void> firstLoadGate;
+  int loadCalls = 0;
+
+  @override
+  Future<AiModalityConfigs> load() async {
+    loadCalls++;
+    if (loadCalls == 1) {
+      await firstLoadGate.future;
+      return AiModalityConfigs.defaults;
+    }
+    return super.load();
+  }
 }

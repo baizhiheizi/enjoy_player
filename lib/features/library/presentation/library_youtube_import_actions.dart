@@ -9,7 +9,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/blocking_progress_dialog.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -31,7 +30,7 @@ Future<void> _runBlockingImport(
   required String Function(AppLocalizations) importFailureLabel,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   String? mediaId;
   try {
     mediaId = await runWithBlockingProgress<String?>(

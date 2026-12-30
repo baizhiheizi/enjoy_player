@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -68,7 +67,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
         ? widget.chrome.durationSeconds
         : 1.0;
     ref.listenManual(transportSliderPositionProvider, (previous, next) {
-      final pos = next.valueOrNull;
+      final pos = next.value;
       if (pos != null) _onPosition(pos);
     }, fireImmediately: true);
   }

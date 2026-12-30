@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
@@ -24,7 +23,7 @@ void schedulePlayerOpenSideEffects(
   required String mediaId,
   required String dexieTargetType,
 }) {
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   final signedIn = auth is AuthSignedIn;
 
   unawaited(

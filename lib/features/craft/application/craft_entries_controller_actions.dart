@@ -104,10 +104,7 @@ extension _CraftEntriesActions on CraftEntriesController {
   ) async {
     focusEntry(entry.id);
     final nativeLang =
-        _ref
-            .read(appPreferencesCtrlProvider)
-            .valueOrNull
-            ?.effectiveNativeLanguage ??
+        _ref.read(appPreferencesCtrlProvider).value?.effectiveNativeLanguage ??
         'en';
     try {
       await _ref

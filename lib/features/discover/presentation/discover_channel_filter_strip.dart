@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
@@ -199,7 +198,7 @@ class _ChannelFilterChip extends ConsumerWidget {
       recommendedChannelAvatarProvider(channel.channelId),
     );
     final avatarUrl = remoteThumbnailForCard(
-      avatarAsync.valueOrNull ?? channel.thumbnailUrl,
+      avatarAsync.value ?? channel.thumbnailUrl,
     );
     return _StripColumn(
       label: channel.displayName,

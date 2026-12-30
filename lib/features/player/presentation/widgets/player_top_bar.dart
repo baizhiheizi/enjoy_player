@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -169,7 +168,7 @@ class PlayerTopBar extends ConsumerWidget {
     final duration = formatDurationHmsSeconds(chrome.durationSeconds);
     final language = languageEndonymLabel(chrome.language);
     final native = languageEndonymLabel(
-      ref.read(appPreferencesCtrlProvider).valueOrNull?.effectiveNativeLanguage,
+      ref.read(appPreferencesCtrlProvider).value?.effectiveNativeLanguage,
     );
     return [
       kind,

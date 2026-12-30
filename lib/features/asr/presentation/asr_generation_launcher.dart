@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_controller.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
@@ -42,7 +41,7 @@ Future<void> launchAsrGeneration(
     return;
   }
 
-  final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+  final prefs = ref.read(appPreferencesCtrlProvider).value;
   final autoDetected = await ref
       .read(transcriptRepositoryProvider)
       .autoDetectLocalSubtitlesIfMissing(
@@ -99,7 +98,7 @@ Future<void> launchAsrGeneration(
       );
   if (!context.mounted) return;
 
-  final job = ref.read(asrGenerationControllerProvider(mediaId)).valueOrNull;
+  final job = ref.read(asrGenerationControllerProvider(mediaId)).value;
   if (job?.phase == AsrGenerationPhase.success) {
     AppNotice.success(
       context,

@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -41,8 +40,8 @@ class TranscriptDisplaySettingsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final karaokePref =
-        ref.watch(karaokeHighlightSettingsProvider).valueOrNull ?? false;
-    final ipaPref = ref.watch(ipaOverlaySettingsProvider).valueOrNull ?? false;
+        ref.watch(karaokeHighlightSettingsProvider).value ?? false;
+    final ipaPref = ref.watch(ipaOverlaySettingsProvider).value ?? false;
     final enrich = ref.watch(transcriptEnrichmentControllerProvider(mediaId));
     final needsTimings = actionsBelow
         ? l10n.subtitlesNeedsWordTimingsBelow
@@ -105,7 +104,7 @@ class TranscriptTypefacePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final selected =
-        ref.watch(transcriptTypefaceSettingsProvider).valueOrNull ??
+        ref.watch(transcriptTypefaceSettingsProvider).value ??
         TranscriptTypeface.book;
     void select(TranscriptTypeface typeface) => unawaited(
       ref.read(transcriptTypefaceSettingsProvider.notifier).select(typeface),

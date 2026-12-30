@@ -49,4 +49,4 @@ final class LearningStatisticsProvider
 }
 
 String _$learningStatisticsHash() =>
-    r'42e3ef1dfe9da75415f8b53d157d27c62d357782';
+    r'b8da5cdb31e0eb3be0dbf4721a33a04f9542d735';

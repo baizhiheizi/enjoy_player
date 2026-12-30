@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
@@ -84,7 +83,7 @@ class _StoreIapHostState extends ConsumerState<StoreIapHost> {
     }
 
     ref.listen<AsyncValue<AuthState>>(authCtrlProvider, (prev, next) {
-      if (next.valueOrNull is AuthSignedIn) {
+      if (next.value is AuthSignedIn) {
         unawaited(ref.read(storeIapCtrlProvider.notifier).ensureStarted());
       }
     });

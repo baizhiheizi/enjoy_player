@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -24,7 +23,7 @@ Future<void> launchStarterSample(
   logHomeEntrySelected(entryPath, ref: ref);
   final l10n = AppLocalizations.of(context)!;
   final localeTag = Localizations.localeOf(context).toLanguageTag();
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   final userId = auth is AuthSignedIn ? auth.profile.id : 'local';
   try {
     final result = await ref

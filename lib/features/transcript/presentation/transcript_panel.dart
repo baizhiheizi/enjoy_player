@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -238,7 +237,7 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         final secondaryLines =
             ref
                 .watch(secondaryTranscriptLinesForMediaProvider(mediaId))
-                .valueOrNull ??
+                .value ??
             const <TranscriptLine>[];
         final t = EnjoyThemeTokens.of(context);
         return Column(

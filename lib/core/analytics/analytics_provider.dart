@@ -16,7 +16,6 @@ import 'package:enjoy_player/core/analytics/analytics_capture_pref.dart';
 import 'package:enjoy_player/core/analytics/analytics_config.dart';
 import 'package:enjoy_player/core/analytics/analytics_platform_gate.dart';
 import 'package:enjoy_player/core/analytics/posthog_analytics.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 
 part 'analytics_provider.g.dart';
 
@@ -29,7 +28,7 @@ Analytics analytics(Ref ref) {
   final impl = PosthogAnalytics();
 
   void applyPref(AsyncValue<bool> pref) {
-    final value = pref.valueOrNull;
+    final value = pref.value;
     if (value == null) return;
     impl.setEnabled(value);
   }

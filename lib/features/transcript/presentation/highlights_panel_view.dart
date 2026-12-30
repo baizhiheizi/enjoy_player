@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -40,9 +39,7 @@ class HighlightsPanelView extends ConsumerWidget {
     final state = ref.watch(mediaHighlightsCtrlProvider(mediaId));
     final ctrl = ref.read(mediaHighlightsCtrlProvider(mediaId).notifier);
     final secondaryLines =
-        ref
-            .watch(secondaryTranscriptLinesForMediaProvider(mediaId))
-            .valueOrNull ??
+        ref.watch(secondaryTranscriptLinesForMediaProvider(mediaId)).value ??
         const <TranscriptLine>[];
 
     return Column(

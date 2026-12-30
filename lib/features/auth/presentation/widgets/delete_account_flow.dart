@@ -16,7 +16,6 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -41,7 +40,7 @@ Future<bool> confirmAndDeleteAccount(
   ValueChanged<bool>? onDeletingChanged,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final status = ref.read(subscriptionStatusProvider).valueOrNull;
+  final status = ref.read(subscriptionStatusProvider).value;
   final storeNotice = _resolveStoreNotice(status);
 
   final confirmed = await showEnjoyConfirmDialog(
@@ -62,8 +61,7 @@ Future<bool> confirmAndDeleteAccount(
     if (noticeContext.mounted) {
       AppNotice.success(noticeContext, l10n.authDeleteAccountSuccess);
     }
-    if (context.mounted &&
-        ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
+    if (context.mounted && ref.read(authCtrlProvider).value is! AuthSignedIn) {
       GoRouter.maybeOf(context)?.go('/sign-in');
     }
     return true;
@@ -74,7 +72,7 @@ Future<bool> confirmAndDeleteAccount(
     }
     if (e.code == AuthFailureCode.sessionRevoked &&
         context.mounted &&
-        ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) {
+        ref.read(authCtrlProvider).value is! AuthSignedIn) {
       GoRouter.maybeOf(context)?.go('/sign-in');
     }
     return false;

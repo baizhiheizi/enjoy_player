@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
@@ -177,7 +176,7 @@ void main() {
     Future<void> awaitItems(ProviderContainer container) {
       final completer = Completer<void>();
       final sub = container.listen(vocabularyItemsProvider, (_, next) {
-        if (next.valueOrNull != null && !completer.isCompleted) {
+        if (next.value != null && !completer.isCompleted) {
           completer.complete();
         }
       });
@@ -188,7 +187,7 @@ void main() {
     Future<Map<String, String>> awaitContexts(ProviderContainer container) {
       final completer = Completer<Map<String, String>>();
       final sub = container.listen(vocabularyFirstContextsProvider, (_, next) {
-        final value = next.valueOrNull;
+        final value = next.value;
         if (value != null && !completer.isCompleted) completer.complete(value);
       });
       addTearDown(sub.close);
@@ -283,7 +282,7 @@ void main() {
           _,
           next,
         ) {
-          final value = next.valueOrNull;
+          final value = next.value;
           if (value != null &&
               value['item-1'] == 'hello world' &&
               !refreshed.isCompleted) {

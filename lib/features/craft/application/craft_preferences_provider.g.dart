@@ -42,7 +42,7 @@ final class CraftPreferencesCtrlProvider
 }
 
 String _$craftPreferencesCtrlHash() =>
-    r'759782f88a0dcddaf00da6113eceed88a934835e';
+    r'055d57d2fe354d76eeba206abd7d4d4102f72b2a';
 
 abstract class _$CraftPreferencesCtrl extends $Notifier<CraftPreferences> {
   CraftPreferences build();

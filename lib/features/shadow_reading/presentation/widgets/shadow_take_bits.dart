@@ -12,7 +12,6 @@ import 'package:path/path.dart' as p;
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 
@@ -39,7 +38,7 @@ String takeDurationLabel(RecordingRow row) =>
 bool takeAssessmentSupported(WidgetRef ref, RecordingRow row) {
   final learningLanguage = ref
       .watch(appPreferencesCtrlProvider)
-      .valueOrNull
+      .value
       ?.effectiveLearningLanguage;
   return isAzurePronunciationAssessmentSupportedForPractice(
     row.language,

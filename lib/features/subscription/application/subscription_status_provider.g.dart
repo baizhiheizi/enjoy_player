@@ -26,7 +26,7 @@ final class SubscriptionStatusProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: noProviderRetry,
         name: r'subscriptionStatusProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -49,4 +49,4 @@ final class SubscriptionStatusProvider
 }
 
 String _$subscriptionStatusHash() =>
-    r'5f3d710e9b03267834569dff15378ad7e074ba4e';
+    r'4718952ca4a48971083d0d04f2a311d7925a5410';

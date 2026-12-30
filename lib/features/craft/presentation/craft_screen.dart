@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -250,7 +249,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     );
     final state = ref.watch(craftEntriesControllerProvider);
     final entriesAsync = ref.watch(craftEntriesStreamProvider);
-    final persisted = entriesAsync.valueOrNull ?? const <CraftEntryModel>[];
+    final persisted = entriesAsync.value ?? const <CraftEntryModel>[];
     final todayCount = _resolveTodayCount(persisted);
     final feed = _resolveFeed(persisted, state.streamingEntry);
 

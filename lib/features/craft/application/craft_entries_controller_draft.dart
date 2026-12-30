@@ -81,7 +81,7 @@ extension _CraftEntriesDraft on CraftEntriesController {
     final currentSession = _sessionEnv.guard(userId);
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     _setState(_state.copyWith(isPreparingDraft: true, clearFailure: true));
     try {
@@ -149,7 +149,7 @@ extension _CraftEntriesDraft on CraftEntriesController {
     if (!meetsCraftMinTextLength(normalized)) return;
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     _setState(_state.copyWith(clearDraftReview: true, clearFailure: true));
     await _sseRunner.run(
@@ -189,7 +189,7 @@ extension _CraftEntriesDraft on CraftEntriesController {
     final currentSession = _sessionEnv.guard(userId);
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     final detected = current.draft.detectedLanguage?.trim();
     final sourceLanguage = (detected != null && detected.isNotEmpty)
@@ -307,7 +307,7 @@ extension _CraftEntriesDraft on CraftEntriesController {
     final currentSession = _sessionEnv.guard(userId);
     final nativeLang = _ref
         .read(appPreferencesCtrlProvider)
-        .valueOrNull
+        .value
         ?.effectiveNativeLanguage;
     final detected = current.draft.detectedLanguage?.trim();
     final sourceLanguage = (detected != null && detected.isNotEmpty)
@@ -383,7 +383,7 @@ extension _CraftEntriesDraft on CraftEntriesController {
       final currentSession = _sessionEnv.guard(userId);
       final nativeLang = _ref
           .read(appPreferencesCtrlProvider)
-          .valueOrNull
+          .value
           ?.effectiveNativeLanguage;
       final draft = await _ref
           .read(craftAiApiProvider)

@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -56,7 +55,7 @@ String recordingAssessmentFailureMessage(
 String? _pronounceLocaleForAssessment(WidgetRef ref, RecordingRow row) {
   final learningLanguage = ref
       .read(appPreferencesCtrlProvider)
-      .valueOrNull
+      .value
       ?.effectiveLearningLanguage;
   return resolveAzureAssessmentLocaleForPractice(
     row.language,

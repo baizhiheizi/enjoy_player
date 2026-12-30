@@ -3,7 +3,6 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
@@ -23,11 +22,11 @@ part 'current_tier_provider.g.dart';
 /// provider rather than [UserProfile.subscriptionTier] directly — see ADR-0041.
 @Riverpod(keepAlive: true)
 SubscriptionTier currentTier(Ref ref) {
-  final auth = ref.watch(authCtrlProvider).valueOrNull;
+  final auth = ref.watch(authCtrlProvider).value;
   if (auth is! AuthSignedIn) {
     return SubscriptionTier.free;
   }
-  final status = ref.watch(subscriptionStatusProvider).valueOrNull;
+  final status = ref.watch(subscriptionStatusProvider).value;
   if (status != null) {
     return status.effectiveTier;
   }

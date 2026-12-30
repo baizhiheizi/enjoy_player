@@ -12,7 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
@@ -99,11 +98,11 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authCtrlProvider);
-    final otp = auth.valueOrNull;
+    final otp = auth.value;
     final showOtp = otp is AuthAwaitingOtp;
 
     ref.listen(authCtrlProvider, (_, next) {
-      if (next.valueOrNull is AuthSignedIn && context.mounted) {
+      if (next.value is AuthSignedIn && context.mounted) {
         context.go('/');
       }
     });
