@@ -9,10 +9,6 @@ import 'sync_metadata.dart';
   name: 'idx_vocabulary_items_word_language',
   columns: {#word, #language},
 )
-@TableIndex(
-  name: 'idx_vocabulary_items_next_review_at',
-  columns: {#nextReviewAt},
-)
 @TableIndex(name: 'idx_vocabulary_items_status', columns: {#status})
 @TableIndex(name: 'idx_vocabulary_items_language', columns: {#language})
 @TableIndex(

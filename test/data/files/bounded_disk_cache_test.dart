@@ -1,0 +1,188 @@
+import 'dart:io';
+
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+import 'package:enjoy_player/features/speech_dna/application/speech_dna_audio_preview.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import '../../helpers/temp_dir_cleanup.dart';
+import '../../support/test_path_provider.dart';
+
+final class _FakeAuthCtrl extends AuthCtrl {
+  _FakeAuthCtrl(this._initial);
+
+  final AuthState _initial;
+
+  @override
+  Future<AuthState> build() async => _initial;
+
+  void emitState(AuthState next) {
+    state = AsyncData(next);
+  }
+}
+
+UserProfile _profile(String id) =>
+    UserProfile(id: id, name: 'User $id', email: '$id@example.test');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'BoundedDiskCache expires stale entries and evicts LRU over maxBytes',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('bounded_disk_cache_');
+      addTearDown(() => deleteTempDir(dir));
+
+      final now = DateTime.utc(2026, 6, 10, 12);
+      final cache = BoundedDiskCache(
+        resolveDir: () async => dir,
+        maxBytes: 10,
+        maxAge: const Duration(days: 7),
+        clock: () => now,
+      );
+
+      final expired = File(p.join(dir.path, 'expired.mp3'))
+        ..writeAsBytesSync([1, 2, 3, 4]);
+      expired.setLastModifiedSync(now.subtract(const Duration(days: 8)));
+
+      final stalePart = File(p.join(dir.path, 'stale.mp3.part'))
+        ..writeAsBytesSync([9, 9]);
+      stalePart.setLastModifiedSync(now.subtract(const Duration(days: 8)));
+
+      final oldest = File(p.join(dir.path, 'oldest.mp3'))
+        ..writeAsBytesSync([1, 2, 3, 4, 5]);
+      oldest.setLastModifiedSync(now.subtract(const Duration(days: 3)));
+
+      final newest = File(p.join(dir.path, 'newest.mp3'))
+        ..writeAsBytesSync([1, 2, 3, 4, 5, 6]);
+      newest.setLastModifiedSync(now.subtract(const Duration(days: 1)));
+
+      await cache.touch(oldest);
+      await cache.prune();
+
+      expect(expired.existsSync(), isFalse);
+      expect(stalePart.existsSync(), isFalse);
+      expect(newest.existsSync(), isFalse);
+      expect(oldest.existsSync(), isTrue);
+
+      await cache.clear();
+      expect(oldest.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'CraftAudioCache touches hits, enforces byte cap, and clears on sign-out',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync('craft_cache_bound_');
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() {
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
+
+      final cacheDir = Directory(p.join(root.path, 'craft_cache'));
+      var now = DateTime.utc(2026, 6, 10, 12);
+      final cache = CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([1, 2, 3, 4, 5, 6], 200),
+        ),
+        resolveCacheDir: () async => cacheDir,
+        maxBytes: 12,
+        maxAge: const Duration(days: 30),
+        clock: () => now,
+      );
+
+      final f1 = await cache.getOrDownload('https://example.test/1.mp3');
+      now = now.add(const Duration(minutes: 1));
+      final f2 = await cache.getOrDownload('https://example.test/2.mp3');
+      now = now.add(const Duration(minutes: 1));
+      await cache.getOrDownload('https://example.test/1.mp3');
+      now = now.add(const Duration(minutes: 1));
+      final f3 = await cache.getOrDownload('https://example.test/3.mp3');
+
+      expect(f1.existsSync(), isTrue);
+      expect(f2.existsSync(), isFalse);
+      expect(f3.existsSync(), isTrue);
+
+      final authCtrl = _FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
+      final container = ProviderContainer(
+        overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+
+      final defaultCache = container.read(craftAudioCacheProvider);
+      final defaultFile =
+          File(p.join(root.path, '.os_cache', 'craft_cache', 'user.mp3'))
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+      expect(defaultFile.existsSync(), isTrue);
+      authCtrl.emitState(const AuthSignedOut());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(defaultFile.existsSync(), isFalse);
+      await defaultCache.clear();
+    },
+  );
+
+  test(
+    'SpeechDnaAudioCache enforces byte cap and clears on sign-out',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync('speech_dna_bound_');
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() {
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
+
+      final cacheDir = Directory(p.join(root.path, 'speech_dna_test_cap'));
+      var now = DateTime.utc(2026, 6, 10, 12);
+      final capped = SpeechDnaAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([1, 2, 3, 4, 5, 6], 200),
+        ),
+        resolveCacheDir: () async => cacheDir,
+        maxBytes: 12,
+        maxAge: const Duration(days: 14),
+        clock: () => now,
+      );
+      final f1 = await capped.resolvePlayableFile('https://example.test/1.wav');
+      now = now.add(const Duration(minutes: 1));
+      final f2 = await capped.resolvePlayableFile('https://example.test/2.wav');
+      now = now.add(const Duration(minutes: 1));
+      await capped.resolvePlayableFile('https://example.test/1.wav');
+      now = now.add(const Duration(minutes: 1));
+      final f3 = await capped.resolvePlayableFile('https://example.test/3.wav');
+      expect(f1.existsSync(), isTrue);
+      expect(f2.existsSync(), isFalse);
+      expect(f3.existsSync(), isTrue);
+
+      final authCtrl = _FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
+      final container = ProviderContainer(
+        overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+
+      container.read(speechDnaAudioCacheProvider);
+      final defaultFile =
+          File(p.join(root.path, '.os_cache', 'speech_dna_audio', 'u.wav'))
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+      expect(defaultFile.existsSync(), isTrue);
+
+      authCtrl.emitState(const AuthSignedOut());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(defaultFile.existsSync(), isFalse);
+    },
+  );
+}

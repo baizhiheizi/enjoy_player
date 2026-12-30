@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_parsers.dart';
 import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
@@ -202,6 +203,66 @@ HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settin
         'PROXY 10.0.0.2:7891',
       );
       expect(c.findProxy(Uri.parse('http://localhost')), 'DIRECT');
+    });
+
+    test('supportsSystemProxyPolling only on macOS and Windows', () {
+      expect(supportsSystemProxyPolling(operatingSystem: 'macos'), isTrue);
+      expect(supportsSystemProxyPolling(operatingSystem: 'windows'), isTrue);
+      expect(supportsSystemProxyPolling(operatingSystem: 'linux'), isFalse);
+      expect(supportsSystemProxyPolling(operatingSystem: 'android'), isFalse);
+      expect(supportsSystemProxyPolling(operatingSystem: 'ios'), isFalse);
+    });
+
+    test(
+      'disables periodic timer on platforms without subprocess polling',
+      () async {
+        for (final os in const ['linux', 'android', 'ios']) {
+          var reads = 0;
+          final c = SystemProxyCoordinator(
+            reader: () async {
+              reads++;
+              return ResolvedProxy.none;
+            },
+            operatingSystem: os,
+          );
+          addTearDown(c.dispose);
+          await c.start();
+          expect(reads, 1, reason: os);
+          expect(c.isPollingEnabled, isFalse, reason: os);
+          expect(c.isPollingTimerActive, isFalse, reason: os);
+        }
+      },
+    );
+
+    test('pauses polling on background and refreshes on resume', () async {
+      var reads = 0;
+      final c = SystemProxyCoordinator(
+        reader: () async {
+          reads++;
+          return ResolvedProxy.none;
+        },
+        operatingSystem: 'macos',
+        refreshInterval: const Duration(hours: 1),
+      );
+      addTearDown(c.dispose);
+
+      await c.start();
+      expect(reads, 1);
+      expect(c.isPollingTimerActive, isTrue);
+
+      c.setAppLifecyclePaused(true);
+      expect(c.isPollingTimerActive, isFalse);
+
+      c.setAppLifecyclePaused(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(reads, 2);
+      expect(c.isPollingTimerActive, isTrue);
+
+      await c.applyConfig(const ProxyConfig(mode: ProxyMode.direct));
+      expect(c.isPollingTimerActive, isFalse);
+
+      await c.applyConfig(const ProxyConfig(mode: ProxyMode.system));
+      expect(c.isPollingTimerActive, isTrue);
     });
   });
 }

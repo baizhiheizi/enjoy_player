@@ -113,7 +113,7 @@ Future<void> triggerRecordingAssessment({
   if (!forceRun) {
     final stored = row.assessmentJson?.trim();
     if (stored != null && stored.isNotEmpty) {
-      final parsed = tryParseStoredAssessment(stored);
+      final parsed = await tryParseStoredAssessmentGated(stored);
       if (!context.mounted) return;
       if (parsed == null) {
         AppNotice.error(context, l10n.assessmentInvalidStored);

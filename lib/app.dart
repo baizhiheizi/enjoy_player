@@ -265,6 +265,13 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      ref.read(systemProxyCoordinatorProvider).setAppLifecyclePaused(false);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      ref.read(systemProxyCoordinatorProvider).setAppLifecyclePaused(true);
+    }
     if (state == AppLifecycleState.detached) {
       unawaited(
         closeAndClearAllAppDatabases().catchError((

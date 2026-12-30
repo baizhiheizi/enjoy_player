@@ -67,6 +67,37 @@ void main() {
         isNull,
       );
     });
+
+    test(
+      'readOmarchyLanguageAsync reads file and handles missing path',
+      () async {
+        expect(
+          await readOmarchyLanguageAsync(
+            configHomeOverride: configHome.path,
+            isLinuxOverride: true,
+          ),
+          isNull,
+        );
+        final omarchyDir = Directory(p.join(configHome.path, 'omarchy'))
+          ..createSync(recursive: true);
+        await File(p.join(omarchyDir.path, 'language')).writeAsString('ja\n');
+
+        expect(
+          await readOmarchyLanguageAsync(
+            configHomeOverride: configHome.path,
+            isLinuxOverride: true,
+          ),
+          const Locale('ja'),
+        );
+        expect(
+          await readOmarchyLanguageAsync(
+            configHomeOverride: configHome.path,
+            isLinuxOverride: false,
+          ),
+          isNull,
+        );
+      },
+    );
   });
 
   group('resolveLinuxDeviceLocales', () {

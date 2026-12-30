@@ -44,7 +44,7 @@ List<String> _normalizeArgs({
 Future<void> _deleteIfExists(String path) async {
   try {
     final f = File(path);
-    if (f.existsSync()) await f.delete();
+    if (await f.exists()) await f.delete();
   } on Object catch (e, st) {
     _log.fine('Failed to delete temp WAV $path', e, st);
   }
@@ -112,11 +112,10 @@ Future<bool> normalizeWavForAzureAssessment({
   }
 
   final out = File(outputWavPath);
-  if (!out.existsSync() || out.lengthSync() < 100) {
-    _log.fine(
-      'normalizeWav: output too small '
-      '(${out.existsSync() ? out.lengthSync() : 0} bytes)',
-    );
+  final outExists = await out.exists();
+  final outLength = outExists ? await out.length() : 0;
+  if (!outExists || outLength < 100) {
+    _log.fine('normalizeWav: output too small ($outLength bytes)');
     await _deleteIfExists(outputWavPath);
     return false;
   }
@@ -144,7 +143,7 @@ Future<bool> normalizeWavForAzureAssessment({
     'peak≈${outScan.peakNormalized.toStringAsFixed(5)} '
     'rms≈${outScan.rmsNormalized.toStringAsFixed(6)} '
     'nonZero=${(outScan.nonZeroRatio * 100).toStringAsFixed(2)}% '
-    'bytes=${out.lengthSync()}',
+    'bytes=$outLength',
   );
   return true;
 }

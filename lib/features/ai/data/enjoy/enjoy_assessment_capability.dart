@@ -15,7 +15,7 @@ final class EnjoyAssessmentCapability implements AssessmentCapability {
 
   @override
   Future<AssessmentResult> assess(AssessmentRequest request) async {
-    final durationSeconds = estimateAssessmentDurationSeconds(request);
+    final durationSeconds = await estimateAssessmentDurationSeconds(request);
     final token = await _tokenCache.getToken(durationSeconds: durationSeconds);
 
     return runAzurePronunciationAssessment(

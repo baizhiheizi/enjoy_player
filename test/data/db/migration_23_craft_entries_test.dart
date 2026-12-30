@@ -12,25 +12,25 @@ void main() {
       expect(db.schemaVersion, greaterThanOrEqualTo(23));
     });
 
-    test('fresh installs create craft_entries and indexes', () async {
+    test('fresh installs create craft_entries and active indexes', () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
       final indexes = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'index' "
             "AND name IN ('idx_craft_entries_created_at', "
-            "'idx_craft_entries_updated_at', 'idx_craft_entries_deleted_at') "
+            "'idx_craft_entries_updated_at', 'idx_craft_entries_deleted_created') "
             'ORDER BY name',
           )
           .get();
       expect(indexes.map((r) => r.read<String>('name')).toList(), [
         'idx_craft_entries_created_at',
-        'idx_craft_entries_deleted_at',
+        'idx_craft_entries_deleted_created',
         'idx_craft_entries_updated_at',
       ]);
     });
 
-    test('upgrade from v22 creates craft_entries and indexes', () async {
+    test('upgrade from v22 creates craft_entries and active indexes', () async {
       final file = File(
         '${Directory.systemTemp.path}/'
         'migration_23_${DateTime.now().microsecondsSinceEpoch}.sqlite',
@@ -60,7 +60,7 @@ void main() {
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'index' "
             "AND name IN ('idx_craft_entries_created_at', "
-            "'idx_craft_entries_updated_at', 'idx_craft_entries_deleted_at') "
+            "'idx_craft_entries_updated_at', 'idx_craft_entries_deleted_created') "
             'ORDER BY name',
           )
           .get();

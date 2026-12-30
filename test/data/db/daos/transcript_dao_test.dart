@@ -134,6 +134,28 @@ void main() {
       expect((await db.transcriptDao.getById('t-2'))!.updatedAt, t);
     });
 
+    test('upsertAll chunks >999 ids when reading existing updatedAt', () async {
+      final t = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+      final initialRows = [
+        for (var i = 0; i < 1050; i++)
+          _transcript(id: 'bulk-$i', label: 'v1').copyWith(updatedAt: t),
+      ];
+      await db.transcriptDao.upsertAll(initialRows);
+
+      final rewriteRows = [
+        for (var i = 0; i < 1050; i++)
+          _transcript(id: 'bulk-$i', label: 'v2').copyWith(updatedAt: t),
+      ];
+      await db.transcriptDao.upsertAll(rewriteRows);
+
+      final first = await db.transcriptDao.getById('bulk-0');
+      final last = await db.transcriptDao.getById('bulk-1049');
+      expect(first!.label, 'v2');
+      expect(first.updatedAt, t.add(const Duration(seconds: 1)));
+      expect(last!.label, 'v2');
+      expect(last.updatedAt, t.add(const Duration(seconds: 1)));
+    });
+
     test(
       'watchSummariesForTarget orders by source, language, createdAt',
       () async {

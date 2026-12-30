@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/bulk_pk_rows_mixin.dart';
 import 'package:enjoy_player/data/db/tables/transcripts.dart';
 import 'package:flutter/foundation.dart';
 
@@ -269,15 +270,35 @@ class TranscriptDao extends DatabaseAccessor<AppDatabase>
 
   Future<Map<String, DateTime>> _readUpdatedAts(Set<String> ids) async {
     if (ids.isEmpty) return {};
-    final query = selectOnly(transcripts)
-      ..addColumns([transcripts.id, transcripts.updatedAt])
-      ..where(transcripts.id.isIn(ids));
-    return {
-      for (final row in await query.get())
-        row.read<String>(transcripts.id)!: row.read<DateTime>(
+    final values = ids.toList(growable: false);
+    const chunkSize = BulkPkRowsMixin.maxIdsPerQuery;
+    if (values.length <= chunkSize) {
+      final query = selectOnly(transcripts)
+        ..addColumns([transcripts.id, transcripts.updatedAt])
+        ..where(transcripts.id.isIn(values));
+      return {
+        for (final row in await query.get())
+          row.read<String>(transcripts.id)!: row.read<DateTime>(
+            transcripts.updatedAt,
+          )!,
+      };
+    }
+    final result = <String, DateTime>{};
+    for (var i = 0; i < values.length; i += chunkSize) {
+      final end = (i + chunkSize) > values.length
+          ? values.length
+          : i + chunkSize;
+      final chunk = values.sublist(i, end);
+      final query = selectOnly(transcripts)
+        ..addColumns([transcripts.id, transcripts.updatedAt])
+        ..where(transcripts.id.isIn(chunk));
+      for (final row in await query.get()) {
+        result[row.read<String>(transcripts.id)!] = row.read<DateTime>(
           transcripts.updatedAt,
-        )!,
-    };
+        )!;
+      }
+    }
+    return result;
   }
 
   TranscriptRow _withDistinctStoredSecond(

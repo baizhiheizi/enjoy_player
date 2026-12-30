@@ -55,12 +55,14 @@ void main() {
       final journalRow = await db
           .customSelect('PRAGMA journal_mode')
           .getSingle();
+      final fkRow = await db.customSelect('PRAGMA foreign_keys').getSingle();
       final syncRow = await db.customSelect('PRAGMA synchronous').getSingle();
       final busyRow = await db.customSelect('PRAGMA busy_timeout').getSingle();
       final tempRow = await db.customSelect('PRAGMA temp_store').getSingle();
       final cacheRow = await db.customSelect('PRAGMA cache_size').getSingle();
 
       expect(journalRow.read<String>('journal_mode').toLowerCase(), 'wal');
+      expect(fkRow.read<int>('foreign_keys'), 1);
       expect(syncRow.read<int>('synchronous'), 1);
       expect(busyRow.read<int>('timeout'), 5000);
       expect(tempRow.read<int>('temp_store'), 2);

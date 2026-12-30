@@ -99,7 +99,6 @@ class VideoPosterCaptureService {
     required void Function(String absoluteThumbPath) onSessionThumbnail,
   }) {
     if (isRemoteThumbnailUrl(video.thumbnailUrl)) return;
-    if (localThumbnailFile(video.thumbnailUrl) != null) return;
 
     unawaited(
       captureAndPersist(
@@ -157,6 +156,7 @@ class VideoPosterCaptureService {
         _ref.read(echoModeProvider).active;
 
     try {
+      if (await resolveLocalThumbnailFile(video.thumbnailUrl) != null) return;
       if (restoredPositionMs == 0 && _ref.read(echoModeProvider).active) return;
 
       if (restoredPositionMs == 0) {
@@ -241,7 +241,7 @@ class VideoPosterCaptureService {
       final latest = await MediaRegistry(db).getVideoById(mediaId);
       if (latest == null) return;
       if (isRemoteThumbnailUrl(latest.thumbnailUrl)) return;
-      if (localThumbnailFile(latest.thumbnailUrl) != null) return;
+      if (await resolveLocalThumbnailFile(latest.thumbnailUrl) != null) return;
 
       final outPath = await videoThumbnailPathForContentHash(
         posterStorageKeyHexForVideo(latest),

@@ -50,7 +50,7 @@ class FfmpegMediaProbe {
       isWindows: Platform.isWindows,
       isLinux: Platform.isLinux,
     )) {
-      if (File(candidate).existsSync()) return candidate;
+      if (await File(candidate).exists()) return candidate;
     }
     try {
       final r = await Process.run('ffmpeg', ['-version']);

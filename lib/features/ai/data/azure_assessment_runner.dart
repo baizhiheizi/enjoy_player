@@ -245,7 +245,7 @@ void _logAzureAssessmentOutcome({
   );
 }
 
-int estimateAssessmentDurationSeconds(AssessmentRequest request) {
+Future<int> estimateAssessmentDurationSeconds(AssessmentRequest request) async {
   if (request.durationMs != null && request.durationMs! > 0) {
     return (request.durationMs! / 1000).ceil().clamp(1, 300);
   }
@@ -254,7 +254,7 @@ int estimateAssessmentDurationSeconds(AssessmentRequest request) {
     return (bytes.length ~/ 32000).clamp(1, 300);
   }
   try {
-    final len = File(request.audioPath!.trim()).lengthSync();
+    final len = await File(request.audioPath!.trim()).length();
     return (len ~/ 32000).clamp(1, 300);
   } catch (_) {
     return 15;

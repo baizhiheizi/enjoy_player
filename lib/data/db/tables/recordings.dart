@@ -5,7 +5,6 @@ import 'package:drift/drift.dart';
 
 import 'sync_metadata.dart';
 
-@TableIndex(name: 'idx_recordings_target', columns: {#targetType, #targetId})
 @TableIndex(
   name: 'idx_recordings_target_created',
   columns: {
@@ -19,6 +18,13 @@ import 'sync_metadata.dart';
 @TableIndex(
   name: 'idx_recordings_echo_region',
   columns: {#targetType, #targetId, #language, #referenceStart},
+)
+@TableIndex(
+  name: 'idx_recordings_score_created',
+  columns: {
+    #pronunciationScore,
+    IndexedColumn(#createdAt, orderBy: OrderingMode.desc),
+  },
 )
 @DataClassName('RecordingRow')
 class Recordings extends Table with SyncMetadataColumns {

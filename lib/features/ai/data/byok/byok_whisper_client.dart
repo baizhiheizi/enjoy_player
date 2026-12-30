@@ -1,6 +1,7 @@
 import 'dart:async' show TimeoutException;
 import 'dart:convert';
 
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_http_client.dart';
@@ -81,7 +82,7 @@ Future<Map<String, dynamic>> postWhisperTranscription({
       if (responseFormat == 'text') {
         return {'text': body.trim()};
       }
-      final decoded = jsonDecode(body);
+      final decoded = await decodeJsonGated(body);
       if (decoded is! Map) {
         throw ApiException(
           message: 'Expected JSON object from Whisper',

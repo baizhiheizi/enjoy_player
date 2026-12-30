@@ -8,7 +8,13 @@ library;
 
 import 'package:drift/drift.dart';
 
-@TableIndex(name: 'idx_ai_cache_kind_updated_at', columns: {#kind, #updatedAt})
+@TableIndex(
+  name: 'idx_ai_cache_kind_updated_at',
+  columns: {
+    #kind,
+    IndexedColumn(#updatedAt, orderBy: OrderingMode.desc),
+  },
+)
 @TableIndex(
   name: 'idx_ai_cache_lang_pair',
   columns: {#sourceLanguage, #targetLanguage},

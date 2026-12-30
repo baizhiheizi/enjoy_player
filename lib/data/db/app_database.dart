@@ -107,14 +107,20 @@ class AppDatabase extends _$AppDatabase {
     QueryExecutor? executor,
     String name = deviceGlobalDatabaseName,
     DriftNativeOptions? native,
+    int readPool = defaultDriftReadPoolSize,
   }) : _dbName = name,
        super(
          executor ??
-             driftDatabase(
+             openDriftBackgroundDatabase(
                name: name,
-               native: native ?? defaultDriftNativeOptions(),
+               options: native ?? defaultDriftNativeOptions(),
+               readPool: readPool,
              ),
        );
+
+  static const String _kCreateCraftLastTakePathIndexSql =
+      'CREATE INDEX IF NOT EXISTS idx_craft_entries_last_take_path '
+      'ON craft_entries (last_take_path) WHERE last_take_path IS NOT NULL';
 
   /// Drift file name for device-global settings (`enjoy_player.sqlite`).
   ///
@@ -127,27 +133,43 @@ class AppDatabase extends _$AppDatabase {
   /// whether they are about to read the device-global DB or a per-user DB
   /// without having to inspect the executor.
   final String _dbName;
+  bool _opened = false;
+  bool _closed = false;
 
-  /// Base name passed to [driftDatabase] (no `.sqlite` suffix).
+  /// Base name passed to [openDriftBackgroundDatabase] (no `.sqlite` suffix).
   String get databaseFileBaseName => _dbName;
 
   /// True when this instance serves the device-global settings file.
   bool get isDeviceGlobalDatabase => _dbName == deviceGlobalDatabaseName;
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      await m.database.customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_ai_cache_kind_updated_at '
-        'ON ai_cache (kind, updated_at DESC)',
-      );
+      await m.database.customStatement(_kCreateCraftLastTakePathIndexSql);
     },
     onUpgrade: (m, from, to) async {
       await _runMigrations(m, from, to);
     },
+    beforeOpen: (_) async {
+      _opened = true;
+    },
   );
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    if (_opened) {
+      try {
+        await customStatement('PRAGMA optimize;');
+      } on Object catch (e, st) {
+        _log.fine('PRAGMA optimize before close skipped', e, st);
+      }
+    }
+    await super.close();
+  }
 }

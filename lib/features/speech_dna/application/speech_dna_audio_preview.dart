@@ -9,12 +9,14 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
+import 'package:enjoy_player/data/files/app_directories.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 final _log = logNamed('speechDna.audio');
 
@@ -31,24 +33,44 @@ const Set<String> _kKnownAudioExtensions = {
   '.mp4',
 };
 
+const int kSpeechDnaAudioCacheMaxBytes = 50 * 1024 * 1024;
+const Duration kSpeechDnaAudioCacheMaxAge = Duration(days: 14);
+
 final class SpeechDnaAudioCache {
   SpeechDnaAudioCache({
     required this.httpClient,
     SpeechDnaCacheDirResolver? resolveCacheDir,
-  }) : _resolveCacheDir = resolveCacheDir ?? _defaultCacheDir;
+    int maxBytes = kSpeechDnaAudioCacheMaxBytes,
+    Duration maxAge = kSpeechDnaAudioCacheMaxAge,
+    DateTime Function()? clock,
+  }) : _resolveCacheDir = resolveCacheDir ?? _defaultCacheDir,
+       _clock = clock ?? DateTime.now {
+    _diskCache = BoundedDiskCache(
+      resolveDir: _resolveCacheDir,
+      maxBytes: maxBytes,
+      maxAge: maxAge,
+      clock: _clock,
+    );
+  }
 
   final http.Client httpClient;
   final SpeechDnaCacheDirResolver _resolveCacheDir;
+  final DateTime Function() _clock;
+  late final BoundedDiskCache _diskCache;
   final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
 
   static Future<Directory> _defaultCacheDir() async {
-    final temp = await getTemporaryDirectory();
-    final dir = Directory(p.join(temp.path, 'speech_dna_audio'));
+    final cache = await cachedApplicationCacheDirectory();
+    final dir = Directory(p.join(cache.path, 'speech_dna_audio'));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
     return dir;
   }
+
+  Future<void> clear() => _diskCache.clear();
+
+  Future<void> prune() => _diskCache.prune();
 
   String _extensionForUrl(String url) {
     final ext = p.extension(Uri.tryParse(url)?.path ?? '').toLowerCase();
@@ -97,6 +119,7 @@ final class SpeechDnaAudioCache {
       p.join(dir.path, '${keyForUrl(url)}${_extensionForUrl(url)}'),
     );
     if (await file.exists() && await file.length() > 0) {
+      await _diskCache.touch(file);
       return file;
     }
     final response = await httpClient.get(uri);
@@ -115,16 +138,24 @@ final class SpeechDnaAudioCache {
       await partial.writeAsBytes(bytes, flush: true);
       if (await file.exists()) await file.delete();
       await partial.rename(file.path);
+      await _diskCache.touch(file);
     } on Object {
       if (await partial.exists()) await partial.delete();
       rethrow;
     }
+    await _diskCache.prune();
     return file;
   }
 }
 
 final speechDnaAudioCacheProvider = Provider<SpeechDnaAudioCache>((ref) {
-  return SpeechDnaAudioCache(httpClient: ref.watch(httpClientProvider));
+  final cache = SpeechDnaAudioCache(httpClient: ref.watch(httpClientProvider));
+  ref.listen(accountSessionCtrlProvider, (prev, next) {
+    if (prev?.userId != null && next.userId != prev?.userId) {
+      unawaited(cache.clear());
+    }
+  });
+  return cache;
 });
 
 final class SpeechDnaAudioPreviewState {

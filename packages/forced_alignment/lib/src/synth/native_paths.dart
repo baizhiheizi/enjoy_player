@@ -146,9 +146,22 @@ bool _isUsableDataDir(String path) {
   );
 }
 
+Future<bool> _isUsableDataDirAsync(String path) async {
+  final dir = Directory(path);
+  if (!await dir.exists()) return false;
+  return dir.list().any(
+    (e) => e.path.split(Platform.pathSeparator).last != '.gitkeep',
+  );
+}
+
 bool _libraryPathIsUsable(String path) {
   if (File(path).existsSync()) return true;
   return path == kEspeakAndroidSoname;
+}
+
+Future<bool> _libraryPathIsUsableAsync(String path) async {
+  if (path == kEspeakAndroidSoname) return true;
+  return File(path).exists();
 }
 
 /// First existing library path, or null.
@@ -157,6 +170,18 @@ String? resolveEspeakLibraryPath() {
   _debugLibraryResolveCount++;
   _cachedLibraryPath = _resolveEspeakLibraryPathUncached();
   _hasCachedLibraryPath = true;
+  return _cachedLibraryPath;
+}
+
+/// Async counterpart of [resolveEspeakLibraryPath], sharing the same cache.
+Future<String?> resolveEspeakLibraryPathAsync() async {
+  if (_hasCachedLibraryPath) return _cachedLibraryPath;
+  _debugLibraryResolveCount++;
+  final resolved = await _resolveEspeakLibraryPathUncachedAsync();
+  if (!_hasCachedLibraryPath) {
+    _cachedLibraryPath = resolved;
+    _hasCachedLibraryPath = true;
+  }
   return _cachedLibraryPath;
 }
 
@@ -181,12 +206,45 @@ String? _resolveEspeakLibraryPathUncached() {
   return null;
 }
 
+Future<String?> _resolveEspeakLibraryPathUncachedAsync() async {
+  if (_libraryPathOverride != null &&
+      await _libraryPathIsUsableAsync(_libraryPathOverride!)) {
+    return _libraryPathOverride;
+  }
+  final os = espeakOsFolderName();
+  for (final root in espeakNativeSearchRoots()) {
+    for (final name in espeakLibraryFileNames()) {
+      final candidate =
+          '$root${Platform.pathSeparator}$os${Platform.pathSeparator}$name';
+      if (await File(candidate).exists()) return candidate;
+      final flat = '$root${Platform.pathSeparator}$name';
+      if (await File(flat).exists()) return flat;
+    }
+  }
+  for (final candidate in espeakBundleLibraryCandidates()) {
+    if (await File(candidate).exists()) return candidate;
+  }
+  return null;
+}
+
 /// First existing `espeak-ng-data` directory, or null.
 String? resolveEspeakDataPath() {
   if (_hasCachedDataPath) return _cachedDataPath;
   _debugDataResolveCount++;
   _cachedDataPath = _resolveEspeakDataPathUncached();
   _hasCachedDataPath = true;
+  return _cachedDataPath;
+}
+
+/// Async counterpart of [resolveEspeakDataPath], sharing the same cache.
+Future<String?> resolveEspeakDataPathAsync() async {
+  if (_hasCachedDataPath) return _cachedDataPath;
+  _debugDataResolveCount++;
+  final resolved = await _resolveEspeakDataPathUncachedAsync();
+  if (!_hasCachedDataPath) {
+    _cachedDataPath = resolved;
+    _hasCachedDataPath = true;
+  }
   return _cachedDataPath;
 }
 
@@ -204,6 +262,21 @@ String? _resolveEspeakDataPathUncached() {
   return null;
 }
 
+Future<String?> _resolveEspeakDataPathUncachedAsync() async {
+  if (_dataPathOverride != null &&
+      await Directory(_dataPathOverride!).exists()) {
+    return _dataPathOverride;
+  }
+  for (final root in espeakNativeSearchRoots()) {
+    final candidate = '$root${Platform.pathSeparator}espeak-ng-data';
+    if (await _isUsableDataDirAsync(candidate)) return candidate;
+  }
+  for (final candidate in espeakBundleDataCandidates()) {
+    if (await _isUsableDataDirAsync(candidate)) return candidate;
+  }
+  return null;
+}
+
 /// Relative paths from [kEspeakRequiredDataRelativePaths] that are missing
 /// under [dataDir]. Empty means focus voices can resolve via SetVoiceByName.
 List<String> missingEspeakRequiredDataFiles(String dataDir) {
@@ -212,4 +285,16 @@ List<String> missingEspeakRequiredDataFiles(String dataDir) {
     for (final rel in kEspeakRequiredDataRelativePaths)
       if (!File('$dataDir$sep${rel.replaceAll('/', sep)}').existsSync()) rel,
   ];
+}
+
+/// Async counterpart of [missingEspeakRequiredDataFiles].
+Future<List<String>> missingEspeakRequiredDataFilesAsync(String dataDir) async {
+  final sep = Platform.pathSeparator;
+  final missing = <String>[];
+  for (final rel in kEspeakRequiredDataRelativePaths) {
+    if (!await File('$dataDir$sep${rel.replaceAll('/', sep)}').exists()) {
+      missing.add(rel);
+    }
+  }
+  return missing;
 }

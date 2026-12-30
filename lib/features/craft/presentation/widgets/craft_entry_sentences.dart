@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_sentence_splitter.dart';
@@ -67,7 +68,62 @@ List<CraftAlignedSentence> craftAlignedSentencesForEntry(
   final cached = craftSentenceMemoBucket.peek(key);
   if (cached != null) return cached as List<CraftAlignedSentence>;
 
-  final result = _deriveCraftAlignedSentences(displayText, rawAlignment);
+  final result = _deriveCraftAlignedSentences(
+    displayText,
+    _parseAlignedWordStarts(rawAlignment),
+  );
+  final stored = result.isEmpty
+      ? const <CraftAlignedSentence>[]
+      : List<CraftAlignedSentence>.unmodifiable(result);
+  craftSentenceMemoBucket.put(key, stored);
+  return stored;
+}
+
+/// Returns memoized aligned sentences without decoding payloads larger than
+/// [kGatedJsonDecodeChars] on the UI isolate.
+List<CraftAlignedSentence> peekOrDeriveCraftAlignedSentencesForEntry(
+  CraftEntryModel entry, {
+  String? text,
+}) {
+  final rawAlignment = entry.alignmentJson;
+  if (rawAlignment == null || rawAlignment.isEmpty) return const [];
+  final displayText = text ?? entry.activeText;
+  if (displayText.trim().isEmpty) return const [];
+
+  final key = (entry.activeVariant, displayText, rawAlignment);
+  final cached = craftSentenceMemoBucket.peek(key);
+  if (cached != null) return cached as List<CraftAlignedSentence>;
+  if (rawAlignment.length > kGatedJsonDecodeChars) return const [];
+
+  final result = _deriveCraftAlignedSentences(
+    displayText,
+    _parseAlignedWordStarts(rawAlignment),
+  );
+  final stored = result.isEmpty
+      ? const <CraftAlignedSentence>[]
+      : List<CraftAlignedSentence>.unmodifiable(result);
+  craftSentenceMemoBucket.put(key, stored);
+  return stored;
+}
+
+/// Async counterpart of [craftAlignedSentencesForEntry] that decodes payloads
+/// larger than [kGatedJsonDecodeChars] off the UI isolate and caches them in
+/// [craftSentenceMemoBucket].
+Future<List<CraftAlignedSentence>> craftAlignedSentencesForEntryGated(
+  CraftEntryModel entry, {
+  String? text,
+}) async {
+  final rawAlignment = entry.alignmentJson;
+  if (rawAlignment == null || rawAlignment.isEmpty) return const [];
+  final displayText = text ?? entry.activeText;
+  if (displayText.trim().isEmpty) return const [];
+
+  final key = (entry.activeVariant, displayText, rawAlignment);
+  final cached = craftSentenceMemoBucket.peek(key);
+  if (cached != null) return cached as List<CraftAlignedSentence>;
+
+  final items = await _parseAlignedWordStartsGated(rawAlignment);
+  final result = _deriveCraftAlignedSentences(displayText, items);
   final stored = result.isEmpty
       ? const <CraftAlignedSentence>[]
       : List<CraftAlignedSentence>.unmodifiable(result);
@@ -77,12 +133,11 @@ List<CraftAlignedSentence> craftAlignedSentencesForEntry(
 
 List<CraftAlignedSentence> _deriveCraftAlignedSentences(
   String displayText,
-  String rawAlignment,
+  List<_AlignedWordStart>? items,
 ) {
   final sentences = _splitSentenceSlices(displayText);
   if (sentences.length < 2) return const [];
 
-  final items = _parseAlignedWordStarts(rawAlignment);
   if (items == null || items.isEmpty) return const [];
 
   final result = <CraftAlignedSentence>[];
@@ -171,6 +226,17 @@ List<_AlignedWordStart>? _parseAlignedWordStarts(String raw) {
       items.add(_AlignedWordStart(normWord: norm, startMs: startRaw.toInt()));
     }
     return items.isEmpty ? null : items;
+  } on FormatException {
+    return null;
+  }
+}
+
+Future<List<_AlignedWordStart>?> _parseAlignedWordStartsGated(
+  String raw,
+) async {
+  try {
+    return await decodeJsonGated(raw, decode: _parseAlignedWordStarts)
+        as List<_AlignedWordStart>?;
   } on FormatException {
     return null;
   }

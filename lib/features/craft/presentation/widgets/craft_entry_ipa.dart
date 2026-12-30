@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:azure_speech/azure_speech.dart';
 
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
@@ -48,6 +49,60 @@ List<TranscriptWord>? craftAlignedWordsForEntry(
   return result;
 }
 
+/// Returns a memoized alignment result without decoding payloads larger than
+/// [kGatedJsonDecodeChars] on the UI isolate.
+List<TranscriptWord>? peekOrDeriveCraftAlignedWordsForEntry(
+  CraftEntryModel entry,
+  CraftMiniEchoFeedback? feedback,
+) {
+  final azureWords = feedback?.detail?.primaryNBest?.words ?? const [];
+  final bucket = craftIpaMemoBucket(azureWords);
+  final alignmentJson = entry.alignmentJson ?? '';
+  final key = (entry.activeVariant, entry.activeText, alignmentJson);
+  final cached = bucket.peek(key);
+  if (cached != null) {
+    return identical(cached, _nullAlignedWordsSentinel)
+        ? null
+        : cached as List<TranscriptWord>;
+  }
+  if (alignmentJson.length > kGatedJsonDecodeChars) {
+    return null;
+  }
+  final result = _deriveCraftAlignedWords(entry, azureWords);
+  bucket.put(key, result ?? _nullAlignedWordsSentinel);
+  return result;
+}
+
+/// Async counterpart of [craftAlignedWordsForEntry] that decodes alignment
+/// JSON payloads larger than [kGatedJsonDecodeChars] off the UI isolate and
+/// caches the result in [craftIpaMemoBucket].
+Future<List<TranscriptWord>?> craftAlignedWordsForEntryGated(
+  CraftEntryModel entry,
+  CraftMiniEchoFeedback? feedback,
+) async {
+  final azureWords = feedback?.detail?.primaryNBest?.words ?? const [];
+  final bucket = craftIpaMemoBucket(azureWords);
+  final alignmentJson = entry.alignmentJson ?? '';
+  final key = (entry.activeVariant, entry.activeText, alignmentJson);
+  final cached = bucket.peek(key);
+  if (cached != null) {
+    return identical(cached, _nullAlignedWordsSentinel)
+        ? null
+        : cached as List<TranscriptWord>;
+  }
+  final alignmentItems =
+      (entry.activeVariant == CraftVariant.natural && alignmentJson.isNotEmpty)
+      ? await _parseAlignmentItemsGated(alignmentJson)
+      : null;
+  final result = _deriveCraftAlignedWordsFromItems(
+    entry,
+    azureWords,
+    alignmentItems,
+  );
+  bucket.put(key, result ?? _nullAlignedWordsSentinel);
+  return result;
+}
+
 List<TranscriptWord>? _deriveCraftAlignedWords(
   CraftEntryModel entry,
   List<AzureWordAssessment> azureWords,
@@ -58,7 +113,14 @@ List<TranscriptWord>? _deriveCraftAlignedWords(
           entry.alignmentJson!.isNotEmpty)
       ? _parseAlignmentItems(entry.alignmentJson!)
       : null;
+  return _deriveCraftAlignedWordsFromItems(entry, azureWords, alignmentItems);
+}
 
+List<TranscriptWord>? _deriveCraftAlignedWordsFromItems(
+  CraftEntryModel entry,
+  List<AzureWordAssessment> azureWords,
+  List<_AlignmentItem>? alignmentItems,
+) {
   final coarseTokens = entry.activeText
       .split(craftIpaWhitespacePattern)
       .where((t) => t.isNotEmpty)

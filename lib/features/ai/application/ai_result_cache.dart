@@ -21,6 +21,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -131,7 +132,7 @@ class AiResultCache<V extends Object> {
       if (!ownsSlot()) throw ended;
       if (!slot.refresh && row != null) {
         try {
-          final decoded = _decode(row.payloadJson);
+          final decoded = await _decode(row.payloadJson);
           _l1.put(cacheKey, decoded);
           _log.finest('ai_cache hit l2 kind=${kind.wire} key=$key');
           return decoded;
@@ -250,8 +251,8 @@ class AiResultCache<V extends Object> {
 
   String _cacheKey(AiKind kind, String key) => '${kind.wire}|$key';
 
-  V _decode(String payloadJson) {
-    final map = jsonDecode(payloadJson) as Map<String, dynamic>;
+  Future<V> _decode(String payloadJson) async {
+    final map = await decodeJsonGated(payloadJson) as Map<String, dynamic>;
     return _fromJson(map);
   }
 }

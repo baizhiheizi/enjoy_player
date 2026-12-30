@@ -218,7 +218,7 @@ Future<FfmpegRunResult> _finish(
 Future<void> _deleteIfExists(String path) async {
   try {
     final file = File(path);
-    if (file.existsSync()) await file.delete();
+    if (await file.exists()) await file.delete();
   } on Object catch (e, st) {
     _log.fine('failed to delete temp output $path', e, st);
   }

@@ -31,7 +31,7 @@ Future<bool> markSoftwareGlForNextLaunch({Directory? supportDirectory}) async {
     final dir = supportDirectory ?? await getApplicationSupportDirectory();
     await dir.create(recursive: true);
     final marker = File(p.join(dir.path, softwareGlMarkerFileName));
-    if (!marker.existsSync()) {
+    if (!await marker.exists()) {
       await marker.create();
     }
     return true;

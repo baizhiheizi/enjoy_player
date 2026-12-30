@@ -124,6 +124,37 @@ void main() {
       expect(name, startsWith('8_to_10_'));
       expect(name, endsWith('.json'));
     });
+
+    test(
+      'rotates migration backups keeping only the latest 2 JSON files',
+      () async {
+        final migrationsDir = Directory(p.join(supportDir.path, 'migrations'))
+          ..createSync(recursive: true);
+        final oldest = File(p.join(migrationsDir.path, '1_to_2_old.json'))
+          ..writeAsStringSync('{}');
+        oldest.setLastModifiedSync(DateTime.utc(2026, 1, 1));
+        final middle = File(p.join(migrationsDir.path, '2_to_3_mid.json'))
+          ..writeAsStringSync('{}');
+        middle.setLastModifiedSync(DateTime.utc(2026, 1, 2));
+        final ignored = File(p.join(migrationsDir.path, 'keep.txt'))
+          ..writeAsStringSync('note');
+
+        final newestPath = await backupToJson(db, from: 3, to: 4);
+        expect(newestPath, isNotNull);
+
+        final remainingJson = migrationsDir
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.json'))
+            .map((f) => p.basename(f.path))
+            .toList();
+        expect(remainingJson, hasLength(2));
+        expect(remainingJson, contains(p.basename(newestPath!)));
+        expect(remainingJson, contains('2_to_3_mid.json'));
+        expect(remainingJson, isNot(contains('1_to_2_old.json')));
+        expect(ignored.existsSync(), isTrue);
+      },
+    );
   });
 }
 

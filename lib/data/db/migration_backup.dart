@@ -33,10 +33,13 @@ const migrationBackupTableNames = <String>[
 /// `app_support/migrations/<from>_to_<to>_<timestamp>.json`.
 ///
 /// Returns the absolute backup path, or `null` when the write failed.
+const int maxMigrationBackups = 2;
+
 Future<String?> backupToJson(
   GeneratedDatabase db, {
   required int from,
   required int to,
+  int keepLatest = maxMigrationBackups,
 }) async {
   try {
     final support = await getApplicationSupportDirectory();
@@ -61,6 +64,7 @@ Future<String?> backupToJson(
     }
 
     await dest.writeAsString(jsonEncode(_jsonify(payload)));
+    await rotateMigrationBackups(backupDir, keepLatest: keepLatest);
     _log.warning(
       'backupToJson: wrote ${dest.path} before destructive migration '
       '($from → $to)',
@@ -69,6 +73,37 @@ Future<String?> backupToJson(
   } catch (e, st) {
     _log.warning('backupToJson failed ($from → $to)', e, st);
     return null;
+  }
+}
+
+/// Keeps only the [keepLatest] newest `.json` backup files in [backupDir].
+Future<void> rotateMigrationBackups(
+  Directory backupDir, {
+  int keepLatest = maxMigrationBackups,
+}) async {
+  try {
+    if (!await backupDir.exists()) return;
+    final entries = <({File file, DateTime modified})>[];
+    await for (final entity in backupDir.list(followLinks: false)) {
+      if (entity is! File || !entity.path.endsWith('.json')) continue;
+      final stat = await entity.stat();
+      entries.add((file: entity, modified: stat.modified));
+    }
+    if (entries.length <= keepLatest) return;
+    entries.sort((a, b) {
+      final byTime = b.modified.compareTo(a.modified);
+      if (byTime != 0) return byTime;
+      return b.file.path.compareTo(a.file.path);
+    });
+    for (final stale in entries.skip(keepLatest)) {
+      try {
+        await stale.file.delete();
+      } on Object catch (e, st) {
+        _log.fine('failed to delete stale backup ${stale.file.path}', e, st);
+      }
+    }
+  } on Object catch (e, st) {
+    _log.fine('rotateMigrationBackups failed for ${backupDir.path}', e, st);
   }
 }
 

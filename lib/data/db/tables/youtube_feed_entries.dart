@@ -7,7 +7,10 @@ import 'package:drift/drift.dart';
   name: 'idx_youtube_feed_entries_channel_published',
   columns: {#channelId, #publishedAt},
 )
-@TableIndex(name: 'idx_youtube_feed_entries_published', columns: {#publishedAt})
+@TableIndex(
+  name: 'idx_youtube_feed_entries_published',
+  columns: {IndexedColumn(#publishedAt, orderBy: OrderingMode.desc)},
+)
 @DataClassName('YoutubeFeedEntryRow')
 class YoutubeFeedEntries extends Table {
   @override

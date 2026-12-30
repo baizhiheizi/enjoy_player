@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/rest_api.dart';
 import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
@@ -310,7 +311,7 @@ Stream<CraftStreamEvent> parseCraftSseByteStream(
   String? currentEvent;
   final dataLines = <String>[];
 
-  CraftStreamEvent? flushFrame() {
+  Future<CraftStreamEvent?> flushFrame() async {
     if (dataLines.isEmpty) {
       currentEvent = null;
       return null;
@@ -319,7 +320,7 @@ Stream<CraftStreamEvent> parseCraftSseByteStream(
     final rawData = dataLines.join('\n');
     currentEvent = null;
     dataLines.clear();
-    return parseCraftSseEvent(eventName, rawData);
+    return parseCraftSseEventGated(eventName, rawData);
   }
 
   await for (final line
@@ -327,7 +328,7 @@ Stream<CraftStreamEvent> parseCraftSseByteStream(
           .transform(const Utf8Decoder(allowMalformed: true))
           .transform(const LineSplitter())) {
     if (line.isEmpty) {
-      final event = flushFrame();
+      final event = await flushFrame();
       if (event != null) yield event;
       continue;
     }
@@ -339,8 +340,25 @@ Stream<CraftStreamEvent> parseCraftSseByteStream(
     }
   }
 
-  final trailing = flushFrame();
+  final trailing = await flushFrame();
   if (trailing != null) yield trailing;
+}
+
+/// Async counterpart of [parseCraftSseEvent] that decodes SSE payloads larger
+/// than [kGatedJsonDecodeChars] off the UI isolate.
+Future<CraftStreamEvent?> parseCraftSseEventGated(
+  String eventName,
+  String rawData,
+) async {
+  if (rawData.isEmpty) return null;
+  JsonMap? decoded;
+  try {
+    decoded = castJsonObjectOrNull(await decodeJsonGated(rawData));
+  } on FormatException {
+    return null;
+  }
+  if (decoded == null) return null;
+  return _craftStreamEventFromDecoded(eventName, decoded);
 }
 
 CraftStreamEvent? parseCraftSseEvent(String eventName, String rawData) {
@@ -352,7 +370,13 @@ CraftStreamEvent? parseCraftSseEvent(String eventName, String rawData) {
     return null;
   }
   if (decoded == null) return null;
+  return _craftStreamEventFromDecoded(eventName, decoded);
+}
 
+CraftStreamEvent? _craftStreamEventFromDecoded(
+  String eventName,
+  JsonMap decoded,
+) {
   switch (eventName) {
     case 'entry_created':
       final createdAtRaw = (decoded['created_at'] ?? decoded['createdAt'])

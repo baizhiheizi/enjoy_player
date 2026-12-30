@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/tables/youtube_feed_entries.dart';
+import 'package:flutter/foundation.dart';
 
 part 'youtube_feed_entry_dao.g.dart';
 
@@ -15,18 +17,27 @@ class YoutubeFeedEntryDao extends DatabaseAccessor<AppDatabase>
   /// emission. 300 covers one refresh cycle of every subscription at the
   /// spec budget (20 × 15 RSS entries). One-shot queries stay unbounded.
   static const int timelineWatchLimit = 300;
+  static const int channelWatchLimit = 200;
 
-  Stream<List<YoutubeFeedEntryRow>> watchTimeline() =>
+  Stream<List<YoutubeFeedEntryRow>> watchTimeline({
+    int limit = timelineWatchLimit,
+  }) =>
       (select(youtubeFeedEntries)
             ..orderBy([(t) => OrderingTerm.desc(t.publishedAt)])
-            ..limit(timelineWatchLimit))
-          .watch();
+            ..limit(limit))
+          .watch()
+          .distinctBy(listEquals);
 
-  Stream<List<YoutubeFeedEntryRow>> watchForChannel(String channelId) =>
+  Stream<List<YoutubeFeedEntryRow>> watchForChannel(
+    String channelId, {
+    int limit = channelWatchLimit,
+  }) =>
       (select(youtubeFeedEntries)
             ..where((t) => t.channelId.equals(channelId))
-            ..orderBy([(t) => OrderingTerm.desc(t.publishedAt)]))
-          .watch();
+            ..orderBy([(t) => OrderingTerm.desc(t.publishedAt)])
+            ..limit(limit))
+          .watch()
+          .distinctBy(listEquals);
 
   Future<List<YoutubeFeedEntryRow>> getForChannel(String channelId) =>
       (select(youtubeFeedEntries)

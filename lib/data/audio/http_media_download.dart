@@ -69,10 +69,12 @@ Future<String> downloadHttpMediaToTemp(
     if (cancel?.isCancelled ?? false) {
       throw const HttpMediaDownloadException('cancelled');
     }
-    if (!file.existsSync() || file.lengthSync() <= 0) {
+    final fileExists = await file.exists();
+    final fileLength = fileExists ? await file.length() : 0;
+    if (!fileExists || fileLength <= 0) {
       throw const HttpMediaDownloadException('download was empty');
     }
-    _log.info('downloaded ${file.lengthSync()} bytes for FFmpeg');
+    _log.info('downloaded $fileLength bytes for FFmpeg');
     return file.path;
   } on HttpMediaDownloadException {
     if (dir != null) {
@@ -103,7 +105,7 @@ Future<void> deleteDownloadedHttpMedia(String path) async {
 Future<void> _deleteTempDir(Directory parent) async {
   try {
     if (!p.basename(parent.path).startsWith('enjoy_media_')) return;
-    if (parent.existsSync()) {
+    if (await parent.exists()) {
       await parent.delete(recursive: true);
     }
   } on Object catch (e, st) {
