@@ -89,7 +89,7 @@ final class StoreProductsProvider
   }
 }
 
-String _$storeProductsHash() => r'7085f8b868179c7f657366baa7b2fb6b204c69f1';
+String _$storeProductsHash() => r'fdf3851b1a798a291f9a91cd722531f19afaf26d';
 
 @ProviderFor(StoreIapCtrl)
 final storeIapCtrlProvider = StoreIapCtrlProvider._();
@@ -123,7 +123,7 @@ final class StoreIapCtrlProvider
   }
 }
 
-String _$storeIapCtrlHash() => r'6b40dca0658545cc1d65dbb32856abda742aaeff';
+String _$storeIapCtrlHash() => r'02f5abef3f3e6bc480834a885e4fbfd8b879ba25';
 
 abstract class _$StoreIapCtrl extends $Notifier<StoreIapState> {
   StoreIapState build();

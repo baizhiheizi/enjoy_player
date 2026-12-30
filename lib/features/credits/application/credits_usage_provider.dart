@@ -89,7 +89,7 @@ class CreditsUsageFiltersCtrl extends _$CreditsUsageFiltersCtrl {
   }
 }
 
-@Riverpod(keepAlive: true, retry: noProviderRetry)
+@Riverpod(retry: noProviderRetry)
 Future<CreditsUsagePage> creditsUsagePage(Ref ref) async {
   final userId = ref.watch(accountSessionCtrlProvider.select((s) => s.userId));
   if (userId == null) {

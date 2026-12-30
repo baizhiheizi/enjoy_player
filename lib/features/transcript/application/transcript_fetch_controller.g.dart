@@ -20,7 +20,7 @@ final class TranscriptFetchCtrlProvider
   }) : super(
          retry: null,
          name: r'transcriptFetchCtrlProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -59,7 +59,7 @@ final class TranscriptFetchCtrlProvider
 }
 
 String _$transcriptFetchCtrlHash() =>
-    r'9089e1cf1314a05d0414078f0a0fc206eac7e778';
+    r'697f428eebd1cde75e2feee5061b8d70ba131c01';
 
 final class TranscriptFetchCtrlFamily extends $Family
     with
@@ -76,7 +76,7 @@ final class TranscriptFetchCtrlFamily extends $Family
         name: r'transcriptFetchCtrlProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   TranscriptFetchCtrlProvider call(String mediaId) =>

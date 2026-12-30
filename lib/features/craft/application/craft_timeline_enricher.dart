@@ -1,9 +1,9 @@
 /// Craft-save hook: attach nested word/phone spans via alignSegments.
 library;
 
+import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 
@@ -48,10 +48,9 @@ final class CraftTimelineEnricher {
     if (timelineJson == null) return null;
 
     final lines = timelineJson.length > 64 * 1024
-        ? await compute(
-            tryDecodeTimelineJson,
-            timelineJson,
-            debugLabel: 'craft-timeline-decode',
+        ? await Isolate.run(
+            () => tryDecodeTimelineJson(timelineJson),
+            debugName: 'craft-timeline-decode',
           )
         : tryDecodeTimelineJson(timelineJson);
     if (lines == null) {

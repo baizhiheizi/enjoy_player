@@ -36,7 +36,7 @@ final class TranscriptTypefaceSettingsProvider
 }
 
 String _$transcriptTypefaceSettingsHash() =>
-    r'0a497781e73cab01fca989507bd4ee74f8fd7498';
+    r'97c3bcd3f30f7e1dfe1e197a05de606ec9274244';
 
 abstract class _$TranscriptTypefaceSettings
     extends $AsyncNotifier<TranscriptTypeface> {

@@ -55,9 +55,30 @@ class WordPracticeState {
       loopEndMs: clearLoop ? null : (loopEndMs ?? this.loopEndMs),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WordPracticeState &&
+          other.chosenLineIndex == chosenLineIndex &&
+          other.chosenWordIndex == chosenWordIndex &&
+          other.loopLineIndex == loopLineIndex &&
+          other.loopWordIndex == loopWordIndex &&
+          other.loopStartMs == loopStartMs &&
+          other.loopEndMs == loopEndMs;
+
+  @override
+  int get hashCode => Object.hash(
+    chosenLineIndex,
+    chosenWordIndex,
+    loopLineIndex,
+    loopWordIndex,
+    loopStartMs,
+    loopEndMs,
+  );
 }
 
-@Riverpod(keepAlive: true)
+@riverpod
 class WordPracticeSession extends _$WordPracticeSession {
   /// When the current loop window was opened — for practice duration.
   DateTime? _loopStartedAt;

@@ -9,12 +9,6 @@ plugins:
       scoped_providers_should_specify_dependencies: false
       # 20 hits in lib/ + 69 in test/ fakes; requires public notifier API redesign.
       avoid_public_notifier_properties: false
-      # 5 hits where keepAlive controllers perform one-shot ref.read() on
-      # @Riverpod(keepAlive: false) billing/credits providers; changing those
-      # provider lifetimes warrants a dedicated follow-up with cache tests.
-      only_use_keep_alive_inside_keep_alive: false
-      # 1 hit (LookupCoordinator.open takes BuildContext); caller refactor deferred.
-      avoid_build_context_in_providers: false
 
 analyzer:
   language:

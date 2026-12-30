@@ -42,6 +42,7 @@ class OnboardingProgress extends _$OnboardingProgress {
       SettingsKeys.onboardingEmptyTranscripts.keyFor(mediaId),
     );
     final status = TipStatus.parse(raw);
+    if (!ref.mounted) return status;
     final current = state.asData?.value ?? const TipProgressSnapshot();
     state = AsyncData(
       current.copyWith(
@@ -60,6 +61,7 @@ class OnboardingProgress extends _$OnboardingProgress {
     final raw = await db.settingsDao.readSetting(
       SettingsKeys.onboardingTipProgressV1,
     );
+    if (!ref.mounted) return;
     final fromDb = TipProgressSnapshot.decodeGlobalJson(raw);
     final memory = state.asData?.value.global ?? const <String, TipStatus>{};
     final nextGlobal = <String, TipStatus>{
@@ -71,6 +73,7 @@ class OnboardingProgress extends _$OnboardingProgress {
       SettingsKeys.onboardingTipProgressV1,
       TipProgressSnapshot.encodeGlobalJson(nextGlobal),
     );
+    if (!ref.mounted) return;
     final current = state.asData?.value ?? const TipProgressSnapshot();
     state = AsyncData(current.copyWith(global: nextGlobal));
     _log.fine('markGlobal ${tip.id}=${status.storageValue}');
@@ -83,6 +86,7 @@ class OnboardingProgress extends _$OnboardingProgress {
       SettingsKeys.onboardingEmptyTranscripts.keyFor(mediaId),
       status.storageValue,
     );
+    if (!ref.mounted) return;
     final current = state.asData?.value ?? const TipProgressSnapshot();
     state = AsyncData(
       current.copyWith(
@@ -101,6 +105,7 @@ class OnboardingProgress extends _$OnboardingProgress {
     await db.settingsDao.deleteKeysWithPrefix(
       SettingsKeys.onboardingEmptyTranscriptPrefix,
     );
+    if (!ref.mounted) return;
     state = const AsyncData(TipProgressSnapshot());
     _log.info('resetAll tip progress');
   }

@@ -2,8 +2,8 @@
 library;
 
 import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
@@ -72,22 +72,24 @@ class JsonFeedParser {
 
   /// [parse] for feed bodies large enough (a merged channel feed reaches a
   /// few hundred KB) to justify decoding + mapping off the UI isolate via
-  /// [compute], gated by the shared [kGatedJsonDecodeChars] threshold.
+  /// [Isolate.run], gated by the shared [kGatedJsonDecodeChars] threshold.
   Future<JsonFeedResult> parseGated(String jsonBody) {
     if (jsonBody.length <= kGatedJsonDecodeChars) {
       return Future<JsonFeedResult>.value(parseJsonFeed(jsonBody));
     }
-    return compute(parseJsonFeed, jsonBody, debugLabel: 'json-feed-parse');
+    return Isolate.run(
+      () => parseJsonFeed(jsonBody),
+      debugName: 'json-feed-parse',
+    );
   }
 
   Future<JsonFeedResult> parseBytesGated(Uint8List bytes) {
     if (bytes.length <= kGatedJsonDecodeChars) {
       return Future<JsonFeedResult>.value(parseJsonFeedBytes(bytes));
     }
-    return compute(
-      parseJsonFeedBytes,
-      bytes,
-      debugLabel: 'json-feed-bytes-parse',
+    return Isolate.run(
+      () => parseJsonFeedBytes(bytes),
+      debugName: 'json-feed-bytes-parse',
     );
   }
 }

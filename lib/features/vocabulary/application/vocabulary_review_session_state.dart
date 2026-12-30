@@ -1,6 +1,8 @@
 /// Value objects for an active Vocabulary review run.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
+
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 
@@ -10,6 +12,29 @@ final class ReviewHistoryEntry {
 
   final String itemId;
   final bool wasRated;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReviewHistoryEntry &&
+          other.itemId == itemId &&
+          other.wasRated == wasRated;
+
+  @override
+  int get hashCode => Object.hash(itemId, wasRated);
+}
+
+bool _contextsMapEquals(
+  Map<String, List<VocabularyContext>> a,
+  Map<String, List<VocabularyContext>> b,
+) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    final other = b[entry.key];
+    if (other == null || !listEquals(entry.value, other)) return false;
+  }
+  return true;
 }
 
 /// Mutable UI state for an active review run.
@@ -156,4 +181,50 @@ final class ReviewSessionState {
       practicePhase: practicePhase ?? this.practicePhase,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReviewSessionState &&
+          listEquals(other.queue, queue) &&
+          other.index == index &&
+          other.flipped == flipped &&
+          other.ratingInFlight == ratingInFlight &&
+          mapEquals(other.lookupRequests, lookupRequests) &&
+          other.mediaError == mediaError &&
+          listEquals(other.ratedStack, ratedStack) &&
+          listEquals(other.history, history) &&
+          other.completed == completed &&
+          _contextsMapEquals(other.contextsByItemId, contextsByItemId) &&
+          mapEquals(
+            other.activeContextIndexByItemId,
+            activeContextIndexByItemId,
+          ) &&
+          other.practicePhase == practicePhase;
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(queue),
+    index,
+    flipped,
+    ratingInFlight,
+    Object.hashAllUnordered(
+      lookupRequests.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    mediaError,
+    Object.hashAll(ratedStack),
+    Object.hashAll(history),
+    completed,
+    Object.hashAllUnordered(
+      contextsByItemId.entries.map(
+        (e) => Object.hash(e.key, Object.hashAll(e.value)),
+      ),
+    ),
+    Object.hashAllUnordered(
+      activeContextIndexByItemId.entries.map(
+        (e) => Object.hash(e.key, e.value),
+      ),
+    ),
+    practicePhase,
+  );
 }

@@ -111,4 +111,35 @@ class AsrGenerationJob {
       creditsCharged: creditsCharged ?? this.creditsCharged,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AsrGenerationJob &&
+          other.mediaId == mediaId &&
+          other.language == language &&
+          other.phase == phase &&
+          other.detectedLanguage == detectedLanguage &&
+          other.progress == progress &&
+          other.errorMessage == errorMessage &&
+          other.creditsFailure == creditsFailure &&
+          other.startedAt == startedAt &&
+          other.completedAt == completedAt &&
+          other.trackId == trackId &&
+          other.creditsCharged == creditsCharged;
+
+  @override
+  int get hashCode => Object.hash(
+    mediaId,
+    language,
+    phase,
+    detectedLanguage,
+    progress,
+    errorMessage,
+    creditsFailure,
+    startedAt,
+    completedAt,
+    trackId,
+    creditsCharged,
+  );
 }

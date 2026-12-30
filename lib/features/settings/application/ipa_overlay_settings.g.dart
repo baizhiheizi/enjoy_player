@@ -34,7 +34,7 @@ final class IpaOverlaySettingsProvider
 }
 
 String _$ipaOverlaySettingsHash() =>
-    r'96156c255ddf8760aff4ae44644c4c1a60a157ce';
+    r'51e53397b7d8acd66dede0f18428b0b7e9a3003d';
 
 abstract class _$IpaOverlaySettings extends $AsyncNotifier<bool> {
   FutureOr<bool> build();

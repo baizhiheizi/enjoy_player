@@ -60,7 +60,7 @@ Future<List<RecommendedChannel>> recommendedChannels(Ref ref) {
 }
 
 /// When false, recommended channels are filtered to the user's focus learning language.
-@Riverpod(keepAlive: true)
+@riverpod
 class DiscoverRecommendedShowAllLanguages
     extends _$DiscoverRecommendedShowAllLanguages {
   @override
@@ -69,7 +69,7 @@ class DiscoverRecommendedShowAllLanguages
   void setShowAll(bool value) => state = value;
 }
 
-@Riverpod(keepAlive: true)
+@riverpod
 Future<List<RecommendedChannel>> filteredRecommendedChannels(Ref ref) async {
   final all = await ref.watch(recommendedChannelsProvider.future);
   final showAll = ref.watch(discoverRecommendedShowAllLanguagesProvider);
@@ -122,7 +122,7 @@ Stream<List<DiscoverFeedItem>> discoverFeedItems(Ref ref) {
 /// resolved — the same join as [discoverFeedItemsProvider], so a
 /// single-channel view gets membership without falling back to per-tile
 /// probes.
-@Riverpod(keepAlive: true)
+@riverpod
 Stream<List<DiscoverFeedItem>> discoverChannelFeedItems(
   Ref ref,
   String channelId,
@@ -160,7 +160,7 @@ class DiscoverSelectedChannel extends _$DiscoverSelectedChannel {
 
 /// Channel profile photo for recommended row: subscription avatar, bundled
 /// URL, then a one-time fetch from the public channel page.
-@Riverpod(keepAlive: true)
+@riverpod
 Future<String?> recommendedChannelAvatar(Ref ref, String channelId) async {
   final subAvatar = ref.watch(
     discoverSubscriptionsProvider.select((asyncSubs) {
@@ -209,7 +209,7 @@ class DiscoverRefreshState extends _$DiscoverRefreshState {
         (_) => ref.read(discoverRepositoryProvider).refreshFeeds(force: force),
       );
     } finally {
-      state = false;
+      if (ref.mounted) state = false;
     }
   }
 }
@@ -242,6 +242,7 @@ class DiscoverFeedRefreshScheduler extends _$DiscoverFeedRefreshScheduler {
       if (!_launchScheduled) {
         _launchScheduled = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!ref.mounted) return;
           if (_isAppResumed) {
             unawaited(_launchRefresh());
           }

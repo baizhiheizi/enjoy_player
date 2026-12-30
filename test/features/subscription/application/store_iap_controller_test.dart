@@ -559,8 +559,7 @@ void main() {
         expect(container.read(storeIapCtrlProvider).busy, isTrue);
 
         gate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           ),
@@ -747,8 +746,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           );
@@ -859,8 +857,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         gate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           ),
@@ -879,8 +876,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'tx-1',
           );
@@ -1138,8 +1134,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-owner-a',
           );
@@ -1212,8 +1207,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-mid-replay',
           );

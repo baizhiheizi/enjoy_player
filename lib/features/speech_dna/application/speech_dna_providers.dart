@@ -1,6 +1,7 @@
 /// Riverpod providers and mutation controller for pronunciation checkups.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
@@ -19,14 +20,17 @@ const String kDefaultSpeechDnaLanguage = 'en-US';
 typedef SpeechDnaCraftSaver = Future<bool> Function(String sentence);
 
 final speechDnaLanguageProvider = Provider<String>((ref) {
-  final auth = ref.watch(authCtrlProvider).value;
-  final profileLang = auth is AuthSignedIn
-      ? auth.profile.learningLanguage
-      : null;
-  final prefsLang = ref
-      .watch(appPreferencesCtrlProvider)
-      .value
-      ?.effectiveLearningLanguage;
+  final profileLang = ref.watch(
+    authCtrlProvider.select((async) {
+      final auth = async.value;
+      return auth is AuthSignedIn ? auth.profile.learningLanguage : null;
+    }),
+  );
+  final prefsLang = ref.watch(
+    appPreferencesCtrlProvider.select(
+      (async) => async.value?.effectiveLearningLanguage,
+    ),
+  );
   return resolvePronounceLocale(profileLang ?? prefsLang) ??
       kDefaultSpeechDnaLanguage;
 });
@@ -101,6 +105,29 @@ final class SpeechDnaActionState {
         ? null
         : roundOverride ?? this.roundOverride,
     lastError: clearLastError ? null : lastError ?? this.lastError,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpeechDnaActionState &&
+          other.startingRound == startingRound &&
+          other.updatingDrillIndex == updatingDrillIndex &&
+          other.submittingRetest == submittingRetest &&
+          other.savingToCraftSentence == savingToCraftSentence &&
+          setEquals(other.savedCraftSentences, savedCraftSentences) &&
+          other.roundOverride == roundOverride &&
+          other.lastError == lastError;
+
+  @override
+  int get hashCode => Object.hash(
+    startingRound,
+    updatingDrillIndex,
+    submittingRetest,
+    savingToCraftSentence,
+    Object.hashAllUnordered(savedCraftSentences),
+    roundOverride,
+    lastError,
   );
 }
 

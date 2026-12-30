@@ -95,9 +95,10 @@ class SubscriptionPurchaseCtrl extends _$SubscriptionPurchaseCtrl {
     try {
       final repo = ref.read(subscriptionRepositoryProvider);
       await repo.cancelAutoRenew();
+      if (!ref.mounted) return;
       state = const AsyncData(null);
     } catch (e, st) {
-      state = AsyncError(e, st);
+      if (ref.mounted) state = AsyncError(e, st);
       rethrow;
     }
   }
@@ -107,11 +108,12 @@ class SubscriptionPurchaseCtrl extends _$SubscriptionPurchaseCtrl {
     try {
       final repo = ref.read(subscriptionRepositoryProvider);
       final url = await repo.createPortalSession(returnUrl: returnUrl);
+      if (!ref.mounted) return null;
       state = const AsyncData(null);
       await launchPayUrl(url);
       return url;
     } catch (e, st) {
-      state = AsyncError(e, st);
+      if (ref.mounted) state = AsyncError(e, st);
       rethrow;
     }
   }

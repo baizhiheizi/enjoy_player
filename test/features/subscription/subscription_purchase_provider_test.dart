@@ -120,7 +120,7 @@ const _sessionEmptyUrl = PaymentSession(
   createdAt: '2025-01-01T00:00:00Z',
 );
 
-const _autoRenewResult = AutoRenewStartResult(
+const _autoRenewResult = AutoRenewCheckoutRequired(
   id: 'ar-1',
   provider: 'stripe',
   status: 'active',
@@ -130,12 +130,11 @@ const _autoRenewResult = AutoRenewStartResult(
   interval: 'month',
 );
 
-const _autoRenewNoUrl = AutoRenewStartResult(
+const _autoRenewNoUrl = AutoRenewActivated(
   id: 'ar-2',
   provider: 'stripe',
   status: 'active',
   autoRenew: true,
-  payUrl: null,
   tier: 'pro',
   interval: 'month',
 );
@@ -156,7 +155,7 @@ class _RecordingTierReconcileCtrl extends TierReconcileCtrl {
   }
 }
 
-const _autoRenewLiteResult = AutoRenewStartResult(
+const _autoRenewLiteResult = AutoRenewCheckoutRequired(
   id: 'ar-3',
   provider: 'stripe',
   status: 'active',

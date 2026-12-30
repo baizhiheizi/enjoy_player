@@ -22,6 +22,18 @@ class StoreIapNotice {
   final StoreIapNoticeKind kind;
   final int? creditsGranted;
   final String? message;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StoreIapNotice &&
+          other.id == id &&
+          other.kind == kind &&
+          other.creditsGranted == creditsGranted &&
+          other.message == message;
+
+  @override
+  int get hashCode => Object.hash(id, kind, creditsGranted, message);
 }
 
 class StoreIapState {
@@ -51,4 +63,16 @@ class StoreIapState {
       notice: clearNotice ? null : (notice ?? this.notice),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StoreIapState &&
+          other.started == started &&
+          other.available == available &&
+          other.busy == busy &&
+          other.notice == notice;
+
+  @override
+  int get hashCode => Object.hash(started, available, busy, notice);
 }

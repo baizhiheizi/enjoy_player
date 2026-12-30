@@ -10,6 +10,16 @@ import 'package:uuid/uuid.dart';
 /// RFC 4122 URL namespace (same as web `UUID_NAMESPACE`).
 const String enjoyUuidNamespaceUrl = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
 
+extension type const MediaId(String value) implements String {}
+
+extension type const TranscriptId(String value) implements String {}
+
+extension type const RecordingId(String value) implements String {}
+
+extension type const UserId(String value) implements String {}
+
+extension type const VocabItemId(String value) implements String {}
+
 const Uuid _uuid = Uuid();
 
 String enjoyVideoId({String provider = 'user', required String vid}) =>

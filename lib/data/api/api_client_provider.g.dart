@@ -121,7 +121,7 @@ final class ApiBaseUrlProvider
   ApiBaseUrl create() => ApiBaseUrl();
 }
 
-String _$apiBaseUrlHash() => r'72c6f5f9838cc2a5adb7a4b214eba1492328d940';
+String _$apiBaseUrlHash() => r'6b48c756ee7f15cef49949a0f2cf4b49fc5e6b21';
 
 abstract class _$ApiBaseUrl extends $AsyncNotifier<String> {
   FutureOr<String> build();
@@ -165,7 +165,7 @@ final class AiApiBaseUrlProvider
   AiApiBaseUrl create() => AiApiBaseUrl();
 }
 
-String _$aiApiBaseUrlHash() => r'414bde6146c1fdb50f92bb072db0aed43c15d27c';
+String _$aiApiBaseUrlHash() => r'703e3217fdaeb0ea0015b4bd35b4a8dc4ae5e567';
 
 abstract class _$AiApiBaseUrl extends $AsyncNotifier<String> {
   FutureOr<String> build();

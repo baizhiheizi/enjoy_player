@@ -55,6 +55,7 @@ class PracticeResume {
     media.source,
     media.kind,
     media.contentHash,
+    media.mediaUrl,
   );
 }
 

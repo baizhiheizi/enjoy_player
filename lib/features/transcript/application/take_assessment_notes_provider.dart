@@ -1,7 +1,8 @@
 /// Revision-keyed providers for scored-take pronunciation notes.
 library;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'dart:isolate';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -15,7 +16,10 @@ final takeAssessmentErrorWordsProvider = FutureProvider.autoDispose
     .family<Set<String>, String>((ref, assessmentJson) {
       if (assessmentJson.trim().isEmpty) return const <String>{};
       if (assessmentJson.length > kTakeAssessmentDecodeIsolateGate) {
-        return compute(takeAssessmentErrorWords, assessmentJson);
+        return Isolate.run(
+          () => takeAssessmentErrorWords(assessmentJson),
+          debugName: 'take-assessment-errors',
+        );
       }
       return takeAssessmentErrorWords(assessmentJson);
     });

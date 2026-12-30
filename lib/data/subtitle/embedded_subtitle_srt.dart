@@ -66,10 +66,13 @@ Future<_ParsedSrtPayload> _parseCleanAndEncodeSrtGated(
   bool includeEmptyPreview = false,
 }) async {
   if (srtText.length > kParseSubtitleComputeBytes) {
-    return compute(_parseCleanAndEncodeSrtSync, (
-      srtText: srtText,
-      includeEmptyPreview: includeEmptyPreview,
-    ), debugLabel: 'embedded-subtitle-parse-encode');
+    return Isolate.run(
+      () => _parseCleanAndEncodeSrtSync((
+        srtText: srtText,
+        includeEmptyPreview: includeEmptyPreview,
+      )),
+      debugName: 'embedded-subtitle-parse-encode',
+    );
   }
   final cleaned = SubtitleParserFacade.stripAssTags(srtText);
   final lines = await const SubtitleParserFacade().parseWithHintGated(

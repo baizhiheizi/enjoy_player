@@ -135,8 +135,7 @@ class _FakeIapRepository extends IapRepository {
     String? signedTransaction,
     String? transactionId,
     String? productId,
-  }) async => const IapVerifyResult(
-    kind: 'subscription',
+  }) async => const IapSubscriptionVerifyResult(
     productId: 'enjoy_pro_yearly',
     transactionId: 'sk2-1',
   );

@@ -29,6 +29,7 @@ class UpdateCtrl extends _$UpdateCtrl {
   Future<void> bootstrap() async {
     if (!isDirectDistributionChannel) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ref.mounted) return;
       unawaited(checkForUpdatesStartup());
     });
   }
@@ -55,6 +56,7 @@ class UpdateCtrl extends _$UpdateCtrl {
       SettingsKeys.updateSnoozeUntil: until,
       SettingsKeys.updateSnoozeVersion: release.manifest.version,
     });
+    if (!ref.mounted) return;
     state = UpdateCheckResult(
       availability: UpdateAvailability.upToDate,
       release: release,
@@ -109,14 +111,17 @@ class UpdateCtrl extends _$UpdateCtrl {
         PackageInfo.fromPlatform(),
         _readSnooze(),
       ).wait;
+      if (!ref.mounted) return const UpdateCheckResult.upToDate();
       final strategy = ref.read(updateStrategyProvider);
       final result = await strategy.checkForUpdate(
         currentVersion: info.version,
         snoozedVersion: snooze.version,
         snoozeUntil: snooze.until,
       );
+      if (!ref.mounted) return result;
       if (persistLastCheck) {
         await _writeLastCheck(DateTime.now().toUtc());
+        if (!ref.mounted) return result;
       }
       if (result.hasUpdate || result.showsUpdateBadge) {
         state = result;
@@ -134,7 +139,7 @@ class UpdateCtrl extends _$UpdateCtrl {
         availability: UpdateAvailability.upToDate,
         errorMessage: e.toString(),
       );
-      if (force) state = failed;
+      if (force && ref.mounted) state = failed;
       return failed;
     }
   }

@@ -61,11 +61,7 @@ Widget _wrap({
                       sourceLanguage: 'en',
                       targetLanguage: 'zh',
                     );
-                    unawaited(
-                      ref
-                          .read(lookupCoordinatorProvider.notifier)
-                          .open(context, req),
-                    );
+                    unawaited(openLookupSheet(context, req));
                   },
                   child: const Text('OpenLookup'),
                 ),
@@ -89,14 +85,6 @@ void main() {
 
   tearDown(() async {
     await db.close();
-  });
-
-  testWidgets('LookupCoordinator.build initializes to 0', (tester) async {
-    final container = ProviderContainer(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
-    );
-    addTearDown(container.dispose);
-    expect(container.read(lookupCoordinatorProvider), 0);
   });
 
   for (final entry in <(String, Size, DictionaryLookupPresentation)>[

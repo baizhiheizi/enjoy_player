@@ -26,7 +26,7 @@ final class CreditsSummaryProvider
         argument: null,
         retry: null,
         name: r'creditsSummaryProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -46,4 +46,4 @@ final class CreditsSummaryProvider
   }
 }
 
-String _$creditsSummaryHash() => r'f63cedc1083453df43f56f1d4b68873ac9beda19';
+String _$creditsSummaryHash() => r'2a430c44a680352c9481a971f2859e8c102f7751';

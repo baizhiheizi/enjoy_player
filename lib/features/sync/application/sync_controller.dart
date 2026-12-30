@@ -186,6 +186,7 @@ class SyncCtrl extends _$SyncCtrl {
             SettingsKeys.syncLastFullSyncAt,
             DateTime.now().toUtc().toIso8601String(),
           );
+      if (!ref.mounted || !session.isCurrent) return;
       ref.invalidate(syncLastFullSyncAtProvider);
     } catch (e, st) {
       _log.warning('persist sync.last_full_sync_at failed', e, st);

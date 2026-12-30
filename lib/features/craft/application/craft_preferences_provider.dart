@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
@@ -33,8 +34,10 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
   @override
   CraftPreferences build() {
     _loadFuture = null;
-    final auth = ref.watch(authCtrlProvider).value;
-    if (auth is AuthSignedIn) {
+    final userId = ref.watch(
+      authCtrlProvider.select((async) => accountId(async.value)),
+    );
+    if (userId != null) {
       unawaited(Future<void>.microtask(load));
     }
     return CraftPreferences.defaults;

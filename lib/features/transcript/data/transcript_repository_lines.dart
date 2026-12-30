@@ -27,8 +27,12 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
     if (_linesCache.isCached(rowId: row.id, revision: revision)) {
       return;
     }
-    if (row.timelineJson.length <= kPreloadTimelineJsonBytes) return;
-    final decoded = await compute(decodeTimelineJson, row.timelineJson);
+    final timelineJson = row.timelineJson;
+    if (timelineJson.length <= kPreloadTimelineJsonBytes) return;
+    final decoded = await Isolate.run(
+      () => decodeTimelineJson(timelineJson),
+      debugName: 'timeline-json-preload',
+    );
     _linesCache.store(rowId: row.id, revision: revision, lines: decoded);
   }
 

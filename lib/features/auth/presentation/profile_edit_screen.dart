@@ -74,15 +74,16 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       type: FileType.custom,
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
     );
-    if (file == null) return;
+    if (file == null || !mounted) return;
     Uint8List? bytes;
     try {
       bytes = await file.readAsBytes();
     } on Object {
       bytes = null;
     }
+    if (!mounted) return;
     if (bytes == null || bytes.isEmpty) {
-      if (mounted) AppNotice.error(context, l10n.profileAvatarEmpty);
+      AppNotice.error(context, l10n.profileAvatarEmpty);
       return;
     }
     final failure = validateAvatarPick(
@@ -91,7 +92,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       contentType: avatarContentTypeForFilename(file.name),
     );
     if (failure != null) {
-      if (!mounted) return;
       final message = switch (failure) {
         AvatarPickFailure.empty => l10n.profileAvatarEmpty,
         AvatarPickFailure.tooLarge => l10n.profileAvatarTooLarge,

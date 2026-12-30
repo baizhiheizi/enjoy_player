@@ -81,4 +81,33 @@ class TipProgressSnapshot {
     }
     return jsonEncode(map);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TipProgressSnapshot &&
+          _tipMapEquals(other.global, global) &&
+          _tipMapEquals(
+            other.emptyTranscriptByMediaId,
+            emptyTranscriptByMediaId,
+          );
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAllUnordered(
+      global.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAllUnordered(
+      emptyTranscriptByMediaId.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+  );
+}
+
+bool _tipMapEquals(Map<String, TipStatus> a, Map<String, TipStatus> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    if (!b.containsKey(entry.key) || b[entry.key] != entry.value) return false;
+  }
+  return true;
 }

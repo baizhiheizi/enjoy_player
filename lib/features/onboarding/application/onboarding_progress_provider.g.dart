@@ -34,7 +34,7 @@ final class OnboardingProgressProvider
 }
 
 String _$onboardingProgressHash() =>
-    r'b5e4f7e51a36a7b34effe351e16214907c1b4652';
+    r'd1d6c063508e8bcd17adf49e5a46169fd10cb558';
 
 abstract class _$OnboardingProgress
     extends $AsyncNotifier<TipProgressSnapshot> {

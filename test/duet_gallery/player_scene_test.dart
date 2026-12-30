@@ -348,17 +348,15 @@ GoRouter _playerRouter() => GoRouter(
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!context.mounted) return;
                   unawaited(
-                    ref
-                        .read(lookupCoordinatorProvider.notifier)
-                        .open(
-                          context,
-                          LookupRequest(
-                            selectedText: 'ferry',
-                            sourceLanguage: 'en',
-                            targetLanguage: 'zh',
-                            contextualContext: _board[_activeLine].$1,
-                          ),
-                        ),
+                    openLookupSheet(
+                      context,
+                      LookupRequest(
+                        selectedText: 'ferry',
+                        sourceLanguage: 'en',
+                        targetLanguage: 'zh',
+                        contextualContext: _board[_activeLine].$1,
+                      ),
+                    ),
                   );
                 });
               }
@@ -405,17 +403,15 @@ BuildContext _insideTranscript(WidgetTester tester) =>
 Future<void> _openLookupInside(WidgetTester tester) async {
   final context = _insideTranscript(tester);
   unawaited(
-    ProviderScope.containerOf(context)
-        .read(lookupCoordinatorProvider.notifier)
-        .open(
-          context,
-          LookupRequest(
-            selectedText: 'ferry',
-            sourceLanguage: 'en',
-            targetLanguage: 'zh',
-            contextualContext: _board[_activeLine].$1,
-          ),
-        ),
+    openLookupSheet(
+      context,
+      LookupRequest(
+        selectedText: 'ferry',
+        sourceLanguage: 'en',
+        targetLanguage: 'zh',
+        contextualContext: _board[_activeLine].$1,
+      ),
+    ),
   );
 }
 

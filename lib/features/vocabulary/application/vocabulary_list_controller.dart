@@ -50,9 +50,10 @@ final class VocabularyListFilters implements VocabularyFilterSpec {
 }
 
 final vocabularyListFiltersProvider =
-    NotifierProvider<VocabularyListFiltersNotifier, VocabularyListFilters>(
-      VocabularyListFiltersNotifier.new,
-    );
+    NotifierProvider.autoDispose<
+      VocabularyListFiltersNotifier,
+      VocabularyListFilters
+    >(VocabularyListFiltersNotifier.new);
 
 class VocabularyListFiltersNotifier extends Notifier<VocabularyListFilters> {
   Timer? _debounce;
