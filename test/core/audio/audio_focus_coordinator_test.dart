@@ -419,5 +419,30 @@ void main() {
         expect(coordinator.isPlaybackActive(lesson), isFalse);
       },
     );
+
+    test(
+      'rejects preview request during active interruption until OS sends end',
+      () async {
+        final lesson = Object();
+        final preview = Object();
+        expect(await coordinator.beginLesson(lesson), isTrue);
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(await coordinator.beginPreview(preview), isFalse);
+        expect(coordinator.isPlaybackActive(preview), isFalse);
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(false, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(await coordinator.beginPreview(preview), isTrue);
+        expect(coordinator.isPlaybackActive(preview), isTrue);
+      },
+    );
   });
 }

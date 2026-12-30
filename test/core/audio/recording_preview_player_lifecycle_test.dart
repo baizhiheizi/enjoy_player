@@ -346,4 +346,41 @@ void main() {
       expect(fake.stopCalls, stopBeforeEnd + 1);
     },
   );
+
+  test(
+    'stale delayed playUrl A does not stop or release focus for superseding playUrl B',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      final firstEntered = Completer<void>();
+      final firstGate = Completer<void>();
+      fake.openEntered = firstEntered;
+      fake.openGate = firstGate;
+
+      final playA = player.playUrl('https://cdn.example/a.mp3');
+      await firstEntered.future;
+      fake.openEntered = null;
+
+      final playB = player.playUrl('https://cdn.example/b.mp3');
+      await playB;
+      final stopsAfterB = fake.stopCalls;
+      expect(fake.playCalls, 1);
+
+      firstGate.complete();
+      await playA;
+
+      expect(fake.stopCalls, stopsAfterB);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+    },
+  );
 }

@@ -48,7 +48,10 @@ abstract interface class RecordingPreviewTransport
     implements RecordingPreviewPlayback {
   Stream<void> get completed;
   Future<void> pause();
-  Future<void> resume();
+
+  /// Returns `true` when playback resumed, or `false` when focus was denied or
+  /// nothing is allocated.
+  Future<bool> resume();
 
   /// Returns `true` when playback started, or `false` when focus was denied.
   Future<bool> playUrl(String url);

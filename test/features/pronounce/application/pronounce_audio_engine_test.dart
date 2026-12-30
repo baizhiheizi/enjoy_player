@@ -76,7 +76,7 @@ final class _FakePreviewTransport implements RecordingPreviewTransport {
   Future<void> pause() async {}
 
   @override
-  Future<void> resume() async {}
+  Future<bool> resume() async => true;
 
   @override
   Future<void> seek(Duration position) async {}

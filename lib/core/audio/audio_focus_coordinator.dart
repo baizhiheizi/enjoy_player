@@ -179,9 +179,8 @@ final class AudioFocusCoordinator {
     required Object token,
     required bool isLesson,
   }) async {
-    if (_disposed || isCapturing) return false;
+    if (_disposed || isCapturing || _interrupted) return false;
     _ensureListening();
-    _interrupted = false;
     final gen = ++_focusGen;
     if (isLesson) {
       _clients.interruptedLessons.remove(token);
@@ -401,7 +400,6 @@ final class AudioFocusCoordinator {
 
   Future<void> _handleBecomingNoisy() async {
     if (_disposed) return;
-    _interrupted = false;
     _focusGen++;
     _clients.clearInterrupted();
     _activeLesson = null;

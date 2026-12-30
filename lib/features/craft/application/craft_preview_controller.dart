@@ -33,10 +33,10 @@ class CraftPreviewController implements CraftCardAudioEngine {
   Stream<void> get onComplete => _completeController.stream;
 
   @override
-  Future<void> playFile(String path) async {
-    if (_disposed) return;
+  Future<bool> playFile(String path) async {
+    if (_disposed) return false;
     final player = _ensurePlayer();
-    await player.play(path);
+    return player.playFile(path);
   }
 
   @override
@@ -46,9 +46,11 @@ class CraftPreviewController implements CraftCardAudioEngine {
   }
 
   @override
-  Future<void> resume() async {
-    if (_disposed) return;
-    await _player?.resume();
+  Future<bool> resume() async {
+    if (_disposed) return false;
+    final player = _player;
+    if (player == null) return false;
+    return player.resume();
   }
 
   @override

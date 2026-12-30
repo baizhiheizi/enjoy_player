@@ -307,4 +307,49 @@ void main() {
       expect(fakePlayer.stopCalls, 1);
     },
   );
+
+  test(
+    'stale delayed open A does not stop or release focus for superseding open B',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer();
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      )..noteVideoControllerAttachedForTest();
+      addTearDown(engine.dispose);
+
+      final firstEntered = Completer<void>();
+      final firstGate = Completer<void>();
+      fakePlayer.openEntered = firstEntered;
+      fakePlayer.openGate = firstGate;
+
+      final openA = engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/a.mp3'),
+      );
+      await firstEntered.future;
+      fakePlayer.openEntered = null;
+
+      final openB = engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/b.mp3'),
+      );
+      await openB;
+      expect(fakePlayer.playCalls, 1);
+      expect(fakePlayer.stopCalls, 0);
+
+      firstGate.complete();
+      await openA;
+
+      expect(fakePlayer.stopCalls, 0);
+      expect(fakePlayer.playCalls, 1);
+      expect(coordinator.isPlaybackActive(engine), isTrue);
+    },
+  );
 }

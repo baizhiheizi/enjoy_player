@@ -16,9 +16,9 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 abstract interface class CraftCardAudioEngine {
-  Future<void> playFile(String path);
+  Future<bool> playFile(String path);
   Future<void> pause();
-  Future<void> resume();
+  Future<bool> resume();
   Future<void> seek(Duration position);
   Future<void> stop();
   Stream<void> get onComplete;

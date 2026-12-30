@@ -97,10 +97,11 @@ final class _GatedPlayEngine implements CraftCardAudioEngine {
   Stream<void> get onComplete => _complete.stream;
 
   @override
-  Future<void> playFile(String path) async {
+  Future<bool> playFile(String path) async {
     if (!playStarted.isCompleted) playStarted.complete();
     if (playGate != null) await playGate!.future;
     playedPaths.add(path);
+    return true;
   }
 
   @override
@@ -113,12 +114,13 @@ final class _GatedPlayEngine implements CraftCardAudioEngine {
   }
 
   @override
-  Future<void> resume() async {
+  Future<bool> resume() async {
     resumeCount++;
     if (throwOnNextResume) {
       throwOnNextResume = false;
       throw StateError('resume failed');
     }
+    return true;
   }
 
   @override
@@ -1080,6 +1082,64 @@ void main() {
       engine.emitComplete();
       await pumpEventQueue();
       expect(env.state.playingEntryId, isNull);
+    },
+  );
+
+  test(
+    'denied focus on playFile and resume clears playback state and releases oversized leases',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_deny_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-deny-focus');
+      final env = _FakeSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine()..allowPlay = false;
+      addTearDown(engine.dispose);
+      final cache = CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(List<int>.filled(64, 7), 200),
+        ),
+        resolveCacheDir: () async => root,
+        maxBytes: 16,
+      );
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => cache,
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.playEntryAudioAndAlign(entry);
+      await pumpEventQueue();
+      expect(env.state.playingEntryId, isNull);
+      expect(env.state.loadingAudioEntryId, isNull);
+      expect(env.state.failure, isNull);
+      expect(cache.activeOversizedFileCount, 0);
+
+      engine.allowPlay = true;
+      await coordinator.playEntryAudioAndAlign(entry);
+      expect(env.state.playingEntryId, entry.id);
+      expect(cache.activeOversizedFileCount, 1);
+
+      await coordinator.pausePlayback();
+      expect(coordinator.pausedEntryId, entry.id);
+      expect(cache.activeOversizedFileCount, 1);
+
+      engine.allowResume = false;
+      await coordinator.togglePlay(entry);
+      await pumpEventQueue();
+      expect(env.state.playingEntryId, isNull);
+      expect(coordinator.pausedEntryId, isNull);
+      expect(env.state.failure, isNull);
+      expect(cache.activeOversizedFileCount, 0);
     },
   );
 }

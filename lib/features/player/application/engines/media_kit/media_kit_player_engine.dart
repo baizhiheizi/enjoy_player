@@ -379,12 +379,18 @@ class MediaKitPlayerEngine
     }
     if (!await _notifyLessonPlay() || _disposed || openGen != _openGen) return;
     await _player.open(mk.Media(uri), play: false);
-    if (_disposed || openGen != _openGen || !_isLessonFocusStillActive()) {
+    if (_disposed || openGen != _openGen) return;
+    if (!_isLessonFocusStillActive()) {
       await _player.stop();
       _notifyLessonInactive();
       return;
     }
     await _player.play();
+    if (_disposed || openGen != _openGen) return;
+    if (!_isLessonFocusStillActive()) {
+      await _player.stop();
+      _notifyLessonInactive();
+    }
   }
 
   @override

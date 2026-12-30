@@ -119,21 +119,7 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
 
   Future<void> _resumeForFocus() async {
     if (_disposed || _player == null || !_paused) return;
-    final gen = _clipGeneration;
-    _cancelIdleTimer();
-    _ensureFocusRegistered();
-    final focus = _registeredFocus;
-    if (focus != null && !await focus.beginPreview(this)) return;
-    if (_disposed ||
-        gen != _clipGeneration ||
-        (focus != null && !focus.isPlaybackActive(this))) {
-      focus?.releasePreview(this);
-      return;
-    }
-    _paused = false;
-    final clipEnd = _activeClipEnd;
-    if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
-    await _player?.play();
+    await _resumeLoadedPlayer(_player!);
   }
 
   mk.Player _ensurePlayer() {
@@ -304,21 +290,19 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
       if (_disposed || gen != _clipGeneration) return false;
       final player = _ensurePlayer();
       await player.open(media, play: false);
-      if (_disposed ||
-          gen != _clipGeneration ||
-          (focus != null && !focus.isPlaybackActive(this))) {
+      if (_disposed || gen != _clipGeneration) return false;
+      if (focus != null && !focus.isPlaybackActive(this)) {
         await player.stop();
-        focus?.releasePreview(this);
+        focus.releasePreview(this);
         return false;
       }
       _loadedPath = loadedPath;
       await player.play();
-      if (_disposed ||
-          gen != _clipGeneration ||
-          (focus != null && !focus.isPlaybackActive(this))) {
+      if (_disposed || gen != _clipGeneration) return false;
+      if (focus != null && !focus.isPlaybackActive(this)) {
         await player.stop();
         _loadedPath = null;
-        focus?.releasePreview(this);
+        focus.releasePreview(this);
         return false;
       }
       _playing = true;
@@ -364,28 +348,41 @@ class RecordingPreviewPlayer implements RecordingPreviewTransport {
 
   /// Resumes a paused preview without reloading media.
   @override
-  Future<void> resume() async {
+  Future<bool> resume() async {
     _requireNotDisposed();
     final player = _player;
-    if (player == null) return;
+    if (player == null) return false;
+    return _resumeLoadedPlayer(player);
+  }
+
+  Future<bool> _resumeLoadedPlayer(mk.Player player) async {
     final gen = _clipGeneration;
     _cancelIdleTimer();
     _ensureFocusRegistered();
     final focus = _registeredFocus;
-    if (focus != null && !await focus.beginPreview(this)) return;
-    if (_disposed ||
-        gen != _clipGeneration ||
-        !identical(_player, player) ||
-        (focus != null && !focus.isPlaybackActive(this))) {
-      focus?.releasePreview(this);
-      return;
+    if (focus != null && !await focus.beginPreview(this)) return false;
+    if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
+      return false;
+    }
+    if (focus != null && !focus.isPlaybackActive(this)) {
+      focus.releasePreview(this);
+      return false;
     }
     _paused = false;
     final clipEnd = _activeClipEnd;
     if (clipEnd != null) _armClipEndWatcher(gen, clipEnd);
     try {
       await player.play();
+      if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
+        return false;
+      }
+      if (focus != null && !focus.isPlaybackActive(this)) {
+        await player.stop();
+        focus.releasePreview(this);
+        return false;
+      }
       _playing = true;
+      return true;
     } on Object {
       _playing = false;
       focus?.releasePreview(this);

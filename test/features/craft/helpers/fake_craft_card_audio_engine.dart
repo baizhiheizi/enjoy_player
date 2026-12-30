@@ -12,6 +12,8 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   int stopCount = 0;
   bool isPlaying = false;
   bool isPaused = false;
+  bool allowPlay = true;
+  bool allowResume = true;
   Duration position = Duration.zero;
   bool disposed = false;
 
@@ -21,12 +23,14 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   Stream<String> get played => _played.stream;
 
   @override
-  Future<void> playFile(String path) async {
+  Future<bool> playFile(String path) async {
+    if (!allowPlay) return false;
     isPlaying = true;
     isPaused = false;
     position = Duration.zero;
     playedPaths.add(path);
     if (!_played.isClosed) _played.add(path);
+    return true;
   }
 
   @override
@@ -39,12 +43,14 @@ final class FakeCraftCardAudioEngine implements CraftCardAudioEngine {
   }
 
   @override
-  Future<void> resume() async {
+  Future<bool> resume() async {
     resumeCount++;
+    if (!allowResume) return false;
     if (isPaused) {
       isPaused = false;
       isPlaying = true;
     }
+    return true;
   }
 
   @override
