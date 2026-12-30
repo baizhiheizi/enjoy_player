@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'dart:io';
 import 'dart:math';

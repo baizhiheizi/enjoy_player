@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';

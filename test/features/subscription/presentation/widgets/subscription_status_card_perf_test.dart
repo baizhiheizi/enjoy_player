@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:flutter_test/flutter_test.dart';

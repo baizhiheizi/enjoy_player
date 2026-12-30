@@ -168,11 +168,10 @@ void main() {
     );
   });
 
-  group('per-locale title/hint resolution (en, zh, zh_CN)', () {
+  group('per-locale title/hint resolution (en, zh)', () {
     final locales = <String, AppLocalizations>{
       'en': AppLocalizationsEn(),
       'zh': AppLocalizationsZh(),
-      'zh_CN': AppLocalizationsZhCn(),
     };
 
     for (final entry in locales.entries) {
@@ -208,7 +207,7 @@ void main() {
       });
     }
 
-    test('every l10n key read by the specs exists in all three ARB files', () {
+    test('every l10n key read by the specs exists in en and zh ARBs', () {
       final keys = <String>{};
       for (final spec in kSettingsSectionSpecs) {
         final rec = _RecordingLocalizations();
@@ -231,11 +230,7 @@ void main() {
         keys.addAll(rec.accessed);
       }
       expect(keys, isNotEmpty);
-      for (final path in [
-        'lib/l10n/app_en.arb',
-        'lib/l10n/app_zh.arb',
-        'lib/l10n/app_zh_CN.arb',
-      ]) {
+      for (final path in ['lib/l10n/app_en.arb', 'lib/l10n/app_zh.arb']) {
         final arb =
             json.decode(File(path).readAsStringSync()) as Map<String, dynamic>;
         final missing = <String>[
@@ -253,10 +248,7 @@ void main() {
     });
 
     test('row search tokens are bilingual and thread into zh search', () {
-      final zhLocales = <String, AppLocalizations>{
-        'zh': AppLocalizationsZh(),
-        'zh_CN': AppLocalizationsZhCn(),
-      };
+      final zhLocales = <String, AppLocalizations>{'zh': AppLocalizationsZh()};
       const zhTokensByRow = <String, List<String>>{
         'micPicker': ['麦克风'],
         'contact': ['邮件', '微信', '反馈'],

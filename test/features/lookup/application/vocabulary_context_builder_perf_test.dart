@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:math';
 
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';

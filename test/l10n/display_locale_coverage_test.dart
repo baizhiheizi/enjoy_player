@@ -5,18 +5,11 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _displayArbFiles = <String, String>{
-  'zh_CN': 'app_zh_CN.arb',
-  'ja_JP': 'app_ja_JP.arb',
-  'ko_KR': 'app_ko_KR.arb',
-  'ar_EG': 'app_ar_EG.arb',
-};
-
 const _baseArbFiles = <String, String>{
-  'zh_CN': 'app_zh.arb',
-  'ja_JP': 'app_ja.arb',
-  'ko_KR': 'app_ko.arb',
-  'ar_EG': 'app_ar.arb',
+  'zh': 'app_zh.arb',
+  'ja': 'app_ja.arb',
+  'ko': 'app_ko.arb',
+  'ar': 'app_ar.arb',
 };
 
 Map<String, String> _stringsOf(String path) {
@@ -35,24 +28,12 @@ Set<String> _placeholderNames(String value) => RegExp(
 void main() {
   final english = _stringsOf('lib/l10n/app_en.arb');
 
-  for (final entry in _displayArbFiles.entries) {
+  for (final entry in _baseArbFiles.entries) {
     group('${entry.key} (${entry.value})', () {
       late Map<String, String> strings;
 
       setUpAll(() {
         strings = _stringsOf('lib/l10n/${entry.value}');
-      });
-
-      test('base-locale file mirrors the regioned file', () {
-        final base = _stringsOf('lib/l10n/${_baseArbFiles[entry.key]}');
-        expect(
-          base,
-          strings,
-          reason:
-              'the bare-locale fallback file must carry the same '
-              'translations as its regioned file, or gen-l10n falls back '
-              'to English for bare-locale users',
-        );
       });
 
       test('declares its @@locale', () {
@@ -107,7 +88,7 @@ void main() {
     });
   }
 
-  test('every display locale resolves in AppLocalizations', () {
+  test('every display locale resolves to its base locale via fallback', () {
     for (final locale in kAppDisplayLocales) {
       if (locale.countryCode == null) continue;
       final languageOnly = AppLocalizations.supportedLocales.any(
@@ -121,9 +102,24 @@ void main() {
             supported.countryCode == null,
       );
       expect(
-        languageOnly || languageFallback,
+        languageOnly,
+        isFalse,
+        reason:
+            '${localeToBcp47(locale)} should resolve via its bare base '
+            'locale instead of duplicating a regional ARB',
+      );
+      expect(
+        languageFallback,
         isTrue,
-        reason: '${localeToBcp47(locale)} has no generated localization',
+        reason: '${localeToBcp47(locale)} has no bare base localization',
+      );
+      final resolved = lookupAppLocalizations(locale);
+      expect(
+        resolved.localeName,
+        locale.languageCode,
+        reason:
+            '${localeToBcp47(locale)} must fall back to '
+            '${locale.languageCode} in lookupAppLocalizations',
       );
     }
   });

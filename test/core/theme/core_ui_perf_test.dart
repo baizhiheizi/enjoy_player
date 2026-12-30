@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';

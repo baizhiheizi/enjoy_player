@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

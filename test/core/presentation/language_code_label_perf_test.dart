@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:math';
 
 import 'package:enjoy_player/core/presentation/language_labels.dart';

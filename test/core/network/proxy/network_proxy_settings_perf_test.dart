@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:io';
 
 import 'package:drift/native.dart';

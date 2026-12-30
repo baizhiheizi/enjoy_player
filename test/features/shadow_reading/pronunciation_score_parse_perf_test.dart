@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:convert';
 
 import 'package:enjoy_player/data/db/app_database.dart';

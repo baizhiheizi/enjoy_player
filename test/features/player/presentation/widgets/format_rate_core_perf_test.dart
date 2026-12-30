@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:math';
 
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';

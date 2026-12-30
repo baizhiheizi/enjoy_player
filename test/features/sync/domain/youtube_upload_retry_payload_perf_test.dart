@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:math';
 
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';

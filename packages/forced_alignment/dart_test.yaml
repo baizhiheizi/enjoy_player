@@ -1,0 +1,3 @@
+tags:
+  perf:
+    skip: "Opt-in benchmarks: flutter test --tags perf --run-skipped"

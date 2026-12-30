@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:convert';
 import 'dart:io' show zlib;
 import 'dart:typed_data';

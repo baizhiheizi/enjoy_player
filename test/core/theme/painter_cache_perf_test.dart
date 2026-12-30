@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:ui' as ui;
 
 import 'package:enjoy_player/core/theme/app_theme.dart';

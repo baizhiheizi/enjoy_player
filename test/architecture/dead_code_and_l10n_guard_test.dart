@@ -7,7 +7,9 @@ import 'package:path/path.dart' as p;
 
 import '_arch_scanner.dart';
 
-final RegExp _identifierPattern = RegExp(r'[A-Za-z_][A-Za-z0-9_]*');
+final RegExp _memberAccessPattern = RegExp(
+  r'(?:\.|\?\.)\s*([A-Za-z_][A-Za-z0-9_]*)\b',
+);
 
 Set<String> _messageKeys(Map<String, dynamic> arb) => {
   for (final key in arb.keys)
@@ -57,17 +59,17 @@ void main() {
       final enKeys = _messageKeys(_readJsonMap(scanner, 'lib/l10n/app_en.arb'));
       expect(enKeys.length, greaterThan(500));
 
-      final identifiers = <String>{};
+      final memberAccesses = <String>{};
       for (final file in scanner.libFiles) {
         final code = scanner.codeOnly(file);
-        for (final match in _identifierPattern.allMatches(code)) {
-          identifiers.add(match.group(0)!);
+        for (final match in _memberAccessPattern.allMatches(code)) {
+          memberAccesses.add(match.group(1)!);
         }
       }
 
       final unusedKeys = <String>[
         for (final key in enKeys)
-          if (!identifiers.contains(key)) key,
+          if (!memberAccesses.contains(key)) key,
       ]..sort();
 
       expect(
