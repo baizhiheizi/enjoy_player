@@ -21,6 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../fakes/fakes.dart';
+
 class _FakeCraftEntriesApi extends CraftEntriesApi {
   _FakeCraftEntriesApi(super.client, {this.onUpdate});
 
@@ -33,39 +35,6 @@ class _FakeCraftEntriesApi extends CraftEntriesApi {
   ) async {
     if (onUpdate != null) await onUpdate!();
     return {'id': id, 'updatedAt': '2026-12-08T10:00:00.000Z'};
-  }
-}
-
-class _FakeTranscriptsClient implements YoutubeTranscriptsClient {
-  _FakeTranscriptsClient({this.uploadResult = true});
-
-  bool uploadResult;
-  int uploadCalls = 0;
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchClientProfiles() async => const [];
-
-  @override
-  Future<Map<String, dynamic>?> getCachedTranscript({
-    required String videoId,
-    required String language,
-  }) async => null;
-
-  @override
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  }) async => const [];
-
-  @override
-  Future<bool> uploadTranscript({
-    required String videoId,
-    required String language,
-    required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
-  }) async {
-    uploadCalls++;
-    return uploadResult;
   }
 }
 
@@ -510,7 +479,7 @@ void main() {
     test('calls beforeAck after upload succeeds', () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
-      final transcripts = _FakeTranscriptsClient(uploadResult: true);
+      final transcripts = FakeTranscriptsApi();
       final upload = buildUpload(db, transcripts: transcripts);
       var acked = false;
 
@@ -522,7 +491,7 @@ void main() {
         },
       );
 
-      expect(transcripts.uploadCalls, 1);
+      expect(transcripts.uploads, hasLength(1));
       expect(acked, isTrue);
     });
 
@@ -531,7 +500,7 @@ void main() {
       () async {
         final db = AppDatabase(executor: NativeDatabase.memory());
         addTearDown(db.close);
-        final transcripts = _FakeTranscriptsClient(uploadResult: false);
+        final transcripts = FakeTranscriptsApi(uploadShouldFail: true);
         final upload = buildUpload(db, transcripts: transcripts);
         var acked = false;
 

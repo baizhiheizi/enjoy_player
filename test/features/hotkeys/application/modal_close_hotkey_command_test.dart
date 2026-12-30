@@ -10,11 +10,8 @@ import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_ope
 import 'package:enjoy_player/features/hotkeys/application/modal_close_hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
-import 'package:enjoy_player/features/player/domain/player_settings.dart'
-    as player_settings;
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
@@ -23,6 +20,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../fakes/fakes.dart';
 
 class _FakeWindowFullscreen extends WindowFullscreen {
   _FakeWindowFullscreen({required bool fullscreen})
@@ -61,34 +60,6 @@ class _FakeEchoPracticeSession extends EchoPracticeSession {
   }
 }
 
-class _FakeVocabularyReviewSession extends VocabularyReviewSession {
-  _FakeVocabularyReviewSession({ReviewSessionState? initial})
-    : _seed = initial ?? const ReviewSessionState(queue: []);
-
-  final ReviewSessionState _seed;
-
-  var clearPracticeCalls = 0;
-
-  @override
-  ReviewSessionState build() => _seed;
-
-  @override
-  Future<void> clearPractice() async {
-    clearPracticeCalls++;
-    final s = state;
-    if (s.practicePhase == ReviewPracticePhase.none) return;
-    state = s.copyWith(
-      practicePhase: ReviewPracticePhase.none,
-      clearMediaError: true,
-    );
-  }
-}
-
-class _FakePlayerController extends PlayerController {
-  @override
-  PlaybackSession? build() => null;
-}
-
 class _SpyCraftEntriesController extends CraftEntriesController {
   var buildCalls = 0;
   var cancelActiveCaptureCalls = 0;
@@ -103,16 +74,6 @@ class _SpyCraftEntriesController extends CraftEntriesController {
   Future<void> cancelActiveCapture() async {
     cancelActiveCaptureCalls++;
   }
-}
-
-class _FakePlayerInteractions extends PlayerInteractions {
-  _FakePlayerInteractions(super.ref);
-}
-
-class _FakePlayerPreferencesCtrl extends PlayerPreferencesCtrl {
-  @override
-  player_settings.PlayerPreferences build() =>
-      player_settings.PlayerPreferences.defaults;
 }
 
 /// Resets `debugDefaultTargetPlatformOverride` at the right moment
@@ -152,7 +113,7 @@ Future<
   ({
     ProviderContainer container,
     _FakeEchoPracticeSession echoSession,
-    _FakeVocabularyReviewSession vocabSession,
+    FakeVocabularyReviewSession vocabSession,
     _FakeWindowFullscreen fullscreen,
   })
 >
@@ -170,7 +131,7 @@ _mountHarness(
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: fullscreen);
   final fakeEchoSession = _FakeEchoPracticeSession();
-  final fakeVocab = _FakeVocabularyReviewSession(initial: vocabState);
+  final fakeVocab = FakeVocabularyReviewSession(initial: vocabState);
 
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'test-root');
   late GoRouter router;
@@ -204,13 +165,9 @@ _mountHarness(
       if (craftEntries != null)
         craftEntriesControllerProvider.overrideWith(() => craftEntries),
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
-      playerControllerProvider.overrideWith(() => _FakePlayerController()),
-      playerInteractionsProvider.overrideWith(
-        (ref) => _FakePlayerInteractions(ref),
-      ),
-      playerPreferencesCtrlProvider.overrideWith(
-        () => _FakePlayerPreferencesCtrl(),
-      ),
+      playerControllerProvider.overrideWith(FakePlayerController.new),
+      playerInteractionsProvider.overrideWith(FakePlayerInteractions.new),
+      playerPreferencesCtrlProvider.overrideWith(FakePlayerPreferencesCtrl.new),
       appRouterProvider.overrideWithValue(router),
     ],
   );

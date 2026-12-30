@@ -25,6 +25,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -40,16 +42,6 @@ class _SignedInAuthCtrl extends AuthCtrl {
 class _StaticPrefsCtrl extends AppPreferencesCtrl {
   @override
   Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
-class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
 }
 
 void main() {
@@ -92,7 +84,7 @@ void main() {
         authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
         appPreferencesCtrlProvider.overrideWith(_StaticPrefsCtrl.new),
         recordingInputDeviceCtrlProvider.overrideWith(
-          _FakeRecordingInputDeviceCtrl.new,
+          FakeRecordingInputDeviceCtrl.new,
         ),
         syncQueueSnapshotProvider.overrideWith(
           (ref) => Stream.value(

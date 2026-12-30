@@ -26,6 +26,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../../fakes/fakes.dart';
+
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
@@ -36,23 +38,13 @@ class _StaticPrefsCtrl extends AppPreferencesCtrl {
   Future<AppPreferencesState> build() async => AppPreferencesState.initial;
 }
 
-class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-}
-
 List<Override> _settingsTestOverrides(AppDatabase db) => [
   deviceGlobalAppDatabaseProvider.overrideWithValue(db),
   appDatabaseProvider.overrideWithValue(db),
   authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
   appPreferencesCtrlProvider.overrideWith(_StaticPrefsCtrl.new),
   recordingInputDeviceCtrlProvider.overrideWith(
-    _FakeRecordingInputDeviceCtrl.new,
+    FakeRecordingInputDeviceCtrl.new,
   ),
   syncQueueSnapshotProvider.overrideWith(
     (ref) => Stream.value(

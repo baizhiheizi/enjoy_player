@@ -24,6 +24,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _profile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -60,14 +62,6 @@ final _otherMedia = Media(
   updatedAt: DateTime.utc(2024, 1, 2),
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl(this._state);
-  final AuthState _state;
-
-  @override
-  Future<AuthState> build() async => _state;
-}
-
 class _NoSessionPlayerController extends PlayerController {
   @override
   PlaybackSession? build() => null;
@@ -94,14 +88,6 @@ class _PatchingPlayerController extends PlayerController {
   void applySessionPatch(PlaybackSession patched) {
     patchCalls++;
   }
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  _FakePrefsCtrl(this._value);
-  final AppPreferencesState _value;
-
-  @override
-  Future<AppPreferencesState> build() async => _value;
 }
 
 class _CountingLibraryRepository implements MediaLibraryRepository {
@@ -182,7 +168,7 @@ List<Override> _overrides({
   PlaybackSession? session,
   PlayerController? controller,
 }) => [
-  authCtrlProvider.overrideWith(() => _FakeAuthCtrl(authState)),
+  authCtrlProvider.overrideWith(() => FakeAuthCtrl(authState)),
   mediaLibraryRepositoryProvider.overrideWithValue(repo),
   playerControllerProvider.overrideWith(() {
     if (controller != null) return controller;
@@ -191,9 +177,7 @@ List<Override> _overrides({
     }
     return _NoSessionPlayerController();
   }),
-  appPreferencesCtrlProvider.overrideWith(
-    () => _FakePrefsCtrl(AppPreferencesState.initial),
-  ),
+  appPreferencesCtrlProvider.overrideWith(() => FakeAppPreferencesCtrl()),
 ];
 
 Widget _wrap({

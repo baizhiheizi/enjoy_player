@@ -40,7 +40,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../helpers/chrome_icon_finders.dart';
-import '../../../support/fake_player_engine.dart';
+import '../../../fakes/fakes.dart';
 
 const _kShellMediaId = 'shell-transport-test';
 
@@ -58,16 +58,6 @@ PlaybackSession _shellSession() {
     startedAt: now,
     lastActiveAt: now,
   );
-}
-
-class _FakeVocabSession extends VocabularyReviewSession {
-  _FakeVocabSession({ReviewSessionState? initial})
-    : _initial = initial ?? const ReviewSessionState(queue: []);
-
-  final ReviewSessionState _initial;
-
-  @override
-  ReviewSessionState build() => _initial;
 }
 
 class _NullPlayerController extends PlayerController {
@@ -196,7 +186,7 @@ List<Override> _shellOverrides(
       ),
     ),
     vocabularyReviewSessionProvider.overrideWith(
-      () => _FakeVocabSession(initial: vocab),
+      () => FakeVocabularyReviewSession(initial: vocab),
     ),
   ];
 

@@ -16,9 +16,14 @@ library;
 import 'dart:collection';
 
 class L1Store<K, V> {
-  L1Store({required this.capacity, this.ttl, this.onEvict})
-    : assert(capacity > 0, 'capacity must be positive'),
-      assert(ttl == null || !ttl.isNegative, 'ttl must be non-negative');
+  L1Store({
+    required this.capacity,
+    this.ttl,
+    this.onEvict,
+    DateTime Function()? now,
+  }) : assert(capacity > 0, 'capacity must be positive'),
+       assert(ttl == null || !ttl.isNegative, 'ttl must be non-negative'),
+       _now = now ?? DateTime.now;
 
   /// Maximum number of entries. The LRU tail is evicted on overflow.
   final int capacity;
@@ -32,6 +37,7 @@ class L1Store<K, V> {
   /// expiry, after it has been removed from the store. Explicit removals via
   /// [remove], [invalidate], or [clear] do not invoke [onEvict].
   final void Function(K key, V value)? onEvict;
+  final DateTime Function() _now;
 
   final LinkedHashMap<K, _Entry<V>> _map = LinkedHashMap<K, _Entry<V>>();
 
@@ -66,7 +72,7 @@ class L1Store<K, V> {
 
   bool _isExpired(_Entry<V> entry) {
     final ttl = this.ttl;
-    return ttl != null && DateTime.now().difference(entry.createdAt) >= ttl;
+    return ttl != null && _now().difference(entry.createdAt) >= ttl;
   }
 
   /// Stores [value] under [key]. If the store is at capacity, the LRU
@@ -86,7 +92,7 @@ class L1Store<K, V> {
         evictedValue = oldest.value;
       }
     }
-    _map[key] = _Entry<V>(value, DateTime.now());
+    _map[key] = _Entry<V>(value, ttl == null ? DateTime.utc(0) : _now());
     if (evicted) {
       onEvict?.call(evictedKey as K, evictedValue as V);
     }

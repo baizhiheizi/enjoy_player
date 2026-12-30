@@ -114,7 +114,7 @@ void main() {
 
       documentsGate.complete();
       await banner!;
-      await untilLogContains('early bootstrap line');
+      await LogFileSink.instance?.flush();
 
       final content = await readLog();
       final lines = content.split('\n').where((l) => l.isNotEmpty).toList();
@@ -143,7 +143,8 @@ void main() {
       supportGate.complete();
       await setupFuture;
       await debugSessionBannerFuture!;
-      await untilLogContains('network proxy: mode=system direct');
+      await LogFileSink.instance?.flush();
+      expect(await readLog(), contains('network proxy: mode=system direct'));
     },
   );
 
@@ -176,7 +177,7 @@ void main() {
       expect(lines.first, contains('diagnosticVerbose=true'));
 
       Logger('sync').fine('verbose tier line');
-      await untilLogContains('verbose tier line');
+      await LogFileSink.instance?.flush();
       expect(await readLog(), contains('[FINE] sync: verbose tier line'));
     },
     timeout: const Timeout(Duration(seconds: 180)),
@@ -194,7 +195,7 @@ void main() {
         await setupAppLogging();
         Logger('early').info('fail-open line');
         await debugSessionBannerFuture!;
-        await untilLogContains('fail-open line');
+        await LogFileSink.instance?.flush();
       }, (error, stackTrace) {});
 
       final lines = (await readLog())
@@ -226,7 +227,7 @@ void main() {
       await untilLogContains('[INFO] session:');
       Logger('settling').info('emitted while banner settles');
       await banner;
-      await untilLogContains('emitted while banner settles');
+      await LogFileSink.instance?.flush();
 
       final lines = (await readLog())
           .split('\n')
@@ -262,7 +263,7 @@ void main() {
       await debugResetAppLogging();
       documentsGate.complete();
       await staleBanner;
-      await untilLogContains('[INFO] session:');
+      await LogFileSink.instance?.flush();
 
       expect(await readLog(), isNot(contains('stale pre-banner record')));
 
@@ -291,7 +292,7 @@ void main() {
 
     documentsGate.complete();
     await withinBannerStage(debugSessionBannerFuture!);
-    await untilLogContains('burst record 299');
+    await LogFileSink.instance?.flush();
 
     final content = await readLog();
     expect(content, contains('burst record 299'));
@@ -336,7 +337,7 @@ void main() {
       );
 
       await debugSessionBannerFuture!;
-      await untilLogContains('[WARNING] auth:');
+      await LogFileSink.instance?.flush();
 
       final fileText = await readLog();
       final combined = <String>[

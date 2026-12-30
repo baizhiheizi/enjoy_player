@@ -32,6 +32,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../fakes/fakes.dart';
+
 final _media = Media(
   id: 'media-1',
   kind: MediaKind.video,
@@ -65,11 +67,6 @@ class _SessionPlayerController extends PlayerController {
 
   @override
   PlaybackSession? build() => _session;
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
 }
 
 class _SignedInAuthCtrl extends AuthCtrl {
@@ -190,7 +187,7 @@ Future<ProviderContainer> _pump(
       }
       return _NoSessionPlayerController();
     }),
-    appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+    appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
     if (db != null) mediaRegistryProvider.overrideWithValue(MediaRegistry(db)),
     ...extraOverrides,
   ];

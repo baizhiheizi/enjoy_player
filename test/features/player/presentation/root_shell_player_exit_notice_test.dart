@@ -36,7 +36,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../support/fake_player_engine.dart';
+import '../../../fakes/fakes.dart';
 
 const _kMediaId = 'exit-freeze-media';
 
@@ -54,11 +54,6 @@ PlaybackSession _session() {
     startedAt: now,
     lastActiveAt: now,
   );
-}
-
-class _FakeVocabSession extends VocabularyReviewSession {
-  @override
-  ReviewSessionState build() => const ReviewSessionState(queue: []);
 }
 
 class _SessionPlayerController extends PlayerController {
@@ -224,7 +219,9 @@ void main() {
             subscriptionTier: SubscriptionTier.free,
           ),
         ),
-        vocabularyReviewSessionProvider.overrideWith(_FakeVocabSession.new),
+        vocabularyReviewSessionProvider.overrideWith(
+          FakeVocabularyReviewSession.new,
+        ),
         playerEngineTestDoubleProvider.overrideWithValue(fakeEngine),
         playerControllerProvider.overrideWith(
           () => _SessionPlayerController(session),

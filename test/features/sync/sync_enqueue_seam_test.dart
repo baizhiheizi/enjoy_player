@@ -38,53 +38,7 @@ import 'package:enjoy_player/features/transcript/data/client_profile.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
 import 'package:enjoy_player/features/transcript/data/youtube_caption_fetcher.dart';
 
-class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
-  _FakeTranscriptsApi({this.uploadShouldFail = false});
-
-  bool uploadShouldFail;
-
-  final List<({String videoId, String language, String source, int lineCount})>
-  uploads = [];
-
-  /// Completes the moment the first `uploadTranscript` call records into
-  /// [uploads]. Lets a test await the producer/drain side of a retry
-  /// instead of polling `DateTime.now()` against a wall-clock deadline
-  /// (issue #774, flake-debt class).
-  final Completer<void> firstUpload = Completer<void>();
-
-  @override
-  Future<Map<String, dynamic>?> getCachedTranscript({
-    required String videoId,
-    required String language,
-  }) async => null;
-
-  @override
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  }) async => const <Map<String, dynamic>>[];
-
-  @override
-  Future<bool> uploadTranscript({
-    required String videoId,
-    required String language,
-    required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
-  }) async {
-    uploads.add((
-      videoId: videoId,
-      language: language,
-      source: source,
-      lineCount: timeline.length,
-    ));
-    if (!firstUpload.isCompleted) firstUpload.complete();
-    return !uploadShouldFail;
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchClientProfiles() async =>
-      <Map<String, dynamic>>[];
-}
+import '../../fakes/fakes.dart';
 
 class _StubYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
   _StubYoutubeCaptionFetcher({required AllCaptionsResult result})
@@ -180,8 +134,14 @@ void main() {
     addTearDown(db.close);
     final queue = SyncQueueRepository(db);
 
-    final producerApi = _FakeTranscriptsApi(uploadShouldFail: true);
-    final drainApi = _FakeTranscriptsApi();
+    final producerApi = FakeTranscriptsApi(uploadShouldFail: true);
+    final firstDrainUpload = Completer<void>();
+    final drainApi = FakeTranscriptsApi(
+      onUpload: () async {
+        if (!firstDrainUpload.isCompleted) firstDrainUpload.complete();
+        return true;
+      },
+    );
     final engine = _buildEngine(db, queue, drainApi);
 
     final container = ProviderContainer(
@@ -207,7 +167,7 @@ void main() {
 
     await repo.fetchCloudTranscripts(mediaId, force: true);
 
-    await drainApi.firstUpload.future.timeout(
+    await firstDrainUpload.future.timeout(
       const Duration(seconds: 3),
       onTimeout: () => throw StateError(
         'scheduled drain did not call drainApi.uploadTranscript within 3s',
@@ -228,7 +188,7 @@ void main() {
     );
     expect(drainApi.uploads.single.videoId, videoId);
     expect(drainApi.uploads.single.language, 'en');
-    expect(drainApi.uploads.single.lineCount, 1);
+    expect(drainApi.uploads.single.timeline, hasLength(1));
     expect(
       await queue.pendingItems(),
       isEmpty,

@@ -7,7 +7,6 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/shell/profile/profile_hero_card.dart';
 import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
@@ -15,16 +14,13 @@ import 'package:enjoy_player/features/subscription/application/current_tier_prov
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _profile = UserProfile(
   id: '24000001',
   email: 'reader@example.com',
   name: 'Reader',
 );
-
-class _FakeAuthCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _profile);
-}
 
 Widget _themed({required List<Override> overrides, required Widget child}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
@@ -52,7 +48,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _themed(
-        overrides: [authCtrlProvider.overrideWith(_FakeAuthCtrl.new)],
+        overrides: [
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(profile: _profile),
+          ),
+        ],
         child: const ProfileHeroCard(profile: _profile),
       ),
     );
@@ -69,7 +69,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _themed(
-        overrides: [authCtrlProvider.overrideWith(_FakeAuthCtrl.new)],
+        overrides: [
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(profile: _profile),
+          ),
+        ],
         child: const ProfileHeroCard(profile: _profile),
       ),
     );
@@ -88,7 +92,9 @@ void main() {
     await tester.pumpWidget(
       _themed(
         overrides: [
-          authCtrlProvider.overrideWith(_FakeAuthCtrl.new),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(profile: _profile),
+          ),
           currentTierProvider.overrideWithValue(SubscriptionTier.pro),
         ],
         child: const ProfileHeroCard(profile: _profile),
@@ -192,7 +198,11 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _themed(
-        overrides: [authCtrlProvider.overrideWith(_FakeAuthCtrl.new)],
+        overrides: [
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(profile: _profile),
+          ),
+        ],
         child: const Align(
           alignment: Alignment.topCenter,
           child: SizedBox(

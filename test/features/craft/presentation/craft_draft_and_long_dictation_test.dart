@@ -47,10 +47,10 @@ import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
-import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 import '../helpers/fake_craft_card_audio_engine.dart';
+import '../../../fakes/fakes.dart';
 
 final _dummyClient = ApiClient(
   httpClient: http.Client(),
@@ -62,15 +62,6 @@ class _SignedInAuth extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
     profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
-  );
-}
-
-class _FakeAppPrefs extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => const AppPreferencesState(
-    locale: Locale('en'),
-    learningLanguage: 'en-US',
-    nativeLanguage: 'zh-CN',
   );
 }
 
@@ -263,7 +254,15 @@ Future<ProviderContainer> _pumpCraftScreen(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedInAuth.new),
-      appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+      appPreferencesCtrlProvider.overrideWith(
+        () => FakeAppPreferencesCtrl(
+          initial: const AppPreferencesState(
+            locale: Locale('en'),
+            learningLanguage: 'en-US',
+            nativeLanguage: 'zh-CN',
+          ),
+        ),
+      ),
       craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
       craftAiApiProvider.overrideWithValue(aiApi),
       craftEntriesApiProvider.overrideWithValue(_NoopEntriesApi()),

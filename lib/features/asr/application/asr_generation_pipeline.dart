@@ -181,6 +181,7 @@ final class AsrGenerationPipeline {
         },
       );
       if (extracted.byteLength <= 0) {
+        await extracted.cleanup();
         onError(
           'asrErrorGeneric',
           reason: AnalyticsFailureReason.local,

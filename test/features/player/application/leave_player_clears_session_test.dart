@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../fakes/fakes.dart';
+
 PlaybackSession _session() {
   final now = DateTime.utc(2026, 1, 1);
   return PlaybackSession(
@@ -41,14 +43,6 @@ class _RecordingPlayerController extends PlayerController {
     _session = null;
     state = null;
   }
-}
-
-class _FakeVocabSession extends VocabularyReviewSession {
-  _FakeVocabSession(this._initial);
-  final ReviewSessionState _initial;
-
-  @override
-  ReviewSessionState build() => _initial;
 }
 
 void main() {
@@ -98,7 +92,9 @@ void main() {
           overrides: [
             playerControllerProvider.overrideWith(() => controller),
             vocabularyReviewSessionProvider.overrideWith(
-              () => _FakeVocabSession(const ReviewSessionState(queue: [])),
+              () => FakeVocabularyReviewSession(
+                initial: const ReviewSessionState(queue: []),
+              ),
             ),
           ],
           child: MaterialApp(
@@ -128,8 +124,8 @@ void main() {
           overrides: [
             playerControllerProvider.overrideWith(() => controller),
             vocabularyReviewSessionProvider.overrideWith(
-              () => _FakeVocabSession(
-                const ReviewSessionState(
+              () => FakeVocabularyReviewSession(
+                initial: const ReviewSessionState(
                   queue: [],
                   practicePhase: ReviewPracticePhase.clipReady,
                 ),

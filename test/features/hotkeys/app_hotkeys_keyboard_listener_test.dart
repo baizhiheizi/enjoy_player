@@ -10,11 +10,8 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/player/domain/player_settings.dart'
-    as player_settings;
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
-import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +21,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+
+import '../../fakes/fakes.dart';
 
 class _PlatformResetter extends StatefulWidget {
   const _PlatformResetter({required this.child});
@@ -131,155 +130,6 @@ class _FakeEchoPracticeSession extends EchoPracticeSession {
   }
 }
 
-class _FakeVocabularyReviewSession extends VocabularyReviewSession {
-  _FakeVocabularyReviewSession({ReviewSessionState? initial})
-    : _seed = initial ?? const ReviewSessionState(queue: []);
-
-  final ReviewSessionState _seed;
-
-  var clearPracticeCalls = 0;
-
-  @override
-  ReviewSessionState build() => _seed;
-
-  void setState(ReviewSessionState next) {
-    state = next;
-  }
-
-  @override
-  Future<void> clearPractice() async {
-    clearPracticeCalls++;
-    final s = state;
-    if (s.practicePhase == ReviewPracticePhase.none) return;
-    state = s.copyWith(
-      practicePhase: ReviewPracticePhase.none,
-      clearMediaError: true,
-    );
-  }
-}
-
-class _FakePlayerController extends PlayerController {
-  _FakePlayerController({this.sessionOverride});
-
-  PlaybackSession? sessionOverride;
-  var togglePlayCalls = 0;
-  var abandonPendingOpenCalls = 0;
-
-  @override
-  PlaybackSession? build() => sessionOverride;
-
-  void setSession(PlaybackSession? next) {
-    sessionOverride = next;
-    state = next;
-  }
-
-  var clearCalls = 0;
-
-  @override
-  Future<void> togglePlay() async {
-    togglePlayCalls++;
-  }
-
-  @override
-  Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
-    sessionOverride = null;
-    state = null;
-  }
-
-  @override
-  void abandonPendingOpen() {
-    abandonPendingOpenCalls++;
-  }
-}
-
-class _FakePlayerInteractions extends PlayerInteractions {
-  _FakePlayerInteractions(super.ref);
-
-  var prevLineCalls = 0;
-  var nextLineCalls = 0;
-  var replayLineCalls = 0;
-  var toggleEchoCalls = 0;
-  var toggleBlurCalls = 0;
-  var expandEchoBackwardCalls = 0;
-  var expandEchoForwardCalls = 0;
-  var shrinkEchoBackwardCalls = 0;
-  var shrinkEchoForwardCalls = 0;
-
-  @override
-  Future<void> prevLine() async {
-    prevLineCalls++;
-  }
-
-  @override
-  Future<void> nextLine() async {
-    nextLineCalls++;
-  }
-
-  @override
-  Future<void> replayLine() async {
-    replayLineCalls++;
-  }
-
-  @override
-  Future<void> toggleEcho() async {
-    toggleEchoCalls++;
-  }
-
-  @override
-  Future<void> toggleBlur() async {
-    toggleBlurCalls++;
-  }
-
-  @override
-  Future<void> expandEchoBackward() async {
-    expandEchoBackwardCalls++;
-  }
-
-  @override
-  Future<void> expandEchoForward() async {
-    expandEchoForwardCalls++;
-  }
-
-  @override
-  Future<void> shrinkEchoBackward() async {
-    shrinkEchoBackwardCalls++;
-  }
-
-  @override
-  Future<void> shrinkEchoForward() async {
-    shrinkEchoForwardCalls++;
-  }
-}
-
-class _FakePlayerPreferencesCtrl extends PlayerPreferencesCtrl {
-  _FakePlayerPreferencesCtrl({this._rate = 1.0});
-
-  double _rate;
-  var setPlaybackRateCalls = <double>[];
-
-  @override
-  player_settings.PlayerPreferences build() {
-    return player_settings.PlayerPreferences(
-      volume: 1.0,
-      playbackRate: _rate,
-      repeatMode: player_settings.RepeatMode.none,
-      videoTranscriptSplitWidthPx: null,
-    );
-  }
-
-  void setRate(double r) {
-    _rate = r;
-    state = state.copyWith(playbackRate: r);
-  }
-
-  @override
-  Future<void> setPlaybackRate(double r) async {
-    setPlaybackRateCalls.add(r);
-    setRate(r.clamp(0.25, 2));
-  }
-}
-
 class _Harness {
   _Harness({
     required this.tester,
@@ -301,10 +151,10 @@ class _Harness {
   final _RecordingHotkeysCtrl hotkeysCtrl;
   final _FakeWindowFullscreen fullscreen;
   final _FakeEchoPracticeSession echoSession;
-  final _FakeVocabularyReviewSession vocabSession;
-  final _FakePlayerController playerCtrl;
-  final _FakePlayerInteractions playerInteractions;
-  final _FakePlayerPreferencesCtrl playerPrefs;
+  final FakeVocabularyReviewSession vocabSession;
+  final FakePlayerController playerCtrl;
+  final FakePlayerInteractions playerInteractions;
+  final FakePlayerPreferencesCtrl playerPrefs;
 
   /// Root navigator key wired into the test [GoRouter] so individual tests can
   /// push pages onto the same stack that [Navigator.pop] walks in production.
@@ -327,10 +177,10 @@ Future<_Harness> _mountHarness(
 
   final fakeFullscreen = _FakeWindowFullscreen(fullscreen: false);
   final fakeEchoSession = _FakeEchoPracticeSession();
-  final fakeVocab = _FakeVocabularyReviewSession();
-  final fakePlayer = _FakePlayerController(sessionOverride: session);
-  late _FakePlayerInteractions fakeInteractions;
-  final fakePrefs = _FakePlayerPreferencesCtrl(rate: initialRate);
+  final fakeVocab = FakeVocabularyReviewSession();
+  final fakePlayer = FakePlayerController(sessionOverride: session);
+  late FakePlayerInteractions fakeInteractions;
+  final fakePrefs = FakePlayerPreferencesCtrl(initialRate: initialRate);
 
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'test-root');
 
@@ -381,7 +231,7 @@ Future<_Harness> _mountHarness(
       vocabularyReviewSessionProvider.overrideWith(() => fakeVocab),
       playerControllerProvider.overrideWith(() => fakePlayer),
       playerInteractionsProvider.overrideWith(
-        (ref) => fakeInteractions = _FakePlayerInteractions(ref),
+        (ref) => fakeInteractions = FakePlayerInteractions(ref),
       ),
       playerPreferencesCtrlProvider.overrideWith(() => fakePrefs),
       appRouterProvider.overrideWithValue(router),
