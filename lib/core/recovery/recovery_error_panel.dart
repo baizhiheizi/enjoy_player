@@ -67,7 +67,6 @@ class RecoveryErrorPanel extends StatelessWidget {
     final messageStyle = tokens != null
         ? recoveryMonoText(context, cs)
         : TextStyle(
-            fontFamily: 'monospace',
             fontSize: 12,
             fontWeight: FontWeight.w400,
             color: cs.onSurfaceVariant,

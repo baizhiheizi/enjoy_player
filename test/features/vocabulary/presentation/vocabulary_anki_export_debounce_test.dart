@@ -1,5 +1,7 @@
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
+import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_anki_export_dialog.dart';
@@ -41,6 +43,12 @@ void main() {
         ProviderScope(
           overrides: [
             currentTierProvider.overrideWithValue(SubscriptionTier.pro),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.pro,
+              ),
+            ),
             vocabularyItemsProvider.overrideWith((ref) => Stream.value(items)),
           ],
           child: const MaterialApp(
@@ -72,6 +80,12 @@ void main() {
         ProviderScope(
           overrides: [
             currentTierProvider.overrideWithValue(SubscriptionTier.pro),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.pro,
+              ),
+            ),
             vocabularyItemsProvider.overrideWith((ref) => Stream.value(items)),
           ],
           child: const MaterialApp(
