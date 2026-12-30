@@ -1,18 +1,17 @@
-/// Root Material app with router + theming.
+/// Root Material app with persistent router, memoized themes, and bootstrap hosts.
 library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
-import 'package:flutter/services.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_bootstrap.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart'
@@ -21,34 +20,28 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/interaction/enjoy_scroll_behavior.dart';
 import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
+import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/device_form_factor.dart';
 import 'package:enjoy_player/core/recovery/recovery_actions.dart';
 import 'package:enjoy_player/core/recovery/recovery_surface.dart';
 import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
-import 'package:enjoy_player/core/window/desktop_window.dart';
-import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/omarchy_theme_watcher.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/presentation/auth_deep_link_listener.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
+import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
+import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-/// Backs up + wipes the local database, then invalidates every DB-derived
-/// provider so the app recovers in place instead of leaving the user stuck
-/// on [RecoverySurface] until they manually relaunch.
-///
-/// A top-level function (taking [Ref] rather than being a method on
-/// [EnjoyApp]'s state) so it can be exercised directly against a plain
-/// [ProviderContainer] in tests — real `dart:io` file operations never
-/// resolve inside `testWidgets`' fake-async zone when driven through a
-/// tapped button's callback, so the meaningful test for this logic runs
-/// with a real event loop instead of pumped widget frames.
 final Logger _recoveryLog = logNamed('app-recovery');
 
 /// Eagerly binds account-session sign-out / switch cleanup to disk audio
@@ -66,6 +59,55 @@ final accountAudioCachePurgeProvider = Provider<void>((ref) {
   });
 });
 
+/// Watches app-level background daemons outside route shells.
+final appBootstrapProvider = Provider<void>((ref) {
+  ref.watch(syncCtrlProvider);
+  ref.watch(linuxDesktopIntegrationProvider);
+  ref.watch(discoverFeedRefreshSchedulerProvider);
+});
+
+/// Memoized light [ThemeData] keyed on locale, theme mode, and Omarchy palette.
+final appLightThemeProvider = Provider<ThemeData>((ref) {
+  final locale = ref.watch(
+    appPreferencesCtrlProvider.select((async) => async.value?.locale),
+  );
+  final themeMode = ref.watch(
+    appPreferencesCtrlProvider.select(
+      (async) => async.value?.themeMode ?? ThemeMode.system,
+    ),
+  );
+  final omarchyPalette = themeMode == ThemeMode.system
+      ? ref.watch(omarchyPaletteProvider.select((async) => async.value))
+      : null;
+  if (omarchyPalette != null) {
+    return buildOmarchyAppTheme(omarchyPalette, locale: locale);
+  }
+  return buildAppTheme(Brightness.light, locale);
+});
+
+/// Memoized dark [ThemeData] keyed on locale, theme mode, and Omarchy palette.
+final appDarkThemeProvider = Provider<ThemeData>((ref) {
+  final themeMode = ref.watch(
+    appPreferencesCtrlProvider.select(
+      (async) => async.value?.themeMode ?? ThemeMode.system,
+    ),
+  );
+  if (themeMode == ThemeMode.light) {
+    return ref.watch(appLightThemeProvider);
+  }
+  final locale = ref.watch(
+    appPreferencesCtrlProvider.select((async) => async.value?.locale),
+  );
+  final omarchyPalette = themeMode == ThemeMode.system
+      ? ref.watch(omarchyPaletteProvider.select((async) => async.value))
+      : null;
+  if (omarchyPalette != null) {
+    return buildOmarchyAppTheme(omarchyPalette, locale: locale);
+  }
+  return buildAppTheme(Brightness.dark, locale);
+});
+
+/// Backs up and wipes the local database, then invalidates DB-derived providers.
 Future<RecoveryResetOutcome> performRecoveryReset(Ref ref) async {
   try {
     await closeAndClearAllAppDatabases();
@@ -86,11 +128,7 @@ Future<RecoveryResetOutcome> performRecoveryReset(Ref ref) async {
   return outcome;
 }
 
-/// Wraps [performRecoveryReset] behind a provider so it can be invoked from
-/// a [WidgetRef] (`_errorMaterialApp`'s `onReset` callback) or a plain
-/// [ProviderContainer] (tests) alike — neither type implements [Ref]
-/// directly, but both support `read`/`invalidate` on a [ProviderListenable],
-/// which is all that's needed to reach the real [Ref] supplied internally.
+/// Wraps [performRecoveryReset] so widgets and tests share one reset entry point.
 @visibleForTesting
 final recoveryResetResultProvider = FutureProvider<RecoveryResetOutcome>(
   performRecoveryReset,
@@ -110,14 +148,9 @@ class EnjoyApp extends ConsumerStatefulWidget {
 
 class _EnjoyAppState extends ConsumerState<EnjoyApp>
     with WidgetsBindingObserver {
-  /// Logger for app-lifecycle shutdown.
   static final Logger _log = logNamed('app-shutdown');
+  static final Logger _orientationLog = logNamed('orientation');
 
-  /// Shared by every [MaterialApp] instance built here — including the
-  /// loading/error fallbacks, which run before [appPreferencesCtrlProvider]
-  /// resolves a locale. Without these, `AppLocalizations.of(context)` (used
-  /// by e.g. [RecoverySurface]) returns null and crashes on the very screen
-  /// meant to explain a local-database problem to the user.
   static const _fallbackLocalizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         AppLocalizations.delegate,
@@ -126,157 +159,65 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         GlobalCupertinoLocalizations.delegate,
       ];
 
-  /// Centralized MaterialApp/MaterialApp.router construction for every
-  /// branch of [build].
-  ///
-  /// The loading, error, and router branches all configure the same
-  /// fallback localization delegates, supported locales, scaffold
-  /// messenger key, and theme; only `home` (loading/error) vs
-  /// `routerConfig + locale` (router) differs. Routing all three through
-  /// this single factory makes the missing-delegates bug fixed in 8f7d301
-  /// [RecoverySurface] crashing on `AppLocalizations.of(context)` in the
-  /// loading/error fallbacks structurally impossible to reintroduce.
-  ///
-  /// Pass `router: null` to build a plain `MaterialApp` with [home];
-  /// pass a [GoRouter] to build a `MaterialApp.router` with the supplied
-  /// [prefs] as the locale source.
-  Widget _baseMaterialApp({
-    required ThemeData theme,
-    ThemeData? darkTheme,
-    ThemeMode themeMode = ThemeMode.system,
-    required Widget home,
-    GoRouter? router,
-    AppPreferencesState? prefs,
-  }) {
-    if (router != null) {
-      return MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        scaffoldMessengerKey: appScaffoldMessengerKey,
-        scrollBehavior: const EnjoyScrollBehavior(),
-        onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
-        theme: theme,
-        darkTheme: darkTheme ?? theme,
-        themeMode: themeMode,
-        locale: prefs?.locale,
-        localeResolutionCallback: resolveSupportedDisplayLocale,
-        localizationsDelegates: _fallbackLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        routerConfig: router,
-        builder: _shellBuilder,
-      );
-    }
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: appScaffoldMessengerKey,
-      scrollBehavior: const EnjoyScrollBehavior(),
-      theme: theme,
-      darkTheme: darkTheme ?? theme,
-      themeMode: themeMode,
-      localeResolutionCallback: resolveSupportedDisplayLocale,
-      localizationsDelegates: _fallbackLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: home,
-    );
-  }
-
-  /// Wraps the router-configured app in its system-chrome overlay,
-  /// deep-link listener, update prompt, and (on desktop) hotkey listener.
-  /// Only the router variant needs a `builder`; the loading + error
-  /// fallbacks render their `home` directly.
-  Widget _shellBuilder(BuildContext context, Widget? child) {
-    final brightness = Theme.of(context).brightness;
-    final overlayStyle = enjoySystemUiOverlayStyle(brightness);
-    final viewport = ConstrainedAppViewport(
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: overlayStyle,
-        child: child ?? const SizedBox.shrink(),
-      ),
-    );
-    final hosted = AuthDeepLinkListener(
-      child: UpdatePromptHost(child: viewport),
-    );
-    return isDesktop ? AppHotkeysKeyboardListener(child: hosted) : hosted;
-  }
-
-  Widget _loadingBranch(
-    ThemeData theme,
-    ThemeData darkTheme,
-    ThemeMode themeMode,
-  ) {
-    return _baseMaterialApp(
-      theme: theme,
-      darkTheme: darkTheme,
-      themeMode: themeMode,
-      home: const ConstrainedAppViewport(
-        child: Scaffold(body: Center(child: SkeletonAppBootstrap())),
-      ),
-    );
-  }
-
-  Widget _errorBranch(
-    ThemeData theme,
-    ThemeData darkTheme,
-    ThemeMode themeMode,
-    Object error,
-    StackTrace? stack,
-  ) {
-    final isDb = isUnrecoverableDatabaseError(error);
-    return _baseMaterialApp(
-      theme: theme,
-      darkTheme: darkTheme,
-      themeMode: themeMode,
-      home: isDb
-          ? RecoverySurface(
-              error: error,
-              stack: stack,
-              onReset: () {
-                ref.invalidate(recoveryResetResultProvider);
-                return ref.read(recoveryResetResultProvider.future);
-              },
-            )
-          : ConstrainedAppViewport(
-              child: Scaffold(
-                body: Center(
-                  child: Builder(
-                    builder: (ctx) =>
-                        Text(AppLocalizations.of(ctx)!.errorGenericLoadFailed),
-                  ),
-                ),
-              ),
-            ),
-    );
-  }
-
-  Widget _routerBranch({
-    required GoRouter router,
-    required ThemeData theme,
-    required ThemeData darkTheme,
-    required ThemeMode themeMode,
-    required AppPreferencesState prefs,
-  }) {
-    return _baseMaterialApp(
-      theme: theme,
-      darkTheme: darkTheme,
-      themeMode: themeMode,
-      home: const SizedBox.shrink(),
-      router: router,
-      prefs: prefs,
-    );
-  }
+  ThemeData? _overrideTheme;
+  bool _orientationPolicyApplied = false;
+  bool _orientationPolicyInFlight = false;
 
   @override
   void initState() {
     super.initState();
+    _overrideTheme = widget.themeBuilder?.call();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_applyDeviceOrientationPolicy());
     unawaited(ref.read(analyticsInitProvider.future));
     unawaited(ref.read(networkProxySettingsProvider.future));
     ref.read(accountAudioCachePurgeProvider);
   }
 
   @override
+  void didUpdateWidget(covariant EnjoyApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeBuilder != widget.themeBuilder) {
+      _overrideTheme = widget.themeBuilder?.call();
+    }
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!_orientationPolicyApplied) {
+      unawaited(_applyDeviceOrientationPolicy());
+    }
+  }
+
+  Future<void> _applyDeviceOrientationPolicy() async {
+    if (_orientationPolicyApplied || _orientationPolicyInFlight) return;
+    _orientationPolicyInFlight = true;
+    try {
+      final views = WidgetsBinding.instance.platformDispatcher.views;
+      if (views.isEmpty) return;
+
+      final shortest = logicalShortestSideFromView(views.first);
+      final formFactor = resolveDeviceFormFactor(
+        platform: defaultTargetPlatform,
+        shortestSideLogical: shortest,
+      );
+      if (formFactor == null) return;
+
+      await applyPreferredOrientationsForFormFactor(formFactor);
+      _orientationPolicyApplied = true;
+    } on Object catch (e, st) {
+      _orientationPolicyApplied = true;
+      _orientationLog.warning('orientation policy failed', e, st);
+    } finally {
+      _orientationPolicyInFlight = false;
+    }
   }
 
   @override
@@ -305,17 +246,70 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final authProj = ref.watch(
-      authCtrlProvider.select(
-        (auth) => (
-          bootstrapping: auth.isLoading && !auth.hasValue,
-          signedIn: auth.value is AuthSignedIn,
+  Widget _errorContent(Object error, StackTrace? stack) {
+    if (isUnrecoverableDatabaseError(error)) {
+      return RecoverySurface(
+        error: error,
+        stack: stack,
+        onReset: () {
+          ref.invalidate(recoveryResetResultProvider);
+          return ref.read(recoveryResetResultProvider.future);
+        },
+      );
+    }
+    return ConstrainedAppViewport(
+      child: Scaffold(
+        body: Center(
+          child: Builder(
+            builder: (ctx) =>
+                Text(AppLocalizations.of(ctx)!.errorGenericLoadFailed),
+          ),
         ),
       ),
     );
+  }
 
+  Widget _shellBuilder(
+    BuildContext context,
+    Widget? child, {
+    required bool showError,
+    required bool showLoading,
+  }) {
+    final Widget content;
+    if (showError) {
+      final prefsAsync = ref.read(appPreferencesCtrlProvider);
+      content = _errorContent(prefsAsync.error!, prefsAsync.stackTrace);
+    } else if (showLoading) {
+      content = const ConstrainedAppViewport(
+        child: Scaffold(body: Center(child: SkeletonAppBootstrap())),
+      );
+    } else {
+      final overlayStyle = enjoySystemUiOverlayStyle(
+        Theme.of(context).brightness,
+      );
+      final viewport = _AppBootstrapHost(
+        child: ConstrainedAppViewport(
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: overlayStyle,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      );
+      content = UpdatePromptHost(child: viewport);
+    }
+
+    final hosted = AuthDeepLinkListener(child: content);
+    final showReadyChrome = !showError && !showLoading;
+    return showReadyChrome && isDesktop
+        ? AppHotkeysKeyboardListener(child: hosted)
+        : hosted;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authBootstrapping = ref.watch(
+      authCtrlProvider.select((auth) => auth.isLoading && !auth.hasValue),
+    );
     final router = ref.watch(appRouterProvider);
     final prefsProj = ref.watch(
       appPreferencesCtrlProvider.select((async) {
@@ -329,53 +323,47 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         );
       }),
     );
-    final effectiveLocale = prefsProj.locale;
+
     final themeMode = prefsProj.themeMode ?? ThemeMode.system;
-    final hasResolved = prefsProj.hasValue;
+    final overrideTheme = _overrideTheme;
+    final lightTheme = overrideTheme ?? ref.watch(appLightThemeProvider);
+    final darkTheme = overrideTheme ?? ref.watch(appDarkThemeProvider);
+    final showError = prefsProj.hasError && !prefsProj.hasValue;
+    final showLoading =
+        !showError &&
+        ((prefsProj.isLoading && !prefsProj.hasValue) || authBootstrapping);
 
-    final overrideTheme = widget.themeBuilder?.call();
-    final omarchyPalette =
-        overrideTheme == null && themeMode == ThemeMode.system
-        ? ref.watch(omarchyPaletteProvider).value
-        : null;
-    final omarchyTheme = omarchyPalette != null
-        ? buildOmarchyAppTheme(omarchyPalette, locale: effectiveLocale)
-        : null;
-    final lightTheme =
-        overrideTheme ??
-        omarchyTheme ??
-        buildAppTheme(Brightness.light, effectiveLocale);
-    final darkTheme = themeMode == ThemeMode.light
-        ? lightTheme
-        : (overrideTheme ??
-              omarchyTheme ??
-              buildAppTheme(Brightness.dark, effectiveLocale));
-
-    if (prefsProj.hasError && !hasResolved) {
-      final prefsAsync = ref.read(appPreferencesCtrlProvider);
-      return _errorBranch(
-        lightTheme,
-        darkTheme,
-        themeMode,
-        prefsAsync.error!,
-        prefsAsync.stackTrace,
-      );
-    }
-
-    if (prefsProj.isLoading && !hasResolved) {
-      return _loadingBranch(lightTheme, darkTheme, themeMode);
-    }
-
-    if (authProj.bootstrapping) {
-      return _loadingBranch(lightTheme, darkTheme, themeMode);
-    }
-
-    return _routerBranch(
-      router: router,
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: appScaffoldMessengerKey,
+      scrollBehavior: const EnjoyScrollBehavior(),
+      onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: themeMode,
-      prefs: AppPreferencesState(locale: effectiveLocale, themeMode: themeMode),
+      locale: prefsProj.locale,
+      localeResolutionCallback: resolveSupportedDisplayLocale,
+      localizationsDelegates: _fallbackLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+      builder: (context, child) => _shellBuilder(
+        context,
+        child,
+        showError: showError,
+        showLoading: showLoading,
+      ),
     );
+  }
+}
+
+class _AppBootstrapHost extends ConsumerWidget {
+  const _AppBootstrapHost({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(appBootstrapProvider);
+    return child;
   }
 }

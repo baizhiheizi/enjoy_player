@@ -7,7 +7,10 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Routes reachable without a signed-in Enjoy account session.
-const signInAllowlistedLocations = <String>{'/sign-in', '/sign-in/email'};
+const signInAllowlistedLocations = <String>{
+  AppRoutes.signIn,
+  AppRoutes.signInEmail,
+};
 
 /// Returns `true` when [matchedLocation] is the sign-in hub or email OTP sub-route.
 bool isSignInAllowlisted(String matchedLocation) {
@@ -60,15 +63,15 @@ bool isAuthenticated(AuthState? state) => state is AuthSignedIn;
 /// Encodes a protected path into the sign-in `from` query value.
 String encodeSignInFrom(String matchedLocation) {
   switch (matchedLocation) {
-    case '/profile':
+    case AppRoutes.profile:
       return 'profile';
     case kCreditsRoutePath:
       return 'credits';
     case kSubscriptionRoutePath:
       return 'subscription';
-    case '/profile/edit':
+    case AppRoutes.profileEdit:
       return 'profile_edit';
-    case '/profile/preferences':
+    case AppRoutes.profilePreferences:
       return 'profile_preferences';
     default:
       return Uri.encodeComponent(matchedLocation);
@@ -77,32 +80,34 @@ String encodeSignInFrom(String matchedLocation) {
 
 /// Builds `/sign-in` with an optional `from` query for post-auth navigation.
 String buildSignInRedirect(String matchedLocation) {
-  if (matchedLocation == '/sign-in') return '/sign-in';
+  if (matchedLocation == AppRoutes.signIn) return AppRoutes.signIn;
   final from = encodeSignInFrom(matchedLocation);
-  return '/sign-in?from=$from';
+  return '${AppRoutes.signIn}?from=$from';
 }
 
 /// Resolves the post-sign-in navigation target from a `from` query parameter.
 String resolvePostSignInPath(String? from) {
   final trimmed = from?.trim();
-  if (trimmed == null || trimmed.isEmpty) return '/';
+  if (trimmed == null || trimmed.isEmpty) return AppRoutes.home;
   switch (trimmed) {
     case 'profile':
-      return '/profile';
+      return AppRoutes.profile;
     case 'credits':
       return kCreditsRoutePath;
     case 'subscription':
       return kSubscriptionRoutePath;
     case 'profile_edit':
-      return '/profile/edit';
+      return AppRoutes.profileEdit;
     case 'profile_preferences':
-      return '/profile/preferences';
+      return AppRoutes.profilePreferences;
     default:
       final decoded = Uri.decodeComponent(trimmed);
-      if (decoded.startsWith('/') && !decoded.startsWith('/sign-in')) {
+      if (decoded.startsWith('/') &&
+          !decoded.startsWith('//') &&
+          !decoded.startsWith(AppRoutes.signIn)) {
         return decoded;
       }
-      return '/';
+      return AppRoutes.home;
   }
 }
 
@@ -119,13 +124,20 @@ String resolvePostSignInPath(String? from) {
 /// `/sign-in?from=…` and dropped once the load resolves). The boot skeleton
 /// in `app.dart` covers the first-load window; [AuthState] errors still
 /// redirect like a signed-out user so a broken load cannot strand the user.
+///
+/// When signed in on an allowlisted sign-in route, [uri]'s `from` query
+/// parameter is resolved here as the single source of truth for post-auth
+/// navigation.
 String? resolveAuthRedirect({
   required String matchedLocation,
+  Uri? uri,
   required AsyncValue<AuthState> auth,
 }) {
   if (isSignInAllowlisted(matchedLocation)) {
     if (auth.isLoading || auth.hasError) return null;
-    if (isAuthenticated(auth.value)) return '/';
+    if (isAuthenticated(auth.value)) {
+      return resolvePostSignInPath(uri?.queryParameters['from']);
+    }
     return null;
   }
 

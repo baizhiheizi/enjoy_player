@@ -85,8 +85,9 @@ void main() {
       expect(resolvePostSignInPath('%2Fplayer%2Fabc'), '/player/abc');
     });
 
-    test('rejects sign-in paths', () {
+    test('rejects sign-in and protocol-relative paths', () {
       expect(resolvePostSignInPath('%2Fsign-in'), '/');
+      expect(resolvePostSignInPath('%2F%2Fevil.example'), '/');
     });
   });
 
@@ -174,6 +175,50 @@ void main() {
       );
       expect(
         resolveAuthRedirect(matchedLocation: '/sign-in/email', auth: signedIn),
+        '/',
+      );
+    });
+
+    test('signed-in users follow ?from= on sign-in and email routes', () {
+      const signedIn = AsyncData(AuthSignedIn(profile: _profile));
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: '/sign-in',
+          uri: Uri.parse('/sign-in?from=credits'),
+          auth: signedIn,
+        ),
+        '/credits',
+      );
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: '/sign-in/email',
+          uri: Uri.parse('/sign-in/email?from=subscription'),
+          auth: signedIn,
+        ),
+        '/subscription',
+      );
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: '/sign-in/email',
+          uri: Uri.parse('/sign-in/email?from=%2Fplayer%2Fabc'),
+          auth: signedIn,
+        ),
+        '/player/abc',
+      );
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: '/sign-in/email',
+          uri: Uri.parse('/sign-in/email?from=%2F%2Fevil.example'),
+          auth: signedIn,
+        ),
+        '/',
+      );
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: '/sign-in',
+          uri: Uri.parse('/sign-in?from=%2Fsign-in%2Femail'),
+          auth: signedIn,
+        ),
         '/',
       );
     });
@@ -386,6 +431,36 @@ void main() {
         router.go('/return?result=success&kind=credits_package');
         await tester.pumpAndSettle();
         expect(find.text('sign-in:credits'), findsOneWidget);
+      },
+    );
+
+    test(
+      'AppRoutes preserves from query without double-encoding and encodes IDs',
+      () {
+        expect(AppRoutes.signInEmailWithFrom(null), '/sign-in/email');
+        expect(AppRoutes.signInEmailWithFrom('   '), '/sign-in/email');
+        expect(
+          AppRoutes.signInEmailWithFrom('credits'),
+          '/sign-in/email?from=credits',
+        );
+        expect(
+          AppRoutes.signInEmailWithFrom('/library'),
+          '/sign-in/email?from=%2Flibrary',
+        );
+        expect(
+          AppRoutes.signInWithRawFrom('/player/abc'),
+          '/sign-in?from=%2Fplayer%2Fabc',
+        );
+        expect(
+          AppRoutes.discoverChannel('UC 1/2'),
+          '/discover/channel/UC%201%2F2',
+        );
+        expect(AppRoutes.player('m 1'), '/player/m%201');
+        expect(
+          AppRoutes.playerEditTranscript('m1'),
+          '/player/m1/edit-transcript',
+        );
+        expect(AppRoutes.playerCraft('m1'), '/player/m1/craft');
       },
     );
 

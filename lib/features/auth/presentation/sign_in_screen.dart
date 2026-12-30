@@ -1,6 +1,8 @@
 /// Editorial sign-in screen — native provider hub and OTP flow.
 library;
 
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/routing/auth_redirect.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -32,13 +34,6 @@ class SignInScreen extends ConsumerWidget {
     final auth = ref.watch(authCtrlProvider);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-
-    ref.listen(authCtrlProvider, (_, next) {
-      if (next.value is AuthSignedIn && context.mounted) {
-        final from = GoRouterState.of(context).uri.queryParameters['from'];
-        context.go(resolvePostSignInPath(from));
-      }
-    });
 
     return SignInFlowScaffold(
       child: auth.when(
@@ -219,7 +214,14 @@ class _SignInHub extends ConsumerWidget {
                   size: EnjoyButtonSize.large,
                   expand: true,
                   icon: EnjoyIcons.mail,
-                  onPressed: () => context.push('/sign-in/email'),
+                  onPressed: () {
+                    final from = GoRouterState.of(
+                      context,
+                    ).uri.queryParameters['from'];
+                    unawaited(
+                      context.push(AppRoutes.signInEmailWithFrom(from)),
+                    );
+                  },
                   child: Text(l10n.authContinueWithEmail),
                 ),
                 SizedBox(height: t.space24),
@@ -259,13 +261,6 @@ class EmailEntryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
 
-    ref.listen(authCtrlProvider, (_, next) {
-      if (next.value is AuthSignedIn && context.mounted) {
-        final from = GoRouterState.of(context).uri.queryParameters['from'];
-        context.go(resolvePostSignInPath(from));
-      }
-    });
-
     return SignInFlowScaffold(
       appBar: AppBar(
         leading: BackButton(
@@ -274,7 +269,10 @@ class EmailEntryScreen extends ConsumerWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/sign-in');
+              final from = GoRouterState.of(
+                context,
+              ).uri.queryParameters['from'];
+              context.go(AppRoutes.signInWithRawFrom(from));
             }
           },
         ),

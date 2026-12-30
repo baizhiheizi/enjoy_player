@@ -1,6 +1,7 @@
 /// Reusable “sign in to use this feature” UI for Enjoy account–gated flows.
 library;
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'dart:async';
 
@@ -91,7 +92,9 @@ class AuthRequiredCallout extends ConsumerWidget {
   final bool compact;
 
   void _openSignIn(BuildContext context) {
-    unawaited(context.push('/sign-in?from=${surface.fromQueryParam}'));
+    unawaited(
+      context.push(AppRoutes.signInWithRawFrom(surface.fromQueryParam)),
+    );
   }
 
   Widget _buildPlaceholder(BuildContext context, AppLocalizations l10n) {

@@ -80,7 +80,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     try {
       await ref.read(authCtrlProvider.notifier).signOut();
       if (!mounted) return;
-      context.go('/sign-in');
+      context.go(AppRoutes.signIn);
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }
@@ -141,14 +141,14 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 title: l10n.profileSectionPreferences,
                 subtitle: l10n.profileSectionPreferencesHint,
                 valueBadge: prefsValue.isEmpty ? null : _RowValue(prefsValue),
-                onTap: () => context.push('/profile/preferences'),
+                onTap: () => context.push(AppRoutes.profilePreferences),
                 responsive: false,
               ),
               SettingsRow(
                 leadingIcon: EnjoyIcons.manageAccount,
                 title: l10n.profileEditEntry,
                 subtitle: l10n.profileEditEntryHint,
-                onTap: () => context.push('/profile/edit'),
+                onTap: () => context.push(AppRoutes.profileEdit),
                 responsive: false,
               ),
               const _ProfileSettingsNavRow(),
@@ -315,7 +315,7 @@ class _ProfileVocabNavRow extends ConsumerWidget {
       valueBadge: dueCount > 0
           ? _RowValue(l10n.vocabularyReviewDueValue(dueCount))
           : null,
-      onTap: () => context.push('/vocabulary'),
+      onTap: () => context.push(AppRoutes.vocabulary),
       responsive: false,
     );
   }
@@ -356,7 +356,7 @@ class _ProfileSettingsNavRow extends ConsumerWidget {
               semanticsLabel: l10n.updateAvailableBadgeSemantics,
             )
           : null,
-      onTap: () => context.push('/settings'),
+      onTap: () => context.push(AppRoutes.settings),
       responsive: false,
     );
   }

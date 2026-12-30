@@ -1,6 +1,7 @@
 /// YouTube account control overlaid on the video stage (not the app chrome).
 library;
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +37,7 @@ class YoutubeLoginVideoFrameButton extends ConsumerWidget {
           color: Colors.white,
           size: 20,
         ),
-        onPressed: () => context.push('/youtube/login'),
+        onPressed: () => context.push(AppRoutes.youtubeLogin),
       ),
     );
   }

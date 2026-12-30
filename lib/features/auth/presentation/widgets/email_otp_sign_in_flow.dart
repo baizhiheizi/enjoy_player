@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
@@ -101,12 +102,6 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
     final otp = auth.value;
     final showOtp = otp is AuthAwaitingOtp;
 
-    ref.listen(authCtrlProvider, (_, next) {
-      if (next.value is AuthSignedIn && context.mounted) {
-        context.go('/');
-      }
-    });
-
     return Center(
       child: SingleChildScrollView(
         child: ConstrainedBox(
@@ -180,7 +175,14 @@ class OtpResumePane extends ConsumerWidget {
               prompt: l10n.authOtpResumeSubtitle(otp.email),
               children: [
                 EnjoyButton.brand(
-                  onPressed: () => context.push('/sign-in/email'),
+                  onPressed: () {
+                    final from = GoRouterState.of(
+                      context,
+                    ).uri.queryParameters['from'];
+                    unawaited(
+                      context.push(AppRoutes.signInEmailWithFrom(from)),
+                    );
+                  },
                   child: Text(l10n.authOtpResumeAction),
                 ),
                 SizedBox(height: t.space8),

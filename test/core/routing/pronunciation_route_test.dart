@@ -45,7 +45,7 @@ void main() {
         'lib/core/routing/app_router_routes.dart',
       ).readAsStringSync();
       final primaryStart = routesSource.indexOf(
-        'List<RouteBase> _primaryShellRoutes()',
+        'List<RouteBase> _primaryShellRoutes(',
       );
       final playerStart = routesSource.indexOf(
         'List<RouteBase> _playerRoutes()',

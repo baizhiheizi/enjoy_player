@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
@@ -191,7 +192,7 @@ class SidebarSyncStatusLine extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: EnjoyPressable(
-        onTap: () => context.go('/settings/sync'),
+        onTap: () => context.go(AppRoutes.settingsSync),
         borderRadius: BorderRadius.circular(t.radiusControl - 1),
         child: SizedBox(
           height: 32,

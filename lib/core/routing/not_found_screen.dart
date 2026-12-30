@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -59,7 +60,7 @@ class NotFoundScreen extends StatelessWidget {
                   ),
                   SizedBox(height: t.space24),
                   EnjoyButton.brand(
-                    onPressed: () => context.go('/'),
+                    onPressed: () => context.go(AppRoutes.home),
                     child: Text(l10n.notFoundBackHome),
                   ),
                 ],
