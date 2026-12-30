@@ -270,6 +270,7 @@ void main() {
 
   test(
     '10k-event hotkey dispatch A/B microbenchmark (indexed vs linear)',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () async {
       final mode =

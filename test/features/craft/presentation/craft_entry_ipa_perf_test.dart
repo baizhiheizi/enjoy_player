@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';

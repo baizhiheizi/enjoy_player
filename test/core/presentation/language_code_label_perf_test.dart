@@ -221,6 +221,7 @@ void main() {
 
   test(
     'bench (local only): legacy split+trim label, 502-tag corpus',
+    tags: 'perf',
     skip: true,
     () {
       final rounds = benchRoundsMs(
@@ -239,15 +240,20 @@ void main() {
     },
   );
 
-  test('bench (local only): scan label, 502-tag corpus', skip: true, () {
-    final rounds = benchRoundsMs(runLabelPass, benchTags, languageCodeLabel);
-    var sink = 0;
-    for (var i = 0; i < benchPasses; i++) {
-      sink += runLabelPass(benchTags, languageCodeLabel);
-    }
-    // ignore: avoid_print
-    print(
-      'scan rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
-    );
-  });
+  test(
+    'bench (local only): scan label, 502-tag corpus',
+    tags: 'perf',
+    skip: true,
+    () {
+      final rounds = benchRoundsMs(runLabelPass, benchTags, languageCodeLabel);
+      var sink = 0;
+      for (var i = 0; i < benchPasses; i++) {
+        sink += runLabelPass(benchTags, languageCodeLabel);
+      }
+      // ignore: avoid_print
+      print(
+        'scan rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
+      );
+    },
+  );
 }

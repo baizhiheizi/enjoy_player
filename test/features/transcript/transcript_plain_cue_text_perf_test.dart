@@ -115,60 +115,65 @@ void main() {
     }
   });
 
-  test('deriving plain cue text across a visible window and a scroll stays '
-      'under the loose ceiling (local only)', () {
-    final mode = Platform.environment['PLAIN_BENCH_MODE'] ?? 'fast';
-    final String Function(String) derive = mode == 'legacy'
-        ? _legacyPlainForSelection
-        : transcriptPlainForSelection;
+  test(
+    'deriving plain cue text across a visible window and a scroll stays '
+    'under the loose ceiling (local only)',
+    () {
+      final mode = Platform.environment['PLAIN_BENCH_MODE'] ?? 'fast';
+      final String Function(String) derive = mode == 'legacy'
+          ? _legacyPlainForSelection
+          : transcriptPlainForSelection;
 
-    final windowTexts = _plainCorpus(40, 1);
-    final sweepTexts = _plainCorpus(512, 2);
+      final windowTexts = _plainCorpus(40, 1);
+      final sweepTexts = _plainCorpus(512, 2);
 
-    for (final text in windowTexts) {
-      derive(text);
-    }
-    for (final text in sweepTexts) {
-      derive(text);
-    }
-
-    const windowRuns = 200;
-    var windowSink = 0;
-    var windowWatch = Stopwatch()..start();
-    for (var i = 0; i < windowRuns; i++) {
       for (final text in windowTexts) {
-        windowSink += derive(text).length;
+        derive(text);
       }
-    }
-    windowWatch.stop();
-
-    const sweepWarmup = 20;
-    const sweepRuns = 100;
-    for (var i = 0; i < sweepWarmup; i++) {
       for (final text in sweepTexts) {
         derive(text);
       }
-    }
-    var sweepSink = 0;
-    var sweepWatch = Stopwatch()..start();
-    for (var i = 0; i < sweepRuns; i++) {
-      for (final text in sweepTexts) {
-        sweepSink += derive(text).length;
-      }
-    }
-    sweepWatch.stop();
 
-    final windowMs = windowWatch.elapsedMicroseconds / windowRuns / 1000;
-    final sweepMs = sweepWatch.elapsedMicroseconds / sweepRuns / 1000;
-    // ignore: avoid_print
-    print(
-      'plain cue text ($mode): window ${windowMs.toStringAsFixed(4)} '
-      'ms/pass (40 rows), sweep ${sweepMs.toStringAsFixed(4)} '
-      'ms/sweep (512 rows), sink=$windowSink/$sweepSink',
-    );
-    expect(windowMs, lessThan(100));
-    expect(sweepMs, lessThan(100));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      const windowRuns = 200;
+      var windowSink = 0;
+      var windowWatch = Stopwatch()..start();
+      for (var i = 0; i < windowRuns; i++) {
+        for (final text in windowTexts) {
+          windowSink += derive(text).length;
+        }
+      }
+      windowWatch.stop();
+
+      const sweepWarmup = 20;
+      const sweepRuns = 100;
+      for (var i = 0; i < sweepWarmup; i++) {
+        for (final text in sweepTexts) {
+          derive(text);
+        }
+      }
+      var sweepSink = 0;
+      var sweepWatch = Stopwatch()..start();
+      for (var i = 0; i < sweepRuns; i++) {
+        for (final text in sweepTexts) {
+          sweepSink += derive(text).length;
+        }
+      }
+      sweepWatch.stop();
+
+      final windowMs = windowWatch.elapsedMicroseconds / windowRuns / 1000;
+      final sweepMs = sweepWatch.elapsedMicroseconds / sweepRuns / 1000;
+      // ignore: avoid_print
+      print(
+        'plain cue text ($mode): window ${windowMs.toStringAsFixed(4)} '
+        'ms/pass (40 rows), sweep ${sweepMs.toStringAsFixed(4)} '
+        'ms/sweep (512 rows), sink=$windowSink/$sweepSink',
+      );
+      expect(windowMs, lessThan(100));
+      expect(sweepMs, lessThan(100));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }
 
 const List<String> _kMarkupCorpus = <String>[

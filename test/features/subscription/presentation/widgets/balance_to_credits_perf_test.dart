@@ -102,23 +102,33 @@ void main() {
     });
   });
 
-  test('bench (local only): fresh simpleCurrency per call', () {
-    final medians = _benchRounds(() {
-      for (final balance in _kBalances) {
-        _benchSink += _freshUsdLabel(balance).length;
-      }
-    }, 'balance label fresh');
-    expect(medians.last, lessThan(200));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): fresh simpleCurrency per call',
+    () {
+      final medians = _benchRounds(() {
+        for (final balance in _kBalances) {
+          _benchSink += _freshUsdLabel(balance).length;
+        }
+      }, 'balance label fresh');
+      expect(medians.last, lessThan(200));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): cachedSimpleCurrency', () {
-    final medians = _benchRounds(() {
-      for (final balance in _kBalances) {
-        _benchSink += _cachedUsdLabel(balance).length;
-      }
-    }, 'balance label cached');
-    expect(medians.last, lessThan(20));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): cachedSimpleCurrency',
+    () {
+      final medians = _benchRounds(() {
+        for (final balance in _kBalances) {
+          _benchSink += _cachedUsdLabel(balance).length;
+        }
+      }, 'balance label cached');
+      expect(medians.last, lessThan(20));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
   test(
     'bench (local only): balance card build fresh formatter per rebuild',
@@ -130,15 +140,21 @@ void main() {
       }, 'balance card build fresh');
       expect(medians.last, lessThan(20));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 
-  test('bench (local only): balance card build cached formatter', () {
-    final medians = _benchRounds(() {
-      for (var build = 0; build < 25; build++) {
-        _benchSink += _cachedUsdLabel(_kBalances[build]).length;
-      }
-    }, 'balance card build cached');
-    expect(medians.last, lessThan(2));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): balance card build cached formatter',
+    () {
+      final medians = _benchRounds(() {
+        for (var build = 0; build < 25; build++) {
+          _benchSink += _cachedUsdLabel(_kBalances[build]).length;
+        }
+      }, 'balance card build cached');
+      expect(medians.last, lessThan(2));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

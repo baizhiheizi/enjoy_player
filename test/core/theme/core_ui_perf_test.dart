@@ -196,6 +196,7 @@ void main() {
 
   testWidgets(
     'bench (local only): 100-tile MediaCardTile grid build and pump',
+    tags: 'perf',
     skip: true,
     (tester) async {
       await tester.pumpWidget(
@@ -229,6 +230,7 @@ void main() {
 
   testWidgets(
     'bench (local only): buildLookupMarkdownStyleSheet 2000 calls',
+    tags: 'perf',
     skip: true,
     (tester) async {
       debugResetLookupMarkdownStyleCache();

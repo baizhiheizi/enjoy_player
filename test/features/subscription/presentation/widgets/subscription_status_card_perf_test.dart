@@ -147,61 +147,91 @@ void main() {
     });
   });
 
-  test('bench (local only): status date fresh DateFormat per call', () {
-    final medians = _benchRounds(() {
-      for (final at in _kPeriodEnds) {
-        _sink(_freshStatusDate(at, 'en'));
-      }
-    }, 'status date fresh');
-    expect(medians.last, lessThan(200));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): status date fresh DateFormat per call',
+    () {
+      final medians = _benchRounds(() {
+        for (final at in _kPeriodEnds) {
+          _sink(_freshStatusDate(at, 'en'));
+        }
+      }, 'status date fresh');
+      expect(medians.last, lessThan(200));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): status date cached formatter', () {
-    final medians = _benchRounds(() {
-      for (final at in _kPeriodEnds) {
-        _sink(_cachedStatusDate(at, 'en'));
-      }
-    }, 'status date cached');
-    expect(medians.last, lessThan(10));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): status date cached formatter',
+    () {
+      final medians = _benchRounds(() {
+        for (final at in _kPeriodEnds) {
+          _sink(_cachedStatusDate(at, 'en'));
+        }
+      }, 'status date cached');
+      expect(medians.last, lessThan(10));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): credits number fresh decimalPattern per call', () {
-    final medians = _benchRounds(() {
-      for (var i = 0; i < _kRowCount; i++) {
-        _sink(_freshCreditsNumber(1000 + i * 7));
-      }
-    }, 'credits number fresh');
-    expect(medians.last, lessThan(50));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): credits number fresh decimalPattern per call',
+    () {
+      final medians = _benchRounds(() {
+        for (var i = 0; i < _kRowCount; i++) {
+          _sink(_freshCreditsNumber(1000 + i * 7));
+        }
+      }, 'credits number fresh');
+      expect(medians.last, lessThan(50));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): credits number cachedDecimalPattern', () {
-    final medians = _benchRounds(() {
-      for (var i = 0; i < _kRowCount; i++) {
-        _sink(_cachedCreditsNumber(1000 + i * 7));
-      }
-    }, 'credits number cached');
-    expect(medians.last, lessThan(5));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): credits number cachedDecimalPattern',
+    () {
+      final medians = _benchRounds(() {
+        for (var i = 0; i < _kRowCount; i++) {
+          _sink(_cachedCreditsNumber(1000 + i * 7));
+        }
+      }, 'credits number cached');
+      expect(medians.last, lessThan(5));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): paid card build fresh formatters', () {
-    final medians = _benchRounds(() {
-      for (var build = 0; build < 25; build++) {
-        _sink(_freshCreditsNumber(60000 - build));
-        _sink(_freshStatusDate(_kPeriodEnds[build], 'en'));
-        _sink(_freshStatusDate(_kPeriodEnds[build + 1], 'en'));
-      }
-    }, 'paid card build fresh');
-    expect(medians.last, lessThan(100));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): paid card build fresh formatters',
+    () {
+      final medians = _benchRounds(() {
+        for (var build = 0; build < 25; build++) {
+          _sink(_freshCreditsNumber(60000 - build));
+          _sink(_freshStatusDate(_kPeriodEnds[build], 'en'));
+          _sink(_freshStatusDate(_kPeriodEnds[build + 1], 'en'));
+        }
+      }, 'paid card build fresh');
+      expect(medians.last, lessThan(100));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): paid card build cached formatters', () {
-    final medians = _benchRounds(() {
-      for (var build = 0; build < 25; build++) {
-        _sink(_cachedCreditsNumber(60000 - build));
-        _sink(_cachedStatusDate(_kPeriodEnds[build], 'en'));
-        _sink(_cachedStatusDate(_kPeriodEnds[build + 1], 'en'));
-      }
-    }, 'paid card build cached');
-    expect(medians.last, lessThan(5));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): paid card build cached formatters',
+    () {
+      final medians = _benchRounds(() {
+        for (var build = 0; build < 25; build++) {
+          _sink(_cachedCreditsNumber(60000 - build));
+          _sink(_cachedStatusDate(_kPeriodEnds[build], 'en'));
+          _sink(_cachedStatusDate(_kPeriodEnds[build + 1], 'en'));
+        }
+      }, 'paid card build cached');
+      expect(medians.last, lessThan(5));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

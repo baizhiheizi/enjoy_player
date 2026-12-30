@@ -287,37 +287,47 @@ void main() {
     });
   });
 
-  test('bench (local only): legacy panel derivations per rebuild', () {
-    final items = _benchItems();
-    final medians = _benchRounds(() {
-      _benchSink = _legacyPanelSink(items);
-    }, 'review panel legacy');
-    expect(medians.last, lessThan(10));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): legacy panel derivations per rebuild',
+    () {
+      final items = _benchItems();
+      final medians = _benchRounds(() {
+        _benchSink = _legacyPanelSink(items);
+      }, 'review panel legacy');
+      expect(medians.last, lessThan(10));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): provider-read panel counts per rebuild', () async {
-    final items = _benchItems(DateTime.now());
-    final controller = StreamController<List<VocabularyItem>>();
-    final container = ProviderContainer(
-      overrides: [
-        vocabularyItemsProvider.overrideWith((ref) => controller.stream),
-      ],
-    );
-    addTearDown(container.dispose);
-    addTearDown(controller.close);
-    final sub = container.listen(vocabularyDuePreviewProvider, (_, _) {});
-    addTearDown(sub.close);
-    final sub2 = container.listen(vocabularyListLanguagesProvider, (_, _) {});
-    addTearDown(sub2.close);
-    controller.add(items);
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+  test(
+    'bench (local only): provider-read panel counts per rebuild',
+    () async {
+      final items = _benchItems(DateTime.now());
+      final controller = StreamController<List<VocabularyItem>>();
+      final container = ProviderContainer(
+        overrides: [
+          vocabularyItemsProvider.overrideWith((ref) => controller.stream),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(controller.close);
+      final sub = container.listen(vocabularyDuePreviewProvider, (_, _) {});
+      addTearDown(sub.close);
+      final sub2 = container.listen(vocabularyListLanguagesProvider, (_, _) {});
+      addTearDown(sub2.close);
+      controller.add(items);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
 
-    final medians = _benchRounds(() {
-      final languages = container.read(vocabularyListLanguagesProvider);
-      final dueCount = container.read(vocabularyDuePreviewProvider).count;
-      _benchSink = languages.length + dueCount + items.length + items.length;
-    }, 'review panel provider reads');
-    expect(medians.last, lessThan(10));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      final medians = _benchRounds(() {
+        final languages = container.read(vocabularyListLanguagesProvider);
+        final dueCount = container.read(vocabularyDuePreviewProvider).count;
+        _benchSink = languages.length + dueCount + items.length + items.length;
+      }, 'review panel provider reads');
+      expect(medians.last, lessThan(10));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

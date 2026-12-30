@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:io';
 
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';

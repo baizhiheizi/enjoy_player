@@ -51,6 +51,7 @@ void main() {
 
   test(
     'snooze settings batched write vs sequential writes A/B microbenchmark (100 batches)',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () async {
       final mode = Platform.environment['UPDATE_IO_BENCH_MODE'] ?? 'batched';

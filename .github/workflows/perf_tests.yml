@@ -1,0 +1,63 @@
+name: Perf tests
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PUB_HOSTED_URL: https://pub.flutter-io.cn
+  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    name: Perf benchmarks
+    runs-on: [self-hosted, Linux, ci]
+    timeout-minutes: 60
+    environment:
+      name: ci-direct
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ensure Linux tooling
+        run: bash .github/scripts/ensure_linux_tooling.sh --skip-wpe
+
+      - name: Setup Flutter (mise)
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+        with:
+          version: 2026.9.1
+          github_token: ${{ github.token }}
+          cache: false
+
+      - name: Activate the pinned Flutter SDK
+        run: |
+          flutter_bin="$(mise which flutter)"
+          echo "$(dirname "$flutter_bin")" >> "$GITHUB_PATH"
+          "$flutter_bin" --version
+
+      - name: Flutter pub get
+        run: |
+          for package in . packages/forced_alignment; do
+            bash .github/scripts/pub_get.sh "$package"
+          done
+
+      - name: Prefetch sqlite3 Linux native libs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bash tool/prefetch_sqlite3_libs.sh linux \
+            || echo "::warning::prefetch_sqlite3_libs skipped; the dart_build hook will fetch on its own"
+
+      - name: Run root perf tests
+        run: flutter test --no-pub --tags perf --run-skipped --concurrency=4
+
+      - name: Run forced_alignment perf tests
+        working-directory: packages/forced_alignment
+        run: flutter test --no-pub --tags perf --run-skipped --concurrency=2

@@ -81,25 +81,30 @@ Float32List _benchCorpus(int seconds) {
 }
 
 void main() {
-  test('bench: 5 s corpus, legacy boxed extractor', skip: true, () {
-    final pcm = _benchCorpus(5);
-    const passes = 40;
-    var sink = 0;
-    final sw = Stopwatch()..start();
-    for (var p = 0; p < passes; p++) {
-      sink =
-          (sink + _legacySink(_legacyExtract(pcm, kMfccPresetMedium))) &
-          0x7fffffff;
-    }
-    sw.stop();
-    // ignore: avoid_print
-    print(
-      'legacy 5s passes=$passes totalMs=${sw.elapsedMilliseconds} '
-      'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
-    );
-  });
+  test(
+    'bench: 5 s corpus, legacy boxed extractor',
+    tags: 'perf',
+    skip: true,
+    () {
+      final pcm = _benchCorpus(5);
+      const passes = 40;
+      var sink = 0;
+      final sw = Stopwatch()..start();
+      for (var p = 0; p < passes; p++) {
+        sink =
+            (sink + _legacySink(_legacyExtract(pcm, kMfccPresetMedium))) &
+            0x7fffffff;
+      }
+      sw.stop();
+      // ignore: avoid_print
+      print(
+        'legacy 5s passes=$passes totalMs=${sw.elapsedMilliseconds} '
+        'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
+      );
+    },
+  );
 
-  test('bench: 5 s corpus, typed-data extractor', skip: true, () {
+  test('bench: 5 s corpus, typed-data extractor', tags: 'perf', skip: true, () {
     final pcm = _benchCorpus(5);
     const passes = 40;
     var sink = 0;
@@ -117,41 +122,51 @@ void main() {
     );
   });
 
-  test('bench: 30 s corpus, legacy boxed extractor', skip: true, () {
-    final pcm = _benchCorpus(30);
-    const passes = 10;
-    var sink = 0;
-    final sw = Stopwatch()..start();
-    for (var p = 0; p < passes; p++) {
-      sink =
-          (sink + _legacySink(_legacyExtract(pcm, kMfccPresetMedium))) &
-          0x7fffffff;
-    }
-    sw.stop();
-    // ignore: avoid_print
-    print(
-      'legacy 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
-      'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
-    );
-  });
+  test(
+    'bench: 30 s corpus, legacy boxed extractor',
+    tags: 'perf',
+    skip: true,
+    () {
+      final pcm = _benchCorpus(30);
+      const passes = 10;
+      var sink = 0;
+      final sw = Stopwatch()..start();
+      for (var p = 0; p < passes; p++) {
+        sink =
+            (sink + _legacySink(_legacyExtract(pcm, kMfccPresetMedium))) &
+            0x7fffffff;
+      }
+      sw.stop();
+      // ignore: avoid_print
+      print(
+        'legacy 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
+        'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
+      );
+    },
+  );
 
-  test('bench: 30 s corpus, typed-data extractor', skip: true, () {
-    final pcm = _benchCorpus(30);
-    const passes = 10;
-    var sink = 0;
-    final sw = Stopwatch()..start();
-    for (var p = 0; p < passes; p++) {
-      sink =
-          (sink + _sink(extractMfccFrames(pcm, kMfccPresetMedium))) &
-          0x7fffffff;
-    }
-    sw.stop();
-    // ignore: avoid_print
-    print(
-      'typed-data 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
-      'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
-    );
-  });
+  test(
+    'bench: 30 s corpus, typed-data extractor',
+    tags: 'perf',
+    skip: true,
+    () {
+      final pcm = _benchCorpus(30);
+      const passes = 10;
+      var sink = 0;
+      final sw = Stopwatch()..start();
+      for (var p = 0; p < passes; p++) {
+        sink =
+            (sink + _sink(extractMfccFrames(pcm, kMfccPresetMedium))) &
+            0x7fffffff;
+      }
+      sw.stop();
+      // ignore: avoid_print
+      print(
+        'typed-data 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
+        'perExtractMs=${sw.elapsedMicroseconds / passes / 1000} sink=$sink',
+      );
+    },
+  );
 
   test('sink parity: sampler strips agree across implementations', () {
     final pcm = _benchCorpus(2);
@@ -173,22 +188,27 @@ void main() {
     expect(debugMfccTableBuildCount, 1);
   });
 
-  test('bench: 200-cue 1s batch with cached MFCC tables', skip: true, () {
-    debugResetMfccTableCache();
-    final cue = _benchCorpus(1);
-    var sink = 0;
-    final sw = Stopwatch()..start();
-    for (var i = 0; i < 200; i++) {
-      sink =
-          (sink + _sink(extractMfccFrames(cue, kMfccPresetMedium))) &
-          0x7fffffff;
-    }
-    sw.stop();
-    expect(debugMfccTableBuildCount, 1);
-    // ignore: avoid_print
-    print(
-      'batch 200x1s totalMs=${sw.elapsedMilliseconds} '
-      'perCueMs=${sw.elapsedMicroseconds / 200 / 1000} sink=$sink',
-    );
-  });
+  test(
+    'bench: 200-cue 1s batch with cached MFCC tables',
+    tags: 'perf',
+    skip: true,
+    () {
+      debugResetMfccTableCache();
+      final cue = _benchCorpus(1);
+      var sink = 0;
+      final sw = Stopwatch()..start();
+      for (var i = 0; i < 200; i++) {
+        sink =
+            (sink + _sink(extractMfccFrames(cue, kMfccPresetMedium))) &
+            0x7fffffff;
+      }
+      sw.stop();
+      expect(debugMfccTableBuildCount, 1);
+      // ignore: avoid_print
+      print(
+        'batch 200x1s totalMs=${sw.elapsedMilliseconds} '
+        'perCueMs=${sw.elapsedMicroseconds / 200 / 1000} sink=$sink',
+      );
+    },
+  );
 }

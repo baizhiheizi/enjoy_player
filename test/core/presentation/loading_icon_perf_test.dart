@@ -133,75 +133,80 @@ void main() {
     }
   });
 
-  test('arc spinner paint A/B (local only)', () {
-    final mode = Platform.environment['LOADING_ICON_BENCH_MODE'] ?? 'cached';
-    final trackPaint = ui.Paint()
-      ..color = _kColor.withValues(alpha: 0.14)
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = _kStrokeWidth;
-    final arcPaint = ui.Paint()
-      ..color = _kColor
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = _kStrokeWidth
-      ..strokeCap = ui.StrokeCap.round;
+  test(
+    'arc spinner paint A/B (local only)',
+    () {
+      final mode = Platform.environment['LOADING_ICON_BENCH_MODE'] ?? 'cached';
+      final trackPaint = ui.Paint()
+        ..color = _kColor.withValues(alpha: 0.14)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = _kStrokeWidth;
+      final arcPaint = ui.Paint()
+        ..color = _kColor
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = _kStrokeWidth
+        ..strokeCap = ui.StrokeCap.round;
 
-    const size = ui.Size(18, 18);
+      const size = ui.Size(18, 18);
 
-    final pass = mode == 'legacy'
-        ? () {
-            final recorder = ui.PictureRecorder();
-            final canvas = _canvasFor(recorder);
-            var sink = 0;
-            for (var i = 0; i < _kPaintsPerPass; i++) {
-              final progress = (i % 60) / 60;
-              final value = i % 5 == 0 ? (i % 40) / 40 : null;
-              _LegacyArcPainter(progress, value).paint(canvas, size);
-              sink += ((progress * 1000) + (value ?? 0) * 100).round();
+      final pass = mode == 'legacy'
+          ? () {
+              final recorder = ui.PictureRecorder();
+              final canvas = _canvasFor(recorder);
+              var sink = 0;
+              for (var i = 0; i < _kPaintsPerPass; i++) {
+                final progress = (i % 60) / 60;
+                final value = i % 5 == 0 ? (i % 40) / 40 : null;
+                _LegacyArcPainter(progress, value).paint(canvas, size);
+                sink += ((progress * 1000) + (value ?? 0) * 100).round();
+              }
+              recorder.endRecording();
+              _benchSink = sink;
             }
-            recorder.endRecording();
-            _benchSink = sink;
-          }
-        : () {
-            final recorder = ui.PictureRecorder();
-            final canvas = _canvasFor(recorder);
-            var sink = 0;
-            for (var i = 0; i < _kPaintsPerPass; i++) {
-              final progress = (i % 60) / 60;
-              final value = i % 5 == 0 ? (i % 40) / 40 : null;
-              _CachedArcPainter(
-                progress,
-                value,
-                trackPaint,
-                arcPaint,
-              ).paint(canvas, size);
-              sink += ((progress * 1000) + (value ?? 0) * 100).round();
-            }
-            recorder.endRecording();
-            _benchSink = sink;
-          };
+          : () {
+              final recorder = ui.PictureRecorder();
+              final canvas = _canvasFor(recorder);
+              var sink = 0;
+              for (var i = 0; i < _kPaintsPerPass; i++) {
+                final progress = (i % 60) / 60;
+                final value = i % 5 == 0 ? (i % 40) / 40 : null;
+                _CachedArcPainter(
+                  progress,
+                  value,
+                  trackPaint,
+                  arcPaint,
+                ).paint(canvas, size);
+                sink += ((progress * 1000) + (value ?? 0) * 100).round();
+              }
+              recorder.endRecording();
+              _benchSink = sink;
+            };
 
-    final medians = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      for (var i = 0; i < _kWarmupPasses; i++) {
-        pass();
+      final medians = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        for (var i = 0; i < _kWarmupPasses; i++) {
+          pass();
+        }
+        final samples = <double>[];
+        for (var i = 0; i < _kSamples; i++) {
+          final sw = Stopwatch()..start();
+          pass();
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        medians.add(samples[samples.length ~/ 2]);
       }
-      final samples = <double>[];
-      for (var i = 0; i < _kSamples; i++) {
-        final sw = Stopwatch()..start();
-        pass();
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
-      }
-      samples.sort();
-      medians.add(samples[samples.length ~/ 2]);
-    }
 
-    // ignore: avoid_print
-    print(
-      'loading icon paint bench ($mode): '
-      '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
-      'sink=$_benchSink',
-    );
-    expect(medians, isNotEmpty);
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'loading icon paint bench ($mode): '
+        '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
+        'sink=$_benchSink',
+      );
+      expect(medians, isNotEmpty);
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

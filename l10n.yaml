@@ -2,11 +2,11 @@ arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 preferred-supported-locales:
-  - zh_CN
+  - zh
   - en
-  - ja_JP
-  - ko_KR
-  - ar_EG
+  - ja
+  - ko
+  - ar
 # Per-run report of every message still missing in each non-template ARB
 # file. Reviewed by translators and turned into CI guardrails: any new
 # entry should be a deliberate translation debt, not a silent miss.

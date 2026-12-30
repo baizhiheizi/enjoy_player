@@ -366,6 +366,7 @@ void main() {
 
   test(
     'bench (local only): legacy decode, $benchPasses panel passes over 16 takes',
+    tags: 'perf',
     skip: true,
     () {
       final docs = benchCorpus();
@@ -399,6 +400,7 @@ void main() {
 
   test(
     'bench (local only): memoized parse, $benchPasses panel passes over 16 takes',
+    tags: 'perf',
     skip: true,
     () {
       final docs = benchCorpus();
@@ -433,6 +435,7 @@ void main() {
   test(
     'bench (local only): legacy decode, $benchPasses copy-key panel passes '
     'over 16 takes',
+    tags: 'perf',
     skip: true,
     () {
       final rows = [
@@ -460,6 +463,7 @@ void main() {
   test(
     'bench (local only): memoized parse, $benchPasses copy-key panel passes '
     'over 16 takes',
+    tags: 'perf',
     skip: true,
     () {
       final rows = [

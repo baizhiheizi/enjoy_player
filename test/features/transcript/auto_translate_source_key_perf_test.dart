@@ -157,6 +157,7 @@ void main() {
       );
       expect(sink, greaterThan(0));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 
@@ -177,6 +178,7 @@ void main() {
       );
       expect(sink, greaterThan(0));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 }

@@ -452,6 +452,7 @@ void main() {
 
   test(
     'lookupSheetTranslation L1 peek short-circuit A/B microbenchmark (1000 lookups)',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () async {
       final mode = Platform.environment['LOOKUP_L1_BENCH_MODE'] ?? 'l1_fast';

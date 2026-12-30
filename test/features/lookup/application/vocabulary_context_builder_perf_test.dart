@@ -528,6 +528,7 @@ void main() {
 
   test(
     'bench (local only): legacy resolver, $benchPasses passes over 8 scenarios',
+    tags: 'perf',
     skip: true,
     () {
       int pass(List<_Scenario> cases) => _resolvePass(
@@ -559,6 +560,7 @@ void main() {
 
   test(
     'bench (local only): single-strip resolver, $benchPasses passes over 8 scenarios',
+    tags: 'perf',
     skip: true,
     () {
       int pass(List<_Scenario> cases) => _resolvePass(
@@ -590,6 +592,7 @@ void main() {
 
   test(
     'bench (local only): legacy double-resolution open, $benchPasses passes',
+    tags: 'perf',
     skip: true,
     () {
       var sink = 0;
@@ -610,6 +613,7 @@ void main() {
 
   test(
     'bench (local only): single-resolution open, $benchPasses passes',
+    tags: 'perf',
     skip: true,
     () {
       var sink = 0;

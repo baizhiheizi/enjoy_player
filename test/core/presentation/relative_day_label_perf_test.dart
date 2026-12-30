@@ -126,32 +126,52 @@ void main() {
     },
   );
 
-  test('bench (local only): relativeDayLabel fresh DateFormat per row', () {
-    final medians = _benchRounds(
-      (at) => _legacyRelativeDayLabel(en, 'en', at, _kNow),
-      'relativeDayLabel fresh',
-    );
-    expect(medians.last, lessThan(50));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): relativeDayLabel fresh DateFormat per row',
+    () {
+      final medians = _benchRounds(
+        (at) => _legacyRelativeDayLabel(en, 'en', at, _kNow),
+        'relativeDayLabel fresh',
+      );
+      expect(medians.last, lessThan(50));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): relativeDayLabel cached formatter', () {
-    final medians = _benchRounds(
-      (at) => relativeDayLabel(en, 'en', at, now: _kNow),
-      'relativeDayLabel cached',
-    );
-    expect(medians.last, lessThan(5));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): relativeDayLabel cached formatter',
+    () {
+      final medians = _benchRounds(
+        (at) => relativeDayLabel(en, 'en', at, now: _kNow),
+        'relativeDayLabel cached',
+      );
+      expect(medians.last, lessThan(5));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): craft subtitle fresh DateFormat per row', () {
-    final medians = _benchRounds(_freshCraftSubtitle, 'craft fresh');
-    expect(medians.last, lessThan(50));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): craft subtitle fresh DateFormat per row',
+    () {
+      final medians = _benchRounds(_freshCraftSubtitle, 'craft fresh');
+      expect(medians.last, lessThan(50));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): craft subtitle cached formatter', () {
-    final medians = _benchRounds(
-      (at) => _cachedCraftSubtitle(at, 'en'),
-      'craft cached',
-    );
-    expect(medians.last, lessThan(5));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): craft subtitle cached formatter',
+    () {
+      final medians = _benchRounds(
+        (at) => _cachedCraftSubtitle(at, 'en'),
+        'craft cached',
+      );
+      expect(medians.last, lessThan(5));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

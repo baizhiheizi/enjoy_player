@@ -563,138 +563,153 @@ void main() {
     },
   );
 
-  test('word-path build stays under the loose ceiling (local only)', () {
-    final legacy =
-        (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
-    final result = _wordResult(count: _kWordCount);
+  test(
+    'word-path build stays under the loose ceiling (local only)',
+    () {
+      final legacy =
+          (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
+      final result = _wordResult(count: _kWordCount);
 
-    int runPass() {
-      final lines = legacy
-          ? _legacyBuildAsrTranscriptLines(
-              result: result,
-              mediaDurationMs: 7200000,
-            )
-          : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
-      var sink = 0;
-      for (final l in lines) {
-        sink += l.text.length;
+      int runPass() {
+        final lines = legacy
+            ? _legacyBuildAsrTranscriptLines(
+                result: result,
+                mediaDurationMs: 7200000,
+              )
+            : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
+        var sink = 0;
+        for (final l in lines) {
+          sink += l.text.length;
+        }
+        return sink;
       }
-      return sink;
-    }
 
-    final warm = runPass();
-    for (var pass = 0; pass < _kWarmupPasses; pass++) {
-      runPass();
-    }
-    final rounds = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      final samples = <double>[];
-      for (var sample = 0; sample < _kSamplesPerRound; sample++) {
-        final sw = Stopwatch()..start();
-        final sink = runPass();
-        sw.stop();
-        expect(sink, warm);
-        samples.add(sw.elapsedMicroseconds / 1000);
+      final warm = runPass();
+      for (var pass = 0; pass < _kWarmupPasses; pass++) {
+        runPass();
       }
-      samples.sort();
-      rounds.add(samples[samples.length ~/ 2]);
-    }
-    // ignore: avoid_print
-    print(
-      'asr-timeline word-path (${legacy ? 'legacy' : 'incremental'}): '
-      '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
-      '($_kWordCount words, sink=$warm)',
-    );
-    expect(rounds[rounds.length ~/ 2], lessThan(2000));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
-
-  test('segment-path build stays under the loose ceiling (local only)', () {
-    final legacy =
-        (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
-    final result = _segmentResult(count: _kSegmentCount);
-
-    int runPass() {
-      final lines = legacy
-          ? _legacyBuildAsrTranscriptLines(
-              result: result,
-              mediaDurationMs: 7200000,
-            )
-          : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
-      var sink = 0;
-      for (final l in lines) {
-        sink += l.text.length;
+      final rounds = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        final samples = <double>[];
+        for (var sample = 0; sample < _kSamplesPerRound; sample++) {
+          final sw = Stopwatch()..start();
+          final sink = runPass();
+          sw.stop();
+          expect(sink, warm);
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        rounds.add(samples[samples.length ~/ 2]);
       }
-      return sink;
-    }
+      // ignore: avoid_print
+      print(
+        'asr-timeline word-path (${legacy ? 'legacy' : 'incremental'}): '
+        '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
+        '($_kWordCount words, sink=$warm)',
+      );
+      expect(rounds[rounds.length ~/ 2], lessThan(2000));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-    final warm = runPass();
-    for (var pass = 0; pass < _kWarmupPasses; pass++) {
-      runPass();
-    }
-    final rounds = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      final samples = <double>[];
-      for (var sample = 0; sample < _kSamplesPerRound; sample++) {
-        final sw = Stopwatch()..start();
-        final sink = runPass();
-        sw.stop();
-        expect(sink, warm);
-        samples.add(sw.elapsedMicroseconds / 1000);
+  test(
+    'segment-path build stays under the loose ceiling (local only)',
+    () {
+      final legacy =
+          (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
+      final result = _segmentResult(count: _kSegmentCount);
+
+      int runPass() {
+        final lines = legacy
+            ? _legacyBuildAsrTranscriptLines(
+                result: result,
+                mediaDurationMs: 7200000,
+              )
+            : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
+        var sink = 0;
+        for (final l in lines) {
+          sink += l.text.length;
+        }
+        return sink;
       }
-      samples.sort();
-      rounds.add(samples[samples.length ~/ 2]);
-    }
-    // ignore: avoid_print
-    print(
-      'asr-timeline segment-path (${legacy ? 'legacy' : 'incremental'}): '
-      '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
-      '($_kSegmentCount segments, sink=$warm)',
-    );
-    expect(rounds[rounds.length ~/ 2], lessThan(2000));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
 
-  test('plain-text build stays under the loose ceiling (local only)', () {
-    final legacy =
-        (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
-    final result = _plainTextResult(chars: _kPlainTextChars);
-
-    int runPass() {
-      final lines = legacy
-          ? _legacyBuildAsrTranscriptLines(
-              result: result,
-              mediaDurationMs: 7200000,
-            )
-          : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
-      var sink = 0;
-      for (final l in lines) {
-        sink += l.text.length;
+      final warm = runPass();
+      for (var pass = 0; pass < _kWarmupPasses; pass++) {
+        runPass();
       }
-      return sink;
-    }
-
-    final warm = runPass();
-    for (var pass = 0; pass < _kWarmupPasses; pass++) {
-      runPass();
-    }
-    final rounds = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      final samples = <double>[];
-      for (var sample = 0; sample < _kSamplesPerRound; sample++) {
-        final sw = Stopwatch()..start();
-        final sink = runPass();
-        sw.stop();
-        expect(sink, warm);
-        samples.add(sw.elapsedMicroseconds / 1000);
+      final rounds = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        final samples = <double>[];
+        for (var sample = 0; sample < _kSamplesPerRound; sample++) {
+          final sw = Stopwatch()..start();
+          final sink = runPass();
+          sw.stop();
+          expect(sink, warm);
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        rounds.add(samples[samples.length ~/ 2]);
       }
-      samples.sort();
-      rounds.add(samples[samples.length ~/ 2]);
-    }
-    // ignore: avoid_print
-    print(
-      'asr-timeline plain-text (${legacy ? 'legacy' : 'incremental'}): '
-      '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
-      '($_kPlainTextChars chars, sink=$warm)',
-    );
-    expect(rounds[rounds.length ~/ 2], lessThan(2000));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'asr-timeline segment-path (${legacy ? 'legacy' : 'incremental'}): '
+        '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
+        '($_kSegmentCount segments, sink=$warm)',
+      );
+      expect(rounds[rounds.length ~/ 2], lessThan(2000));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
+
+  test(
+    'plain-text build stays under the loose ceiling (local only)',
+    () {
+      final legacy =
+          (Platform.environment['ASR_TIMELINE_BENCH_MODE'] ?? '') == 'legacy';
+      final result = _plainTextResult(chars: _kPlainTextChars);
+
+      int runPass() {
+        final lines = legacy
+            ? _legacyBuildAsrTranscriptLines(
+                result: result,
+                mediaDurationMs: 7200000,
+              )
+            : buildAsrTranscriptLines(result: result, mediaDurationMs: 7200000);
+        var sink = 0;
+        for (final l in lines) {
+          sink += l.text.length;
+        }
+        return sink;
+      }
+
+      final warm = runPass();
+      for (var pass = 0; pass < _kWarmupPasses; pass++) {
+        runPass();
+      }
+      final rounds = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        final samples = <double>[];
+        for (var sample = 0; sample < _kSamplesPerRound; sample++) {
+          final sw = Stopwatch()..start();
+          final sink = runPass();
+          sw.stop();
+          expect(sink, warm);
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        rounds.add(samples[samples.length ~/ 2]);
+      }
+      // ignore: avoid_print
+      print(
+        'asr-timeline plain-text (${legacy ? 'legacy' : 'incremental'}): '
+        '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
+        '($_kPlainTextChars chars, sink=$warm)',
+      );
+      expect(rounds[rounds.length ~/ 2], lessThan(2000));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

@@ -307,68 +307,77 @@ void main() {
     );
   });
 
-  test('proxy settings read A/B (local only)', () async {
-    final db = AppDatabase(executor: NativeDatabase.memory());
-    addTearDown(db.close);
-    await db.settingsDao.setValue(SettingsKeys.networkProxyMode.name, 'manual');
-    await db.settingsDao.setValue(
-      SettingsKeys.networkProxyUrl.name,
-      'http://127.0.0.1:7890',
-    );
-    final dao = db.settingsDao;
-    final mode = Platform.environment['PROXY_SETTINGS_BENCH_MODE'] ?? 'batched';
-    final pass = mode == 'legacy'
-        ? () async {
-            var sink = 0;
-            for (var i = 0; i < _kReadsPerPass; i++) {
-              final modeRaw = await dao.readSetting(
-                SettingsKeys.networkProxyMode,
-              );
-              final urlRaw = await dao.readSetting(
-                SettingsKeys.networkProxyUrl,
-              );
-              sink += modeRaw.length + urlRaw.length;
+  test(
+    'proxy settings read A/B (local only)',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyMode.name,
+        'manual',
+      );
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyUrl.name,
+        'http://127.0.0.1:7890',
+      );
+      final dao = db.settingsDao;
+      final mode =
+          Platform.environment['PROXY_SETTINGS_BENCH_MODE'] ?? 'batched';
+      final pass = mode == 'legacy'
+          ? () async {
+              var sink = 0;
+              for (var i = 0; i < _kReadsPerPass; i++) {
+                final modeRaw = await dao.readSetting(
+                  SettingsKeys.networkProxyMode,
+                );
+                final urlRaw = await dao.readSetting(
+                  SettingsKeys.networkProxyUrl,
+                );
+                sink += modeRaw.length + urlRaw.length;
+              }
+              _benchSink = sink;
             }
-            _benchSink = sink;
-          }
-        : () async {
-            var sink = 0;
-            for (var i = 0; i < _kReadsPerPass; i++) {
-              final values = await dao.readSettings(<SettingKey<String>>[
-                SettingsKeys.networkProxyMode,
-                SettingsKeys.networkProxyUrl,
-              ]);
-              sink +=
-                  values[SettingsKeys.networkProxyMode.name]!.length +
-                  values[SettingsKeys.networkProxyUrl.name]!.length;
-            }
-            _benchSink = sink;
-          };
+          : () async {
+              var sink = 0;
+              for (var i = 0; i < _kReadsPerPass; i++) {
+                final values = await dao.readSettings(<SettingKey<String>>[
+                  SettingsKeys.networkProxyMode,
+                  SettingsKeys.networkProxyUrl,
+                ]);
+                sink +=
+                    values[SettingsKeys.networkProxyMode.name]!.length +
+                    values[SettingsKeys.networkProxyUrl.name]!.length;
+              }
+              _benchSink = sink;
+            };
 
-    final medians = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      for (var i = 0; i < _kWarmupPasses; i++) {
-        await pass();
+      final medians = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        for (var i = 0; i < _kWarmupPasses; i++) {
+          await pass();
+        }
+        final samples = <double>[];
+        for (var i = 0; i < _kSamples; i++) {
+          final sw = Stopwatch()..start();
+          await pass();
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        medians.add(samples[samples.length ~/ 2]);
       }
-      final samples = <double>[];
-      for (var i = 0; i < _kSamples; i++) {
-        final sw = Stopwatch()..start();
-        await pass();
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
-      }
-      samples.sort();
-      medians.add(samples[samples.length ~/ 2]);
-    }
 
-    // ignore: avoid_print
-    print(
-      'proxy settings bench ($mode): '
-      '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
-      'sink=$_benchSink',
-    );
-    expect(medians, isNotEmpty);
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'proxy settings bench ($mode): '
+        '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
+        'sink=$_benchSink',
+      );
+      expect(medians, isNotEmpty);
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }
 
 const int _kReadsPerPass = 100;

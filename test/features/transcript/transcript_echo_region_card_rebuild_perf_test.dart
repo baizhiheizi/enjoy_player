@@ -196,58 +196,61 @@ void main() {
     expect(transcriptTileBuildCount - before, greaterThanOrEqualTo(60));
   });
 
-  testWidgets('cue-change rebuild cost across a long echo block (local only)', (
-    tester,
-  ) async {
-    const lineCount = 300;
-    const changes = 40;
-    final lines = _lines(lineCount);
-    final mode = Platform.environment['ECHO_CARD_BENCH_MODE'] ?? 'cached';
-    final reuseUnchangedTiles = mode != 'legacy';
+  testWidgets(
+    'cue-change rebuild cost across a long echo block (local only)',
+    (tester) async {
+      const lineCount = 300;
+      const changes = 40;
+      final lines = _lines(lineCount);
+      final mode = Platform.environment['ECHO_CARD_BENCH_MODE'] ?? 'cached';
+      final reuseUnchangedTiles = mode != 'legacy';
 
-    await tester.pumpWidget(
-      _harness(
-        lines: lines,
-        echo: _echo(0, lineCount - 1),
-        activeCueIndex: 0,
-        reuseUnchangedTiles: reuseUnchangedTiles,
-      ),
-    );
-    await tester.pumpAndSettle();
-    for (var i = 1; i <= 5; i++) {
       await tester.pumpWidget(
         _harness(
           lines: lines,
           echo: _echo(0, lineCount - 1),
-          activeCueIndex: i,
+          activeCueIndex: 0,
           reuseUnchangedTiles: reuseUnchangedTiles,
         ),
       );
-      await tester.pump();
-    }
+      await tester.pumpAndSettle();
+      for (var i = 1; i <= 5; i++) {
+        await tester.pumpWidget(
+          _harness(
+            lines: lines,
+            echo: _echo(0, lineCount - 1),
+            activeCueIndex: i,
+            reuseUnchangedTiles: reuseUnchangedTiles,
+          ),
+        );
+        await tester.pump();
+      }
 
-    final buildsBefore = transcriptTileBuildCount;
-    final watch = Stopwatch()..start();
-    for (var i = 6; i < 6 + changes; i++) {
-      await tester.pumpWidget(
-        _harness(
-          lines: lines,
-          echo: _echo(0, lineCount - 1),
-          activeCueIndex: i,
-          reuseUnchangedTiles: reuseUnchangedTiles,
-        ),
+      final buildsBefore = transcriptTileBuildCount;
+      final watch = Stopwatch()..start();
+      for (var i = 6; i < 6 + changes; i++) {
+        await tester.pumpWidget(
+          _harness(
+            lines: lines,
+            echo: _echo(0, lineCount - 1),
+            activeCueIndex: i,
+            reuseUnchangedTiles: reuseUnchangedTiles,
+          ),
+        );
+      }
+      watch.stop();
+      final builds = transcriptTileBuildCount - buildsBefore;
+
+      final perChange = watch.elapsedMicroseconds / changes / 1000;
+      // ignore: avoid_print
+      print(
+        'echo card cue-change ($mode): ${perChange.toStringAsFixed(3)} '
+        'ms/change over $lineCount loop lines, '
+        '${(builds / changes).toStringAsFixed(1)} tile builds/change',
       );
-    }
-    watch.stop();
-    final builds = transcriptTileBuildCount - buildsBefore;
-
-    final perChange = watch.elapsedMicroseconds / changes / 1000;
-    // ignore: avoid_print
-    print(
-      'echo card cue-change ($mode): ${perChange.toStringAsFixed(3)} '
-      'ms/change over $lineCount loop lines, '
-      '${(builds / changes).toStringAsFixed(1)} tile builds/change',
-    );
-    expect(perChange, lessThan(2000));
-  }, skip: true);
+      expect(perChange, lessThan(2000));
+    },
+    tags: 'perf',
+    skip: true,
+  );
 }

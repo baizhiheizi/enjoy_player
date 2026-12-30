@@ -11,8 +11,15 @@ if [[ ! -f "$LCOV" ]]; then
 fi
 
 read -r LF LH <<<"$(awk '
-  /^LF:/ { lf += substr($0, 4) + 0 }
-  /^LH:/ { lh += substr($0, 4) + 0 }
+  /^SF:/ {
+    sf = substr($0, 4)
+    gsub(/\\/, "/", sf)
+    skip = (sf ~ /\.g\.dart$/ || sf ~ /\.freezed\.dart$/ || sf ~ /(^|\/)lib\/l10n\/app_localizations[^\/]*\.dart$/)
+    next
+  }
+  /^end_of_record$/ { skip = 0; next }
+  !skip && /^LF:/ { lf += substr($0, 4) + 0 }
+  !skip && /^LH:/ { lh += substr($0, 4) + 0 }
   END { printf "%d %d", lf, lh }
 ' "$LCOV")"
 

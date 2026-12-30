@@ -41,24 +41,29 @@ void main() {
     });
   });
 
-  test('counts a 20000-cue payload under the loose ceiling (local only)', () {
-    final payload = _buildTimelineJson(20000);
+  test(
+    'counts a 20000-cue payload under the loose ceiling (local only)',
+    () {
+      final payload = _buildTimelineJson(20000);
 
-    timelineJsonCharacterCount(payload);
-
-    final sw = Stopwatch()..start();
-    const runs = 20;
-    for (var i = 0; i < runs; i++) {
       timelineJsonCharacterCount(payload);
-    }
-    sw.stop();
 
-    final medianMs = sw.elapsedMilliseconds / runs;
-    // ignore: avoid_print
-    print(
-      'timeline character count: ${medianMs.toStringAsFixed(2)} ms/run '
-      '(20000 cues)',
-    );
-    expect(medianMs, lessThan(500));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      final sw = Stopwatch()..start();
+      const runs = 20;
+      for (var i = 0; i < runs; i++) {
+        timelineJsonCharacterCount(payload);
+      }
+      sw.stop();
+
+      final medianMs = sw.elapsedMilliseconds / runs;
+      // ignore: avoid_print
+      print(
+        'timeline character count: ${medianMs.toStringAsFixed(2)} ms/run '
+        '(20000 cues)',
+      );
+      expect(medianMs, lessThan(500));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

@@ -61,6 +61,7 @@ void main() {
 
   test(
     '10k-event hotkeyMatchesBinding dispatch microbenchmark',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () {
       const bindings = [

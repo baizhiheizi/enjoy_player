@@ -147,6 +147,7 @@ void main() {
 
   test(
     'bench (local only): legacy lookbehind rate format, 502-call corpus',
+    tags: 'perf',
     skip: true,
     () {
       final rounds = benchRoundsMs(
@@ -165,15 +166,20 @@ void main() {
     },
   );
 
-  test('bench (local only): scan rate format, 502-call corpus', skip: true, () {
-    final rounds = benchRoundsMs(runRatePass, benchRates, formatRateCore);
-    var sink = 0;
-    for (var i = 0; i < benchPasses; i++) {
-      sink += runRatePass(benchRates, formatRateCore);
-    }
-    // ignore: avoid_print
-    print(
-      'scan rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
-    );
-  });
+  test(
+    'bench (local only): scan rate format, 502-call corpus',
+    tags: 'perf',
+    skip: true,
+    () {
+      final rounds = benchRoundsMs(runRatePass, benchRates, formatRateCore);
+      var sink = 0;
+      for (var i = 0; i < benchPasses; i++) {
+        sink += runRatePass(benchRates, formatRateCore);
+      }
+      // ignore: avoid_print
+      print(
+        'scan rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
+      );
+    },
+  );
 }
