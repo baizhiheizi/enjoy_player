@@ -8,22 +8,7 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practi
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakePlayerController extends PlayerController {
-  PlaybackSession? sessionOverride;
-
-  @override
-  PlaybackSession? build() => sessionOverride;
-}
-
-class _FakeVocabularyReviewSession extends VocabularyReviewSession {
-  _FakeVocabularyReviewSession({ReviewSessionState? initial})
-    : _seed = initial ?? const ReviewSessionState(queue: []);
-
-  final ReviewSessionState _seed;
-
-  @override
-  ReviewSessionState build() => _seed;
-}
+import '../../../fakes/fakes.dart';
 
 class _SpyEchoPracticeSession extends EchoPracticeSession {
   var toggleRecordingCalls = 0;
@@ -87,10 +72,10 @@ void main() {
       overrides: [
         echoPracticeSessionProvider.overrideWith(() => spy),
         playerControllerProvider.overrideWith(
-          () => _FakePlayerController()..sessionOverride = session,
+          () => FakePlayerController()..sessionOverride = session,
         ),
         vocabularyReviewSessionProvider.overrideWith(
-          () => _FakeVocabularyReviewSession(initial: vocabState),
+          () => FakeVocabularyReviewSession(initial: vocabState),
         ),
       ],
     );

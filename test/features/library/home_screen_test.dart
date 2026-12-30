@@ -33,6 +33,8 @@ import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../fakes/fakes.dart';
+
 final class _SpyAnalytics implements Analytics {
   final List<({String name, Map<String, Object>? properties})> captures = [];
 
@@ -69,11 +71,6 @@ class _SignedInAuthCtrl extends AuthCtrl {
   );
 }
 
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
 Media _recent({required String id, required String title}) {
   final ts = DateTime.utc(2026, 2, 1);
   return Media(
@@ -105,7 +102,7 @@ List<Override> _homeOverrides({
         resume.media.id,
       ).overrideWith((ref) => Stream.value(resumeLines)),
     authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-    appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+    appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
     libraryHomeRecentsProvider.overrideWith(
       (ref) => streamOverride ?? Stream.value(recents),
     ),

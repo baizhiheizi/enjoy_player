@@ -6,6 +6,7 @@ import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_probe.dart';
 import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _systemProxy = ResolvedProxy(
@@ -148,36 +149,41 @@ void main() {
   group('SystemProxyCoordinator disposal and auth', () {
     test(
       'refresh, applyConfig, start, and repeat dispose are safe no-ops after dispose',
-      () async {
-        var readerCalls = 0;
-        final gate = Completer<ResolvedProxy>();
-        final c = SystemProxyCoordinator(
-          reader: () {
-            readerCalls++;
-            return gate.future;
-          },
-          refreshInterval: const Duration(milliseconds: 20),
-        );
+      () {
+        fakeAsync((async) {
+          var readerCalls = 0;
+          final gate = Completer<ResolvedProxy>();
+          final c = SystemProxyCoordinator(
+            reader: () {
+              readerCalls++;
+              return gate.future;
+            },
+            refreshInterval: const Duration(milliseconds: 20),
+          );
 
-        final pending = c.refresh();
-        c.dispose();
-        c.dispose();
-        gate.complete(_systemProxy);
-        await pending;
+          final pending = c.refresh();
+          c.dispose();
+          c.dispose();
+          gate.complete(_systemProxy);
+          unawaited(pending);
+          async.flushMicrotasks();
 
-        expect(c.isDisposed, isTrue);
-        expect(readerCalls, 1);
-        expect(c.current, ResolvedProxy.none);
+          expect(c.isDisposed, isTrue);
+          expect(readerCalls, 1);
+          expect(c.current, ResolvedProxy.none);
 
-        await c.refresh();
-        await c.applyConfig(
-          const ProxyConfig(mode: ProxyMode.manual, url: '10.0.0.2:8080'),
-        );
-        await c.start();
-        await Future<void>.delayed(const Duration(milliseconds: 40));
+          unawaited(c.refresh());
+          unawaited(
+            c.applyConfig(
+              const ProxyConfig(mode: ProxyMode.manual, url: '10.0.0.2:8080'),
+            ),
+          );
+          unawaited(c.start());
+          async.elapse(const Duration(milliseconds: 40));
 
-        expect(readerCalls, 1);
-        expect(c.current, ResolvedProxy.none);
+          expect(readerCalls, 1);
+          expect(c.current, ResolvedProxy.none);
+        });
       },
     );
 

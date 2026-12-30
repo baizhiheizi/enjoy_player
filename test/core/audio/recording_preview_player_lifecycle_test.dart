@@ -86,6 +86,8 @@ final class _FakeMkPlayer implements mk.Player {
   Completer<void>? openEntered;
   Completer<void>? playGate;
   Completer<void>? playEntered;
+  Completer<void>? stopCalled;
+  Completer<void>? disposeCalled;
 
   @override
   mk.PlayerState get state => mk.PlayerState(playing: _playing);
@@ -133,6 +135,10 @@ final class _FakeMkPlayer implements mk.Player {
     stopCalls++;
     _playing = false;
     playingController.add(false);
+    final signal = stopCalled;
+    if (signal != null && !signal.isCompleted) {
+      signal.complete();
+    }
   }
 
   void emitCompleted() {
@@ -144,6 +150,10 @@ final class _FakeMkPlayer implements mk.Player {
   @override
   Future<void> dispose() async {
     disposeCalls++;
+    final signal = disposeCalled;
+    if (signal != null && !signal.isCompleted) {
+      signal.complete();
+    }
     await Future.wait([
       positionController.close(),
       durationController.close(),
@@ -178,8 +188,12 @@ void main() {
 
       final playingEmissions = <bool>[];
       var completedCount = 0;
+      final firstCompleted = Completer<void>();
       final playingSub = player.playing.listen(playingEmissions.add);
-      final completedSub = player.completed.listen((_) => completedCount++);
+      final completedSub = player.completed.listen((_) {
+        completedCount++;
+        if (!firstCompleted.isCompleted) firstCompleted.complete();
+      });
       addTearDown(() async {
         await playingSub.cancel();
         await completedSub.cancel();
@@ -201,11 +215,13 @@ void main() {
       expect(created.first.disposeCalls, 0);
 
       await player.resume();
+      final firstDisposed = Completer<void>();
+      created.first.disposeCalled = firstDisposed;
       await player.stop();
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(player.hasNativePlayer, isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await firstDisposed.future.timeout(const Duration(seconds: 2));
       expect(player.hasNativePlayer, isFalse);
       expect(created.first.disposeCalls, 1);
 
@@ -213,12 +229,14 @@ void main() {
       expect(created, hasLength(2));
       expect(player.hasNativePlayer, isTrue);
 
+      final lastDisposed = Completer<void>();
+      created.last.disposeCalled = lastDisposed;
       created.last.emitCompleted();
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await firstCompleted.future.timeout(const Duration(seconds: 2));
       expect(completedCount, 1);
       expect(playingEmissions, isNotEmpty);
 
-      await Future<void>.delayed(const Duration(milliseconds: 140));
+      await lastDisposed.future.timeout(const Duration(seconds: 2));
       expect(player.hasNativePlayer, isFalse);
       expect(created.last.disposeCalls, 1);
     },
@@ -358,8 +376,10 @@ void main() {
       expect(fake.playCalls, 2);
 
       final stopBeforeEnd = fake.stopCalls;
+      final stopped = Completer<void>();
+      fake.stopCalled = stopped;
       fake.positionController.add(const Duration(milliseconds: 500));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await stopped.future.timeout(const Duration(seconds: 2));
       expect(fake.stopCalls, stopBeforeEnd + 1);
     },
   );
@@ -465,8 +485,10 @@ void main() {
       expect(await coordinator.beginCapture(Object()), isFalse);
 
       final stopBeforeEnd = fake.stopCalls;
+      final stopped = Completer<void>();
+      fake.stopCalled = stopped;
       fake.positionController.add(const Duration(milliseconds: 500));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await stopped.future.timeout(const Duration(seconds: 2));
       expect(fake.stopCalls, stopBeforeEnd + 1);
     },
   );
@@ -568,8 +590,10 @@ void main() {
       expect(player.loadedPath, absB);
 
       final stopBeforeEnd = fake.stopCalls;
+      final stopped = Completer<void>();
+      fake.stopCalled = stopped;
       fake.positionController.add(const Duration(milliseconds: 300));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await stopped.future.timeout(const Duration(seconds: 2));
       expect(fake.stopCalls, stopBeforeEnd + 1);
     },
   );

@@ -6,7 +6,6 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
@@ -18,22 +17,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _profile = UserProfile(
   id: 'u-1',
   email: 'a@b.com',
   name: 'User',
   learningLanguage: 'en',
 );
-
-class _FakeAuthCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _profile);
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
 
 class _StubLibraryRepo implements MediaLibraryRepository {
   _StubLibraryRepo({this.failNames = const {}, this.gate});
@@ -113,8 +104,10 @@ Widget _wrap({
   final scheme = ColorScheme.fromSeed(seedColor: Colors.teal);
   final container = ProviderContainer(
     overrides: [
-      authCtrlProvider.overrideWith(_FakeAuthCtrl.new),
-      appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+      authCtrlProvider.overrideWith(
+        () => FakeAuthCtrl.signedIn(profile: _profile),
+      ),
+      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
       mediaLibraryRepositoryProvider.overrideWithValue(repo),
     ],
   );

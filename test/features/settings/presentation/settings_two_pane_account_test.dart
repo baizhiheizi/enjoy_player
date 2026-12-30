@@ -27,6 +27,8 @@ import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -38,22 +40,7 @@ class _SignedInAuthCtrl extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
 }
 
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
 /// Avoids real hardware/FFI microphone enumeration during widget tests.
-class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-}
-
 Widget _themedApp({required List<Override> overrides, required Widget home}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
@@ -84,12 +71,12 @@ Widget _settingsHarness(AppDatabase db) {
       deviceGlobalAppDatabaseProvider.overrideWithValue(db),
       appDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-      appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
       profilePracticeStatsProvider.overrideWith(
         (ref) async => LearningStatistics.empty(),
       ),
       recordingInputDeviceCtrlProvider.overrideWith(
-        _FakeRecordingInputDeviceCtrl.new,
+        FakeRecordingInputDeviceCtrl.new,
       ),
       syncQueueSnapshotProvider.overrideWith(
         (ref) => Stream.value(

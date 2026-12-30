@@ -8,18 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakePlayerController extends PlayerController {
-  PlaybackSession? sessionOverride;
-  var togglePlayCalls = 0;
-
-  @override
-  PlaybackSession? build() => sessionOverride;
-
-  @override
-  Future<void> togglePlay() async {
-    togglePlayCalls++;
-  }
-}
+import '../../../../fakes/fakes.dart';
 
 class _FakeWindowFullscreen extends WindowFullscreen {
   _FakeWindowFullscreen({required bool fullscreen})
@@ -45,65 +34,6 @@ class _FakeWindowFullscreen extends WindowFullscreen {
   }
 }
 
-class _FakePlayerInteractions extends PlayerInteractions {
-  _FakePlayerInteractions(super.ref);
-
-  var prevLineCalls = 0;
-  var nextLineCalls = 0;
-  var replayLineCalls = 0;
-  var toggleEchoCalls = 0;
-  var toggleBlurCalls = 0;
-  var expandEchoBackwardCalls = 0;
-  var expandEchoForwardCalls = 0;
-  var shrinkEchoBackwardCalls = 0;
-  var shrinkEchoForwardCalls = 0;
-
-  @override
-  Future<void> prevLine() async {
-    prevLineCalls++;
-  }
-
-  @override
-  Future<void> nextLine() async {
-    nextLineCalls++;
-  }
-
-  @override
-  Future<void> replayLine() async {
-    replayLineCalls++;
-  }
-
-  @override
-  Future<void> toggleEcho() async {
-    toggleEchoCalls++;
-  }
-
-  @override
-  Future<void> toggleBlur() async {
-    toggleBlurCalls++;
-  }
-
-  @override
-  Future<void> expandEchoBackward() async {
-    expandEchoBackwardCalls++;
-  }
-
-  @override
-  Future<void> expandEchoForward() async {
-    expandEchoForwardCalls++;
-  }
-
-  @override
-  Future<void> shrinkEchoBackward() async {
-    shrinkEchoBackwardCalls++;
-  }
-
-  @override
-  Future<void> shrinkEchoForward() async {
-    shrinkEchoForwardCalls++;
-  }
-}
-
 PlaybackSession _session({required String mediaType}) => PlaybackSession(
   mediaId: 'm1',
   dexieTargetType: mediaType == 'video' ? 'Video' : 'Audio',
@@ -118,21 +48,21 @@ PlaybackSession _session({required String mediaType}) => PlaybackSession(
 );
 
 void main() {
-  late _FakePlayerController player;
+  late FakePlayerController player;
   late _FakeWindowFullscreen fullscreen;
-  late _FakePlayerInteractions interactions;
+  late FakePlayerInteractions interactions;
   late ProviderContainer container;
 
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    player = _FakePlayerController();
+    player = FakePlayerController();
     fullscreen = _FakeWindowFullscreen(fullscreen: false);
     container = ProviderContainer(
       overrides: [
         playerControllerProvider.overrideWith(() => player),
         windowFullscreenProvider.overrideWith(() => fullscreen),
         playerInteractionsProvider.overrideWith(
-          (ref) => interactions = _FakePlayerInteractions(ref),
+          (ref) => interactions = FakePlayerInteractions(ref),
         ),
       ],
     );

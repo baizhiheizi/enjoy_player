@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,13 +45,16 @@ void main() {
     });
 
     test('peek returns null after ttl elapses and removes the entry', () {
-      final store = L1Store<String, int>(
-        capacity: 4,
-        ttl: const Duration(milliseconds: 10),
-      );
-      store.put('a', 1);
-      expect(store.peek('a'), 1);
-      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+      fakeAsync((async) {
+        final clock = async.getClock(DateTime.utc(2026, 1, 1));
+        final store = L1Store<String, int>(
+          capacity: 4,
+          ttl: const Duration(milliseconds: 10),
+          now: clock.now,
+        );
+        store.put('a', 1);
+        expect(store.peek('a'), 1);
+        async.elapse(const Duration(milliseconds: 10));
         expect(store.peek('a'), isNull);
         expect(store.size, 0);
       });
@@ -129,12 +133,22 @@ void main() {
   });
 
   group('L1Store without ttl', () {
-    test('peek does not age-expire entries', () {
-      final store = L1Store<String, int>(capacity: 4);
-      store.put('a', 1);
-      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+    test('peek does not age-expire entries or consult the clock', () {
+      fakeAsync((async) {
+        var clockCalls = 0;
+        final clock = async.getClock(DateTime.utc(2026, 1, 1));
+        final store = L1Store<String, int>(
+          capacity: 4,
+          now: () {
+            clockCalls++;
+            return clock.now();
+          },
+        );
+        store.put('a', 1);
+        async.elapse(const Duration(hours: 24));
         expect(store.peek('a'), 1);
         expect(store.size, 1);
+        expect(clockCalls, 0);
       });
     });
 
@@ -176,12 +190,15 @@ void main() {
     });
 
     test('treats an expired entry as a miss but leaves it in place', () {
-      final store = L1Store<String, int>(
-        capacity: 4,
-        ttl: const Duration(milliseconds: 10),
-      );
-      store.put('a', 1);
-      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+      fakeAsync((async) {
+        final clock = async.getClock(DateTime.utc(2026, 1, 1));
+        final store = L1Store<String, int>(
+          capacity: 4,
+          ttl: const Duration(milliseconds: 10),
+          now: clock.now,
+        );
+        store.put('a', 1);
+        async.elapse(const Duration(milliseconds: 10));
         expect(store.peekNoTouch('a'), isNull);
         expect(store.size, 1);
         expect(store.peek('a'), isNull);
@@ -190,9 +207,11 @@ void main() {
     });
 
     test('does not age-expire on a no-ttl store', () {
-      final store = L1Store<String, int>(capacity: 4);
-      store.put('a', 1);
-      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+      fakeAsync((async) {
+        final clock = async.getClock(DateTime.utc(2026, 1, 1));
+        final store = L1Store<String, int>(capacity: 4, now: clock.now);
+        store.put('a', 1);
+        async.elapse(const Duration(hours: 24));
         expect(store.peekNoTouch('a'), 1);
       });
     });
@@ -219,14 +238,17 @@ void main() {
     });
 
     test('onEvict fires on ttl expiry in peek', () {
-      final evicted = <(String, int)>[];
-      final store = L1Store<String, int>(
-        capacity: 2,
-        ttl: const Duration(milliseconds: 10),
-        onEvict: (key, value) => evicted.add((key, value)),
-      );
-      store.put('a', 1);
-      return Future<void>.delayed(const Duration(milliseconds: 25)).then((_) {
+      fakeAsync((async) {
+        final clock = async.getClock(DateTime.utc(2026, 1, 1));
+        final evicted = <(String, int)>[];
+        final store = L1Store<String, int>(
+          capacity: 2,
+          ttl: const Duration(milliseconds: 10),
+          onEvict: (key, value) => evicted.add((key, value)),
+          now: clock.now,
+        );
+        store.put('a', 1);
+        async.elapse(const Duration(milliseconds: 10));
         expect(store.peek('a'), isNull);
         expect(evicted, [('a', 1)]);
       });

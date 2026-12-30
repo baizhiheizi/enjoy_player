@@ -3,44 +3,11 @@ import 'package:enjoy_player/features/player/application/hotkeys/playback_rate_c
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/player/domain/player_settings.dart'
-    as player_settings;
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakePlayerController extends PlayerController {
-  _FakePlayerController({this.sessionOverride});
-
-  PlaybackSession? sessionOverride;
-
-  @override
-  PlaybackSession? build() => sessionOverride;
-}
-
-class _FakePlayerPreferencesCtrl extends PlayerPreferencesCtrl {
-  _FakePlayerPreferencesCtrl({this._rate = 1.0});
-
-  double _rate;
-  final setPlaybackRateCalls = <double>[];
-
-  @override
-  player_settings.PlayerPreferences build() {
-    return player_settings.PlayerPreferences(
-      volume: 1.0,
-      playbackRate: _rate,
-      repeatMode: player_settings.RepeatMode.none,
-      videoTranscriptSplitWidthPx: null,
-    );
-  }
-
-  @override
-  Future<void> setPlaybackRate(double r) async {
-    setPlaybackRateCalls.add(r);
-    _rate = r;
-    state = state.copyWith(playbackRate: r);
-  }
-}
+import '../../../../fakes/fakes.dart';
 
 PlaybackSession _videoSession() => PlaybackSession(
   mediaId: 'm1',
@@ -56,12 +23,12 @@ PlaybackSession _videoSession() => PlaybackSession(
 );
 
 void main() {
-  ({ProviderContainer container, _FakePlayerPreferencesCtrl prefs}) harness({
+  ({ProviderContainer container, FakePlayerPreferencesCtrl prefs}) harness({
     PlaybackSession? session,
     double rate = 1.0,
   }) {
-    final prefs = _FakePlayerPreferencesCtrl(rate: rate);
-    final player = _FakePlayerController(sessionOverride: session);
+    final prefs = FakePlayerPreferencesCtrl(initialRate: rate);
+    final player = FakePlayerController(sessionOverride: session);
     final container = ProviderContainer(
       overrides: [
         playerControllerProvider.overrideWith(() => player),

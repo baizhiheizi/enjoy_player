@@ -21,6 +21,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../../fakes/fakes.dart';
+
 const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -49,11 +51,6 @@ class _FakeAuthCtrl extends AuthCtrl {
   }
 }
 
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
 Widget _harness(
   Widget child, {
   required _FakeAuthCtrl authCtrl,
@@ -67,7 +64,7 @@ Widget _harness(
   return ProviderScope(
     overrides: [
       authCtrlProvider.overrideWith(() => authCtrl),
-      appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
       profilePracticeStatsProvider.overrideWith(
         (ref) async => LearningStatistics.empty(),
       ),

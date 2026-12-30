@@ -96,8 +96,10 @@ void main() {
       );
       await write();
       final file = File(p.join(appsDir.path, 'enjoy-player-scheme.desktop'));
+      file.setLastModifiedSync(
+        DateTime.now().subtract(const Duration(seconds: 10)),
+      );
       final before = file.statSync().modified;
-      await Future<void>.delayed(const Duration(milliseconds: 20));
       await write();
       expect(file.statSync().modified, before);
     }, skip: !Platform.isLinux);

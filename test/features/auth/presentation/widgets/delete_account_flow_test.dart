@@ -24,6 +24,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../fakes/fakes.dart';
+
 const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -85,11 +87,6 @@ class _FakeAuthCtrl extends AuthCtrl {
   }
 }
 
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
 Widget _harness({
   required _FakeAuthCtrl authCtrl,
   SubscriptionStatus subscriptionStatus = _freeStatus,
@@ -114,7 +111,7 @@ Widget _harness({
   return ProviderScope(
     overrides: [
       authCtrlProvider.overrideWith(() => authCtrl),
-      appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
       profilePracticeStatsProvider.overrideWith(
         (ref) async => LearningStatistics.empty(),
       ),

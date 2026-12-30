@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:enjoy_player/core/theme/omarchy_palette.dart';
@@ -7,6 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/temp_dir_cleanup.dart';
+
+Future<OmarchyPalette?> _nextMatching(
+  Stream<OmarchyPalette?> stream,
+  bool Function(OmarchyPalette? palette) predicate, {
+  Duration timeout = const Duration(seconds: 5),
+}) => stream.firstWhere(predicate).timeout(timeout);
 
 void main() {
   group('parseHyprctlRoundingJson', () {
@@ -59,7 +66,13 @@ accent = "#81a1c1"
           0,
         );
         final clientSockets = <Socket>[];
-        final serverSub = server.listen(clientSockets.add);
+        final socketConnected = Completer<Socket>();
+        final serverSub = server.listen((socket) {
+          clientSockets.add(socket);
+          if (!socketConnected.isCompleted) {
+            socketConnected.complete(socket);
+          }
+        });
 
         var rounding = 0;
         final watcher = OmarchyThemeWatcher(
@@ -70,6 +83,10 @@ accent = "#81a1c1"
         );
 
         final emissions = <OmarchyPalette?>[];
+        final initialFuture = _nextMatching(
+          watcher.stream,
+          (p) => p?.background == const Color(0xFF2E3440),
+        );
         final sub = watcher.stream.listen(emissions.add);
         addTearDown(() async {
           await sub.cancel();
@@ -81,10 +98,14 @@ accent = "#81a1c1"
           await server.close();
         });
 
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-        expect(emissions, isNotEmpty);
-        expect(emissions.last?.background, const Color(0xFF2E3440));
-        expect(emissions.last?.rounding, 0);
+        final initial = await initialFuture;
+        expect(initial?.background, const Color(0xFF2E3440));
+        expect(initial?.rounding, 0);
+
+        final client = await socketConnected.future.timeout(
+          const Duration(seconds: 5),
+        );
+        addTearDown(client.close);
 
         final themeB = Directory(p.join(tempRoot.path, 'theme-b'))
           ..createSync();
@@ -94,20 +115,29 @@ background = "#eff1f5"
 foreground = "#4c4f69"
 accent = "#1e66f5"
 ''');
+        final swappedFuture = _nextMatching(
+          watcher.stream,
+          (p) =>
+              p?.brightness == Brightness.light &&
+              p?.background == const Color(0xFFEFF1F5),
+        );
         Link(linkPath).deleteSync();
         Link(linkPath).createSync(themeB.path);
 
-        await Future<void>.delayed(const Duration(milliseconds: 220));
-        expect(emissions.last?.brightness, Brightness.light);
-        expect(emissions.last?.background, const Color(0xFFEFF1F5));
+        final swapped = await swappedFuture;
+        expect(swapped?.brightness, Brightness.light);
+        expect(swapped?.background, const Color(0xFFEFF1F5));
 
+        final reloadedFuture = _nextMatching(
+          watcher.stream,
+          (p) => p?.rounding == 10,
+        );
         rounding = 10;
-        expect(clientSockets, isNotEmpty);
-        clientSockets.first.write('configreloaded>>\n');
-        await clientSockets.first.flush();
+        client.write('configreloaded>>\n');
+        await client.flush();
 
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-        expect(emissions.last?.rounding, 10);
+        final reloaded = await reloadedFuture;
+        expect(reloaded?.rounding, 10);
       },
       skip: !Platform.isLinux,
     );
@@ -129,13 +159,19 @@ accent = "#1e66f5"
           },
         );
         final emissions = <OmarchyPalette?>[];
-        final sub = watcher.stream.listen(emissions.add);
+        final firstEmission = Completer<void>();
+        final sub = watcher.stream.listen((palette) {
+          emissions.add(palette);
+          if (!firstEmission.isCompleted) {
+            firstEmission.complete();
+          }
+        });
         addTearDown(() async {
           await sub.cancel();
           await watcher.dispose();
         });
 
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await firstEmission.future.timeout(const Duration(seconds: 5));
         expect(emissions, [null]);
         expect(watcher.activeWatchCount, 0);
       },

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -8,8 +7,6 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/translation_capability.dart';
-import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -20,34 +17,7 @@ import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeTranslation implements TranslationCapability {
-  final calls = <String>[];
-  final _delays = <Completer<void>>[];
-
-  Completer<void> delayNext() {
-    final c = Completer<void>();
-    _delays.add(c);
-    return c;
-  }
-
-  @override
-  Future<TranslationResult> translate({
-    required String text,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) async {
-    calls.add(text);
-    if (_delays.isNotEmpty) {
-      await _delays.removeAt(0).future;
-    }
-    return TranslationResult(
-      translatedText: 'ZH:$text',
-      sourceLanguage: sourceLanguage,
-      targetLanguage: targetLanguage,
-    );
-  }
-}
+import '../../fakes/fakes.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -66,7 +36,7 @@ void main() {
   group('AutoTranslateCtrl requestTranslateLine', () {
     late AppDatabase db;
     late TranscriptRepository repo;
-    late _FakeTranslation fake;
+    late FakeTranslationCapability fake;
     late ProviderContainer container;
     const mediaId = 'media-at-req';
 
@@ -131,7 +101,7 @@ void main() {
     setUp(() async {
       db = AppDatabase(executor: NativeDatabase.memory());
       repo = TranscriptRepository(db);
-      fake = _FakeTranslation();
+      fake = FakeTranslationCapability();
       await seedPrimary();
       container = ProviderContainer(
         overrides: [

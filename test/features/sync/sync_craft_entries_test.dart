@@ -5,7 +5,6 @@ import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
-import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
@@ -14,79 +13,36 @@ import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../fakes/fakes.dart';
 import '../../helpers/temp_dir_cleanup.dart';
 import 'package:http/http.dart' as http;
 
-class _FakeCraftEntriesApi extends CraftEntriesApi {
-  _FakeCraftEntriesApi() : super(_dummyClient);
-
-  static final ApiClient _dummyClient = ApiClient(
-    httpClient: http.Client(),
-    getBaseUrl: () async => 'https://enjoy.test',
-    getAccessToken: () async => 'tok',
-  );
-
-  List<Map<String, dynamic>> serverList = [];
-  final started = Completer<void>();
-  Completer<void>? pause;
-  int calls = 0;
-  String? lastUpdatedAfter;
-  bool? lastIncludeDeleted;
-  String? patchedId;
-  Map<String, dynamic>? patchedBody;
-  String? deletedId;
-
-  @override
-  Future<List<Map<String, dynamic>>> list({
-    int? limit,
-    String? updatedAfter,
-    bool includeDeleted = true,
-  }) async {
-    if (++calls == 1) started.complete();
-    await pause?.future;
-    lastUpdatedAfter = updatedAfter;
-    lastIncludeDeleted = includeDeleted;
-    return serverList;
-  }
-
-  @override
-  Future<Map<String, dynamic>> update(
-    String id,
-    Map<String, dynamic> craftEntry,
-  ) async {
-    patchedId = id;
-    patchedBody = craftEntry;
-    return {'id': id, 'updatedAt': '2026-12-07T10:00:00.000000Z'};
-  }
-
-  @override
-  Future<Map<String, dynamic>> delete(String id) async {
-    deletedId = id;
-    return {'id': id};
-  }
-}
+final ApiClient _dummyClient = ApiClient(
+  httpClient: http.Client(),
+  getBaseUrl: () async => 'https://enjoy.test',
+  getAccessToken: () async => 'tok',
+);
 
 void main() {
   late AppDatabase db;
-  late _FakeCraftEntriesApi api;
+  late FakeCraftEntriesApi api;
   late SyncDownloadService downloadService;
   late SyncUploadService uploadService;
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
-    api = _FakeCraftEntriesApi();
-    final dummyClient = _FakeCraftEntriesApi._dummyClient;
+    api = FakeCraftEntriesApi();
     downloadService = SyncDownloadService(
       db: db,
-      vocabularyApi: VocabularyApi(dummyClient),
+      vocabularyApi: VocabularyApi(_dummyClient),
       craftEntriesApi: api,
     );
     uploadService = SyncUploadService(
       db: db,
-      audioApi: AudioApi(dummyClient),
-      videoApi: VideoApi(dummyClient),
-      recordingApi: RecordingApi(dummyClient),
-      vocabularyApi: VocabularyApi(dummyClient),
+      audioApi: AudioApi(_dummyClient),
+      videoApi: VideoApi(_dummyClient),
+      recordingApi: RecordingApi(_dummyClient),
+      vocabularyApi: VocabularyApi(_dummyClient),
       craftEntriesApi: api,
     );
   });
@@ -105,7 +61,7 @@ void main() {
       await api.started.future;
       final second = SyncDownloadService(
         db: db,
-        vocabularyApi: VocabularyApi(_FakeCraftEntriesApi._dummyClient),
+        vocabularyApi: VocabularyApi(_dummyClient),
         craftEntriesApi: api,
       ).downloadCraftEntries();
       api.pause!.complete();

@@ -21,19 +21,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../fakes/fakes.dart';
+
 class _SignedInAuth extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
     profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
-  );
-}
-
-class _FakeAppPrefs extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => const AppPreferencesState(
-    locale: Locale('en'),
-    learningLanguage: 'en-US',
-    nativeLanguage: 'zh-CN',
   );
 }
 
@@ -141,7 +134,15 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuth.new),
-            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            appPreferencesCtrlProvider.overrideWith(
+              () => FakeAppPreferencesCtrl(
+                initial: const AppPreferencesState(
+                  locale: Locale('en'),
+                  learningLanguage: 'en-US',
+                  nativeLanguage: 'zh-CN',
+                ),
+              ),
+            ),
             craftEntriesControllerProvider.overrideWith(() => spy),
             craftEntriesStreamProvider.overrideWith(
               (ref) => Stream.value(const <CraftEntryModel>[]),
@@ -201,7 +202,15 @@ void main() {
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
             authCtrlProvider.overrideWith(_SignedInAuth.new),
-            appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+            appPreferencesCtrlProvider.overrideWith(
+              () => FakeAppPreferencesCtrl(
+                initial: const AppPreferencesState(
+                  locale: Locale('en'),
+                  learningLanguage: 'en-US',
+                  nativeLanguage: 'zh-CN',
+                ),
+              ),
+            ),
             craftEntriesControllerProvider.overrideWith(() => spy),
           ],
           child: MaterialApp(

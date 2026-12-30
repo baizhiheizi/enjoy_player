@@ -16,6 +16,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
@@ -23,19 +25,9 @@ const _fakeProfile = UserProfile(
   balance: 12.5,
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
-}
-
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
 }
 
 Widget _harness(Widget child, AuthCtrl authCtrl) {
@@ -46,7 +38,7 @@ Widget _harness(Widget child, AuthCtrl authCtrl) {
   return ProviderScope(
     overrides: [
       authCtrlProvider.overrideWith(() => authCtrl),
-      appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
       profilePracticeStatsProvider.overrideWith(
         (ref) async => LearningStatistics.empty(),
       ),
@@ -82,7 +74,7 @@ void main() {
   testWidgets(
     'ProfileScreen renders without Scaffold or AppBar (tab chrome-free)',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(_harness(const ProfileScreen(), authCtrl));
       await tester.pumpAndSettle();
 
@@ -105,7 +97,7 @@ void main() {
   testWidgets('ProfileScreen renders static Pronunciation checkup entry card', (
     tester,
   ) async {
-    final authCtrl = _FakeAuthCtrl();
+    final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
     await tester.pumpWidget(_harness(const ProfileScreen(), authCtrl));
     await tester.pumpAndSettle();
 

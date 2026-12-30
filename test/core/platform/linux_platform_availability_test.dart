@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart'
     as linux_avail;
 import 'package:flutter/foundation.dart'
@@ -42,17 +44,22 @@ void main() {
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
         var probes = 0;
-        linux_avail.debugYouTubeAvailabilityProbe = () async {
+        final probeStarted = Completer<void>();
+        final releaseProbe = Completer<linux_avail.YouTubeAvailability>();
+        linux_avail.debugYouTubeAvailabilityProbe = () {
           probes++;
-          await Future<void>.delayed(const Duration(milliseconds: 5));
-          return const linux_avail.YouTubeAvailable();
+          probeStarted.complete();
+          return releaseProbe.future;
         };
 
-        final decisions = await Future.wait([
+        final pending = Future.wait([
           linux_avail.resolveYouTubeAvailability(),
           linux_avail.resolveYouTubeAvailability(),
           linux_avail.resolveYouTubeAvailability(),
         ]);
+        await probeStarted.future;
+        releaseProbe.complete(const linux_avail.YouTubeAvailable());
+        final decisions = await pending;
 
         expect(probes, 1);
         expect(decisions.every((d) => d.canPlay), isTrue);

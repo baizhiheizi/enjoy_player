@@ -18,6 +18,8 @@ import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
+import '../../../fakes/fakes.dart';
+
 class _SignedOutAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedOut();
@@ -30,16 +32,6 @@ class _StaticPrefsCtrl extends AppPreferencesCtrl {
 
 /// Avoids real hardware/FFI microphone enumeration during widget tests,
 /// which can hang or behave unpredictably outside a full Flutter engine.
-class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -78,7 +70,7 @@ void main() {
           authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
           appPreferencesCtrlProvider.overrideWith(_StaticPrefsCtrl.new),
           recordingInputDeviceCtrlProvider.overrideWith(
-            _FakeRecordingInputDeviceCtrl.new,
+            FakeRecordingInputDeviceCtrl.new,
           ),
           syncQueueSnapshotProvider.overrideWith(
             (ref) => Stream.value(

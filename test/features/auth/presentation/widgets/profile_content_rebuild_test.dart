@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../fakes/fakes.dart';
+
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
@@ -27,11 +29,6 @@ class _SignedInAuthCtrl extends AuthCtrl {
       balance: 10.0,
     ),
   );
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
 }
 
 class _VocabStatsNotifier extends Notifier<VocabularyStats> {
@@ -84,7 +81,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+          appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
           vocabularyStatsProvider.overrideWith(
             (ref) => ref.watch(vocabNotifierProvider),
           ),

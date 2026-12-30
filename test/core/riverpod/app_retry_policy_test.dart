@@ -13,6 +13,7 @@ import 'package:enjoy_player/features/lookup/application/lookup_section_provider
 import 'package:enjoy_player/features/player/application/open_media_provider.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -124,22 +125,35 @@ void main() {
       }
     });
 
-    test('explicit noProviderRetry overrides container retry policy', () async {
-      var optOutCalls = 0;
-      final optOut = FutureProvider<int>((ref) async {
-        optOutCalls++;
-        throw const SocketException('offline');
-      }, retry: noProviderRetry);
+    test('explicit noProviderRetry overrides container retry policy', () {
+      fakeAsync((async) {
+        var optOutCalls = 0;
+        final optOut = FutureProvider<int>((ref) async {
+          optOutCalls++;
+          throw const SocketException('offline');
+        }, retry: noProviderRetry);
 
-      final container = ProviderContainer(retry: appProviderRetryPolicy);
-      addTearDown(container.dispose);
-
-      await expectLater(
-        container.read(optOut.future),
-        throwsA(isA<SocketException>()),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 700));
-      expect(optOutCalls, 1);
+        final container = ProviderContainer(retry: appProviderRetryPolicy);
+        try {
+          Object? caught;
+          unawaited(
+            container
+                .read(optOut.future)
+                .then<void>(
+                  (_) {},
+                  onError: (Object error) {
+                    caught = error;
+                  },
+                ),
+          );
+          async.flushMicrotasks();
+          expect(caught, isA<SocketException>());
+          async.elapse(const Duration(milliseconds: 700));
+          expect(optOutCalls, 1);
+        } finally {
+          container.dispose();
+        }
+      });
     });
 
     test(

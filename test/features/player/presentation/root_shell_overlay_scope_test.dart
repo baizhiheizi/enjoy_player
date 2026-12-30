@@ -28,14 +28,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../fakes/fakes.dart';
+
 class _NullPlayerController extends PlayerController {
   @override
   PlaybackSession? build() => null;
-}
-
-class _FakeVocabSession extends VocabularyReviewSession {
-  @override
-  ReviewSessionState build() => const ReviewSessionState(queue: []);
 }
 
 GoRouter _router({required String initial}) {
@@ -96,7 +93,9 @@ List<Override> _overrides(AppDatabase db) {
         subscriptionTier: SubscriptionTier.free,
       ),
     ),
-    vocabularyReviewSessionProvider.overrideWith(_FakeVocabSession.new),
+    vocabularyReviewSessionProvider.overrideWith(
+      FakeVocabularyReviewSession.new,
+    ),
     playerControllerProvider.overrideWith(_NullPlayerController.new),
   ];
 }

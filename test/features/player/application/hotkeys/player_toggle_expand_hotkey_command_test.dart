@@ -10,8 +10,6 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/player/domain/player_settings.dart'
-    as player_settings;
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,32 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-class _FakePlayerController extends PlayerController {
-  _FakePlayerController({this.sessionOverride});
-
-  PlaybackSession? sessionOverride;
-  var clearCalls = 0;
-
-  @override
-  PlaybackSession? build() => sessionOverride;
-
-  @override
-  Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
-    sessionOverride = null;
-    state = null;
-  }
-}
-
-class _FakePlayerInteractions extends PlayerInteractions {
-  _FakePlayerInteractions(super.ref);
-}
-
-class _FakePlayerPreferencesCtrl extends PlayerPreferencesCtrl {
-  @override
-  player_settings.PlayerPreferences build() =>
-      player_settings.PlayerPreferences.defaults;
-}
+import '../../../../fakes/fakes.dart';
 
 PlaybackSession _videoSession() => PlaybackSession(
   mediaId: 'm1',
@@ -59,14 +32,14 @@ PlaybackSession _videoSession() => PlaybackSession(
   lastActiveAt: DateTime(2026),
 );
 
-Future<({ProviderContainer container, _FakePlayerController player})>
+Future<({ProviderContainer container, FakePlayerController player})>
 _mountHarness(
   WidgetTester tester, {
   String initialLocation = '/library',
   PlaybackSession? session,
   required void Function(BuildContext context) onBuilderContext,
 }) async {
-  final player = _FakePlayerController(sessionOverride: session);
+  final player = FakePlayerController(sessionOverride: session);
 
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'test-root');
   late GoRouter router;
@@ -99,12 +72,8 @@ _mountHarness(
       echoPracticeSessionProvider.overrideWith(() => _StubEchoSession()),
       vocabularyReviewSessionProvider.overrideWith(() => _StubVocabSession()),
       playerControllerProvider.overrideWith(() => player),
-      playerInteractionsProvider.overrideWith(
-        (ref) => _FakePlayerInteractions(ref),
-      ),
-      playerPreferencesCtrlProvider.overrideWith(
-        () => _FakePlayerPreferencesCtrl(),
-      ),
+      playerInteractionsProvider.overrideWith(FakePlayerInteractions.new),
+      playerPreferencesCtrlProvider.overrideWith(FakePlayerPreferencesCtrl.new),
       appRouterProvider.overrideWithValue(router),
     ],
   );

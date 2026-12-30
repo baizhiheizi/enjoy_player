@@ -12,7 +12,6 @@ import 'package:enjoy_player/features/community/application/active_users_provide
 import 'package:enjoy_player/features/community/domain/active_user.dart';
 import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
-import 'package:enjoy_player/features/discover/data/discover_repository.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
 import 'package:enjoy_player/features/library/application/continue_practice_provider.dart';
@@ -41,6 +40,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 
+import '../fakes/fake_app_preferences_ctrl.dart';
+import '../fakes/fake_discover_repository.dart';
+import '../fakes/fake_vocabulary_review_session.dart';
+
 class SignedInAuthCtrl extends AuthCtrl {
   @override
   Future<AuthState> build() async => const AuthSignedIn(
@@ -51,16 +54,6 @@ class SignedInAuthCtrl extends AuthCtrl {
       subscriptionTier: SubscriptionTier.pro,
     ),
   );
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => AppPreferencesState.initial;
-}
-
-class _FakeVocabSession extends VocabularyReviewSession {
-  @override
-  ReviewSessionState build() => const ReviewSessionState(queue: []);
 }
 
 class _NoOnboarding extends OnboardingController {
@@ -144,7 +137,7 @@ List<Override> baseOverrides(
   appDatabaseProvider.overrideWithValue(db),
   deviceGlobalAppDatabaseProvider.overrideWithValue(db),
   authCtrlProvider.overrideWith(auth ?? SignedInAuthCtrl.new),
-  appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+  appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
   continuePracticeResumeProvider.overrideWith((ref) => resume),
   onboardingControllerProvider.overrideWith(_NoOnboarding.new),
   syncCtrlProvider.overrideWithValue(0),
@@ -158,7 +151,7 @@ List<Override> baseOverrides(
       ),
     ),
   vocabularyReviewSessionProvider.overrideWith(
-    reviewSession ?? _FakeVocabSession.new,
+    reviewSession ?? FakeVocabularyReviewSession.new,
   ),
   playerControllerProvider.overrideWith(
     playerController ?? _NullPlayerController.new,
@@ -219,29 +212,6 @@ Widget sceneApp({
   );
 }
 
-class _FakeDiscoverRepository extends DiscoverRepository {
-  _FakeDiscoverRepository(super.db, {required super.libraryRepository});
-
-  @override
-  Stream<List<DiscoverChannel>> watchSubscriptions() => const Stream.empty();
-
-  @override
-  Stream<List<FeedEntry>> watchTimeline() => const Stream.empty();
-
-  @override
-  Stream<List<FeedEntry>> watchChannelFeed(String channelId) =>
-      const Stream.empty();
-}
-
-class _FakeRefreshState extends DiscoverRefreshState {
-  @override
-  bool build() => false;
-
-  @override
-  Future<DiscoverRefreshResult> refresh({bool force = false}) async =>
-      const DiscoverRefreshResult(refreshedChannels: 0, failedChannelIds: []);
-}
-
 final sampleChannels = [
   for (final (id, name) in [
     ('c1', 'TED'),
@@ -285,7 +255,7 @@ List<Override> discoverOverrides(
   Set<String> inLibrary = const {'v1'},
 }) => [
   discoverRepositoryProvider.overrideWithValue(
-    _FakeDiscoverRepository(
+    FakeDiscoverRepository(
       db,
       libraryRepository: MediaLibraryRepository(db, FileStorage()),
     ),
@@ -314,7 +284,7 @@ List<Override> discoverOverrides(
       ),
     ),
   ),
-  discoverRefreshStateProvider.overrideWith(_FakeRefreshState.new),
+  discoverRefreshStateProvider.overrideWith(FakeDiscoverRefreshState.new),
 ];
 
 List<Override> libraryOverrides() {

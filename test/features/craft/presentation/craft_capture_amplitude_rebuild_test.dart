@@ -5,11 +5,8 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
-import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
-import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
-import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -19,12 +16,10 @@ import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import '../helpers/fake_craft_card_audio_engine.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
-import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
@@ -41,7 +36,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:record/record.dart';
 
-import '../../../helpers/fake_mic_recorder.dart';
+import '../../../fakes/fakes.dart';
 import '../../../support/test_path_provider.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 
@@ -66,15 +61,6 @@ class _SignedInAuth extends AuthCtrl {
   );
 }
 
-class _FakeAppPrefs extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => const AppPreferencesState(
-    locale: Locale('en'),
-    learningLanguage: 'en-US',
-    nativeLanguage: 'zh-CN',
-  );
-}
-
 class _StubCraftPrefs extends CraftPreferencesCtrl {
   @override
   CraftPreferences build() => CraftPreferences.defaults;
@@ -84,37 +70,6 @@ class _StubCraftPrefs extends CraftPreferencesCtrl {
 
   @override
   Future<void> setVoice(String baseLang, String? voiceId) async {}
-}
-
-class _FakeCraftAiApi extends CraftAiApi {
-  _FakeCraftAiApi()
-    : super(
-        ApiClient(
-          httpClient: http.Client(),
-          getBaseUrl: () async => 'https://enjoy.test',
-          getAccessToken: () async => 'tok',
-        ),
-      );
-
-  @override
-  Future<CraftVoicesCatalog> fetchVoices({String? targetLanguage}) async =>
-      const CraftVoicesCatalog(
-        voices: [...kFallbackCraftVoices],
-        proUnlocked: false,
-        defaultVoice: 'en-US-AvaMultilingualNeural',
-        canonicalLocale: 'en-US',
-      );
-}
-
-class _FakeCraftEntriesApi extends CraftEntriesApi {
-  _FakeCraftEntriesApi()
-    : super(
-        ApiClient(
-          httpClient: http.Client(),
-          getBaseUrl: () async => 'https://enjoy.test',
-          getAccessToken: () async => 'tok',
-        ),
-      );
 }
 
 void main() {
@@ -159,10 +114,18 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           authCtrlProvider.overrideWith(_SignedInAuth.new),
-          appPreferencesCtrlProvider.overrideWith(_FakeAppPrefs.new),
+          appPreferencesCtrlProvider.overrideWith(
+            () => FakeAppPreferencesCtrl(
+              initial: const AppPreferencesState(
+                locale: Locale('en'),
+                learningLanguage: 'en-US',
+                nativeLanguage: 'zh-CN',
+              ),
+            ),
+          ),
           craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
-          craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
-          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftAiApiProvider.overrideWithValue(FakeCraftAiApi()),
+          craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
           craftAudioCacheProvider.overrideWithValue(
             CraftAudioCache(
               httpClient: MockClient(

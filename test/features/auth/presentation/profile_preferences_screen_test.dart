@@ -3,14 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/application/language_preference_rules.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+
+import '../../../fakes/fakes.dart';
 
 const _profile = UserProfile(
   id: 'user-1',
@@ -18,34 +18,6 @@ const _profile = UserProfile(
   name: 'Reader',
   goal: 30,
 );
-
-class _FakeAuthCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _profile);
-}
-
-class _FakePrefsCtrl extends AppPreferencesCtrl {
-  @override
-  Future<AppPreferencesState> build() async => const AppPreferencesState(
-    locale: Locale('zh', 'CN'),
-    learningLanguage: 'en-US',
-    nativeLanguage: 'zh-CN',
-  );
-
-  @override
-  Future<void> applyLanguagePreferenceChangePlan(
-    LanguagePreferenceChangePlan plan,
-  ) async {
-    final prev = await future;
-    state = AsyncData(
-      prev.copyWith(
-        locale: plan.nextLocale,
-        learningLanguage: plan.nextLearningLanguage,
-        nativeLanguage: plan.nextNativeLanguage,
-      ),
-    );
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,8 +27,18 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          authCtrlProvider.overrideWith(_FakeAuthCtrl.new),
-          appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(profile: _profile),
+          ),
+          appPreferencesCtrlProvider.overrideWith(
+            () => FakeAppPreferencesCtrl(
+              initial: const AppPreferencesState(
+                locale: Locale('zh', 'CN'),
+                learningLanguage: 'en-US',
+                nativeLanguage: 'zh-CN',
+              ),
+            ),
+          ),
         ],
         child: MaterialApp(
           theme: ThemeData(
@@ -86,8 +68,18 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authCtrlProvider.overrideWith(_FakeAuthCtrl.new),
-            appPreferencesCtrlProvider.overrideWith(_FakePrefsCtrl.new),
+            authCtrlProvider.overrideWith(
+              () => FakeAuthCtrl.signedIn(profile: _profile),
+            ),
+            appPreferencesCtrlProvider.overrideWith(
+              () => FakeAppPreferencesCtrl(
+                initial: const AppPreferencesState(
+                  locale: Locale('zh', 'CN'),
+                  learningLanguage: 'en-US',
+                  nativeLanguage: 'zh-CN',
+                ),
+              ),
+            ),
           ],
           child: MaterialApp(
             theme: ThemeData(

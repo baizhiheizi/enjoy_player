@@ -21,13 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl(this._state);
-  final AuthState _state;
-
-  @override
-  Future<AuthState> build() async => _state;
-}
+import '../../../../fakes/fakes.dart';
 
 const _profile = UserProfile(
   id: 'user-1',
@@ -185,7 +179,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Signed-out: shows Sign in tile with login icon', (tester) async {
-    final auth = _FakeAuthCtrl(const AuthSignedOut());
+    final auth = FakeAuthCtrl(const AuthSignedOut());
     await tester.pumpWidget(
       _harness(const SidebarAccountChip(), authCtrl: auth),
     );
@@ -197,7 +191,7 @@ void main() {
   });
 
   testWidgets('Signed-in free: shows name + upgrade button', (tester) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _profile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _profile));
     await tester.pumpWidget(
       _harness(const SidebarAccountChip(), authCtrl: auth),
     );
@@ -212,7 +206,7 @@ void main() {
   testWidgets('Signed-in pro: shows tier badge, no upgrade button', (
     tester,
   ) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _proProfile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _proProfile));
     final scheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF7B61FF),
       brightness: Brightness.dark,
@@ -252,7 +246,7 @@ void main() {
   testWidgets('Signed-in lite: shows tier badge, no upgrade button', (
     tester,
   ) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _liteProfile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _liteProfile));
     final scheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF7B61FF),
       brightness: Brightness.dark,
@@ -290,7 +284,7 @@ void main() {
   });
 
   testWidgets('OTP in progress: shows spinner + OTP title', (tester) async {
-    final auth = _FakeAuthCtrl(
+    final auth = FakeAuthCtrl(
       AuthAwaitingOtp(
         requestId: 'req-1',
         email: 'reader@example.com',
@@ -310,7 +304,7 @@ void main() {
   testWidgets('PKCE in progress: shows spinner + waiting title', (
     tester,
   ) async {
-    final auth = _FakeAuthCtrl(
+    final auth = FakeAuthCtrl(
       AuthSigningInWebPkce(
         oauthState: 'state-1',
         codeVerifier: 'verifier',
@@ -361,7 +355,7 @@ void main() {
   testWidgets('Update badge: shows dot overlay when update available', (
     tester,
   ) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _profile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _profile));
     final scheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF7B61FF),
       brightness: Brightness.dark,
@@ -399,7 +393,7 @@ void main() {
   });
 
   testWidgets('Tap on signed-in tile navigates to /profile', (tester) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _profile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _profile));
     await tester.pumpWidget(
       _routerHarness(const SidebarAccountChip(), authCtrl: auth),
     );
@@ -412,7 +406,7 @@ void main() {
   });
 
   testWidgets('Tap on signed-out tile navigates to /sign-in', (tester) async {
-    final auth = _FakeAuthCtrl(const AuthSignedOut());
+    final auth = FakeAuthCtrl(const AuthSignedOut());
     await tester.pumpWidget(
       _routerHarness(const SidebarAccountChip(), authCtrl: auth),
     );
@@ -425,7 +419,7 @@ void main() {
   });
 
   testWidgets('Tap upgrade button navigates to /subscription', (tester) async {
-    final auth = _FakeAuthCtrl(const AuthSignedIn(profile: _profile));
+    final auth = FakeAuthCtrl(const AuthSignedIn(profile: _profile));
     await tester.pumpWidget(
       _routerHarness(const SidebarAccountChip(), authCtrl: auth),
     );
