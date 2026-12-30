@@ -1,4 +1,9 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/ai_cache.dart';
+
+part 'ai_cache_dao.g.dart';
 
 @DriftAccessor(tables: [AiCache])
 class AiCacheDao extends DatabaseAccessor<AppDatabase> with _$AiCacheDaoMixin {

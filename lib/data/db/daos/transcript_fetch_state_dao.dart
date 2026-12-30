@@ -1,4 +1,8 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/transcript_fetch_states.dart';
+
+part 'transcript_fetch_state_dao.g.dart';
 
 @DriftAccessor(tables: [TranscriptFetchStates])
 class TranscriptFetchStateDao extends DatabaseAccessor<AppDatabase>

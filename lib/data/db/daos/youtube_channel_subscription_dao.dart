@@ -1,4 +1,9 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/youtube_channel_subscriptions.dart';
+import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+
+part 'youtube_channel_subscription_dao.g.dart';
 
 @DriftAccessor(tables: [YoutubeChannelSubscriptions])
 class YoutubeChannelSubscriptionDao extends DatabaseAccessor<AppDatabase>

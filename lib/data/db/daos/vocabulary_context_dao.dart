@@ -1,4 +1,9 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/bulk_pk_rows_mixin.dart';
+import 'package:enjoy_player/data/db/tables/vocabulary_contexts.dart';
+
+part 'vocabulary_context_dao.g.dart';
 
 @DriftAccessor(tables: [VocabularyContexts])
 class VocabularyContextDao extends DatabaseAccessor<AppDatabase>

@@ -1,4 +1,8 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/vocabulary_reviews.dart';
+
+part 'vocabulary_review_dao.g.dart';
 
 @DriftAccessor(tables: [VocabularyReviews])
 class VocabularyReviewDao extends DatabaseAccessor<AppDatabase>

@@ -69,14 +69,11 @@ build_runner_with_recovery() {
 echo "check_codegen_drift: build_runner (root)..."
 build_runner_with_recovery
 
-root="$(pwd -P)"
-
 for pkg in packages/*/; do
   [ -f "${pkg}pubspec.yaml" ] || continue
   if grep -qE '^[[:space:]]*build_runner:' "${pkg}pubspec.yaml"; then
     echo "check_codegen_drift: build_runner (${pkg})..."
-    (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . \
-      && build_runner_with_recovery)
+    (cd "$pkg" && build_runner_with_recovery)
   fi
 done
 

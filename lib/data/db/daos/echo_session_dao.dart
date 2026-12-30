@@ -1,4 +1,11 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/echo_sessions.dart';
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+
+part 'echo_session_dao.g.dart';
 
 @DriftAccessor(tables: [EchoSessions])
 class EchoSessionDao extends DatabaseAccessor<AppDatabase>

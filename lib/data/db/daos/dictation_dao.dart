@@ -1,4 +1,10 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/dictations.dart';
+import 'package:flutter/foundation.dart';
+
+part 'dictation_dao.g.dart';
 
 typedef DictationTiming = ({
   int referenceStartMs,

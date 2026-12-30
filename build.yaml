@@ -1,0 +1,23 @@
+targets:
+  $default:
+    builders:
+      riverpod_generator:
+        generate_for:
+          include:
+            - lib/core/**.dart
+            - lib/data/api/**.dart
+            - lib/data/db/**.dart
+            - lib/features/*/application/**.dart
+            - lib/features/*/data/**.dart
+            - lib/features/*/presentation/**_provider.dart
+            - lib/features/*/presentation/**_controller.dart
+            - lib/features/*/presentation/**_coordinator.dart
+          exclude:
+            - "**/*.g.dart"
+            - "**/*.freezed.dart"
+      drift_dev:
+        generate_for:
+          include:
+            - lib/data/db/**.dart
+          exclude:
+            - "**/*.g.dart"

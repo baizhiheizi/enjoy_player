@@ -3,20 +3,27 @@ library;
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
-import 'package:uuid/uuid.dart';
-
-import 'package:flutter/foundation.dart';
-
-import 'package:enjoy_player/core/utils/stream_distinct.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 
-import 'bulk_pk_rows_mixin.dart';
+import 'daos/ai_cache_dao.dart';
+import 'daos/audio_dao.dart';
+import 'daos/craft_entry_dao.dart';
+import 'daos/dictation_dao.dart';
+import 'daos/echo_session_dao.dart';
+import 'daos/recording_dao.dart';
+import 'daos/settings_dao.dart';
+import 'daos/sync_queue_dao.dart';
+import 'daos/transcript_dao.dart';
+import 'daos/transcript_fetch_state_dao.dart';
+import 'daos/video_dao.dart';
+import 'daos/vocabulary_context_dao.dart';
+import 'daos/vocabulary_item_dao.dart';
+import 'daos/vocabulary_review_dao.dart';
+import 'daos/youtube_channel_subscription_dao.dart';
+import 'daos/youtube_feed_entry_dao.dart';
 import 'drift_isolate_setup.dart';
-import 'media_library_projection.dart';
-import 'media_row_writes_mixin.dart';
 import 'migration_backup.dart';
-import 'settings_keys.dart';
 import 'youtube_subscription_source.dart';
 import 'tables/ai_cache.dart';
 import 'tables/audios.dart';
@@ -35,24 +42,25 @@ import 'tables/vocabulary_reviews.dart';
 import 'tables/youtube_channel_subscriptions.dart';
 import 'tables/youtube_feed_entries.dart';
 
+export 'daos/ai_cache_dao.dart';
+export 'daos/audio_dao.dart';
+export 'daos/craft_entry_dao.dart';
+export 'daos/dictation_dao.dart';
+export 'daos/echo_session_dao.dart';
+export 'daos/recording_dao.dart';
+export 'daos/settings_dao.dart';
+export 'daos/sync_queue_dao.dart';
+export 'daos/transcript_dao.dart';
+export 'daos/transcript_fetch_state_dao.dart';
+export 'daos/video_dao.dart';
+export 'daos/vocabulary_context_dao.dart';
+export 'daos/vocabulary_item_dao.dart';
+export 'daos/vocabulary_review_dao.dart';
+export 'daos/youtube_channel_subscription_dao.dart';
+export 'daos/youtube_feed_entry_dao.dart';
+
 part 'app_database.g.dart';
 part 'app_database_migrations.dart';
-part 'daos/ai_cache_dao.dart';
-part 'daos/audio_dao.dart';
-part 'daos/craft_entry_dao.dart';
-part 'daos/dictation_dao.dart';
-part 'daos/echo_session_dao.dart';
-part 'daos/recording_dao.dart';
-part 'daos/settings_dao.dart';
-part 'daos/sync_queue_dao.dart';
-part 'daos/transcript_dao.dart';
-part 'daos/transcript_fetch_state_dao.dart';
-part 'daos/video_dao.dart';
-part 'daos/vocabulary_context_dao.dart';
-part 'daos/vocabulary_item_dao.dart';
-part 'daos/vocabulary_review_dao.dart';
-part 'daos/youtube_channel_subscription_dao.dart';
-part 'daos/youtube_feed_entry_dao.dart';
 
 final _log = logNamed('db.app_database');
 

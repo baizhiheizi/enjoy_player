@@ -1,4 +1,10 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/tables/transcripts.dart';
+import 'package:flutter/foundation.dart';
+
+part 'transcript_dao.g.dart';
 
 /// Light read-model for [TranscriptDao.watchSummariesForTarget]: track
 /// metadata plus the change-tick columns, never `timeline_json` (issue
