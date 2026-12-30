@@ -95,7 +95,7 @@ void main() {
     });
 
     test('converts non-generic Map to Map<String, dynamic>', () {
-      final Map inner = {'id': 'x', 'count': 1};
+      final Map<dynamic, dynamic> inner = {'id': 'x', 'count': 1};
       final result = unwrapEntity({'video': inner}, 'video');
       expect(result, isA<Map<String, dynamic>>());
       expect(result['id'], 'x');

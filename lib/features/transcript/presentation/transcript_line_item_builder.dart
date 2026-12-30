@@ -56,12 +56,12 @@ Widget buildTranscriptListItem(
   TranscriptVirtualItem item,
 ) {
   switch (item) {
-    case TranscriptVirtualEcho e:
+    case final TranscriptVirtualEcho e:
       return _TranscriptEchoListSlot(
         key: ValueKey<String>('echo-${e.startLineIndex}-${e.endLineIndex}'),
         scope: scope,
       );
-    case TranscriptVirtualLine vl:
+    case final TranscriptVirtualLine vl:
       final lineIndex = vl.lineIndex;
       final line = scope.lines[lineIndex];
       final loopEdge = !scope.echo.active || scope.recordingTake

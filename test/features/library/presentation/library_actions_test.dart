@@ -1,4 +1,3 @@
-// ignore_for_file: scoped_providers_should_specify_dependencies
 import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';

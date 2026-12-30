@@ -163,7 +163,7 @@ void main() {
         'conciseText': 'Hi.',
         'formalText': 'Good day.',
         'activeVariant': 'natural',
-        'highlights': const [],
+        'highlights': const <Object?>[],
         'audioVariants': const <String, dynamic>{},
         'practiceCount': 2,
         'bestPronunciationScore': 91.5,

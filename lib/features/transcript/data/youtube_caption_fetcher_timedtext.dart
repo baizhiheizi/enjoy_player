@@ -62,7 +62,7 @@ extension _YoutubeCaptionFetcherTimedText on YoutubeCaptionFetcher {
       if (segs == null || segs.isEmpty) continue;
 
       final raw = segs
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map((s) => (s['utf8'] as String?) ?? '')
           .join();
       final cleaned = cleanHtmlText(raw);

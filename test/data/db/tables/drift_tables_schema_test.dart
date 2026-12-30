@@ -16,7 +16,8 @@ void main() {
 
   Map<String, List<String>> tableColumns() {
     final out = <String, List<String>>{};
-    for (final entity in db.allSchemaEntities.whereType<TableInfo>()) {
+    for (final entity
+        in db.allSchemaEntities.whereType<TableInfo<Table, Object?>>()) {
       out[entity.actualTableName] = [for (final c in entity.$columns) c.name];
     }
     return out;
@@ -314,7 +315,8 @@ void main() {
   test(
     'Every TableInfo is keyed by the SQL column names declared in source',
     () {
-      for (final entity in db.allSchemaEntities.whereType<TableInfo>()) {
+      for (final entity
+          in db.allSchemaEntities.whereType<TableInfo<Table, Object?>>()) {
         expect(entity.actualTableName, isNotEmpty);
         expect(entity.$columns, isNotEmpty);
         for (final col in entity.$columns) {

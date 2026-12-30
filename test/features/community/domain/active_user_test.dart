@@ -79,7 +79,10 @@ void main() {
     });
 
     test('optional count fields default to null', () {
-      final r = ActiveUsersResponse.fromJson({'users': [], 'count': 0});
+      final r = ActiveUsersResponse.fromJson({
+        'users': <Object?>[],
+        'count': 0,
+      });
       expect(r.recordingsCountToday, isNull);
       expect(r.recordingsDurationToday, isNull);
     });

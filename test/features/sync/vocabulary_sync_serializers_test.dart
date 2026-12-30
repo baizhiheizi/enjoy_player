@@ -105,7 +105,7 @@ void main() {
       final m = prepareForSyncVocabularyItemMap(row);
 
       expect(m['explanation'], isA<Map<String, dynamic>>());
-      expect((m['explanation'] as Map)['entries'], isA<List>());
+      expect((m['explanation'] as Map)['entries'], isA<List<dynamic>>());
     });
 
     test('omits explanation when local text is not decodable JSON', () {
@@ -206,7 +206,7 @@ void main() {
           'nextReviewAt': serverTime.toIso8601String(),
           'reviewsCount': 1,
           'contextsCount': 1,
-          'explanation': {},
+          'explanation': <String, dynamic>{},
           'createdAt': serverTime.toIso8601String(),
           'updatedAt': serverTime.toIso8601String(),
         },

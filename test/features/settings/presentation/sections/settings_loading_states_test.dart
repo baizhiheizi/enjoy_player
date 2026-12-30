@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
@@ -34,8 +35,7 @@ class _SignedInAuthCtrlForSyncLoading extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
 }
 
-// ignore: strict_top_level_inference
-Widget _harness(Widget child, {overrides = const []}) {
+Widget _harness(Widget child, {List<Override> overrides = const []}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
     brightness: Brightness.dark,

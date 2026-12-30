@@ -62,7 +62,7 @@ void main() {
         '"clientNameHeader":"1","userAgent":"ua",'
         '"context":{"platform":"DESKTOP"}}',
       );
-      expect(decoded, isA<Map>());
+      expect(decoded, isA<Map<Object?, Object?>>());
       final profile = ClientProfile.fromJson(
         Map<String, dynamic>.from(decoded as Map),
       );
@@ -223,7 +223,7 @@ void main() {
     test('returns empty list for non-list input', () {
       expect(clientProfilesFromJson(null), isEmpty);
       expect(clientProfilesFromJson('string'), isEmpty);
-      expect(clientProfilesFromJson({}), isEmpty);
+      expect(clientProfilesFromJson(<String, Object?>{}), isEmpty);
     });
   });
 

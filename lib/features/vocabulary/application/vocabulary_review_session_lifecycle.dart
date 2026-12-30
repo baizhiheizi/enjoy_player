@@ -62,8 +62,10 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
       return;
     }
 
-    var contexts = Map<String, List<VocabularyContext>>.from(contextsByItemId);
-    var indices = Map<String, int>.from(activeContextIndexByItemId);
+    final contexts = Map<String, List<VocabularyContext>>.from(
+      contextsByItemId,
+    );
+    final indices = Map<String, int>.from(activeContextIndexByItemId);
     if (contexts.isEmpty && primaryContextByItemId.isNotEmpty) {
       for (final e in primaryContextByItemId.entries) {
         contexts[e.key] = [e.value];

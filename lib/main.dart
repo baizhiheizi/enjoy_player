@@ -59,22 +59,23 @@ Future<void> _bootstrap() async {
     unawaited(_configureDesktopWindow());
   }
 
-  final root = ProviderScope(
-    retry: appProviderRetryPolicy,
-    overrides: [
-      systemProxyCoordinatorProvider.overrideWith((ref) {
-        ref.onDispose(proxyCoordinator.dispose);
-        return proxyCoordinator;
-      }),
-    ],
-    child: const EnjoyApp(),
+  final child =
+      (defaultTargetPlatform == TargetPlatform.windows &&
+          (kDebugMode || kProfileMode))
+      ? const ExcludeSemantics(child: EnjoyApp())
+      : const EnjoyApp();
+  runApp(
+    ProviderScope(
+      retry: appProviderRetryPolicy,
+      overrides: [
+        systemProxyCoordinatorProvider.overrideWith((ref) {
+          ref.onDispose(proxyCoordinator.dispose);
+          return proxyCoordinator;
+        }),
+      ],
+      child: child,
+    ),
   );
-  Widget app = root;
-  if (defaultTargetPlatform == TargetPlatform.windows &&
-      (kDebugMode || kProfileMode)) {
-    app = ExcludeSemantics(child: root);
-  }
-  runApp(app);
 }
 
 Future<void> _configureDesktopWindow() async {

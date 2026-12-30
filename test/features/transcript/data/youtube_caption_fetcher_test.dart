@@ -98,7 +98,7 @@ void main() {
     });
 
     test('fetchSubtitles falls back through client profiles', () async {
-      var attempts = <String>[];
+      final attempts = <String>[];
       const captionUrl = 'https://www.youtube.com/api/timedtext?v=test';
       mockClient = MockClient((request) async {
         if (request.method == 'POST') {
@@ -465,7 +465,12 @@ void main() {
         }
         return http.Response(
           _cannedJson3Response([
-            {'tStartMs': 0, 'dDurationMs': 1000, 'segs': [], 'aAppend': 0},
+            {
+              'tStartMs': 0,
+              'dDurationMs': 1000,
+              'segs': <Object?>[],
+              'aAppend': 0,
+            },
             {
               'tStartMs': 1000,
               'dDurationMs': 2000,

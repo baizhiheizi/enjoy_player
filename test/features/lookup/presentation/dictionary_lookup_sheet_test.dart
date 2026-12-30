@@ -118,7 +118,7 @@ void main() {
                     unawaited(
                       Navigator.of(context)
                           .push(
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => const Scaffold(
                                 body: SizedBox(
                                   height: 600,

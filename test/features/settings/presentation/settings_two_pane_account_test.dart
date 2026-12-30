@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_card.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -53,8 +54,7 @@ class _FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
       );
 }
 
-// ignore: strict_top_level_inference
-Widget _themedApp({required overrides, required Widget home}) {
+Widget _themedApp({required List<Override> overrides, required Widget home}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
     brightness: Brightness.dark,

@@ -30,7 +30,7 @@ class _FlashcardFront extends StatelessWidget {
         .whereType<String>()
         .where((s) => s.isNotEmpty)
         .firstOrNull;
-    final metaParts = <String>[if (ipa.isNotEmpty) ipa, if (pos != null) pos];
+    final metaParts = <String>[if (ipa.isNotEmpty) ipa, ?pos];
     final contextBase = type.bodyStyle.copyWith(
       fontSize: 15.5,
       height: 1.6,

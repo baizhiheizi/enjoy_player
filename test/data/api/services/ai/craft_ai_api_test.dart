@@ -115,7 +115,7 @@ void main() {
 
     test('CraftVoicesCatalog parses capabilities snake_case and camelCase', () {
       final catalog = CraftVoicesCatalog.fromJson({
-        'voices': const [],
+        'voices': const <Object?>[],
         'capabilities': {
           'max_voice_duration_seconds': 600,
           'async_asr_threshold_seconds': 180,

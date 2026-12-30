@@ -95,7 +95,7 @@ class ShadowReadingToolbarRow extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (leadingShare != null) leadingShare!,
+                      ?leadingShare,
                       if (leadingShare != null) SizedBox(width: tok.space4),
                       pitchControl,
                     ],

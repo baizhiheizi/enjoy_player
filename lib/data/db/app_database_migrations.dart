@@ -373,8 +373,8 @@ extension _AppDatabaseMigrations on AppDatabase {
   /// logging is even initialized, silently hanging the app at a blank window.
   Future<void> _addColumnIfMissing(
     Migrator m,
-    TableInfo table,
-    GeneratedColumn column,
+    TableInfo<Table, Object?> table,
+    GeneratedColumn<Object> column,
   ) async {
     final rows = await m.database
         .customSelect(

@@ -99,7 +99,7 @@ void main() {
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);
       expect(sentBody!.containsKey('transcript'), isTrue);
-      expect(out['transcript'], isA<Map>());
+      expect(out['transcript'], isA<Map<String, dynamic>>());
     });
   });
 }

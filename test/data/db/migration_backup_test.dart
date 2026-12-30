@@ -88,7 +88,7 @@ void main() {
         final t = tables[name] as Map<String, dynamic>;
         if (t['missing'] == null) {
           expect(t['rowCount'], isA<int>());
-          expect(t['rows'], isA<List>());
+          expect(t['rows'], isA<List<dynamic>>());
         }
       }
     });

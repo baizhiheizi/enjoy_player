@@ -154,10 +154,10 @@ Map<String, dynamic> _serverTranscriptItem({
         [
           {'text': 'line1', 'start': 0, 'duration': 1000},
         ],
-    if (createdAt != null) 'createdAt': createdAt,
-    if (updatedAt != null) 'updatedAt': updatedAt,
-    if (label != null) 'label': label,
-    if (referenceId != null) 'referenceId': referenceId,
+    'createdAt': ?createdAt,
+    'updatedAt': ?updatedAt,
+    'label': ?label,
+    'referenceId': ?referenceId,
   };
 }
 

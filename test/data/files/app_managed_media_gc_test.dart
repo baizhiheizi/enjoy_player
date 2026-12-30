@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show TableInfo, Variable;
+import 'package:drift/drift.dart' show Table, TableInfo, Variable;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/files/app_managed_media_gc.dart';
@@ -167,8 +167,9 @@ void main() {
   test(
     'cross-file probe SQL matches the Drift schema (schema-drift guard)',
     () async {
-      final tableInfos = <String, TableInfo>{
-        for (final entity in db.allSchemaEntities.whereType<TableInfo>())
+      final tableInfos = <String, TableInfo<Table, Object?>>{
+        for (final entity
+            in db.allSchemaEntities.whereType<TableInfo<Table, Object?>>())
           entity.actualTableName: entity,
       };
 

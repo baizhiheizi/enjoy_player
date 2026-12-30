@@ -134,7 +134,7 @@ void main() {
       ).writeAsStringSync('x');
 
       final result = _runPatcher(cache, repoRoot);
-      expect(result.exitCode, 0, reason: result.stderr);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
       expect(
         Directory('${repoRoot.path}/build/file_picker').existsSync(),
         isFalse,
@@ -157,7 +157,7 @@ void main() {
       );
 
       final result = _runPatcher(cache, repoRoot);
-      expect(result.exitCode, 0, reason: result.stderr);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
 
       final after = _readPackageFile(
         cache,

@@ -102,12 +102,13 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
   /// resolves a locale. Without these, `AppLocalizations.of(context)` (used
   /// by e.g. [RecoverySurface]) returns null and crashes on the very screen
   /// meant to explain a local-database problem to the user.
-  static const _fallbackLocalizationsDelegates = <LocalizationsDelegate>[
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ];
+  static const _fallbackLocalizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ];
 
   /// Centralized MaterialApp/MaterialApp.router construction for every
   /// branch of [build].

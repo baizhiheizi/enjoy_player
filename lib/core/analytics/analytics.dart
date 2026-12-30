@@ -89,14 +89,15 @@ final class AnalyticsScreenObserver extends NavigatorObserver {
 
   final Analytics _analytics;
 
-  void _record(Route? route) {
+  void _record(Route<dynamic>? route) {
     final name = route?.settings.name;
     if (name == null || name.isEmpty) return;
     _analytics.screen(name);
   }
 
   @override
-  void didPush(Route route, Route? previousRoute) => _record(route);
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _record(route);
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>

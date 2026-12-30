@@ -74,8 +74,7 @@ const Set<String> kInvalidLanguageTags = <String>{
 /// Short UI labels for [kSupportedLookupLanguageTags] (lookup sheet pills /
 /// picker) — each lookup descriptor row's endonym [LanguageDescriptorRow.lookupLabel].
 final Map<String, String> kLookupLanguageLabels = <String, String>{
-  for (final row in kLanguageDescriptorRows)
-    if (row.lookupLabel case final label?) row.tag: label,
+  for (final row in kLanguageDescriptorRows) row.tag: ?row.lookupLabel,
 };
 
 /// Lookup-sheet source / target catalog.

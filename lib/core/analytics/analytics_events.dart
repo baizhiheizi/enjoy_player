@@ -209,11 +209,7 @@ abstract final class AnalyticsEvents {
     required String source,
     String? mediaKind,
     String? taskId,
-  }) => {
-    propSource: source,
-    if (mediaKind != null) propMediaKind: mediaKind,
-    if (taskId != null) propTaskId: taskId,
-  };
+  }) => {propSource: source, propMediaKind: ?mediaKind, propTaskId: ?taskId};
 
   static Map<String, Object> transcriptCompleted({
     required String source,
@@ -224,9 +220,9 @@ abstract final class AnalyticsEvents {
   }) => {
     propSource: source,
     propDurationSeconds: durationSeconds,
-    if (taskId != null) propTaskId: taskId,
-    if (durationMs != null) propDurationMs: durationMs,
-    if (firstCueReadyMs != null) propFirstCueReadyMs: firstCueReadyMs,
+    propTaskId: ?taskId,
+    propDurationMs: ?durationMs,
+    propFirstCueReadyMs: ?firstCueReadyMs,
   };
 
   static Map<String, Object> transcriptFailed({
@@ -237,8 +233,8 @@ abstract final class AnalyticsEvents {
   }) => {
     propSource: source,
     propReason: reason.name,
-    if (taskId != null) propTaskId: taskId,
-    if (durationMs != null) propDurationMs: durationMs,
+    propTaskId: ?taskId,
+    propDurationMs: ?durationMs,
   };
 
   static Map<String, Object> lookupPerformed({
@@ -281,7 +277,7 @@ abstract final class AnalyticsEvents {
   };
 
   static Map<String, Object> todayFiveMinExposedProps({int? itemCount}) => {
-    if (itemCount != null) propItemCount: itemCount,
+    propItemCount: ?itemCount,
   };
 
   static Map<String, Object> todayFiveMinStartedProps({

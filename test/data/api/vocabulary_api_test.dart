@@ -94,7 +94,7 @@ void main() {
 
       expect(sentBody, isNotNull);
       expect(sentBody!.containsKey('vocabulary_item'), isTrue);
-      expect(response['vocabularyItem'], isA<Map>());
+      expect(response['vocabularyItem'], isA<Map<String, dynamic>>());
     },
   );
 
@@ -173,7 +173,7 @@ void main() {
 
       expect(sentBody, isNotNull);
       expect(sentBody!.containsKey('vocabulary_context'), isTrue);
-      expect(response['vocabularyContext'], isA<Map>());
+      expect(response['vocabularyContext'], isA<Map<String, dynamic>>());
     },
   );
 

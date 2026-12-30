@@ -145,7 +145,7 @@ void main() {
     test(
       'onAccountChanged cancels in-flight token resolution, clears cache, and blocks stale warmAccountToken',
       () async {
-        var mounted = true;
+        const mounted = true;
         String? userId = 'u1';
         final statusGate = Completer<SubscriptionStatus>();
         final repo = _StubIapRepository();
@@ -205,7 +205,7 @@ void main() {
       'warmAccountToken seeds the initial pipeline session after sign-in',
       () async {
         var statusCalls = 0;
-        var session = AccountSession(null).transition('u1');
+        final session = AccountSession(null).transition('u1');
         final pipeline = StorePurchasePipeline(
           session: session,
           isMounted: () => true,
@@ -324,7 +324,7 @@ void main() {
         final repo = _StubIapRepository()..gate = verifyGate;
         final storeClient = _StubStoreClient();
 
-        var session = AccountSession('u1');
+        final session = AccountSession('u1');
         final pipeline = StorePurchasePipeline(
           session: session,
           isMounted: () => true,
