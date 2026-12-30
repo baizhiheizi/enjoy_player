@@ -105,7 +105,24 @@ class SyncQueueRepository {
                         (t.retryCount.equals(count) &
                             t.lastAttempt.isSmallerOrEqualValue(cutoff));
                   }
-                  return effective.eligible(t.retryCount) & backoffOk;
+                  // Keep creates/updates blocked while any retryable DELETE for
+                  // the same entity remains queued (even if it is in backoff).
+                  final del = _db.alias(_db.syncQueue, 'pending_del');
+                  final hasBlockingDelete = existsQuery(
+                    _db.selectOnly(del)
+                      ..addColumns([del.id])
+                      ..where(
+                        del.entityType.equalsExp(t.entityType) &
+                            del.entityId.equalsExp(t.entityId) &
+                            del.action.equals('delete') &
+                            effective.eligible(del.retryCount),
+                      ),
+                  );
+                  final deleteOrderOk =
+                      t.action.equals('delete') | hasBlockingDelete.not();
+                  return effective.eligible(t.retryCount) &
+                      backoffOk &
+                      deleteOrderOk;
                 })
                 ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
                 ..limit(limit, offset: offset))
@@ -249,19 +266,30 @@ class SyncQueueRepository {
     return row;
   });
 
-  Future<void> markAttempted(int id, {String? error}) =>
-      _db.syncQueueDao.markAttempted(id, error: error);
+  Future<void> markAttempted(
+    int id, {
+    String? error,
+    DateTime? expectedCreatedAt,
+  }) => _db.syncQueueDao.markAttempted(
+    id,
+    error: error,
+    expectedCreatedAt: expectedCreatedAt,
+  );
 
   /// Marks the row permanently failed by writing the policy's
   /// [SyncRetryPolicy.maxRetries] as its `retryCount`, so it agrees with
   /// [pendingItems] / [watchDomainSnapshot] / [resetFailed] by construction
   /// (issue #752).
-  Future<void> markPermanentlyFailed(int id, {String? error}) =>
-      _db.syncQueueDao.markPermanentlyFailed(
-        id,
-        retryLimit: _retryPolicy.maxRetries,
-        error: error,
-      );
+  Future<void> markPermanentlyFailed(
+    int id, {
+    String? error,
+    DateTime? expectedCreatedAt,
+  }) => _db.syncQueueDao.markPermanentlyFailed(
+    id,
+    retryLimit: _retryPolicy.maxRetries,
+    error: error,
+    expectedCreatedAt: expectedCreatedAt,
+  );
 
   /// Clears error state for permanently failed items so they retry again.
   ///

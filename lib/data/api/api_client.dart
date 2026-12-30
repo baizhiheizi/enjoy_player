@@ -2,7 +2,7 @@
 library;
 
 import 'dart:async'
-    show EventSink, StreamSubscription, TimeoutException, unawaited;
+    show Completer, EventSink, StreamSubscription, TimeoutException, unawaited;
 import 'dart:convert';
 import 'dart:io' show File;
 import 'dart:isolate';
@@ -53,6 +53,7 @@ String _formatUriForLog(Uri uri) {
 typedef GetBaseUrl = Future<String> Function();
 typedef GetAccessToken = Future<String?> Function();
 typedef RefreshAccessToken = Future<bool> Function();
+typedef GetSessionGeneration = int Function();
 
 class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
   ApiClient({
@@ -60,6 +61,7 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
     required this.getBaseUrl,
     required this.getAccessToken,
     this.refreshAccessToken,
+    this.getSessionGeneration,
     this.requestTimeout = kRestRequestTimeout,
     this.uploadTimeout = kUploadRequestTimeout,
     this.sseIdleTimeout = kSseIdleTimeout,
@@ -77,6 +79,8 @@ class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
   final GetAccessToken getAccessToken;
   @override
   final RefreshAccessToken? refreshAccessToken;
+  @override
+  final GetSessionGeneration? getSessionGeneration;
   @override
   final Duration requestTimeout;
   @override

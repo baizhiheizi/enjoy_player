@@ -37,34 +37,38 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
 
   /// Increments `retry_count` and stamps `last_attempt` + `error` in a
   /// single set-based UPDATE — no SELECT round-trip (issue #468).
-  Future<void> markAttempted(int id, {String? error}) async {
-    if (error == null) {
-      await customUpdate(
-        'UPDATE sync_queue SET retry_count = retry_count + 1, '
-        'last_attempt = ?, error = NULL WHERE id = ?',
-        variables: [
-          Variable.withDateTime(DateTime.now()),
-          Variable.withInt(id),
-        ],
-        updates: {syncQueue},
-      );
-    } else {
-      await customUpdate(
-        'UPDATE sync_queue SET retry_count = retry_count + 1, '
-        'last_attempt = ?, error = ? WHERE id = ?',
-        variables: [
-          Variable.withDateTime(DateTime.now()),
-          Variable.withString(error),
-          Variable.withInt(id),
-        ],
-        updates: {syncQueue},
-      );
-    }
+  ///
+  /// When [expectedCreatedAt] is supplied, skips the update if a newer edit
+  /// has already advanced the row's watermark.
+  Future<void> markAttempted(
+    int id, {
+    String? error,
+    DateTime? expectedCreatedAt,
+  }) async {
+    final whereWatermark = expectedCreatedAt == null
+        ? ''
+        : ' AND created_at = ?';
+    final variables = <Variable<Object>>[
+      Variable.withDateTime(DateTime.now()),
+      if (error != null) Variable.withString(error),
+      Variable.withInt(id),
+      if (expectedCreatedAt != null) Variable.withDateTime(expectedCreatedAt),
+    ];
+    final errorClause = error == null ? 'error = NULL' : 'error = ?';
+    await customUpdate(
+      'UPDATE sync_queue SET retry_count = retry_count + 1, '
+      'last_attempt = ?, $errorClause WHERE id = ?$whereWatermark',
+      variables: variables,
+      updates: {syncQueue},
+    );
   }
 
   /// Sets the row's `retry_count` to [retryLimit] so it is no
   /// longer eligible for retry. Direct UPDATE — no SELECT round-trip
   /// (issue #468).
+  ///
+  /// When [expectedCreatedAt] is supplied, skips the update if a newer edit
+  /// has already advanced the row's watermark.
   ///
   /// The caller supplies the limit from its `SyncRetryPolicy`
   /// (issue #752) — this layer must not import `lib/features`, so the
@@ -73,14 +77,21 @@ class SyncQueueDao extends DatabaseAccessor<AppDatabase>
     int id, {
     required int retryLimit,
     String? error,
+    DateTime? expectedCreatedAt,
   }) async {
-    await (update(syncQueue)..where((t) => t.id.equals(id))).write(
-      SyncQueueCompanion(
-        retryCount: Value(retryLimit),
-        lastAttempt: Value(DateTime.now()),
-        error: Value(error),
-      ),
-    );
+    await (update(syncQueue)..where((t) {
+          final matchId = t.id.equals(id);
+          return expectedCreatedAt == null
+              ? matchId
+              : matchId & t.createdAt.equals(expectedCreatedAt);
+        }))
+        .write(
+          SyncQueueCompanion(
+            retryCount: Value(retryLimit),
+            lastAttempt: Value(DateTime.now()),
+            error: Value(error),
+          ),
+        );
   }
 
   /// Inserts or refreshes a queue row on `(entity_type, entity_id, action)`,

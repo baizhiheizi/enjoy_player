@@ -6,6 +6,7 @@ import 'dart:io' show SocketException;
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 
 const Duration kRestRequestTimeout = Duration(seconds: 30);
 const Duration kUploadRequestTimeout = Duration(seconds: 120);
@@ -21,16 +22,39 @@ typedef RetryDelayFn =
     Future<void> Function(Duration delay, HttpCancelToken? cancelToken);
 
 /// Cooperative cancellation signal compatible with `package:http` abortable requests.
+///
+/// Uses a removable listener registry instead of attaching closures to
+/// [abortTrigger] so long-lived keep-alive tokens never retain per-request state.
 final class HttpCancelToken {
   final Completer<void> _completer = Completer<void>();
+  final Set<void Function()> _listeners = <void Function()>{};
 
   bool get isCancelled => _completer.isCompleted;
 
   Future<void> get abortTrigger => _completer.future;
 
+  @visibleForTesting
+  int get listenerCount => _listeners.length;
+
+  void addListener(void Function() listener) {
+    if (isCancelled) {
+      listener();
+      return;
+    }
+    _listeners.add(listener);
+  }
+
+  void removeListener(void Function() listener) {
+    _listeners.remove(listener);
+  }
+
   void cancel() {
-    if (!_completer.isCompleted) {
-      _completer.complete();
+    if (_completer.isCompleted) return;
+    _completer.complete();
+    final snapshot = List<void Function()>.of(_listeners);
+    _listeners.clear();
+    for (final listener in snapshot) {
+      listener();
     }
   }
 
@@ -91,18 +115,19 @@ Future<void> defaultRetryDelay(
   final timer = Timer(delay, () {
     if (!completer.isCompleted) completer.complete();
   });
-  unawaited(
-    cancelToken.abortTrigger.then((_) {
-      timer.cancel();
-      if (!completer.isCompleted) {
-        completer.completeError(http.RequestAbortedException());
-      }
-    }),
-  );
+  void onCancel() {
+    timer.cancel();
+    if (!completer.isCompleted) {
+      completer.completeError(http.RequestAbortedException());
+    }
+  }
+
+  cancelToken.addListener(onCancel);
   try {
     await completer.future;
   } finally {
     timer.cancel();
+    cancelToken.removeListener(onCancel);
   }
 }
 
@@ -121,25 +146,17 @@ createAttemptAbort({
     }
   }
 
-  if (cancelToken != null) {
-    if (cancelToken.isCancelled) {
-      complete();
-    } else {
-      unawaited(cancelToken.abortTrigger.then((_) => complete()));
-    }
-  }
-  if (parentToken != null) {
-    if (parentToken.isCancelled) {
-      complete();
-    } else {
-      unawaited(parentToken.abortTrigger.then((_) => complete()));
-    }
-  }
+  cancelToken?.addListener(complete);
+  parentToken?.addListener(complete);
 
   return (
     trigger: attempt.future,
     abort: complete,
-    dispose: () => disposed = true,
+    dispose: () {
+      disposed = true;
+      cancelToken?.removeListener(complete);
+      parentToken?.removeListener(complete);
+    },
   );
 }
 
@@ -286,14 +303,21 @@ Stream<List<int>> guardSseByteStream(
   late StreamController<List<int>> controller;
   StreamSubscription<List<int>>? sub;
   var closed = false;
+  late final void Function() abortStream;
 
-  void abortStream() {
+  void removeCancelListeners() {
+    cancelToken?.removeListener(abortStream);
+    parentToken?.removeListener(abortStream);
+  }
+
+  abortStream = () {
     if (closed) return;
     closed = true;
+    removeCancelListeners();
     unawaited(sub?.cancel());
     controller.addError(http.RequestAbortedException(uri));
     unawaited(controller.close());
-  }
+  };
 
   controller = StreamController<List<int>>(
     onListen: () {
@@ -301,12 +325,8 @@ Stream<List<int>> guardSseByteStream(
         abortStream();
         return;
       }
-      if (cancelToken != null) {
-        unawaited(cancelToken.abortTrigger.then((_) => abortStream()));
-      }
-      if (parentToken != null) {
-        unawaited(parentToken.abortTrigger.then((_) => abortStream()));
-      }
+      cancelToken?.addListener(abortStream);
+      parentToken?.addListener(abortStream);
       sub = timed.listen(
         (chunk) {
           if (!closed) controller.add(chunk);
@@ -317,6 +337,7 @@ Stream<List<int>> guardSseByteStream(
         onDone: () {
           if (!closed) {
             closed = true;
+            removeCancelListeners();
             unawaited(controller.close());
           }
         },
@@ -325,6 +346,7 @@ Stream<List<int>> guardSseByteStream(
     },
     onCancel: () {
       closed = true;
+      removeCancelListeners();
       return sub?.cancel();
     },
   );

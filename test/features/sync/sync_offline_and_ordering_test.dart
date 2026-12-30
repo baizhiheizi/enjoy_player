@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
@@ -24,12 +25,15 @@ SyncEngine _engine(
   AppDatabase db,
   MockClient mock, {
   SyncRetryPolicy? retryPolicy,
+  int Function()? getSessionGeneration,
+  HttpCancelToken? cancelToken,
 }) {
   final client = ApiClient(
     httpClient: mock,
     getBaseUrl: () async => 'https://enjoy.example.com',
     getAccessToken: () async => ['tok', 'sync'].join('-'),
     maxRetries: 0,
+    defaultCancelToken: cancelToken,
   );
   return SyncEngine(
     db: db,
@@ -43,6 +47,8 @@ SyncEngine _engine(
     ),
     download: SyncDownloadService(db: db, vocabularyApi: VocabularyApi(client)),
     retryPolicy: retryPolicy,
+    getSessionGeneration: getSessionGeneration,
+    onCancelInFlight: cancelToken?.cancel,
   );
 }
 
@@ -233,6 +239,241 @@ void main() {
         final d2 = policy.jitteredBackoffDelayMs(retryCount: 1, seed: 42);
         expect(d1, d2);
         expect(d1, inInclusiveRange(2000, 2500));
+      },
+    );
+  });
+
+  group('SyncEngine review regressions', () {
+    test(
+      'switching accounts while a worker is blocked cancels drain and skips remaining items',
+      () async {
+        final started = Completer<void>();
+        final release = Completer<void>();
+        final dispatched = <String>[];
+        final cancelToken = HttpCancelToken();
+        var sessionEpoch = 1;
+
+        final mock = MockClient((request) async {
+          dispatched.add('${request.method} ${request.url.path}');
+          if (!started.isCompleted) started.complete();
+          await release.future;
+          return http.Response('{}', 200);
+        });
+
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final queue = SyncQueueRepository(db);
+        final engine = _engine(
+          db,
+          mock,
+          getSessionGeneration: () => sessionEpoch,
+          cancelToken: cancelToken,
+        );
+        addTearDown(engine.dispose);
+
+        await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-same',
+          action: 'delete',
+        );
+        await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-same',
+          action: 'update',
+        );
+
+        final drain = engine.processQueue(const SyncOptions());
+        await started.future;
+
+        sessionEpoch = 2;
+        engine.dispose();
+        release.complete();
+
+        final result = await drain;
+        expect(result.success, isFalse);
+        expect(cancelToken.isCancelled, isTrue);
+        expect(dispatched, ['DELETE /api/v1/mine/videos/v-same']);
+        expect(await db.select(db.syncQueue).get(), hasLength(2));
+      },
+    );
+
+    test(
+      'failed DELETE blocks successor CREATE across backoff until DELETE succeeds',
+      () async {
+        final sequence = <String>[];
+        var deleteAttempts = 0;
+        var now = DateTime.utc(2030, 1, 1, 0, 0, 0);
+        final policy = SyncRetryPolicy(
+          now: () => now,
+          baseDelayMs: 5000,
+          maxRetries: 5,
+        );
+
+        final mock = MockClient((request) async {
+          sequence.add('${request.method} ${request.url.path}');
+          if (request.method == 'DELETE') {
+            deleteAttempts++;
+            if (deleteAttempts == 1) {
+              return http.Response('{}', 503);
+            }
+            return http.Response('{}', 200);
+          }
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/mine/videos') {
+            return http.Response(
+              jsonEncode({
+                'video': {
+                  'id': 'v-ord',
+                  'vid': 'hash-1',
+                  'provider': 'user',
+                  'title': 'Replacement',
+                  'duration': 1,
+                  'language': 'en',
+                  'updated_at': '2030-01-01T00:00:10.000Z',
+                  'created_at': '2030-01-01T00:00:10.000Z',
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('unexpected', 500);
+        });
+
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final queue = SyncQueueRepository(db, retryPolicy: policy);
+        final engine = _engine(db, mock, retryPolicy: policy);
+        addTearDown(engine.dispose);
+
+        await db.videoDao.insertRow(
+          VideoRow(
+            id: 'v-ord',
+            vid: 'hash-1',
+            provider: 'user',
+            title: 'Replacement',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 1,
+            language: 'en',
+            source: null,
+            localUri: 'file:///x.mp4',
+            md5: 'hash-1',
+            size: 10,
+            mediaUrl: null,
+            syncStatus: 'pending',
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        final deleteId = await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-ord',
+          action: 'delete',
+        );
+        await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-ord',
+          action: 'create',
+          payloadJson: '{}',
+        );
+
+        final first = await engine.processQueue(const SyncOptions());
+        expect(first.success, isFalse);
+        expect(sequence, ['DELETE /api/v1/mine/videos/v-ord']);
+
+        // Pin lastAttempt inside the active backoff window.
+        await (db.update(
+          db.syncQueue,
+        )..where((t) => t.id.equals(deleteId))).write(
+          SyncQueueCompanion(
+            retryCount: const Value(1),
+            lastAttempt: Value(now),
+          ),
+        );
+        expect(await queue.eligibleItems(policy: policy), isEmpty);
+
+        // Advance past backoff: DELETE retries first, then CREATE follows.
+        now = now.add(const Duration(seconds: 20));
+        final second = await engine.processQueue(const SyncOptions());
+        expect(second.success, isTrue);
+        expect(sequence, [
+          'DELETE /api/v1/mine/videos/v-ord',
+          'DELETE /api/v1/mine/videos/v-ord',
+          'POST /api/v1/mine/videos',
+        ]);
+        expect(await db.select(db.syncQueue).get(), isEmpty);
+      },
+    );
+
+    test(
+      'stale 422 response does not permanently fail a newer edit that advanced watermark',
+      () async {
+        final started = Completer<void>();
+        final release = Completer<void>();
+        final mock = MockClient((_) async {
+          if (!started.isCompleted) started.complete();
+          await release.future;
+          return http.Response(jsonEncode({'error': 'bad'}), 422);
+        });
+
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final queue = SyncQueueRepository(db);
+        final engine = _engine(db, mock);
+        addTearDown(engine.dispose);
+
+        final now = DateTime.utc(2026, 7, 1);
+        await db.videoDao.insertRow(
+          VideoRow(
+            id: 'v-wm',
+            vid: 'hash-wm',
+            provider: 'user',
+            title: 'v1',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 1,
+            language: 'en',
+            source: null,
+            localUri: 'file:///x.mp4',
+            md5: 'hash-wm',
+            size: 10,
+            mediaUrl: null,
+            syncStatus: 'pending',
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        final id = await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-wm',
+          action: 'create',
+          payloadJson: '{"v":1}',
+        );
+
+        final drain = engine.processQueue(const SyncOptions());
+        await started.future;
+
+        // Concurrent edit advances created_at watermark while POST is in flight.
+        await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-wm',
+          action: 'create',
+          payloadJson: '{"v":2}',
+        );
+
+        release.complete();
+        await drain;
+
+        final row = await (db.select(
+          db.syncQueue,
+        )..where((t) => t.id.equals(id))).getSingle();
+        expect(row.payloadJson, '{"v":2}');
+        expect(row.retryCount, 0);
+        expect(row.error, isNull);
+        expect(row.lastAttempt, isNull);
       },
     );
   });

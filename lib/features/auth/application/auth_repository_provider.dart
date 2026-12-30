@@ -38,7 +38,10 @@ AuthRepository authRepository(Ref ref) {
     return ok;
   }
 
-  refresher.register(onRefresh);
+  refresher.register(
+    onRefresh,
+    getSessionGeneration: () => repo.sessionGeneration,
+  );
   ref.onDispose(() => refresher.clear(onRefresh));
 
   return repo;

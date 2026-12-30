@@ -43,6 +43,10 @@ class AuthRepository {
   final DirectUploadsApi _directUploadsApi;
   final SecureTokenStore _tokenStore;
   int _sessionGeneration = 0;
+
+  /// Monotonic generation bumped on session clear and sign-in completion.
+  int get sessionGeneration => _sessionGeneration;
+
   final Future<String> Function() _getBaseUrl;
 
   /// Invoked when a background session revalidation started by

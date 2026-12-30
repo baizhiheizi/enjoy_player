@@ -327,4 +327,192 @@ void main() {
       );
     });
   });
+
+  group('Stale 401 session isolation across JSON, upload, and SSE', () {
+    test(
+      'delayed 401 from account A after account B signs in skips refresh and replay',
+      () async {
+        final dir = Directory.systemTemp.createTempSync('api_stale_401_');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final file = File('${dir.path}/payload.bin')
+          ..writeAsBytesSync([1, 2, 3, 4]);
+
+        var sessionGen = 1;
+        var currentToken = _tok('acct-a');
+        var refreshCalls = 0;
+        var totalRequests = 0;
+
+        final mock = MockClient.streaming((_, bodyStream) async {
+          totalRequests++;
+          await bodyStream.drain<void>();
+          // Simulate account switch completing while A's request was in flight.
+          sessionGen = 2;
+          currentToken = _tok('acct-b');
+          final body = StreamController<List<int>>()
+            ..add(utf8.encode('{"error":"expired"}'));
+          unawaited(body.close());
+          return http.StreamedResponse(
+            body.stream,
+            401,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => currentToken,
+          getSessionGeneration: () => sessionGen,
+          refreshAccessToken: () async {
+            refreshCalls++;
+            return true;
+          },
+        );
+
+        Future<void> expectStale401(Future<Object?> Function() call) async {
+          sessionGen = 1;
+          currentToken = _tok('acct-a');
+          await expectLater(
+            call(),
+            throwsA(
+              isA<ApiException>()
+                  .having((e) => e.statusCode, 'code', 401)
+                  .having((e) => e.message, 'msg', 'Session changed'),
+            ),
+          );
+        }
+
+        await expectStale401(() => client.getJson('/me'));
+        await expectStale401(
+          () => client.putBytesJson(
+            '/bytes',
+            bytes: const [1, 2],
+            contentType: 'application/octet-stream',
+          ),
+        );
+        await expectStale401(
+          () => client.putFileJson(
+            '/file',
+            filePath: file.path,
+            contentType: 'application/octet-stream',
+          ),
+        );
+        await expectStale401(
+          () => client.postMultipartJson(
+            '/multi',
+            fileFieldName: 'file',
+            fileBytes: const [1, 2],
+          ),
+        );
+        await expectStale401(
+          () => client.postSseStream('/sse', body: {'a': 1}),
+        );
+
+        expect(refreshCalls, 0);
+        expect(totalRequests, 5);
+      },
+    );
+  });
+
+  group('postSseStream single-subscription 401 error preservation', () {
+    for (final caseSpec in [
+      (label: 'refresh fails', refreshOk: false, nextToken: _tok('fresh')),
+      (
+        label: 'refresh succeeds but token is null',
+        refreshOk: true,
+        nextToken: '',
+      ),
+    ]) {
+      test(
+        'throws typed 401 ApiException (not StateError) when ${caseSpec.label}',
+        () async {
+          var token = _tok('stale');
+          final mock = MockClient.streaming((_, bodyStream) async {
+            await bodyStream.drain<void>();
+            final controller = StreamController<List<int>>()
+              ..add(utf8.encode('{"error":"token expired"}'));
+            unawaited(controller.close());
+            return http.StreamedResponse(
+              controller.stream,
+              401,
+              headers: {'content-type': 'application/json'},
+            );
+          });
+
+          final client = ApiClient(
+            httpClient: mock,
+            getBaseUrl: () async => 'https://api.example.com',
+            getAccessToken: () async => token,
+            refreshAccessToken: () async {
+              token = caseSpec.nextToken;
+              return caseSpec.refreshOk;
+            },
+          );
+
+          await expectLater(
+            client.postSseStream('/sse', body: {'prompt': 'hi'}),
+            throwsA(
+              isA<ApiException>()
+                  .having((e) => e.statusCode, 'code', 401)
+                  .having((e) => e.body, 'body', {'error': 'token expired'}),
+            ),
+          );
+        },
+      );
+    }
+  });
+
+  group('HttpCancelToken removable listeners', () {
+    test(
+      'listener count returns to baseline after repeated GET, retry wait, and SSE',
+      () async {
+        final parentToken = HttpCancelToken();
+        var sseCalls = 0;
+        final mock = MockClient.streaming((request, bodyStream) async {
+          await bodyStream.drain<void>();
+          if (request.url.path == '/sse') {
+            sseCalls++;
+            final controller = StreamController<List<int>>();
+            if (sseCalls == 1) {
+              controller.add(utf8.encode('data: ok\n\n'));
+              unawaited(controller.close());
+            }
+            return http.StreamedResponse(controller.stream, 200);
+          }
+          return http.StreamedResponse(
+            Stream<List<int>>.value(utf8.encode('{"ok":true}')),
+            200,
+          );
+        });
+
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => _tok('ok'),
+          defaultCancelToken: parentToken,
+        );
+
+        for (var i = 0; i < 5; i++) {
+          await client.getJson('/ping');
+          expect(parentToken.listenerCount, 0);
+        }
+
+        await defaultRetryDelay(const Duration(milliseconds: 5), parentToken);
+        expect(parentToken.listenerCount, 0);
+
+        final completed = await client.postSseStream('/sse');
+        await completed.stream.drain<void>();
+        expect(parentToken.listenerCount, 0);
+
+        final cancelled = HttpCancelToken();
+        final open = await client.postSseStream('/sse', cancelToken: cancelled);
+        final sub = open.stream.listen((_) {}, onError: (_) {});
+        expect(parentToken.listenerCount, 1);
+        expect(cancelled.listenerCount, 1);
+        await sub.cancel();
+        expect(parentToken.listenerCount, 0);
+        expect(cancelled.listenerCount, 0);
+      },
+    );
+  });
 }

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
+import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
@@ -30,7 +31,7 @@ enum SyncFailureKind {
   permanent,
 }
 
-enum _SyncItemOutcome { synced, failed, offline }
+enum _SyncItemOutcome { synced, failed, offline, cancelled }
 
 /// Classifies an outbound sync error for retry, pause, or permanent-failure policy.
 SyncFailureKind classifySyncError(Object error) {
@@ -88,6 +89,8 @@ class SyncEngine {
     required this._upload,
     required this._download,
     SyncRetryPolicy? retryPolicy,
+    this._getSessionGeneration,
+    this._onCancelInFlight,
   }) : _retryPolicy =
            retryPolicy ??
            SyncRetryPolicy(jitterRatio: SyncRetryPolicy.defaultJitterRatio);
@@ -96,28 +99,40 @@ class SyncEngine {
   final SyncQueueRepository _queue;
   final SyncUploadService _upload;
   final SyncDownloadService _download;
-
-  /// Threshold, jittered backoff, and clock for every retry decision in the drain.
   final SyncRetryPolicy _retryPolicy;
+  final int Function()? _getSessionGeneration;
+  final void Function()? _onCancelInFlight;
 
   final InFlightOp<SyncResult> _drainFlight = InFlightOp<SyncResult>();
   Timer? _retryTimer;
+  HttpCancelToken? _activeDrainToken;
   var _drainAgain = false;
   var _resetFailedPending = false;
   var _lastDrainHitOffline = false;
+  var _lastDrainCancelled = false;
   var _disposed = false;
 
-  /// Cancels any pending retry timer and prevents future timer scheduling.
+  /// Cancels any pending retry timer, aborts the active drain token, and
+  /// prevents future scheduling or item dispatches.
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
     _retryTimer = null;
+    _activeDrainToken?.cancel();
+    _activeDrainToken = null;
+    _onCancelInFlight?.call();
   }
+
+  bool _isDrainCancelled(HttpCancelToken drainToken, int? originGeneration) =>
+      _disposed ||
+      drainToken.isCancelled ||
+      (originGeneration != null &&
+          _getSessionGeneration?.call() != originGeneration);
 
   /// Pushes queued local mutations strictly before pulling remote changes.
   Future<SyncResult> fullSync(SyncOptions options) async {
     final push = await processQueue(options);
-    if (_lastDrainHitOffline) {
+    if (_lastDrainHitOffline || _lastDrainCancelled || _disposed) {
       return push;
     }
     final pulls = await Future.wait([pullVocabulary(), pullCraftEntries()]);
@@ -142,8 +157,11 @@ class SyncEngine {
   /// Drains the outbound sync queue.
   ///
   /// Concurrent callers coalesce onto one in-flight drain (plus one follow-up
-  /// pass if enqueue happened while draining).
+  /// pass if enqueue happened while draining or a blocking delete succeeded).
   Future<SyncResult> processQueue(SyncOptions options) async {
+    if (_disposed) {
+      return const SyncResult(success: false, synced: 0, failed: 0);
+    }
     if (options.resetFailed) {
       _resetFailedPending = true;
     }
@@ -158,30 +176,52 @@ class SyncEngine {
   }
 
   Future<SyncResult> _drain(void Function() release) async {
-    SyncResult last;
+    SyncResult? combined;
     do {
       _drainAgain = false;
       final resetFailed = _resetFailedPending;
       _resetFailedPending = false;
-      last = await _drainOnce(SyncOptions(resetFailed: resetFailed));
-    } while (_drainAgain && !_lastDrainHitOffline);
+      final pass = await _drainOnce(SyncOptions(resetFailed: resetFailed));
+      combined = combined == null ? pass : combined.merge(pass);
+    } while (_drainAgain &&
+        !_lastDrainHitOffline &&
+        !_lastDrainCancelled &&
+        !_disposed);
     release();
-    return last;
+    return combined;
   }
 
   Future<SyncResult> _drainOnce(SyncOptions options) async {
     _retryTimer?.cancel();
     _retryTimer = null;
     _lastDrainHitOffline = false;
+    _lastDrainCancelled = false;
+
+    final drainToken = HttpCancelToken();
+    _activeDrainToken = drainToken;
+    final originGeneration = _getSessionGeneration?.call();
+
+    if (_isDrainCancelled(drainToken, originGeneration)) {
+      _lastDrainCancelled = true;
+      return const SyncResult(success: false, synced: 0, failed: 0);
+    }
 
     if (options.resetFailed) {
       final n = await _queue.resetFailed();
       if (n > 0) {
         _log.info('reset $n failed sync queue items');
       }
+      if (_isDrainCancelled(drainToken, originGeneration)) {
+        _lastDrainCancelled = true;
+        return const SyncResult(success: false, synced: 0, failed: 0);
+      }
     }
 
     final eligible = await _queue.eligibleItems(policy: _retryPolicy);
+    if (_isDrainCancelled(drainToken, originGeneration)) {
+      _lastDrainCancelled = true;
+      return const SyncResult(success: false, synced: 0, failed: 0);
+    }
     final work = eligible
         .where((row) => SyncEntityTypeWire.tryParse(row.entityType) != null)
         .toList();
@@ -190,8 +230,11 @@ class SyncEngine {
     var synced = 0;
     var failed = 0;
     var hitOffline = false;
+    var cancelled = false;
+    var unblockedDelete = false;
     if (work.isEmpty) {
       await _scheduleNextRetryTimer(hitOffline: false);
+      if (identical(_activeDrainToken, drainToken)) _activeDrainToken = null;
       return const SyncResult(success: true, synced: 0, failed: 0);
     }
 
@@ -207,30 +250,65 @@ class SyncEngine {
     var nextIndex = 0;
 
     Future<void> runWorker() async {
-      while (!hitOffline && nextIndex < groups.length) {
+      while (!hitOffline && !cancelled && nextIndex < groups.length) {
+        if (_isDrainCancelled(drainToken, originGeneration)) {
+          cancelled = true;
+          break;
+        }
         final group = groups[nextIndex++];
         for (final item in group) {
-          if (hitOffline) break;
-          final outcome = await _processOne(item);
+          if (hitOffline || _isDrainCancelled(drainToken, originGeneration)) {
+            cancelled =
+                cancelled || _isDrainCancelled(drainToken, originGeneration);
+            break;
+          }
+          final outcome = await _processOne(
+            item,
+            drainToken: drainToken,
+            originGeneration: originGeneration,
+          );
           switch (outcome) {
             case _SyncItemOutcome.synced:
               synced++;
+              if (item.action == 'delete') unblockedDelete = true;
             case _SyncItemOutcome.failed:
               failed++;
             case _SyncItemOutcome.offline:
               failed++;
               hitOffline = true;
+            case _SyncItemOutcome.cancelled:
+              cancelled = true;
+          }
+          // Stop this entity group after any non-success so a create/update
+          // never races ahead of a failed or backing-off DELETE.
+          if (outcome != _SyncItemOutcome.synced) {
+            break;
+          }
+          if (_isDrainCancelled(drainToken, originGeneration)) {
+            cancelled = true;
+            break;
           }
         }
       }
     }
 
     await Future.wait([for (var i = 0; i < workerCount; i++) runWorker()]);
+    if (identical(_activeDrainToken, drainToken)) {
+      _activeDrainToken = null;
+    }
     _lastDrainHitOffline = hitOffline;
+    _lastDrainCancelled = cancelled;
+    if (unblockedDelete && !hitOffline && !cancelled && !_disposed) {
+      _drainAgain = true;
+    }
 
-    await _scheduleNextRetryTimer(hitOffline: hitOffline);
+    await _scheduleNextRetryTimer(hitOffline: hitOffline || cancelled);
 
-    return SyncResult(success: failed == 0, synced: synced, failed: failed);
+    return SyncResult(
+      success: failed == 0 && !cancelled,
+      synced: synced,
+      failed: failed,
+    );
   }
 
   Future<void> _scheduleNextRetryTimer({required bool hitOffline}) async {
@@ -304,7 +382,15 @@ class SyncEngine {
     return _SyncItemOutcome.synced;
   }
 
-  Future<_SyncItemOutcome> _processOne(SyncQueueRow item) async {
+  Future<_SyncItemOutcome> _processOne(
+    SyncQueueRow item, {
+    required HttpCancelToken drainToken,
+    required int? originGeneration,
+  }) async {
+    if (_isDrainCancelled(drainToken, originGeneration)) {
+      return _SyncItemOutcome.cancelled;
+    }
+
     final job = SyncQueueJob.decode(
       entityType: item.entityType,
       entityId: item.entityId,
@@ -396,8 +482,18 @@ class SyncEngine {
           return await _processYoutubeUploadRetry(job, item);
       }
 
+      if (_isDrainCancelled(drainToken, originGeneration)) {
+        return _SyncItemOutcome.cancelled;
+      }
       return await _completeQueueRow(item);
     } catch (e, st) {
+      if (e is http.RequestAbortedException ||
+          _isDrainCancelled(drainToken, originGeneration)) {
+        _log.info(
+          'sync cancelled ${item.entityType}:${item.entityId} ${item.action}',
+        );
+        return _SyncItemOutcome.cancelled;
+      }
       final kind = classifySyncError(e);
       switch (kind) {
         case SyncFailureKind.offline:
@@ -416,7 +512,11 @@ class SyncEngine {
             st,
           );
           try {
-            await _queue.markPermanentlyFailed(item.id, error: '$e');
+            await _queue.markPermanentlyFailed(
+              item.id,
+              error: '$e',
+              expectedCreatedAt: item.createdAt,
+            );
           } catch (markError, markSt) {
             _log.warning(
               'sync markPermanentlyFailed failed for queue ${item.id}',
@@ -432,7 +532,11 @@ class SyncEngine {
             st,
           );
           try {
-            await _queue.markAttempted(item.id, error: '$e');
+            await _queue.markAttempted(
+              item.id,
+              error: '$e',
+              expectedCreatedAt: item.createdAt,
+            );
           } catch (markError, markSt) {
             _log.warning(
               'sync markAttempted failed for queue ${item.id}',

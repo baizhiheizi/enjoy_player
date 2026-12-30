@@ -1,5 +1,8 @@
 part of 'api_client.dart';
 
+const int _kSseErrorBodyMaxBytes = 64 * 1024;
+const Duration _kSseErrorBodyReadTimeout = Duration(seconds: 2);
+
 mixin _ApiClientUploads on _ApiClientDispatch {
   /// PUT raw bytes to a relative API path with optional bearer auth and 401 refresh.
   Future<JsonMap> putBytesJson(
@@ -9,8 +12,12 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+    );
 
     Future<http.Response> sendOnce(String? token) {
       final abort = createAttemptAbort(
@@ -41,6 +48,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     final response = await _withUpload401Retry(
       requireAuth: requireAuth,
       initialToken: bearer,
+      originGeneration: originGeneration,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -54,8 +62,12 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+    );
     final file = File(filePath);
     final len = await file.length();
 
@@ -101,6 +113,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     final response = await _withUpload401Retry(
       requireAuth: requireAuth,
       initialToken: bearer,
+      originGeneration: originGeneration,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -156,8 +169,12 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+    );
 
     Future<http.Response> sendOnce(String? token) async {
       final abort = createAttemptAbort(
@@ -207,6 +224,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     final response = await _withUpload401Retry(
       requireAuth: requireAuth,
       initialToken: bearer,
+      originGeneration: originGeneration,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -225,8 +243,12 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool allowRefreshRetry = true,
     HttpCancelToken? cancelToken,
   }) async {
+    final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+    );
 
     Future<
       ({
@@ -298,11 +320,19 @@ mixin _ApiClientUploads on _ApiClientDispatch {
         requireAuth &&
         allowRefreshRetry &&
         refreshAccessToken != null) {
-      await _drainIgnoringErrors(streamed.stream);
+      // Buffer a bounded copy before releasing the single-subscription stream
+      // so failed/empty refreshes still raise a typed 401 ApiException.
+      final initialBytes = await _readBoundedErrorBytes(streamed.stream);
+      final initialHeaders = streamed.headers;
+      final initialRequest = streamed.request;
       built.dispose();
+
+      _throwIfSessionChanged(originGeneration);
       final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(originGeneration);
       if (refreshed) {
         final nextToken = await getAccessToken();
+        _throwIfSessionChanged(originGeneration);
         if (nextToken != null && nextToken.isNotEmpty) {
           built = await buildRequest(nextToken);
           streamed = await sendWithTimeout(
@@ -313,7 +343,25 @@ mixin _ApiClientUploads on _ApiClientDispatch {
             cancelToken: cancelToken,
             parentToken: defaultCancelToken,
           );
+        } else {
+          await _failResponse(
+            http.Response.bytes(
+              initialBytes,
+              401,
+              headers: initialHeaders,
+              request: initialRequest,
+            ),
+          );
         }
+      } else {
+        await _failResponse(
+          http.Response.bytes(
+            initialBytes,
+            401,
+            headers: initialHeaders,
+            request: initialRequest,
+          ),
+        );
       }
     }
 
@@ -339,6 +387,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
       cancelToken: cancelToken,
       parentToken: defaultCancelToken,
     );
+    built.dispose();
     return http.StreamedResponse(
       guardedStream,
       streamed.statusCode,
@@ -354,15 +403,19 @@ mixin _ApiClientUploads on _ApiClientDispatch {
   Future<http.Response> _withUpload401Retry({
     required bool requireAuth,
     required String? initialToken,
+    required int? originGeneration,
     required Future<http.Response> Function(String? token) sendOnce,
   }) async {
     final response = await sendOnce(initialToken);
     if (response.statusCode == 401 &&
         requireAuth &&
         refreshAccessToken != null) {
+      _throwIfSessionChanged(originGeneration);
       final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(originGeneration);
       if (refreshed) {
         final nextToken = await getAccessToken();
+        _throwIfSessionChanged(originGeneration);
         if (nextToken != null && nextToken.isNotEmpty) {
           return sendOnce(nextToken);
         }
@@ -477,8 +530,36 @@ final class _FileSinkPump {
 _FileSinkPump _pumpFileToSink(File file, EventSink<List<int>> sink) =>
     _FileSinkPump(file, sink);
 
-Future<void> _drainIgnoringErrors(Stream<List<int>> stream) async {
+Future<List<int>> _readBoundedErrorBytes(Stream<List<int>> stream) async {
+  final buffer = <int>[];
+  final sub = stream.listen(null);
+  final done = Completer<void>();
+
+  void finish() {
+    if (!done.isCompleted) done.complete();
+  }
+
+  sub
+    ..onData((chunk) {
+      final remaining = _kSseErrorBodyMaxBytes - buffer.length;
+      if (remaining > 0) {
+        buffer.addAll(
+          chunk.length <= remaining ? chunk : chunk.sublist(0, remaining),
+        );
+      }
+      if (buffer.length >= _kSseErrorBodyMaxBytes) {
+        finish();
+      }
+    })
+    ..onError((Object _) => finish())
+    ..onDone(finish);
+
   try {
-    await stream.listen(null).cancel().timeout(const Duration(seconds: 2));
-  } catch (_) {}
+    await done.future.timeout(_kSseErrorBodyReadTimeout, onTimeout: finish);
+  } finally {
+    try {
+      await sub.cancel();
+    } catch (_) {}
+  }
+  return buffer;
 }

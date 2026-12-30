@@ -4,16 +4,19 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
+import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/application/queue_for_sync.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
@@ -48,24 +51,45 @@ CraftAudioCloudUploader craftAudioCloudUploader(Ref ref) =>
       directUploadsApi: ref.watch(directUploadsApiProvider),
     );
 
-@Riverpod(keepAlive: true)
-SyncUploadService syncUploadService(Ref ref) => SyncUploadService(
-  db: ref.watch(appDatabaseProvider),
-  audioApi: AudioApi(ref.watch(apiClientProvider)),
-  videoApi: VideoApi(ref.watch(apiClientProvider)),
-  recordingApi: RecordingApi(ref.watch(apiClientProvider)),
-  vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
-  craftAudioCloudUploader: ref.watch(craftAudioCloudUploaderProvider),
-  craftEntriesApi: ref.watch(craftEntriesApiProvider),
-  youtubeTranscripts: ref.watch(youtubeTranscriptsClientProvider),
-);
+/// Session-scoped cancel token aborted when the account changes or sync disposes.
+final _syncCancelTokenProvider = Provider<HttpCancelToken>((ref) {
+  ref.watch(accountSessionCtrlProvider.select((s) => s.epoch));
+  final token = HttpCancelToken();
+  ref.onDispose(token.cancel);
+  return token;
+});
+
+/// Session-scoped [ApiClient] sharing the pooled [httpClientProvider] so
+/// disposing sync or switching accounts immediately aborts in-flight requests.
+final _syncApiClientProvider = Provider<ApiClient>((ref) {
+  final cancelToken = ref.watch(_syncCancelTokenProvider);
+  return createScopedApiClient(ref, cancelToken: cancelToken);
+});
 
 @Riverpod(keepAlive: true)
-SyncDownloadService syncDownloadService(Ref ref) => SyncDownloadService(
-  db: ref.watch(appDatabaseProvider),
-  vocabularyApi: VocabularyApi(ref.watch(apiClientProvider)),
-  craftEntriesApi: ref.watch(craftEntriesApiProvider),
-);
+SyncUploadService syncUploadService(Ref ref) {
+  final client = ref.watch(_syncApiClientProvider);
+  return SyncUploadService(
+    db: ref.watch(appDatabaseProvider),
+    audioApi: AudioApi(client),
+    videoApi: VideoApi(client),
+    recordingApi: RecordingApi(client),
+    vocabularyApi: VocabularyApi(client),
+    craftAudioCloudUploader: ref.watch(craftAudioCloudUploaderProvider),
+    craftEntriesApi: CraftEntriesApi(client),
+    youtubeTranscripts: ref.watch(youtubeTranscriptsClientProvider),
+  );
+}
+
+@Riverpod(keepAlive: true)
+SyncDownloadService syncDownloadService(Ref ref) {
+  final client = ref.watch(_syncApiClientProvider);
+  return SyncDownloadService(
+    db: ref.watch(appDatabaseProvider),
+    vocabularyApi: VocabularyApi(client),
+    craftEntriesApi: CraftEntriesApi(client),
+  );
+}
 
 @Riverpod(keepAlive: true)
 RecordingTargetSyncService recordingTargetSyncService(Ref ref) =>
@@ -76,11 +100,14 @@ RecordingTargetSyncService recordingTargetSyncService(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 SyncEngine syncEngine(Ref ref) {
+  final cancelToken = ref.watch(_syncCancelTokenProvider);
   final engine = SyncEngine(
     db: ref.watch(appDatabaseProvider),
     queue: ref.watch(syncQueueRepositoryProvider),
     upload: ref.watch(syncUploadServiceProvider),
     download: ref.watch(syncDownloadServiceProvider),
+    getSessionGeneration: () => ref.read(accountSessionCtrlProvider).epoch,
+    onCancelInFlight: cancelToken.cancel,
   );
   ref.onDispose(engine.dispose);
   return engine;

@@ -22,17 +22,30 @@ part 'api_client_provider.g.dart';
 /// `ProviderContainer` gets an isolated instance.
 final class ApiTokenRefresher {
   RefreshAccessToken? _callback;
+  GetSessionGeneration? _getSessionGeneration;
+  int _epoch = 0;
   final InFlightOp<bool> _flight = InFlightOp<bool>();
 
-  void register(RefreshAccessToken callback) {
+  void register(
+    RefreshAccessToken callback, {
+    GetSessionGeneration? getSessionGeneration,
+  }) {
+    _epoch++;
     _callback = callback;
+    _getSessionGeneration = getSessionGeneration;
   }
 
   void clear(RefreshAccessToken callback) {
     if (identical(_callback, callback)) {
+      _epoch++;
       _callback = null;
+      _getSessionGeneration = null;
     }
   }
+
+  /// Monotonic generation combining registration epoch and repository session generation.
+  int get sessionGeneration =>
+      _epoch * 1000000000 + (_getSessionGeneration?.call() ?? 0);
 
   Future<bool> refresh() {
     final cb = _callback;
@@ -167,20 +180,39 @@ ApiClient _makeApiClient(
   Ref ref, {
   required Future<String> Function() getBaseUrl,
   bool refreshOn401 = false,
+  HttpCancelToken? cancelToken,
 }) {
   final httpClient = ref.watch(httpClientProvider);
   final tokens = ref.watch(secureTokenStoreProvider);
   final refresher = refreshOn401 ? ref.watch(apiTokenRefresherProvider) : null;
-  final cancelToken = HttpCancelToken();
-  ref.onDispose(cancelToken.cancel);
+  final effectiveCancel = cancelToken ?? HttpCancelToken();
+  if (cancelToken == null) {
+    ref.onDispose(effectiveCancel.cancel);
+  }
   return ApiClient(
     httpClient: httpClient,
     getBaseUrl: getBaseUrl,
     getAccessToken: tokens.readAccessToken,
     refreshAccessToken: refresher?.refresh,
-    defaultCancelToken: cancelToken,
+    getSessionGeneration: refresher == null
+        ? null
+        : () => refresher.sessionGeneration,
+    defaultCancelToken: effectiveCancel,
   );
 }
+
+/// Builds a session-scoped [ApiClient] sharing the pooled [httpClientProvider]
+/// and bound to a caller-managed [cancelToken].
+ApiClient createScopedApiClient(
+  Ref ref, {
+  required HttpCancelToken cancelToken,
+  bool refreshOn401 = true,
+}) => _makeApiClient(
+  ref,
+  getBaseUrl: () => ref.read(apiBaseUrlProvider.future),
+  refreshOn401: refreshOn401,
+  cancelToken: cancelToken,
+);
 
 @Riverpod(keepAlive: true)
 ApiClient authApiClient(Ref ref) {

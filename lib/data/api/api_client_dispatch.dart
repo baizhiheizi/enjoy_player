@@ -51,6 +51,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
   GetBaseUrl get getBaseUrl;
   GetAccessToken get getAccessToken;
   RefreshAccessToken? get refreshAccessToken;
+  GetSessionGeneration? get getSessionGeneration;
   Duration get requestTimeout;
   Duration get uploadTimeout;
   Duration get sseIdleTimeout;
@@ -75,22 +76,40 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     return _refreshFlight.run((_) => refresh());
   }
 
+  int? _captureSessionGeneration() => getSessionGeneration?.call();
+
+  bool _isSessionChanged(int? originGeneration) =>
+      originGeneration != null &&
+      getSessionGeneration?.call() != originGeneration;
+
+  void _throwIfSessionChanged(int? originGeneration) {
+    if (_isSessionChanged(originGeneration)) {
+      throw const ApiException(message: 'Session changed', statusCode: 401);
+    }
+  }
+
   /// Returns a bearer token to attach to the outgoing request, or `null`
   /// when auth is disabled / not required for this call.
   ///
   /// When the cached token is missing or empty, attempts a single
   /// [refreshAccessToken] and re-reads the token. If no usable token is
   /// available after that, throws [ApiException] with status 401.
-  Future<String?> _ensureAuthenticated(bool requireAuth) async {
+  Future<String?> _ensureAuthenticated(
+    bool requireAuth, {
+    int? originGeneration,
+  }) async {
     if (!requireAuth) return null;
 
     final token = await getAccessToken();
+    _throwIfSessionChanged(originGeneration);
     if (token != null && token.isNotEmpty) return token;
 
     if (refreshAccessToken != null) {
       final ok = await _refreshOnce();
+      _throwIfSessionChanged(originGeneration);
       if (ok) {
         final newToken = await getAccessToken();
+        _throwIfSessionChanged(originGeneration);
         if (newToken != null && newToken.isNotEmpty) return newToken;
       }
     }
@@ -107,7 +126,9 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     bool allowEmptyBody = false,
     bool allowRefreshRetry = true,
     HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
+    final sessionGen = originGeneration ?? _captureSessionGeneration();
     final response = await _dispatch(
       method: method,
       path: path,
@@ -115,13 +136,17 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       body: body,
       requireAuth: requireAuth,
       cancelToken: cancelToken,
+      originGeneration: sessionGen,
     );
 
     if (response.statusCode == 401 &&
         requireAuth &&
         allowRefreshRetry &&
         refreshAccessToken != null) {
+      // Reject stale 401s before refreshing or replaying under a new account.
+      _throwIfSessionChanged(sessionGen);
       final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(sessionGen);
       if (refreshed) {
         return _sendMapWithOptionalRefresh(
           method: method,
@@ -132,6 +157,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
           allowEmptyBody: allowEmptyBody,
           allowRefreshRetry: false,
           cancelToken: cancelToken,
+          originGeneration: sessionGen,
         );
       }
     }
@@ -147,7 +173,9 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     required bool requireAuth,
     bool allowRefreshRetry = true,
     HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
+    final sessionGen = originGeneration ?? _captureSessionGeneration();
     final response = await _dispatch(
       method: method,
       path: path,
@@ -155,13 +183,16 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       body: body,
       requireAuth: requireAuth,
       cancelToken: cancelToken,
+      originGeneration: sessionGen,
     );
 
     if (response.statusCode == 401 &&
         requireAuth &&
         allowRefreshRetry &&
         refreshAccessToken != null) {
+      _throwIfSessionChanged(sessionGen);
       final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(sessionGen);
       if (refreshed) {
         return _sendList(
           method: method,
@@ -171,6 +202,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
           requireAuth: requireAuth,
           allowRefreshRetry: false,
           cancelToken: cancelToken,
+          originGeneration: sessionGen,
         );
       }
     }
@@ -185,6 +217,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     JsonMap? body,
     required bool requireAuth,
     HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
     final merged = await _resolveApiUrl(path);
     final uri = queryParameters == null || queryParameters.isEmpty
@@ -196,7 +229,10 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       if (body != null) 'Content-Type': 'application/json; charset=UTF-8',
     };
 
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+    );
     if (bearer != null) {
       headers['Authorization'] = 'Bearer $bearer';
     }
