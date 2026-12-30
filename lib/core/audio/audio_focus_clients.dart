@@ -20,6 +20,151 @@ final class AudioFocusClientCallbacks {
   final bool Function()? isPlaying;
 }
 
+/// Snapshot of the active playback owner taken prior to a handoff.
+final class ActivePlaybackSnapshot {
+  const ActivePlaybackSnapshot({
+    this.lesson,
+    this.lessonGen = 0,
+    this.preview,
+    this.previewGen = 0,
+  });
+
+  final Object? lesson;
+  final int lessonGen;
+  final Object? preview;
+  final int previewGen;
+
+  Object? get token => lesson ?? preview;
+}
+
+/// Tracks active lesson/preview/capture owners and generation-scoped grants.
+final class AudioFocusOwnerState {
+  final Set<Object> captureTokens = <Object>{};
+  final Map<Object, int> captureTokenGens = <Object, int>{};
+
+  Object? activeLesson;
+  Object? activePreview;
+  Object? handoffPrevOwner;
+  int activeLessonGen = 0;
+  int activePreviewGen = 0;
+  int focusGen = 0;
+  int interruptionGen = 0;
+  bool interrupted = false;
+
+  bool get isCapturing => captureTokens.isNotEmpty;
+
+  bool get hasAnyOwner =>
+      activeLesson != null || activePreview != null || captureTokens.isNotEmpty;
+
+  bool isPlaybackActive(Object token, {required bool disposed}) =>
+      !disposed &&
+      !isCapturing &&
+      !interrupted &&
+      (identical(activeLesson, token) || identical(activePreview, token));
+
+  bool ownsPlaybackGrant(
+    Object token, {
+    required bool isLesson,
+    required int gen,
+    required bool disposed,
+  }) =>
+      !disposed &&
+      !isCapturing &&
+      !interrupted &&
+      gen == focusGen &&
+      (isLesson
+          ? identical(activeLesson, token) && activeLessonGen == gen
+          : identical(activePreview, token) && activePreviewGen == gen);
+
+  bool ownsCaptureGrant(
+    Object token,
+    int gen,
+    int expectedInterruptionGen, {
+    required bool disposed,
+  }) =>
+      !disposed &&
+      !interrupted &&
+      interruptionGen == expectedInterruptionGen &&
+      captureTokens.contains(token) &&
+      captureTokenGens[token] == gen;
+
+  ActivePlaybackSnapshot snapshotPlayback() => ActivePlaybackSnapshot(
+    lesson: activeLesson,
+    lessonGen: activeLessonGen,
+    preview: activePreview,
+    previewGen: activePreviewGen,
+  );
+
+  void claimPlayback(Object token, {required bool isLesson, required int gen}) {
+    activeLesson = isLesson ? token : null;
+    activeLessonGen = isLesson ? gen : 0;
+    activePreview = isLesson ? null : token;
+    activePreviewGen = isLesson ? 0 : gen;
+  }
+
+  void restorePlayback(ActivePlaybackSnapshot prev) {
+    activeLesson = prev.lesson;
+    activeLessonGen = prev.lessonGen;
+    activePreview = prev.preview;
+    activePreviewGen = prev.previewGen;
+  }
+
+  void releaseOwnerIfMatch(
+    Object token, {
+    required bool isLesson,
+    required int gen,
+  }) {
+    if (isLesson && identical(activeLesson, token) && activeLessonGen == gen) {
+      activeLesson = null;
+      activeLessonGen = 0;
+    } else if (!isLesson &&
+        identical(activePreview, token) &&
+        activePreviewGen == gen) {
+      activePreview = null;
+      activePreviewGen = 0;
+    }
+  }
+
+  void releaseCaptureIfMatch(Object token, int gen) {
+    if (captureTokenGens[token] == gen) {
+      captureTokens.remove(token);
+      captureTokenGens.remove(token);
+    }
+  }
+
+  void clearPlaybackOwners() {
+    activeLesson = null;
+    activeLessonGen = 0;
+    activePreview = null;
+    activePreviewGen = 0;
+  }
+
+  bool clearToken(Object token, {bool? isLesson}) {
+    var cleared = false;
+    if (identical(handoffPrevOwner, token)) handoffPrevOwner = null;
+    if (isLesson != false && identical(activeLesson, token)) {
+      activeLesson = null;
+      activeLessonGen = 0;
+      cleared = true;
+    }
+    if (isLesson != true && identical(activePreview, token)) {
+      activePreview = null;
+      activePreviewGen = 0;
+      cleared = true;
+    }
+    if (cleared) focusGen++;
+    return cleared;
+  }
+
+  void resetAll() {
+    captureTokens.clear();
+    captureTokenGens.clear();
+    clearPlaybackOwners();
+    handoffPrevOwner = null;
+    interrupted = false;
+  }
+}
+
 /// Manages registered lesson/preview callbacks and safe pause/resume dispatch.
 final class AudioFocusClientRegistry {
   static final Map<Object, AudioFocusClientCallbacks> processLessons =
@@ -35,6 +180,21 @@ final class AudioFocusClientRegistry {
   Map<Object, AudioFocusClientCallbacks> effectiveLessons({
     required bool useProcessLessons,
   }) => useProcessLessons ? {...processLessons, ...lessons} : lessons;
+
+  bool hasActiveOwner(
+    ActivePlaybackSnapshot snapshot, {
+    required bool useProcessLessons,
+  }) {
+    if (snapshot.lesson != null) {
+      return effectiveLessons(
+        useProcessLessons: useProcessLessons,
+      ).containsKey(snapshot.lesson);
+    }
+    if (snapshot.preview != null) {
+      return previews.containsKey(snapshot.preview);
+    }
+    return false;
+  }
 
   void recordInterrupted({
     required bool useProcessLessons,

@@ -60,3 +60,34 @@ abstract interface class RecordingPreviewTransport
   /// was denied.
   Future<bool> playFile(String path);
 }
+
+/// Broadcast stream controllers kept alive across idle native player disposal.
+final class PreviewStreamBundle {
+  final StreamController<Duration> position =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration> duration =
+      StreamController<Duration>.broadcast();
+  final StreamController<bool> playing = StreamController<bool>.broadcast();
+  final StreamController<void> completed = StreamController<void>.broadcast();
+  final List<StreamSubscription<Object?>> _subs =
+      <StreamSubscription<Object?>>[];
+
+  void replaceSubs(Iterable<StreamSubscription<Object?>> subs) {
+    unawaited(cancelSubs());
+    _subs.addAll(subs);
+  }
+
+  Future<void> cancelSubs() async {
+    if (_subs.isEmpty) return;
+    final copy = List<StreamSubscription<Object?>>.of(_subs);
+    _subs.clear();
+    await Future.wait(copy.map((sub) => sub.cancel()));
+  }
+
+  Future<void> closeAll() => Future.wait([
+    if (!position.isClosed) position.close(),
+    if (!duration.isClosed) duration.close(),
+    if (!playing.isClosed) playing.close(),
+    if (!completed.isClosed) completed.close(),
+  ]);
+}

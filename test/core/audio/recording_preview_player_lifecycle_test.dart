@@ -11,15 +11,19 @@ final class _FakeAudioSession implements AudioSessionAdapter {
   final interruptionsController =
       StreamController<AudioInterruptionEvent>.broadcast();
   final noisyController = StreamController<void>.broadcast();
+  final events = <String>[];
 
   @override
-  Future<void> configurePlayback() async {}
+  Future<void> configurePlayback() async => events.add('configurePlayback');
 
   @override
-  Future<void> configureRecording() async {}
+  Future<void> configureRecording() async => events.add('configureRecording');
 
   @override
-  Future<bool> setActive(bool active) async => true;
+  Future<bool> setActive(bool active) async {
+    events.add('setActive($active)');
+    return true;
+  }
 
   @override
   Stream<AudioInterruptionEvent> get interruptions =>
@@ -80,6 +84,8 @@ final class _FakeMkPlayer implements mk.Player {
   int failPauseCount = 0;
   Completer<void>? openGate;
   Completer<void>? openEntered;
+  Completer<void>? playGate;
+  Completer<void>? playEntered;
 
   @override
   mk.PlayerState get state => mk.PlayerState(playing: _playing);
@@ -101,6 +107,12 @@ final class _FakeMkPlayer implements mk.Player {
   @override
   Future<void> play() async {
     playCalls++;
+    playEntered?.complete();
+    final gate = playGate;
+    if (gate != null) {
+      playGate = null;
+      await gate.future;
+    }
     _playing = true;
     playingController.add(true);
   }
@@ -456,6 +468,171 @@ void main() {
       fake.positionController.add(const Duration(milliseconds: 500));
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(fake.stopCalls, stopBeforeEnd + 1);
+    },
+  );
+
+  test(
+    'playback handoff aborts when preview pause throws and succeeds on retry',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      final lesson = Object();
+      expect(await player.playUrl('https://cdn.example/loop.mp3'), isTrue);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+      session.events.clear();
+
+      fake.failPauseCount = 1;
+      expect(await coordinator.beginLesson(lesson), isFalse);
+      expect(coordinator.isPlaybackActive(lesson), isFalse);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+      expect(fake.pauseCalls, 1);
+      expect(session.events, isEmpty);
+
+      expect(await coordinator.beginLesson(lesson), isTrue);
+      expect(fake.pauseCalls, 2);
+      expect(coordinator.isPlaybackActive(lesson), isTrue);
+      expect(coordinator.isPlaybackActive(player), isFalse);
+      expect(session.events, ['setActive(true)']);
+    },
+  );
+
+  test(
+    'stale delayed open A throwing after open B leaves B loaded, focused, bounded, and undisposed',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final tmp = await Directory.systemTemp.createTemp('stale_open_throw_');
+      final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        idleTimeout: const Duration(milliseconds: 40),
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      final firstEntered = Completer<void>();
+      final firstGate = Completer<void>();
+      fake.openEntered = firstEntered;
+      fake.openGate = firstGate;
+
+      final playA = player.playUrl('https://cdn.example/a.mp3');
+      final playAError = expectLater(
+        playA,
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('open-a-failed'),
+          ),
+        ),
+      );
+      await firstEntered.future;
+      fake.openEntered = null;
+
+      await player.playClip(
+        fileB.path,
+        const Duration(milliseconds: 50),
+        const Duration(milliseconds: 300),
+      );
+      final absB = fileB.absolute.path;
+      expect(player.loadedPath, absB);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+
+      firstGate.completeError(StateError('open-a-failed'));
+      await playAError;
+
+      expect(player.loadedPath, absB);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(player.hasNativePlayer, isTrue);
+      expect(fake.disposeCalls, 0);
+      expect(player.loadedPath, absB);
+
+      final stopBeforeEnd = fake.stopCalls;
+      fake.positionController.add(const Duration(milliseconds: 300));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(fake.stopCalls, stopBeforeEnd + 1);
+    },
+  );
+
+  test(
+    'stale delayed resume throwing after open B leaves B loaded, focused, and undisposed',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(coordinator.dispose);
+
+      final tmp = await Directory.systemTemp.createTemp('stale_resume_throw_');
+      final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() async {
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      });
+
+      final fake = _FakeMkPlayer();
+      final player = RecordingPreviewPlayer(
+        idleTimeout: const Duration(milliseconds: 40),
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fake,
+      );
+      addTearDown(player.dispose);
+
+      expect(await player.playUrl('https://cdn.example/a.mp3'), isTrue);
+      await player.pause();
+
+      final resumeEntered = Completer<void>();
+      final resumeGate = Completer<void>();
+      fake.playEntered = resumeEntered;
+      fake.playGate = resumeGate;
+
+      final resumeA = player.resume();
+      final resumeAError = expectLater(
+        resumeA,
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('resume-a-failed'),
+          ),
+        ),
+      );
+      await resumeEntered.future;
+      fake.playEntered = null;
+
+      expect(await player.playFile(fileB.path), isTrue);
+      final absB = fileB.absolute.path;
+      expect(player.loadedPath, absB);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+
+      resumeGate.completeError(StateError('resume-a-failed'));
+      await resumeAError;
+
+      expect(player.loadedPath, absB);
+      expect(coordinator.isPlaybackActive(player), isTrue);
+
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(player.hasNativePlayer, isTrue);
+      expect(fake.disposeCalls, 0);
+      expect(player.loadedPath, absB);
     },
   );
 }

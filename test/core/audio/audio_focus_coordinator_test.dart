@@ -669,5 +669,98 @@ void main() {
         expect(session.events, ['setActive(true)', 'setActive(true)']);
       },
     );
+
+    test(
+      'beginPreview aborts and preserves lesson ownership when lesson pause throws',
+      () async {
+        final lesson = Object();
+        final preview = Object();
+        var failPause = false;
+        coordinator.registerLesson(
+          lesson,
+          AudioFocusClientCallbacks(
+            pause: () {
+              if (failPause) throw StateError('lesson-pause-boom');
+            },
+          ),
+        );
+        expect(await coordinator.beginLesson(lesson), isTrue);
+        session.events.clear();
+
+        failPause = true;
+        expect(await coordinator.beginPreview(preview), isFalse);
+        expect(coordinator.isPlaybackActive(preview), isFalse);
+        expect(coordinator.isPlaybackActive(lesson), isTrue);
+        expect(session.events, isEmpty);
+
+        failPause = false;
+        expect(await coordinator.beginPreview(preview), isTrue);
+        expect(coordinator.isPlaybackActive(preview), isTrue);
+        expect(coordinator.isPlaybackActive(lesson), isFalse);
+        expect(session.events, ['setActive(true)']);
+      },
+    );
+
+    test(
+      'failed handoff does not resurrect prior owner released or unregistered mid-pause',
+      () async {
+        final prior = Object();
+        final next = Object();
+        final pauseEntered = Completer<void>();
+        final pauseGate = Completer<void>();
+        late void Function() unregisterPrior;
+        unregisterPrior = coordinator.registerPreview(
+          prior,
+          AudioFocusClientCallbacks(
+            pause: () async {
+              if (!pauseEntered.isCompleted) pauseEntered.complete();
+              await pauseGate.future;
+              throw StateError('pause-failed-after-release');
+            },
+          ),
+        );
+        expect(await coordinator.beginPreview(prior), isTrue);
+        session.events.clear();
+
+        final pendingNext = coordinator.beginLesson(next);
+        await pauseEntered.future;
+        unregisterPrior();
+        pauseGate.complete();
+
+        expect(await pendingNext, isFalse);
+        expect(coordinator.isPlaybackActive(prior), isFalse);
+        expect(coordinator.isPlaybackActive(next), isFalse);
+        await Future<void>.delayed(Duration.zero);
+        expect(session.events, ['setActive(false)']);
+
+        session.events.clear();
+        final capturePrior = Object();
+        final captureEntered = Completer<void>();
+        final captureGate = Completer<void>();
+        coordinator.registerPreview(
+          capturePrior,
+          AudioFocusClientCallbacks(
+            pause: () async {
+              if (!captureEntered.isCompleted) captureEntered.complete();
+              await captureGate.future;
+              throw StateError('capture-pause-failed-after-release');
+            },
+          ),
+        );
+        expect(await coordinator.beginPreview(capturePrior), isTrue);
+        session.events.clear();
+
+        final pendingCapture = coordinator.beginCapture(Object());
+        await captureEntered.future;
+        coordinator.releasePreview(capturePrior);
+        captureGate.complete();
+
+        expect(await pendingCapture, isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(coordinator.isPlaybackActive(capturePrior), isFalse);
+        await Future<void>.delayed(Duration.zero);
+        expect(session.events, ['setActive(false)']);
+      },
+    );
   });
 }
