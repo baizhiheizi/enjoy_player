@@ -15,7 +15,7 @@ import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';

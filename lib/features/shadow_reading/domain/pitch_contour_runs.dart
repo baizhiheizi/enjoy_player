@@ -3,7 +3,9 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
+import 'package:meta/meta.dart';
 
 import 'echo_region_analysis.dart';
 

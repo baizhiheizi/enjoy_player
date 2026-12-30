@@ -98,6 +98,40 @@ final class _SpaceTokens {
       gutter: lerpDouble(gutter, other.gutter, t)!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _SpaceTokens &&
+            space4 == other.space4 &&
+            space8 == other.space8 &&
+            space12 == other.space12 &&
+            space16 == other.space16 &&
+            space20 == other.space20 &&
+            space24 == other.space24 &&
+            space32 == other.space32 &&
+            space40 == other.space40 &&
+            pageGutterCompact == other.pageGutterCompact &&
+            pageGutter == other.pageGutter &&
+            marginWidth == other.marginWidth &&
+            gutter == other.gutter;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    space4,
+    space8,
+    space12,
+    space16,
+    space20,
+    space24,
+    space32,
+    space40,
+    pageGutterCompact,
+    pageGutter,
+    marginWidth,
+    gutter,
+  );
 }
 
 extension SpaceTokenAccessors on EnjoyThemeTokens {

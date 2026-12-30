@@ -6,7 +6,7 @@ import 'package:forced_alignment/forced_alignment.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/data/subtitle/align_lines_to_pcm.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 const _lines = [
   TranscriptLine(text: 'Hello world', startMs: 0, durationMs: 700),

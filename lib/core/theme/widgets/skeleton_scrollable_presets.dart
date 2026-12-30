@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/skeleton.dart'
+import 'package:enjoy_player/core/theme/widgets/skeleton_primitives.dart'
     show Skeleton, SkeletonTickerHost;
 
 /// A single transcript line placeholder row.

@@ -9,7 +9,7 @@ import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/gb18030_table.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_test/flutter_test.dart';
 

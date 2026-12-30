@@ -18,7 +18,7 @@ import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';

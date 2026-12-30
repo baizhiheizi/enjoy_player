@@ -8,7 +8,43 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
-import 'pitch_contour_chart.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/pitch_contour_runs.dart';
+
+class PitchContourVisibility {
+  const PitchContourVisibility({
+    this.showWaveform = true,
+    this.showReference = true,
+    this.showUser = true,
+  });
+
+  final bool showWaveform;
+  final bool showReference;
+  final bool showUser;
+
+  PitchContourVisibility copyWith({
+    bool? showWaveform,
+    bool? showReference,
+    bool? showUser,
+  }) {
+    return PitchContourVisibility(
+      showWaveform: showWaveform ?? this.showWaveform,
+      showReference: showReference ?? this.showReference,
+      showUser: showUser ?? this.showUser,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PitchContourVisibility &&
+          runtimeType == other.runtimeType &&
+          showWaveform == other.showWaveform &&
+          showReference == other.showReference &&
+          showUser == other.showUser;
+
+  @override
+  int get hashCode => Object.hash(showWaveform, showReference, showUser);
+}
 
 class StaticPitchContourPainter extends CustomPainter {
   StaticPitchContourPainter({

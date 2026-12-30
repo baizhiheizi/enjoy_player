@@ -16,7 +16,7 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Timelines larger than this are decoded in a background isolate before
 /// [TranscriptTimelineCache.linesFor] serves them synchronously.

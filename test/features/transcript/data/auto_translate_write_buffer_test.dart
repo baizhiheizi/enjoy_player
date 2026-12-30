@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/data/auto_translate_write_buffer.dart';
 import 'package:flutter_test/flutter_test.dart';
 

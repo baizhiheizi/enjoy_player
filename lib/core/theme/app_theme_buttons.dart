@@ -127,13 +127,4 @@ mixin _AppThemeButtons on _AppThemeBase {
     ),
     overlayColor: overlay(),
   );
-
-  late final ToggleButtonsThemeData toggleButtonsTheme = ToggleButtonsThemeData(
-    borderRadius: BorderRadius.circular(t.radiusSm),
-    borderColor: t.line,
-    selectedBorderColor: t.line,
-    fillColor: t.paper,
-    selectedColor: cs.onSurface,
-    color: cs.onSurfaceVariant,
-  );
 }

@@ -3,7 +3,7 @@ library;
 
 import 'package:forced_alignment/forced_alignment.dart';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Attaches untimed nested words + IPA labels without changing line identity.
 ///

@@ -5,6 +5,7 @@ library;
 
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
@@ -358,4 +359,33 @@ class EnjoyThemeTokens extends ThemeExtension<EnjoyThemeTokens> {
       _effects.lerp(other._effects, t),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is EnjoyThemeTokens &&
+            runtimeType == other.runtimeType &&
+            _spaces == other._spaces &&
+            _radii == other._radii &&
+            _motion == other._motion &&
+            _elevation == other._elevation &&
+            _layout == other._layout &&
+            _components == other._components &&
+            _palette == other._palette &&
+            _accents == other._accents &&
+            _effects == other._effects;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    _spaces,
+    _radii,
+    _motion,
+    _elevation,
+    _layout,
+    _components,
+    _palette,
+    _accents,
+    _effects,
+  );
 }

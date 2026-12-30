@@ -26,7 +26,7 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_form_actions.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
-import 'package:enjoy_player/features/auth/presentation/widgets/profile_hero_card.dart';
+import 'package:enjoy_player/shell/profile/profile_hero_card.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_identity_row.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

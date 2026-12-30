@@ -4,18 +4,14 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -23,9 +19,6 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/utils/launch_pay_url.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
-import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 final _log = logNamed('auth');
@@ -37,11 +30,10 @@ final _log = logNamed('auth');
 Future<bool> confirmAndDeleteAccount(
   BuildContext context,
   WidgetRef ref, {
+  DeleteAccountStoreNotice? storeNotice,
   ValueChanged<bool>? onDeletingChanged,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final status = ref.read(subscriptionStatusViewProvider).value;
-  final storeNotice = _resolveStoreNotice(status);
 
   final confirmed = await showEnjoyConfirmDialog(
     context: context,
@@ -131,52 +123,13 @@ class DeleteAccountButton extends StatelessWidget {
   }
 }
 
-enum _StoreNoticeKind { apple, googlePlay }
+enum DeleteAccountStoreNoticeKind { apple, googlePlay }
 
-final class _StoreNotice {
-  const _StoreNotice({required this.kind, required this.manageUrl});
+final class DeleteAccountStoreNotice {
+  const DeleteAccountStoreNotice({required this.kind, required this.manageUrl});
 
-  final _StoreNoticeKind kind;
+  final DeleteAccountStoreNoticeKind kind;
   final String manageUrl;
-}
-
-_StoreNotice? _resolveStoreNotice(SubscriptionStatus? status) {
-  final autoRenew = status?.autoRenew;
-  final hasActiveAppleSub = autoRenew?.provider == 'apple' && autoRenew!.active;
-  final hasActiveGooglePlaySub =
-      autoRenew?.provider == 'google_play' && autoRenew!.active;
-  final isApplePlatform =
-      defaultTargetPlatform == TargetPlatform.iOS ||
-      defaultTargetPlatform == TargetPlatform.macOS;
-
-  if (hasActiveAppleSub ||
-      (!isDirectDistributionChannel &&
-          !hasActiveGooglePlaySub &&
-          isApplePlatform)) {
-    final url =
-        (status == null
-            ? null
-            : MembershipActions.current().forStatus(
-                status,
-              )[MembershipAction.manageStore]) ??
-        kAppleManageSubscriptionsUrl;
-    return _StoreNotice(kind: _StoreNoticeKind.apple, manageUrl: url);
-  }
-
-  if (hasActiveGooglePlaySub ||
-      (!isDirectDistributionChannel &&
-          defaultTargetPlatform == TargetPlatform.android)) {
-    final url =
-        (status == null
-            ? null
-            : MembershipActions.current().forStatus(
-                status,
-              )[MembershipAction.manageStore]) ??
-        kGooglePlayManageSubscriptionsUrl;
-    return _StoreNotice(kind: _StoreNoticeKind.googlePlay, manageUrl: url);
-  }
-
-  return null;
 }
 
 String _deleteAccountErrorMessage(AppLocalizations l10n, AuthFailure failure) {
@@ -194,7 +147,7 @@ class _DeleteAccountConfirmContent extends StatelessWidget {
   });
 
   final AppLocalizations l10n;
-  final _StoreNotice? storeNotice;
+  final DeleteAccountStoreNotice? storeNotice;
 
   Future<void> _openStoreSubscriptions(BuildContext context, String url) async {
     try {
@@ -235,7 +188,7 @@ class _DeleteAccountConfirmContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    notice.kind == _StoreNoticeKind.apple
+                    notice.kind == DeleteAccountStoreNoticeKind.apple
                         ? l10n.authDeleteAccountAppleSubscriptionNote
                         : l10n.authDeleteAccountGooglePlaySubscriptionNote,
                     style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.4),
@@ -248,7 +201,7 @@ class _DeleteAccountConfirmContent extends StatelessWidget {
                       _openStoreSubscriptions(context, notice.manageUrl),
                     ),
                     child: Text(
-                      notice.kind == _StoreNoticeKind.apple
+                      notice.kind == DeleteAccountStoreNoticeKind.apple
                           ? l10n.authDeleteAccountManageAppleSubscription
                           : l10n.authDeleteAccountManageGooglePlaySubscription,
                     ),

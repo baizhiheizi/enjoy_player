@@ -1,7 +1,7 @@
 /// Pure timeline rebase for multi-select highlight clips saved to the library.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:meta/meta.dart';
 
 @immutable

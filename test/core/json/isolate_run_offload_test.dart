@@ -5,7 +5,7 @@ import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart';

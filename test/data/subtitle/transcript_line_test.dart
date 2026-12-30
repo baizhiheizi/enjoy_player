@@ -1,4 +1,4 @@
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_blur.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -3,7 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/features/auth/presentation/widgets/profile_content.dart';
+import 'package:enjoy_player/shell/profile/profile_content.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

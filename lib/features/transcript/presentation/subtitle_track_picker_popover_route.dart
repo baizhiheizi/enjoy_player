@@ -5,12 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
-import 'subtitle_track_picker_sheet.dart';
 
 /// The wide Subtitles & display popover (ADR-0093): a 384px raised card
 /// anchored under the top bar's Subtitles button, pushed as a PopupRoute so
 /// the player surface parks (ADR-0066).
-AnchoredPopoverRoute<void> subtitlesPopoverRoute({required String mediaId}) {
+AnchoredPopoverRoute<void> subtitlesPopoverRoute({required Widget child}) {
   return AnchoredPopoverRoute<void>(
     barrierLabel: 'Subtitles and display',
     alignment: AlignmentDirectional.topEnd,
@@ -36,10 +35,7 @@ AnchoredPopoverRoute<void> subtitlesPopoverRoute({required String mediaId}) {
             constraints: const BoxConstraints.tightFor(
               width: 384,
             ).copyWith(maxHeight: MediaQuery.sizeOf(context).height - top - 10),
-            child: SubtitleTrackPickerSheet(
-              mediaId: mediaId,
-              presentation: SubtitleTrackPickerPresentation.dialog,
-            ),
+            child: child,
           ),
         ),
       );

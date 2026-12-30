@@ -5,7 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 
 part 'current_tier_provider.g.dart';

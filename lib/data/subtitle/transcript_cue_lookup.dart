@@ -6,7 +6,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Active cue index for [t] in seconds — the **UI highlight policy**:
 /// the largest index whose cue starts at or before [t] (binary search).

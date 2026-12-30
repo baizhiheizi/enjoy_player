@@ -10,20 +10,11 @@ import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/files/app_directories.dart';
 import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
-abstract interface class CraftCardAudioEngine {
-  Future<bool> playFile(String path);
-  Future<void> pause();
-  Future<bool> resume();
-  Future<void> seek(Duration position);
-  Future<void> stop();
-  Stream<void> get onComplete;
-  FutureOr<void> dispose();
-}
+export 'craft_card_audio_engine.dart';
 
 typedef CraftCacheDirResolver = Future<Directory> Function();
 
@@ -223,8 +214,3 @@ final craftAudioCacheProvider = Provider<CraftAudioCache>((ref) {
   });
   return cache;
 });
-
-final craftCardAudioEngineFactoryProvider =
-    Provider<CraftCardAudioEngine Function()>(
-      (ref) => CraftPreviewController.new,
-    );

@@ -1,9 +1,11 @@
 /// Declarative open for a route param [mediaId] / [PlayerLaunchRequest].
 library;
 
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
+import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
@@ -58,3 +60,20 @@ final openMediaLaunchProvider = FutureProvider.autoDispose
         await player.play();
       }
     }, retry: noProviderRetry);
+
+/// Relocates a local file, re-opens [mediaId], and invalidates launch providers.
+Future<void> relocateAndOpenMedia(
+  WidgetRef ref,
+  String mediaId,
+  XFile picked,
+) async {
+  final lib = ref.read(mediaLibraryRepositoryProvider);
+  await lib.relocateLocalFile(mediaId: mediaId, picked: picked);
+  final player = ref.read(playerControllerProvider.notifier);
+  player.publishSession(null);
+  await player.openMedia(mediaId);
+  ref.invalidate(openMediaActionProvider(mediaId));
+  ref.invalidate(
+    openMediaLaunchProvider(PlayerLaunchRequest(mediaId: mediaId)),
+  );
+}

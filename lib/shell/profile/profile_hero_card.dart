@@ -23,8 +23,8 @@ import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-export 'package:enjoy_player/features/auth/presentation/widgets/profile_credits_card.dart';
-export 'package:enjoy_player/features/auth/presentation/widgets/profile_practice_card.dart';
+export 'package:enjoy_player/shell/profile/profile_credits_card.dart';
+export 'package:enjoy_player/shell/profile/profile_practice_card.dart';
 
 const double _kAvatarSize = 92;
 const double _kCompactAvatarSize = 64;

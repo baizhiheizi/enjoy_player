@@ -8,7 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart'
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_target_languages.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';

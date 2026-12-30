@@ -16,7 +16,7 @@ import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart'
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart';

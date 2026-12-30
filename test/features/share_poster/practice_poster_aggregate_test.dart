@@ -1,5 +1,5 @@
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 

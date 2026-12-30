@@ -116,6 +116,46 @@ final class _RadiusTokens {
       radiusSheet: lerpDouble(radiusSheet, other.radiusSheet, t)!,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _RadiusTokens &&
+            radiusSm == other.radiusSm &&
+            radiusMd == other.radiusMd &&
+            radiusLg == other.radiusLg &&
+            radiusXl == other.radiusXl &&
+            radiusFull == other.radiusFull &&
+            radiusXs == other.radiusXs &&
+            radius2xl == other.radius2xl &&
+            radiusKeycap == other.radiusKeycap &&
+            radiusSegmentThumb == other.radiusSegmentThumb &&
+            radiusControl == other.radiusControl &&
+            radiusTile == other.radiusTile &&
+            radiusCard == other.radiusCard &&
+            radiusCardLarge == other.radiusCardLarge &&
+            radiusDialog == other.radiusDialog &&
+            radiusSheet == other.radiusSheet;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    radiusSm,
+    radiusMd,
+    radiusLg,
+    radiusXl,
+    radiusFull,
+    radiusXs,
+    radius2xl,
+    radiusKeycap,
+    radiusSegmentThumb,
+    radiusControl,
+    radiusTile,
+    radiusCard,
+    radiusCardLarge,
+    radiusDialog,
+    radiusSheet,
+  );
 }
 
 extension RadiusTokenAccessors on EnjoyThemeTokens {

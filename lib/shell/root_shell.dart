@@ -23,8 +23,8 @@ import 'package:enjoy_player/features/subscription/presentation/tier_reconcile_h
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-import 'widgets/app_sidebar.dart';
-import 'widgets/player_surface_host.dart';
+import 'package:enjoy_player/shell/app_sidebar.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_surface_host.dart';
 
 /// Whether the shell route at [uri] hosts its own [PlayerSurfaceTarget].
 ///

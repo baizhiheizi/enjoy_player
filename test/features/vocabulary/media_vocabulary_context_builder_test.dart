@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';

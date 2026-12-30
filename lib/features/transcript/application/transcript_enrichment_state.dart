@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 enum TranscriptEnrichmentPhase { idle, running, failed, succeeded }
 

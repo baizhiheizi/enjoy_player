@@ -132,7 +132,23 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
     final text =
         widget.formatLabel?.call(widget.label, current) ??
         '${widget.label}  $current';
+    final light = Theme.of(context).brightness == Brightness.light;
     return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(t.raised),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(6),
+        shadowColor: WidgetStatePropertyAll(
+          Colors.black.withValues(alpha: light ? 0.14 : 0.45),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusCard - 2),
+            side: BorderSide(color: t.line),
+          ),
+        ),
+        padding: WidgetStatePropertyAll(EdgeInsets.all(t.space4 + 2)),
+      ),
       onOpen: () {
         if (mounted) setState(() => _open = true);
       },

@@ -1,4 +1,4 @@
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 class CheckoutAccount extends AccountSessionCtrl {
   @override

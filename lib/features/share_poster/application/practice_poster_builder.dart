@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/domain/media_thumbnail.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';

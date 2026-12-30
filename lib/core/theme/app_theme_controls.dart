@@ -18,33 +18,6 @@ mixin _AppThemeControls on _AppThemeBase {
     valueIndicatorTextStyle: tt.labelSmall?.copyWith(color: t.ground),
   );
 
-  SwitchThemeData get switchTheme => SwitchThemeData(
-    thumbIcon: const WidgetStatePropertyAll(Icon(null)),
-    thumbColor: WidgetStateProperty.resolveWith((s) {
-      if (s.contains(WidgetState.disabled)) {
-        return t.ink3;
-      }
-      if (s.contains(WidgetState.selected)) {
-        return cs.onPrimary;
-      }
-      return light ? Colors.white : t.ink;
-    }),
-    trackColor: WidgetStateProperty.resolveWith((s) {
-      if (s.contains(WidgetState.selected)) {
-        return s.contains(WidgetState.disabled)
-            ? cs.primary.withValues(alpha: 0.4)
-            : cs.primary;
-      }
-      return t.line;
-    }),
-    trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-    trackOutlineWidth: const WidgetStatePropertyAll(0),
-    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-    splashRadius: 0,
-    padding: EdgeInsets.zero,
-    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
   CheckboxThemeData get checkboxTheme => CheckboxThemeData(
     shape: enjoyShape(5),
     side: WidgetStateBorderSide.resolveWith(

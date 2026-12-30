@@ -1,7 +1,7 @@
 /// Domain models for the bundled starter sample manifest.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 final class StarterSampleLine {
   const StarterSampleLine({

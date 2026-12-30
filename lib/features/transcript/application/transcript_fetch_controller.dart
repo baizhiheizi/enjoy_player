@@ -10,7 +10,7 @@ import '../../../core/analytics/analytics_failure_reason.dart';
 import '../../../core/analytics/analytics_provider.dart';
 import '../../../core/application/app_preferences_provider.dart';
 import '../../../core/application/single_flight_gate.dart';
-import '../../player/application/player_metadata_notifier.dart';
+import '../../../core/player/player_metadata_patcher.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
@@ -231,7 +231,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       if (detected != null) {
         ref.invalidate(videoRowForMediaProvider(mediaId));
         ref
-            .read(playerMetadataProvider)
+            .read(playerMetadataPatcherProvider)
             .patchLanguageIfUnknown(mediaId: mediaId, language: detected);
       }
       state = TranscriptFetchUiState(

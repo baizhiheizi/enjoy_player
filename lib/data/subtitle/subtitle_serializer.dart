@@ -1,7 +1,7 @@
 /// Subtitle serializers — the write-side inverse of `subtitle_parser.dart`.
 library;
 
-import 'transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Subtitle file formats offered by the transcript download flow.
 enum SubtitleExportFormat { srt, vtt }

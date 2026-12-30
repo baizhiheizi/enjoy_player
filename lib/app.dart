@@ -34,10 +34,12 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/auth/presentation/auth_deep_link_listener.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
 import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
+import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -314,7 +316,11 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
           ),
         ),
       );
-      content = UpdatePromptHost(child: viewport);
+      content = UpdatePromptHost(
+        isPlaybackActive: () =>
+            ref.read(playerIsPlayingProvider).value ?? false,
+        child: viewport,
+      );
     }
 
     final showReadyChrome = !showError && !showLoading;

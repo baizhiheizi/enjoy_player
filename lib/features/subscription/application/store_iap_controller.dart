@@ -12,6 +12,7 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';

@@ -1,7 +1,7 @@
 /// Pure editing transforms over [TranscriptLine] for the transcript editor.
 library;
 
-import '../../../data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 final RegExp _trailingZerosRegExp = RegExp(r'\.?0+$');
 

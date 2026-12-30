@@ -1,7 +1,7 @@
 /// Native SubStation Alpha (`.ass` / `.ssa`) subtitle parser.
 library;
 
-import 'transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Parsed dialogue row from an `[Events]` section before merging or splitting.
 class AssDialogueEvent {

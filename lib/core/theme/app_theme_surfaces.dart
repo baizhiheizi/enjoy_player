@@ -41,29 +41,6 @@ mixin _AppThemeSurfaces on _AppThemeBase {
     shape: enjoyShape(t.radiusMd - 2),
   );
 
-  NavigationBarThemeData get navigationBarTheme => NavigationBarThemeData(
-    height: t.bottomNavHeight,
-    backgroundColor: t.paper,
-    indicatorColor: t.brandSoft,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    labelTextStyle: WidgetStatePropertyAll(tt.labelSmall),
-  );
-
-  NavigationRailThemeData get navigationRailTheme => NavigationRailThemeData(
-    backgroundColor: Colors.transparent,
-    indicatorColor: t.brandSoft,
-    selectedIconTheme: IconThemeData(color: t.brandInk, size: 20),
-    unselectedIconTheme: IconThemeData(color: cs.onSurfaceVariant, size: 20),
-    selectedLabelTextStyle: tt.labelMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: cs.onSurface,
-    ),
-    unselectedLabelTextStyle: tt.labelMedium?.copyWith(
-      color: cs.onSurfaceVariant,
-    ),
-  );
-
   SnackBarThemeData get snackBarTheme => SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
     elevation: 8,
@@ -191,18 +168,6 @@ mixin _AppThemeSurfaces on _AppThemeBase {
     surfaceTintColor: Colors.transparent,
   );
 
-  BadgeThemeData get badgeTheme => BadgeThemeData(
-    backgroundColor: cs.error,
-    textColor: cs.onError,
-    smallSize: 7,
-    largeSize: 16,
-    textStyle: tt.labelSmall?.copyWith(
-      fontSize: 10.5,
-      fontWeight: FontWeight.w700,
-    ),
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-  );
-
   TabBarThemeData get tabBarTheme => TabBarThemeData(
     labelColor: cs.onSurface,
     unselectedLabelColor: cs.onSurfaceVariant,
@@ -216,13 +181,5 @@ mixin _AppThemeSurfaces on _AppThemeBase {
     dividerColor: t.line,
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     splashFactory: NoSplash.splashFactory,
-  );
-
-  ExpansionTileThemeData get expansionTileTheme => ExpansionTileThemeData(
-    shape: const Border(),
-    collapsedShape: const Border(),
-    iconColor: cs.onSurfaceVariant,
-    collapsedIconColor: cs.onSurfaceVariant,
-    tilePadding: EdgeInsets.symmetric(horizontal: t.space16),
   );
 }

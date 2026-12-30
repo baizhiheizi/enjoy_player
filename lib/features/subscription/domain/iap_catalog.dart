@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
-import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 
 class IapSubscriptionSku {
   const IapSubscriptionSku({

@@ -2,7 +2,7 @@
 /// the whole row.
 library;
 
-import 'package:enjoy_player/data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 class TranscriptContent {
   const TranscriptContent({

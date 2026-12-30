@@ -1,7 +1,7 @@
 /// Stable tip identities and sequences for product onboarding.
 library;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:meta/meta.dart';
 
 /// Catalog tip id (persisted in global progress JSON).
 enum OnboardingTipId {

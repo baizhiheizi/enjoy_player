@@ -15,7 +15,7 @@ import 'package:logging/logging.dart';
 import 'client_profile.dart';
 import '../../../core/application/app_language_catalog.dart';
 import '../../../core/json/gated_json_decode.dart';
-import '../../../data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import '../../../core/logging/log.dart';
 import '../../../core/utils/html_clean.dart';
 

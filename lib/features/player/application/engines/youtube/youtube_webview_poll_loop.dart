@@ -10,7 +10,7 @@ import 'package:enjoy_player/features/player/application/engines/youtube/youtube
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_monotonic_clock.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_play_retry_policy.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session_contracts.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_video_event.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
@@ -73,7 +73,7 @@ class YoutubeWebViewPollLoop {
     milliseconds: kPositionBucketKaraokeMs,
   );
 
-  final YoutubeSession session;
+  final YoutubePollSession session;
   final YoutubeJsChannel? Function() jsChannel;
   final YoutubeFirstPlayingFn onFirstPlaying;
   final YoutubePlaybackProgressFn? onPlaybackProgress;
@@ -369,7 +369,7 @@ class YoutubeWebViewPollLoop {
       jsPaused: jsPaused,
       playing: session.playing,
       pausedPollStreak: session.pausedPollStreak,
-      pauseConfirmThreshold: YoutubeSession.pauseConfirmPollTicks,
+      pauseConfirmThreshold: kYoutubePauseConfirmPollTicks,
       playbackCompleted: session.playbackCompleted,
     );
     switch (transition) {

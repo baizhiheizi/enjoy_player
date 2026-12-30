@@ -176,7 +176,7 @@ void main() {
       reason: 'the More menu must follow the mirrored trailing cluster',
     );
     expect(
-      subtitlesPopoverRoute(mediaId: 'media-1').alignment,
+      subtitlesPopoverRoute(child: const SizedBox.shrink()).alignment,
       AlignmentDirectional.topEnd,
       reason: 'the Subtitles popover must follow the mirrored top bar',
     );

@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/transcript_typography_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -336,5 +337,66 @@ void main() {
       expect(result.radiusSm, 10);
       expect(result.focusRingWidth, 2.5);
     });
+  });
+
+  group('value equality', () {
+    test('EnjoyThemeTokens equal builds match and copyWith differs', () {
+      final a = EnjoyThemeTokens.build(const ColorScheme.dark());
+      final b = EnjoyThemeTokens.build(const ColorScheme.dark());
+      final light = EnjoyThemeTokens.build(const ColorScheme.light());
+
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(light)));
+
+      final shadowChanged = a.copyWith(
+        shadowLift: const [BoxShadow(color: Color(0xFF000000), blurRadius: 99)],
+      );
+      expect(a, isNot(equals(shadowChanged)));
+
+      final opacityChanged = a.copyWith(echoLensOpacity: const [1, 0.5]);
+      expect(a, isNot(equals(opacityChanged)));
+
+      final spaceChanged = a.copyWith(space4: 5);
+      expect(a, isNot(equals(spaceChanged)));
+
+      final shadowCopy = a.copyWith(
+        shadowLift: List<BoxShadow>.from(a.shadowLift),
+      );
+      expect(a, equals(shadowCopy));
+      expect(a.hashCode, equals(shadowCopy.hashCode));
+    });
+
+    test(
+      'TranscriptTypographyTokens equal builds match and copyWith differs',
+      () {
+        final base = ThemeData.dark().textTheme;
+        const scheme = ColorScheme.dark();
+        final a = TranscriptTypographyTokens.build(
+          useSerif: true,
+          base: base,
+          scheme: scheme,
+        );
+        final b = TranscriptTypographyTokens.build(
+          useSerif: true,
+          base: base,
+          scheme: scheme,
+        );
+
+        expect(a, equals(b));
+        expect(a.hashCode, equals(b.hashCode));
+        expect(a, isNot(equals(a.clean())));
+        expect(
+          a,
+          isNot(
+            equals(
+              a.copyWith(
+                timestampStyle: a.timestampStyle.copyWith(fontSize: 9),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   });
 }

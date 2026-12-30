@@ -7,7 +7,7 @@ library;
 
 import 'package:enjoy_player/core/json/json_cast.dart';
 
-import '../../../data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 List<TranscriptLine> transcriptLinesFromApiTimeline(dynamic timeline) {
   final lines = <TranscriptLine>[];

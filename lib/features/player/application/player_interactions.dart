@@ -4,7 +4,7 @@ library;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../data/subtitle/current_transcript_word.dart';
-import '../../../data/subtitle/transcript_line.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import '../../transcript/application/transcript_blur_mode_provider.dart';
 import '../../transcript/application/transcript_lines_provider.dart';
 import '../../transcript/application/transcript_repository_provider.dart';

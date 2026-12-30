@@ -8,18 +8,14 @@
 library;
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
 
 import 'package:enjoy_player/core/routing/app_router.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkey_read.dart';
 
-/// Provider-read capability shared by [WidgetRef] and [ProviderContainer]:
-/// both expose a `read` with this shape, so one context type serves the
-/// mounted listener (a `WidgetRef` tear-off) and per-command unit tests (a
-/// [ProviderContainer] tear-off).
-typedef HotkeyRead = T Function<T>(ProviderListenable<T> provider);
+export 'package:enjoy_player/features/hotkeys/application/hotkey_read.dart';
 
 /// Everything a [HotkeyCommand] may touch: a provider reader plus the router
 /// keys the listener used to reach directly.

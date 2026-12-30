@@ -10,6 +10,7 @@ import 'package:enjoy_player/features/player/application/engines/youtube/youtube
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_monotonic_clock.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_play_retry_policy.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session_contracts.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_poll_loop.dart';
 
 part 'youtube_session_transport.dart';
@@ -230,7 +231,8 @@ class YoutubeSession
         YoutubeSessionHint,
         YoutubeSessionEvents,
         YoutubeSessionVolumeRestore,
-        YoutubeSessionTransport {
+        YoutubeSessionTransport
+    implements YoutubeAudibilitySession, YoutubePollSession {
   YoutubeSession({
     YouTubePlayRetryPolicy? playRetry,
     MonotonicClock? audibilityClock,
@@ -252,7 +254,7 @@ class YoutubeSession
 
   static const Duration tapToPlayHintDelay = Duration(milliseconds: 1200);
   static const int progressConfirmTicks = 2;
-  static const int pauseConfirmPollTicks = 3;
+  static const int pauseConfirmPollTicks = kYoutubePauseConfirmPollTicks;
 
   void attachWebView(YoutubeSessionWebAttachment attachment) {
     _webAttachment = attachment;
