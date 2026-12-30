@@ -58,6 +58,9 @@ class MediaKitPlayerEngine
   mk.Player get _player {
     final existing = __player;
     if (existing != null) return existing;
+    if (_disposed) {
+      throw StateError('MediaKitPlayerEngine has been disposed');
+    }
     final created = _playerFactory();
     __player = created;
     _attachPlayerStreams(created);
@@ -72,7 +75,10 @@ class MediaKitPlayerEngine
       _forwardStream(player.stream.duration, _durationController),
       _forwardStream(player.stream.playing, _playingController),
       _forwardStream(player.stream.buffering, _bufferingController),
-      _forwardStream(player.stream.completed, _completedController),
+      _forwardStream<void>(
+        player.stream.completed.where((ended) => ended),
+        _completedController,
+      ),
     ]);
   }
 
@@ -222,50 +228,81 @@ class MediaKitPlayerEngine
         'MediaKitPlayerEngine cannot open YouTube',
       ),
     };
-    if (_disposed) return;
+    final incomingToken = switch (source) {
+      LocalFilePlayableSource(:final scopeToken) => scopeToken,
+      RemoteUrlPlayableSource() => null,
+      YoutubePlayableSource() => null,
+    };
+    if (_disposed) {
+      if (incomingToken != null) {
+        await SecurityScopedBookmarkChannel.releaseBookmark(incomingToken);
+      }
+      return;
+    }
     final previousToken = _scopeToken;
-    if (previousToken != null) {
-      _scopeToken = null;
+    _scopeToken = incomingToken;
+    if (previousToken != null && previousToken != incomingToken) {
       await SecurityScopedBookmarkChannel.releaseBookmark(previousToken);
     }
     if (_disposed) return;
-    if (source is LocalFilePlayableSource) {
-      _scopeToken = source.scopeToken;
-    }
     await awaitMountedStageVideoController();
     if (_disposed) return;
     await _player.open(mk.Media(uri));
   }
 
   @override
-  Future<void> disableRenderedSubtitles() =>
-      _player.setSubtitleTrack(mk.SubtitleTrack.no());
+  Future<void> disableRenderedSubtitles() async {
+    if (_disposed) return;
+    await _player.setSubtitleTrack(mk.SubtitleTrack.no());
+  }
 
   @override
-  Future<void> seek(Duration target) => _player.seek(target);
+  Future<void> seek(Duration target) async {
+    if (_disposed) return;
+    await _player.seek(target);
+  }
 
   @override
-  Future<void> setRate(double rate) => _player.setRate(rate);
+  Future<void> setRate(double rate) async {
+    if (_disposed) return;
+    await _player.setRate(rate);
+  }
 
   @override
-  Future<void> setVolumeNormalized(double volume) =>
-      _player.setVolume(volume.clamp(0, 1) * kVolumeScale);
+  Future<void> setVolumeNormalized(double volume) async {
+    if (_disposed) return;
+    await _player.setVolume(volume.clamp(0, 1) * kVolumeScale);
+  }
 
   @override
-  Future<void> playOrPause() => _player.playOrPause();
+  Future<void> playOrPause() async {
+    if (_disposed) return;
+    await _player.playOrPause();
+  }
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() async {
+    if (_disposed) return;
+    await _player.play();
+  }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    if (_disposed) return;
+    await _player.pause();
+  }
 
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> stop() async {
+    if (_disposed) return;
+    await _player.stop();
+  }
 
   @override
-  Future<Uint8List?> screenshot({String? format}) =>
-      _player.screenshot(format: format);
+  Future<Uint8List?> screenshot({String? format}) async {
+    if (_disposed) return null;
+    return _player.screenshot(format: format);
+  }
 
   @override
   void warmVideoSurface() {}
@@ -292,6 +329,7 @@ class MediaKitPlayerEngine
       }
       final player = __player;
       __player = null;
+      _videoController = null;
       await player?.dispose();
     } finally {
       await Future.wait([cancelFuture, ...closeFutures]);

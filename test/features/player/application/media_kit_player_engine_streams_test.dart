@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:enjoy_player/core/media/playable_source.dart';
+import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 
@@ -95,6 +97,8 @@ mk.PlayerStream _makeStream({
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test(
     'streams subscribed before open stay live and forward events, errors, and done',
     () async {
@@ -155,7 +159,9 @@ void main() {
       player.durationController.add(const Duration(seconds: 60));
       player.playingController.add(true);
       player.bufferingController.add(true);
+      player.completedController.add(false);
       player.completedController.add(true);
+      player.completedController.add(false);
       await pumpEventQueue();
 
       expect(positions, [const Duration(seconds: 5)]);
@@ -219,7 +225,68 @@ void main() {
       expect(factoryCalls, 0);
 
       await engine.open(const LocalFilePlayableSource('file:///tmp/demo.mp4'));
+      await engine.stop();
+      await engine.seek(const Duration(seconds: 1));
+      await engine.pause();
+      expect(() => engine.player, throwsStateError);
+      expect(() => engine.videoController, throwsStateError);
       expect(factoryCalls, 0);
+    },
+  );
+
+  test(
+    'dispose during delayed bookmark release releases both tokens once',
+    () async {
+      final released = <int>[];
+      final firstReleaseStarted = Completer<void>();
+      final firstReleaseGate = Completer<void>();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channel = MethodChannel(SecurityScopedBookmarkChannel.channelName);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'releaseBookmark') {
+          final token =
+              (call.arguments as Map<Object?, Object?>)['token']! as int;
+          released.add(token);
+          if (token == 101) {
+            firstReleaseStarted.complete();
+            await firstReleaseGate.future;
+          }
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      var factoryCalls = 0;
+      final engine = MediaKitPlayerEngine(
+        playerFactory: () {
+          factoryCalls++;
+          return _ControllablePlayer();
+        },
+      );
+
+      await engine.open(
+        const LocalFilePlayableSource('file:///tmp/first.mp4', scopeToken: 101),
+      );
+
+      final secondOpen = engine.open(
+        const LocalFilePlayableSource(
+          'file:///tmp/second.mp4',
+          scopeToken: 202,
+        ),
+      );
+      await firstReleaseStarted.future;
+
+      final disposeFuture = engine.dispose();
+      firstReleaseGate.complete();
+      await Future.wait([secondOpen, disposeFuture]);
+
+      await engine.open(
+        const LocalFilePlayableSource('file:///tmp/third.mp4', scopeToken: 303),
+      );
+
+      expect(released, [101, 202, 303]);
+      expect(factoryCalls, 1);
     },
   );
 }
