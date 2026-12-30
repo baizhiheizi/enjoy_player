@@ -55,7 +55,8 @@ final class CraftAudioCache {
   final CraftCacheDirResolver _resolveCacheDir;
   final DateTime Function() _clock;
   late final BoundedDiskCache _diskCache;
-  final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
+  final Map<String, Future<CachedFileLease>> _inFlight =
+      <String, Future<CachedFileLease>>{};
   String? _accountScope;
   int _sessionGeneration = 0;
 
@@ -86,12 +87,16 @@ final class CraftAudioCache {
     return dir;
   }
 
-  Future<File> getOrDownload(String url) async {
+  Future<File> getOrDownload(String url) async =>
+      (await acquireLease(url)).file;
+
+  Future<CachedFileLease> acquireLease(String url) async {
+    await _diskCache.sweepAbandonedOversizedOnce();
     final gen = _sessionGeneration;
     final scope = _accountScope;
     final flightKey = '$gen|${scope ?? ''}|$url';
     final pending = _inFlight[flightKey];
-    if (pending != null) return pending;
+    if (pending != null) return _diskCache.retainLease(await pending);
     final started = _downloadToCache(url, gen: gen, scope: scope);
     _inFlight[flightKey] = started;
     try {
@@ -114,7 +119,7 @@ final class CraftAudioCache {
 
   Future<void> prune() => _diskCache.prune();
 
-  Future<File> _downloadToCache(
+  Future<CachedFileLease> _downloadToCache(
     String url, {
     required int gen,
     required String? scope,
@@ -132,7 +137,7 @@ final class CraftAudioCache {
       if (_isStale(gen, scope)) {
         throw StateError('Craft audio cache session changed');
       }
-      return file;
+      return CachedFileLease(file);
     }
     final response = await httpClient.get(Uri.parse(url));
     if (_isStale(gen, scope)) {
@@ -149,13 +154,12 @@ final class CraftAudioCache {
       throw const FormatException('Empty audio response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
-      final tempFile = await _diskCache.writeOversizedTemp(dir, bytes, '.mp3');
+      final lease = await _diskCache.writeOversizedTemp(dir, bytes, '.mp3');
       if (_isStale(gen, scope)) {
-        _diskCache.releaseOversizedTemp(tempFile);
-        if (await tempFile.exists()) await tempFile.delete();
+        await lease.release();
         throw StateError('Craft audio cache session changed');
       }
-      return tempFile;
+      return lease;
     }
     final partial = File('${file.path}.part');
     try {
@@ -184,7 +188,7 @@ final class CraftAudioCache {
       if (await file.exists()) await file.delete();
       throw StateError('Craft audio cache session changed');
     }
-    return file;
+    return CachedFileLease(file);
   }
 }
 

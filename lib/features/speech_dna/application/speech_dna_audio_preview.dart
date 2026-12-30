@@ -61,7 +61,8 @@ final class SpeechDnaAudioCache {
   final SpeechDnaCacheDirResolver _resolveCacheDir;
   final DateTime Function() _clock;
   late final BoundedDiskCache _diskCache;
-  final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
+  final Map<String, Future<CachedFileLease>> _inFlight =
+      <String, Future<CachedFileLease>>{};
   String? _accountScope;
   int _sessionGeneration = 0;
 
@@ -112,7 +113,11 @@ final class SpeechDnaAudioCache {
     return dir;
   }
 
-  Future<File> resolvePlayableFile(String url) async {
+  Future<File> resolvePlayableFile(String url) async =>
+      (await acquirePlayableLease(url)).file;
+
+  Future<CachedFileLease> acquirePlayableLease(String url) async {
+    await _diskCache.sweepAbandonedOversizedOnce();
     final trimmed = url.trim();
     final uri = Uri.tryParse(trimmed);
     if (uri == null) {
@@ -123,20 +128,20 @@ final class SpeechDnaAudioCache {
       if (!await local.exists()) {
         throw StateError('Recording file missing: ${local.path}');
       }
-      return local;
+      return CachedFileLease(local);
     }
     if (uri.scheme.isEmpty && !trimmed.startsWith('//')) {
       final local = File(trimmed);
       if (!await local.exists()) {
         throw StateError('Recording file missing: $trimmed');
       }
-      return local;
+      return CachedFileLease(local);
     }
     final gen = _sessionGeneration;
     final scope = _accountScope;
     final flightKey = '$gen|${scope ?? ''}|$trimmed';
     final pending = _inFlight[flightKey];
-    if (pending != null) return pending;
+    if (pending != null) return _diskCache.retainLease(await pending);
     final started = _downloadToCache(trimmed, uri, gen: gen, scope: scope);
     _inFlight[flightKey] = started;
     try {
@@ -146,7 +151,7 @@ final class SpeechDnaAudioCache {
     }
   }
 
-  Future<File> _downloadToCache(
+  Future<CachedFileLease> _downloadToCache(
     String url,
     Uri uri, {
     required int gen,
@@ -166,7 +171,7 @@ final class SpeechDnaAudioCache {
       if (_isStale(gen, scope)) {
         throw StateError('Speech DNA audio cache session changed');
       }
-      return file;
+      return CachedFileLease(file);
     }
     final response = await httpClient.get(uri);
     if (_isStale(gen, scope)) {
@@ -183,13 +188,12 @@ final class SpeechDnaAudioCache {
       throw const FormatException('Empty recording response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
-      final tempFile = await _diskCache.writeOversizedTemp(dir, bytes, ext);
+      final lease = await _diskCache.writeOversizedTemp(dir, bytes, ext);
       if (_isStale(gen, scope)) {
-        _diskCache.releaseOversizedTemp(tempFile);
-        if (await tempFile.exists()) await tempFile.delete();
+        await lease.release();
         throw StateError('Speech DNA audio cache session changed');
       }
-      return tempFile;
+      return lease;
     }
     final partial = File('${file.path}.part');
     try {
@@ -218,7 +222,7 @@ final class SpeechDnaAudioCache {
       if (await file.exists()) await file.delete();
       throw StateError('Speech DNA audio cache session changed');
     }
-    return file;
+    return CachedFileLease(file);
   }
 }
 
@@ -264,8 +268,17 @@ class SpeechDnaAudioPreviewController
     extends Notifier<SpeechDnaAudioPreviewState> {
   StreamSubscription<bool>? _playingSub;
   RecordingPreviewPlayback? _boundPlayer;
+  CachedFileLease? _activeLease;
   String? _activeUrl;
   int _generation = 0;
+
+  void _releaseActiveLease() {
+    final lease = _activeLease;
+    _activeLease = null;
+    if (lease != null) {
+      unawaited(lease.release());
+    }
+  }
 
   @override
   SpeechDnaAudioPreviewState build() {
@@ -278,7 +291,9 @@ class SpeechDnaAudioPreviewController
       _boundPlayer = null;
       _activeUrl = null;
       if (active != null && player != null) {
-        unawaited(player.stop());
+        unawaited(player.stop().whenComplete(_releaseActiveLease));
+      } else {
+        _releaseActiveLease();
       }
     });
     return const SpeechDnaAudioPreviewState();
@@ -293,10 +308,13 @@ class SpeechDnaAudioPreviewController
         if (!ref.mounted) return;
         final active = _activeUrl;
         if (active == null || state.playing == isPlaying) return;
-        state = SpeechDnaAudioPreviewState(
-          activeUrl: active,
-          playing: isPlaying,
-        );
+        if (!isPlaying) {
+          _activeUrl = null;
+          _releaseActiveLease();
+        }
+        state = isPlaying
+            ? SpeechDnaAudioPreviewState(activeUrl: active, playing: true)
+            : const SpeechDnaAudioPreviewState();
       });
     }
     return player;
@@ -309,6 +327,7 @@ class SpeechDnaAudioPreviewController
     if (state.isPlayingUrl(trimmed)) {
       _generation++;
       await player.stop();
+      _releaseActiveLease();
       if (!ref.mounted) return;
       _activeUrl = null;
       state = const SpeechDnaAudioPreviewState();
@@ -317,17 +336,28 @@ class SpeechDnaAudioPreviewController
 
     final gen = ++_generation;
     _activeUrl = null;
+    _releaseActiveLease();
     state = SpeechDnaAudioPreviewState(loadingUrl: trimmed);
+    CachedFileLease? lease;
     try {
-      final file = await ref
+      lease = await ref
           .read(speechDnaAudioCacheProvider)
-          .resolvePlayableFile(trimmed);
-      if (gen != _generation || !ref.mounted) return;
-      await player.playOrPauseTake(file.path);
-      if (gen != _generation || !ref.mounted) return;
+          .acquirePlayableLease(trimmed);
+      if (gen != _generation || !ref.mounted) {
+        await lease.release();
+        return;
+      }
+      await player.playOrPauseTake(lease.file.path);
+      if (gen != _generation || !ref.mounted) {
+        await player.stop();
+        await lease.release();
+        return;
+      }
+      _activeLease = lease;
       _activeUrl = trimmed;
       state = SpeechDnaAudioPreviewState(activeUrl: trimmed, playing: true);
     } on Object catch (e, st) {
+      await lease?.release();
       _log.warning('speech dna recording preview failed: $e', e, st);
       if (gen != _generation || !ref.mounted) return;
       _activeUrl = null;
@@ -342,6 +372,7 @@ class SpeechDnaAudioPreviewController
     if (player != null) {
       await player.stop();
     }
+    _releaseActiveLease();
     if (!ref.mounted) return;
     state = const SpeechDnaAudioPreviewState();
   }

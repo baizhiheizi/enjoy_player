@@ -121,8 +121,25 @@ Future<void> clearDefaultAccountAudioCacheScope(String scope) {
   return run;
 }
 
+final class CachedFileLease {
+  CachedFileLease(this.file, {this._onRelease});
+
+  final File file;
+  final Future<void> Function()? _onRelease;
+  bool _released = false;
+
+  Future<void> release() async {
+    if (_released) return;
+    _released = true;
+    final cb = _onRelease;
+    if (cb != null) {
+      await cb();
+    }
+  }
+}
+
 /// Manages LRU byte-cap eviction, max-age expiry, access-time touching,
-/// unique oversized ephemeral playback files, and scoped clearing.
+/// refcounted oversized ephemeral playback files, and scoped clearing.
 final class BoundedDiskCache {
   BoundedDiskCache({
     required this.resolveDir,
@@ -137,7 +154,8 @@ final class BoundedDiskCache {
   final Duration maxAge;
   final DateTime Function() _clock;
   final Future<void> Function(File file)? _onTouch;
-  final Set<String> _activeOversizedPaths = <String>{};
+  final Map<String, int> _activeOversizedCounts = <String, int>{};
+  bool _sweptAbandonedOversized = false;
   Future<void>? _pruneInFlight;
 
   Future<void> touch(File file) async {
@@ -153,10 +171,44 @@ final class BoundedDiskCache {
     }
   }
 
-  /// Writes bytes that exceed [maxBytes] to a unique file under
+  /// Removes unpinned files inside any `oversized/` subdirectory under the
+  /// cache root once per cache instance (reclaiming leftovers from prior runs).
+  Future<void> sweepAbandonedOversizedOnce() async {
+    if (_sweptAbandonedOversized) return;
+    _sweptAbandonedOversized = true;
+    await sweepAbandonedOversized();
+  }
+
+  Future<void> sweepAbandonedOversized() async {
+    try {
+      final root = await resolveDir();
+      if (!await root.exists()) return;
+      await _sweepOversizedInDir(root);
+      await for (final entity in root.list(followLinks: false)) {
+        if (entity is Directory &&
+            p.basename(entity.path) != kOversizedCacheDirName) {
+          await _sweepOversizedInDir(entity);
+        }
+      }
+    } on Object catch (e, st) {
+      _log.fine('abandoned oversized sweep failed', e, st);
+    }
+  }
+
+  Future<void> _sweepOversizedInDir(Directory dir) async {
+    final oversizedDir = Directory(p.join(dir.path, kOversizedCacheDirName));
+    if (!await oversizedDir.exists()) return;
+    await for (final entity in oversizedDir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      if ((_activeOversizedCounts[entity.path] ?? 0) > 0) continue;
+      await _deleteBestEffort(entity);
+    }
+  }
+
+  /// Writes bytes that exceed [maxBytes] to a unique refcounted file under
   /// `<scopedDir>/oversized/` without disturbing concurrent oversized downloads
   /// or active playback files.
-  Future<File> writeOversizedTemp(
+  Future<CachedFileLease> writeOversizedTemp(
     Directory scopedDir,
     Uint8List bytes,
     String extension,
@@ -169,21 +221,50 @@ final class BoundedDiskCache {
     }
     final file = File(p.join(oversizedDir.path, '${_uuid.v4()}$extension'));
     final partial = File('${file.path}.part');
-    _activeOversizedPaths.add(file.path);
+    _activeOversizedCounts[file.path] =
+        (_activeOversizedCounts[file.path] ?? 0) + 1;
     try {
       await partial.writeAsBytes(bytes, flush: true);
       await partial.rename(file.path);
     } on Object {
-      _activeOversizedPaths.remove(file.path);
+      await releaseOversizedTemp(file, deleteWhenZero: false);
       if (await partial.exists()) await partial.delete();
       rethrow;
     }
-    return file;
+    return CachedFileLease(file, onRelease: () => releaseOversizedTemp(file));
   }
 
-  /// Allows [prune] to reclaim an oversized temporary file once it expires.
-  void releaseOversizedTemp(File file) {
-    _activeOversizedPaths.remove(file.path);
+  /// Returns an independent [CachedFileLease] sharing the active refcount of
+  /// [existing] when it points at a tracked oversized temporary file.
+  CachedFileLease retainLease(CachedFileLease existing) {
+    final path = existing.file.path;
+    final current = _activeOversizedCounts[path];
+    if (current == null) {
+      return CachedFileLease(existing.file);
+    }
+    _activeOversizedCounts[path] = current + 1;
+    return CachedFileLease(
+      existing.file,
+      onRelease: () => releaseOversizedTemp(existing.file),
+    );
+  }
+
+  /// Decrements the active refcount for [file] and deletes it once no lease
+  /// remains active (when [deleteWhenZero] is true).
+  Future<void> releaseOversizedTemp(
+    File file, {
+    bool deleteWhenZero = true,
+  }) async {
+    final current = _activeOversizedCounts[file.path];
+    if (current == null) return;
+    if (current > 1) {
+      _activeOversizedCounts[file.path] = current - 1;
+      return;
+    }
+    _activeOversizedCounts.remove(file.path);
+    if (deleteWhenZero) {
+      await _deleteBestEffort(file);
+    }
   }
 
   Future<void> prune({Directory? targetDir}) {
@@ -248,7 +329,7 @@ final class BoundedDiskCache {
     if (!await oversizedDir.exists()) return;
     await for (final entity in oversizedDir.list(followLinks: false)) {
       if (entity is! File) continue;
-      if (_activeOversizedPaths.contains(entity.path)) continue;
+      if ((_activeOversizedCounts[entity.path] ?? 0) > 0) continue;
       final stat = await entity.stat();
       if (stat.modified.isBefore(cutoff)) {
         await _deleteBestEffort(entity);
@@ -269,11 +350,11 @@ final class BoundedDiskCache {
             : (name) => name == sanitizedKeep,
       );
       if (sanitizedKeep == null) {
-        _activeOversizedPaths.clear();
+        _activeOversizedCounts.clear();
       } else {
         final keptPrefix = p.join(dir.path, sanitizedKeep);
-        _activeOversizedPaths.removeWhere(
-          (path) => !path.startsWith(keptPrefix),
+        _activeOversizedCounts.removeWhere(
+          (path, _) => !path.startsWith(keptPrefix),
         );
       }
     } on Object catch (e, st) {
@@ -291,8 +372,8 @@ final class BoundedDiskCache {
       if (await scopedDir.exists()) {
         await scopedDir.delete(recursive: true);
       }
-      _activeOversizedPaths.removeWhere(
-        (path) => path.startsWith(scopedDir.path),
+      _activeOversizedCounts.removeWhere(
+        (path, _) => path.startsWith(scopedDir.path),
       );
     } on Object catch (e, st) {
       _log.fine('disk cache scope clear failed for $scope', e, st);

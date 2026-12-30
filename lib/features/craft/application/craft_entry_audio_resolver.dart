@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
@@ -35,7 +36,7 @@ final class CraftEntryAudioResolver {
     final currentSession = env.guard(env.currentUserId);
     final activeVariant = variant ?? entry.activeVariant;
     final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
-    return resolveAndDownload(
+    final resolved = await resolveAndDownloadLease(
       entry: entry,
       activeVariant: activeVariant,
       desiredVoice: desiredVoice,
@@ -44,9 +45,34 @@ final class CraftEntryAudioResolver {
       updateLoadingState: false,
       clearPlaybackOnError: false,
     );
+    return resolved == null ? null : (resolved.$1, resolved.$2.file);
   }
 
   Future<(CraftEntryModel entry, File file)?> resolveAndDownload({
+    required CraftEntryModel entry,
+    required CraftVariant activeVariant,
+    required String? desiredVoice,
+    required double speed,
+    required bool Function() isCurrent,
+    required bool updateLoadingState,
+    required bool clearPlaybackOnError,
+    void Function()? onClearPlaybackState,
+  }) async {
+    final resolved = await resolveAndDownloadLease(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: speed,
+      isCurrent: isCurrent,
+      updateLoadingState: updateLoadingState,
+      clearPlaybackOnError: clearPlaybackOnError,
+      onClearPlaybackState: onClearPlaybackState,
+    );
+    return resolved == null ? null : (resolved.$1, resolved.$2.file);
+  }
+
+  Future<(CraftEntryModel entry, CachedFileLease lease)?>
+  resolveAndDownloadLease({
     required CraftEntryModel entry,
     required CraftVariant activeVariant,
     required String? desiredVoice,
@@ -140,9 +166,12 @@ final class CraftEntryAudioResolver {
       );
     }
     try {
-      final file = await _readAudioCache().getOrDownload(meta.audioUrl);
-      if (!isCurrent()) return null;
-      return (currentEntry, file);
+      final lease = await _readAudioCache().acquireLease(meta.audioUrl);
+      if (!isCurrent()) {
+        await lease.release();
+        return null;
+      }
+      return (currentEntry, lease);
     } on Object catch (e, st) {
       _playbackLog.warning('playEntryAudio failed: $e', e, st);
       if (isCurrent()) {

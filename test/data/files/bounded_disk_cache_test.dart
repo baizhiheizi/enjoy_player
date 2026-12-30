@@ -541,4 +541,94 @@ void main() {
       );
     },
   );
+
+  test(
+    'repeated oversized leases release disk space, preserve concurrent handles, and sweep orphans',
+    () async {
+      final root = Directory.systemTemp.createTempSync('oversized_leases_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+
+      final craftOrphan =
+          File(
+              p.join(craftDir.path, 'u1', kOversizedCacheDirName, 'orphan.mp3'),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([9, 9, 9]);
+      final speechOrphan =
+          File(
+              p.join(
+                speechDir.path,
+                'u1',
+                kOversizedCacheDirName,
+                'orphan.wav',
+              ),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([8, 8, 8]);
+
+      final craftGate = Completer<void>();
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient((req) async {
+          if (req.url.path.endsWith('shared.mp3')) {
+            await craftGate.future;
+          }
+          return http.Response.bytes(List<int>.filled(32, 5), 200);
+        }),
+        resolveCacheDir: () async => craftDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(List<int>.filled(32, 6), 200),
+        ),
+        resolveCacheDir: () async => speechDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+
+      for (var i = 0; i < 5; i++) {
+        final lease = await craftCache.acquireLease(
+          'https://example.test/repeat_$i.mp3',
+        );
+        expect(lease.file.existsSync(), isTrue);
+        await lease.release();
+        expect(lease.file.existsSync(), isFalse);
+
+        final speechLease = await speechCache.acquirePlayableLease(
+          'https://example.test/repeat_$i.wav',
+        );
+        expect(speechLease.file.existsSync(), isTrue);
+        await speechLease.release();
+        expect(speechLease.file.existsSync(), isFalse);
+      }
+
+      expect(craftOrphan.existsSync(), isFalse);
+      expect(speechOrphan.existsSync(), isFalse);
+
+      final firstShared = craftCache.acquireLease(
+        'https://example.test/shared.mp3',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final secondShared = craftCache.acquireLease(
+        'https://example.test/shared.mp3',
+      );
+      craftGate.complete();
+      final lease1 = await firstShared;
+      final lease2 = await secondShared;
+
+      expect(lease1.file.path, lease2.file.path);
+      expect(lease1.file.existsSync(), isTrue);
+
+      await lease1.release();
+      await lease1.release();
+      expect(lease2.file.existsSync(), isTrue);
+      expect(await lease2.file.readAsBytes(), List<int>.filled(32, 5));
+
+      await lease2.release();
+      expect(lease2.file.existsSync(), isFalse);
+    },
+  );
 }
