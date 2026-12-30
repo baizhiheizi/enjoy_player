@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -343,6 +344,34 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SemanticsAction.tap selects destination exactly once', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final selections = <int>[];
+        await tester.pumpWidget(
+          _harness(
+            selectedIndex: 0,
+            destinations: _sampleDestinations(),
+            onSelected: selections.add,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final searchNode = find.semantics.byLabel('Search');
+        expect(searchNode, findsOneWidget);
+        final node = tester.semantics.find(find.bySemanticsLabel('Search'));
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+        tester.semantics.performAction(searchNode, SemanticsAction.tap);
+        await tester.pumpAndSettle();
+        expect(selections, [1]);
+      } finally {
+        handle.dispose();
+      }
     });
   });
 }

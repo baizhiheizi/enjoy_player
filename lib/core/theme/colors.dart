@@ -78,7 +78,7 @@ abstract final class AppColors {
   static const originalInkDark = Color(0xFF7DB8FF);
   static const Color originalSoftDark = Color.fromRGBO(90, 162, 255, 0.15);
   static const Color originalLineDark = Color.fromRGBO(106, 174, 255, 0.4);
-  static const youDark = Color(0xFF8F55F0);
+  static const youDark = Color(0xFF8C52EC);
   static const youInkDark = Color(0xFFC7A0FF);
   static const Color youSoftDark = Color.fromRGBO(143, 85, 240, 0.16);
   static const Color youLineDark = Color.fromRGBO(167, 120, 250, 0.5);

@@ -41,4 +41,29 @@ void main() {
     await tester.pump();
     expect(ran, isTrue);
   });
+
+  testWidgets(
+    'setValueNotifierOutsideMouseTracker coalesces true then false in one frame',
+    (tester) async {
+      final hover = ValueNotifier<bool>(false);
+      var notifications = 0;
+      hover.addListener(() => notifications++);
+      addTearDown(hover.dispose);
+
+      setValueNotifierOutsideMouseTracker(hover, true);
+      setValueNotifierOutsideMouseTracker(hover, false);
+      expect(hover.value, isFalse);
+
+      await tester.pump();
+      expect(hover.value, isFalse);
+      expect(notifications, 0);
+
+      setValueNotifierOutsideMouseTracker(hover, true);
+      setValueNotifierOutsideMouseTracker(hover, false);
+      setValueNotifierOutsideMouseTracker(hover, true);
+      await tester.pump();
+      expect(hover.value, isTrue);
+      expect(notifications, 1);
+    },
+  );
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 
 /// How [EditorialHeader] applies horizontal insets on wide panes.
 enum EditorialHeaderWidthMode {
@@ -100,7 +101,7 @@ class EditorialHeader extends StatelessWidget {
         ? tt.headlineMedium
         : tt.displaySmall?.copyWith(
             fontSize: narrow ? 32 : 42,
-            letterSpacing: narrow ? -0.64 : -0.84,
+            letterSpacing: enjoyLetterSpacing(context, narrow ? -0.64 : -0.84),
           );
 
     final stackTrailing = narrow && titleAccessory != null && trailing != null;
@@ -203,7 +204,7 @@ class EnjoyOverline extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        letterSpacing: 11 * 0.09,
+        letterSpacing: enjoyLetterSpacing(context, 11 * 0.09),
         fontSize: 11,
         fontWeight: FontWeight.w600,
         color: color ?? t.ink3,
@@ -251,7 +252,7 @@ class EnjoySectionHeader extends StatelessWidget {
                       style: tt.displaySmall?.copyWith(
                         fontSize: 24,
                         fontWeight: FontWeight.w500,
-                        letterSpacing: -0.24,
+                        letterSpacing: enjoyLetterSpacing(context, -0.24),
                         height: 1.2,
                       ),
                     ),
