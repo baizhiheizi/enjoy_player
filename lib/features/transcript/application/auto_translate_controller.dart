@@ -3,7 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -34,8 +33,7 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
     isLineFailed: (lineIndex) => state.isLineFailed(lineIndex),
     startTranslate: (lineIndex, {required bool forceRefresh}) =>
         unawaited(_translateLine(lineIndex, forceRefresh: forceRefresh)),
-    currentCueAnchor: () =>
-        ref.read(transcriptPlaybackHighlightProvider(mediaId)).cueIndex,
+    currentCueAnchor: () => ref.read(activeCueIndexProvider(mediaId)),
     publishInFlight: (inFlightIndexes) {
       if (!ref.mounted) return;
       state = state.copyWith(inFlightIndexes: inFlightIndexes);
@@ -89,14 +87,11 @@ class AutoTranslateCtrl extends _$AutoTranslateCtrl {
       }
     });
 
-    ref.listen(
-      transcriptPlaybackHighlightProvider(mediaId).select((h) => h.cueIndex),
-      (prev, next) {
-        if (prev == next) return;
-        if (state.status != AutoTranslateStatus.active) return;
-        _queue.reprioritize(anchor: next);
-      },
-    );
+    ref.listen(activeCueIndexProvider(mediaId), (prev, next) {
+      if (prev == next) return;
+      if (state.status != AutoTranslateStatus.active) return;
+      _queue.reprioritize(anchor: next);
+    });
 
     unawaited(_hydrateIfAiSecondaryActive());
     return const AutoTranslateUiState();

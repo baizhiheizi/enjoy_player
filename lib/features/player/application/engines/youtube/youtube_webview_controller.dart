@@ -53,6 +53,25 @@ class YoutubeWebViewController {
         d.inMilliseconds / 1000.0,
       ),
       audibility: session.audibility,
+      onPushState:
+          ({
+            required Duration position,
+            Duration? newDuration,
+            required double playbackRate,
+            required bool jsPaused,
+            required bool jsEnded,
+          }) => session.pollLoop.notePushState(
+            position: position,
+            newDuration: newDuration,
+            playbackRate: playbackRate,
+            jsPaused: jsPaused,
+            jsEnded: jsEnded,
+          ),
+      onPauseEvent: () => session.pollLoop.notePauseEvent(),
+      onBufferingChanged: (buffering) =>
+          session.pollLoop.noteBuffering(buffering),
+      onSeeking: (position) => session.pollLoop.noteSeeking(position),
+      onRateChange: (rate) => session.pollLoop.noteRateChange(rate),
     );
     _navigation = YoutubeWebViewNavigation(
       session: session,
@@ -262,6 +281,11 @@ class YoutubeWebViewController {
     controller.addJavaScriptHandler(
       handlerName: YoutubeJsHandlerName.onVideoEvent,
       callback: _events.handle,
+    );
+
+    controller.addJavaScriptHandler(
+      handlerName: YoutubeJsHandlerName.onVideoState,
+      callback: _events.handleVideoState,
     );
 
     if (session.videoId.isNotEmpty && !initialWatchUrlRequested) {

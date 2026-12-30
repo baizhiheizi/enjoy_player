@@ -44,7 +44,9 @@ class _KaraokeHighlightOff extends KaraokeHighlightSettings {
 }
 
 void main() {
-  testWidgets('selectable transcript line uses SelectableText', (tester) async {
+  testWidgets('selectable transcript line uses SelectionArea and Text.rich', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       transcriptTileHarness(
         TranscriptLineTile(
@@ -65,7 +67,9 @@ void main() {
       ),
     );
 
-    expect(find.byType(SelectableText), findsOneWidget);
+    expect(find.byType(SelectionArea), findsOneWidget);
+    expect(find.byType(SelectableText), findsNothing);
+    expect(find.text('Hello world'), findsOneWidget);
   });
 
   testWidgets('non-selectable transcript line uses plain Text.rich', (
@@ -150,10 +154,11 @@ void main() {
       ),
     );
 
-    final textCenter = tester.getCenter(find.text('Hello world'));
-    await tester.tapAt(textCenter);
+    final textFinder = find.text('Hello world');
+    final helloPoint = tester.getTopLeft(textFinder) + const Offset(20, 10);
+    await tester.tapAt(helloPoint);
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(textCenter);
+    await tester.tapAt(helloPoint);
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(lookedUp, isNull);

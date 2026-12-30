@@ -58,7 +58,7 @@ final class AutoTranslateCtrlProvider
   }
 }
 
-String _$autoTranslateCtrlHash() => r'b4825b89064795181c9e7d0e078712399d67259a';
+String _$autoTranslateCtrlHash() => r'90f7263c4f89b9a8b63ed2b2689d4945d292f6ad';
 
 final class AutoTranslateCtrlFamily extends $Family
     with

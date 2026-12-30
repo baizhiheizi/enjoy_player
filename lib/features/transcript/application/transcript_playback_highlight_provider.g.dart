@@ -8,37 +8,216 @@ part of 'transcript_playback_highlight_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Current cue index (echo-aware) and karaoke current-word index.
+/// Echo-aware active cue index driven strictly by the 400 ms display bucket.
 ///
-/// `cueIndex` is `-1` when there are no lines. `wordIndex` is null when
-/// karaoke is off / still loading, `karaokeSwitchEnabled` is false (no timed
-/// words on owned media), the cue is out of range, or the position is in a
-/// gap.
+/// Returns `-1` when there are no lines. Never subscribes to the 50 ms karaoke
+/// position stream so non-active transcript rows stay idle on word ticks.
+
+@ProviderFor(activeCueIndex)
+final activeCueIndexProvider = ActiveCueIndexFamily._();
+
+/// Echo-aware active cue index driven strictly by the 400 ms display bucket.
 ///
-/// The 50 ms karaoke position stream is watched **only after** the karaoke
-/// gate passes, so karaoke-off transcripts never subscribe to the word tick
-/// stream. Consumers that only need the cue index must use
-/// `.select((h) => h.cueIndex)` (or select on a listener) so they are not
-/// rebuilt on the 50 ms word ticks; only the active transcript tile should
-/// watch the full record.
+/// Returns `-1` when there are no lines. Never subscribes to the 50 ms karaoke
+/// position stream so non-active transcript rows stay idle on word ticks.
+
+final class ActiveCueIndexProvider extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  /// Echo-aware active cue index driven strictly by the 400 ms display bucket.
+  ///
+  /// Returns `-1` when there are no lines. Never subscribes to the 50 ms karaoke
+  /// position stream so non-active transcript rows stay idle on word ticks.
+  ActiveCueIndexProvider._({
+    required ActiveCueIndexFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'activeCueIndexProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeCueIndexHash();
+
+  @override
+  String toString() {
+    return r'activeCueIndexProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    final argument = this.argument as String;
+    return activeCueIndex(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActiveCueIndexProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activeCueIndexHash() => r'290c287ec01ca6c10526f7369c35ac53db6bf031';
+
+/// Echo-aware active cue index driven strictly by the 400 ms display bucket.
+///
+/// Returns `-1` when there are no lines. Never subscribes to the 50 ms karaoke
+/// position stream so non-active transcript rows stay idle on word ticks.
+
+final class ActiveCueIndexFamily extends $Family
+    with $FunctionalFamilyOverride<int, String> {
+  ActiveCueIndexFamily._()
+    : super(
+        retry: null,
+        name: r'activeCueIndexProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Echo-aware active cue index driven strictly by the 400 ms display bucket.
+  ///
+  /// Returns `-1` when there are no lines. Never subscribes to the 50 ms karaoke
+  /// position stream so non-active transcript rows stay idle on word ticks.
+
+  ActiveCueIndexProvider call(String mediaId) =>
+      ActiveCueIndexProvider._(argument: mediaId, from: this);
+
+  @override
+  String toString() => r'activeCueIndexProvider';
+}
+
+/// Karaoke current-word index for the active cue on [mediaId].
+///
+/// Watches the 50 ms karaoke stream only after the karaoke setting and
+/// display readiness gates pass and a valid active cue exists.
+
+@ProviderFor(activeKaraokeWord)
+final activeKaraokeWordProvider = ActiveKaraokeWordFamily._();
+
+/// Karaoke current-word index for the active cue on [mediaId].
+///
+/// Watches the 50 ms karaoke stream only after the karaoke setting and
+/// display readiness gates pass and a valid active cue exists.
+
+final class ActiveKaraokeWordProvider
+    extends $FunctionalProvider<int?, int?, int?>
+    with $Provider<int?> {
+  /// Karaoke current-word index for the active cue on [mediaId].
+  ///
+  /// Watches the 50 ms karaoke stream only after the karaoke setting and
+  /// display readiness gates pass and a valid active cue exists.
+  ActiveKaraokeWordProvider._({
+    required ActiveKaraokeWordFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'activeKaraokeWordProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeKaraokeWordHash();
+
+  @override
+  String toString() {
+    return r'activeKaraokeWordProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<int?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int? create(Ref ref) {
+    final argument = this.argument as String;
+    return activeKaraokeWord(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActiveKaraokeWordProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activeKaraokeWordHash() => r'9b2fb7c98f2ca83e733f317f8700ff49d7a213ef';
+
+/// Karaoke current-word index for the active cue on [mediaId].
+///
+/// Watches the 50 ms karaoke stream only after the karaoke setting and
+/// display readiness gates pass and a valid active cue exists.
+
+final class ActiveKaraokeWordFamily extends $Family
+    with $FunctionalFamilyOverride<int?, String> {
+  ActiveKaraokeWordFamily._()
+    : super(
+        retry: null,
+        name: r'activeKaraokeWordProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Karaoke current-word index for the active cue on [mediaId].
+  ///
+  /// Watches the 50 ms karaoke stream only after the karaoke setting and
+  /// display readiness gates pass and a valid active cue exists.
+
+  ActiveKaraokeWordProvider call(String mediaId) =>
+      ActiveKaraokeWordProvider._(argument: mediaId, from: this);
+
+  @override
+  String toString() => r'activeKaraokeWordProvider';
+}
+
+/// Backwards-compatible facade combining [activeCueIndexProvider] and
+/// [activeKaraokeWordProvider].
 
 @ProviderFor(transcriptPlaybackHighlight)
 final transcriptPlaybackHighlightProvider =
     TranscriptPlaybackHighlightFamily._();
 
-/// Current cue index (echo-aware) and karaoke current-word index.
-///
-/// `cueIndex` is `-1` when there are no lines. `wordIndex` is null when
-/// karaoke is off / still loading, `karaokeSwitchEnabled` is false (no timed
-/// words on owned media), the cue is out of range, or the position is in a
-/// gap.
-///
-/// The 50 ms karaoke position stream is watched **only after** the karaoke
-/// gate passes, so karaoke-off transcripts never subscribe to the word tick
-/// stream. Consumers that only need the cue index must use
-/// `.select((h) => h.cueIndex)` (or select on a listener) so they are not
-/// rebuilt on the 50 ms word ticks; only the active transcript tile should
-/// watch the full record.
+/// Backwards-compatible facade combining [activeCueIndexProvider] and
+/// [activeKaraokeWordProvider].
 
 final class TranscriptPlaybackHighlightProvider
     extends
@@ -48,19 +227,8 @@ final class TranscriptPlaybackHighlightProvider
           TranscriptPlaybackHighlight
         >
     with $Provider<TranscriptPlaybackHighlight> {
-  /// Current cue index (echo-aware) and karaoke current-word index.
-  ///
-  /// `cueIndex` is `-1` when there are no lines. `wordIndex` is null when
-  /// karaoke is off / still loading, `karaokeSwitchEnabled` is false (no timed
-  /// words on owned media), the cue is out of range, or the position is in a
-  /// gap.
-  ///
-  /// The 50 ms karaoke position stream is watched **only after** the karaoke
-  /// gate passes, so karaoke-off transcripts never subscribe to the word tick
-  /// stream. Consumers that only need the cue index must use
-  /// `.select((h) => h.cueIndex)` (or select on a listener) so they are not
-  /// rebuilt on the 50 ms word ticks; only the active transcript tile should
-  /// watch the full record.
+  /// Backwards-compatible facade combining [activeCueIndexProvider] and
+  /// [activeKaraokeWordProvider].
   TranscriptPlaybackHighlightProvider._({
     required TranscriptPlaybackHighlightFamily super.from,
     required String super.argument,
@@ -115,21 +283,10 @@ final class TranscriptPlaybackHighlightProvider
 }
 
 String _$transcriptPlaybackHighlightHash() =>
-    r'2a0d19784bd3e6aa60115c8b57ae0449d424e971';
+    r'6593358edaae1550199695ceb65dbcff24f29a13';
 
-/// Current cue index (echo-aware) and karaoke current-word index.
-///
-/// `cueIndex` is `-1` when there are no lines. `wordIndex` is null when
-/// karaoke is off / still loading, `karaokeSwitchEnabled` is false (no timed
-/// words on owned media), the cue is out of range, or the position is in a
-/// gap.
-///
-/// The 50 ms karaoke position stream is watched **only after** the karaoke
-/// gate passes, so karaoke-off transcripts never subscribe to the word tick
-/// stream. Consumers that only need the cue index must use
-/// `.select((h) => h.cueIndex)` (or select on a listener) so they are not
-/// rebuilt on the 50 ms word ticks; only the active transcript tile should
-/// watch the full record.
+/// Backwards-compatible facade combining [activeCueIndexProvider] and
+/// [activeKaraokeWordProvider].
 
 final class TranscriptPlaybackHighlightFamily extends $Family
     with $FunctionalFamilyOverride<TranscriptPlaybackHighlight, String> {
@@ -142,19 +299,8 @@ final class TranscriptPlaybackHighlightFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Current cue index (echo-aware) and karaoke current-word index.
-  ///
-  /// `cueIndex` is `-1` when there are no lines. `wordIndex` is null when
-  /// karaoke is off / still loading, `karaokeSwitchEnabled` is false (no timed
-  /// words on owned media), the cue is out of range, or the position is in a
-  /// gap.
-  ///
-  /// The 50 ms karaoke position stream is watched **only after** the karaoke
-  /// gate passes, so karaoke-off transcripts never subscribe to the word tick
-  /// stream. Consumers that only need the cue index must use
-  /// `.select((h) => h.cueIndex)` (or select on a listener) so they are not
-  /// rebuilt on the 50 ms word ticks; only the active transcript tile should
-  /// watch the full record.
+  /// Backwards-compatible facade combining [activeCueIndexProvider] and
+  /// [activeKaraokeWordProvider].
 
   TranscriptPlaybackHighlightProvider call(String mediaId) =>
       TranscriptPlaybackHighlightProvider._(argument: mediaId, from: this);

@@ -111,7 +111,7 @@ void main() {
     }
   });
 
-  test('backs off after healthy pairs instead of sampling forever fast', () {
+  test('stops permanently once frame liveness is confirmed', () {
     fakeAsync((async) {
       var samples = 0;
       final watchdog = YoutubeFrameWatchdog(
@@ -122,58 +122,82 @@ void main() {
         playingCheck: () => true,
         stalledCallback: () {},
         pairInterval: const Duration(milliseconds: 900),
-        slowPairInterval: const Duration(seconds: 15),
-        healthyPairsBeforeBackoff: 3,
-        sleepFn: (delay) => Future<void>.value(),
-      )..start();
-
-      async.elapse(const Duration(seconds: 31));
-
-      expect(watchdog.isRunning, isTrue);
-      expect(watchdog.verdictFired, isFalse);
-      expect(
-        samples,
-        lessThanOrEqualTo(12),
-        reason: 'three fast pairs then ~15 s cadence, not ~34 fast pairs',
-      );
-      watchdog.dispose();
-    });
-  });
-
-  test('a stalled pair returns the probe to the fast cadence', () {
-    fakeAsync((async) {
-      var samples = 0;
-      var black = false;
-      final watchdog = YoutubeFrameWatchdog(
-        sampleProvider: () async {
-          samples++;
-          return black
-              ? (mean: 0.01, deviation: 0.005)
-              : (mean: 0.9, deviation: 0.02);
-        },
-        playingCheck: () => true,
-        stalledCallback: () {},
-        pairInterval: const Duration(milliseconds: 900),
-        slowPairInterval: const Duration(seconds: 15),
-        healthyPairsBeforeBackoff: 1,
+        requiredHealthyPairs: 3,
         sleepFn: (delay) => Future<void>.value(),
       )..start();
 
       async.elapse(const Duration(seconds: 5));
-      final samplesBeforeSlow = samples;
-      expect(samplesBeforeSlow, lessThanOrEqualTo(4));
+      expect(watchdog.livenessConfirmed, isTrue);
+      expect(watchdog.isRunning, isFalse);
+      expect(watchdog.verdictFired, isFalse);
+      final samplesAtStop = samples;
+      expect(samplesAtStop, 6);
 
-      black = true;
-      async.elapse(const Duration(seconds: 16));
+      async.elapse(const Duration(minutes: 5));
       expect(
         samples,
-        greaterThan(samplesBeforeSlow),
-        reason:
-            'a stalled pair must not leave the probe parked at 15 s; '
-            'three stalled pairs then fire the verdict',
+        samplesAtStop,
+        reason: 'no steady-state GPU readbacks after liveness is confirmed',
       );
-      expect(watchdog.verdictFired, isTrue);
       watchdog.dispose();
     });
   });
+
+  test('stops permanently after maxProbeAttempts even on ambiguous frames', () {
+    fakeAsync((async) {
+      var samples = 0;
+      final watchdog = YoutubeFrameWatchdog(
+        sampleProvider: () async {
+          samples++;
+          return samples.isOdd ? blackFrame() : (mean: 0.9, deviation: 0.02);
+        },
+        playingCheck: () => true,
+        stalledCallback: () {},
+        pairInterval: const Duration(milliseconds: 900),
+        requiredHealthyPairs: 10,
+        requiredStalledPairs: 10,
+        maxProbeAttempts: 4,
+        sleepFn: (delay) => Future<void>.value(),
+      )..start();
+
+      async.elapse(const Duration(seconds: 30));
+
+      expect(watchdog.isRunning, isFalse);
+      expect(watchdog.livenessConfirmed, isFalse);
+      expect(watchdog.verdictFired, isFalse);
+      expect(watchdog.probeAttempts, 4);
+      final samplesAtStop = samples;
+
+      async.elapse(const Duration(minutes: 5));
+      expect(samples, samplesAtStop);
+      watchdog.dispose();
+    });
+  });
+
+  test(
+    'stops permanently after maxProbeAttempts even when samples are null',
+    () {
+      fakeAsync((async) {
+        var samples = 0;
+        final watchdog = YoutubeFrameWatchdog(
+          sampleProvider: () async {
+            samples++;
+            return null;
+          },
+          playingCheck: () => true,
+          stalledCallback: () {},
+          pairInterval: const Duration(milliseconds: 900),
+          maxProbeAttempts: 3,
+          sleepFn: (delay) => Future<void>.value(),
+        )..start();
+
+        async.elapse(const Duration(seconds: 30));
+
+        expect(watchdog.isRunning, isFalse);
+        expect(watchdog.probeAttempts, 3);
+        expect(samples, 3);
+        watchdog.dispose();
+      });
+    },
+  );
 }

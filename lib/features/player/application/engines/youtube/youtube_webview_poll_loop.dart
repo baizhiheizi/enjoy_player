@@ -1,7 +1,9 @@
-/// Position/duration polling loop for the YouTube watch WebView.
+/// Event-push position interpolator and fallback health heartbeat for YouTube.
 library;
 
 import 'dart:async';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_audible_playback_policy.dart';
@@ -11,12 +13,11 @@ import 'package:enjoy_player/features/player/application/engines/youtube/youtube
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_video_event.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
+import 'package:enjoy_player/features/player/application/position_buckets.dart';
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 
 typedef YoutubePlaybackProgressFn = void Function(Duration position);
 
-/// Injectable poll body for unit tests (defaults to
-/// [YoutubeWebViewBridge.poll]).
 typedef YoutubePollFn =
     Future<void> Function({
       required bool disposed,
@@ -30,21 +31,14 @@ typedef YoutubePollFn =
       onResult,
     });
 
-/// Injectable immediate-pause retry play (defaults to
-/// [YoutubeWebViewBridge.play]).
 typedef YoutubeRetryPlayFn = Future<void> Function(YoutubeJsChannel? channel);
 
 final _logPoll = logNamed('YouTubeWebViewPollLoop');
 
-/// DOM poll for `<video>` play state (see [YoutubeWebViewBridge.poll]).
-///
-/// A one-shot [Timer] chain, not [Timer.periodic]: the cadence is a decision
-/// made per tick. While anything is live — playing, an unconfirmed pause
-/// streak, a paused position that is still moving — it is [pollTick]; once a
-/// pause is CONFIRMED and quiet it backs off to [pausedPollBackoff] (issue
-/// #662), escalates to [quietPollBackoff] after [quietEscalationAfter] of
-/// uninterrupted quiet (issue #810 G), and [start] puts it back on every play
-/// intent or state transition.
+/// Drives smooth YouTube position updates from injected `<video>` event pushes
+/// plus a pure-Dart monotonic interpolator, keeping a slow fallback heartbeat
+/// when pushes are healthy and falling back to [pollTick] when pushes are
+/// absent or a pause awaits confirmation.
 class YoutubeWebViewPollLoop {
   YoutubeWebViewPollLoop({
     required this.session,
@@ -55,6 +49,9 @@ class YoutubeWebViewPollLoop {
     this.pausedPollBackoff = defaultPausedPollBackoff,
     this.quietPollBackoff = defaultQuietPollBackoff,
     this.quietEscalationAfter = defaultQuietEscalationAfter,
+    this.healthyHeartbeatInterval = defaultHealthyHeartbeatInterval,
+    this.pushStaleAfter = defaultPushStaleAfter,
+    this.interpolationInterval = defaultInterpolationInterval,
     MonotonicClock? clock,
     YoutubePollFn? pollFn,
     YoutubeRetryPlayFn? retryPlay,
@@ -67,92 +64,60 @@ class YoutubeWebViewPollLoop {
              await YoutubeWebViewBridge.playWhenReady(channel);
            });
 
-  /// Cadence once a pause is confirmed AND the position has stopped moving
-  /// (issue #662). Shadow reading pauses a lot, and every tick is a JS
-  /// evaluation inside the WebView; 250 ms buys nothing on a paused element.
-  /// Never applied before a pause is confirmed — the confirmation window
-  /// itself ([YoutubeSession.pauseConfirmPollTicks] × [pollTick], which the
-  /// audible-playback joint invariant is checked against) must keep its full
-  /// resolution, and an idle-but-never-played document still needs fast
-  /// sampling to catch its first metadata.
   static const Duration defaultPausedPollBackoff = Duration(seconds: 1);
-
-  /// Cadence once a confirmed pause has stayed quiet for
-  /// [quietEscalationAfter] (issue #810 G): a tab left paused for the rest of
-  /// the session must not keep a JS eval + timer wakeup per second alive.
-  /// Any play intent, state transition, or position movement re-arms the
-  /// fast cadences through [start] / the quiet-reset.
   static const Duration defaultQuietPollBackoff = Duration(seconds: 30);
-
-  /// Uninterrupted quiet a confirmed pause must accumulate before the loop
-  /// escalates from [pausedPollBackoff] to [quietPollBackoff].
   static const Duration defaultQuietEscalationAfter = Duration(minutes: 2);
+  static const Duration defaultHealthyHeartbeatInterval = Duration(seconds: 5);
+  static const Duration defaultPushStaleAfter = Duration(seconds: 4);
+  static const Duration defaultInterpolationInterval = Duration(
+    milliseconds: kPositionBucketKaraokeMs,
+  );
 
   final YoutubeSession session;
   final YoutubeJsChannel? Function() jsChannel;
   final YoutubeFirstPlayingFn onFirstPlaying;
-
-  /// Notifies when position advances (volume-restore progress gate).
   final YoutubePlaybackProgressFn? onPlaybackProgress;
-
   final YoutubePollFn pollFn;
-
-  /// One-shot play re-issue for the immediate-pause retry (D8).
   final YoutubeRetryPlayFn retryPlay;
-
-  /// Live cadence — [YoutubeAudiblePlaybackPolicy.pollTick] is the canonical
-  /// home of the default (the pause-confirmation invariant reads against it).
   final Duration pollTick;
-
-  /// Cadence while a confirmed pause sits quiet; see
-  /// [defaultPausedPollBackoff].
   final Duration pausedPollBackoff;
-
-  /// Deep cadence once the quiet has outlived [quietEscalationAfter]; see
-  /// [defaultQuietPollBackoff].
   final Duration quietPollBackoff;
-
-  /// Quiet window that promotes [pausedPollBackoff] to [quietPollBackoff].
   final Duration quietEscalationAfter;
-
-  /// Measures the quiet window on a monotonic source (issue #665).
+  final Duration healthyHeartbeatInterval;
+  final Duration pushStaleAfter;
+  final Duration interpolationInterval;
   final MonotonicClock clock;
 
   Timer? _pollTimer;
   Timer? _pollKickTimer;
-
-  /// A poll is awaited but not finished yet. The timer chain does not wait
-  /// for the previous callback, so a read that outlives one [pollTick] — a
-  /// heavy page, the inject sweep, a GC pause — used to let the next tick
-  /// issue a second read while the first was still outstanding. Two
-  /// overlapping reads resolve in completion order, not issue order, so the
-  /// OLDER DOM snapshot could apply last: a stale `s=1` landing after
-  /// end-of-media runs [YoutubeSession.notePlayingConfirmed], which clears
-  /// `_playbackCompleted` and re-emits `playing=true` on a video that is
-  /// already over (issue #655). Dropping the tick rather than queuing it
-  /// keeps the cadence self-correcting — the next period samples the DOM
-  /// again, so a slow page loses nothing but the ordering hazard.
+  Timer? _interpolationTimer;
   bool _pollInFlight = false;
-
-  /// A pause has been confirmed since the last play intent. The backoff is
-  /// keyed to a CONFIRMED pause only: [decidePollTransition] reports
-  /// [PauseStreaking] while Dart still believes it is playing, and every
-  /// later paused read is a [PollIdleTick], so "idle" alone would back the
-  /// loop off before it ever confirmed anything.
   bool _pauseConfirmed = false;
-
-  /// The confirmed pause is not producing new information — the position has
-  /// stopped moving since the previous read.
   bool _pauseQuiet = false;
-
-  /// When the current quiet stretch began (`null` while not quiet) — the
-  /// [quietEscalationAfter] window is measured from here on [clock].
+  bool _pauseConfirmationActive = false;
   Duration? _quietSince;
-
-  /// Position from the previous read; the "quiet" half of the backoff test.
   Duration _lastReadPosition = Duration.zero;
+  Duration? _lastPushAt;
+  Duration _anchorPosition = Duration.zero;
+  Duration? _anchorClock;
+  double _playbackRate = 1.0;
 
   bool get isRunning => _pollTimer != null;
+
+  @visibleForTesting
+  bool get isInterpolating => _interpolationTimer != null;
+
+  @visibleForTesting
+  bool get hasFreshPush => _isPushFresh();
+
+  @visibleForTesting
+  double get playbackRate => _playbackRate;
+
+  bool _isPushFresh() {
+    final last = _lastPushAt;
+    if (last == null) return false;
+    return clock.now() - last < pushStaleAfter;
+  }
 
   void scheduleKick() {
     _pollKickTimer?.cancel();
@@ -165,6 +130,7 @@ class YoutubeWebViewPollLoop {
   void start() {
     _pauseConfirmed = false;
     _pauseQuiet = false;
+    _pauseConfirmationActive = false;
     _quietSince = null;
     session.resetPauseStreak();
     _pollTimer?.cancel();
@@ -176,16 +142,165 @@ class YoutubeWebViewPollLoop {
     _pollTimer = null;
     _pollKickTimer?.cancel();
     _pollKickTimer = null;
+    stopInterpolation();
+  }
+
+  void stopInterpolation() {
+    _interpolationTimer?.cancel();
+    _interpolationTimer = null;
+    _anchorClock = null;
+  }
+
+  Duration _currentInterpolatedPosition() {
+    final anchorAt = _anchorClock;
+    if (anchorAt == null) return _anchorPosition;
+    final elapsedUs = (clock.now() - anchorAt).inMicroseconds;
+    if (elapsedUs <= 0) return _anchorPosition;
+    final deltaUs = (elapsedUs * _playbackRate).round();
+    final raw = _anchorPosition + Duration(microseconds: deltaUs);
+    final dur = session.lastDuration;
+    if (dur > Duration.zero && raw > dur) return dur;
+    return raw < Duration.zero ? Duration.zero : raw;
+  }
+
+  void _startInterpolation(Duration anchorPosition) {
+    _anchorPosition = anchorPosition;
+    _anchorClock = clock.now();
+    if (_interpolationTimer != null) return;
+    if (session.disposed ||
+        !session.playing ||
+        session.buffering ||
+        session.playbackCompleted) {
+      return;
+    }
+    _interpolationTimer = Timer.periodic(interpolationInterval, (_) {
+      if (session.disposed ||
+          !session.playing ||
+          session.buffering ||
+          session.playbackCompleted) {
+        stopInterpolation();
+        return;
+      }
+      session.emitPosition(_currentInterpolatedPosition());
+    });
+  }
+
+  /// Applies an authoritative state snapshot pushed from the page script.
+  void notePushState({
+    required Duration position,
+    Duration? newDuration,
+    required double playbackRate,
+    required bool jsPaused,
+    required bool jsEnded,
+    bool isAuthoritativeProgress = true,
+  }) {
+    if (session.disposed) return;
+    _lastPushAt = clock.now();
+    if (playbackRate.isFinite && playbackRate > 0) {
+      _playbackRate = playbackRate;
+    }
+    _anchorPosition = position;
+    _lastReadPosition = position;
+    session.emitPosition(position);
+    if (newDuration != null &&
+        newDuration > Duration.zero &&
+        newDuration != session.lastDuration) {
+      session.emitDuration(newDuration);
+    }
+
+    if (jsEnded) {
+      stopInterpolation();
+      _pauseConfirmationActive = false;
+      session.noteEnded();
+      stop();
+      return;
+    }
+
+    if (jsPaused) {
+      stopInterpolation();
+      if (session.playing) {
+        _pauseConfirmationActive = true;
+        _armTimerForCurrentState();
+      }
+      return;
+    }
+
+    _pauseConfirmationActive = false;
+    _pauseConfirmed = false;
+    _pauseQuiet = false;
+    _quietSince = null;
+    if (isAuthoritativeProgress) {
+      onPlaybackProgress?.call(position);
+    }
+    session.notePlayingConfirmed();
+    onFirstPlaying();
+    if (!session.buffering) {
+      _startInterpolation(position);
+    }
+    _armTimerForCurrentState();
+  }
+
+  /// Stops interpolation on DOM `pause` and arms fast pause confirmation.
+  void notePauseEvent() {
+    stopInterpolation();
+    if (session.disposed || session.playbackCompleted) return;
+    if (!_pauseConfirmed) {
+      _pauseConfirmationActive = true;
+      _armTimerForCurrentState();
+    }
+  }
+
+  /// Stops interpolation while buffering and resumes when data returns.
+  void noteBuffering(bool buffering) {
+    if (buffering) {
+      stopInterpolation();
+    } else if (!session.disposed &&
+        session.playing &&
+        !session.playbackCompleted &&
+        _isPushFresh()) {
+      _startInterpolation(session.lastPosition);
+    }
+  }
+
+  /// Stops interpolation across a seek and anchors at [position] when provided.
+  void noteSeeking(Duration? position) {
+    stopInterpolation();
+    if (position != null) {
+      _anchorPosition = position;
+      session.emitPosition(position);
+    }
+  }
+
+  /// Re-anchors the interpolator with a new playback rate without a bridge read.
+  void noteRateChange(double rate) {
+    if (!rate.isFinite || rate <= 0) return;
+    final current = _interpolationTimer != null
+        ? _currentInterpolatedPosition()
+        : session.lastPosition;
+    _playbackRate = rate;
+    _anchorPosition = current;
+    if (_interpolationTimer != null) {
+      _anchorClock = clock.now();
+    }
+  }
+
+  void _armTimerForCurrentState() {
+    _pollTimer?.cancel();
+    _scheduleNext();
   }
 
   Duration _nextDelay() {
-    if (!_pauseConfirmed || !_pauseQuiet) return pollTick;
-    final quietSince = _quietSince;
-    if (quietSince == null) return pausedPollBackoff;
-    final quietFor = clock.now() - quietSince;
-    return quietFor >= quietEscalationAfter
-        ? quietPollBackoff
-        : pausedPollBackoff;
+    if (_pauseConfirmationActive) return pollTick;
+    if (_pauseConfirmed && _pauseQuiet) {
+      final quietSince = _quietSince;
+      if (quietSince == null) return pausedPollBackoff;
+      final quietFor = clock.now() - quietSince;
+      return quietFor >= quietEscalationAfter
+          ? quietPollBackoff
+          : pausedPollBackoff;
+    }
+    if (_isPushFresh()) return healthyHeartbeatInterval;
+    return pollTick;
   }
 
   void _notePauseQuiet({required bool positionMoved}) {
@@ -201,12 +316,116 @@ class YoutubeWebViewPollLoop {
     _pollTimer = Timer(_nextDelay(), _onTick);
   }
 
-  /// One-shot chain link. Re-arms BEFORE the read so the cadence stays
-  /// independent of read latency — exactly the [Timer.periodic] property the
-  /// in-flight guard was written against.
   void _onTick() {
+    if (!_pauseConfirmationActive && _isPushFresh()) {
+      _scheduleNext();
+      return;
+    }
     _scheduleNext();
     unawaited(_tick());
+  }
+
+  void _applySample({
+    required Duration position,
+    Duration? newDuration,
+    required bool jsPaused,
+    required bool jsEnded,
+  }) {
+    if (session.disposed) return;
+    session.emitPosition(position);
+    final positionMoved = position != _lastReadPosition;
+    _lastReadPosition = position;
+    if (newDuration != null &&
+        newDuration > Duration.zero &&
+        newDuration != session.lastDuration) {
+      session.emitDuration(newDuration);
+    }
+    if (!jsPaused && !jsEnded) {
+      onPlaybackProgress?.call(position);
+    }
+    final transition = decidePollTransition(
+      jsEnded: jsEnded,
+      jsPaused: jsPaused,
+      playing: session.playing,
+      pausedPollStreak: session.pausedPollStreak,
+      pauseConfirmThreshold: YoutubeSession.pauseConfirmPollTicks,
+      playbackCompleted: session.playbackCompleted,
+    );
+    switch (transition) {
+      case MediaJustEnded():
+        stopInterpolation();
+        _pauseConfirmationActive = false;
+        session.noteEnded();
+        stop();
+      case PauseStreaking(:final confirmed, :final newStreak):
+        stopInterpolation();
+        session.notePauseStreak(newStreak);
+        if (confirmed) {
+          _pauseConfirmationActive = false;
+          _pauseConfirmed = true;
+          _notePauseQuiet(positionMoved: positionMoved);
+          final immediate = session.isImmediatePause();
+          final retry = session.playRetry.decideConfirmedPause(
+            immediate: immediate,
+            disposed: session.disposed,
+            playbackCompleted: session.playbackCompleted,
+          );
+          _logPoll.fine(
+            'youtube pause confirmed vid=${session.videoId} '
+            'positionMs=${position.inMilliseconds} '
+            'immediate=$immediate '
+            'explicitPlay=${session.explicitPlayAttempted}',
+          );
+          if (immediate) {
+            _logPoll.info(
+              'youtube immediate pause vid=${session.videoId} '
+              'positionMs=${position.inMilliseconds}',
+            );
+          }
+          session.notePauseConfirmed();
+          switch (retry) {
+            case RetryPlayOnce():
+              session.clearUserPlayInFlight();
+              session.noteAutoPlayRetry();
+              _logPoll.info(
+                'youtube immediate pause retry vid=${session.videoId}',
+              );
+              unawaited(
+                retryPlay(jsChannel()).catchError((
+                  Object error,
+                  StackTrace stackTrace,
+                ) {
+                  _logPoll.warning(
+                    'youtube immediate pause retry failed '
+                    'vid=${session.videoId}',
+                    error,
+                    stackTrace,
+                  );
+                }),
+              );
+            case SurfacePause():
+              if (immediate || session.explicitPlayAttempted) {
+                session.scheduleRecoveryHint();
+              }
+          }
+        }
+      case PollPlaying():
+        session.notePlayingConfirmed();
+        onFirstPlaying();
+        if (session.buffering) {
+          session.emitBuffering(false);
+        }
+        _pauseConfirmationActive = false;
+        _pauseConfirmed = false;
+        _pauseQuiet = false;
+        _quietSince = null;
+      case PollIdleTick():
+        session.resetPauseStreak();
+        if (_pauseConfirmed) {
+          _pauseConfirmationActive = false;
+          _notePauseQuiet(positionMoved: positionMoved);
+        }
+    }
   }
 
   Future<void> _tick() async {
@@ -216,104 +435,7 @@ class YoutubeWebViewPollLoop {
       await pollFn(
         disposed: session.disposed,
         channel: jsChannel(),
-        onResult:
-            ({
-              required Duration position,
-              Duration? newDuration,
-              required bool jsPaused,
-              required bool jsEnded,
-            }) {
-              if (session.disposed) return;
-              session.emitPosition(position);
-              final positionMoved = position != _lastReadPosition;
-              _lastReadPosition = position;
-              if (newDuration != null &&
-                  newDuration > Duration.zero &&
-                  newDuration != session.lastDuration) {
-                session.emitDuration(newDuration);
-              }
-              if (!jsPaused && !jsEnded) {
-                onPlaybackProgress?.call(position);
-              }
-              final transition = decidePollTransition(
-                jsEnded: jsEnded,
-                jsPaused: jsPaused,
-                playing: session.playing,
-                pausedPollStreak: session.pausedPollStreak,
-                pauseConfirmThreshold: YoutubeSession.pauseConfirmPollTicks,
-                playbackCompleted: session.playbackCompleted,
-              );
-              switch (transition) {
-                case MediaJustEnded():
-                  session.noteEnded();
-                  stop();
-                case PauseStreaking(:final confirmed, :final newStreak):
-                  session.notePauseStreak(newStreak);
-                  if (confirmed) {
-                    _pauseConfirmed = true;
-                    _notePauseQuiet(positionMoved: positionMoved);
-                    final immediate = session.isImmediatePause();
-                    final retry = session.playRetry.decideConfirmedPause(
-                      immediate: immediate,
-                      disposed: session.disposed,
-                      playbackCompleted: session.playbackCompleted,
-                    );
-                    _logPoll.fine(
-                      'youtube pause confirmed vid=${session.videoId} '
-                      'positionMs=${position.inMilliseconds} '
-                      'immediate=$immediate '
-                      'explicitPlay=${session.explicitPlayAttempted}',
-                    );
-                    if (immediate) {
-                      _logPoll.info(
-                        'youtube immediate pause vid=${session.videoId} '
-                        'positionMs=${position.inMilliseconds}',
-                      );
-                    }
-                    session.notePauseConfirmed();
-                    switch (retry) {
-                      case RetryPlayOnce():
-                        session.clearUserPlayInFlight();
-                        session.noteAutoPlayRetry();
-                        _logPoll.info(
-                          'youtube immediate pause retry vid='
-                          '${session.videoId}',
-                        );
-                        unawaited(
-                          retryPlay(jsChannel()).catchError((
-                            Object error,
-                            StackTrace stackTrace,
-                          ) {
-                            _logPoll.warning(
-                              'youtube immediate pause retry failed '
-                              'vid=${session.videoId}',
-                              error,
-                              stackTrace,
-                            );
-                          }),
-                        );
-                      case SurfacePause():
-                        if (immediate || session.explicitPlayAttempted) {
-                          session.scheduleRecoveryHint();
-                        }
-                    }
-                  }
-                case PollPlaying():
-                  session.notePlayingConfirmed();
-                  onFirstPlaying();
-                  if (session.buffering) {
-                    session.emitBuffering(false);
-                  }
-                  _pauseConfirmed = false;
-                  _pauseQuiet = false;
-                  _quietSince = null;
-                case PollIdleTick():
-                  session.resetPauseStreak();
-                  if (_pauseConfirmed) {
-                    _notePauseQuiet(positionMoved: positionMoved);
-                  }
-              }
-            },
+        onResult: _applySample,
       );
     } finally {
       _pollInFlight = false;

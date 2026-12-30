@@ -1,21 +1,23 @@
 /// Primary and secondary transcript text content with blur and markup styling.
 library;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
-import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_blur_text.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_karaoke_underline.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_selection_toolbar.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
+export 'package:enjoy_player/features/transcript/presentation/transcript_karaoke_underline.dart';
 
 class TranscriptTileText extends StatelessWidget {
   const TranscriptTileText({
@@ -257,7 +259,7 @@ class TranscriptTileText extends StatelessWidget {
   }
 }
 
-class _ActivePlainKaraokeTextLeaf extends ConsumerWidget {
+class _ActivePlainKaraokeTextLeaf extends ConsumerStatefulWidget {
   const _ActivePlainKaraokeTextLeaf({
     required this.mediaId,
     required this.line,
@@ -281,29 +283,56 @@ class _ActivePlainKaraokeTextLeaf extends ConsumerWidget {
   final ValueChanged<String>? onLookupRequested;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final wordIndex = ref.watch(
-      transcriptPlaybackHighlightProvider(mediaId).select((h) => h.wordIndex),
+  ConsumerState<_ActivePlainKaraokeTextLeaf> createState() =>
+      _ActivePlainKaraokeTextLeafState();
+}
+
+class _ActivePlainKaraokeTextLeafState
+    extends ConsumerState<_ActivePlainKaraokeTextLeaf> {
+  late final ValueNotifier<int?> _activeWord = ValueNotifier<int?>(
+    ref.read(activeKaraokeWordProvider(widget.mediaId)),
+  );
+
+  @override
+  void didUpdateWidget(_ActivePlainKaraokeTextLeaf oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mediaId != widget.mediaId) {
+      _activeWord.value = ref.read(activeKaraokeWordProvider(widget.mediaId));
+    }
+  }
+
+  @override
+  void dispose() {
+    _activeWord.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int?>(
+      activeKaraokeWordProvider(widget.mediaId),
+      (_, next) => _activeWord.value = next,
     );
-    final karaokeRange = wordIndex == null
-        ? null
-        : wordHighlightRange(primaryPlain, line.timeline, wordIndex);
     final primarySpan = transcriptMarkupToTextSpan(
-      line.text,
-      baseBody,
-      defaultColor: lineFg,
+      widget.line.text,
+      widget.baseBody,
+      defaultColor: widget.lineFg,
       emphasize: false,
-      highlightRange: karaokeRange,
-      highlightFill: karaokeRange == null ? null : karaokeFillColor,
-      highlightUnderline: true,
     );
-    return selectable
-        ? TranscriptSelectableRichText(
-            span: primarySpan,
-            onTap: onRevealHoldOnly,
-            onLookupRequested: onLookupRequested,
+    final text = TranscriptKaraokeUnderline(
+      plainText: widget.primaryPlain,
+      timeline: widget.line.timeline,
+      activeWordListenable: _activeWord,
+      underlineColor: widget.karaokeFillColor,
+      child: Text.rich(primarySpan),
+    );
+    return widget.selectable
+        ? TranscriptWordSelectionArea(
+            onTap: widget.onRevealHoldOnly,
+            onLookupRequested: widget.onLookupRequested,
+            child: text,
           )
-        : Text.rich(primarySpan);
+        : text;
   }
 }
 
@@ -344,16 +373,14 @@ class _ActiveAlignedWordsLeaf extends ConsumerStatefulWidget {
 class _ActiveAlignedWordsLeafState
     extends ConsumerState<_ActiveAlignedWordsLeaf> {
   late final ValueNotifier<int?> _activeWord = ValueNotifier<int?>(
-    ref.read(transcriptPlaybackHighlightProvider(widget.mediaId)).wordIndex,
+    ref.read(activeKaraokeWordProvider(widget.mediaId)),
   );
 
   @override
   void didUpdateWidget(_ActiveAlignedWordsLeaf oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mediaId != widget.mediaId) {
-      _activeWord.value = ref
-          .read(transcriptPlaybackHighlightProvider(widget.mediaId))
-          .wordIndex;
+      _activeWord.value = ref.read(activeKaraokeWordProvider(widget.mediaId));
     }
   }
 
@@ -366,9 +393,7 @@ class _ActiveAlignedWordsLeafState
   @override
   Widget build(BuildContext context) {
     ref.listen<int?>(
-      transcriptPlaybackHighlightProvider(
-        widget.mediaId,
-      ).select((h) => h.wordIndex),
+      activeKaraokeWordProvider(widget.mediaId),
       (_, next) => _activeWord.value = next,
     );
     return TranscriptAlignedWords(

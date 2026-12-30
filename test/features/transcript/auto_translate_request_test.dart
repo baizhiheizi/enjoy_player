@@ -352,9 +352,8 @@ void main() {
           translationCapabilityProvider.overrideWithValue(fake),
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
           appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
-          transcriptPlaybackHighlightProvider(
-            mediaId,
-          ).overrideWithValue((cueIndex: 2, wordIndex: null)),
+          activeCueIndexProvider(mediaId).overrideWithValue(2),
+          activeKaraokeWordProvider(mediaId).overrideWithValue(null),
         ],
       );
       await container.read(authCtrlProvider.future);

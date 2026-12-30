@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_blur_mod
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_render.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
@@ -161,12 +162,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TranscriptAlignedWords), findsWidgets);
-      expect(find.text(helloIpa), findsWidgets);
-      expect(find.text('Hello'), findsWidgets);
+      final canvasRenderers = find
+          .descendant(
+            of: find.byType(TranscriptAlignedWords),
+            matching: find.byWidgetPredicate(
+              (w) => w is AlignedWordsCanvas || w is SelectableAlignedWords,
+            ),
+          )
+          .evaluate()
+          .map((e) => e.renderObject!)
+          .toList();
+      expect(canvasRenderers, hasLength(2));
+      final nonSelEntries =
+          (canvasRenderers[0] as RenderAlignedWordsCanvas).debugEntries;
+      final selEntries =
+          (canvasRenderers[1] as RenderSelectableAlignedWords).debugEntries;
+      expect(nonSelEntries.first.ipa, helloIpa);
+      expect(nonSelEntries.first.ipaColor, AppColors.ink3Light);
+      expect(nonSelEntries.first.text, 'Hello');
+      expect(selEntries.first.ipa, helloIpa);
+      expect(find.text('Hello'), findsOneWidget);
       expect(find.byType(Chip), findsNothing);
-
-      final ipaText = tester.widget<Text>(find.text(helloIpa).first);
-      expect(ipaText.style?.color, AppColors.ink3Light);
 
       await tester.tap(find.byType(EnjoyPressable).first);
       expect(taps, 1);
@@ -219,9 +235,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hello'), findsOneWidget);
-    expect(find.text('world'), findsOneWidget);
-    expect(find.text(worldIpa), findsOneWidget);
+    final renderer =
+        tester.renderObject(find.byType(AlignedWordsCanvas))
+            as RenderAlignedWordsCanvas;
+    final entries = renderer.debugEntries;
+    expect(entries.map((e) => e.text), ['Hello', 'world']);
+    expect(entries[0].ipa, isNull);
+    expect(entries[1].ipa, worldIpa);
     expect(find.byType(Chip), findsNothing);
   });
 
@@ -245,8 +265,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TranscriptAlignedWords), findsOneWidget);
-      expect(find.text(helloIpa), findsOneWidget);
-      expect(find.text(worldIpa), findsOneWidget);
+      final renderer =
+          tester.renderObject(find.byType(AlignedWordsCanvas))
+              as RenderAlignedWordsCanvas;
+      expect(renderer.debugEntries.map((e) => e.ipa), [helloIpa, worldIpa]);
     },
   );
 
@@ -269,10 +291,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final (word, ipa) in [('Hello', helloIpa), ('world', worldIpa)]) {
-      final wordLeft = tester.getTopLeft(find.text(word)).dx;
-      final ipaLeft = tester.getTopLeft(find.text(ipa)).dx;
-      expect(ipaLeft - wordLeft, moreOrLessEquals(1, epsilon: 0.01));
+    final renderer =
+        tester.renderObject(find.byType(AlignedWordsCanvas))
+            as RenderAlignedWordsCanvas;
+    for (final entry in renderer.debugEntries) {
+      expect(
+        entry.ipaRect!.left - entry.wordRect.left,
+        moreOrLessEquals(1, epsilon: 0.01),
+      );
     }
   });
 
@@ -391,7 +417,23 @@ void main() {
 
       final inactiveStateful = countStatefulDescendants(inactiveAligned);
       final activeStateful = countStatefulDescendants(activeAligned);
-      expect(activeStateful - inactiveStateful, words.length);
+      expect(inactiveStateful, 0);
+      expect(activeStateful, 0);
+      expect(
+        find.descendant(
+          of: inactiveAligned,
+          matching: find.byType(AlignedWordsCanvas),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: inactiveAligned, matching: find.byType(Column)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: inactiveAligned, matching: find.byType(Wrap)),
+        findsNothing,
+      );
 
       await tester.pumpWidget(
         _harness(

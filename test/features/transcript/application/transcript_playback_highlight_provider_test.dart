@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,4 +152,78 @@ void main() {
       wordIndex: null,
     ));
   });
+
+  test(
+    'karaoke 50ms ticks update activeKaraokeWord without recomputing activeCueIndex',
+    () async {
+      await db.settingsDao.setValue(
+        SettingsKeys.transcriptKaraokeHighlight.name,
+        'true',
+      );
+      final karaokeStream = StreamController<Duration>.broadcast();
+      addTearDown(karaokeStream.close);
+
+      final container = ProviderContainer(
+        overrides: [
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          transcriptLinesForMediaProvider(
+            'm1',
+          ).overrideWith((ref) => Stream.value(const [line])),
+          displayPositionProvider.overrideWith(
+            (ref) => Stream.value(const Duration(milliseconds: 1100)),
+          ),
+          karaokePositionProvider.overrideWith((ref) => karaokeStream.stream),
+          canTrustWordTimesProvider('m1').overrideWith((ref) async => true),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      var cueNotifications = 0;
+      final wordValues = <int?>[];
+      final subs = [
+        container.listen(karaokeHighlightSettingsProvider, (_, _) {}),
+        container.listen(transcriptLinesForMediaProvider('m1'), (_, _) {}),
+        container.listen(displayPositionProvider, (_, _) {}),
+        container.listen(canTrustWordTimesProvider('m1'), (_, _) {}),
+        container.listen(
+          activeCueIndexProvider('m1'),
+          (_, _) => cueNotifications++,
+        ),
+        container.listen(
+          activeKaraokeWordProvider('m1'),
+          (_, next) => wordValues.add(next),
+        ),
+      ];
+      addTearDown(() {
+        for (final sub in subs) {
+          sub.close();
+        }
+      });
+
+      await container.read(karaokeHighlightSettingsProvider.future);
+      await container.read(canTrustWordTimesProvider('m1').future);
+      await container.read(transcriptLinesForMediaProvider('m1').future);
+      await container.read(displayPositionProvider.future);
+      await Future<void>.delayed(Duration.zero);
+
+      final cueNotificationsBefore = cueNotifications;
+      wordValues.clear();
+
+      karaokeStream.add(const Duration(milliseconds: 1150));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      karaokeStream.add(const Duration(milliseconds: 1850));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      karaokeStream.add(const Duration(milliseconds: 1200));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      karaokeStream.add(const Duration(milliseconds: 1900));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cueNotifications, cueNotificationsBefore);
+      expect(wordValues, [0, 1, 0, 1]);
+    },
+  );
 }

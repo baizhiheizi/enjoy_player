@@ -1,35 +1,113 @@
-/// Fourth slice of the watch-page injection payload: reactive layout
-/// enforcement — DOM observers, the coalesced sweep and the ad
-/// hand-off.
+/// Runtime slices of the watch-page injection payload: `<video>` event/state
+/// push hooks and reactive layout enforcement.
 library;
 
-const String kYoutubeInjectEnforcementScript =
-    r'''  // --- Rebuild mids array for current video ---
-  function rebuildMids(){
+const String kYoutubeInjectEventsScript = r'''  function pushVideoState(video){
+    if(!video||isAd()) return;
+    var bridge=window.flutter_inappwebview;
+    if(!bridge||typeof bridge.callHandler!=='function') return;
+    var t=(isFinite(video.currentTime)&&video.currentTime>=0)?video.currentTime:0;
+    var d=(isFinite(video.duration)&&video.duration>0)?video.duration:0;
+    var r=(isFinite(video.playbackRate)&&video.playbackRate>0)?video.playbackRate:1;
+    var s=video.ended?2:(video.paused?0:1);
+    if(t>0) savedTime=t;
+    bridge.callHandler('onVideoState',JSON.stringify({t:t,d:d,r:r,s:s}));
+  }
+
+  function hookVideo(video){
+    enableInlinePlayback(video);
+    disableTextTracks(video);
+    disableYoutubeCaptions();
+    video.addEventListener('webkitbeginfullscreen',function(){
+      if(typeof video.webkitSetPresentationMode==='function'){
+        try{video.webkitSetPresentationMode('inline');}catch(e){}
+      }
+    },true);
+    var events=['play','playing','pause','ended',
+                'waiting','canplay','error','loadedmetadata',
+                'seeking','seeked','ratechange'];
+    events.forEach(function(e){
+      video.addEventListener(e,function(){
+        if(isAd()) return;
+        var args=[e];
+        if(e==='loadedmetadata') args.push(video.duration||0);
+        if(e==='pause') args.push(pauseContext(video));
+        if(e==='seeking'||e==='seeked') args.push(video.currentTime||0);
+        if(e==='ratechange') args.push(video.playbackRate||1);
+        window.flutter_inappwebview.callHandler(
+          'onVideoEvent',args[0],args.length>1?args[1]:null);
+        if(e==='playing'||e==='pause'||e==='ended'||
+           e==='loadedmetadata'||e==='seeking'||e==='seeked'||e==='ratechange'){
+          pushVideoState(video);
+        }
+      });
+    });
+    video.addEventListener('timeupdate',function(){
+      if(isAd()) return;
+      if(isFinite(video.currentTime)&&video.currentTime>0){
+        savedTime=video.currentTime;
+      }
+      pushVideoState(video);
+    });
+  }
+
+  function pauseContext(video){
+    var ps='?';
+    try{
+      var p=document.querySelector('#movie_player');
+      if(p&&typeof p.getPlayerState==='function') ps=p.getPlayerState();
+    }catch(e){}
+    var vis='?';
+    try{vis=document.visibilityState;}catch(e){}
+    var foc='?';
+    try{foc=document.hasFocus()?'1':'0';}catch(e){}
+    var muted='?';
+    try{muted=video.muted?'1':'0';}catch(e){}
+    var rs='?';
+    try{rs=video.readyState;}catch(e){}
+    var buf='?';
+    try{
+      buf='0';
+      for(var i=0;i<video.buffered.length;i++){
+        if(video.buffered.start(i)<=video.currentTime&&
+           video.currentTime<video.buffered.end(i)){
+          buf=(video.buffered.end(i)-video.currentTime).toFixed(1);
+          break;
+        }
+      }
+    }catch(e){}
+    var vol='?';
+    try{vol=(video.volume==null?'?':video.volume);}catch(e){}
+    return 'vis='+vis+' foc='+foc+' muted='+muted+' vol='+vol+
+           ' pstate='+ps+' rs='+rs+' buf='+buf;
+  }
+
+  function syncState(video){
+    if(!video||isAd()) return;
+    if(video.readyState>=1){
+      window.flutter_inappwebview.callHandler(
+        'onVideoEvent','loadedmetadata',video.duration||0);
+    }
+    if(!video.paused && !video.ended){
+      window.flutter_inappwebview.callHandler('onVideoEvent','playing');
+    }else if(video.ended){
+      window.flutter_inappwebview.callHandler('onVideoEvent','ended');
+    }else{
+      window.flutter_inappwebview.callHandler(
+        'onVideoEvent','pause',pauseContext(video));
+    }
+    pushVideoState(video);
+  }
+
+''';
+
+const String kYoutubeInjectEnforcementScript = r'''  function rebuildMids(){
     mids=[];
     if(!v||!player) return;
     var tmp=v.parentElement;
     while(tmp && tmp!==player){mids.push(tmp);tmp=tmp.parentElement;}
   }
 
-  // --- Reactive layout enforcement (issue #662) ---
-  // The heavy pass below used to run on a 300 ms interval for as long as the
-  // document lived: ~40 !important property writes across document / body /
-  // player / mids / video, a querySelectorAll sweep and the ancestor sibling
-  // scan — against a DOM that is settled a second after load. That is
-  // continuous style + layout invalidation inside the WebView for a whole
-  // session, for zero information. The pass now runs once per DOM shape and
-  // is re-run reactively (see [installLayoutObservers]); [STAMP] is the
-  // idempotence early-exit that keeps each reactive sweep cheap.
-
-  // Structural churn anywhere in the document: YouTube injecting overlays,
-  // caption windows or a rebuilt player, and any new sibling that the
-  // ancestor scan must hide.
-  // Attribute churn is watched on the pinned elements ONLY (subtree:false):
-  // the progress bar and spinner inside the player rewrite style every
-  // frame and must never schedule a sweep. `ad-showing` is a class on the
-  // player container, so an ad transition rides this same record — the
-  // ad-detection cadence is the observer, not a timer.
   var mo=null;
 
   function observeLayoutTargets(){
@@ -61,10 +139,6 @@ const String kYoutubeInjectEnforcementScript =
     observeLayoutTargets();
   }
 
-  // Coalesce a mutation burst into one sweep. A plain short timer, not
-  // requestAnimationFrame: rAF stops firing for a hidden/backgrounded view,
-  // and this page is exactly the surface that gets parked (ADR-0066) — the
-  // ad transition it would delay is the one we least want to miss.
   function scheduleEnforce(){
     if(enforcePending||reloading) return;
     enforcePending=true;
@@ -151,7 +225,6 @@ const String kYoutubeInjectEnforcementScript =
     }
   }
 
-  // --- Enforce layout + detect video swap + ad transition ---
   function enforce(){
     if(reloading) return;
 
@@ -181,8 +254,6 @@ const String kYoutubeInjectEnforcementScript =
       v.autoplay=false;
       v.removeAttribute('autoplay');
       v.loop=false;
-      // The swapped <video> and its wrappers are new elements: re-point the
-      // attribute observer at them before the next sweep.
       observeLayoutTargets();
       setTimeout(function(){syncState(v);},200);
     }

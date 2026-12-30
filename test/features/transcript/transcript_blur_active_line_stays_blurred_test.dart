@@ -110,9 +110,8 @@ void main() {
         ProviderScope(
           overrides: [
             transcriptBlurModeProvider.overrideWith(() => _BlurMode(true)),
-            transcriptPlaybackHighlightProvider(
-              'm1',
-            ).overrideWithValue((cueIndex: 0, wordIndex: 0)),
+            activeCueIndexProvider('m1').overrideWithValue(0),
+            activeKaraokeWordProvider('m1').overrideWithValue(0),
             ...transcriptWordPracticeOffOverrides(),
           ],
           child: MaterialApp(

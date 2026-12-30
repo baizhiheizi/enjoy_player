@@ -1,6 +1,155 @@
 part of 'youtube_session.dart';
 
-/// Transport command orchestration and the end-of-media latch.
+/// Session event bus: broadcast streams, emit verbs, and teardown.
+mixin YoutubeSessionEvents
+    on YoutubeSessionBase, YoutubeSessionWebViewLifecycle, YoutubeSessionHint {
+  final StreamController<Duration> positionCtrl =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration> durationCtrl =
+      StreamController<Duration>.broadcast();
+  final StreamController<bool> playingCtrl = StreamController<bool>.broadcast();
+  final StreamController<bool> bufferingCtrl =
+      StreamController<bool>.broadcast();
+  final StreamController<void> completedCtrl =
+      StreamController<void>.broadcast();
+
+  Duration _lastPosition = Duration.zero;
+  Duration _lastDuration = Duration.zero;
+  bool _firstBufferingOffReceived = false;
+
+  Stream<Duration> get position => positionCtrl.stream;
+  Stream<Duration> get duration => durationCtrl.stream;
+  Stream<bool> get playingStream => playingCtrl.stream;
+  Stream<bool> get bufferingStream => bufferingCtrl.stream;
+  Stream<void> get completed => completedCtrl.stream;
+
+  Duration get lastPosition => _lastPosition;
+  Duration get lastDuration => _lastDuration;
+
+  ({bool playing, bool buffering}) get transportSnapshot =>
+      (playing: _playing, buffering: _buffering);
+
+  void emitPosition(Duration d) {
+    if (_disposed || positionCtrl.isClosed) return;
+    if (d == _lastPosition) return;
+    _lastPosition = d;
+    positionCtrl.add(d);
+  }
+
+  void emitDuration(Duration d) {
+    if (_disposed || durationCtrl.isClosed) return;
+    if (d == _lastDuration) return;
+    _lastDuration = d;
+    durationCtrl.add(d);
+  }
+
+  void emitPlaying(bool v) {
+    if (_disposed || playingCtrl.isClosed) return;
+    if (v == _playing) return;
+    _playing = v;
+    playingCtrl.add(v);
+    playRetry.notePlayingTransition(v);
+    if (v) {
+      _cancelHint();
+      if (_tapToPlayHintActive) {
+        _tapToPlayHintActive = false;
+        bumpMountTick();
+      }
+    }
+  }
+
+  void emitBuffering(bool v) {
+    if (_disposed || bufferingCtrl.isClosed) return;
+    if (v == _buffering) return;
+    _buffering = v;
+    bufferingCtrl.add(v);
+    if (!v && !_firstBufferingOffReceived) {
+      _firstBufferingOffReceived = true;
+      bumpMountTick();
+    }
+    if (v) {
+      _cancelHint();
+      if (_tapToPlayHintActive) {
+        _tapToPlayHintActive = false;
+        bumpMountTick();
+      }
+    } else {
+      _scheduleHint();
+    }
+  }
+
+  Future<void> closeStreams() async {
+    _cancelHint();
+    _disposed = true;
+    _mountRequested = false;
+    bumpMountTick();
+    await positionCtrl.close();
+    await durationCtrl.close();
+    await playingCtrl.close();
+    await bufferingCtrl.close();
+    await completedCtrl.close();
+  }
+}
+
+/// First-play unmute state machine and page-side seek hand-off.
+mixin YoutubeSessionVolumeRestore on YoutubeSessionBase {
+  bool _volumeRestorePending = false;
+  Duration? _volumeRestoreBaselinePosition;
+  int _progressAdvanceTicks = 0;
+  int _documentGen = 0;
+  int _volumeRestoredDocGen = -1;
+  double _volumeNormalized = 1;
+  double? _pendingSeekSeconds;
+
+  bool get volumeRestorePending => _volumeRestorePending;
+  int get documentGen => _documentGen;
+  int get volumeRestoredDocGen => _volumeRestoredDocGen;
+  double get volumeNormalized => _volumeNormalized;
+
+  bool get needsVolumeRestore =>
+      _volumeRestoredDocGen != _documentGen && !_disposed;
+
+  void clearVolumeRestorePending() {
+    _volumeRestorePending = false;
+    _volumeRestoreBaselinePosition = null;
+    _progressAdvanceTicks = 0;
+  }
+
+  void noteVolumeRestored() => _volumeRestoredDocGen = _documentGen;
+
+  void noteWatchDocumentLoaded() => _documentGen++;
+
+  void armVolumeRestorePending({required Duration baseline}) {
+    _volumeRestorePending = true;
+    _volumeRestoreBaselinePosition = baseline;
+    _progressAdvanceTicks = 0;
+  }
+
+  bool noteProgressForVolumeRestore(Duration position) {
+    if (!_volumeRestorePending) return false;
+    final baseline = _volumeRestoreBaselinePosition ?? Duration.zero;
+    if (position > baseline) {
+      _progressAdvanceTicks++;
+      _volumeRestoreBaselinePosition = position;
+    }
+    return _progressAdvanceTicks >= YoutubeSession.progressConfirmTicks;
+  }
+
+  double storeVolumeNormalized(double volume) {
+    _volumeNormalized = volume.clamp(0, 1);
+    return _volumeNormalized;
+  }
+
+  void setPendingSeekSeconds(double? seconds) => _pendingSeekSeconds = seconds;
+
+  double? takePendingSeekSeconds() {
+    final seconds = _pendingSeekSeconds;
+    _pendingSeekSeconds = null;
+    return seconds;
+  }
+}
+
+/// Transport command orchestration and end-of-media latch.
 mixin YoutubeSessionTransport
     on
         YoutubeSessionBase,
@@ -9,16 +158,10 @@ mixin YoutubeSessionTransport
         YoutubeSessionVolumeRestore,
         YoutubeSessionHint,
         YoutubeSessionWebViewLifecycle {
-  /// The D8 budget is live only while its attempt is unresolved in time —
-  /// see [YouTubePlayRetryPolicy.userPlayInFlight], which owns the
-  /// fulfilment condition.
   bool get userPlayInFlight => playRetry.userPlayInFlight;
 
   int get pausedPollStreak => _pausedPollStreak;
 
-  /// Transitions [_playbackCompleted] to true and emits a [completed] event.
-  /// Idempotent — only the first call emits; subsequent calls are a no-op.
-  /// [resetCompletionFlag] re-arms the emission for the next end-of-media.
   void markCompleted() {
     if (_playbackCompleted) return;
     _playbackCompleted = true;
@@ -27,17 +170,8 @@ mixin YoutubeSessionTransport
     }
   }
 
-  /// Clears the end-of-media latch so the next [play] drives the `<video>`
-  /// directly instead of reloading the watch page (ADR-0044).
   void resetCompletionFlag() => _playbackCompleted = false;
 
-  /// Latches and one-shot bookkeeping that open and clear must both clear, so
-  /// the two paths cannot drift apart (issue #668).
-  ///
-  /// Deliberately open-only stays out: [_loggedFirstPlaying],
-  /// [_firstBufferingOffReceived] and the document bump are open-specific, and
-  /// [_mountRequested] is clear-specific. Emits are left to the callers — open
-  /// and clear transition buffering in opposite directions.
   void _resetTransportLatches({required String videoId}) {
     _cancelHint();
     _tapToPlayHintActive = false;
@@ -70,9 +204,6 @@ mixin YoutubeSessionTransport
     bumpMountTick();
   }
 
-  /// An explicit play command is on the wire (engine [play]/[playOrPause]).
-  /// Arms the D8 budget ([YouTubePlayRetryPolicy.beginUserPlay]); stale
-  /// buffering clears so the transport button stays retryable.
   void beginUserPlay() {
     playRetry.beginUserPlay();
     if (_buffering && !_playing) {
@@ -80,32 +211,14 @@ mixin YoutubeSessionTransport
     }
   }
 
-  /// An explicit pause-intent command is on the wire (engine
-  /// [pause]/[stop]/the pause branch of [playOrPause]) — consumes the D8
-  /// budget and drops the escalation chain, so a deliberate pause is never
-  /// auto-resumed.
   void noteUserPauseCommand() => playRetry.noteUserPauseCommand();
 
-  /// Play-after-end-of-media orchestration (engine [play] restart branch,
-  /// ADR-0044). Collapses the four transport transitions the engine
-  /// previously drove by hand: emit playing=false (so a stale true cannot
-  /// arm a budget against a fresh start), arm the D8 budget, emit
-  /// buffering=true to put the skeleton back. [emitPlaying] is fired first
-  /// so [beginUserPlay]'s "stale-buffering clear" branch (which depends on
-  /// !_playing) sees a stable not-playing state.
-  ///
-  /// The WebView reload + load stay in the engine / webView controller —
-  /// they need the bridge and the controller getter.
   void beginPlayAfterEnd() {
     emitPlaying(false);
     beginUserPlay();
     emitBuffering(true);
   }
 
-  /// Stop-orchestration (engine [stop]). Consumes the pause-intent so the
-  /// D8 budget cannot un-pause a deliberate stop, surfaces not-playing /
-  /// not-buffering, zeroes the position, and re-arms the completion latch
-  /// for the next open.
   void stopPlayback() {
     noteUserPauseCommand();
     emitPlaying(false);
@@ -114,38 +227,25 @@ mixin YoutubeSessionTransport
     resetCompletionFlag();
   }
 
-  /// Settles a transport-command failure (engine [playOrPause] / [play]):
-  /// any armed budget is consumed and buffering surfaces false. The
-  /// command failed, so the in-flight play is unresolved.
   void noteCommandFailed() {
     playRetry.noteUserPlayUnresolved();
     emitBuffering(false);
   }
 
-  /// Records that the poll loop just spent the D8 budget on a retry.
   void noteAutoPlayRetry() => playRetry.noteAutoPlayRetry();
 
-  /// `playing` observed (DOM event or poll). The in-flight play latch stays
-  /// armed: the attempt resolves only when playback outlives the
-  /// immediate-pause window (or a failure/pause-intent transition consumes
-  /// it). Clearing it here made the D8 retry unreachable for the very
-  /// sequence it exists for — the page's post-`playing` correction always
-  /// confirmed after the latch was gone.
   void notePlayingConfirmed() {
     _pausedPollStreak = 0;
     _playbackCompleted = false;
     emitPlaying(true);
   }
 
-  /// A programmatic play promise rejected (autoplay policy) or the element
-  /// errored: the unresolved user play settles as not-playing.
   void noteUserPlayUnresolved() {
     playRetry.noteUserPlayUnresolved();
     emitPlaying(false);
     emitBuffering(false);
   }
 
-  /// End of media observed (DOM `ended` or poll `s` = 2).
   void noteEnded() {
     _pausedPollStreak = 0;
     playRetry.noteEnded();
@@ -154,24 +254,17 @@ mixin YoutubeSessionTransport
     emitBuffering(false);
   }
 
-  /// The poll loop confirmed a pause (streak ≥
-  /// [YoutubeSession.pauseConfirmPollTicks]).
   void notePauseConfirmed() {
     _pausedPollStreak = 0;
     emitPlaying(false);
     emitBuffering(false);
   }
 
-  /// Consumes the one-shot immediate-pause retry budget (D8) before the poll
-  /// loop re-issues play; a second immediate pause surfaces to the user.
   void clearUserPlayInFlight() => playRetry.consumeBudget();
 
-  /// Marks an intentional play command (transport / autoplay / recovery).
   void markExplicitPlayAttempt() => _explicitPlayAttempted = true;
 
-  /// Poll bookkeeping: accumulate toward pause confirmation.
   void notePauseStreak(int streak) => _pausedPollStreak = streak;
 
-  /// Poll bookkeeping: forget any half-confirmed pause.
   void resetPauseStreak() => _pausedPollStreak = 0;
 }
