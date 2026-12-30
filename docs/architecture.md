@@ -6,7 +6,7 @@ The app is [feature-first](decisions/0004-feature-first-architecture.md). Within
 
 | To trace… | Start with |
 | --- | --- |
-| Startup, routing, and shell | [`main.dart`](../lib/main.dart) → [`EnjoyApp`](../lib/app.dart) → [`GoRouter`](../lib/core/routing/app_router.dart) → [`RootShell`](../lib/features/player/presentation/root_shell.dart) |
+| Startup, routing, and shell | [`main.dart`](../lib/main.dart) → [`EnjoyApp`](../lib/app.dart) → [`GoRouter`](../lib/core/routing/app_router.dart) → [`RootShell`](../lib/shell/root_shell.dart) |
 | Library imports, edits, and recents | [`MediaLibraryRepository`](../lib/features/library/data/library_repository.dart), [`MediaRegistry`](../lib/data/db/media_registry.dart), [Library guide](features/library.md) |
 | Open, play, seek, and restore | [`PlayerController`](../lib/features/player/application/player_controller.dart), [`PlayerOpenCoordinator`](../lib/features/player/application/player_open_coordinator.dart), [Player guide](features/player.md) |
 | Transcript tracks and cue data | [`TranscriptRepository`](../lib/features/transcript/data/transcript_repository.dart), [Transcript guide](features/transcript.md) |
@@ -16,7 +16,7 @@ Shared cross-feature contracts live in `lib/core/` and `lib/data/`: [`EchoState`
 
 ## Routing
 
-[`GoRouter`](../lib/core/routing/app_router.dart) gates signed-out users at sign-in and mounts signed-in app pages under [`RootShell`](../lib/features/player/presentation/root_shell.dart). The shell shares navigation and the permanent player surface; the [`PlayerDock`](../lib/features/player/presentation/widgets/player_dock.dart) is transport for the player route only ([ADR-0082](decisions/0082-home-continue-no-mini-player.md)). Unknown routes render the localized [`NotFoundScreen`](../lib/core/routing/not_found_screen.dart). See [App UI](features/app-ui.md#navigation) for route chrome.
+[`GoRouter`](../lib/core/routing/app_router.dart) gates signed-out users at sign-in and mounts signed-in app pages under [`RootShell`](../lib/shell/root_shell.dart). The shell shares navigation and the permanent player surface; the [`PlayerDock`](../lib/features/player/presentation/widgets/player_dock.dart) is transport for the player route only ([ADR-0082](decisions/0082-home-continue-no-mini-player.md)). Unknown routes render the localized [`NotFoundScreen`](../lib/core/routing/not_found_screen.dart). See [App UI](features/app-ui.md#navigation) for route chrome.
 
 Use [`openPlayerLaunch`](../lib/core/routing/player_navigation.dart) with a typed [`PlayerLaunchRequest`](../lib/features/player/domain/player_launch_request.dart): from a browse route it pushes so Back returns to the origin; from a player route it replaces so native stages do not stack. Vocabulary review can opt into `replacePlayerLaunch`.
 
@@ -28,7 +28,7 @@ Use [`openPlayerLaunch`](../lib/core/routing/player_navigation.dart) with a type
 
 ### Player surface host (ADR-0057)
 
-[`RootShell`](../lib/features/player/presentation/root_shell.dart) mounts the single [`PlayerSurfaceHost`](../lib/features/player/presentation/widgets/player_surface_host.dart), keyed by active engine identity. Expanded, loading, and vocabulary clip viewports register [`PlayerSurfaceTarget`](../lib/features/player/presentation/widgets/player_surface_target.dart) geometry after layout and paint; the host moves the existing stage to those bounds. Feature code registers a target instead of creating its own player `Video` or `InAppWebView`.
+[`RootShell`](../lib/shell/root_shell.dart) mounts the single [`PlayerSurfaceHost`](../lib/features/player/presentation/widgets/player_surface_host.dart), keyed by active engine identity. Expanded, loading, and vocabulary clip viewports register [`PlayerSurfaceTarget`](../lib/features/player/presentation/widgets/player_surface_target.dart) geometry after layout and paint; the host moves the existing stage to those bounds. Feature code registers a target instead of creating its own player `Video` or `InAppWebView`.
 
 With no target or when the surface is parked for an overlay, the host translates the YouTube WebView offscreen at its last size and unmounts the MediaKit stage. Use [Enjoy modals](../lib/core/theme/widgets/enjoy_modal.dart) on the root navigator and [`AppNotice`](../lib/core/notices/app_notice.dart) so the [overlay coordinator](../lib/core/player/player_surface_overlay_coordinator.dart) can park the surface; in-stage chrome uses `overlayBuilder`. See [ADR-0057](decisions/0057-permanent-player-surface-host.md), [ADR-0065](decisions/0065-enjoy-modals-root-navigator.md), and [ADR-0066](decisions/0066-park-player-surface-for-overlays.md).
 
