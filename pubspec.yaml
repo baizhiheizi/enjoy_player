@@ -41,7 +41,6 @@ dependencies:
   media_kit: ^1.2.2
   media_kit_libs_video: ^1.0.7
   media_kit_video: ^2.0.0
-  audioplayers: ^6.1.0
   ffmpeg_kit_flutter_new:
     path: packages/ffmpeg_kit_flutter_new
   path: ^1.9.1
@@ -81,6 +80,7 @@ dependencies:
   in_app_purchase: ^3.3.2
   in_app_purchase_storekit: ^0.4.17
   in_app_purchase_android: ^0.5.5
+  audio_session: ^0.2.4
 
 # Vendored fork of flutter_secure_storage_linux 3.0.1 (see
 # packages/flutter_secure_storage_linux/CHANGELOG.md): upstream builds the

@@ -264,7 +264,14 @@ final class CraftEntryPlaybackCoordinator {
           return;
         }
       }
-      await engine.resume();
+      final started = await engine.resume();
+      if (!started) {
+        if (_isEpochCurrent(generation, currentSession)) {
+          _clearPausedSlot();
+          env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
+        }
+        return;
+      }
       if (!_isEpochCurrent(generation, currentSession)) {
         await engine.stop();
         return;
@@ -355,7 +362,20 @@ final class CraftEntryPlaybackCoordinator {
       final engine = _ensureAudioEngine();
       unawaited(_audioCompleteSub?.cancel());
       _audioCompleteSub = null;
-      await engine.playFile(file.path);
+      final started = await engine.playFile(file.path);
+      if (!started) {
+        await lease.release();
+        if (_isEpochCurrent(generation, currentSession)) {
+          _clearPlaybackSlots();
+          env.patchState(
+            (state) => state.copyWith(
+              clearPlayingEntryId: true,
+              clearLoadingAudioEntryId: true,
+            ),
+          );
+        }
+        return;
+      }
       if (!_isEpochCurrent(generation, currentSession)) {
         await engine.stop();
         await lease.release();

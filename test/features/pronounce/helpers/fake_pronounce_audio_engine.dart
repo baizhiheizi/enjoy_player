@@ -8,13 +8,16 @@ final class FakePronounceAudioEngine implements PronounceAudioEngine {
   final List<String> playedUrls = <String>[];
   int stopCount = 0;
   bool disposed = false;
+  bool allowPlay = true;
 
   @override
   Stream<void> get onComplete => _complete.stream;
 
   @override
-  Future<void> playUrl(String url) async {
+  Future<bool> playUrl(String url) async {
+    if (!allowPlay) return false;
     playedUrls.add(url);
+    return true;
   }
 
   @override

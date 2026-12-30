@@ -44,7 +44,7 @@ final class PronouncePlaybackControllerProvider
 }
 
 String _$pronouncePlaybackControllerHash() =>
-    r'c2ccfc66d93c8bc3c50bd9000cb9f59e3b58e8df';
+    r'af8470e90d13be5bc62c7fe841bcee5bf8aaaa36';
 
 abstract class _$PronouncePlaybackController
     extends $Notifier<PronouncePlaybackState> {

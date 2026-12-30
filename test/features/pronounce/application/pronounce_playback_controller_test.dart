@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
+import 'package:enjoy_player/features/pronounce/application/pronounce_audio_engine.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import '../helpers/fake_pronounce_audio_engine.dart';
@@ -198,4 +202,108 @@ void main() {
       expect(fetched, hasLength(34));
     },
   );
+
+  test(
+    'AppFailure keeps error phase and message instead of resetting to idle',
+    () async {
+      container = makeContainer(api: _stubApi(audioUrl: ''));
+      final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+      final t = target('empty');
+
+      await expectLater(ctrl.play(t), throwsA(isA<NetworkFailure>()));
+
+      final state = container.read(pronouncePlaybackControllerProvider);
+      expect(state.phase, PronouncePlaybackPhase.error);
+      expect(state.target?.sameUtteranceAs(t), isTrue);
+      expect(state.errorMessage, isNotEmpty);
+    },
+  );
+
+  test(
+    'unexpected error sets error phase and preserves original stack trace',
+    () async {
+      final throwingEngine = _ThrowingPronounceAudioEngine();
+      container = ProviderContainer(
+        overrides: [
+          pronounceAudioEngineFactoryProvider.overrideWithValue(
+            () => throwingEngine,
+          ),
+          pronounceApiProvider.overrideWithValue(
+            _stubApi(audioUrl: 'https://worker.example/boom.mp3'),
+          ),
+        ],
+      );
+      final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+      final t = target('boom');
+
+      StackTrace? captured;
+      try {
+        await ctrl.play(t);
+        fail('expected NetworkFailure');
+      } on NetworkFailure catch (error, stackTrace) {
+        expect(error.message, contains('engine-exploded'));
+        captured = stackTrace;
+      }
+
+      expect(captured.toString(), contains('_boomThrowSite'));
+      final state = container.read(pronouncePlaybackControllerProvider);
+      expect(state.phase, PronouncePlaybackPhase.error);
+      expect(state.target?.sameUtteranceAs(t), isTrue);
+    },
+  );
+
+  test('disposing container while fetch is in flight exits cleanly', () async {
+    final completer = Completer<http.Response>();
+    final client = ApiClient(
+      httpClient: MockClient((_) => completer.future),
+      getBaseUrl: () async => 'https://worker.example.com',
+      getAccessToken: () async => 'tok',
+    );
+    container = makeContainer(api: PronounceApi(client));
+    final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+
+    final playFuture = ctrl.play(target('late'));
+    container.dispose();
+    completer.complete(
+      http.Response(
+        '{"audio_url":"https://worker.example/late.mp3","cached":false,'
+        '"locale":"en-US","voice":"v","format":"mp3","text":"late",'
+        '"provider":"azure"}',
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await playFuture;
+
+    expect(engine.playedUrls, isEmpty);
+    container = makeContainer();
+  });
+
+  test('denied focus returns idle instead of entering playing state', () async {
+    engine.allowPlay = false;
+    container = makeContainer();
+    final ctrl = container.read(pronouncePlaybackControllerProvider.notifier);
+
+    await ctrl.play(target('blocked'));
+    expect(container.read(pronouncePlaybackControllerProvider).isIdle, isTrue);
+    expect(engine.playedUrls, isEmpty);
+  });
+}
+
+Never _boomThrowSite() {
+  throw StateError('engine-exploded');
+}
+
+final class _ThrowingPronounceAudioEngine implements PronounceAudioEngine {
+  @override
+  Stream<void> get onComplete => const Stream<void>.empty();
+
+  @override
+  Future<bool> playUrl(String url) async => _boomThrowSite();
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
 }
