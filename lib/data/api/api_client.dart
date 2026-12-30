@@ -33,6 +33,7 @@ export 'package:enjoy_player/data/api/http_resilience.dart'
 
 part 'api_client_decoding.dart';
 part 'api_client_dispatch.dart';
+part 'api_client_sse.dart';
 part 'api_client_uploads.dart';
 
 final Logger _log = logNamed('api');
@@ -50,12 +51,25 @@ String _formatUriForLog(Uri uri) {
   return '${uri.scheme}://$host$port${uri.path}';
 }
 
+/// Redacts [http.ClientException] messages because they embed the full URI
+/// (including signed upload query parameters).
+String _safeHttpErrorLabel(Object error) =>
+    error is http.ClientException ? '${error.runtimeType}' : '$error';
+
+Object? _safeHttpErrorObject(Object error) =>
+    error is http.ClientException ? null : error;
+
 typedef GetBaseUrl = Future<String> Function();
 typedef GetAccessToken = Future<String?> Function();
 typedef RefreshAccessToken = Future<bool> Function();
 typedef GetSessionGeneration = int Function();
 
-class ApiClient with _ApiClientDecoding, _ApiClientDispatch, _ApiClientUploads {
+class ApiClient
+    with
+        _ApiClientDecoding,
+        _ApiClientDispatch,
+        _ApiClientUploads,
+        _ApiClientSse {
   ApiClient({
     required http.Client httpClient,
     required this.getBaseUrl,

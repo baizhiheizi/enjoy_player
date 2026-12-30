@@ -1,15 +1,14 @@
 import 'dart:async';
-import 'dart:io' show SocketException;
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/features/sync/application/sync_engine_policy.dart';
 import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
 import 'package:enjoy_player/features/sync/data/sync_retry_queries.dart';
@@ -18,69 +17,11 @@ import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_retry_policy.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
+export 'package:enjoy_player/features/sync/application/sync_engine_policy.dart';
+
 final _log = logNamed('sync');
 
-enum SyncFailureKind {
-  /// Offline / transport failure — pause drain without incrementing `retryCount`.
-  offline,
-
-  /// Transient server error (408, 429, 5xx) — retry with jittered backoff.
-  transient,
-
-  /// Deterministic failure (non-401/408/429 4xx or unrecoverable conflict).
-  permanent,
-}
-
 enum _SyncItemOutcome { synced, failed, offline, cancelled }
-
-/// Classifies an outbound sync error for retry, pause, or permanent-failure policy.
-SyncFailureKind classifySyncError(Object error) {
-  if (error is SyncDuplicateMissingError) {
-    return SyncFailureKind.permanent;
-  }
-  if (error is SocketException ||
-      error is TimeoutException ||
-      error is http.ClientException) {
-    return SyncFailureKind.offline;
-  }
-  if (error is ApiException) {
-    final status = error.statusCode;
-    // Pause on transport-less or auth-expired errors so retry budgets aren't burned.
-    if (status == null || status == 401) {
-      return SyncFailureKind.offline;
-    }
-    if (status == 408 || status == 429 || status >= 500) {
-      return SyncFailureKind.transient;
-    }
-    if (status >= 400 && status < 500) {
-      return SyncFailureKind.permanent;
-    }
-  }
-  return SyncFailureKind.transient;
-}
-
-/// Prefer deletes before creates/updates for the same entity so a
-/// delete-then-reimport cannot race cloud DELETE with POST.
-int syncActionProcessOrder(String action) => switch (action) {
-  'delete' => 0,
-  'update' => 1,
-  'create' => 2,
-  _ => 3,
-};
-
-void sortSyncQueueWork(List<SyncQueueRow> work) {
-  work.sort((a, b) {
-    final typeCmp = a.entityType.compareTo(b.entityType);
-    if (typeCmp != 0) return typeCmp;
-    final idCmp = a.entityId.compareTo(b.entityId);
-    if (idCmp != 0) return idCmp;
-    final actionCmp = syncActionProcessOrder(
-      a.action,
-    ).compareTo(syncActionProcessOrder(b.action));
-    if (actionCmp != 0) return actionCmp;
-    return a.createdAt.compareTo(b.createdAt);
-  });
-}
 
 class SyncEngine {
   SyncEngine({

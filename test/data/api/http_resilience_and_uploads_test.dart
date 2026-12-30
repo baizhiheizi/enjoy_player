@@ -13,6 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 
 String _tok(String label) => ['bearer', label].join('-');
 
@@ -187,6 +188,8 @@ void main() {
 
         var currentToken = _tok('stale');
         var refreshCalls = 0;
+        var staleHits = 0;
+        final allThreeStale = Completer<void>();
         final refreshGate = Completer<void>();
         final seenAuth = <String, List<String?>>{};
 
@@ -197,6 +200,10 @@ void main() {
               .putIfAbsent(path, () => [])
               .add(request.headers['Authorization']);
           if (request.headers['Authorization'] == 'Bearer ${_tok('stale')}') {
+            staleHits++;
+            if (staleHits == 3 && !allThreeStale.isCompleted) {
+              allThreeStale.complete();
+            }
             return http.StreamedResponse(
               Stream<List<int>>.value(utf8.encode('{"error":"expired"}')),
               401,
@@ -242,7 +249,8 @@ void main() {
           ),
         ]);
 
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await allThreeStale.future;
+        await Future<void>.delayed(Duration.zero);
         refreshGate.complete();
         final results = await futures;
 
@@ -557,6 +565,66 @@ void main() {
           throwsA(isA<TimeoutException>()),
         );
         expect(parentToken.listenerCount, 0);
+      },
+    );
+
+    test(
+      'listener count returns to baseline when postMultipartJson file path is missing',
+      () async {
+        final parentToken = HttpCancelToken();
+        final mock = MockClient((_) async => http.Response('{}', 200));
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => _tok('ok'),
+          defaultCancelToken: parentToken,
+        );
+
+        await expectLater(
+          client.postMultipartJson(
+            '/upload',
+            fileFieldName: 'file',
+            filePath: '/nonexistent/path/for-test-only.bin',
+          ),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(parentToken.listenerCount, 0);
+      },
+    );
+  });
+
+  group('Direct-upload log redaction', () {
+    test(
+      'putBytesAbsolute redacts signed query params from ClientException logs',
+      () async {
+        final queryValue = ['signed', 'query', 'redact', 'value'].join('-');
+        final signedUrl = Uri.parse(
+          'https://storage.example.com/upload/blob?X-Amz-Signature=$queryValue',
+        );
+        final mock = MockClient((_) async {
+          throw http.ClientException('connection reset', signedUrl);
+        });
+        final logger = Logger('api');
+        final records = <LogRecord>[];
+        final sub = logger.onRecord.listen(records.add);
+        addTearDown(sub.cancel);
+
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => _tok('ok'),
+        );
+
+        await expectLater(
+          client.putBytesAbsolute(signedUrl, bytes: const [1, 2, 3]),
+          throwsA(isA<http.ClientException>()),
+        );
+
+        expect(records, isNotEmpty);
+        for (final record in records) {
+          expect(record.message, isNot(contains(queryValue)));
+          expect(record.error?.toString() ?? '', isNot(contains(queryValue)));
+        }
       },
     );
   });

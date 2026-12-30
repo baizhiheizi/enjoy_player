@@ -204,7 +204,7 @@ SyncEngine _buildEngine(
   YoutubeTranscriptsClient? youtubeTranscripts,
 }) {
   final client = _testClient(mock);
-  return SyncEngine(
+  final engine = SyncEngine(
     db: db,
     queue: SyncQueueRepository(db),
     upload: SyncUploadService(
@@ -217,6 +217,8 @@ SyncEngine _buildEngine(
     ),
     download: SyncDownloadService(db: db, vocabularyApi: VocabularyApi(client)),
   );
+  addTearDown(engine.dispose);
+  return engine;
 }
 
 /// A [SyncQueueRepository] whose [pendingItems] returns a frozen snapshot —

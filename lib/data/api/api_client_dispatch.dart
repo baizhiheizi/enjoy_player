@@ -297,8 +297,9 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     } catch (e, st) {
       sw.stop();
       _log.warning(
-        'HTTP ✗ $method $loggedUri after ${sw.elapsedMilliseconds}ms: $e',
-        e,
+        'HTTP ✗ $method $loggedUri after ${sw.elapsedMilliseconds}ms: '
+        '${_safeHttpErrorLabel(e)}',
+        _safeHttpErrorObject(e),
         st,
       );
       rethrow;
