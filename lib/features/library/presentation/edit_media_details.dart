@@ -89,34 +89,67 @@ Future<MediaDetails?> _showEditDetailsDialog(
   WidgetRef ref,
   Media media,
 ) {
-  final l10n = AppLocalizations.of(context)!;
-  final controller = TextEditingController(text: media.title);
-  var language = canonicalMediaLanguageTag(media.language);
-
-  return showEnjoyAlertDialog<MediaDetails>(
+  return showEnjoyDialog<MediaDetails>(
     context: context,
-    title: Text(l10n.mediaEditDetails),
-    content: StatefulBuilder(
-      builder: (dialogContext, setState) {
-        final t = EnjoyThemeTokens.of(dialogContext);
+    builder: (_) => _EditMediaDetailsDialog(media: media),
+  );
+}
 
-        Future<void> pickLanguage() async {
-          final picked = await showContentLanguagePicker(
-            context: dialogContext,
-            ref: ref,
-            selectedValue: language,
-            title: l10n.mediaLanguagePickerTitle,
-          );
-          if (!dialogContext.mounted || picked == null) return;
-          setState(() => language = picked);
-        }
+class _EditMediaDetailsDialog extends ConsumerStatefulWidget {
+  const _EditMediaDetailsDialog({required this.media});
 
-        return Column(
+  final Media media;
+
+  @override
+  ConsumerState<_EditMediaDetailsDialog> createState() =>
+      _EditMediaDetailsDialogState();
+}
+
+class _EditMediaDetailsDialogState
+    extends ConsumerState<_EditMediaDetailsDialog> {
+  late final TextEditingController _controller;
+  late String _language;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.media.title);
+    _language = canonicalMediaLanguageTag(widget.media.language);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickLanguage() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showContentLanguagePicker(
+      context: context,
+      ref: ref,
+      selectedValue: _language,
+      title: l10n.mediaLanguagePickerTitle,
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _language = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
+
+    return AlertDialog(
+      title: Text(l10n.mediaEditDetails),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
-              controller: controller,
+              controller: _controller,
               autofocus: true,
               decoration: InputDecoration(
                 labelText: l10n.mediaDetailsTitleLabel,
@@ -128,7 +161,7 @@ Future<MediaDetails?> _showEditDetailsDialog(
               pressedScale: 1,
               washColor: t.sunk,
               semanticsLabel: l10n.mediaLanguagePickerTitle,
-              onTap: Haptics.wrapTap(dialogContext, pickLanguage),
+              onTap: Haptics.wrapTap(context, _pickLanguage),
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: t.space12,
@@ -143,15 +176,15 @@ Future<MediaDetails?> _showEditDetailsDialog(
                           Text(
                             l10n.mediaLanguagePickerTitle,
                             style: Theme.of(
-                              dialogContext,
+                              context,
                             ).textTheme.labelSmall?.copyWith(color: t.ink2),
                           ),
                           SizedBox(height: t.space4),
                           Text(
-                            focusLanguageLabel(l10n, language),
+                            focusLanguageLabel(l10n, _language),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(dialogContext).textTheme.bodyLarge,
+                            style: Theme.of(context).textTheme.bodyLarge,
                           ),
                         ],
                       ),
@@ -166,29 +199,29 @@ Future<MediaDetails?> _showEditDetailsDialog(
               ),
             ),
           ],
-        );
-      },
-    ),
-    actionsBuilder: (dialogContext) => [
-      EnjoyButton.secondary(
-        onPressed: () => Navigator.pop(dialogContext),
-        child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+        ),
       ),
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller,
-        builder: (context, value, _) {
-          final title = value.text.trim();
-          return EnjoyButton.brand(
-            onPressed: title.isEmpty
-                ? null
-                : () => Navigator.pop(dialogContext, (
-                    title: title,
-                    language: language,
-                  )),
-            child: Text(l10n.mediaDetailsSave),
-          );
-        },
-      ),
-    ],
-  );
+      actions: [
+        EnjoyButton.secondary(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, value, _) {
+            final title = value.text.trim();
+            return EnjoyButton.brand(
+              onPressed: title.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, (
+                      title: title,
+                      language: _language,
+                    )),
+              child: Text(l10n.mediaDetailsSave),
+            );
+          },
+        ),
+      ],
+    );
+  }
 }

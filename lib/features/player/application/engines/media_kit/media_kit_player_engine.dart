@@ -23,9 +23,25 @@ import 'package:enjoy_player/core/media/playable_source.dart';
 /// main isolate with an unnecessary native allocation (issue #283, P8).
 class MediaKitPlayerEngine
     implements PlayerEngine, PosterCapture, SubtitleTrackControl {
-  MediaKitPlayerEngine();
+  MediaKitPlayerEngine({@visibleForTesting mk.Player Function()? playerFactory})
+    : _playerFactory = playerFactory ?? mk.Player.new;
 
+  final mk.Player Function() _playerFactory;
   mk.Player? __player;
+
+  final StreamController<Duration> _positionController =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration> _durationController =
+      StreamController<Duration>.broadcast();
+  final StreamController<bool> _playingController =
+      StreamController<bool>.broadcast();
+  final StreamController<bool> _bufferingController =
+      StreamController<bool>.broadcast();
+  final StreamController<void> _completedController =
+      StreamController<void>.broadcast();
+  final List<StreamSubscription<Object?>> _playerStreamSubs = [];
+  bool _disposed = false;
+  Future<void>? _disposeFuture;
 
   /// Stage attach handle shared with `MediaKitVideoStage`.
   final MediaKitStageAttachHandle stageAttachHandle =
@@ -39,7 +55,50 @@ class MediaKitPlayerEngine
   Listenable get nativeBackendAllowedListenable =>
       stageAttachHandle.nativeBackendAllowedListenable;
 
-  mk.Player get _player => __player ??= mk.Player();
+  mk.Player get _player {
+    final existing = __player;
+    if (existing != null) return existing;
+    final created = _playerFactory();
+    __player = created;
+    _attachPlayerStreams(created);
+    return created;
+  }
+
+  void _attachPlayerStreams(mk.Player player) {
+    if (_disposed) return;
+    unawaited(_cancelPlayerStreamSubscriptions());
+    _playerStreamSubs.addAll([
+      _forwardStream(player.stream.position, _positionController),
+      _forwardStream(player.stream.duration, _durationController),
+      _forwardStream(player.stream.playing, _playingController),
+      _forwardStream(player.stream.buffering, _bufferingController),
+      _forwardStream(player.stream.completed, _completedController),
+    ]);
+  }
+
+  StreamSubscription<T> _forwardStream<T>(
+    Stream<T> source,
+    StreamController<T> target,
+  ) {
+    return source.listen(
+      (event) {
+        if (!target.isClosed) target.add(event);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!target.isClosed) target.addError(error, stackTrace);
+      },
+      onDone: () {
+        if (!target.isClosed) unawaited(target.close());
+      },
+    );
+  }
+
+  Future<void> _cancelPlayerStreamSubscriptions() {
+    if (_playerStreamSubs.isEmpty) return Future<void>.value();
+    final subs = List<StreamSubscription<Object?>>.of(_playerStreamSubs);
+    _playerStreamSubs.clear();
+    return Future.wait(subs.map((sub) => sub.cancel()));
+  }
 
   mk.Player get player => _player;
 
@@ -85,41 +144,33 @@ class MediaKitPlayerEngine
   }
 
   @override
-  Stream<Duration> get position =>
-      __player?.stream.position ?? const Stream<Duration>.empty();
+  Stream<Duration> get position => _positionController.stream;
 
   /// [_player.stream.duration] is a broadcast stream that does not replay.
   /// [PlayerController] subscribes after `open` + other awaits, so the first
   /// duration event can be missed on Android. Seed from [_player.state.duration].
   @override
-  Stream<Duration> get duration {
-    final player = __player;
-    if (player == null) return const Stream<Duration>.empty();
-    return Stream.multi((controller) {
-      final current = player.state.duration;
-      if (current > Duration.zero) {
-        controller.add(current);
-      }
-      final sub = player.stream.duration.listen(
-        controller.add,
-        onError: controller.addError,
-        onDone: controller.close,
-      );
-      controller.onCancel = sub.cancel;
-    });
-  }
+  Stream<Duration> get duration => Stream<Duration>.multi((controller) {
+    final current = __player?.state.duration;
+    if (current != null && current > Duration.zero) {
+      controller.add(current);
+    }
+    final sub = _durationController.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+  }, isBroadcast: true);
 
   @override
-  Stream<bool> get playing =>
-      __player?.stream.playing ?? const Stream<bool>.empty();
+  Stream<bool> get playing => _playingController.stream;
 
   @override
-  Stream<bool> get buffering =>
-      __player?.stream.buffering ?? const Stream<bool>.empty();
+  Stream<bool> get buffering => _bufferingController.stream;
 
   @override
-  Stream<void> get completed =>
-      __player?.stream.completed ?? const Stream<void>.empty();
+  Stream<void> get completed => _completedController.stream;
 
   @override
   Stream<mk.Tracks>? get mkTracksStream => __player?.stream.tracks;
@@ -171,15 +222,18 @@ class MediaKitPlayerEngine
         'MediaKitPlayerEngine cannot open YouTube',
       ),
     };
+    if (_disposed) return;
     final previousToken = _scopeToken;
     if (previousToken != null) {
       _scopeToken = null;
       await SecurityScopedBookmarkChannel.releaseBookmark(previousToken);
     }
+    if (_disposed) return;
     if (source is LocalFilePlayableSource) {
       _scopeToken = source.scopeToken;
     }
     await awaitMountedStageVideoController();
+    if (_disposed) return;
     await _player.open(mk.Media(uri));
   }
 
@@ -217,14 +271,30 @@ class MediaKitPlayerEngine
   void warmVideoSurface() {}
 
   @override
-  Future<void> dispose() async {
+  Future<void> dispose() => _disposeFuture ??= _disposeImpl();
+
+  Future<void> _disposeImpl() async {
+    _disposed = true;
     stageAttachHandle.dispose();
-    final token = _scopeToken;
-    if (token != null) {
-      _scopeToken = null;
-      await SecurityScopedBookmarkChannel.releaseBookmark(token);
+    final cancelFuture = _cancelPlayerStreamSubscriptions();
+    final closeFutures = <Future<void>>[
+      if (!_positionController.isClosed) _positionController.close(),
+      if (!_durationController.isClosed) _durationController.close(),
+      if (!_playingController.isClosed) _playingController.close(),
+      if (!_bufferingController.isClosed) _bufferingController.close(),
+      if (!_completedController.isClosed) _completedController.close(),
+    ];
+    try {
+      final token = _scopeToken;
+      if (token != null) {
+        _scopeToken = null;
+        await SecurityScopedBookmarkChannel.releaseBookmark(token);
+      }
+      final player = __player;
+      __player = null;
+      await player?.dispose();
+    } finally {
+      await Future.wait([cancelFuture, ...closeFutures]);
     }
-    await __player?.dispose();
-    __player = null;
   }
 }

@@ -149,5 +149,6 @@ GoRouter appRouter(Ref ref) {
       scheduleMicrotask(() => unawaited(clearLivePlaybackSession(ref)));
     },
   );
+  ref.onDispose(router.dispose);
   return router;
 }

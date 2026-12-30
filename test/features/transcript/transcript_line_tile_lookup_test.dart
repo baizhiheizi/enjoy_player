@@ -345,9 +345,11 @@ void main() {
         ),
       );
       expect(
-        boxes.any(
-          (b) => (b.decoration as ShapeDecoration?)?.color == tokens.brandSoft,
-        ),
+        boxes.any((b) {
+          final decoration = b.decoration;
+          return decoration is ShapeDecoration &&
+              decoration.color == tokens.brandSoft;
+        }),
         isFalse,
         reason: 'no active plate in $brightness — the Duet lens is flat',
       );

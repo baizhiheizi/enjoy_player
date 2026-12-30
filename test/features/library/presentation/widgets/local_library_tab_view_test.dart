@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
+import 'package:enjoy_player/features/library/application/library_search_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/local_library_tab_view.dart';
 import 'package:enjoy_player/features/player/application/local_thumbnail_provider.dart';
@@ -173,12 +174,31 @@ void main() {
     testWidgets(
       'empty items + active search + library has video → search empty CTA',
       (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(librarySearchProvider.notifier)
+          ..setQuery('xyz')
+          ..commit();
+        expect(container.read(librarySearchProvider), 'xyz');
+
         await tester.pumpWidget(
-          _wrap(
-            const LocalVideoLibraryBody(
-              items: <Media>[],
-              searchQuery: 'xyz',
-              totalInLibraryOfKind: 7,
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: LocalVideoLibraryBody(
+                  items: <Media>[],
+                  searchQuery: 'xyz',
+                  totalInLibraryOfKind: 7,
+                ),
+              ),
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
             ),
           ),
         );
@@ -188,6 +208,11 @@ void main() {
         final loc = AppLocalizations.of(ctx)!;
         expect(find.text(loc.librarySearchNoMatchesTitle), findsOneWidget);
         expect(find.text(loc.librarySearchClear), findsOneWidget);
+
+        await tester.tap(find.text(loc.librarySearchClear));
+        await tester.pumpAndSettle();
+        expect(container.read(librarySearchProvider), isEmpty);
+        expect(tester.takeException(), isNull);
       },
     );
 

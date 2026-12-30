@@ -26,66 +26,134 @@ final class AsrLanguageSelection {
 Future<String?> showImportSubtitleLanguageDialog(
   BuildContext context, {
   required String initialLanguage,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  final ctrl = TextEditingController(text: initialLanguage);
-  return showEnjoyAlertDialog<String>(
+}) {
+  return showEnjoyDialog<String>(
     context: context,
-    title: Text(l10n.subtitlesImportLanguageTitle),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.subtitlesImportLanguageHint,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+    builder: (_) =>
+        _ImportSubtitleLanguageDialog(initialLanguage: initialLanguage),
+  );
+}
+
+class _ImportSubtitleLanguageDialog extends StatefulWidget {
+  const _ImportSubtitleLanguageDialog({required this.initialLanguage});
+
+  final String initialLanguage;
+
+  @override
+  State<_ImportSubtitleLanguageDialog> createState() =>
+      _ImportSubtitleLanguageDialogState();
+}
+
+class _ImportSubtitleLanguageDialogState
+    extends State<_ImportSubtitleLanguageDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialLanguage);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
+    return AlertDialog(
+      title: Text(l10n.subtitlesImportLanguageTitle),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.subtitlesImportLanguageHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            SizedBox(height: t.space12),
+            EnjoyLabeledField(
+              label: l10n.subtitlesImportLanguageFieldLabel,
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.none,
+              ),
+            ),
+          ],
         ),
-        SizedBox(height: EnjoyThemeTokens.of(context).space12),
-        EnjoyLabeledField(
-          label: l10n.subtitlesImportLanguageFieldLabel,
-          child: TextField(
-            controller: ctrl,
-            autofocus: true,
-            textCapitalization: TextCapitalization.none,
-          ),
+      ),
+      actions: [
+        EnjoyButton.secondary(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        EnjoyButton.brand(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
-    ),
-    actionsBuilder: (ctx) => [
-      EnjoyButton.secondary(
-        onPressed: () => Navigator.pop(ctx),
-        child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-      ),
-      EnjoyButton.brand(
-        onPressed: () => Navigator.pop(ctx, ctrl.text),
-        child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 /// Lets the learner choose an ASR language or ask the provider to auto-detect.
 Future<AsrLanguageSelection?> showAsrLanguageDialog(
   BuildContext context, {
   required String initialLanguage,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  final ctrl = TextEditingController(text: initialLanguage);
-  var autoDetect = false;
-  return showEnjoyAlertDialog<AsrLanguageSelection>(
+}) {
+  return showEnjoyDialog<AsrLanguageSelection>(
     context: context,
-    title: Text(l10n.asrLanguageTitle),
-    content: StatefulBuilder(
-      builder: (context, setState) {
-        final t = EnjoyThemeTokens.of(context);
-        return Column(
+    builder: (_) => _AsrLanguageDialog(initialLanguage: initialLanguage),
+  );
+}
+
+class _AsrLanguageDialog extends StatefulWidget {
+  const _AsrLanguageDialog({required this.initialLanguage});
+
+  final String initialLanguage;
+
+  @override
+  State<_AsrLanguageDialog> createState() => _AsrLanguageDialogState();
+}
+
+class _AsrLanguageDialogState extends State<_AsrLanguageDialog> {
+  late final TextEditingController _controller;
+  bool _autoDetect = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialLanguage);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
+    return AlertDialog(
+      title: Text(l10n.asrLanguageTitle),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             EnjoyPressable(
-              onTap: () => setState(() => autoDetect = !autoDetect),
+              onTap: () => setState(() => _autoDetect = !_autoDetect),
               borderRadius: BorderRadius.circular(t.radiusControl),
               washColor: t.sunk,
               child: Padding(
@@ -96,8 +164,8 @@ Future<AsrLanguageSelection?> showAsrLanguageDialog(
                 child: Row(
                   children: [
                     EnjoyCheckbox(
-                      value: autoDetect,
-                      onChanged: (value) => setState(() => autoDetect = value),
+                      value: _autoDetect,
+                      onChanged: (value) => setState(() => _autoDetect = value),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -116,33 +184,33 @@ Future<AsrLanguageSelection?> showAsrLanguageDialog(
             EnjoyLabeledField(
               label: l10n.subtitlesImportLanguageFieldLabel,
               child: TextField(
-                controller: ctrl,
-                enabled: !autoDetect,
+                controller: _controller,
+                enabled: !_autoDetect,
                 textCapitalization: TextCapitalization.none,
               ),
             ),
           ],
-        );
-      },
-    ),
-    actionsBuilder: (ctx) => [
-      EnjoyButton.secondary(
-        onPressed: () => Navigator.pop(ctx),
-        child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+        ),
       ),
-      EnjoyButton.brand(
-        onPressed: () {
-          final language = ctrl.text.trim();
-          if (!autoDetect && language.isEmpty) return;
-          Navigator.pop(
-            ctx,
-            autoDetect
-                ? const AsrLanguageSelection.autoDetect()
-                : AsrLanguageSelection.explicit(language),
-          );
-        },
-        child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-      ),
-    ],
-  );
+      actions: [
+        EnjoyButton.secondary(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        EnjoyButton.brand(
+          onPressed: () {
+            final language = _controller.text.trim();
+            if (!_autoDetect && language.isEmpty) return;
+            Navigator.pop(
+              context,
+              _autoDetect
+                  ? const AsrLanguageSelection.autoDetect()
+                  : AsrLanguageSelection.explicit(language),
+            );
+          },
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        ),
+      ],
+    );
+  }
 }
