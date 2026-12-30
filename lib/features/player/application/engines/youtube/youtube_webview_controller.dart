@@ -71,6 +71,7 @@ class YoutubeWebViewController {
       onBufferingChanged: (buffering) =>
           session.pollLoop.noteBuffering(buffering),
       onSeeking: (position) => session.pollLoop.noteSeeking(position),
+      onSeeked: (position) => session.pollLoop.noteSeeked(position),
       onRateChange: (rate) => session.pollLoop.noteRateChange(rate),
     );
     _navigation = YoutubeWebViewNavigation(

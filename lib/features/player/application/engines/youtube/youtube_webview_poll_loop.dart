@@ -95,6 +95,7 @@ class YoutubeWebViewPollLoop {
   bool _pauseConfirmed = false;
   bool _pauseQuiet = false;
   bool _pauseConfirmationActive = false;
+  bool _isSeeking = false;
   Duration? _quietSince;
   Duration _lastReadPosition = Duration.zero;
   Duration? _lastPushAt;
@@ -131,6 +132,7 @@ class YoutubeWebViewPollLoop {
     _pauseConfirmed = false;
     _pauseQuiet = false;
     _pauseConfirmationActive = false;
+    _isSeeking = false;
     _quietSince = null;
     session.resetPauseStreak();
     _pollTimer?.cancel();
@@ -142,6 +144,7 @@ class YoutubeWebViewPollLoop {
     _pollTimer = null;
     _pollKickTimer?.cancel();
     _pollKickTimer = null;
+    _isSeeking = false;
     stopInterpolation();
   }
 
@@ -156,28 +159,31 @@ class YoutubeWebViewPollLoop {
     if (anchorAt == null) return _anchorPosition;
     final elapsedUs = (clock.now() - anchorAt).inMicroseconds;
     if (elapsedUs <= 0) return _anchorPosition;
-    final deltaUs = (elapsedUs * _playbackRate).round();
+    final scaledUs = elapsedUs * _playbackRate;
+    if (!scaledUs.isFinite) return _anchorPosition;
+    final deltaUs = scaledUs.round();
     final raw = _anchorPosition + Duration(microseconds: deltaUs);
     final dur = session.lastDuration;
     if (dur > Duration.zero && raw > dur) return dur;
     return raw < Duration.zero ? Duration.zero : raw;
   }
 
+  bool get _canInterpolate =>
+      !session.disposed &&
+      session.playing &&
+      !session.buffering &&
+      !session.playbackCompleted &&
+      !_isSeeking &&
+      !_pauseConfirmationActive &&
+      _isPushFresh();
+
   void _startInterpolation(Duration anchorPosition) {
     _anchorPosition = anchorPosition;
     _anchorClock = clock.now();
     if (_interpolationTimer != null) return;
-    if (session.disposed ||
-        !session.playing ||
-        session.buffering ||
-        session.playbackCompleted) {
-      return;
-    }
+    if (!_canInterpolate) return;
     _interpolationTimer = Timer.periodic(interpolationInterval, (_) {
-      if (session.disposed ||
-          !session.playing ||
-          session.buffering ||
-          session.playbackCompleted) {
+      if (!_canInterpolate) {
         stopInterpolation();
         return;
       }
@@ -196,9 +202,7 @@ class YoutubeWebViewPollLoop {
   }) {
     if (session.disposed) return;
     _lastPushAt = clock.now();
-    if (playbackRate.isFinite && playbackRate > 0) {
-      _playbackRate = playbackRate;
-    }
+    _playbackRate = normalizeYoutubePlaybackRate(playbackRate);
     _anchorPosition = position;
     _lastReadPosition = position;
     session.emitPosition(position);
@@ -210,6 +214,7 @@ class YoutubeWebViewPollLoop {
 
     if (jsEnded) {
       stopInterpolation();
+      _isSeeking = false;
       _pauseConfirmationActive = false;
       session.noteEnded();
       stop();
@@ -234,7 +239,7 @@ class YoutubeWebViewPollLoop {
     }
     session.notePlayingConfirmed();
     onFirstPlaying();
-    if (!session.buffering) {
+    if (!session.buffering && !_isSeeking) {
       _startInterpolation(position);
     }
     _armTimerForCurrentState();
@@ -254,16 +259,14 @@ class YoutubeWebViewPollLoop {
   void noteBuffering(bool buffering) {
     if (buffering) {
       stopInterpolation();
-    } else if (!session.disposed &&
-        session.playing &&
-        !session.playbackCompleted &&
-        _isPushFresh()) {
+    } else if (_canInterpolate) {
       _startInterpolation(session.lastPosition);
     }
   }
 
-  /// Stops interpolation across a seek and anchors at [position] when provided.
+  /// Suppresses interpolation from `seeking` until [noteSeeked] fires.
   void noteSeeking(Duration? position) {
+    _isSeeking = true;
     stopInterpolation();
     if (position != null) {
       _anchorPosition = position;
@@ -271,13 +274,26 @@ class YoutubeWebViewPollLoop {
     }
   }
 
-  /// Re-anchors the interpolator with a new playback rate without a bridge read.
+  /// Clears the seeking suppression latch and resumes interpolation if live.
+  void noteSeeked(Duration? position) {
+    _isSeeking = false;
+    if (position != null) {
+      _anchorPosition = position;
+      _lastReadPosition = position;
+      session.emitPosition(position);
+    }
+    if (_canInterpolate) {
+      _startInterpolation(position ?? session.lastPosition);
+    }
+  }
+
+  /// Re-anchors the interpolator with a clamped playback rate.
   void noteRateChange(double rate) {
-    if (!rate.isFinite || rate <= 0) return;
+    final normalized = normalizeYoutubePlaybackRate(rate);
     final current = _interpolationTimer != null
         ? _currentInterpolatedPosition()
         : session.lastPosition;
-    _playbackRate = rate;
+    _playbackRate = normalized;
     _anchorPosition = current;
     if (_interpolationTimer != null) {
       _anchorClock = clock.now();
@@ -321,6 +337,9 @@ class YoutubeWebViewPollLoop {
       _scheduleNext();
       return;
     }
+    if (!_isPushFresh()) {
+      stopInterpolation();
+    }
     _scheduleNext();
     unawaited(_tick());
   }
@@ -332,6 +351,8 @@ class YoutubeWebViewPollLoop {
     required bool jsEnded,
   }) {
     if (session.disposed) return;
+    stopInterpolation();
+    _anchorPosition = position;
     session.emitPosition(position);
     final positionMoved = position != _lastReadPosition;
     _lastReadPosition = position;

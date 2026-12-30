@@ -3,7 +3,7 @@
 library;
 
 const String kYoutubeInjectEventsScript = r'''  function pushVideoState(video){
-    if(!video||isAd()) return;
+    if(!video||isAd()||video.seeking) return;
     var bridge=window.flutter_inappwebview;
     if(!bridge||typeof bridge.callHandler!=='function') return;
     var t=(isFinite(video.currentTime)&&video.currentTime>=0)?video.currentTime:0;
@@ -37,7 +37,7 @@ const String kYoutubeInjectEventsScript = r'''  function pushVideoState(video){
         window.flutter_inappwebview.callHandler(
           'onVideoEvent',args[0],args.length>1?args[1]:null);
         if(e==='playing'||e==='pause'||e==='ended'||
-           e==='loadedmetadata'||e==='seeking'||e==='seeked'||e==='ratechange'){
+           e==='loadedmetadata'||e==='seeked'||e==='ratechange'){
           pushVideoState(video);
         }
       });

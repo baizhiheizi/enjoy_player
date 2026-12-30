@@ -24,6 +24,14 @@ typedef YoutubePollSample = ({
   double playbackRate,
 });
 
+const double kYoutubeMinPlaybackRate = 0.25;
+const double kYoutubeMaxPlaybackRate = 2.0;
+
+double normalizeYoutubePlaybackRate(double? raw) {
+  if (raw == null || !raw.isFinite || raw <= 0) return 1.0;
+  return raw.clamp(kYoutubeMinPlaybackRate, kYoutubeMaxPlaybackRate);
+}
+
 YoutubePollSample? decodeYoutubePollSample(Object? result) {
   if (result == null) return null;
   final Map<String, dynamic> json;
@@ -58,8 +66,9 @@ YoutubePollSample? decodeYoutubePollSample(Object? result) {
   }
 
   final rawRate = json['r'];
-  final rate = rawRate is num ? rawRate.toDouble() : 1.0;
-  final playbackRate = rate.isFinite && rate > 0 ? rate : 1.0;
+  final playbackRate = normalizeYoutubePlaybackRate(
+    rawRate is num ? rawRate.toDouble() : null,
+  );
 
   return (
     position: position,

@@ -12,6 +12,10 @@ void main() {
         kYoutubeMobileWatchInjectScript,
         contains("callHandler('onVideoState'"),
       );
+      expect(
+        kYoutubeMobileWatchInjectScript,
+        contains('if(!video||isAd()||video.seeking) return;'),
+      );
       expect(kYoutubeMobileWatchInjectScript, contains("'seeking'"));
       expect(kYoutubeMobileWatchInjectScript, contains("'seeked'"));
       expect(kYoutubeMobileWatchInjectScript, contains("'ratechange'"));

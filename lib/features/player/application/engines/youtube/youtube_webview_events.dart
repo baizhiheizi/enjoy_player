@@ -38,6 +38,7 @@ class YoutubeWebViewEvents {
     this.onPauseEvent,
     this.onBufferingChanged,
     this.onSeeking,
+    this.onSeeked,
     this.onRateChange,
   });
 
@@ -52,6 +53,7 @@ class YoutubeWebViewEvents {
   final void Function()? onPauseEvent;
   final void Function(bool buffering)? onBufferingChanged;
   final void Function(Duration? position)? onSeeking;
+  final void Function(Duration? position)? onSeeked;
   final void Function(double rate)? onRateChange;
 
   Duration? _durationArg(List<dynamic> args) {
@@ -156,15 +158,17 @@ class YoutubeWebViewEvents {
         onSeeking?.call(_durationArg(args));
       case YoutubeVideoEventName.seeked:
         final pos = _durationArg(args);
-        if (pos != null) {
+        if (onSeeked != null) {
+          onSeeked!(pos);
+        } else if (pos != null) {
           session.emitPosition(pos);
         }
       case YoutubeVideoEventName.ratechange:
         if (args.length > 1 && args[1] is num) {
-          final rate = (args[1] as num).toDouble();
-          if (rate.isFinite && rate > 0) {
-            onRateChange?.call(rate);
-          }
+          final rate = normalizeYoutubePlaybackRate(
+            (args[1] as num).toDouble(),
+          );
+          onRateChange?.call(rate);
         }
       case YoutubeVideoEventName.error:
         audibility.cancelPending();
