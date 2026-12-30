@@ -41,6 +41,7 @@ class MediaKitPlayerEngine
       StreamController<void>.broadcast();
   final List<StreamSubscription<Object?>> _playerStreamSubs = [];
   bool _disposed = false;
+  int _openGen = 0;
   Future<void>? _disposeFuture;
 
   /// Stage attach handle shared with `MediaKitVideoStage`.
@@ -239,14 +240,15 @@ class MediaKitPlayerEngine
       }
       return;
     }
+    final openGen = ++_openGen;
     final previousToken = _scopeToken;
     _scopeToken = incomingToken;
     if (previousToken != null && previousToken != incomingToken) {
       await SecurityScopedBookmarkChannel.releaseBookmark(previousToken);
     }
-    if (_disposed) return;
+    if (_disposed || openGen != _openGen) return;
     await awaitMountedStageVideoController();
-    if (_disposed) return;
+    if (_disposed || openGen != _openGen) return;
     await _player.open(mk.Media(uri));
   }
 
@@ -312,6 +314,7 @@ class MediaKitPlayerEngine
 
   Future<void> _disposeImpl() async {
     _disposed = true;
+    _openGen++;
     stageAttachHandle.dispose();
     final cancelFuture = _cancelPlayerStreamSubscriptions();
     final closeFutures = <Future<void>>[

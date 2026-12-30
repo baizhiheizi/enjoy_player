@@ -37,11 +37,15 @@ class _ControllablePlayer implements mk.Player {
   late final mk.PlayerStream stream;
 
   int openCalls = 0;
+  final List<String> openedUris = [];
   int disposeCalls = 0;
 
   @override
   Future<void> open(mk.Playable playable, {bool play = true}) async {
     openCalls++;
+    if (playable is mk.Media) {
+      openedUris.add(playable.uri);
+    }
   }
 
   @override
@@ -235,7 +239,7 @@ void main() {
   );
 
   test(
-    'dispose during delayed bookmark release releases both tokens once',
+    'superseding open and dispose during delayed bookmark release keep only latest open and release every token once',
     () async {
       final released = <int>[];
       final firstReleaseStarted = Completer<void>();
@@ -257,11 +261,13 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+      late _ControllablePlayer player;
       var factoryCalls = 0;
       final engine = MediaKitPlayerEngine(
         playerFactory: () {
           factoryCalls++;
-          return _ControllablePlayer();
+          player = _ControllablePlayer();
+          return player;
         },
       );
 
@@ -277,15 +283,23 @@ void main() {
       );
       await firstReleaseStarted.future;
 
-      final disposeFuture = engine.dispose();
-      firstReleaseGate.complete();
-      await Future.wait([secondOpen, disposeFuture]);
-
       await engine.open(
         const LocalFilePlayableSource('file:///tmp/third.mp4', scopeToken: 303),
       );
+      firstReleaseGate.complete();
+      await secondOpen;
 
-      expect(released, [101, 202, 303]);
+      await engine.dispose();
+
+      await engine.open(
+        const LocalFilePlayableSource(
+          'file:///tmp/fourth.mp4',
+          scopeToken: 404,
+        ),
+      );
+
+      expect(player.openedUris, ['/tmp/first.mp4', '/tmp/third.mp4']);
+      expect(released, [101, 202, 303, 404]);
       expect(factoryCalls, 1);
     },
   );
