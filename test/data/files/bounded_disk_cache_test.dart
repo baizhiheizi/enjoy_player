@@ -799,4 +799,108 @@ void main() {
       expect(orphan.existsSync(), isFalse);
     },
   );
+
+  test(
+    'concurrent bare-File and lease calls share one flight for normal and oversized responses',
+    () async {
+      final root = Directory.systemTemp.createTempSync('shared_flight_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+      final normalBytes = List<int>.filled(6, 7);
+      final oversizedBytes = List<int>.filled(32, 8);
+
+      final craftGets = <String, int>{};
+      final craftGate = Completer<void>();
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient((req) async {
+          final key = req.url.path;
+          craftGets[key] = (craftGets[key] ?? 0) + 1;
+          await craftGate.future;
+          return http.Response.bytes(
+            key.contains('big') ? oversizedBytes : normalBytes,
+            200,
+          );
+        }),
+        resolveCacheDir: () async => craftDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+
+      final cNormalBare = craftCache.getOrDownload(
+        'https://example.test/norm.mp3',
+      );
+      final cNormalLease = craftCache.acquireLease(
+        'https://example.test/norm.mp3',
+      );
+      final cBigBare = craftCache.getOrDownload('https://example.test/big.mp3');
+      final cBigLease = craftCache.acquireLease('https://example.test/big.mp3');
+      final cBigExpect = expectLater(cBigBare, throwsStateError);
+      craftGate.complete();
+
+      final normalFile = await cNormalBare;
+      final normalLease = await cNormalLease;
+      await cBigExpect;
+      final bigLease = await cBigLease;
+
+      expect(craftGets['/norm.mp3'], 1);
+      expect(craftGets['/big.mp3'], 1);
+      expect(normalFile.path, normalLease.file.path);
+      expect(await normalFile.readAsBytes(), normalBytes);
+      expect(bigLease.file.existsSync(), isTrue);
+      expect(await bigLease.file.readAsBytes(), oversizedBytes);
+      expect(craftCache.activeOversizedFileCount, 1);
+      await bigLease.release();
+      expect(bigLease.file.existsSync(), isFalse);
+      expect(craftCache.activeOversizedFileCount, 0);
+
+      final speechGets = <String, int>{};
+      final speechGate = Completer<void>();
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient((req) async {
+          final key = req.url.path;
+          speechGets[key] = (speechGets[key] ?? 0) + 1;
+          await speechGate.future;
+          return http.Response.bytes(
+            key.contains('big') ? oversizedBytes : normalBytes,
+            200,
+          );
+        }),
+        resolveCacheDir: () async => speechDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+
+      final sNormalLease = speechCache.acquirePlayableLease(
+        'https://example.test/norm.wav',
+      );
+      final sNormalBare = speechCache.resolvePlayableFile(
+        'https://example.test/norm.wav',
+      );
+      final sBigBare = speechCache.resolvePlayableFile(
+        'https://example.test/big.wav',
+      );
+      final sBigLease = speechCache.acquirePlayableLease(
+        'https://example.test/big.wav',
+      );
+      final sBigExpect = expectLater(sBigBare, throwsStateError);
+      speechGate.complete();
+
+      final speechNormLease = await sNormalLease;
+      final speechNormFile = await sNormalBare;
+      await sBigExpect;
+      final speechBigLease = await sBigLease;
+
+      expect(speechGets['/norm.wav'], 1);
+      expect(speechGets['/big.wav'], 1);
+      expect(speechNormFile.path, speechNormLease.file.path);
+      expect(await speechNormFile.readAsBytes(), normalBytes);
+      expect(speechBigLease.file.existsSync(), isTrue);
+      expect(await speechBigLease.file.readAsBytes(), oversizedBytes);
+      expect(speechCache.activeOversizedFileCount, 1);
+      await speechBigLease.release();
+      expect(speechBigLease.file.existsSync(), isFalse);
+      expect(speechCache.activeOversizedFileCount, 0);
+    },
+  );
 }

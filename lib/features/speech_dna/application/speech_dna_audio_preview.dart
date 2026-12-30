@@ -61,8 +61,8 @@ final class SpeechDnaAudioCache {
   final SpeechDnaCacheDirResolver _resolveCacheDir;
   final DateTime Function() _clock;
   late final BoundedDiskCache _diskCache;
-  final Map<String, Future<CachedFileLease>> _inFlight =
-      <String, Future<CachedFileLease>>{};
+  final Map<String, SharedInFlightLease> _inFlight =
+      <String, SharedInFlightLease>{};
   String? _accountScope;
   int _sessionGeneration = 0;
 
@@ -152,22 +152,15 @@ final class SpeechDnaAudioCache {
       }
       return CachedFileLease(local);
     }
-    final flightKey = '$gen|${scope ?? ''}|$allowOversized|$trimmed';
-    final pending = _inFlight[flightKey];
-    if (pending != null) return _diskCache.retainLease(await pending);
-    final started = _downloadToCache(
-      trimmed,
-      uri,
-      gen: gen,
-      scope: scope,
+    final flightKey = '$gen|${scope ?? ''}|$trimmed';
+    return _diskCache.acquireSharedLease(
+      inFlight: _inFlight,
+      flightKey: flightKey,
+      start: () => _downloadToCache(trimmed, uri, gen: gen, scope: scope),
       allowOversized: allowOversized,
+      oversizedMessage:
+          'Speech DNA audio exceeds cache limit (${_diskCache.maxBytes} bytes); use acquirePlayableLease',
     );
-    _inFlight[flightKey] = started;
-    try {
-      return await started;
-    } finally {
-      _inFlight.remove(flightKey)?.ignore();
-    }
   }
 
   Future<CachedFileLease> _downloadToCache(
@@ -175,7 +168,6 @@ final class SpeechDnaAudioCache {
     Uri uri, {
     required int gen,
     required String? scope,
-    required bool allowOversized,
   }) async {
     final dir = await _scopedDirFor(scope);
     if (_isStale(gen, scope)) {
@@ -208,11 +200,6 @@ final class SpeechDnaAudioCache {
       throw const FormatException('Empty recording response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
-      if (!allowOversized) {
-        throw StateError(
-          'Speech DNA audio exceeds cache limit (${bytes.length} > ${_diskCache.maxBytes}); use acquirePlayableLease',
-        );
-      }
       final lease = await _diskCache.writeOversizedTemp(dir, bytes, ext);
       if (_isStale(gen, scope)) {
         await lease.release();

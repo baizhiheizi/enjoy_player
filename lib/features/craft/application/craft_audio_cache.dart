@@ -55,8 +55,8 @@ final class CraftAudioCache {
   final CraftCacheDirResolver _resolveCacheDir;
   final DateTime Function() _clock;
   late final BoundedDiskCache _diskCache;
-  final Map<String, Future<CachedFileLease>> _inFlight =
-      <String, Future<CachedFileLease>>{};
+  final Map<String, SharedInFlightLease> _inFlight =
+      <String, SharedInFlightLease>{};
   String? _accountScope;
   int _sessionGeneration = 0;
 
@@ -107,21 +107,15 @@ final class CraftAudioCache {
     if (_isStale(gen, scope)) {
       throw StateError('Craft audio cache session changed');
     }
-    final flightKey = '$gen|${scope ?? ''}|$allowOversized|$url';
-    final pending = _inFlight[flightKey];
-    if (pending != null) return _diskCache.retainLease(await pending);
-    final started = _downloadToCache(
-      url,
-      gen: gen,
-      scope: scope,
+    final flightKey = '$gen|${scope ?? ''}|$url';
+    return _diskCache.acquireSharedLease(
+      inFlight: _inFlight,
+      flightKey: flightKey,
+      start: () => _downloadToCache(url, gen: gen, scope: scope),
       allowOversized: allowOversized,
+      oversizedMessage:
+          'Craft audio exceeds cache limit (${_diskCache.maxBytes} bytes); use acquireLease',
     );
-    _inFlight[flightKey] = started;
-    try {
-      return await started;
-    } finally {
-      _inFlight.remove(flightKey)?.ignore();
-    }
   }
 
   bool _isStale(int gen, String? scope) =>
@@ -141,7 +135,6 @@ final class CraftAudioCache {
     String url, {
     required int gen,
     required String? scope,
-    required bool allowOversized,
   }) async {
     final dir = await _scopedDirFor(scope);
     if (_isStale(gen, scope)) {
@@ -173,11 +166,6 @@ final class CraftAudioCache {
       throw const FormatException('Empty audio response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
-      if (!allowOversized) {
-        throw StateError(
-          'Craft audio exceeds cache limit (${bytes.length} > ${_diskCache.maxBytes}); use acquireLease',
-        );
-      }
       final lease = await _diskCache.writeOversizedTemp(dir, bytes, '.mp3');
       if (_isStale(gen, scope)) {
         await lease.release();

@@ -121,6 +121,19 @@ Future<void> clearDefaultAccountAudioCacheScope(String scope) {
   return run;
 }
 
+final class SharedInFlightLease {
+  SharedInFlightLease(this.future);
+
+  final Future<CachedFileLease> future;
+  int _waiters = 1;
+
+  void addWaiter() => _waiters++;
+
+  void dropWaiter() => _waiters--;
+
+  bool get hasWaiters => _waiters > 0;
+}
+
 final class CachedFileLease {
   CachedFileLease(this.file, {this._onRelease});
 
@@ -265,6 +278,54 @@ final class BoundedDiskCache {
     _activeOversizedCounts.remove(file.path);
     if (deleteWhenZero) {
       await _deleteBestEffort(file);
+    }
+  }
+
+  /// Reports whether [lease] references a currently tracked oversized temp file.
+  bool isOversizedLease(CachedFileLease lease) =>
+      _activeOversizedCounts.containsKey(lease.file.path);
+
+  /// Shares one in-flight download under [flightKey] across callers with
+  /// differing [allowOversized] policies, retaining an independent handle per
+  /// caller so a rejected bare-file caller cannot delete another caller's file.
+  Future<CachedFileLease> acquireSharedLease({
+    required Map<String, SharedInFlightLease> inFlight,
+    required String flightKey,
+    required Future<CachedFileLease> Function() start,
+    required bool allowOversized,
+    required String oversizedMessage,
+  }) async {
+    var flight = inFlight[flightKey];
+    if (flight != null) {
+      flight.addWaiter();
+    } else {
+      flight = SharedInFlightLease(start());
+      inFlight[flightKey] = flight;
+    }
+    CachedFileLease? baseLease;
+    try {
+      baseLease = await flight.future;
+      final retained = retainLease(baseLease);
+      flight.dropWaiter();
+      if (!flight.hasWaiters) {
+        if (identical(inFlight[flightKey], flight)) {
+          inFlight.remove(flightKey);
+        }
+        await baseLease.release();
+      }
+      if (!allowOversized && isOversizedLease(retained)) {
+        await retained.release();
+        throw StateError(oversizedMessage);
+      }
+      return retained;
+    } on Object {
+      if (baseLease == null) {
+        flight.dropWaiter();
+        if (!flight.hasWaiters && identical(inFlight[flightKey], flight)) {
+          inFlight.remove(flightKey);
+        }
+      }
+      rethrow;
     }
   }
 
