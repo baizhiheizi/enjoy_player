@@ -231,6 +231,7 @@ List<RouteBase> _vocabularyRoutes() => [
     onExit: (context, state) {
       final session = ProviderScope.containerOf(
         context,
+        listen: false,
       ).read(vocabularyReviewSessionProvider.notifier);
       if (session.hasActiveSession) {
         session.clear();

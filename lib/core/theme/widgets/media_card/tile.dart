@@ -140,80 +140,83 @@ class MediaCardTile extends StatelessWidget {
       pressedScale: 0.98,
       borderRadius: radius,
       builder: (context, hoverListenable) {
-        final artwork = ValueListenableBuilder<bool>(
-          valueListenable: hoverListenable,
-          builder: (context, hover, _) {
-            return MediaCardArtworkStack(
-              borderRadius: radius,
-              thumbnailFile: thumbnailFile,
-              thumbnailNetworkUrl: thumbnailNetworkUrl,
-              coverSeed: coverSeed,
-              isVideo: isVideo,
-              heroArtworkMediaId: heroArtworkMediaId,
-              providerBadge: providerBadge,
-              cloudSyncBadge: cloudSyncBadge,
-              syncBadgeRightInset: pointerDelete ? 44 : null,
-              zoomOnHover: true,
-              hover: hover,
-              underHairlineOverlays: [
-                IgnorePointer(
-                  child: _MediaCardGradientScrim(
-                    hover: hover,
-                    duration: t.motionFast,
-                  ),
+        final artwork = MediaCardArtworkStack(
+          borderRadius: radius,
+          thumbnailFile: thumbnailFile,
+          thumbnailNetworkUrl: thumbnailNetworkUrl,
+          coverSeed: coverSeed,
+          isVideo: isVideo,
+          heroArtworkMediaId: heroArtworkMediaId,
+          providerBadge: providerBadge,
+          cloudSyncBadge: cloudSyncBadge,
+          syncBadgeRightInset: pointerDelete ? 44 : null,
+          zoomOnHover: true,
+          hoverListenable: hoverListenable,
+          underHairlineOverlays: [
+            IgnorePointer(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: hoverListenable,
+                builder: (context, hover, _) => _MediaCardGradientScrim(
+                  hover: hover,
+                  duration: t.motionFast,
                 ),
-                IgnorePointer(
-                  child: _MediaCardHoverPlayGlyph(
-                    hover: hover,
-                    adding: adding,
-                    fadeDuration: t.motionFast,
-                    scaleDuration: t.motionStandard,
-                  ),
+              ),
+            ),
+            IgnorePointer(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: hoverListenable,
+                builder: (context, hover, _) => _MediaCardHoverPlayGlyph(
+                  hover: hover,
+                  adding: adding,
+                  fadeDuration: t.motionFast,
+                  scaleDuration: t.motionStandard,
                 ),
-                if (adding) const MediaCardAddingScrim(),
-              ],
-              underBadgeOverlays: [
-                if (inLibrary)
-                  PositionedDirectional(
-                    top: t.space8,
-                    end: t.space8,
-                    child: const MediaCardInLibraryChip(),
+              ),
+            ),
+            if (adding) const MediaCardAddingScrim(),
+          ],
+          underBadgeOverlays: [
+            if (inLibrary)
+              PositionedDirectional(
+                top: t.space8,
+                end: t.space8,
+                child: const MediaCardInLibraryChip(),
+              ),
+          ],
+          overlays: [
+            if (language != null &&
+                languagePlacement == MediaCardLanguagePlacement.cover)
+              PositionedDirectional(
+                start: t.space8,
+                bottom: t.space8,
+                child: MediaCardCoverLanguageChip(
+                  label: language!,
+                  onTap: onLanguageTap,
+                  tooltip: languageTooltip,
+                ),
+              ),
+            if (durationLabel != null && durationLabel!.isNotEmpty)
+              PositionedDirectional(
+                end: t.space8,
+                bottom: t.space8,
+                child: MediaCardDurationBadge(label: durationLabel!),
+              ),
+            if (pointerDelete)
+              PositionedDirectional(
+                top: 6,
+                end: 6,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: hoverListenable,
+                  child: MediaCardGlassIconButton(
+                    icon: EnjoyIcons.delete,
+                    tooltip: mediaCardDeleteTooltip(context, deleteTooltip),
+                    onPressed: onDelete!,
                   ),
-              ],
-              overlays: [
-                if (language != null &&
-                    languagePlacement == MediaCardLanguagePlacement.cover)
-                  PositionedDirectional(
-                    start: t.space8,
-                    bottom: t.space8,
-                    child: MediaCardCoverLanguageChip(
-                      label: language!,
-                      onTap: onLanguageTap,
-                      tooltip: languageTooltip,
-                    ),
-                  ),
-                if (durationLabel != null && durationLabel!.isNotEmpty)
-                  PositionedDirectional(
-                    end: t.space8,
-                    bottom: t.space8,
-                    child: MediaCardDurationBadge(label: durationLabel!),
-                  ),
-                if (pointerDelete)
-                  PositionedDirectional(
-                    top: 6,
-                    end: 6,
-                    child: MediaCardHoverReveal(
-                      hover: hover,
-                      child: MediaCardGlassIconButton(
-                        icon: EnjoyIcons.delete,
-                        tooltip: mediaCardDeleteTooltip(context, deleteTooltip),
-                        onPressed: onDelete!,
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
+                  builder: (context, hover, child) =>
+                      MediaCardHoverReveal(hover: hover, child: child!),
+                ),
+              ),
+          ],
         );
 
         return Column(

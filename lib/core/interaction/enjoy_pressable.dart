@@ -83,7 +83,7 @@ class EnjoyPressable extends StatefulWidget {
 }
 
 class _EnjoyPressableState extends State<EnjoyPressable>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   bool _hover = false;
   bool _pressed = false;
   bool _focused = false;
@@ -228,74 +228,45 @@ class _EnjoyPressableState extends State<EnjoyPressable>
     );
   }
 
-  Widget _buildDecoratedCore(
-    EnjoyThemeTokens t,
-    Color wash,
-    BorderRadius radius,
-    double scale,
-    double washAlpha,
-  ) {
-    final showRing = _focused && widget.showFocusRing;
-    Widget result = widget.child;
-    if (washAlpha > 0 || showRing) {
-      final shape =
-          widget.shape?.copyWith(side: _ringSide(t)) ??
-          RoundedSuperellipseBorder(borderRadius: radius, side: _ringSide(t));
-      result = DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: ShapeDecoration(
-          color: wash.withValues(alpha: washAlpha),
-          shape: shape,
-        ),
-        child: result,
-      );
-    }
-    if (scale != 1.0) {
-      result = Transform.scale(scale: scale, child: result);
-    }
-    return result;
-  }
-
   @override
   Widget build(BuildContext context) {
     final ctrl = _controller;
-    final animating = ctrl != null && ctrl.isAnimating;
-    final hasActiveVisual =
-        animating ||
-        _currentScale != 1.0 ||
-        _currentWashAlpha > 0.0 ||
-        (_focused && widget.showFocusRing);
-
-    final Widget decoratedCore;
-    if (!hasActiveVisual) {
-      decoratedCore = widget.child;
-    } else {
-      final t = EnjoyThemeTokens.of(context);
-      final cs = Theme.of(context).colorScheme;
-      final radius = widget.borderRadius ?? BorderRadius.circular(t.radiusMd);
-      final wash = widget.washColor ?? cs.onSurface;
-
-      if (animating) {
-        decoratedCore = AnimatedBuilder(
-          animation: ctrl,
-          builder: (context, _) => _buildDecoratedCore(
-            t,
-            wash,
-            radius,
-            _sampledScale(),
-            _sampledWashAlpha(),
+    final decoratedCore = AnimatedBuilder(
+      animation: ctrl ?? kAlwaysDismissedAnimation,
+      child: widget.child,
+      builder: (context, child) {
+        final animating = ctrl != null && ctrl.isAnimating;
+        final scale = animating ? _sampledScale() : _currentScale;
+        final washAlpha = animating ? _sampledWashAlpha() : _currentWashAlpha;
+        final showRing = _focused && widget.showFocusRing;
+        final Decoration decoration;
+        if (washAlpha <= 0 && !showRing) {
+          decoration = const BoxDecoration();
+        } else {
+          final t = EnjoyThemeTokens.of(context);
+          final cs = Theme.of(context).colorScheme;
+          final radius =
+              widget.borderRadius ?? BorderRadius.circular(t.radiusMd);
+          final wash = widget.washColor ?? cs.onSurface;
+          final side = _ringSide(t);
+          final shape =
+              widget.shape?.copyWith(side: side) ??
+              RoundedSuperellipseBorder(borderRadius: radius, side: side);
+          decoration = ShapeDecoration(
+            color: wash.withValues(alpha: washAlpha),
+            shape: shape,
+          );
+        }
+        return Transform.scale(
+          scale: scale,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: decoration,
+            child: child,
           ),
         );
-      } else {
-        decoratedCore = _buildDecoratedCore(
-          t,
-          wash,
-          radius,
-          _currentScale,
-          _currentWashAlpha,
-        );
-      }
-    }
+      },
+    );
 
     Widget core = GestureDetector(
       behavior: HitTestBehavior.opaque,

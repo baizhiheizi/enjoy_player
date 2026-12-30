@@ -59,7 +59,7 @@ void main() {
   });
 
   testWidgets(
-    'resting EnjoyPressable mounts no animation or decoration wrappers',
+    'resting EnjoyPressable uses constant identity wrappers without implicit animators',
     (tester) async {
       await tester.pumpWidget(
         _wrap(EnjoyPressable(onTap: () {}, child: const Text('Press'))),
@@ -79,13 +79,17 @@ void main() {
         findsNothing,
       );
       expect(
+        find.descendant(of: pressable, matching: find.byType(Opacity)),
+        findsNothing,
+      );
+      final transform = tester.widget<Transform>(
         find.descendant(of: pressable, matching: find.byType(Transform)),
-        findsNothing,
       );
-      expect(
+      expect(transform.transform, Matrix4.identity());
+      final box = tester.widget<DecoratedBox>(
         find.descendant(of: pressable, matching: find.byType(DecoratedBox)),
-        findsNothing,
       );
+      expect(box.decoration, const BoxDecoration());
       expect(tester.takeException(), isNull);
     },
   );

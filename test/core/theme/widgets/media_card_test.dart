@@ -953,4 +953,150 @@ void main() {
     expect(isMobilePlatform, isFalse);
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets(
+    'MediaCardArtworkStack keeps Hero state and skips thumbnail rebuild on hover',
+    (tester) async {
+      final hover = ValueNotifier<bool>(false);
+      addTearDown(hover.dispose);
+
+      await tester.pumpWidget(
+        _wrap(
+          child: SizedBox(
+            width: 240,
+            height: 135,
+            child: MediaCardArtworkStack(
+              borderRadius: BorderRadius.circular(12),
+              thumbnailFile: null,
+              coverSeed: 'seed-hover',
+              isVideo: true,
+              heroArtworkMediaId: 'hero-1',
+              zoomOnHover: true,
+              hoverListenable: hover,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final heroState = tester.state(find.byType(Hero));
+      final thumbElement = tester.element(find.byType(MediaCardThumbnail));
+      final thumbWidget = tester.widget<MediaCardThumbnail>(
+        find.byType(MediaCardThumbnail),
+      );
+
+      void expectStable() {
+        expect(identical(tester.state(find.byType(Hero)), heroState), isTrue);
+        expect(heroState.mounted, isTrue);
+        expect(
+          identical(
+            tester.element(find.byType(MediaCardThumbnail)),
+            thumbElement,
+          ),
+          isTrue,
+        );
+        expect(
+          identical(
+            tester.widget<MediaCardThumbnail>(find.byType(MediaCardThumbnail)),
+            thumbWidget,
+          ),
+          isTrue,
+        );
+      }
+
+      hover.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectStable();
+
+      await tester.pumpAndSettle();
+      expectStable();
+
+      hover.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectStable();
+
+      await tester.pumpAndSettle();
+      expectStable();
+    },
+  );
+
+  testWidgets(
+    'MediaCardTile keeps Hero state and skips thumbnail rebuild across hover and press',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          child: SizedBox(
+            width: 240,
+            child: MediaCardTile(
+              title: 'Stable Tile',
+              coverSeed: 'seed-tile',
+              heroArtworkMediaId: 'hero-tile',
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final heroState = tester.state(find.byType(Hero));
+      final thumbElement = tester.element(find.byType(MediaCardThumbnail));
+      final thumbWidget = tester.widget<MediaCardThumbnail>(
+        find.byType(MediaCardThumbnail),
+      );
+
+      void expectStable() {
+        expect(identical(tester.state(find.byType(Hero)), heroState), isTrue);
+        expect(heroState.mounted, isTrue);
+        expect(
+          identical(
+            tester.element(find.byType(MediaCardThumbnail)),
+            thumbElement,
+          ),
+          isTrue,
+        );
+        expect(
+          identical(
+            tester.widget<MediaCardThumbnail>(find.byType(MediaCardThumbnail)),
+            thumbWidget,
+          ),
+          isTrue,
+        );
+      }
+
+      final center = tester.getCenter(find.byType(MediaCardArtworkStack));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer();
+
+      await mouse.moveTo(center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectStable();
+      await tester.pumpAndSettle();
+      expectStable();
+
+      await mouse.down(center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      expectStable();
+      await tester.pumpAndSettle();
+      expectStable();
+
+      await mouse.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      expectStable();
+      await tester.pumpAndSettle();
+      expectStable();
+
+      await mouse.moveTo(const Offset(1, 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectStable();
+      await tester.pumpAndSettle();
+      expectStable();
+    },
+  );
 }

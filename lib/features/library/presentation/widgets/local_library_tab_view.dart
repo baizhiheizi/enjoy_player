@@ -127,7 +127,7 @@ class LocalAudioLibraryBody extends StatelessWidget {
 
 typedef _LibraryBodyGeometry = ({double inset, double maxWidth});
 
-class _LocalLibraryBody extends StatelessWidget {
+class _LocalLibraryBody extends ConsumerWidget {
   const _LocalLibraryBody({
     required this.items,
     required this.searchQuery,
@@ -150,7 +150,7 @@ class _LocalLibraryBody extends StatelessWidget {
   contentSliver;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
 
@@ -162,10 +162,7 @@ class _LocalLibraryBody extends StatelessWidget {
           title: l10n.librarySearchNoMatchesTitle,
           subtitle: l10n.librarySearchNoMatchesHint,
           action: () {
-            final notifier = ProviderScope.containerOf(
-              context,
-            ).read(librarySearchProvider.notifier);
-            notifier.clear();
+            ref.read(librarySearchProvider.notifier).clear();
           },
           actionLabel: l10n.librarySearchClear,
         );

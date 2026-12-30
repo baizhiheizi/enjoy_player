@@ -378,18 +378,24 @@ void main() {
       expect(repo.lastLanguage, 'en-US');
     });
 
-    testWidgets('dismissal saves nothing', (tester) async {
+    testWidgets('dismissal saves nothing and disposes the text controller', (
+      tester,
+    ) async {
       final repo = _CountingLibraryRepository();
       await _pump(tester, entryKind: _EntryKind.forMedia, repo: repo);
       await tester.pumpAndSettle();
       await _openDialogFromMedia(tester);
 
+      final controller = tester
+          .widget<TextField>(find.byType(TextField))
+          .controller!;
       await tester.enterText(find.byType(TextField), 'Renamed');
       await tester.pump();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
       expect(repo.detailsCalls, 0);
+      expect(() => controller.addListener(() {}), throwsA(isA<FlutterError>()));
     });
 
     testWidgets('a failing save surfaces the error notice', (tester) async {

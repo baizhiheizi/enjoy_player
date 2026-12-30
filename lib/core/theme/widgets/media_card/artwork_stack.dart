@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -31,6 +32,7 @@ class MediaCardArtworkStack extends StatelessWidget {
     this.syncBadgeRightInset,
     this.zoomOnHover = false,
     this.hover = false,
+    this.hoverListenable,
     this.underHairlineOverlays = const [],
     this.underBadgeOverlays = const [],
     this.overlays = const [],
@@ -57,6 +59,9 @@ class MediaCardArtworkStack extends StatelessWidget {
   final bool zoomOnHover;
   final bool hover;
 
+  /// Optional hover source for rebuilding only the zoom and shadow leaves.
+  final ValueListenable<bool>? hoverListenable;
+
   /// Layers painted above the thumbnail and below the hairline border.
   final List<Widget> underHairlineOverlays;
 
@@ -71,8 +76,8 @@ class MediaCardArtworkStack extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final light = Theme.of(context).brightness == Brightness.light;
-    final instant = MediaQuery.disableAnimationsOf(context);
     final badgeInset = compact ? 3.0 : t.space8;
+    final listenable = hoverListenable;
 
     Widget artwork = mediaCardHeroArtworkShell(
       heroArtworkMediaId,
@@ -85,53 +90,78 @@ class MediaCardArtworkStack extends StatelessWidget {
         width: thumbnailWidth,
       ),
     );
-    if (zoomOnHover && !instant) {
-      artwork = _HoverZoomArtwork(
-        hover: hover,
-        duration: t.motionStandard,
-        child: artwork,
+    if (zoomOnHover) {
+      if (listenable != null) {
+        artwork = ValueListenableBuilder<bool>(
+          valueListenable: listenable,
+          child: artwork,
+          builder: (context, isHovered, child) => _HoverZoomArtwork(
+            hover: isHovered,
+            duration: t.motionStandard,
+            child: child!,
+          ),
+        );
+      } else {
+        artwork = _HoverZoomArtwork(
+          hover: hover,
+          duration: t.motionStandard,
+          child: artwork,
+        );
+      }
+    }
+
+    final stack = ClipRSuperellipse(
+      borderRadius: borderRadius,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          artwork,
+          ...underHairlineOverlays,
+          mediaCardArtworkHairlineOverlay(
+            borderRadius: borderRadius,
+            light: light,
+          ),
+          ...underBadgeOverlays,
+          if (providerBadge != null && providerBadge!.isNotEmpty)
+            PositionedDirectional(
+              top: badgeInset,
+              start: badgeInset,
+              child: MediaCardProviderBadgePill(
+                label: providerBadge!,
+                compact: compact,
+              ),
+            ),
+          if (cloudSyncBadge != null)
+            PositionedDirectional(
+              top: badgeInset,
+              end: syncBadgeRightInset ?? badgeInset,
+              child: MediaCardSyncBadgePill(state: cloudSyncBadge!),
+            ),
+          ...overlays,
+        ],
+      ),
+    );
+
+    Widget buildFrame(bool isHovered, Widget child) {
+      return DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: RoundedSuperellipseBorder(borderRadius: borderRadius),
+          shadows: zoomOnHover && isHovered
+              ? t.shadowFloat
+              : (light ? t.shadowLift : const <BoxShadow>[]),
+        ),
+        child: child,
       );
     }
 
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(borderRadius: borderRadius),
-        shadows: zoomOnHover && hover
-            ? t.shadowFloat
-            : (light ? t.shadowLift : const <BoxShadow>[]),
-      ),
-      child: ClipRSuperellipse(
-        borderRadius: borderRadius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            artwork,
-            ...underHairlineOverlays,
-            mediaCardArtworkHairlineOverlay(
-              borderRadius: borderRadius,
-              light: light,
-            ),
-            ...underBadgeOverlays,
-            if (providerBadge != null && providerBadge!.isNotEmpty)
-              PositionedDirectional(
-                top: badgeInset,
-                start: badgeInset,
-                child: MediaCardProviderBadgePill(
-                  label: providerBadge!,
-                  compact: compact,
-                ),
-              ),
-            if (cloudSyncBadge != null)
-              PositionedDirectional(
-                top: badgeInset,
-                end: syncBadgeRightInset ?? badgeInset,
-                child: MediaCardSyncBadgePill(state: cloudSyncBadge!),
-              ),
-            ...overlays,
-          ],
-        ),
-      ),
-    );
+    if (zoomOnHover && listenable != null) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: listenable,
+        child: stack,
+        builder: (context, isHovered, child) => buildFrame(isHovered, child!),
+      );
+    }
+    return buildFrame(hover, stack);
   }
 }
 
@@ -172,6 +202,14 @@ class _HoverZoomArtworkState extends State<_HoverZoomArtwork>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.hover == widget.hover) return;
     final target = widget.hover ? _hoverScale : 1.0;
+    if (MediaQuery.disableAnimationsOf(context) ||
+        widget.duration == Duration.zero) {
+      _controller?.stop();
+      _currentScale = target;
+      _fromScale = target;
+      _toScale = target;
+      return;
+    }
     final ctrl = _controller ??=
         AnimationController(vsync: this, duration: widget.duration)
           ..addStatusListener((status) {
@@ -201,26 +239,20 @@ class _HoverZoomArtworkState extends State<_HoverZoomArtwork>
   @override
   Widget build(BuildContext context) {
     final ctrl = _controller;
-    final animating = ctrl != null && ctrl.isAnimating;
-    if (!animating && _currentScale == 1.0 && !widget.hover) {
-      return widget.child;
-    }
-    if (animating) {
-      return AnimatedBuilder(
-        animation: ctrl,
-        child: widget.child,
-        builder: (context, child) {
-          final t = EnjoyThemeTokens.ease.transform(ctrl.value);
-          return Transform.scale(
-            scale: lerpDouble(_fromScale, _toScale, t)!,
-            child: child,
-          );
-        },
-      );
-    }
-    return Transform.scale(
-      scale: widget.hover ? _hoverScale : _currentScale,
+    return AnimatedBuilder(
+      animation: ctrl ?? kAlwaysDismissedAnimation,
       child: widget.child,
+      builder: (context, child) {
+        final animating = ctrl != null && ctrl.isAnimating;
+        final scale = animating
+            ? lerpDouble(
+                _fromScale,
+                _toScale,
+                EnjoyThemeTokens.ease.transform(ctrl.value),
+              )!
+            : (widget.hover ? _hoverScale : _currentScale);
+        return Transform.scale(scale: scale, child: child);
+      },
     );
   }
 }
