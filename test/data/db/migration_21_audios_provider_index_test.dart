@@ -41,18 +41,19 @@ void main() {
       final seed = AppDatabase(executor: NativeDatabase(file));
       await seed.customStatement('DROP INDEX idx_audios_provider');
       await seed.customStatement('PRAGMA user_version = 20');
-      await seed.audioDao.insertRow(
-        AudioRow(
-          id: 'a-1',
-          aid: 'aid-1',
-          provider: 'craft',
-          title: 'Seed',
-          durationSeconds: 0,
-          language: 'und',
-          createdAt: DateTime.utc(2026, 1, 1),
-          updatedAt: DateTime.utc(2026, 1, 1),
-        ),
-      );
+      await seed.audioDao.upsertRows([
+        for (var i = 0; i < 25; i++)
+          AudioRow(
+            id: 'a-$i',
+            aid: 'aid-$i',
+            provider: i == 0 ? 'craft' : 'user',
+            title: 'Seed $i',
+            durationSeconds: 0,
+            language: 'und',
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: DateTime.utc(2026, 1, 1),
+          ),
+      ]);
       await seed.close();
 
       final reopened = AppDatabase(executor: NativeDatabase(file));

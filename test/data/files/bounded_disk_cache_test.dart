@@ -1,11 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/app.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/speech_dna/application/speech_dna_audio_preview.dart';
-import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -122,7 +124,7 @@ void main() {
 
       final defaultCache = container.read(craftAudioCacheProvider);
       final defaultFile =
-          File(p.join(root.path, '.os_cache', 'craft_cache', 'user.mp3'))
+          File(p.join(root.path, '.os_cache', 'craft_cache', 'u1', 'user.mp3'))
             ..createSync(recursive: true)
             ..writeAsBytesSync([1, 2, 3]);
       expect(defaultFile.existsSync(), isTrue);
@@ -175,7 +177,9 @@ void main() {
 
       container.read(speechDnaAudioCacheProvider);
       final defaultFile =
-          File(p.join(root.path, '.os_cache', 'speech_dna_audio', 'u.wav'))
+          File(
+              p.join(root.path, '.os_cache', 'speech_dna_audio', 'u1', 'u.wav'),
+            )
             ..createSync(recursive: true)
             ..writeAsBytesSync([1, 2, 3]);
       expect(defaultFile.existsSync(), isTrue);
@@ -183,6 +187,161 @@ void main() {
       authCtrl.emitState(const AuthSignedOut());
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(defaultFile.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'cold-restart sign-out purges both dirs without reading lazy cache providers',
+    () async {
+      final original = PathProviderPlatform.instance;
+      final root = Directory.systemTemp.createTempSync('cold_restart_purge_');
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() {
+        PathProviderPlatform.instance = original;
+        deleteTempDir(root);
+      });
+
+      final craftFile =
+          File(
+              p.join(
+                root.path,
+                '.os_cache',
+                'craft_cache',
+                'prev_user',
+                'a.mp3',
+              ),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+      final speechFile =
+          File(
+              p.join(
+                root.path,
+                '.os_cache',
+                'speech_dna_audio',
+                'prev_user',
+                'b.wav',
+              ),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([4, 5, 6]);
+
+      final authCtrl = _FakeAuthCtrl(
+        AuthSignedIn(profile: _profile('prev_user')),
+      );
+      final container = ProviderContainer(
+        overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
+      );
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+
+      container.read(accountAudioCachePurgeProvider);
+      authCtrl.emitState(const AuthSignedOut());
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+
+      expect(craftFile.existsSync(), isFalse);
+      expect(speechFile.existsSync(), isFalse);
+    },
+  );
+
+  test('sign-out during delayed GET discards writes in both caches', () async {
+    final root = Directory.systemTemp.createTempSync('inflight_signout_');
+    addTearDown(() => deleteTempDir(root));
+    final craftDir = Directory(p.join(root.path, 'craft'));
+    final speechDir = Directory(p.join(root.path, 'speech'));
+
+    final craftGate = Completer<void>();
+    final speechGate = Completer<void>();
+
+    final craftCache = CraftAudioCache(
+      httpClient: MockClient((_) async {
+        await craftGate.future;
+        return http.Response.bytes([1, 2, 3, 4], 200);
+      }),
+      resolveCacheDir: () async => craftDir,
+      accountScope: 'u1',
+    );
+    final speechCache = SpeechDnaAudioCache(
+      httpClient: MockClient((_) async {
+        await speechGate.future;
+        return http.Response.bytes([5, 6, 7, 8], 200);
+      }),
+      resolveCacheDir: () async => speechDir,
+      accountScope: 'u1',
+    );
+
+    final craftFuture = craftCache.getOrDownload(
+      'https://example.test/slow.mp3',
+    );
+    final speechFuture = speechCache.resolvePlayableFile(
+      'https://example.test/slow.wav',
+    );
+
+    final craftExpectation = expectLater(craftFuture, throwsStateError);
+    final speechExpectation = expectLater(speechFuture, throwsStateError);
+
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    craftCache.setAccountScope(null);
+    speechCache.setAccountScope(null);
+    await craftCache.clear();
+    await speechCache.clear();
+
+    craftGate.complete();
+    speechGate.complete();
+
+    await craftExpectation;
+    await speechExpectation;
+
+    expect(
+      craftDir.existsSync()
+          ? craftDir.listSync(recursive: true)
+          : const <FileSystemEntity>[],
+      isEmpty,
+    );
+    expect(
+      speechDir.existsSync()
+          ? speechDir.listSync(recursive: true)
+          : const <FileSystemEntity>[],
+      isEmpty,
+    );
+  });
+
+  test(
+    'oversized single download returns readable temp file and clears on sign-out',
+    () async {
+      final root = Directory.systemTemp.createTempSync('oversized_cache_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+      final payload = List<int>.filled(32, 7);
+
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient((_) async => http.Response.bytes(payload, 200)),
+        resolveCacheDir: () async => craftDir,
+        maxBytes: 10,
+      );
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient((_) async => http.Response.bytes(payload, 200)),
+        resolveCacheDir: () async => speechDir,
+        maxBytes: 10,
+      );
+
+      final craftFile = await craftCache.getOrDownload(
+        'https://example.test/huge.mp3',
+      );
+      final speechFile = await speechCache.resolvePlayableFile(
+        'https://example.test/huge.wav',
+      );
+
+      expect(craftFile.existsSync(), isTrue);
+      expect(await craftFile.readAsBytes(), payload);
+      expect(speechFile.existsSync(), isTrue);
+      expect(await speechFile.readAsBytes(), payload);
+
+      await craftCache.clear();
+      await speechCache.clear();
+      expect(craftFile.existsSync(), isFalse);
+      expect(speechFile.existsSync(), isFalse);
     },
   );
 }

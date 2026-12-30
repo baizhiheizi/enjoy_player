@@ -36,6 +36,33 @@ Object _locatorValueForWire(String text, String id) {
   return value;
 }
 
+Future<Object?> _explanationValueForWireGated(
+  String? text,
+  String entity,
+  String id,
+) async {
+  final value = await jsonValueFromTextGated(text);
+  if (value == null && text != null && text.isNotEmpty) {
+    _log.warning(
+      '$entity $id: explanation text is not decodable JSON; '
+      'omitted from upload payload',
+    );
+  }
+  return value;
+}
+
+Future<Object> _locatorValueForWireGated(String text, String id) async {
+  final value = await jsonValueFromTextGated(text);
+  if (value == null) {
+    _log.warning(
+      'vocabulary context $id: locator text is not decodable JSON; '
+      'falling back to empty object',
+    );
+    return const <String, dynamic>{};
+  }
+  return value;
+}
+
 /// Payload for [VocabularyApi.uploadVocabularyItem] body (`vocabularyItem`
 /// key added by API). Review audits never leave the device (ADR-0054).
 Map<String, dynamic> prepareForSyncVocabularyItemMap(VocabularyItemRow row) {
@@ -62,6 +89,35 @@ Map<String, dynamic> prepareForSyncVocabularyItemMap(VocabularyItemRow row) {
   };
 }
 
+/// Async counterpart of [prepareForSyncVocabularyItemMap] that decodes
+/// explanations larger than 8 KB off the UI isolate.
+Future<Map<String, dynamic>> prepareForSyncVocabularyItemMapAsync(
+  VocabularyItemRow row,
+) async {
+  final explanation = await _explanationValueForWireGated(
+    row.explanation,
+    'vocabulary item',
+    row.id,
+  );
+  return <String, dynamic>{
+    'id': row.id,
+    'word': row.word,
+    'language': row.language,
+    'targetLanguage': row.targetLanguage,
+    'status': row.status,
+    'easeFactor': row.easeFactor,
+    'interval': row.interval,
+    'nextReviewAt': row.nextReviewAt.toUtc().toIso8601String(),
+    'reviewsCount': row.reviewsCount,
+    if (row.lastReviewedAt != null)
+      'lastReviewedAt': row.lastReviewedAt!.toUtc().toIso8601String(),
+    'contextsCount': row.contextsCount,
+    'explanation': ?explanation,
+    'createdAt': row.createdAt.toUtc().toIso8601String(),
+    'updatedAt': row.updatedAt.toUtc().toIso8601String(),
+  };
+}
+
 /// Payload for [VocabularyApi.uploadVocabularyContext] body
 /// (`vocabularyContext` key added by API).
 Map<String, dynamic> prepareForSyncVocabularyContextMap(
@@ -79,6 +135,30 @@ Map<String, dynamic> prepareForSyncVocabularyContextMap(
       'vocabulary context',
       row.id,
     ),
+    'createdAt': row.createdAt.toUtc().toIso8601String(),
+    'updatedAt': row.updatedAt.toUtc().toIso8601String(),
+  };
+}
+
+/// Async counterpart of [prepareForSyncVocabularyContextMap] that decodes
+/// locator and explanation payloads larger than 8 KB off the UI isolate.
+Future<Map<String, dynamic>> prepareForSyncVocabularyContextMapAsync(
+  VocabularyContextRow row,
+) async {
+  final locator = await _locatorValueForWireGated(row.locatorJson, row.id);
+  final explanation = await _explanationValueForWireGated(
+    row.explanation,
+    'vocabulary context',
+    row.id,
+  );
+  return <String, dynamic>{
+    'id': row.id,
+    'vocabularyItemId': row.vocabularyItemId,
+    'text': row.contextText,
+    'sourceType': row.sourceType,
+    'sourceId': row.sourceId,
+    'locator': locator,
+    'explanation': ?explanation,
     'createdAt': row.createdAt.toUtc().toIso8601String(),
     'updatedAt': row.updatedAt.toUtc().toIso8601String(),
   };

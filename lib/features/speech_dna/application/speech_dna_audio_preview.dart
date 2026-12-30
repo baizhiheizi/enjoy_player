@@ -43,8 +43,10 @@ final class SpeechDnaAudioCache {
     int maxBytes = kSpeechDnaAudioCacheMaxBytes,
     Duration maxAge = kSpeechDnaAudioCacheMaxAge,
     DateTime Function()? clock,
+    String? accountScope,
   }) : _resolveCacheDir = resolveCacheDir ?? _defaultCacheDir,
        _clock = clock ?? DateTime.now {
+    _accountScope = accountScope;
     _diskCache = BoundedDiskCache(
       resolveDir: _resolveCacheDir,
       maxBytes: maxBytes,
@@ -58,17 +60,33 @@ final class SpeechDnaAudioCache {
   final DateTime Function() _clock;
   late final BoundedDiskCache _diskCache;
   final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
+  String? _accountScope;
+  int _sessionGeneration = 0;
 
   static Future<Directory> _defaultCacheDir() async {
     final cache = await cachedApplicationCacheDirectory();
-    final dir = Directory(p.join(cache.path, 'speech_dna_audio'));
+    final dir = Directory(p.join(cache.path, kSpeechDnaAudioCacheDirName));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
     return dir;
   }
 
-  Future<void> clear() => _diskCache.clear();
+  void setAccountScope(String? userId) {
+    if (_accountScope == userId) return;
+    _accountScope = userId;
+    _sessionGeneration++;
+    _inFlight.clear();
+  }
+
+  bool _isStale(int gen, String? scope) =>
+      gen != _sessionGeneration || scope != _accountScope;
+
+  Future<void> clear() {
+    _sessionGeneration++;
+    _inFlight.clear();
+    return _diskCache.clear();
+  }
 
   Future<void> prune() => _diskCache.prune();
 
@@ -78,6 +96,17 @@ final class SpeechDnaAudioCache {
   }
 
   String keyForUrl(String url) => sha256.convert(utf8.encode(url)).toString();
+
+  Future<Directory> _scopedDirFor(String? scope) async {
+    final root = await _resolveCacheDir();
+    final dir = (scope != null && scope.isNotEmpty)
+        ? Directory(p.join(root.path, sanitizeCacheScope(scope)))
+        : root;
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
 
   Future<File> resolvePlayableFile(String url) async {
     final trimmed = url.trim();
@@ -99,30 +128,41 @@ final class SpeechDnaAudioCache {
       }
       return local;
     }
-    final pending = _inFlight[trimmed];
+    final gen = _sessionGeneration;
+    final scope = _accountScope;
+    final flightKey = '$gen|${scope ?? ''}|$trimmed';
+    final pending = _inFlight[flightKey];
     if (pending != null) return pending;
-    final started = _downloadToCache(trimmed, uri);
-    _inFlight[trimmed] = started;
+    final started = _downloadToCache(trimmed, uri, gen: gen, scope: scope);
+    _inFlight[flightKey] = started;
     try {
       return await started;
     } finally {
-      _inFlight.remove(trimmed)?.ignore();
+      _inFlight.remove(flightKey)?.ignore();
     }
   }
 
-  Future<File> _downloadToCache(String url, Uri uri) async {
-    final dir = await _resolveCacheDir();
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
+  Future<File> _downloadToCache(
+    String url,
+    Uri uri, {
+    required int gen,
+    required String? scope,
+  }) async {
+    final root = await _resolveCacheDir();
+    final dir = await _scopedDirFor(scope);
+    if (_isStale(gen, scope)) {
+      throw StateError('Speech DNA audio cache session changed');
     }
-    final file = File(
-      p.join(dir.path, '${keyForUrl(url)}${_extensionForUrl(url)}'),
-    );
+    final ext = _extensionForUrl(url);
+    final file = File(p.join(dir.path, '${keyForUrl(url)}$ext'));
     if (await file.exists() && await file.length() > 0) {
       await _diskCache.touch(file);
       return file;
     }
     final response = await httpClient.get(uri);
+    if (_isStale(gen, scope)) {
+      throw StateError('Speech DNA audio cache session changed');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException(
         'Recording fetch failed: HTTP ${response.statusCode}',
@@ -133,25 +173,50 @@ final class SpeechDnaAudioCache {
     if (bytes.isEmpty) {
       throw const FormatException('Empty recording response');
     }
+    if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
+      final tempFile = await _diskCache.writeOversizedTemp(root, bytes, ext);
+      if (_isStale(gen, scope)) {
+        if (await tempFile.exists()) await tempFile.delete();
+        throw StateError('Speech DNA audio cache session changed');
+      }
+      return tempFile;
+    }
     final partial = File('${file.path}.part');
     try {
       await partial.writeAsBytes(bytes, flush: true);
+      if (_isStale(gen, scope)) {
+        if (await partial.exists()) await partial.delete();
+        throw StateError('Speech DNA audio cache session changed');
+      }
       if (await file.exists()) await file.delete();
       await partial.rename(file.path);
+      if (_isStale(gen, scope)) {
+        if (await file.exists()) await file.delete();
+        throw StateError('Speech DNA audio cache session changed');
+      }
       await _diskCache.touch(file);
     } on Object {
       if (await partial.exists()) await partial.delete();
       rethrow;
     }
-    await _diskCache.prune();
+    await _diskCache.prune(targetDir: dir);
+    if (_isStale(gen, scope)) {
+      if (await file.exists()) await file.delete();
+      throw StateError('Speech DNA audio cache session changed');
+    }
     return file;
   }
 }
 
 final speechDnaAudioCacheProvider = Provider<SpeechDnaAudioCache>((ref) {
-  final cache = SpeechDnaAudioCache(httpClient: ref.watch(httpClientProvider));
+  final cache = SpeechDnaAudioCache(
+    httpClient: ref.watch(httpClientProvider),
+    accountScope: ref.read(accountSessionCtrlProvider).userId,
+  );
   ref.listen(accountSessionCtrlProvider, (prev, next) {
-    if (prev?.userId != null && next.userId != prev?.userId) {
+    final changed = next.userId != prev?.userId;
+    cache.setAccountScope(next.userId);
+    if (prev?.userId != null && changed) {
       unawaited(cache.clear());
     }
   });

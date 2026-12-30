@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_json.dart';
+import 'package:enjoy_player/features/sync/data/sync_vocabulary_serializers.dart';
 import 'package:enjoy_player/features/sync/data/sync_wire_helpers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -149,4 +150,53 @@ void main() {
     );
     expect(loaded['text'], bigValue);
   });
+
+  test(
+    'async vocabulary sync serializers decode >8KB explanation and locator',
+    () async {
+      final bigValue = 'v' * (kGatedJsonDecodeChars + 200);
+      final bigJson = jsonEncode({'note': bigValue});
+      final now = DateTime.utc(2026, 6, 1);
+      final item = VocabularyItemRow(
+        id: 'vi-1',
+        word: 'hello',
+        language: 'en',
+        targetLanguage: 'zh',
+        status: 'new',
+        easeFactor: 2.5,
+        interval: 0,
+        nextReviewAt: now,
+        reviewsCount: 0,
+        lastReviewedAt: null,
+        contextsCount: 1,
+        explanation: bigJson,
+        syncStatus: 'pending',
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final context = VocabularyContextRow(
+        id: 'vc-1',
+        vocabularyItemId: 'vi-1',
+        contextText: 'hello world',
+        sourceType: 'Video',
+        sourceId: 'vid-1',
+        locatorJson: bigJson,
+        explanation: bigJson,
+        syncStatus: 'pending',
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final itemMap = await prepareForSyncVocabularyItemMapAsync(item);
+      final ctxMap = await prepareForSyncVocabularyContextMapAsync(context);
+      expect(
+        (itemMap['explanation'] as Map<String, dynamic>)['note'],
+        bigValue,
+      );
+      expect((ctxMap['locator'] as Map<String, dynamic>)['note'], bigValue);
+      expect((ctxMap['explanation'] as Map<String, dynamic>)['note'], bigValue);
+    },
+  );
 }

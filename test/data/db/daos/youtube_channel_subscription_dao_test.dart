@@ -109,6 +109,22 @@ void main() {
       await sub.cancel();
     });
 
+    test(
+      'watchAll stays unbounded by default and breaks displayName ties by channelId',
+      () async {
+        for (var i = 0; i < 501; i++) {
+          final id = 'ch-${i.toString().padLeft(4, '0')}';
+          await db.youtubeChannelSubscriptionDao.upsert(
+            _channel(channelId: id, displayName: 'Same Name'),
+          );
+        }
+        final list = await db.youtubeChannelSubscriptionDao.watchAll().first;
+        expect(list, hasLength(501));
+        expect(list.first.channelId, 'ch-0000');
+        expect(list.last.channelId, 'ch-0500');
+      },
+    );
+
     test('upsert replaces existing row by primary key', () async {
       await db.youtubeChannelSubscriptionDao.upsert(
         _channel(displayName: 'first'),

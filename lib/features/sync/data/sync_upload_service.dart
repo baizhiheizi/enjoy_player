@@ -198,9 +198,9 @@ class SyncUploadService {
   Future<void> uploadVocabularyItem(
     VocabularyItemRow row, {
     Future<bool> Function()? beforeAck,
-  }) => _uploadAndMarkSynced(
-    upload: () => _vocabularyApi.uploadVocabularyItem(
-      prepareForSyncVocabularyItemMap(row),
+  }) async => _uploadAndMarkSynced(
+    upload: () async => _vocabularyApi.uploadVocabularyItem(
+      await prepareForSyncVocabularyItemMapAsync(row),
     ),
     fetch: () => _vocabularyApi.vocabularyItem(row.id),
     entity: 'vocabulary_item',
@@ -215,9 +215,9 @@ class SyncUploadService {
   Future<void> uploadVocabularyContext(
     VocabularyContextRow row, {
     Future<bool> Function()? beforeAck,
-  }) => _uploadAndMarkSynced(
-    upload: () => _vocabularyApi.uploadVocabularyContext(
-      prepareForSyncVocabularyContextMap(row),
+  }) async => _uploadAndMarkSynced(
+    upload: () async => _vocabularyApi.uploadVocabularyContext(
+      await prepareForSyncVocabularyContextMapAsync(row),
     ),
     fetch: () => _vocabularyApi.vocabularyContext(row.id),
     entity: 'vocabulary_context',

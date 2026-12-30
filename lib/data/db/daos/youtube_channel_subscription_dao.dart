@@ -12,16 +12,19 @@ class YoutubeChannelSubscriptionDao extends DatabaseAccessor<AppDatabase>
     with _$YoutubeChannelSubscriptionDaoMixin {
   YoutubeChannelSubscriptionDao(super.db);
 
-  static const int listWatchLimit = 500;
-
-  Stream<List<YoutubeChannelSubscriptionRow>> watchAll({
-    int limit = listWatchLimit,
-  }) =>
-      (select(youtubeChannelSubscriptions)
-            ..orderBy([(t) => OrderingTerm.asc(t.displayName)])
-            ..limit(limit))
-          .watch()
-          .distinctBy(listEquals);
+  /// Watches subscriptions ordered by display name and channel ID.
+  /// Unbounded by default so subscriptions are never silently dropped.
+  Stream<List<YoutubeChannelSubscriptionRow>> watchAll({int? limit}) {
+    final query = select(youtubeChannelSubscriptions)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.displayName),
+        (t) => OrderingTerm.asc(t.channelId),
+      ]);
+    if (limit != null) {
+      query.limit(limit);
+    }
+    return query.watch().distinctBy(listEquals);
+  }
 
   Future<List<YoutubeChannelSubscriptionRow>> listAll() =>
       select(youtubeChannelSubscriptions).get();
