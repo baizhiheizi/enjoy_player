@@ -12,8 +12,11 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
+import 'package:enjoy_player/features/discover/presentation/discover_screen.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
+import 'package:enjoy_player/features/library/presentation/home_screen.dart';
+import 'package:enjoy_player/features/library/presentation/library_screen.dart';
 import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
@@ -126,8 +129,18 @@ void main() {
       ),
     );
 
+    Future<void> pumpUntilVisible(Type screenType) async {
+      final finder = find.byType(screenType);
+      const maxSteps = 50;
+      for (var i = 0; i < maxSteps; i++) {
+        if (finder.evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(finder, findsOneWidget);
+    }
+
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await pumpUntilVisible(HomeScreen);
 
     expect(find.byType(EnjoyApp), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);
@@ -139,14 +152,14 @@ void main() {
     final router = container.read(appRouterProvider);
     expect(router.state.uri.path, AppRoutes.home);
 
-    for (final target in [
-      AppRoutes.library,
-      AppRoutes.discover,
-      AppRoutes.home,
+    for (final (target, screenType) in [
+      (AppRoutes.library, LibraryScreen),
+      (AppRoutes.discover, DiscoverScreen),
+      (AppRoutes.home, HomeScreen),
     ]) {
       router.go(target);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 220));
+      await pumpUntilVisible(screenType);
       expect(router.state.uri.path, target);
       expect(find.byType(RootShell), findsOneWidget);
     }

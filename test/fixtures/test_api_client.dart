@@ -1,6 +1,7 @@
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 const kTestUserProfile = UserProfile(
   id: 'u1',
@@ -14,14 +15,20 @@ const kTestSecondaryUserProfile = UserProfile(
   name: 'Other',
 );
 
-/// Builds an offline-friendly [ApiClient] backed by [httpClient] or a default
-/// client, returning synthetic base URL and optional access token.
+/// Builds an offline-friendly [ApiClient] backed by [httpClient] or a failing
+/// [MockClient], returning synthetic base URL and optional access token.
 ApiClient createTestApiClient({
   http.Client? httpClient,
   String baseUrl = 'https://enjoy.test',
   String? accessToken,
 }) => ApiClient(
-  httpClient: httpClient ?? http.Client(),
+  httpClient:
+      httpClient ??
+      MockClient(
+        (request) async => throw StateError(
+          'Unexpected HTTP ${request.method} ${request.url}',
+        ),
+      ),
   getBaseUrl: () async => baseUrl,
   getAccessToken: () async => accessToken,
 );
