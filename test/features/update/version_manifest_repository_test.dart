@@ -41,4 +41,39 @@ void main() {
     final repo = VersionManifestRepository(client: client);
     expect(await repo.fetchLatest(), isNull);
   });
+
+  test(
+    'drops non-HTTPS assets and normalizes invalid SHA-256 to null',
+    () async {
+      final client = MockClient((request) async {
+        return http.Response('''
+{
+  "version": "0.2.0",
+  "build": 42,
+  "minSupportedVersion": "0.1.5",
+  "notes": "",
+  "assets": {
+    "android_insecure": {
+      "url": "http://dl.enjoy.bot/insecure.apk",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "android_bad_sha": {
+      "url": "https://dl.enjoy.bot/bad-sha.apk",
+      "sha256": "not-valid-hex"
+    }
+  }
+}
+''', 200);
+      });
+
+      final repo = VersionManifestRepository(
+        client: client,
+        manifestUrl: 'https://example.test/latest.json',
+      );
+      final manifest = await repo.fetchLatest();
+      expect(manifest, isNotNull);
+      expect(manifest!.assets.containsKey('android_insecure'), isFalse);
+      expect(manifest.assets['android_bad_sha']?.sha256, isNull);
+    },
+  );
 }

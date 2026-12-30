@@ -58,4 +58,23 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets(
+    'WidgetErrorSurface renders cleanly without MaterialApp, Theme, or Localizations',
+    (tester) async {
+      await tester.pumpWidget(
+        WidgetErrorSurface(
+          details: FlutterErrorDetails(exception: StateError('root boom')),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RecoveryErrorLayout), findsOneWidget);
+      expect(find.byType(RecoveryErrorPanel), findsOneWidget);
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Copy error'), findsOneWidget);
+      expect(find.textContaining('root boom'), findsOneWidget);
+    },
+  );
 }

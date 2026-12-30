@@ -1195,6 +1195,7 @@
   "recoveryOpenLogsError": "无法打开日志文件夹。",
   "recoveryCopyError": "复制错误",
   "recoveryCopiedToClipboard": "错误详情已复制到剪贴板。",
+  "recoveryCopyErrorFailed": "无法将错误详情复制到剪贴板。",
   "recoveryResetLibrary": "重置本地资料库",
   "recoveryResetLibrarySubtitle": "清除本地数据库并重新开始。云端资料库不受影响。清除前会将当前状态备份到应用支持目录。",
   "recoveryResetLibraryConfirmTitle": "重置本地资料库?",

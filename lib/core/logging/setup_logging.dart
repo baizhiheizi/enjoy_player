@@ -23,6 +23,50 @@ import 'package:logging/logging.dart';
 import 'diagnostic_log_config.dart';
 import 'diagnostic_session_header.dart';
 import 'log_file_sink.dart';
+import 'log_redaction.dart';
+
+typedef DeveloperLogCallback =
+    void Function(
+      String message, {
+      String name,
+      int level,
+      Object? error,
+      StackTrace? stackTrace,
+    });
+
+void _defaultDeveloperLog(
+  String message, {
+  String name = '',
+  int level = 0,
+  Object? error,
+  StackTrace? stackTrace,
+}) {
+  developer.log(
+    message,
+    name: name,
+    level: level,
+    error: error,
+    stackTrace: stackTrace,
+  );
+}
+
+LogRecord _redactRecord(LogRecord record) {
+  final message = redactLogLine(record.message);
+  final error = record.error == null
+      ? null
+      : redactLogLine(record.error.toString());
+  final stackTrace = record.stackTrace == null
+      ? null
+      : StackTrace.fromString(redactLogLine(record.stackTrace.toString()));
+  return LogRecord(
+    record.level,
+    message,
+    record.loggerName,
+    error,
+    stackTrace,
+    record.zone,
+  );
+}
 
 /// Maximum records held while the session banner is composing; older records
 /// are dropped beyond this so a hanging sink init cannot grow the buffer
@@ -71,37 +115,44 @@ Future<void>? get debugSessionBannerFuture => _sessionBannerFuture;
 /// Never blocks the caller on the banner: it returns once the sink is ready
 /// and the root listener is attached; the banner write continues in the
 /// background and buffers early records until it lands.
-Future<void> setupAppLogging() async {
+Future<void> setupAppLogging({
+  @visibleForTesting DebugPrintCallback? debugPrintSink,
+  @visibleForTesting DeveloperLogCallback? developerLogSink,
+}) async {
   if (_loggingHooked) return;
   _loggingHooked = true;
 
+  final emitDebugPrint = debugPrintSink ?? debugPrint;
+  final emitDeveloperLog = developerLogSink ?? _defaultDeveloperLog;
+
   Logger.root.level = kDebugMode ? Level.ALL : Level.INFO;
   _logSubscription = Logger.root.onRecord.listen((record) {
+    final redacted = _redactRecord(record);
     final mirrorToStdout =
-        record.level >= Level.INFO ||
-        record.error != null ||
-        record.stackTrace != null;
+        redacted.level >= Level.INFO ||
+        redacted.error != null ||
+        redacted.stackTrace != null;
 
-    if (DiagnosticLogConfig.shouldPersistRecord(record)) {
-      _persistRecord(record);
+    if (DiagnosticLogConfig.shouldPersistRecord(redacted)) {
+      _persistRecord(redacted);
     }
 
     if (mirrorToStdout || kDebugMode) {
-      final header = '[${record.level.name}] ${record.loggerName}:';
-      debugPrint('$header ${record.message}');
-      if (record.error != null) {
-        debugPrint('$header error: ${record.error}');
+      final header = '[${redacted.level.name}] ${redacted.loggerName}:';
+      emitDebugPrint('$header ${redacted.message}');
+      if (redacted.error != null) {
+        emitDebugPrint('$header error: ${redacted.error}');
       }
-      if (record.stackTrace != null) {
-        debugPrint('$header stack:\n${record.stackTrace}');
+      if (redacted.stackTrace != null) {
+        emitDebugPrint('$header stack:\n${redacted.stackTrace}');
       }
     }
-    developer.log(
-      record.message,
-      name: record.loggerName,
-      level: record.level.value,
-      error: record.error,
-      stackTrace: record.stackTrace,
+    emitDeveloperLog(
+      redacted.message,
+      name: redacted.loggerName,
+      level: redacted.level.value,
+      error: redacted.error,
+      stackTrace: redacted.stackTrace,
     );
   });
 

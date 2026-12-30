@@ -1,6 +1,7 @@
 /// HTTP client + API base URL (same unit to avoid circular imports).
 library;
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -33,14 +34,27 @@ void clearOn401RefreshCallback() {
 }
 
 /// Normalizes a user-entered origin; [defaultWhenEmpty] is used when [raw] is blank.
-String normalizeApiBaseUrl(String raw, String defaultWhenEmpty) {
+///
+/// Rejects plaintext `http://` URLs when [enforceHttps] is true (defaults to
+/// [kReleaseMode]).
+String normalizeApiBaseUrl(
+  String raw,
+  String defaultWhenEmpty, {
+  bool enforceHttps = kReleaseMode,
+}) {
   var s = raw.trim();
   if (s.isEmpty) {
     s = defaultWhenEmpty;
   }
   s = trimTrailingSlashes(s);
-  if (!s.startsWith('http://') && !s.startsWith('https://')) {
+  final lower = s.toLowerCase();
+  if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
     s = 'https://$s';
+  }
+  if (enforceHttps && s.toLowerCase().startsWith('http://')) {
+    throw ArgumentError(
+      'Plaintext http:// API base URLs are not allowed in release builds',
+    );
   }
   return s;
 }

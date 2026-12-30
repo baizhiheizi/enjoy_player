@@ -23,24 +23,31 @@ class _WidgetErrorSurfaceState extends State<WidgetErrorSurface>
     with RecoveryBusyAction {
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final textDirection = Directionality.maybeOf(context) ?? TextDirection.ltr;
     final cs = Theme.of(context).colorScheme;
     final message = widget.details.exceptionAsString();
 
-    return Material(
-      color: cs.surface,
-      child: RecoveryErrorLayout(
-        children: [
-          RecoveryErrorPanel(
-            icon: EnjoyIcons.error,
-            iconSize: 56,
-            title: l10n.widgetErrorTitle,
-            subtitle: l10n.widgetErrorSubtitle,
-            message: message,
-            busy: busy,
-            onCopy: _onCopy,
-          ),
-        ],
+    return Directionality(
+      textDirection: textDirection,
+      child: Material(
+        color: cs.surface,
+        child: RecoveryErrorLayout(
+          children: [
+            RecoveryErrorPanel(
+              icon: EnjoyIcons.error,
+              iconSize: 56,
+              title: l10n?.widgetErrorTitle ?? 'Something went wrong',
+              subtitle:
+                  l10n?.widgetErrorSubtitle ??
+                  'This screen hit an unexpected error. You can copy the '
+                      'details below and try navigating elsewhere.',
+              message: message,
+              busy: busy,
+              onCopy: _onCopy,
+            ),
+          ],
+        ),
       ),
     );
   }

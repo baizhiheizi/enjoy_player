@@ -70,11 +70,18 @@ Future<bool> copyErrorToClipboard(Object error, StackTrace? stack) =>
 /// Shared clipboard-copy success / failure notice used by both
 /// [WidgetErrorSurface] and [RecoverySurface].
 Future<void> copyErrorShowNotice(BuildContext context, bool ok) async {
-  final l10n = AppLocalizations.of(context)!;
+  final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
   if (ok) {
-    AppNotice.success(context, l10n.recoveryCopiedToClipboard);
+    AppNotice.success(
+      context,
+      l10n?.recoveryCopiedToClipboard ?? 'Error details copied to clipboard.',
+    );
   } else {
-    AppNotice.error(context, l10n.recoveryCopiedToClipboard);
+    AppNotice.error(
+      context,
+      l10n?.recoveryCopyErrorFailed ??
+          'Could not copy error details to clipboard.',
+    );
   }
 }
 
@@ -135,15 +142,53 @@ Future<bool> _runAndCheck(String exe, List<String> args) async {
 Future<Directory> _localDatabaseDirectory() =>
     getApplicationDocumentsDirectory();
 
-/// Backs up the on-disk Drift database file (best-effort) before a
-/// destructive wipe. Returns the absolute path of the backup, or `null`
-/// if the backup failed.
-Future<String?> backupLocalDatabaseFile() =>
-    _guarded('backupLocalDatabaseFile', null, () async {
-      final dbDir = await _localDatabaseDirectory();
-      if (!await dbDir.exists()) {
-        return null;
-      }
+final RegExp _ownedLocalDatabaseFilePattern = RegExp(
+  '^${RegExp.escape(AppDatabase.deviceGlobalDatabaseName)}'
+  r'(?:_[a-zA-Z0-9_-]+)?\.sqlite(?:-(?:wal|shm))?$',
+);
+
+bool _isLocalDatabaseFileName(String name) =>
+    _ownedLocalDatabaseFilePattern.hasMatch(name);
+
+Future<List<File>> _listLocalDatabaseFiles() async {
+  final dbDir = await _localDatabaseDirectory();
+  if (!await dbDir.exists()) {
+    return const <File>[];
+  }
+  final byName = <String, File>{};
+  for (final name in <String>[
+    '${AppDatabase.deviceGlobalDatabaseName}.sqlite',
+    '${AppDatabase.deviceGlobalDatabaseName}.sqlite-wal',
+    '${AppDatabase.deviceGlobalDatabaseName}.sqlite-shm',
+  ]) {
+    final file = File(p.join(dbDir.path, name));
+    if (await file.exists()) {
+      byName[name] = file;
+    }
+  }
+  for (final entity in await dbDir.list(followLinks: false).toList()) {
+    if (entity is! File) continue;
+    final base = p.basename(entity.path);
+    if (_isLocalDatabaseFileName(base)) {
+      byName[base] = entity;
+    }
+  }
+  final names = byName.keys.toList()..sort();
+  return <File>[for (final name in names) byName[name]!];
+}
+
+String _backupFileName(String sourceName, String stamp) {
+  for (final ext in const <String>['.sqlite-wal', '.sqlite-shm', '.sqlite']) {
+    if (sourceName.endsWith(ext)) {
+      final stem = sourceName.substring(0, sourceName.length - ext.length);
+      return '${stem}_$stamp$ext';
+    }
+  }
+  return '${sourceName}_$stamp';
+}
+
+Future<Map<String, String>?> _backupLocalDatabaseFiles(List<File> files) =>
+    _guarded('backupLocalDatabaseFiles', null, () async {
       final stamp = DateTime.now()
           .toUtc()
           .toIso8601String()
@@ -154,20 +199,46 @@ Future<String?> backupLocalDatabaseFile() =>
       if (!await backupDir.exists()) {
         await backupDir.create(recursive: true);
       }
-      final source = File(
-        p.join(dbDir.path, '${AppDatabase.deviceGlobalDatabaseName}.sqlite'),
-      );
-      if (!await source.exists()) {
-        return null;
+      final written = <String, String>{};
+      for (final source in files) {
+        final name = p.basename(source.path);
+        final dest = File(p.join(backupDir.path, _backupFileName(name, stamp)));
+        await source.copy(dest.path);
+        written[name] = dest.path;
+        _log.info('backupLocalDatabaseFile: wrote ${dest.path}');
       }
-      final dest = File(p.join(backupDir.path, 'enjoy_player_$stamp.sqlite'));
-      await source.copy(dest.path);
-      _log.info('backupLocalDatabaseFile: wrote ${dest.path}');
-      return dest.path;
+      return written;
     });
 
-/// Closes every per-user Drift database and deletes the on-disk SQLite
-/// file. After this, the next read of any `appDatabaseProvider*` will
+Future<void> _deleteLocalDatabaseFiles(List<File> files) async {
+  for (final file in files) {
+    if (await file.exists()) {
+      await file.delete();
+      _log.info('wipeLocalDatabaseFiles: deleted ${p.basename(file.path)}');
+    }
+  }
+}
+
+/// Backs up every on-disk Drift database file (including WAL/SHM and per-user
+/// databases) before a destructive wipe. Returns the primary backup path (or
+/// the first backed-up file when the device-global DB is absent), or `null`
+/// when no database files exist or backup failed.
+Future<String?> backupLocalDatabaseFile() =>
+    _guarded('backupLocalDatabaseFile', null, () async {
+      final files = await _listLocalDatabaseFiles();
+      if (files.isEmpty) {
+        return null;
+      }
+      final written = await _backupLocalDatabaseFiles(files);
+      if (written == null || written.isEmpty) {
+        return null;
+      }
+      const primaryName = '${AppDatabase.deviceGlobalDatabaseName}.sqlite';
+      return written[primaryName] ?? written.values.first;
+    });
+
+/// Deletes every on-disk Drift SQLite file (including WAL/SHM and per-user
+/// databases). After this, the next read of any `appDatabaseProvider*` will
 /// recreate the schema from scratch.
 ///
 /// The auth controller is not reset; signed-in users keep their session
@@ -175,42 +246,30 @@ Future<String?> backupLocalDatabaseFile() =>
 /// next read.
 Future<void> wipeLocalDatabaseFiles() =>
     _guardedRethrow('wipeLocalDatabaseFiles', () async {
-      final dbDir = await _localDatabaseDirectory();
-      if (!await dbDir.exists()) {
-        return;
-      }
-      final candidates = <String>{
-        '${AppDatabase.deviceGlobalDatabaseName}.sqlite',
-        '${AppDatabase.deviceGlobalDatabaseName}.sqlite-wal',
-        '${AppDatabase.deviceGlobalDatabaseName}.sqlite-shm',
-      };
-      for (final entity in await dbDir.list(followLinks: false).toList()) {
-        if (entity is! File) continue;
-        final base = p.basename(entity.path);
-        if (base.endsWith('.sqlite') ||
-            base.endsWith('.sqlite-wal') ||
-            base.endsWith('.sqlite-shm')) {
-          candidates.add(base);
-        }
-      }
-      for (final name in candidates) {
-        final f = File(p.join(dbDir.path, name));
-        if (await f.exists()) {
-          await f.delete();
-          _log.info('wipeLocalDatabaseFiles: deleted $name');
-        }
-      }
+      final files = await _listLocalDatabaseFiles();
+      await _deleteLocalDatabaseFiles(files);
     });
 
-/// Resets the local library: backs up, then wipes. Used by the
-/// destructive-migration flow wired in `app.dart`.
+/// Resets the local library: enumerates all local SQLite files, backs up that
+/// exact set, and wipes them only if every backup succeeds. Succeeds cleanly
+/// when zero database files exist.
 Future<RecoveryResetOutcome> resetLocalLibraryWithBackup() async {
-  final backupPath = await backupLocalDatabaseFile();
-  if (backupPath == null) {
+  final List<File> files;
+  try {
+    files = await _listLocalDatabaseFiles();
+  } catch (e, st) {
+    _log.warning('enumerating local database files failed', e, st);
+    return RecoveryResetOutcome.backupFailed;
+  }
+  if (files.isEmpty) {
+    return RecoveryResetOutcome.success;
+  }
+  final backups = await _backupLocalDatabaseFiles(files);
+  if (backups == null) {
     return RecoveryResetOutcome.backupFailed;
   }
   try {
-    await wipeLocalDatabaseFiles();
+    await _deleteLocalDatabaseFiles(files);
     return RecoveryResetOutcome.success;
   } catch (e, st) {
     _log.warning('wipe failed after backup', e, st);

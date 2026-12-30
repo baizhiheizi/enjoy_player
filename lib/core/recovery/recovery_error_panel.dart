@@ -14,22 +14,24 @@ class RecoveryErrorLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    return SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(t.space24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
+    final tokens = Theme.of(context).extension<EnjoyThemeTokens>();
+    final content = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(tokens?.space24 ?? 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
           ),
         ),
       ),
     );
+    if (MediaQuery.maybeOf(context) != null) {
+      return SafeArea(child: content);
+    }
+    return content;
   }
 }
 
@@ -57,23 +59,59 @@ class RecoveryErrorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final tokens = Theme.of(context).extension<EnjoyThemeTokens>();
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final copyLabel = l10n?.recoveryCopyError ?? 'Copy error';
+    final messageStyle = tokens != null
+        ? recoveryMonoText(context, cs)
+        : TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            color: cs.onSurfaceVariant,
+          );
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          message,
+          style: messageStyle,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+        ),
+        SizedBox(height: tokens?.space16 ?? 16),
+        SizedBox(
+          width: double.infinity,
+          child: tokens != null
+              ? EnjoyButton.secondary(
+                  icon: EnjoyIcons.copy,
+                  onPressed: busy ? null : onCopy,
+                  child: Text(copyLabel),
+                )
+              : OutlinedButton.icon(
+                  icon: const Icon(EnjoyIcons.copy, size: 17),
+                  onPressed: busy ? null : onCopy,
+                  label: Text(copyLabel),
+                ),
+        ),
+      ],
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Icon(icon, size: iconSize, color: cs.error),
-        SizedBox(height: t.space16),
+        SizedBox(height: tokens?.space16 ?? 16),
         Text(
           title,
           textAlign: TextAlign.center,
           style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
-        SizedBox(height: t.space12),
+        SizedBox(height: tokens?.space12 ?? 12),
         Text(
           subtitle,
           textAlign: TextAlign.center,
@@ -82,30 +120,13 @@ class RecoveryErrorPanel extends StatelessWidget {
             height: 1.5,
           ),
         ),
-        SizedBox(height: t.space24),
-        EnjoyCard(
-          padding: EdgeInsets.all(t.space20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                message,
-                style: recoveryMonoText(context, cs),
-                maxLines: maxLines,
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(height: t.space16),
-              SizedBox(
-                width: double.infinity,
-                child: EnjoyButton.secondary(
-                  icon: EnjoyIcons.copy,
-                  onPressed: busy ? null : onCopy,
-                  child: Text(l10n.recoveryCopyError),
-                ),
-              ),
-            ],
+        SizedBox(height: tokens?.space24 ?? 24),
+        if (tokens != null)
+          EnjoyCard(padding: EdgeInsets.all(tokens.space20), child: details)
+        else
+          Card(
+            child: Padding(padding: const EdgeInsets.all(20), child: details),
           ),
-        ),
       ],
     );
   }

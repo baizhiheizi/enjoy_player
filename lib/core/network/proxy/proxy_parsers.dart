@@ -91,7 +91,7 @@ ProxyEndpoint? parseHostPort(String raw) {
   final schemeMatch = _hostPortSchemePattern.firstMatch(value);
   if (schemeMatch != null) {
     final scheme = schemeMatch.group(1)!.toLowerCase();
-    if (scheme != 'http' && scheme != 'https') return null;
+    if (scheme != 'http') return null;
     value = value.substring(schemeMatch.end);
   }
   final slash = value.indexOf('/');
@@ -108,6 +108,53 @@ ProxyEndpoint? parseHostPort(String raw) {
   final port = int.tryParse(value.substring(colon + 1));
   if (port == null || port <= 0 || port > 65535) return null;
   return ProxyEndpoint(host, port, userInfo);
+}
+
+String? normalizeProxyEndpointKey(String raw) {
+  final endpoint = parseHostPort(raw);
+  if (endpoint == null) return null;
+  return 'http://${endpoint.host.toLowerCase()}:${endpoint.port}';
+}
+
+String? extractProxyUrlUserInfo(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  final schemeMatch = _hostPortSchemePattern.firstMatch(trimmed);
+  final rest = schemeMatch != null
+      ? trimmed.substring(schemeMatch.end)
+      : trimmed;
+  final slash = rest.indexOf('/');
+  final authority = slash >= 0 ? rest.substring(0, slash) : rest;
+  final at = authority.lastIndexOf('@');
+  if (at <= 0) return null;
+  return authority.substring(0, at);
+}
+
+String stripProxyUrlUserInfo(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final schemeMatch = _hostPortSchemePattern.firstMatch(trimmed);
+  final prefix = schemeMatch != null ? schemeMatch.group(0)! : '';
+  final rest = schemeMatch != null
+      ? trimmed.substring(schemeMatch.end)
+      : trimmed;
+  final slash = rest.indexOf('/');
+  final authority = slash >= 0 ? rest.substring(0, slash) : rest;
+  final tail = slash >= 0 ? rest.substring(slash) : '';
+  final at = authority.lastIndexOf('@');
+  if (at < 0) return trimmed;
+  return '$prefix${authority.substring(at + 1)}$tail';
+}
+
+String injectProxyUrlUserInfo(String raw, String userInfo) {
+  final stripped = stripProxyUrlUserInfo(raw);
+  if (stripped.isEmpty || userInfo.isEmpty) return stripped;
+  final schemeMatch = _hostPortSchemePattern.firstMatch(stripped);
+  final prefix = schemeMatch != null ? schemeMatch.group(0)! : '';
+  final rest = schemeMatch != null
+      ? stripped.substring(schemeMatch.end)
+      : stripped;
+  return '$prefix$userInfo@$rest';
 }
 
 bool _parseRegDword(String? raw) {

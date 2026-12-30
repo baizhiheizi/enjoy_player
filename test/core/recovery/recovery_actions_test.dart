@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/recovery/recovery_actions.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import '../../helpers/temp_dir_cleanup.dart';
@@ -160,10 +163,125 @@ void main() {
     );
 
     test(
-      'resetLocalLibraryWithBackup returns backupFailed when no DB exists',
+      'resetLocalLibraryWithBackup returns success when no DB exists',
       () async {
         final outcome = await resetLocalLibraryWithBackup();
+        expect(outcome, RecoveryResetOutcome.success);
+      },
+    );
+
+    test(
+      'resetLocalLibraryWithBackup backs up all sqlite, wal, shm, and per-user DBs before wiping',
+      () async {
+        final names = <String>[
+          '${AppDatabase.deviceGlobalDatabaseName}.sqlite',
+          '${AppDatabase.deviceGlobalDatabaseName}.sqlite-wal',
+          '${AppDatabase.deviceGlobalDatabaseName}.sqlite-shm',
+          '${AppDatabase.deviceGlobalDatabaseName}_user1.sqlite',
+          '${AppDatabase.deviceGlobalDatabaseName}_user1.sqlite-wal',
+        ];
+        for (final name in names) {
+          await File(p.join(dbDir.path, name)).writeAsString('content:$name');
+        }
+
+        final unrelatedDb = File(p.join(dbDir.path, 'other_app.sqlite'));
+        final unrelatedWal = File(p.join(dbDir.path, 'other_app.sqlite-wal'));
+        final unrelatedPrefix = File(
+          p.join(dbDir.path, 'enjoy_player2.sqlite'),
+        );
+        await unrelatedDb.writeAsString('foreign-db');
+        await unrelatedWal.writeAsString('foreign-wal');
+        await unrelatedPrefix.writeAsString('foreign-prefix');
+
+        final outcome = await resetLocalLibraryWithBackup();
+        expect(outcome, RecoveryResetOutcome.success);
+
+        for (final name in names) {
+          expect(File(p.join(dbDir.path, name)).existsSync(), isFalse);
+        }
+        expect(unrelatedDb.existsSync(), isTrue);
+        expect(unrelatedWal.existsSync(), isTrue);
+        expect(unrelatedPrefix.existsSync(), isTrue);
+        expect(unrelatedDb.readAsStringSync(), 'foreign-db');
+        expect(unrelatedWal.readAsStringSync(), 'foreign-wal');
+
+        final backupDir = Directory(
+          p.join(tmpRoot.path, 'support', 'migrations'),
+        );
+        final backups = backupDir
+            .listSync()
+            .whereType<File>()
+            .map((f) => f.readAsStringSync())
+            .toSet();
+        expect(backups, {for (final name in names) 'content:$name'});
+      },
+    );
+
+    test(
+      'resetLocalLibraryWithBackup backs up per-user DB when device-global DB is absent',
+      () async {
+        final perUser = File(
+          p.join(
+            dbDir.path,
+            '${AppDatabase.deviceGlobalDatabaseName}_onlyuser.sqlite',
+          ),
+        );
+        await perUser.writeAsString('per-user-data');
+
+        final outcome = await resetLocalLibraryWithBackup();
+        expect(outcome, RecoveryResetOutcome.success);
+        expect(perUser.existsSync(), isFalse);
+
+        final backupDir = Directory(
+          p.join(tmpRoot.path, 'support', 'migrations'),
+        );
+        final backups = backupDir.listSync().whereType<File>().toList();
+        expect(backups, hasLength(1));
+        expect(backups.single.readAsStringSync(), 'per-user-data');
+      },
+    );
+
+    test(
+      'resetLocalLibraryWithBackup aborts without deleting when backup fails',
+      () async {
+        final dbFile = File(
+          p.join(dbDir.path, '${AppDatabase.deviceGlobalDatabaseName}.sqlite'),
+        );
+        await dbFile.writeAsString('important-data');
+        final blockingFile = File(
+          p.join(tmpRoot.path, 'support', 'migrations'),
+        );
+        await blockingFile.writeAsString('not-a-directory');
+
+        final outcome = await resetLocalLibraryWithBackup();
         expect(outcome, RecoveryResetOutcome.backupFailed);
+        expect(dbFile.existsSync(), isTrue);
+        expect(dbFile.readAsStringSync(), 'important-data');
+      },
+    );
+
+    testWidgets(
+      'copyErrorShowNotice shows failure message when clipboard copy fails',
+      (tester) async {
+        final messengerKey = GlobalKey<ScaffoldMessengerState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            scaffoldMessengerKey: messengerKey,
+            locale: const Locale('en'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: SizedBox.shrink()),
+          ),
+        );
+
+        final ctx = tester.element(find.byType(Scaffold));
+        final l10n = AppLocalizations.of(ctx)!;
+        await copyErrorShowNotice(ctx, false);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.text(l10n.recoveryCopyErrorFailed), findsOneWidget);
+        expect(find.text(l10n.recoveryCopiedToClipboard), findsNothing);
       },
     );
 

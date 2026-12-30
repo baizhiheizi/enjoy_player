@@ -86,4 +86,58 @@ void main() {
       expect(resolved, 'https://enjoy.bot');
     },
   );
+
+  group('normalizeApiBaseUrl', () {
+    test('rejects plaintext http:// when enforceHttps is true', () {
+      expect(
+        () => normalizeApiBaseUrl(
+          'http://api.example.com',
+          kDefaultApiBaseUrl,
+          enforceHttps: true,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        () => normalizeApiBaseUrl(
+          'HTTP://api.example.com',
+          kDefaultApiBaseUrl,
+          enforceHttps: true,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+
+    test(
+      'allows https:// and schemeless origins when enforceHttps is true',
+      () {
+        expect(
+          normalizeApiBaseUrl(
+            'https://api.example.com/',
+            kDefaultApiBaseUrl,
+            enforceHttps: true,
+          ),
+          'https://api.example.com',
+        );
+        expect(
+          normalizeApiBaseUrl(
+            'api.example.com/',
+            kDefaultApiBaseUrl,
+            enforceHttps: true,
+          ),
+          'https://api.example.com',
+        );
+      },
+    );
+
+    test('allows plaintext http:// when enforceHttps is false', () {
+      expect(
+        normalizeApiBaseUrl(
+          'http://localhost:3000/',
+          kDefaultApiBaseUrl,
+          enforceHttps: false,
+        ),
+        'http://localhost:3000',
+      );
+    });
+  });
 }

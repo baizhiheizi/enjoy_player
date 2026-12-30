@@ -2748,6 +2748,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recoveryCopiedToClipboard => '错误详情已复制到剪贴板。';
 
   @override
+  String get recoveryCopyErrorFailed => '无法将错误详情复制到剪贴板。';
+
+  @override
   String get recoveryResetLibrary => '重置本地资料库';
 
   @override
@@ -7600,6 +7603,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get recoveryCopiedToClipboard => '错误详情已复制到剪贴板。';
+
+  @override
+  String get recoveryCopyErrorFailed => '无法将错误详情复制到剪贴板。';
 
   @override
   String get recoveryResetLibrary => '重置本地资料库';

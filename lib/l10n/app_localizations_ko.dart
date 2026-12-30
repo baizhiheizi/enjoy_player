@@ -2790,6 +2790,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recoveryCopiedToClipboard => '오류 상세를 클립보드에 복사했습니다.';
 
   @override
+  String get recoveryCopyErrorFailed => '오류 상세를 클립보드에 복사하지 못했습니다.';
+
+  @override
   String get recoveryResetLibrary => '로컬 라이브러리 초기화';
 
   @override
@@ -7723,6 +7726,9 @@ class AppLocalizationsKoKr extends AppLocalizationsKo {
 
   @override
   String get recoveryCopiedToClipboard => '오류 상세를 클립보드에 복사했습니다.';
+
+  @override
+  String get recoveryCopyErrorFailed => '오류 상세를 클립보드에 복사하지 못했습니다.';
 
   @override
   String get recoveryResetLibrary => '로컬 라이브러리 초기화';

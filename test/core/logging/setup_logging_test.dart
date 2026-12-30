@@ -304,6 +304,55 @@ void main() {
       lessThan(content.indexOf('burst record 45')),
     );
   }, timeout: const Timeout(Duration(seconds: 180)));
+
+  test(
+    'redacts message, error, and stack trace centrally across all sinks',
+    () async {
+      DiagnosticLogConfig.debugPrimeSessionLoad(verbose: false);
+      final printed = <String>[];
+      final devLogs = <String>[];
+
+      await setupAppLogging(
+        debugPrintSink: (String? message, {int? wrapWidth}) {
+          if (message != null) printed.add(message);
+        },
+        developerLogSink:
+            (
+              String message, {
+              String name = '',
+              int level = 0,
+              Object? error,
+              StackTrace? stackTrace,
+            }) {
+              devLogs.add('$message | $error | $stackTrace');
+            },
+      );
+
+      final apiKey = <String>['sk', 'ant', 'api03', 'x' * 16].join('-');
+      Logger('auth').warning(
+        'failed for alice@example.com https://api.example.com?token=secret-tok',
+        StateError('x-api-key: $apiKey'),
+        StackTrace.fromString('http://bob:pw@proxy.example:8080/fail'),
+      );
+
+      await debugSessionBannerFuture!;
+      await untilLogContains('[WARNING] auth:');
+
+      final fileText = await readLog();
+      final combined = <String>[
+        fileText,
+        printed.join('\n'),
+        devLogs.join('\n'),
+      ];
+      for (final output in combined) {
+        expect(output, isNot(contains('alice@example.com')));
+        expect(output, isNot(contains('secret-tok')));
+        expect(output, isNot(contains(apiKey)));
+        expect(output, isNot(contains('bob:pw')));
+        expect(output, contains('[REDACTED]'));
+      }
+    },
+  );
 }
 
 class _DocumentsBrokenPathProvider extends TestPathProvider {

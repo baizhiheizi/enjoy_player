@@ -896,6 +896,7 @@
   "recoveryOpenLogsError": "تعذّر فتح مجلد السجلات.",
   "recoveryCopyError": "نسخ الخطأ",
   "recoveryCopiedToClipboard": "تم نسخ تفاصيل الخطأ إلى الحافظة.",
+  "recoveryCopyErrorFailed": "تعذر نسخ تفاصيل الخطأ إلى الحافظة.",
   "recoveryResetLibrary": "إعادة تعيين المكتبة المحلية",
   "recoveryResetLibrarySubtitle": "امسح قاعدة البيانات المحلية وابدأ من جديد. مكتبتك السحابية لن تتأثر. تُكتب نسخة احتياطية من الحالة الحالية في مجلد دعم التطبيق قبل المسح.",
   "recoveryResetLibraryConfirmTitle": "إعادة تعيين المكتبة المحلية؟",

@@ -896,6 +896,7 @@
   "recoveryOpenLogsError": "로그 폴더를 열 수 없습니다.",
   "recoveryCopyError": "오류 복사",
   "recoveryCopiedToClipboard": "오류 상세를 클립보드에 복사했습니다.",
+  "recoveryCopyErrorFailed": "오류 상세를 클립보드에 복사하지 못했습니다.",
   "recoveryResetLibrary": "로컬 라이브러리 초기화",
   "recoveryResetLibrarySubtitle": "로컬 데이터베이스를 지우고 새로 시작합니다. 클라우드 라이브러리에는 영향이 없습니다. 지우기 전에 현재 상태 백업이 애플리케이션 지원 디렉터리에 기록됩니다.",
   "recoveryResetLibraryConfirmTitle": "로컬 라이브러리를 초기화할까요?",
