@@ -87,17 +87,35 @@ final class CraftAudioCache {
     return dir;
   }
 
-  Future<File> getOrDownload(String url) async =>
-      (await acquireLease(url)).file;
+  int get activeOversizedFileCount => _diskCache.activeOversizedFileCount;
 
-  Future<CachedFileLease> acquireLease(String url) async {
-    await _diskCache.sweepAbandonedOversizedOnce();
+  /// Downloads or reuses a cached file within [kCraftAudioCacheMaxBytes].
+  /// Oversized responses are released immediately and throw [StateError]; use
+  /// [acquireLease] when oversized playback/export is needed.
+  Future<File> getOrDownload(String url) async {
+    final lease = await acquireLease(url, allowOversized: false);
+    return lease.file;
+  }
+
+  Future<CachedFileLease> acquireLease(
+    String url, {
+    bool allowOversized = true,
+  }) async {
     final gen = _sessionGeneration;
     final scope = _accountScope;
-    final flightKey = '$gen|${scope ?? ''}|$url';
+    await _diskCache.sweepAbandonedOversizedOnce();
+    if (_isStale(gen, scope)) {
+      throw StateError('Craft audio cache session changed');
+    }
+    final flightKey = '$gen|${scope ?? ''}|$allowOversized|$url';
     final pending = _inFlight[flightKey];
     if (pending != null) return _diskCache.retainLease(await pending);
-    final started = _downloadToCache(url, gen: gen, scope: scope);
+    final started = _downloadToCache(
+      url,
+      gen: gen,
+      scope: scope,
+      allowOversized: allowOversized,
+    );
     _inFlight[flightKey] = started;
     try {
       return await started;
@@ -123,6 +141,7 @@ final class CraftAudioCache {
     String url, {
     required int gen,
     required String? scope,
+    required bool allowOversized,
   }) async {
     final dir = await _scopedDirFor(scope);
     if (_isStale(gen, scope)) {
@@ -154,6 +173,11 @@ final class CraftAudioCache {
       throw const FormatException('Empty audio response');
     }
     if (_diskCache.maxBytes > 0 && bytes.length > _diskCache.maxBytes) {
+      if (!allowOversized) {
+        throw StateError(
+          'Craft audio exceeds cache limit (${bytes.length} > ${_diskCache.maxBytes}); use acquireLease',
+        );
+      }
       final lease = await _diskCache.writeOversizedTemp(dir, bytes, '.mp3');
       if (_isStale(gen, scope)) {
         await lease.release();

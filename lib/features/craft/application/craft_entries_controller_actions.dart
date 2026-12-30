@@ -3,7 +3,7 @@ part of 'craft_entries_controller.dart';
 extension _CraftEntriesActions on CraftEntriesController {
   CraftEntryExportService get _exportService => CraftEntryExportService(
     env: _sessionEnv,
-    ensureEntryAudioFile: _playbackCoordinator.ensureEntryAudioFile,
+    ensureEntryAudioLease: _playbackCoordinator.ensureEntryAudioLease,
     readTimelineEnricher: () => _ref.read(craftTimelineEnricherProvider),
     readLibraryRepository: () => _ref.read(craftLibraryRepositoryProvider),
     readSaveOrShareFile: () => saveOrShareFileFn,

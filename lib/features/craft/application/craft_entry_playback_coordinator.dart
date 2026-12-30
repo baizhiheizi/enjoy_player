@@ -176,6 +176,20 @@ final class CraftEntryPlaybackCoordinator {
     }
   }
 
+  Future<(CraftEntryModel entry, CachedFileLease lease)?> ensureEntryAudioLease(
+    CraftEntryModel entry, {
+    CraftVariant? variant,
+    double speed = kCraftNormalSpeed,
+    String? selectedVoiceId,
+    String? defaultVoiceId,
+  }) => _audioResolver.ensureEntryAudioLease(
+    entry,
+    variant: variant,
+    speed: speed,
+    selectedVoiceId: selectedVoiceId,
+    defaultVoiceId: defaultVoiceId,
+  );
+
   Future<(CraftEntryModel entry, File file)?> ensureEntryAudioFile(
     CraftEntryModel entry, {
     CraftVariant? variant,

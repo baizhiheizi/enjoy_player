@@ -326,12 +326,14 @@ void main() {
         maxBytes: 10,
       );
 
-      final craftFile = await craftCache.getOrDownload(
+      final craftLease = await craftCache.acquireLease(
         'https://example.test/huge.mp3',
       );
-      final speechFile = await speechCache.resolvePlayableFile(
+      final speechLease = await speechCache.acquirePlayableLease(
         'https://example.test/huge.wav',
       );
+      final craftFile = craftLease.file;
+      final speechFile = speechLease.file;
 
       expect(craftFile.existsSync(), isTrue);
       expect(await craftFile.readAsBytes(), payload);
@@ -468,25 +470,34 @@ void main() {
         accountScope: 'u1',
       );
 
-      final c1Future = craftCache.getOrDownload('https://example.test/1.mp3');
-      final c2 = await craftCache.getOrDownload('https://example.test/2.mp3');
+      final c1Future = craftCache.acquireLease('https://example.test/1.mp3');
+      final c2 = await craftCache.acquireLease('https://example.test/2.mp3');
       await secondStarted.future;
       firstGate.complete();
       final c1 = await c1Future;
 
-      final speechResults = await Future.wait([
-        speechCache.resolvePlayableFile('https://example.test/1.wav'),
-        speechCache.resolvePlayableFile('https://example.test/2.wav'),
+      final speechLeases = await Future.wait([
+        speechCache.acquirePlayableLease('https://example.test/1.wav'),
+        speechCache.acquirePlayableLease('https://example.test/2.wav'),
       ]);
 
-      expect(c1.existsSync(), isTrue);
-      expect(c2.existsSync(), isTrue);
-      expect(c1.path, isNot(c2.path));
-      expect(await c1.readAsBytes(), List<int>.filled(32, 1));
-      expect(await c2.readAsBytes(), List<int>.filled(32, 2));
-      expect(speechResults[0].existsSync(), isTrue);
-      expect(speechResults[1].existsSync(), isTrue);
-      expect(speechResults[0].path, isNot(speechResults[1].path));
+      try {
+        expect(c1.file.existsSync(), isTrue);
+        expect(c2.file.existsSync(), isTrue);
+        expect(c1.file.path, isNot(c2.file.path));
+        expect(await c1.file.readAsBytes(), List<int>.filled(32, 1));
+        expect(await c2.file.readAsBytes(), List<int>.filled(32, 2));
+        expect(speechLeases[0].file.existsSync(), isTrue);
+        expect(speechLeases[1].file.existsSync(), isTrue);
+        expect(speechLeases[0].file.path, isNot(speechLeases[1].file.path));
+      } finally {
+        await c1.release();
+        await c2.release();
+        await speechLeases[0].release();
+        await speechLeases[1].release();
+      }
+      expect(craftCache.activeOversizedFileCount, 0);
+      expect(speechCache.activeOversizedFileCount, 0);
     },
   );
 
@@ -629,6 +640,163 @@ void main() {
 
       await lease2.release();
       expect(lease2.file.existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'session switch during initial dir resolution aborts before any GET or B-scoped write',
+    () async {
+      final root = Directory.systemTemp.createTempSync('pre_await_switch_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+
+      final craftDirGate = Completer<void>();
+      final craftDirEntered = Completer<void>();
+      var craftHttpCalls = 0;
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient((_) async {
+          craftHttpCalls++;
+          return http.Response.bytes([1, 2, 3], 200);
+        }),
+        resolveCacheDir: () async {
+          if (!craftDirEntered.isCompleted) {
+            craftDirEntered.complete();
+            await craftDirGate.future;
+          }
+          return craftDir;
+        },
+        accountScope: 'acct_a',
+      );
+
+      final craftReq = craftCache.acquireLease('https://example.test/a.mp3');
+      final craftExpectation = expectLater(craftReq, throwsStateError);
+      await craftDirEntered.future;
+      craftCache.setAccountScope('acct_b');
+      craftDirGate.complete();
+      await craftExpectation;
+
+      expect(craftHttpCalls, 0);
+      expect(Directory(p.join(craftDir.path, 'acct_b')).existsSync(), isFalse);
+
+      final speechDirGate = Completer<void>();
+      final speechDirEntered = Completer<void>();
+      var speechHttpCalls = 0;
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient((_) async {
+          speechHttpCalls++;
+          return http.Response.bytes([4, 5, 6], 200);
+        }),
+        resolveCacheDir: () async {
+          if (!speechDirEntered.isCompleted) {
+            speechDirEntered.complete();
+            await speechDirGate.future;
+          }
+          return speechDir;
+        },
+        accountScope: 'acct_a',
+      );
+
+      final speechReq = speechCache.acquirePlayableLease(
+        'https://example.test/a.wav',
+      );
+      final speechExpectation = expectLater(speechReq, throwsStateError);
+      await speechDirEntered.future;
+      speechCache.setAccountScope('acct_b');
+      speechDirGate.complete();
+      await speechExpectation;
+
+      expect(speechHttpCalls, 0);
+      expect(Directory(p.join(speechDir.path, 'acct_b')).existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'bare-File APIs reject oversized responses without pinning or leaving files',
+    () async {
+      final root = Directory.systemTemp.createTempSync('bare_oversized_');
+      addTearDown(() => deleteTempDir(root));
+      final craftDir = Directory(p.join(root.path, 'craft'));
+      final speechDir = Directory(p.join(root.path, 'speech'));
+      final oversized = List<int>.filled(32, 9);
+
+      final craftCache = CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(oversized, 200),
+        ),
+        resolveCacheDir: () async => craftDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+      final speechCache = SpeechDnaAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(oversized, 200),
+        ),
+        resolveCacheDir: () async => speechDir,
+        maxBytes: 10,
+        accountScope: 'u1',
+      );
+
+      for (var i = 0; i < 3; i++) {
+        await expectLater(
+          craftCache.getOrDownload('https://example.test/big_$i.mp3'),
+          throwsStateError,
+        );
+        await expectLater(
+          speechCache.resolvePlayableFile('https://example.test/big_$i.wav'),
+          throwsStateError,
+        );
+      }
+
+      expect(craftCache.activeOversizedFileCount, 0);
+      expect(speechCache.activeOversizedFileCount, 0);
+      expect(craftDir.listSync(recursive: true).whereType<File>(), isEmpty);
+      expect(speechDir.listSync(recursive: true).whereType<File>(), isEmpty);
+    },
+  );
+
+  test(
+    'concurrent sweepAbandonedOversizedOnce callers await the same in-flight sweep',
+    () async {
+      final root = Directory.systemTemp.createTempSync('memoized_sweep_');
+      addTearDown(() => deleteTempDir(root));
+      final orphan =
+          File(p.join(root.path, 'u1', kOversizedCacheDirName, 'stale.part'))
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+      final sweepEntered = Completer<void>();
+      final sweepGate = Completer<void>();
+      var resolveCalls = 0;
+
+      final cache = BoundedDiskCache(
+        resolveDir: () async {
+          resolveCalls++;
+          if (!sweepEntered.isCompleted) {
+            sweepEntered.complete();
+            await sweepGate.future;
+          }
+          return root;
+        },
+        maxBytes: 10,
+        maxAge: const Duration(days: 1),
+      );
+
+      var secondReturned = false;
+      final first = cache.sweepAbandonedOversizedOnce();
+      await sweepEntered.future;
+      final second = cache.sweepAbandonedOversizedOnce().then((_) {
+        secondReturned = true;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(secondReturned, isFalse);
+      expect(resolveCalls, 1);
+
+      sweepGate.complete();
+      await Future.wait([first, second]);
+
+      expect(secondReturned, isTrue);
+      expect(resolveCalls, 1);
+      expect(orphan.existsSync(), isFalse);
     },
   );
 }

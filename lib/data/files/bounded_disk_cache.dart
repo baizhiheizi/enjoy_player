@@ -155,7 +155,7 @@ final class BoundedDiskCache {
   final DateTime Function() _clock;
   final Future<void> Function(File file)? _onTouch;
   final Map<String, int> _activeOversizedCounts = <String, int>{};
-  bool _sweptAbandonedOversized = false;
+  Future<void>? _sweepFuture;
   Future<void>? _pruneInFlight;
 
   Future<void> touch(File file) async {
@@ -172,12 +172,13 @@ final class BoundedDiskCache {
   }
 
   /// Removes unpinned files inside any `oversized/` subdirectory under the
-  /// cache root once per cache instance (reclaiming leftovers from prior runs).
-  Future<void> sweepAbandonedOversizedOnce() async {
-    if (_sweptAbandonedOversized) return;
-    _sweptAbandonedOversized = true;
-    await sweepAbandonedOversized();
-  }
+  /// cache root once per cache instance; concurrent callers await the same
+  /// in-flight sweep before writing any `.part` files.
+  Future<void> sweepAbandonedOversizedOnce() =>
+      _sweepFuture ??= sweepAbandonedOversized();
+
+  /// Number of currently pinned oversized temp file handles (for testing).
+  int get activeOversizedFileCount => _activeOversizedCounts.length;
 
   Future<void> sweepAbandonedOversized() async {
     try {

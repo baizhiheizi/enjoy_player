@@ -25,6 +25,28 @@ final class CraftEntryAudioResolver {
   final CraftEntriesApi Function() _readEntriesApi;
   final CraftAudioCache Function() _readAudioCache;
 
+  Future<(CraftEntryModel entry, CachedFileLease lease)?> ensureEntryAudioLease(
+    CraftEntryModel entry, {
+    CraftVariant? variant,
+    double speed = kCraftNormalSpeed,
+    String? selectedVoiceId,
+    String? defaultVoiceId,
+  }) async {
+    final targetSpeed = normalizeCraftPlaybackSpeed(speed);
+    final currentSession = env.guard(env.currentUserId);
+    final activeVariant = variant ?? entry.activeVariant;
+    final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
+    return resolveAndDownloadLease(
+      entry: entry,
+      activeVariant: activeVariant,
+      desiredVoice: desiredVoice,
+      speed: targetSpeed,
+      isCurrent: currentSession,
+      updateLoadingState: false,
+      clearPlaybackOnError: false,
+    );
+  }
+
   Future<(CraftEntryModel entry, File file)?> ensureEntryAudioFile(
     CraftEntryModel entry, {
     CraftVariant? variant,
@@ -36,7 +58,7 @@ final class CraftEntryAudioResolver {
     final currentSession = env.guard(env.currentUserId);
     final activeVariant = variant ?? entry.activeVariant;
     final desiredVoice = entry.voice ?? selectedVoiceId ?? defaultVoiceId;
-    final resolved = await resolveAndDownloadLease(
+    return resolveAndDownload(
       entry: entry,
       activeVariant: activeVariant,
       desiredVoice: desiredVoice,
@@ -45,7 +67,6 @@ final class CraftEntryAudioResolver {
       updateLoadingState: false,
       clearPlaybackOnError: false,
     );
-    return resolved == null ? null : (resolved.$1, resolved.$2.file);
   }
 
   Future<(CraftEntryModel entry, File file)?> resolveAndDownload({
@@ -67,6 +88,7 @@ final class CraftEntryAudioResolver {
       updateLoadingState: updateLoadingState,
       clearPlaybackOnError: clearPlaybackOnError,
       onClearPlaybackState: onClearPlaybackState,
+      allowOversized: false,
     );
     return resolved == null ? null : (resolved.$1, resolved.$2.file);
   }
@@ -81,6 +103,7 @@ final class CraftEntryAudioResolver {
     required bool updateLoadingState,
     required bool clearPlaybackOnError,
     void Function()? onClearPlaybackState,
+    bool allowOversized = true,
   }) async {
     var meta = entry.resolveAudioVariant(
       variant: activeVariant,
@@ -166,7 +189,10 @@ final class CraftEntryAudioResolver {
       );
     }
     try {
-      final lease = await _readAudioCache().acquireLease(meta.audioUrl);
+      final lease = await _readAudioCache().acquireLease(
+        meta.audioUrl,
+        allowOversized: allowOversized,
+      );
       if (!isCurrent()) {
         await lease.release();
         return null;

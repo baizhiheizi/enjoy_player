@@ -2,11 +2,11 @@
 /// word-aligned timeline and exporting/sharing its cached MP3.
 library;
 
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+import 'package:enjoy_player/data/files/bounded_disk_cache.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
@@ -19,8 +19,8 @@ import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart'
 
 final _log = logNamed('craft.entries');
 
-typedef CraftEnsureEntryAudioFn =
-    Future<(CraftEntryModel entry, File file)?> Function(
+typedef CraftEnsureEntryAudioLeaseFn =
+    Future<(CraftEntryModel entry, CachedFileLease lease)?> Function(
       CraftEntryModel entry, {
       CraftVariant? variant,
       required double speed,
@@ -39,14 +39,14 @@ typedef CraftSaveOrShareFileFn =
 final class CraftEntryExportService {
   CraftEntryExportService({
     required this.env,
-    required this._ensureEntryAudioFile,
+    required this._ensureEntryAudioLease,
     required this._readTimelineEnricher,
     required this._readLibraryRepository,
     required this._readSaveOrShareFile,
   });
 
   final CraftSessionEnv env;
-  final CraftEnsureEntryAudioFn _ensureEntryAudioFile;
+  final CraftEnsureEntryAudioLeaseFn _ensureEntryAudioLease;
   final CraftTimelineEnricher Function() _readTimelineEnricher;
   final CraftLibraryRepository Function() _readLibraryRepository;
   final CraftSaveOrShareFileFn Function() _readSaveOrShareFile;
@@ -64,21 +64,25 @@ final class CraftEntryExportService {
       return null;
     }
     final currentSession = env.guard(userId);
+    CachedFileLease? lease;
     try {
-      final audioResult = await _ensureEntryAudioFile(
+      final audioResult = await _ensureEntryAudioLease(
         entry,
         variant: entry.activeVariant,
         speed: kCraftNormalSpeed,
         selectedVoiceId: selectedVoiceId,
         defaultVoiceId: defaultVoiceId,
       );
-      if (audioResult == null || !currentSession()) {
+      if (audioResult == null) return null;
+      final (resolvedEntry, resolvedLease) = audioResult;
+      lease = resolvedLease;
+      if (!currentSession()) {
         return null;
       }
-      final (resolvedEntry, file) = audioResult;
       final activeText = resolvedEntry.activeText;
       if (activeText.trim().isEmpty) return null;
-      final audioBytes = await file.readAsBytes();
+      final audioBytes = await resolvedLease.file.readAsBytes();
+      await resolvedLease.release();
       if (audioBytes.isEmpty || !currentSession()) {
         return null;
       }
@@ -111,6 +115,8 @@ final class CraftEntryExportService {
         );
       }
       return null;
+    } finally {
+      await lease?.release();
     }
   }
 
@@ -153,30 +159,35 @@ final class CraftEntryExportService {
   }) async {
     final originatingUserId = env.currentUserId;
     final currentSession = env.guard(originatingUserId);
-    final audioResult = await _ensureEntryAudioFile(
+    final audioResult = await _ensureEntryAudioLease(
       entry,
       variant: entry.activeVariant,
       speed: kCraftNormalSpeed,
       selectedVoiceId: selectedVoiceId,
       defaultVoiceId: defaultVoiceId,
     );
-    if (audioResult == null || !currentSession()) {
+    if (audioResult == null) {
       return FileShareOutcome.failed;
     }
-    final (resolvedEntry, file) = audioResult;
-    final fileName = _craftExportFileName(
-      resolvedEntry,
-      resolvedEntry.activeText,
-    );
+    final (resolvedEntry, lease) = audioResult;
     try {
+      if (!currentSession()) {
+        return FileShareOutcome.failed;
+      }
+      final fileName = _craftExportFileName(
+        resolvedEntry,
+        resolvedEntry.activeText,
+      );
       return await _readSaveOrShareFile()(
-        sourcePath: file.path,
+        sourcePath: lease.file.path,
         fileName: fileName,
         mimeType: 'audio/mpeg',
       );
     } on Object catch (e, st) {
       _log.warning('exportEntryAudio failed: $e', e, st);
       return FileShareOutcome.failed;
+    } finally {
+      await lease.release();
     }
   }
 }
