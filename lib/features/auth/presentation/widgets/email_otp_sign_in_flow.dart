@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -176,9 +177,9 @@ class OtpResumePane extends ConsumerWidget {
               children: [
                 EnjoyButton.brand(
                   onPressed: () {
-                    final from = GoRouterState.of(
-                      context,
-                    ).uri.queryParameters['from'];
+                    final from = GoRouterState.of(context)
+                        .uri
+                        .queryParameters['from'];
                     unawaited(
                       context.push(AppRoutes.signInEmailWithFrom(from)),
                     );

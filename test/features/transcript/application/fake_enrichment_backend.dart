@@ -10,39 +10,37 @@ import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart'
 
 typedef DecodeFileHook = Future<Float32List> Function(String pathOrUri);
 
-typedef DecodeWindowHook =
-    Future<Float32List> Function({
-      required String pathOrUri,
-      required double startSeconds,
-      required double durationSeconds,
-    });
+typedef DecodeWindowHook = Future<Float32List> Function({
+  required String pathOrUri,
+  required double startSeconds,
+  required double durationSeconds,
+});
 
-typedef AlignSegmentsHook =
-    Future<AlignmentOutcome> Function({
-      required Float32List sourcePcm16k,
-      required String language,
-      required List<AlignmentSegment> segments,
-      AlignmentCancelToken? cancel,
-    });
+typedef AlignSegmentsHook = Future<AlignmentOutcome> Function({
+  required Float32List sourcePcm16k,
+  required String language,
+  required List<AlignmentSegment> segments,
+  AlignmentCancelToken? cancel,
+});
 
-typedef AlignHook =
-    Future<AlignmentOutcome> Function({
-      required Float32List sourcePcm16k,
-      required String transcript,
-      required String language,
-      AlignmentCancelToken? cancel,
-      required double timeOffset,
-    });
+typedef AlignHook = Future<AlignmentOutcome> Function({
+  required Float32List sourcePcm16k,
+  required String transcript,
+  required String language,
+  AlignmentCancelToken? cancel,
+  required double timeOffset,
+});
 
-typedef PhonemizeHook =
-    Future<PhonemizeOutcome> Function({
-      required List<String> texts,
-      required String language,
-      AlignmentCancelToken? cancel,
-    });
+typedef PhonemizeHook = Future<PhonemizeOutcome> Function({
+  required List<String> texts,
+  required String language,
+  AlignmentCancelToken? cancel,
+});
 
-typedef DownloadHttpHook =
-    Future<String> Function(String url, {AlignmentCancelToken? cancel});
+typedef DownloadHttpHook = Future<String> Function(
+  String url, {
+  AlignmentCancelToken? cancel,
+});
 
 class FakeEnrichmentBackend implements EnrichmentBackend {
   DecodeFileHook? decodeFileFn;

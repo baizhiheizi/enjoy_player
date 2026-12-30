@@ -141,17 +141,15 @@ void main() {
       );
       expect(version.data.values.single, db.schemaVersion);
 
-      final backups = Directory(
-        p.join(supportDir.path, 'migrations'),
-      ).listSync().map((e) => p.basename(e.path)).toList();
+      final backups = Directory(p.join(supportDir.path, 'migrations'))
+          .listSync()
+          .map((e) => p.basename(e.path))
+          .toList();
       expect(backups, isNotEmpty, reason: 'the snapshot must be on disk');
-      final payload =
-          jsonDecode(
-                File(
-                  p.join(supportDir.path, 'migrations', backups.single),
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      final payload = jsonDecode(
+        File(p.join(supportDir.path, 'migrations', backups.single))
+            .readAsStringSync(),
+      ) as Map<String, dynamic>;
       final tables = payload['tables'] as Map<String, dynamic>;
       expect(
         (tables['videos']! as Map<String, dynamic>)['rows'],

@@ -20,6 +20,7 @@ import 'package:enjoy_player/features/shadow_reading/presentation/recording_asse
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
 import 'shadow_take_bits.dart';
 
 const double _kSummaryMaxWidth = 520;

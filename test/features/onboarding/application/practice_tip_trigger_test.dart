@@ -215,9 +215,8 @@ void main() {
     test('gives up while the lines query is unresolved', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.loading()),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.loading()),
         ],
       );
 
@@ -236,9 +235,8 @@ void main() {
     test('marks the transcript available when lines exist', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data(_lines)),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data(_lines)),
         ],
       );
 
@@ -257,9 +255,8 @@ void main() {
     test('aborts while the fetch status is loading', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data([])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data([])),
           transcriptFetchStatusProvider('m1').overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.loading),
           ),
@@ -279,9 +276,8 @@ void main() {
     test('aborts when the fetch status is error', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data([])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data([])),
           transcriptFetchStatusProvider('m1').overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.error),
           ),
@@ -301,15 +297,13 @@ void main() {
     test('starts the local empty-transcript tip when settled', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data([])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data([])),
           transcriptFetchStatusProvider('m1').overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
           ),
-          videoRowForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data(null)),
+          videoRowForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data(null)),
         ],
       );
 
@@ -330,15 +324,13 @@ void main() {
     test('starts the youtube variant for youtube media', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data([])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data([])),
           transcriptFetchStatusProvider('m1').overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.empty),
           ),
-          videoRowForMediaProvider(
-            'm1',
-          ).overrideWithValue(AsyncValue.data(_youtubeRow('m1'))),
+          videoRowForMediaProvider('m1')
+              .overrideWithValue(AsyncValue.data(_youtubeRow('m1'))),
         ],
       );
 
@@ -355,15 +347,13 @@ void main() {
     test('an unresolved video row resolves to the local variant', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.data([])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.data([])),
           transcriptFetchStatusProvider('m1').overrideWithValue(
             const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
           ),
-          videoRowForMediaProvider(
-            'm1',
-          ).overrideWithValue(const AsyncValue.loading()),
+          videoRowForMediaProvider('m1')
+              .overrideWithValue(const AsyncValue.loading()),
         ],
       );
 

@@ -122,14 +122,12 @@ void main() {
       ..createSync(recursive: true);
     Directory('${contents.path}/MacOS').createSync();
     Directory('${contents.path}/Frameworks').createSync();
-    Directory(
-      '${contents.path}/Resources/espeak-ng-data',
-    ).createSync(recursive: true);
+    Directory('${contents.path}/Resources/espeak-ng-data')
+        .createSync(recursive: true);
     File('${contents.path}/MacOS/App').writeAsBytesSync([]);
     File('${contents.path}/Frameworks/libespeak-ng.dylib').writeAsBytesSync([]);
-    File(
-      '${contents.path}/Resources/espeak-ng-data/phontab',
-    ).writeAsBytesSync([]);
+    File('${contents.path}/Resources/espeak-ng-data/phontab')
+        .writeAsBytesSync([]);
 
     debugSetEspeakResolvedExecutable('${contents.path}/MacOS/App');
     final libs = espeakBundleLibraryCandidates();

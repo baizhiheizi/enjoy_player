@@ -26,15 +26,12 @@ void main() {
     addTearDown(container.dispose);
   });
 
-  test(
-    'AiApiBaseUrl defaults to kDefaultAiApiBaseUrl when no override is persisted',
-    () async {
-      final resolved = await container.read(aiApiBaseUrlProvider.future);
+  test('AiApiBaseUrl defaults to kDefaultAiApiBaseUrl when no override is persisted', () async {
+    final resolved = await container.read(aiApiBaseUrlProvider.future);
 
-      expect(resolved, 'https://enjoy.bot');
-      expect(resolved, kDefaultAiApiBaseUrl);
-    },
-  );
+    expect(resolved, 'https://enjoy.bot');
+    expect(resolved, kDefaultAiApiBaseUrl);
+  });
 
   test('AiApiBaseUrl honours a persisted apiAiBaseUrl override', () async {
     await db.settingsDao.setValue(
@@ -47,19 +44,16 @@ void main() {
     expect(resolved, 'https://ai-staging.example.com');
   });
 
-  test(
-    'AiApiBaseUrl migrates persisted legacy worker.enjoy.bot override to enjoy.bot',
-    () async {
-      await db.settingsDao.setValue(
-        SettingsKeys.apiAiBaseUrl.name,
-        'https://worker.enjoy.bot/',
-      );
+  test('AiApiBaseUrl migrates persisted legacy worker.enjoy.bot override to enjoy.bot', () async {
+    await db.settingsDao.setValue(
+      SettingsKeys.apiAiBaseUrl.name,
+      'https://worker.enjoy.bot/',
+    );
 
-      final resolved = await container.read(aiApiBaseUrlProvider.future);
+    final resolved = await container.read(aiApiBaseUrlProvider.future);
 
-      expect(resolved, 'https://enjoy.bot');
-    },
-  );
+    expect(resolved, 'https://enjoy.bot');
+  });
 
   test(
     'clearOverride removes the row and rebuilds to the unified default',

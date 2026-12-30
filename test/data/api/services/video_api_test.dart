@@ -118,9 +118,8 @@ void main() {
         return http.Response('{"video": {"id": "v1"}}', 200);
       });
 
-      final out = await VideoApi(
-        _client(mock),
-      ).uploadVideo(<String, dynamic>{'id': 'v1'});
+      final out = await VideoApi(_client(mock))
+          .uploadVideo(<String, dynamic>{'id': 'v1'});
       expect(captured, isA<http.Request>());
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);

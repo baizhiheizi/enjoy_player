@@ -36,8 +36,9 @@ class LoopClipExportException implements Exception {
 const Duration kLoopClipExportTimeout = Duration(seconds: 120);
 
 /// The FFmpeg boundary, injectable so tests fake the process / plugin.
-typedef LoopClipFfmpegRun =
-    Future<void> Function(LoopClipExportRequest request);
+typedef LoopClipFfmpegRun = Future<void> Function(
+  LoopClipExportRequest request,
+);
 
 /// Writes the trimmed clip for [request] to [request.outputPath].
 ///

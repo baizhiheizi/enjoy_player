@@ -191,9 +191,8 @@ class _LlmByokFormState extends State<LlmByokForm> {
             SizedBox(height: t.space8),
             Text(
               _fetchModelsError!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
           if (_fetchedModels.isNotEmpty) ...[

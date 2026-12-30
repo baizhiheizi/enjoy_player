@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import '../helpers/temp_dir_cleanup.dart';
 
 void main() {
@@ -126,12 +127,10 @@ void main() {
     });
 
     test('clears the stale file_picker build output', () async {
-      Directory(
-        '${repoRoot.path}/build/file_picker',
-      ).createSync(recursive: true);
-      File(
-        '${repoRoot.path}/build/file_picker/stale.bin',
-      ).writeAsStringSync('x');
+      Directory('${repoRoot.path}/build/file_picker')
+          .createSync(recursive: true);
+      File('${repoRoot.path}/build/file_picker/stale.bin')
+          .writeAsStringSync('x');
 
       final result = _runPatcher(cache, repoRoot);
       expect(result.exitCode, 0, reason: '${result.stderr}');
@@ -198,12 +197,10 @@ void main() {
     });
 
     test('the shell wrappers carry no patch logic of their own', () {
-      final bash = File(
-        '${root.path}/tool/patch_agp9_pub_plugins.sh',
-      ).readAsStringSync();
-      final powershell = File(
-        '${root.path}/tool/patch_agp9_pub_plugins.ps1',
-      ).readAsStringSync();
+      final bash = File('${root.path}/tool/patch_agp9_pub_plugins.sh')
+          .readAsStringSync();
+      final powershell = File('${root.path}/tool/patch_agp9_pub_plugins.ps1')
+          .readAsStringSync();
       expect(bash, isNot(contains('sed ')));
       expect(bash, isNot(contains('perl ')));
       expect(powershell, isNot(contains('-replace')));

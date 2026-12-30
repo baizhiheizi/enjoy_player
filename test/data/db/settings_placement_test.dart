@@ -117,15 +117,12 @@ void main() {
       },
     );
 
-    test(
-      'reading a user-scoped key through a device-global-named DB warns but does not throw',
-      () {
-        expect(
-          deviceDb.settingsDao.readSetting(SettingsKeys.prefsLocale),
-          completion(isNull),
-        );
-      },
-    );
+    test('reading a user-scoped key through a device-global-named DB warns but does not throw', () {
+      expect(
+        deviceDb.settingsDao.readSetting(SettingsKeys.prefsLocale),
+        completion(isNull),
+      );
+    });
 
     test(
       'bool flag polarity: opt-out (analytics) stays on unless false',

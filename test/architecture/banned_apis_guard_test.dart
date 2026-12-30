@@ -226,24 +226,21 @@ void main() {
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 
-  test(
-    'no relative ../ imports or exports in presentation/, lib/core/, or lib/data/',
-    () {
-      final offenders = <String>[];
-      for (final file in libFiles) {
-        final guarded =
-            file.startsWith('lib/core/') ||
-            file.startsWith('lib/data/') ||
-            _presentationDirPattern.hasMatch(file);
-        if (!guarded) continue;
-        for (final d in scanner.directivesOf(file)) {
-          if (d.kind != 'import' && d.kind != 'export') continue;
-          if (d.uri.startsWith('../')) {
-            offenders.add('$file:${d.line} (${d.kind}) -> ${d.uri}');
-          }
+  test('no relative ../ imports or exports in presentation/, lib/core/, or lib/data/', () {
+    final offenders = <String>[];
+    for (final file in libFiles) {
+      final guarded =
+          file.startsWith('lib/core/') ||
+          file.startsWith('lib/data/') ||
+          _presentationDirPattern.hasMatch(file);
+      if (!guarded) continue;
+      for (final d in scanner.directivesOf(file)) {
+        if (d.kind != 'import' && d.kind != 'export') continue;
+        if (d.uri.startsWith('../')) {
+          offenders.add('$file:${d.line} (${d.kind}) -> ${d.uri}');
         }
       }
-      expect(offenders, isEmpty, reason: offenders.join('\n'));
-    },
-  );
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
 }

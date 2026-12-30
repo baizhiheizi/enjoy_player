@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import 'helpers/temp_dir_cleanup.dart';
 
 /// Drives `macos/scripts/bundle_ffmpeg_homebrew_deps.sh` with stand-ins for the
@@ -400,30 +401,26 @@ void main() {
     );
   }, skip: skipOnWindows);
 
-  test(
-    'resolves a Homebrew dependency through its formula, not a full scan',
-    () {
-      final sandbox = _buildSandbox();
-      addTearDown(sandbox.dispose);
+  test('resolves a Homebrew dependency through its formula, not a full scan', () {
+    final sandbox = _buildSandbox();
+    addTearDown(sandbox.dispose);
 
-      final result = sandbox.runBundler();
+    final result = sandbox.runBundler();
 
-      expect(
-        result.exitCode,
-        0,
-        reason: 'bundler failed:\n${result.stdout}\n${result.stderr}',
-      );
-      expect(
-        sandbox.brewPrefixCalls(),
-        lessThanOrEqualTo(4),
-        reason:
-            'The reference names its formula, so the bundler must ask that one '
-            'keg instead of running "brew --prefix" for every installed formula '
-            'on every dependency.',
-      );
-    },
-    skip: skipOnWindows,
-  );
+    expect(
+      result.exitCode,
+      0,
+      reason: 'bundler failed:\n${result.stdout}\n${result.stderr}',
+    );
+    expect(
+      sandbox.brewPrefixCalls(),
+      lessThanOrEqualTo(4),
+      reason:
+          'The reference names its formula, so the bundler must ask that one '
+          'keg instead of running "brew --prefix" for every installed formula '
+          'on every dependency.',
+    );
+  }, skip: skipOnWindows);
 
   test('keeps install names that contain a space resolvable', () {
     final sandbox = _buildSandbox();

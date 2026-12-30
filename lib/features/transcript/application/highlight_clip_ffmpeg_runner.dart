@@ -45,13 +45,12 @@ final class HighlightClipFfmpegRequest {
   final List<ClipAudioRange> ranges;
 }
 
-typedef HighlightClipFfmpegStep =
-    Future<FfmpegRunResult> Function({
-      required List<String> args,
-      required String failLabel,
-      required String outputPath,
-      Duration? timeout,
-    });
+typedef HighlightClipFfmpegStep = Future<FfmpegRunResult> Function({
+  required List<String> args,
+  required String failLabel,
+  required String outputPath,
+  Duration? timeout,
+});
 
 List<String> buildHighlightSegmentArgs({
   required String inputPath,

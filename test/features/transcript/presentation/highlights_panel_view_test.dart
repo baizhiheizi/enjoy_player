@@ -140,9 +140,8 @@ void main() {
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
           mediaHighlightsApiProvider.overrideWithValue(_buildApi()),
           highlightClipServiceProvider.overrideWithValue(_StubClipService(db)),
-          secondaryTranscriptLinesForMediaProvider(
-            'm1',
-          ).overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+          secondaryTranscriptLinesForMediaProvider('m1')
+              .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
         ],
       );
       addTearDown(container.dispose);

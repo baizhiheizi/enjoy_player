@@ -103,95 +103,92 @@ mk.PlayerStream _makeStream({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'streams subscribed before open stay live and forward events, errors, and done',
-    () async {
-      late _ControllablePlayer player;
-      var factoryCalls = 0;
-      final engine = MediaKitPlayerEngine(
-        playerFactory: () {
-          factoryCalls++;
-          player = _ControllablePlayer(
-            initialDuration: const Duration(seconds: 42),
-          );
-          return player;
-        },
-      );
+  test('streams subscribed before open stay live and forward events, errors, and done', () async {
+    late _ControllablePlayer player;
+    var factoryCalls = 0;
+    final engine = MediaKitPlayerEngine(
+      playerFactory: () {
+        factoryCalls++;
+        player = _ControllablePlayer(
+          initialDuration: const Duration(seconds: 42),
+        );
+        return player;
+      },
+    );
 
-      final positions = <Duration>[];
-      final durations = <Duration>[];
-      final playing = <bool>[];
-      final buffering = <bool>[];
-      var completedCount = 0;
-      final errors = <Object>[];
-      var doneCount = 0;
+    final positions = <Duration>[];
+    final durations = <Duration>[];
+    final playing = <bool>[];
+    final buffering = <bool>[];
+    var completedCount = 0;
+    final errors = <Object>[];
+    var doneCount = 0;
 
-      final subs = [
-        engine.position.listen(
-          positions.add,
-          onError: errors.add,
-          onDone: () => doneCount++,
-        ),
-        engine.duration.listen(durations.add, onDone: () => doneCount++),
-        engine.playing.listen(playing.add, onDone: () => doneCount++),
-        engine.buffering.listen(buffering.add, onDone: () => doneCount++),
-        engine.completed.listen(
-          (_) => completedCount++,
-          onDone: () => doneCount++,
-        ),
-      ];
-      addTearDown(() async {
-        for (final sub in subs) {
-          await sub.cancel();
-        }
-      });
+    final subs = [
+      engine.position.listen(
+        positions.add,
+        onError: errors.add,
+        onDone: () => doneCount++,
+      ),
+      engine.duration.listen(durations.add, onDone: () => doneCount++),
+      engine.playing.listen(playing.add, onDone: () => doneCount++),
+      engine.buffering.listen(buffering.add, onDone: () => doneCount++),
+      engine.completed.listen(
+        (_) => completedCount++,
+        onDone: () => doneCount++,
+      ),
+    ];
+    addTearDown(() async {
+      for (final sub in subs) {
+        await sub.cancel();
+      }
+    });
 
-      await pumpEventQueue();
-      expect(factoryCalls, 0);
-      expect(doneCount, 0);
+    await pumpEventQueue();
+    expect(factoryCalls, 0);
+    expect(doneCount, 0);
 
-      await engine.open(const LocalFilePlayableSource('file:///tmp/demo.mp4'));
-      expect(factoryCalls, 1);
-      expect(player.openCalls, 1);
+    await engine.open(const LocalFilePlayableSource('file:///tmp/demo.mp4'));
+    expect(factoryCalls, 1);
+    expect(player.openCalls, 1);
 
-      final seededDurations = <Duration>[];
-      final seededSub = engine.duration.listen(seededDurations.add);
-      addTearDown(seededSub.cancel);
+    final seededDurations = <Duration>[];
+    final seededSub = engine.duration.listen(seededDurations.add);
+    addTearDown(seededSub.cancel);
 
-      player.positionController.add(const Duration(seconds: 5));
-      player.positionController.addError(StateError('pos error'));
-      player.durationController.add(const Duration(seconds: 60));
-      player.playingController.add(true);
-      player.bufferingController.add(true);
-      player.completedController.add(false);
-      player.completedController.add(true);
-      player.completedController.add(false);
-      await pumpEventQueue();
+    player.positionController.add(const Duration(seconds: 5));
+    player.positionController.addError(StateError('pos error'));
+    player.durationController.add(const Duration(seconds: 60));
+    player.playingController.add(true);
+    player.bufferingController.add(true);
+    player.completedController.add(false);
+    player.completedController.add(true);
+    player.completedController.add(false);
+    await pumpEventQueue();
 
-      expect(positions, [const Duration(seconds: 5)]);
-      expect(errors, hasLength(1));
-      expect(errors.single, isA<StateError>());
-      expect(durations, [const Duration(seconds: 60)]);
-      expect(seededDurations, [
-        const Duration(seconds: 42),
-        const Duration(seconds: 60),
-      ]);
-      expect(playing, [true]);
-      expect(buffering, [true]);
-      expect(completedCount, 1);
-      expect(doneCount, 0);
+    expect(positions, [const Duration(seconds: 5)]);
+    expect(errors, hasLength(1));
+    expect(errors.single, isA<StateError>());
+    expect(durations, [const Duration(seconds: 60)]);
+    expect(seededDurations, [
+      const Duration(seconds: 42),
+      const Duration(seconds: 60),
+    ]);
+    expect(playing, [true]);
+    expect(buffering, [true]);
+    expect(completedCount, 1);
+    expect(doneCount, 0);
 
-      await player.positionController.close();
-      await pumpEventQueue();
-      expect(doneCount, 1);
+    await player.positionController.close();
+    await pumpEventQueue();
+    expect(doneCount, 1);
 
-      await engine.dispose();
-      await engine.dispose();
-      await pumpEventQueue();
-      expect(player.disposeCalls, 1);
-      expect(doneCount, 5);
-    },
-  );
+    await engine.dispose();
+    await engine.dispose();
+    await pumpEventQueue();
+    expect(player.disposeCalls, 1);
+    expect(doneCount, 5);
+  });
 
   test(
     'dispose before open closes streams, avoids allocation, and is idempotent',
@@ -238,69 +235,60 @@ void main() {
     },
   );
 
-  test(
-    'superseding open and dispose during delayed bookmark release keep only latest open and release every token once',
-    () async {
-      final released = <int>[];
-      final firstReleaseStarted = Completer<void>();
-      final firstReleaseGate = Completer<void>();
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      final channel = MethodChannel(SecurityScopedBookmarkChannel.channelName);
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'releaseBookmark') {
-          final token =
-              (call.arguments as Map<Object?, Object?>)['token']! as int;
-          released.add(token);
-          if (token == 101) {
-            firstReleaseStarted.complete();
-            await firstReleaseGate.future;
-          }
+  test('superseding open and dispose during delayed bookmark release keep only latest open and release every token once', () async {
+    final released = <int>[];
+    final firstReleaseStarted = Completer<void>();
+    final firstReleaseGate = Completer<void>();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final channel = MethodChannel(SecurityScopedBookmarkChannel.channelName);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'releaseBookmark') {
+        final token =
+            (call.arguments as Map<Object?, Object?>)['token']! as int;
+        released.add(token);
+        if (token == 101) {
+          firstReleaseStarted.complete();
+          await firstReleaseGate.future;
         }
-        return null;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      late _ControllablePlayer player;
-      var factoryCalls = 0;
-      final engine = MediaKitPlayerEngine(
-        playerFactory: () {
-          factoryCalls++;
-          player = _ControllablePlayer();
-          return player;
-        },
-      );
+    late _ControllablePlayer player;
+    var factoryCalls = 0;
+    final engine = MediaKitPlayerEngine(
+      playerFactory: () {
+        factoryCalls++;
+        player = _ControllablePlayer();
+        return player;
+      },
+    );
 
-      await engine.open(
-        const LocalFilePlayableSource('file:///tmp/first.mp4', scopeToken: 101),
-      );
+    await engine.open(
+      const LocalFilePlayableSource('file:///tmp/first.mp4', scopeToken: 101),
+    );
 
-      final secondOpen = engine.open(
-        const LocalFilePlayableSource(
-          'file:///tmp/second.mp4',
-          scopeToken: 202,
-        ),
-      );
-      await firstReleaseStarted.future;
+    final secondOpen = engine.open(
+      const LocalFilePlayableSource('file:///tmp/second.mp4', scopeToken: 202),
+    );
+    await firstReleaseStarted.future;
 
-      await engine.open(
-        const LocalFilePlayableSource('file:///tmp/third.mp4', scopeToken: 303),
-      );
-      firstReleaseGate.complete();
-      await secondOpen;
+    await engine.open(
+      const LocalFilePlayableSource('file:///tmp/third.mp4', scopeToken: 303),
+    );
+    firstReleaseGate.complete();
+    await secondOpen;
 
-      await engine.dispose();
+    await engine.dispose();
 
-      await engine.open(
-        const LocalFilePlayableSource(
-          'file:///tmp/fourth.mp4',
-          scopeToken: 404,
-        ),
-      );
+    await engine.open(
+      const LocalFilePlayableSource('file:///tmp/fourth.mp4', scopeToken: 404),
+    );
 
-      expect(player.openedUris, ['/tmp/first.mp4', '/tmp/third.mp4']);
-      expect(released, [101, 202, 303, 404]);
-      expect(factoryCalls, 1);
-    },
-  );
+    expect(player.openedUris, ['/tmp/first.mp4', '/tmp/third.mp4']);
+    expect(released, [101, 202, 303, 404]);
+    expect(factoryCalls, 1);
+  });
 }

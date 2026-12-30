@@ -78,123 +78,104 @@ void main() {
       expect(selectPrimaryTranscriptRow(rows: const []), isNull);
     });
 
-    test(
-      'selectAndAssignPrimaryTranscript assigns preferredTrackId when absent and preserves existing',
-      () async {
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-official',
-            source: 'official',
-            language: 'en',
-            createdAt: base,
-          ),
-        );
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-imported',
-            source: 'user',
-            language: 'en',
-            createdAt: base.add(const Duration(seconds: 1)),
-          ),
-        );
+    test('selectAndAssignPrimaryTranscript assigns preferredTrackId when absent and preserves existing', () async {
+      await db.transcriptDao.upsert(
+        _row(
+          id: 'tr-official',
+          source: 'official',
+          language: 'en',
+          createdAt: base,
+        ),
+      );
+      await db.transcriptDao.upsert(
+        _row(
+          id: 'tr-imported',
+          source: 'user',
+          language: 'en',
+          createdAt: base.add(const Duration(seconds: 1)),
+        ),
+      );
 
-        final first = await selectAndAssignPrimaryTranscript(
-          db,
-          targetType: 'Video',
-          mediaId: 'm1',
-          preferredTrackId: 'tr-imported',
-        );
-        expect(first.row?.id, 'tr-imported');
-        expect(first.changed, isTrue);
+      final first = await selectAndAssignPrimaryTranscript(
+        db,
+        targetType: 'Video',
+        mediaId: 'm1',
+        preferredTrackId: 'tr-imported',
+      );
+      expect(first.row?.id, 'tr-imported');
+      expect(first.changed, isTrue);
 
-        final second = await selectAndAssignPrimaryTranscript(
-          db,
-          targetType: 'Video',
-          mediaId: 'm1',
-          preferredTrackId: 'tr-official',
-        );
-        expect(second.row?.id, 'tr-imported');
-        expect(second.changed, isFalse);
-      },
-    );
+      final second = await selectAndAssignPrimaryTranscript(
+        db,
+        targetType: 'Video',
+        mediaId: 'm1',
+        preferredTrackId: 'tr-official',
+      );
+      expect(second.row?.id, 'tr-imported');
+      expect(second.changed, isFalse);
+    });
 
-    test(
-      'selectAndAssignPrimaryTranscript upgrades only when canUpgradeCurrentPrimary permits',
-      () async {
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-en',
-            source: 'official',
-            language: 'en',
-            createdAt: base,
-          ),
-        );
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-es',
-            source: 'official',
-            language: 'es',
-            createdAt: base.add(const Duration(seconds: 1)),
-          ),
-        );
-        await db.echoSessionDao.updatePrimaryTranscriptForTarget(
-          'Video',
-          'm1',
-          'tr-en',
-        );
+    test('selectAndAssignPrimaryTranscript upgrades only when canUpgradeCurrentPrimary permits', () async {
+      await db.transcriptDao.upsert(
+        _row(id: 'tr-en', source: 'official', language: 'en', createdAt: base),
+      );
+      await db.transcriptDao.upsert(
+        _row(
+          id: 'tr-es',
+          source: 'official',
+          language: 'es',
+          createdAt: base.add(const Duration(seconds: 1)),
+        ),
+      );
+      await db.echoSessionDao.updatePrimaryTranscriptForTarget(
+        'Video',
+        'm1',
+        'tr-en',
+      );
 
-        final preserved = await selectAndAssignPrimaryTranscript(
-          db,
-          targetType: 'Video',
-          mediaId: 'm1',
-          preferredLanguage: 'es-ES',
-          canUpgradeCurrentPrimary: () async => false,
-        );
-        expect(preserved.row?.id, 'tr-en');
-        expect(preserved.changed, isFalse);
+      final preserved = await selectAndAssignPrimaryTranscript(
+        db,
+        targetType: 'Video',
+        mediaId: 'm1',
+        preferredLanguage: 'es-ES',
+        canUpgradeCurrentPrimary: () async => false,
+      );
+      expect(preserved.row?.id, 'tr-en');
+      expect(preserved.changed, isFalse);
 
-        final upgraded = await selectAndAssignPrimaryTranscript(
-          db,
-          targetType: 'Video',
-          mediaId: 'm1',
-          preferredLanguage: 'es-ES',
-          canUpgradeCurrentPrimary: () async => true,
-        );
-        expect(upgraded.row?.id, 'tr-es');
-        expect(upgraded.changed, isTrue);
-      },
-    );
+      final upgraded = await selectAndAssignPrimaryTranscript(
+        db,
+        targetType: 'Video',
+        mediaId: 'm1',
+        preferredLanguage: 'es-ES',
+        canUpgradeCurrentPrimary: () async => true,
+      );
+      expect(upgraded.row?.id, 'tr-es');
+      expect(upgraded.changed, isTrue);
+    });
 
-    test(
-      'selectAndAssignPrimaryTranscript prefers video language then learning language',
-      () async {
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-fr',
-            source: 'official',
-            language: 'fr',
-            createdAt: base,
-          ),
-        );
-        await db.transcriptDao.upsert(
-          _row(
-            id: 'tr-ja',
-            source: 'auto',
-            language: 'ja',
-            createdAt: base.add(const Duration(seconds: 1)),
-          ),
-        );
+    test('selectAndAssignPrimaryTranscript prefers video language then learning language', () async {
+      await db.transcriptDao.upsert(
+        _row(id: 'tr-fr', source: 'official', language: 'fr', createdAt: base),
+      );
+      await db.transcriptDao.upsert(
+        _row(
+          id: 'tr-ja',
+          source: 'auto',
+          language: 'ja',
+          createdAt: base.add(const Duration(seconds: 1)),
+        ),
+      );
 
-        final byLearning = await selectAndAssignPrimaryTranscript(
-          db,
-          targetType: 'Video',
-          mediaId: 'm1',
-          preferredLanguage: 'es-ES',
-          fallbackLanguage: 'ja-JP',
-        );
-        expect(byLearning.row?.id, 'tr-ja');
-        expect(byLearning.changed, isTrue);
-      },
-    );
+      final byLearning = await selectAndAssignPrimaryTranscript(
+        db,
+        targetType: 'Video',
+        mediaId: 'm1',
+        preferredLanguage: 'es-ES',
+        fallbackLanguage: 'ja-JP',
+      );
+      expect(byLearning.row?.id, 'tr-ja');
+      expect(byLearning.changed, isTrue);
+    });
   });
 }

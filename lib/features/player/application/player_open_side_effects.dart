@@ -59,9 +59,8 @@ Future<void> _runTranscriptResolve(
         .read(transcriptFetchCtrlProvider(mediaId).notifier)
         .resolveOnOpen(signedIn: signedIn);
   } on Object catch (e, st) {
-    logNamed(
-      'PlayerOpenSideEffects',
-    ).warning('transcript resolve failed for $mediaId', e, st);
+    logNamed('PlayerOpenSideEffects')
+        .warning('transcript resolve failed for $mediaId', e, st);
   }
 }
 
@@ -80,9 +79,8 @@ Future<void> _runRecordingPull(
           targetId: mediaId,
         );
   } on Object catch (e, st) {
-    logNamed(
-      'PlayerOpenSideEffects',
-    ).warning('recording pull failed for $mediaId', e, st);
+    logNamed('PlayerOpenSideEffects')
+        .warning('recording pull failed for $mediaId', e, st);
   }
 }
 
@@ -165,9 +163,8 @@ Future<void> _runYoutubeMetadataRefresh(
           thumbnailUrl: patch.thumbnailUrl,
         );
   } on Object catch (e, st) {
-    logNamed(
-      'PlayerOpenSideEffects',
-    ).warning('youtube metadata refresh failed for $mediaId', e, st);
+    logNamed('PlayerOpenSideEffects')
+        .warning('youtube metadata refresh failed for $mediaId', e, st);
   }
 }
 

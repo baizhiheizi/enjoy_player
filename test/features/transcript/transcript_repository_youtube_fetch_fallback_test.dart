@@ -213,83 +213,71 @@ void main() {
         ]);
         expect(client.listCalls, isEmpty);
         expect(fetcher.calls, isEmpty);
-        final primary = await TranscriptRepository(
-          db,
-        ).primaryTranscriptRowForMedia('v-yt');
+        final primary = await TranscriptRepository(db)
+            .primaryTranscriptRowForMedia('v-yt');
         expect(primary?.language, 'en');
       },
     );
 
-    test(
-      'cached body with an empty timeline falls through to the list GET and broad-subtag match stores it',
-      () async {
-        await _insertYoutubeVideo(db);
-        final client = _RecordingWorkerClient(
-          cachedTranscript: _cachedBody(timeline: const []),
-          cachedList: [_cachedBody(language: 'en-US')],
-        );
-        final fetcher = _StubFetcher(
-          const AllCaptionsResult(error: 'must not be called'),
-        );
+    test('cached body with an empty timeline falls through to the list GET and broad-subtag match stores it', () async {
+      await _insertYoutubeVideo(db);
+      final client = _RecordingWorkerClient(
+        cachedTranscript: _cachedBody(timeline: const []),
+        cachedList: [_cachedBody(language: 'en-US')],
+      );
+      final fetcher = _StubFetcher(
+        const AllCaptionsResult(error: 'must not be called'),
+      );
 
-        final result = await runFetch(client: client, fetcher: fetcher);
+      final result = await runFetch(client: client, fetcher: fetcher);
 
-        expect(result.status, TranscriptCloudFetchStatus.success);
-        expect(result.storedCount, 1);
-        expect(client.getCachedTranscriptCalls, hasLength(1));
-        expect(client.listCalls, [_kVid]);
-        expect(fetcher.calls, isEmpty);
-        final primary = await TranscriptRepository(
-          db,
-        ).primaryTranscriptRowForMedia('v-yt');
-        expect(primary?.language, 'en-US');
-      },
-    );
+      expect(result.status, TranscriptCloudFetchStatus.success);
+      expect(result.storedCount, 1);
+      expect(client.getCachedTranscriptCalls, hasLength(1));
+      expect(client.listCalls, [_kVid]);
+      expect(fetcher.calls, isEmpty);
+      final primary = await TranscriptRepository(db)
+          .primaryTranscriptRowForMedia('v-yt');
+      expect(primary?.language, 'en-US');
+    });
 
-    test(
-      'unknown video language skips the language-scoped GET and accepts any cached track',
-      () async {
-        await _insertYoutubeVideo(db, language: 'und');
-        final client = _RecordingWorkerClient(
-          cachedList: [_cachedBody(language: 'fr')],
-        );
-        final fetcher = _StubFetcher(
-          const AllCaptionsResult(error: 'must not be called'),
-        );
+    test('unknown video language skips the language-scoped GET and accepts any cached track', () async {
+      await _insertYoutubeVideo(db, language: 'und');
+      final client = _RecordingWorkerClient(
+        cachedList: [_cachedBody(language: 'fr')],
+      );
+      final fetcher = _StubFetcher(
+        const AllCaptionsResult(error: 'must not be called'),
+      );
 
-        final result = await runFetch(client: client, fetcher: fetcher);
+      final result = await runFetch(client: client, fetcher: fetcher);
 
-        expect(result.status, TranscriptCloudFetchStatus.success);
-        expect(result.storedCount, 1);
-        expect(client.getCachedTranscriptCalls, isEmpty);
-        expect(client.listCalls, [_kVid]);
-        expect(fetcher.calls, isEmpty);
-      },
-    );
+      expect(result.status, TranscriptCloudFetchStatus.success);
+      expect(result.storedCount, 1);
+      expect(client.getCachedTranscriptCalls, isEmpty);
+      expect(client.listCalls, [_kVid]);
+      expect(fetcher.calls, isEmpty);
+    });
 
-    test(
-      'list without a language match is served as partial fallback when the direct fetch fails',
-      () async {
-        await _insertYoutubeVideo(db);
-        final client = _RecordingWorkerClient(
-          cachedList: [_cachedBody(language: 'fr')],
-        );
-        final fetcher = _StubFetcher(
-          const AllCaptionsResult(error: 'all profiles failed'),
-        );
+    test('list without a language match is served as partial fallback when the direct fetch fails', () async {
+      await _insertYoutubeVideo(db);
+      final client = _RecordingWorkerClient(
+        cachedList: [_cachedBody(language: 'fr')],
+      );
+      final fetcher = _StubFetcher(
+        const AllCaptionsResult(error: 'all profiles failed'),
+      );
 
-        final result = await runFetch(client: client, fetcher: fetcher);
+      final result = await runFetch(client: client, fetcher: fetcher);
 
-        expect(result.status, TranscriptCloudFetchStatus.success);
-        expect(result.storedCount, 1);
-        expect(result.isPartialFallback, isTrue);
-        expect(fetcher.calls, hasLength(1));
-        final primary = await TranscriptRepository(
-          db,
-        ).primaryTranscriptRowForMedia('v-yt');
-        expect(primary?.language, 'fr');
-      },
-    );
+      expect(result.status, TranscriptCloudFetchStatus.success);
+      expect(result.storedCount, 1);
+      expect(result.isPartialFallback, isTrue);
+      expect(fetcher.calls, hasLength(1));
+      final primary = await TranscriptRepository(db)
+          .primaryTranscriptRowForMedia('v-yt');
+      expect(primary?.language, 'fr');
+    });
 
     test('empty cache and failing direct fetch report an error', () async {
       await _insertYoutubeVideo(db);
@@ -307,43 +295,44 @@ void main() {
       expect(result.isPartialFallback, isFalse);
     });
 
-    test('classifies YouTube direct fetch errors onto analytics reasons', () async {
-      await _insertYoutubeVideo(db);
-      final client = _RecordingWorkerClient();
+    test(
+      'classifies YouTube direct fetch errors onto analytics reasons',
+      () async {
+        await _insertYoutubeVideo(db);
+        final client = _RecordingWorkerClient();
 
-      final timeoutResult = await runFetch(
-        client: client,
-        fetcher: _StubFetcher(
-          const AllCaptionsResult(
-            error:
-                'All profiles failed:\nWEB: TimeoutException after 0:00:10: timed out',
+        final timeoutResult = await runFetch(
+          client: client,
+          fetcher: _StubFetcher(
+            const AllCaptionsResult(
+              error: 'All profiles failed:\nWEB: TimeoutException after 0:00:10: timed out',
+            ),
           ),
-        ),
-      );
-      expect(timeoutResult.failureReason, AnalyticsFailureReason.timeout);
+        );
+        expect(timeoutResult.failureReason, AnalyticsFailureReason.timeout);
 
-      final networkResult = await runFetch(
-        client: client,
-        fetcher: _StubFetcher(
-          const AllCaptionsResult(
-            error:
-                'All profiles failed:\nWEB: SocketException: refused\nANDROID: TimeoutException: timed out',
+        final networkResult = await runFetch(
+          client: client,
+          fetcher: _StubFetcher(
+            const AllCaptionsResult(
+              error: 'All profiles failed:\nWEB: SocketException: refused\nANDROID: TimeoutException: timed out',
+            ),
           ),
-        ),
-      );
-      expect(networkResult.failureReason, AnalyticsFailureReason.network);
+        );
+        expect(networkResult.failureReason, AnalyticsFailureReason.network);
 
-      final resolveResult = await TranscriptRepository(
-        db,
-        youtubeTranscripts: client,
-        youtubeFetcher: _StubFetcher(
-          const AllCaptionsResult(
-            error: 'All profiles failed:\nWEB: TimeoutException: timed out',
+        final resolveResult = await TranscriptRepository(
+          db,
+          youtubeTranscripts: client,
+          youtubeFetcher: _StubFetcher(
+            const AllCaptionsResult(
+              error: 'All profiles failed:\nWEB: TimeoutException: timed out',
+            ),
           ),
-        ),
-      ).resolveOnOpen('v-yt', forceCloud: true);
-      expect(resolveResult.failureReason, AnalyticsFailureReason.timeout);
-    });
+        ).resolveOnOpen('v-yt', forceCloud: true);
+        expect(resolveResult.failureReason, AnalyticsFailureReason.timeout);
+      },
+    );
 
     test('classifies Enjoy API failures onto analytics reasons', () async {
       final now = DateTime.utc(2026, 1, 1);
@@ -387,43 +376,40 @@ void main() {
       expect(localResult.failureReason, AnalyticsFailureReason.local);
     });
 
-    test(
-      'bypassCache skips the worker reads and re-uploads direct tracks with out-of-enum sources normalized to official',
-      () async {
-        await _insertYoutubeVideo(db);
-        final client = _RecordingWorkerClient(cachedTranscript: _cachedBody());
-        final fetcher = _StubFetcher(
-          const AllCaptionsResult(
-            results: [
-              CaptionFetchResult(
-                subtitles: [
-                  TranscriptLine(text: 'direct', startMs: 0, durationMs: 900),
-                ],
-                source: 'manual',
-                language: 'en',
-                fetchProfile: 'WEB',
-              ),
-            ],
-            fetchProfile: 'WEB',
-          ),
-        );
+    test('bypassCache skips the worker reads and re-uploads direct tracks with out-of-enum sources normalized to official', () async {
+      await _insertYoutubeVideo(db);
+      final client = _RecordingWorkerClient(cachedTranscript: _cachedBody());
+      final fetcher = _StubFetcher(
+        const AllCaptionsResult(
+          results: [
+            CaptionFetchResult(
+              subtitles: [
+                TranscriptLine(text: 'direct', startMs: 0, durationMs: 900),
+              ],
+              source: 'manual',
+              language: 'en',
+              fetchProfile: 'WEB',
+            ),
+          ],
+          fetchProfile: 'WEB',
+        ),
+      );
 
-        final result = await runFetch(
-          bypassCache: true,
-          client: client,
-          fetcher: fetcher,
-        );
+      final result = await runFetch(
+        bypassCache: true,
+        client: client,
+        fetcher: fetcher,
+      );
 
-        expect(result.status, TranscriptCloudFetchStatus.success);
-        expect(result.storedCount, 1);
-        expect(client.getCachedTranscriptCalls, isEmpty);
-        expect(client.listCalls, isEmpty);
-        await pumpEventQueue();
-        expect(client.uploads, [
-          (videoId: _kVid, language: 'en', source: 'official', lineCount: 1),
-        ]);
-      },
-    );
+      expect(result.status, TranscriptCloudFetchStatus.success);
+      expect(result.storedCount, 1);
+      expect(client.getCachedTranscriptCalls, isEmpty);
+      expect(client.listCalls, isEmpty);
+      await pumpEventQueue();
+      expect(client.uploads, [
+        (videoId: _kVid, language: 'en', source: 'official', lineCount: 1),
+      ]);
+    });
 
     test(
       'non-bare vid falls back to the playback id parsed from mediaUrl',

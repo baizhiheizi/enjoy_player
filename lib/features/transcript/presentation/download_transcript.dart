@@ -18,23 +18,24 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+
 import 'download_transcript_format_dialog.dart';
 
 /// Resolves the lines of the active primary transcript for a media id.
 typedef TranscriptLinesLoad = Future<List<TranscriptLine>> Function();
 
 /// Opens the format dialog against a mounted [BuildContext].
-typedef TranscriptFormatPick =
-    Future<SubtitleExportFormat?> Function(BuildContext context);
+typedef TranscriptFormatPick = Future<SubtitleExportFormat?> Function(
+  BuildContext context,
+);
 
 /// Writes the serialized bytes via the platform save / share surface.
-typedef TranscriptExportSave =
-    Future<FileShareOutcome> Function({
-      required Uint8List bytes,
-      required String fileName,
-      required String mimeType,
-      required String dialogTitle,
-    });
+typedef TranscriptExportSave = Future<FileShareOutcome> Function({
+  required Uint8List bytes,
+  required String fileName,
+  required String mimeType,
+  required String dialogTitle,
+});
 
 /// Downloads the active primary transcript of [mediaId] as an SRT / VTT file.
 ///

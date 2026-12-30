@@ -46,14 +46,13 @@ const Set<String> _allowedAudioExtensions = {
 const _uuid = Uuid();
 final _log = logNamed('craft.longAudio');
 
-typedef CraftLongAudioTranscribed =
-    Future<bool> Function({
-      required String text,
-      required String? detectedLanguage,
-      required int durationMs,
-      required bool limitReached,
-      required String ownerId,
-    });
+typedef CraftLongAudioTranscribed = Future<bool> Function({
+  required String text,
+  required String? detectedLanguage,
+  required int durationMs,
+  required bool limitReached,
+  required String ownerId,
+});
 
 final class _LongAudioTranscript {
   const _LongAudioTranscript({

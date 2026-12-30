@@ -41,54 +41,51 @@ class _GatedSecureTokenStore extends SecureTokenStore {
 }
 
 void main() {
-  test(
-    'AuthRepository._persistTokens dispatches all three token writes concurrently',
-    () async {
-      final tokenStore = _GatedSecureTokenStore();
-      final client = MockClient((req) async {
-        if (req.url.path.endsWith('/refresh')) {
-          return http.Response(
-            jsonEncode({
-              'accessToken': 'new-access',
-              'refreshToken': 'new-refresh',
-              'expiresIn': 3600,
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-        return http.Response('{}', 404);
-      });
-      final sharedClient = ApiClient(
-        httpClient: client,
-        getBaseUrl: () async => 'https://enjoy.test',
-        getAccessToken: tokenStore.readAccessToken,
-      );
-      final repo = AuthRepository(
-        authApi: AuthApi(authClient: sharedClient, userClient: sharedClient),
-        directUploadsApi: DirectUploadsApi(sharedClient),
-        tokenStore: tokenStore,
-        getBaseUrl: () async => 'https://enjoy.test',
-      );
-
-      final refreshFuture = repo.refreshSession();
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(
-        tokenStore.startedWrites,
-        containsAll(<String>['access', 'refresh', 'expiresAt']),
-      );
-      expect(tokenStore.pending.length, 3);
-
-      for (final c in tokenStore.pending) {
-        c.complete();
+  test('AuthRepository._persistTokens dispatches all three token writes concurrently', () async {
+    final tokenStore = _GatedSecureTokenStore();
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/refresh')) {
+        return http.Response(
+          jsonEncode({
+            'accessToken': 'new-access',
+            'refreshToken': 'new-refresh',
+            'expiresIn': 3600,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
-      final ok = await refreshFuture;
-      expect(ok, isTrue);
-      expect(tokenStore.values['access'], 'new-access');
-      expect(tokenStore.values['refresh'], 'new-refresh');
-      expect(tokenStore.values['expiresAt'], isNotNull);
-    },
-  );
+      return http.Response('{}', 404);
+    });
+    final sharedClient = ApiClient(
+      httpClient: client,
+      getBaseUrl: () async => 'https://enjoy.test',
+      getAccessToken: tokenStore.readAccessToken,
+    );
+    final repo = AuthRepository(
+      authApi: AuthApi(authClient: sharedClient, userClient: sharedClient),
+      directUploadsApi: DirectUploadsApi(sharedClient),
+      tokenStore: tokenStore,
+      getBaseUrl: () async => 'https://enjoy.test',
+    );
+
+    final refreshFuture = repo.refreshSession();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      tokenStore.startedWrites,
+      containsAll(<String>['access', 'refresh', 'expiresAt']),
+    );
+    expect(tokenStore.pending.length, 3);
+
+    for (final c in tokenStore.pending) {
+      c.complete();
+    }
+    final ok = await refreshFuture;
+    expect(ok, isTrue);
+    expect(tokenStore.values['access'], 'new-access');
+    expect(tokenStore.values['refresh'], 'new-refresh');
+    expect(tokenStore.values['expiresAt'], isNotNull);
+  });
 }

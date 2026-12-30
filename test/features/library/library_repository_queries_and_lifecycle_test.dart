@@ -221,68 +221,62 @@ void main() {
         await expectLater(env.repo.deleteMedia('ghost-id'), completes);
       });
 
-      test(
-        'removes orphaned transcripts, transcript_fetch_states, and echo_sessions atomically',
-        () async {
-          final now = DateTime.now();
-          const id = 'vid-clean';
-          await env.db.videoDao.insertRow(
-            VideoRow(
-              id: id,
-              vid: 'v-clean',
-              provider: 'user',
-              title: 'Clean me',
-              description: null,
-              thumbnailUrl: null,
-              durationSeconds: 0,
-              language: 'en-US',
-              source: null,
-              localUri: null,
-              md5: null,
-              size: null,
-              mediaUrl: null,
-              syncStatus: null,
-              serverUpdatedAt: null,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-          await env.db.transcriptDao.upsert(
-            buildTranscriptRow(
-              id: 't-clean',
-              targetType: 'Video',
-              targetId: id,
-              language: 'en-US',
-              source: 'ai',
-              timelineJson: '[]',
-              createdAt: now,
-            ),
-          );
-          await env.db.transcriptFetchStateDao.upsertOutcome(
+      test('removes orphaned transcripts, transcript_fetch_states, and echo_sessions atomically', () async {
+        final now = DateTime.now();
+        const id = 'vid-clean';
+        await env.db.videoDao.insertRow(
+          VideoRow(
+            id: id,
+            vid: 'v-clean',
+            provider: 'user',
+            title: 'Clean me',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 0,
+            language: 'en-US',
+            source: null,
+            localUri: null,
+            md5: null,
+            size: null,
+            mediaUrl: null,
+            syncStatus: null,
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await env.db.transcriptDao.upsert(
+          buildTranscriptRow(
+            id: 't-clean',
             targetType: 'Video',
             targetId: id,
-            lastFetchedAt: now,
-            lastStatus: 'success',
-          );
-          await env.db.echoSessionDao.getOrCreateLatestForTarget('Video', id);
+            language: 'en-US',
+            source: 'ai',
+            timelineJson: '[]',
+            createdAt: now,
+          ),
+        );
+        await env.db.transcriptFetchStateDao.upsertOutcome(
+          targetType: 'Video',
+          targetId: id,
+          lastFetchedAt: now,
+          lastStatus: 'success',
+        );
+        await env.db.echoSessionDao.getOrCreateLatestForTarget('Video', id);
 
-          await env.repo.deleteMedia(id);
+        await env.repo.deleteMedia(id);
 
-          expect(await env.db.videoDao.getById(id), isNull);
-          expect(
-            await env.db.transcriptDao.listForTarget('Video', id),
-            isEmpty,
-          );
-          expect(
-            await env.db.transcriptFetchStateDao.getForTarget('Video', id),
-            isNull,
-          );
-          expect(
-            await env.db.echoSessionDao.getLatestForTarget('Video', id),
-            isNull,
-          );
-        },
-      );
+        expect(await env.db.videoDao.getById(id), isNull);
+        expect(await env.db.transcriptDao.listForTarget('Video', id), isEmpty);
+        expect(
+          await env.db.transcriptFetchStateDao.getForTarget('Video', id),
+          isNull,
+        );
+        expect(
+          await env.db.echoSessionDao.getLatestForTarget('Video', id),
+          isNull,
+        );
+      });
     });
 
     group('watchAll', () {

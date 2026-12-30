@@ -335,9 +335,8 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
           return (await decodeSubtitleBytesGated(stdout)).text;
         }
         if (stdout is List<int>) {
-          return (await decodeSubtitleBytesGated(
-            Uint8List.fromList(stdout),
-          )).text;
+          return (await decodeSubtitleBytesGated(Uint8List.fromList(stdout)))
+              .text;
         }
         return stdout as String?;
       }

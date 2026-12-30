@@ -17,6 +17,7 @@ import 'package:enjoy_player/features/player/application/player_interactions.dar
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_blur_text.dart';
+
 import 'transcript_markup.dart';
 
 enum EchoLoopEdge { above, below }

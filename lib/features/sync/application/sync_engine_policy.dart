@@ -70,9 +70,8 @@ void sortSyncQueueWork(List<SyncQueueRow> work) {
     if (typeCmp != 0) return typeCmp;
     final idCmp = a.entityId.compareTo(b.entityId);
     if (idCmp != 0) return idCmp;
-    final actionCmp = syncActionProcessOrder(
-      a.action,
-    ).compareTo(syncActionProcessOrder(b.action));
+    final actionCmp = syncActionProcessOrder(a.action)
+        .compareTo(syncActionProcessOrder(b.action));
     if (actionCmp != 0) return actionCmp;
     return a.createdAt.compareTo(b.createdAt);
   });

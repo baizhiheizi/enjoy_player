@@ -98,9 +98,8 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
             controller.add(const <TranscriptLine>[]);
             return;
           }
-          revisionSub = _watchLinesForId(
-            transcriptId,
-          ).listen(controller.add, onError: controller.addError);
+          revisionSub = _watchLinesForId(transcriptId)
+              .listen(controller.add, onError: controller.addError);
         }
 
         final idsSub = activeIds.listen(
@@ -147,19 +146,18 @@ extension _TranscriptRepositoryLines on TranscriptRepository {
     String mediaId, {
     Future<String?>? targetTypeFuture,
   }) =>
-      Stream.fromFuture(
-        targetTypeFuture ?? dexieTargetTypeForId(_db, mediaId),
-      ).asyncExpand((tt) {
-        if (tt == null) {
-          return Stream.value(<TranscriptTrack>[]);
-        }
-        return _db.transcriptDao
-            .watchSummariesForTarget(tt, mediaId)
-            .map((summaries) {
-              final sorted = [...summaries];
-              sortTranscriptSummaries(sorted);
-              return sorted.map(_trackFromSummary).toList();
-            })
-            .distinctBy(listEquals);
-      });
+      Stream.fromFuture(targetTypeFuture ?? dexieTargetTypeForId(_db, mediaId))
+          .asyncExpand((tt) {
+            if (tt == null) {
+              return Stream.value(<TranscriptTrack>[]);
+            }
+            return _db.transcriptDao
+                .watchSummariesForTarget(tt, mediaId)
+                .map((summaries) {
+                  final sorted = [...summaries];
+                  sortTranscriptSummaries(sorted);
+                  return sorted.map(_trackFromSummary).toList();
+                })
+                .distinctBy(listEquals);
+          });
 }

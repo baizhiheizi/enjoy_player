@@ -165,13 +165,12 @@ void main() {
       await YoutubeWebViewBridge.poll(
         disposed: false,
         channel: channel,
-        onResult:
-            ({
-              required Duration position,
-              Duration? newDuration,
-              required bool jsPaused,
-              required bool jsEnded,
-            }) {},
+        onResult: ({
+          required Duration position,
+          Duration? newDuration,
+          required bool jsPaused,
+          required bool jsEnded,
+        }) {},
       );
       expect(channel.evaluatedSources, hasLength(1));
       expect(channel.evaluatedSources.single, contains('.html5-video-player'));

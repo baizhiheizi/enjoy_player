@@ -208,167 +208,157 @@ void main() {
     },
   );
 
-  test(
-    'retry reuses completed upload, jobId, and cached transcript without double-uploading',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final dir = await Directory.systemTemp.createTemp('craft_long_retry_');
-      addTearDown(() => deleteTempDir(dir));
-      final file = File(p.join(dir.path, 'take.wav'))
-        ..writeAsBytesSync(List<int>.filled(1024, 2));
+  test('retry reuses completed upload, jobId, and cached transcript without double-uploading', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final dir = await Directory.systemTemp.createTemp('craft_long_retry_');
+    addTearDown(() => deleteTempDir(dir));
+    final file = File(p.join(dir.path, 'take.wav'))
+      ..writeAsBytesSync(List<int>.filled(1024, 2));
 
-      final env = _Env(db);
-      final uploadApi = _FakeUploadApi();
-      final asrApi = _FakeAsrApi()
-        ..submitResults.addAll([
-          () async => throw const SocketException('offline'),
-          () async => const AsrLongFormJob(
-            jobId: 'job-retry',
-            status: AsrLongFormJobStatus.accepted,
-          ),
-        ]);
-      final service = CraftLongAudioService(
-        env: env,
-        readAsrApi: () => asrApi,
-        readUploadApi: () => uploadApi,
-        sleep: (_) async {},
-      );
-      addTearDown(service.dispose);
-
-      final kept = await service.run(
-        (
-          path: file.path,
-          originatingUserId: 'u1',
-          durationMs: 200000,
-          byteLength: 1024,
-          limitReached: false,
+    final env = _Env(db);
+    final uploadApi = _FakeUploadApi();
+    final asrApi = _FakeAsrApi()
+      ..submitResults.addAll([
+        () async => throw const SocketException('offline'),
+        () async => const AsrLongFormJob(
+          jobId: 'job-retry',
+          status: AsrLongFormJobStatus.accepted,
         ),
-        onTranscribed:
-            ({
-              required text,
-              required detectedLanguage,
-              required durationMs,
-              required limitReached,
-              required ownerId,
-            }) async => false,
-      );
+      ]);
+    final service = CraftLongAudioService(
+      env: env,
+      readAsrApi: () => asrApi,
+      readUploadApi: () => uploadApi,
+      sleep: (_) async {},
+    );
+    addTearDown(service.dispose);
 
-      expect(kept, isTrue);
-      expect(env.state.failure, isA<CraftOfflineFailure>());
-      expect(uploadApi.refs, hasLength(1));
-      expect(await file.exists(), isTrue);
+    final kept = await service.run(
+      (
+        path: file.path,
+        originatingUserId: 'u1',
+        durationMs: 200000,
+        byteLength: 1024,
+        limitReached: false,
+      ),
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => false,
+    );
 
-      await service.retry(
-        onTranscribed:
-            ({
-              required text,
-              required detectedLanguage,
-              required durationMs,
-              required limitReached,
-              required ownerId,
-            }) async => false,
-      );
-      expect(uploadApi.refs, hasLength(1));
-      expect(asrApi.submitKeys, hasLength(2));
-      expect(asrApi.submitKeys[0], asrApi.submitKeys[1]);
-      expect(service.hasPending, isTrue);
+    expect(kept, isTrue);
+    expect(env.state.failure, isA<CraftOfflineFailure>());
+    expect(uploadApi.refs, hasLength(1));
+    expect(await file.exists(), isTrue);
 
-      var handledCount = 0;
-      await service.retry(
-        onTranscribed:
-            ({
-              required text,
-              required detectedLanguage,
-              required durationMs,
-              required limitReached,
-              required ownerId,
-            }) async {
-              handledCount++;
-              return true;
-            },
-      );
-      expect(handledCount, 1);
-      expect(asrApi.pollCalls, 1);
-      expect(service.hasPending, isFalse);
-      expect(await file.exists(), isFalse);
-    },
-  );
+    await service.retry(
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => false,
+    );
+    expect(uploadApi.refs, hasLength(1));
+    expect(asrApi.submitKeys, hasLength(2));
+    expect(asrApi.submitKeys[0], asrApi.submitKeys[1]);
+    expect(service.hasPending, isTrue);
 
-  test(
-    'server job failure rotates mediaReference and idempotencyKey for next retry',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final dir = await Directory.systemTemp.createTemp('craft_long_fail_');
-      addTearDown(() => deleteTempDir(dir));
-      final file = File(p.join(dir.path, 'take.wav'))
-        ..writeAsBytesSync(List<int>.filled(1024, 3));
+    var handledCount = 0;
+    await service.retry(
+      onTranscribed:
+          ({
+            required text,
+            required detectedLanguage,
+            required durationMs,
+            required limitReached,
+            required ownerId,
+          }) async {
+            handledCount++;
+            return true;
+          },
+    );
+    expect(handledCount, 1);
+    expect(asrApi.pollCalls, 1);
+    expect(service.hasPending, isFalse);
+    expect(await file.exists(), isFalse);
+  });
 
-      final env = _Env(db);
-      final uploadApi = _FakeUploadApi();
-      final asrApi = _FakeAsrApi()
-        ..pollResults.addAll([
-          (_) async => const AsrLongFormJob(
-            jobId: 'job-1',
-            status: AsrLongFormJobStatus.failed,
-            failure: AsrLongFormFailure(
-              category: 'provider_failure',
-              retryable: true,
-              message: 'bad audio',
-            ),
+  test('server job failure rotates mediaReference and idempotencyKey for next retry', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final dir = await Directory.systemTemp.createTemp('craft_long_fail_');
+    addTearDown(() => deleteTempDir(dir));
+    final file = File(p.join(dir.path, 'take.wav'))
+      ..writeAsBytesSync(List<int>.filled(1024, 3));
+
+    final env = _Env(db);
+    final uploadApi = _FakeUploadApi();
+    final asrApi = _FakeAsrApi()
+      ..pollResults.addAll([
+        (_) async => const AsrLongFormJob(
+          jobId: 'job-1',
+          status: AsrLongFormJobStatus.failed,
+          failure: AsrLongFormFailure(
+            category: 'provider_failure',
+            retryable: true,
+            message: 'bad audio',
           ),
-          (_) async => const AsrLongFormJob(
-            jobId: 'job-1',
-            status: AsrLongFormJobStatus.completed,
-            transcript: AsrLongFormTranscript(text: 'Recovered text.'),
-          ),
-        ]);
-      final service = CraftLongAudioService(
-        env: env,
-        readAsrApi: () => asrApi,
-        readUploadApi: () => uploadApi,
-        sleep: (_) async {},
-      );
-      addTearDown(service.dispose);
-
-      await service.run(
-        (
-          path: file.path,
-          originatingUserId: 'u1',
-          durationMs: 300000,
-          byteLength: 1024,
-          limitReached: true,
         ),
-        onTranscribed:
-            ({
-              required text,
-              required detectedLanguage,
-              required durationMs,
-              required limitReached,
-              required ownerId,
-            }) async => true,
-      );
+        (_) async => const AsrLongFormJob(
+          jobId: 'job-1',
+          status: AsrLongFormJobStatus.completed,
+          transcript: AsrLongFormTranscript(text: 'Recovered text.'),
+        ),
+      ]);
+    final service = CraftLongAudioService(
+      env: env,
+      readAsrApi: () => asrApi,
+      readUploadApi: () => uploadApi,
+      sleep: (_) async {},
+    );
+    addTearDown(service.dispose);
 
-      expect(env.state.failure, isA<CraftLongAudioUploadFailure>());
-      expect(env.state.hasPendingLongAudio, isTrue);
+    await service.run(
+      (
+        path: file.path,
+        originatingUserId: 'u1',
+        durationMs: 300000,
+        byteLength: 1024,
+        limitReached: true,
+      ),
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => true,
+    );
 
-      await service.retry(
-        onTranscribed:
-            ({
-              required text,
-              required detectedLanguage,
-              required durationMs,
-              required limitReached,
-              required ownerId,
-            }) async => true,
-      );
-      expect(uploadApi.refs, hasLength(2));
-      expect(uploadApi.refs[0], isNot(uploadApi.refs[1]));
-      expect(asrApi.submitKeys[0], isNot(asrApi.submitKeys[1]));
-      expect(service.hasPending, isFalse);
-    },
-  );
+    expect(env.state.failure, isA<CraftLongAudioUploadFailure>());
+    expect(env.state.hasPendingLongAudio, isTrue);
+
+    await service.retry(
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => true,
+    );
+    expect(uploadApi.refs, hasLength(2));
+    expect(uploadApi.refs[0], isNot(uploadApi.refs[1]));
+    expect(asrApi.submitKeys[0], isNot(asrApi.submitKeys[1]));
+    expect(service.hasPending, isFalse);
+  });
 
   test('discard clears pending state and deletes temp file', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
@@ -397,14 +387,13 @@ void main() {
         byteLength: 1024,
         limitReached: false,
       ),
-      onTranscribed:
-          ({
-            required text,
-            required detectedLanguage,
-            required durationMs,
-            required limitReached,
-            required ownerId,
-          }) async => true,
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => true,
     );
     expect(env.state.longAudioPhase, isNull);
     expect(service.hasPending, isTrue);
@@ -451,14 +440,13 @@ void main() {
         byteLength: 512,
         limitReached: false,
       ),
-      onTranscribed:
-          ({
-            required text,
-            required detectedLanguage,
-            required durationMs,
-            required limitReached,
-            required ownerId,
-          }) async => true,
+      onTranscribed: ({
+        required text,
+        required detectedLanguage,
+        required durationMs,
+        required limitReached,
+        required ownerId,
+      }) async => true,
     );
     expect(phases, [CraftLongAudioPhase.transcribing]);
   });

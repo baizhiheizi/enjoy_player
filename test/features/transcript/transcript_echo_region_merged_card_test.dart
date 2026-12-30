@@ -52,9 +52,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -103,9 +102,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue({0: 2}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue({0: 2}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -163,9 +161,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -222,9 +219,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -274,9 +270,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -344,9 +339,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           audioPracticeOverride(),
           transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
           karaokeHighlightSettingsProvider.overrideWith(
@@ -435,9 +429,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           audioPracticeOverride(),
           transcriptBlurModeProvider.overrideWith(_BlurModeOn.new),
           karaokeHighlightSettingsProvider.overrideWith(
@@ -527,9 +520,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -611,9 +603,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-          transcriptLineRecordingCountsProvider(
-            'media-1',
-          ).overrideWithValue(const {}),
+          transcriptLineRecordingCountsProvider('media-1')
+              .overrideWithValue(const {}),
           karaokeHighlightSettingsProvider.overrideWith(
             _KaraokeHighlightOff.new,
           ),
@@ -736,12 +727,10 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         deviceGlobalAppDatabaseProvider.overrideWithValue(db),
         recordingPreviewPlayerProvider.overrideWithValue(_IdlePreview()),
-        transcriptLinesForMediaProvider(
-          'media-1',
-        ).overrideWith((ref) => Stream.value(lines)),
-        transcriptLineRecordingCountsProvider(
-          'media-1',
-        ).overrideWithValue(const {}),
+        transcriptLinesForMediaProvider('media-1')
+            .overrideWith((ref) => Stream.value(lines)),
+        transcriptLineRecordingCountsProvider('media-1')
+            .overrideWithValue(const {}),
         karaokeHighlightSettingsProvider.overrideWith(_KaraokeHighlightOff.new),
         audioPracticeOverride(),
         ...transcriptIpaOverlayOnOverrides(),
@@ -808,8 +797,7 @@ void main() {
     await db.recordingDao.updateAssessment(
       id: 'take-1',
       pronunciationScore: 65,
-      assessmentJson:
-          '{"RecognitionStatus":"Success","NBest":[{"Words":[{"Word":"echo","PronunciationAssessment":{"AccuracyScore":65,"ErrorType":"Mispronunciation"}}]}]}',
+      assessmentJson: '{"RecognitionStatus":"Success","NBest":[{"Words":[{"Word":"echo","PronunciationAssessment":{"AccuracyScore":65,"ErrorType":"Mispronunciation"}}]}]}',
       updatedAt: now.add(const Duration(seconds: 5)),
     );
     await tester.pump(const Duration(milliseconds: 50));

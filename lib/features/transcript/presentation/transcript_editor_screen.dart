@@ -194,9 +194,8 @@ class _TranscriptEditorScreenState
                             ? l10n.transcriptEditorEmpty
                             : l10n.transcriptEditorNoCues),
                   textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: t.ink2),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: t.ink2),
                 ),
               ),
             );

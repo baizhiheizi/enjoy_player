@@ -109,57 +109,54 @@ void main() {
     await db.close();
   });
 
-  test(
-    'LookupRequest, LookupSourceContext, and MediaVocabularyContext support value equality',
-    () {
-      const m1 = MediaVocabularyContext(
-        text: 'I went to the bank.',
-        sourceType: VocabularySourceType.audio,
-        sourceId: 'a1',
-        locator: MediaLocator(start: 1200, duration: 2200),
-      );
-      const m2 = MediaVocabularyContext(
-        text: 'I went to the bank.',
-        sourceType: VocabularySourceType.audio,
-        sourceId: 'a1',
-        locator: MediaLocator(start: 1200, duration: 2200),
-      );
-      expect(m1, equals(m2));
-      expect(m1.hashCode, equals(m2.hashCode));
+  test('LookupRequest, LookupSourceContext, and MediaVocabularyContext support value equality', () {
+    const m1 = MediaVocabularyContext(
+      text: 'I went to the bank.',
+      sourceType: VocabularySourceType.audio,
+      sourceId: 'a1',
+      locator: MediaLocator(start: 1200, duration: 2200),
+    );
+    const m2 = MediaVocabularyContext(
+      text: 'I went to the bank.',
+      sourceType: VocabularySourceType.audio,
+      sourceId: 'a1',
+      locator: MediaLocator(start: 1200, duration: 2200),
+    );
+    expect(m1, equals(m2));
+    expect(m1.hashCode, equals(m2.hashCode));
 
-      const s1 = LookupSourceContext(
-        isVideo: false,
-        startMs: 1200,
-        lineText: 'line',
-      );
-      const s2 = LookupSourceContext(
-        isVideo: false,
-        startMs: 1200,
-        lineText: 'line',
-      );
-      expect(s1, equals(s2));
-      expect(s1.hashCode, equals(s2.hashCode));
+    const s1 = LookupSourceContext(
+      isVideo: false,
+      startMs: 1200,
+      lineText: 'line',
+    );
+    const s2 = LookupSourceContext(
+      isVideo: false,
+      startMs: 1200,
+      lineText: 'line',
+    );
+    expect(s1, equals(s2));
+    expect(s1.hashCode, equals(s2.hashCode));
 
-      const r1 = LookupRequest(
-        selectedText: 'bank',
-        sourceLanguage: 'en',
-        targetLanguage: 'zh',
-        contextualContext: 'I went to the bank.',
-        mediaVocabularyContext: m1,
-        sourceContext: s1,
-      );
-      const r2 = LookupRequest(
-        selectedText: 'bank',
-        sourceLanguage: 'en',
-        targetLanguage: 'zh',
-        contextualContext: 'I went to the bank.',
-        mediaVocabularyContext: m2,
-        sourceContext: s2,
-      );
-      expect(r1, equals(r2));
-      expect(r1.hashCode, equals(r2.hashCode));
-    },
-  );
+    const r1 = LookupRequest(
+      selectedText: 'bank',
+      sourceLanguage: 'en',
+      targetLanguage: 'zh',
+      contextualContext: 'I went to the bank.',
+      mediaVocabularyContext: m1,
+      sourceContext: s1,
+    );
+    const r2 = LookupRequest(
+      selectedText: 'bank',
+      sourceLanguage: 'en',
+      targetLanguage: 'zh',
+      contextualContext: 'I went to the bank.',
+      mediaVocabularyContext: m2,
+      sourceContext: s2,
+    );
+    expect(r1, equals(r2));
+    expect(r1.hashCode, equals(r2.hashCode));
+  });
 
   testWidgets(
     'Translation, Dictionary, and Contextual sections render warm L1 hits with 0 shimmer frames',

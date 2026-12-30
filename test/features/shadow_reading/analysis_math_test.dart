@@ -209,45 +209,41 @@ void main() {
       },
     );
 
-    test(
-      'mergeUserPitchOntoReference stays under loose ceiling (local only)',
-      () {
-        final ref = [
-          for (var i = 0; i < 520; i++)
-            EchoRegionSeriesPoint(t: i * 0.01, ampRef: 0.5, pitchRefHz: 120),
-        ];
-        final user = [
-          for (var i = 0; i < 520; i++)
-            EchoRegionSeriesPoint(t: i * 0.01, ampRef: 0.4, pitchUserHz: 110),
-        ];
-        mergeUserPitchOntoReference(
+    test('mergeUserPitchOntoReference stays under loose ceiling (local only)', () {
+      final ref = [
+        for (var i = 0; i < 520; i++)
+          EchoRegionSeriesPoint(t: i * 0.01, ampRef: 0.5, pitchRefHz: 120),
+      ];
+      final user = [
+        for (var i = 0; i < 520; i++)
+          EchoRegionSeriesPoint(t: i * 0.01, ampRef: 0.4, pitchUserHz: 110),
+      ];
+      mergeUserPitchOntoReference(
+        referencePoints: ref,
+        userPoints: user,
+        referenceDurationSec: 5.2,
+        userDurationSec: 5.2,
+      );
+
+      final sw = Stopwatch()..start();
+      var sink = 0;
+      const runs = 50;
+      for (var i = 0; i < runs; i++) {
+        sink += mergeUserPitchOntoReference(
           referencePoints: ref,
           userPoints: user,
           referenceDurationSec: 5.2,
           userDurationSec: 5.2,
-        );
-
-        final sw = Stopwatch()..start();
-        var sink = 0;
-        const runs = 50;
-        for (var i = 0; i < runs; i++) {
-          sink += mergeUserPitchOntoReference(
-            referencePoints: ref,
-            userPoints: user,
-            referenceDurationSec: 5.2,
-            userDurationSec: 5.2,
-          ).length;
-        }
-        sw.stop();
-        final msPerPass = sw.elapsedMicroseconds / runs / 1000;
-        // ignore: avoid_print
-        print(
-          'mergeUserPitchOntoReference: ${msPerPass.toStringAsFixed(3)} ms/pass (sink=$sink)',
-        );
-        expect(msPerPass, lessThan(20));
-      },
-      skip: 'Local-only microbenchmark; run with --run-skipped.',
-    );
+        ).length;
+      }
+      sw.stop();
+      final msPerPass = sw.elapsedMicroseconds / runs / 1000;
+      // ignore: avoid_print
+      print(
+        'mergeUserPitchOntoReference: ${msPerPass.toStringAsFixed(3)} ms/pass (sink=$sink)',
+      );
+      expect(msPerPass, lessThan(20));
+    }, skip: 'Local-only microbenchmark; run with --run-skipped.');
   });
 
   group('EchoMergedSeriesMemo', () {

@@ -198,65 +198,62 @@ void main() {
     expect(fake.lastLanguage, 'en-US');
   });
 
-  test(
-    'credits rejection maps to the credits kind carrying the envelope',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
+  test('credits rejection maps to the credits kind carrying the envelope', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
 
-      final wav = File(
-        '${Directory.systemTemp.path}/rec_assess_credits_${DateTime.now().microsecondsSinceEpoch}.wav',
-      );
-      await wav.writeAsBytes(List<int>.filled(120, 7));
+    final wav = File(
+      '${Directory.systemTemp.path}/rec_assess_credits_${DateTime.now().microsecondsSinceEpoch}.wav',
+    );
+    await wav.writeAsBytes(List<int>.filled(120, 7));
 
-      final id = const Uuid().v4();
-      final now = DateTime.now();
-      await db.recordingDao.insertRow(
-        RecordingRow(
-          id: id,
-          targetType: 'Audio',
-          targetId: 'm2',
-          referenceStart: 0,
-          referenceDuration: 5000,
-          referenceText: 'Hi there',
-          language: 'en',
-          duration: 1000,
-          md5: null,
-          audioUrl: null,
-          pronunciationScore: null,
-          assessmentJson: null,
-          localPath: wav.path,
-          syncStatus: 'local',
-          serverUpdatedAt: null,
-          createdAt: now,
-          updatedAt: now,
+    final id = const Uuid().v4();
+    final now = DateTime.now();
+    await db.recordingDao.insertRow(
+      RecordingRow(
+        id: id,
+        targetType: 'Audio',
+        targetId: 'm2',
+        referenceStart: 0,
+        referenceDuration: 5000,
+        referenceText: 'Hi there',
+        language: 'en',
+        duration: 1000,
+        md5: null,
+        audioUrl: null,
+        pronunciationScore: null,
+        assessmentJson: null,
+        localPath: wav.path,
+        syncStatus: 'local',
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        assessmentCapabilityProvider.overrideWithValue(
+          _CreditsExhaustedCapability(),
         ),
-      );
+        syncEnqueueProvider.overrideWithValue(
+          (type, entityId, action) async {},
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          assessmentCapabilityProvider.overrideWithValue(
-            _CreditsExhaustedCapability(),
-          ),
-          syncEnqueueProvider.overrideWithValue(
-            (type, entityId, action) async {},
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+    final row = (await db.recordingDao.getById(id))!;
+    final outcome = await container
+        .read(recordingAssessmentControllerProvider(id).notifier)
+        .run(row);
 
-      final row = (await db.recordingDao.getById(id))!;
-      final outcome = await container
-          .read(recordingAssessmentControllerProvider(id).notifier)
-          .run(row);
-
-      expect(outcome, isA<RecordingAssessmentFailure>());
-      final failure = outcome as RecordingAssessmentFailure;
-      expect(failure.kind, RecordingAssessmentFailureKind.credits);
-      expect(failure.debugMessage, isNull, reason: 'no raw status leak');
-      expect(failure.creditsFailure?.requiredCredits, 1500);
-      expect(failure.creditsFailure?.remainingCredits, 1000);
-    },
-  );
+    expect(outcome, isA<RecordingAssessmentFailure>());
+    final failure = outcome as RecordingAssessmentFailure;
+    expect(failure.kind, RecordingAssessmentFailureKind.credits);
+    expect(failure.debugMessage, isNull, reason: 'no raw status leak');
+    expect(failure.creditsFailure?.requiredCredits, 1500);
+    expect(failure.creditsFailure?.remainingCredits, 1000);
+  });
 }

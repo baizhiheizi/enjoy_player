@@ -182,9 +182,8 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
         blurMode &&
         region != null &&
         ref.watch(
-          dictationSessionCtrlProvider(
-            region,
-          ).select((s) => s.status == DictationAttemptStatus.checked),
+          dictationSessionCtrlProvider(region)
+              .select((s) => s.status == DictationAttemptStatus.checked),
         );
 
     final loopLabel = blurMode

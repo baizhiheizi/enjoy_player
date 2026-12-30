@@ -56,9 +56,9 @@ _pump(WidgetTester tester, {required FakePlayerEngine engine}) async {
       playerSurfaceRegistryProvider.overrideWith(_CountingRegistry.new),
     ],
   );
-  final registry =
-      container.read(playerSurfaceRegistryProvider.notifier)
-          as _CountingRegistry;
+  final registry = container.read(
+    playerSurfaceRegistryProvider.notifier,
+  ) as _CountingRegistry;
   addTearDown(container.dispose);
 
   final view = tester.view;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:enjoy_player/data/db/settings_keys.dart';
 
 import 'package:drift/native.dart';
@@ -13,8 +14,10 @@ import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../fakes/fakes.dart';
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:http/http.dart' as http;
 
 final ApiClient _dummyClient = ApiClient(
@@ -49,33 +52,30 @@ void main() {
 
   tearDown(() => db.close());
 
-  test(
-    'overlapping Craft pulls share a request across service rebuilds and reject older cursors',
-    () async {
-      api.pause = Completer<void>();
-      const stamp = '2026-12-07T10:00:00.000Z';
-      api.serverList = [
-        {'id': 'deleted', 'deletedAt': stamp, 'updatedAt': stamp},
-      ];
-      final first = downloadService.downloadCraftEntries();
-      await api.started.future;
-      final second = SyncDownloadService(
-        db: db,
-        vocabularyApi: VocabularyApi(_dummyClient),
-        craftEntriesApi: api,
-      ).downloadCraftEntries();
-      api.pause!.complete();
-      expect(await first, same(await second));
-      expect(api.calls, 1);
-      api.serverList.single['updatedAt'] = '2020-01-01T00:00:00Z';
-      await downloadService.downloadCraftEntries();
-      expect(api.calls, 2);
-      expect(
-        await db.settingsDao.readSetting(SettingsKeys.syncCursorCraftEntry),
-        stamp,
-      );
-    },
-  );
+  test('overlapping Craft pulls share a request across service rebuilds and reject older cursors', () async {
+    api.pause = Completer<void>();
+    const stamp = '2026-12-07T10:00:00.000Z';
+    api.serverList = [
+      {'id': 'deleted', 'deletedAt': stamp, 'updatedAt': stamp},
+    ];
+    final first = downloadService.downloadCraftEntries();
+    await api.started.future;
+    final second = SyncDownloadService(
+      db: db,
+      vocabularyApi: VocabularyApi(_dummyClient),
+      craftEntriesApi: api,
+    ).downloadCraftEntries();
+    api.pause!.complete();
+    expect(await first, same(await second));
+    expect(api.calls, 1);
+    api.serverList.single['updatedAt'] = '2020-01-01T00:00:00Z';
+    await downloadService.downloadCraftEntries();
+    expect(api.calls, 2);
+    expect(
+      await db.settingsDao.readSetting(SettingsKeys.syncCursorCraftEntry),
+      stamp,
+    );
+  });
 
   test('downloadCraftEntries applies upserts and removes tombstones', () async {
     final takeDir = await Directory.systemTemp.createTemp('craft_sync_take_');

@@ -36,8 +36,11 @@ extension SyncEntityTypeWire on SyncEntityType {
 }
 
 /// Callback stored on [MediaLibraryRepository] to enqueue cloud sync work.
-typedef SyncEnqueueFn =
-    Future<void> Function(SyncEntityType type, String id, SyncAction action);
+typedef SyncEnqueueFn = Future<void> Function(
+  SyncEntityType type,
+  String id,
+  SyncAction action,
+);
 
 /// Matches web `SyncAction`.
 enum SyncAction { create, update, delete }

@@ -11,9 +11,8 @@ void main() {
     'OverallScoreRing uses determinate CircularProgressIndicator with level track',
     (tester) async {
       final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
-      final theme = ThemeData.from(
-        colorScheme: scheme,
-      ).copyWith(extensions: [EnjoyThemeTokens.build(scheme)]);
+      final theme = ThemeData.from(colorScheme: scheme)
+          .copyWith(extensions: [EnjoyThemeTokens.build(scheme)]);
       final tokens = EnjoyThemeTokens.build(scheme);
 
       await tester.pumpWidget(

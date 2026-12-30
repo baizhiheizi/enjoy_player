@@ -28,9 +28,8 @@ class CraftStreamingPlaceholder extends StatelessWidget {
         SizedBox(width: t.space8),
         Text(
           label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: t.ink2),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: t.ink2),
         ),
       ],
     );

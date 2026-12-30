@@ -22,8 +22,9 @@ import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 
 /// Decodes a transcript row's timeline through the shared codec (memoized +
 /// isolate-gated in production via `TranscriptRepository.linesForRowPreloaded`).
-typedef DecodeTimelineLines =
-    Future<List<TranscriptLine>> Function(TranscriptRow row);
+typedef DecodeTimelineLines = Future<List<TranscriptLine>> Function(
+  TranscriptRow row,
+);
 
 Future<List<TranscriptLine>> _decodeTimelineLinesGated(TranscriptRow row) =>
     decodeTimelineJsonGated(row.timelineJson);

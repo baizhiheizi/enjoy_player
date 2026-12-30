@@ -131,9 +131,8 @@ class CraftInlineAzureMetricsStrip extends StatelessWidget {
       children: [
         Text(
           label,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: t.ink3),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: t.ink3),
         ),
         const SizedBox(width: 3),
         Text(

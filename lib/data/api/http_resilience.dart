@@ -18,8 +18,10 @@ const int kDefaultGetMaxRetries = 2;
 const Duration kDefaultRetryBaseDelay = Duration(milliseconds: 250);
 const Duration kDefaultRetryMaxDelay = Duration(seconds: 4);
 
-typedef RetryDelayFn =
-    Future<void> Function(Duration delay, HttpCancelToken? cancelToken);
+typedef RetryDelayFn = Future<void> Function(
+  Duration delay,
+  HttpCancelToken? cancelToken,
+);
 
 /// Cooperative cancellation signal compatible with `package:http` abortable requests.
 ///

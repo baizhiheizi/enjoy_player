@@ -467,45 +467,42 @@ void main() {
       expect(payload['language'], 'en');
     });
 
-    test(
-      'F3: repeated failed uploads dedup to one queue row, latest timeline wins',
-      () async {
-        const mediaId = 'v-retry-dedup';
-        await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-        final api = _FakeTranscriptsApi(uploadShouldFail: true);
-        final queue = SyncQueueRepository(db);
+    test('F3: repeated failed uploads dedup to one queue row, latest timeline wins', () async {
+      const mediaId = 'v-retry-dedup';
+      await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
+      final api = _FakeTranscriptsApi(uploadShouldFail: true);
+      final queue = SyncQueueRepository(db);
 
-        for (final text in ['stale', 'fresh']) {
-          final fetcher = _StubYoutubeCaptionFetcher(
-            result: AllCaptionsResult(
-              results: [_track(language: 'en', text: text)],
-            ),
-          );
-          final repo = TranscriptRepository(
-            db,
-            youtubeTranscripts: api,
-            youtubeFetcher: fetcher,
-            enqueueJob: (job) => queue.addJob(job),
-          );
-          await repo.fetchCloudTranscripts(mediaId, force: true);
-          await _drain();
-        }
+      for (final text in ['stale', 'fresh']) {
+        final fetcher = _StubYoutubeCaptionFetcher(
+          result: AllCaptionsResult(
+            results: [_track(language: 'en', text: text)],
+          ),
+        );
+        final repo = TranscriptRepository(
+          db,
+          youtubeTranscripts: api,
+          youtubeFetcher: fetcher,
+          enqueueJob: (job) => queue.addJob(job),
+        );
+        await repo.fetchCloudTranscripts(mediaId, force: true);
+        await _drain();
+      }
 
-        final deadline = DateTime.now().add(const Duration(seconds: 2));
-        while (api.uploads.length < 2 && DateTime.now().isBefore(deadline)) {
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-        }
-        expect(api.uploads, hasLength(2));
+      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      while (api.uploads.length < 2 && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(api.uploads, hasLength(2));
 
-        final queued = await _waitForQueue(db);
-        expect(queued, hasLength(1));
-        expect(queued.single.entityId, 'tIgO_Sjh3tQ/en');
-        final payload = jsonDecode(queued.single.payloadJson!);
-        expect(payload['timeline'], [
-          {'text': 'fresh', 'start': 0, 'duration': 1000},
-        ]);
-      },
-    );
+      final queued = await _waitForQueue(db);
+      expect(queued, hasLength(1));
+      expect(queued.single.entityId, 'tIgO_Sjh3tQ/en');
+      final payload = jsonDecode(queued.single.payloadJson!);
+      expect(payload['timeline'], [
+        {'text': 'fresh', 'start': 0, 'duration': 1000},
+      ]);
+    });
 
     test('F3: unwired enqueue seam throws StateError instead of silently '
         'dropping the retry', () async {
@@ -784,55 +781,52 @@ void main() {
       },
     );
 
-    test(
-      'concurrent language edit during Tier 2 prevents stale backfill overwrite '
-      'and guides primary selection',
-      () async {
-        const mediaId = 'v-concurrent-edit';
-        await db.videoDao.insertRow(
-          _video(id: mediaId, language: 'und', syncStatus: 'synced'),
+    test('concurrent language edit during Tier 2 prevents stale backfill overwrite '
+        'and guides primary selection', () async {
+      const mediaId = 'v-concurrent-edit';
+      await db.videoDao.insertRow(
+        _video(id: mediaId, language: 'und', syncStatus: 'synced'),
+      );
+      final api = _FakeTranscriptsApi();
+      final fetcher = _DynamicYoutubeCaptionFetcher((_) async {
+        await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
+        return AllCaptionsResult(
+          results: [
+            _track(language: 'en', text: 'english'),
+            _track(language: 'es', text: 'espanol'),
+          ],
         );
-        final api = _FakeTranscriptsApi();
-        final fetcher = _DynamicYoutubeCaptionFetcher((_) async {
-          await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
-          return AllCaptionsResult(
-            results: [
-              _track(language: 'en', text: 'english'),
-              _track(language: 'es', text: 'espanol'),
-            ],
-          );
-        });
-        final queue = SyncQueueRepository(db);
-        final repo = TranscriptRepository(
-          db,
-          youtubeTranscripts: api,
-          youtubeFetcher: fetcher,
-          enqueueJob: (job) => queue.addJob(job),
-        );
+      });
+      final queue = SyncQueueRepository(db);
+      final repo = TranscriptRepository(
+        db,
+        youtubeTranscripts: api,
+        youtubeFetcher: fetcher,
+        enqueueJob: (job) => queue.addJob(job),
+      );
 
-        final result = await repo.fetchCloudTranscripts(mediaId);
+      final result = await repo.fetchCloudTranscripts(mediaId);
 
-        expect(result.status, TranscriptCloudFetchStatus.success);
-        expect(result.detectedLanguage, isNull);
+      expect(result.status, TranscriptCloudFetchStatus.success);
+      expect(result.detectedLanguage, isNull);
 
-        final updated = await MediaRegistry(db).getVideoById(mediaId);
-        expect(updated?.language, 'es-ES');
+      final updated = await MediaRegistry(db).getVideoById(mediaId);
+      expect(updated?.language, 'es-ES');
 
-        final queued = await db.syncQueueDao.peekBatch(limit: 20);
-        expect(
-          queued.where((q) => q.entityType == 'video' && q.entityId == mediaId),
-          isEmpty,
-        );
+      final queued = await db.syncQueueDao.peekBatch(limit: 20);
+      expect(
+        queued.where((q) => q.entityType == 'video' && q.entityId == mediaId),
+        isEmpty,
+      );
 
-        final session = await db.echoSessionDao.getLatestForTarget(
-          'Video',
-          mediaId,
-        );
-        final rows = await db.transcriptDao.listForTarget('Video', mediaId);
-        final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
-        expect(picked.language, 'es');
-      },
-    );
+      final session = await db.echoSessionDao.getLatestForTarget(
+        'Video',
+        mediaId,
+      );
+      final rows = await db.transcriptDao.listForTarget('Video', mediaId);
+      final picked = rows.firstWhere((r) => r.id == session!.transcriptId);
+      expect(picked.language, 'es');
+    });
 
     test('partial fallback persists "fallback" state, stays retryable, and '
         'upgrades primary once requested language arrives', () async {
@@ -1208,90 +1202,85 @@ void main() {
       },
     );
 
-    test(
-      'backfillVideoLanguage seam is invoked by unified finalizer across Tier 1, Tier 2, and fallback',
-      () async {
-        final calls = <(String mediaId, String language)>[];
+    test('backfillVideoLanguage seam is invoked by unified finalizer across Tier 1, Tier 2, and fallback', () async {
+      final calls = <(String mediaId, String language)>[];
 
-        const tier1Media = 'v-seam-tier1';
-        await db.videoDao.insertRow(_video(id: tier1Media, language: 'und'));
-        final tier1Repo = TranscriptRepository(
-          db,
-          youtubeTranscripts: _FakeTranscriptsApi(
-            listedTracks: {
-              'tIgO_Sjh3tQ': [
-                {
-                  'language': 'en',
-                  'source': 'official',
-                  'timeline': [
-                    {'text': 't1', 'start': 0, 'duration': 1000},
-                  ],
-                },
-              ],
-            },
-          ),
-          backfillVideoLanguage: (mediaId, language) async {
-            calls.add((mediaId, language));
-            return language;
+      const tier1Media = 'v-seam-tier1';
+      await db.videoDao.insertRow(_video(id: tier1Media, language: 'und'));
+      final tier1Repo = TranscriptRepository(
+        db,
+        youtubeTranscripts: _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'en',
+                'source': 'official',
+                'timeline': [
+                  {'text': 't1', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
           },
-        );
-        final tier1Res = await tier1Repo.fetchCloudTranscripts(tier1Media);
-        expect(tier1Res.detectedLanguage, 'en-US');
+        ),
+        backfillVideoLanguage: (mediaId, language) async {
+          calls.add((mediaId, language));
+          return language;
+        },
+      );
+      final tier1Res = await tier1Repo.fetchCloudTranscripts(tier1Media);
+      expect(tier1Res.detectedLanguage, 'en-US');
 
-        const tier2Media = 'v-seam-tier2';
-        await db.videoDao.insertRow(_video(id: tier2Media, language: 'und'));
-        final tier2Repo = TranscriptRepository(
-          db,
-          youtubeTranscripts: _FakeTranscriptsApi(),
-          youtubeFetcher: _StubYoutubeCaptionFetcher(
-            result: AllCaptionsResult(results: [_track(language: 'es')]),
-          ),
-          backfillVideoLanguage: (mediaId, language) async {
-            calls.add((mediaId, language));
-            return language;
+      const tier2Media = 'v-seam-tier2';
+      await db.videoDao.insertRow(_video(id: tier2Media, language: 'und'));
+      final tier2Repo = TranscriptRepository(
+        db,
+        youtubeTranscripts: _FakeTranscriptsApi(),
+        youtubeFetcher: _StubYoutubeCaptionFetcher(
+          result: AllCaptionsResult(results: [_track(language: 'es')]),
+        ),
+        backfillVideoLanguage: (mediaId, language) async {
+          calls.add((mediaId, language));
+          return language;
+        },
+      );
+      final tier2Res = await tier2Repo.fetchCloudTranscripts(tier2Media);
+      expect(tier2Res.detectedLanguage, 'es-ES');
+
+      const fallbackMedia = 'v-seam-fallback';
+      await db.videoDao.insertRow(_video(id: fallbackMedia, language: 'fr-FR'));
+      final fallbackRepo = TranscriptRepository(
+        db,
+        youtubeTranscripts: _FakeTranscriptsApi(
+          listedTracks: {
+            'tIgO_Sjh3tQ': [
+              {
+                'language': 'de',
+                'source': 'official',
+                'timeline': [
+                  {'text': 'fb', 'start': 0, 'duration': 1000},
+                ],
+              },
+            ],
           },
-        );
-        final tier2Res = await tier2Repo.fetchCloudTranscripts(tier2Media);
-        expect(tier2Res.detectedLanguage, 'es-ES');
+        ),
+        youtubeFetcher: _StubYoutubeCaptionFetcher(
+          result: const AllCaptionsResult(error: 'blocked'),
+        ),
+        backfillVideoLanguage: (mediaId, language) async {
+          calls.add((mediaId, language));
+          return null;
+        },
+      );
+      final fbRes = await fallbackRepo.fetchCloudTranscripts(fallbackMedia);
+      expect(fbRes.isPartialFallback, isTrue);
+      expect(fbRes.detectedLanguage, isNull);
 
-        const fallbackMedia = 'v-seam-fallback';
-        await db.videoDao.insertRow(
-          _video(id: fallbackMedia, language: 'fr-FR'),
-        );
-        final fallbackRepo = TranscriptRepository(
-          db,
-          youtubeTranscripts: _FakeTranscriptsApi(
-            listedTracks: {
-              'tIgO_Sjh3tQ': [
-                {
-                  'language': 'de',
-                  'source': 'official',
-                  'timeline': [
-                    {'text': 'fb', 'start': 0, 'duration': 1000},
-                  ],
-                },
-              ],
-            },
-          ),
-          youtubeFetcher: _StubYoutubeCaptionFetcher(
-            result: const AllCaptionsResult(error: 'blocked'),
-          ),
-          backfillVideoLanguage: (mediaId, language) async {
-            calls.add((mediaId, language));
-            return null;
-          },
-        );
-        final fbRes = await fallbackRepo.fetchCloudTranscripts(fallbackMedia);
-        expect(fbRes.isPartialFallback, isTrue);
-        expect(fbRes.detectedLanguage, isNull);
-
-        expect(calls, [
-          (tier1Media, 'en-US'),
-          (tier2Media, 'es-ES'),
-          (fallbackMedia, 'de-DE'),
-        ]);
-      },
-    );
+      expect(calls, [
+        (tier1Media, 'en-US'),
+        (tier2Media, 'es-ES'),
+        (fallbackMedia, 'de-DE'),
+      ]);
+    });
 
     test('transcriptRepositoryProvider wires backfillVideoLanguage to '
         'MediaLibraryRepository.patchVideoLanguageIfUnknown', () async {

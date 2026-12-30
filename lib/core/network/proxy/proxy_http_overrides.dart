@@ -106,9 +106,8 @@ final class SystemProxyCoordinator {
     _resolved.value = next;
     _resolvedOnce = true;
     if (changed) {
-      logNamed(
-        'network.proxy',
-      ).info('network proxy: mode=${config.mode.name} ${next.describe()}');
+      logNamed('network.proxy')
+          .info('network proxy: mode=${config.mode.name} ${next.describe()}');
     }
   }
 

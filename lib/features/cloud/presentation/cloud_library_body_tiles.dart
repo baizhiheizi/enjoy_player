@@ -22,9 +22,8 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
   RemoteLibraryItem get cloudItem;
 
   bool? get inLibrary => ref.watch(
-    cloudLocalMediaIdsProvider(
-      cloudItem.isVideo,
-    ).select((asyncIds) => asyncIds.asData?.value.contains(cloudItem.id)),
+    cloudLocalMediaIdsProvider(cloudItem.isVideo)
+        .select((asyncIds) => asyncIds.asData?.value.contains(cloudItem.id)),
   );
 
   String? get playingMediaId =>

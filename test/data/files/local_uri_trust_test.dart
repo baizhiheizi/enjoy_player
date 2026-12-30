@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:enjoy_player/data/files/local_uri_trust.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() {

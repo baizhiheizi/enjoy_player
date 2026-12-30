@@ -56,13 +56,12 @@ void main() {
         ..decodeFileFn = (path) async {
           return _pcm(path);
         }
-        ..alignSegmentsFn =
-            ({
-              required sourcePcm16k,
-              required language,
-              required segments,
-              cancel,
-            }) async => _segmentSuccess(segments);
+        ..alignSegmentsFn = ({
+          required sourcePcm16k,
+          required language,
+          required segments,
+          cancel,
+        }) async => _segmentSuccess(segments);
 
       final result = await alignOwnedMedia(
         backend: backend,

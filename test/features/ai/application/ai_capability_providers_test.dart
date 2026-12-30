@@ -141,9 +141,9 @@ void main() {
         (_, _) => assessmentRuns++,
       );
 
-      final ctrl =
-          container.read(aiModalityConfigCtrlProvider.notifier)
-              as _MutableModalityConfigs;
+      final ctrl = container.read(
+        aiModalityConfigCtrlProvider.notifier,
+      ) as _MutableModalityConfigs;
       ctrl.setState(
         AiModalityConfigs(
           asr: const AIServiceConfig(

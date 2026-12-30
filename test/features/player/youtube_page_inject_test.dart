@@ -187,9 +187,9 @@ void main() {
         expect(script, contains("player.classList.contains('ad-showing')"));
         expect(script, contains("callHandler('onAdReload',savedTime)"));
         expect(script, contains("video.addEventListener('timeupdate'"));
-        final eventsArray = RegExp(
-          r'var events=\[([^\]]*)\]',
-        ).firstMatch(script)!.group(1)!;
+        final eventsArray = RegExp(r'var events=\[([^\]]*)\]')
+            .firstMatch(script)!
+            .group(1)!;
         expect(eventsArray, isNot(contains('timeupdate')));
       },
     );

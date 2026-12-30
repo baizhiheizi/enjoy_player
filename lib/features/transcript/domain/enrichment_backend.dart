@@ -3,6 +3,7 @@
 library;
 
 import 'dart:typed_data';
+
 import 'package:forced_alignment/forced_alignment.dart';
 
 /// External machinery the transcript enricher drives during an enrich run.

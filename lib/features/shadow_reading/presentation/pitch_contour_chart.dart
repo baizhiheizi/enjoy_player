@@ -9,9 +9,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
+
 import 'pitch_contour_painters.dart';
 
 export 'package:enjoy_player/features/shadow_reading/domain/pitch_contour_runs.dart';
+
 export 'pitch_contour_painters.dart' show PitchContourVisibility;
 
 class PitchContourChart extends StatelessWidget {

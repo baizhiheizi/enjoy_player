@@ -194,9 +194,8 @@ class _TypefaceTile extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(fontSize: 12, color: t.ink2),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(fontSize: 12, color: t.ink2),
               ),
             ],
           ),

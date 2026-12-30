@@ -192,12 +192,11 @@ void main() {
       enabled: true,
       decodePcm: (_) async =>
           throw const Pcm16kDecodeException('extract failed'),
-      alignSegmentsFn:
-          ({
-            required sourcePcm16k,
-            required language,
-            required segments,
-          }) async => _successFor(segments),
+      alignSegmentsFn: ({
+        required sourcePcm16k,
+        required language,
+        required segments,
+      }) async => _successFor(segments),
     );
     final out = await enricher.enrich(
       timelineJson: _lineOnlyJson,
@@ -235,12 +234,11 @@ void main() {
     final enricher = CraftTimelineEnricher(
       enabled: true,
       decodePcm: _dummyPcm,
-      alignSegmentsFn:
-          ({
-            required sourcePcm16k,
-            required language,
-            required segments,
-          }) async => _successFor([segments.first]),
+      alignSegmentsFn: ({
+        required sourcePcm16k,
+        required language,
+        required segments,
+      }) async => _successFor([segments.first]),
     );
     final out = await enricher.enrich(
       timelineJson: twoLines,

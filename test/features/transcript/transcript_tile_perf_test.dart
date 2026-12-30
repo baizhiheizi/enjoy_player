@@ -236,9 +236,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          transcriptLinesForMediaProvider(
-            'm1',
-          ).overrideWith((ref) => Stream.value(<TranscriptLine>[])),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWith((ref) => Stream.value(<TranscriptLine>[])),
           transcriptFetchStatusProvider('m1').overrideWith(
             (ref) => const TranscriptFetchUiState(
               status: TranscriptFetchStatus.idle,

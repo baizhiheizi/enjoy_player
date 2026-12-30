@@ -382,9 +382,8 @@ extension _TranscriptRepositoryYoutubeFetch on TranscriptRepository {
       }
     }
 
-    final updated = await MediaRegistry(
-      _db,
-    ).patchVideoLanguageIfUnknown(mediaId, resolved);
+    final updated = await MediaRegistry(_db)
+        .patchVideoLanguageIfUnknown(mediaId, resolved);
     if (!updated) return null;
 
     final fresh = await MediaRegistry(_db).getVideoById(mediaId);

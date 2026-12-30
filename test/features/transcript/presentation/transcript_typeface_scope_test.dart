@@ -46,9 +46,8 @@ void main() {
   });
 
   testWidgets('Clean switches the transcript face to Geist', (tester) async {
-    final book = buildAppTheme(
-      Brightness.light,
-    ).extension<TranscriptTypographyTokens>()!;
+    final book = buildAppTheme(Brightness.light)
+        .extension<TranscriptTypographyTokens>()!;
     final clean = await _tokensUnder(tester, TranscriptTypeface.clean);
     expect(clean.useSerif, isFalse);
     expect(clean.bodyStyle.fontFamily, kGeistFamily);

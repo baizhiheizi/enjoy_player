@@ -18,8 +18,9 @@ final Future<WebViewEnvironment?> unsupportedWebViewEnvironment =
 
 typedef WebViewSupportDirectoryResolver = Future<Directory> Function();
 
-typedef WebViewEnvironmentCreator =
-    Future<WebViewEnvironment?> Function(WebViewEnvironmentSettings settings);
+typedef WebViewEnvironmentCreator = Future<WebViewEnvironment?> Function(
+  WebViewEnvironmentSettings settings,
+);
 
 /// Memoizes one per-process [WebViewEnvironment] backed by a writable folder
 /// under the application support directory.

@@ -145,9 +145,8 @@ class _TranscriptLineListSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isActive = ref.watch(
-      activeCueIndexProvider(
-        scope.mediaId,
-      ).select((cueIndex) => cueIndex == lineIndex),
+      activeCueIndexProvider(scope.mediaId)
+          .select((cueIndex) => cueIndex == lineIndex),
     );
     final inEcho =
         scope.echo.active &&

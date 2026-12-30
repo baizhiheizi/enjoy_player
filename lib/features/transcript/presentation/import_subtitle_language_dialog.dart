@@ -171,9 +171,8 @@ class _AsrLanguageDialogState extends State<_AsrLanguageDialog> {
                     Expanded(
                       child: Text(
                         l10n.asrLanguageAutoDetect,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: t.ink),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: t.ink),
                       ),
                     ),
                   ],

@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -18,6 +19,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_pitch_analysis_service.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
+
 import 'pitch_contour_chart.dart';
 import 'pitch_contour_legend.dart';
 import 'pitch_contour_skeleton.dart';
@@ -244,9 +246,8 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
         _mergedMemo.invalidate();
       });
     } on Object catch (e, st) {
-      logNamed(
-        'PitchContourSection',
-      ).warning('Failed to analyze user pitch', e, st);
+      logNamed('PitchContourSection')
+          .warning('Failed to analyze user pitch', e, st);
       if (!mounted || gen != _userRequestGen) return;
       setState(() {
         _user = null;
@@ -317,9 +318,8 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
               const SizedBox(height: 8),
               Text(
                 l10n.pitchContourAnalyzing,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ] else if (_error != null)
               Text(

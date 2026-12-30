@@ -28,13 +28,12 @@ typedef CraftEnsureEntryAudioLeaseFn =
       String? defaultVoiceId,
     });
 
-typedef CraftSaveOrShareFileFn =
-    Future<FileShareOutcome> Function({
-      required String sourcePath,
-      required String fileName,
-      required String mimeType,
-      String? dialogTitle,
-    });
+typedef CraftSaveOrShareFileFn = Future<FileShareOutcome> Function({
+  required String sourcePath,
+  required String fileName,
+  required String mimeType,
+  String? dialogTitle,
+});
 
 final class CraftEntryExportService {
   CraftEntryExportService({

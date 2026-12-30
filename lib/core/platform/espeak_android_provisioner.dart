@@ -185,8 +185,7 @@ Future<void> _installEspeakRevision({
       file.parent.createSync(recursive: true);
       file.writeAsBytesSync(entry.value);
     }
-    File(
-      '$revisionDirPath$sep.provisioned',
-    ).writeAsStringSync('${files.length}');
+    File('$revisionDirPath$sep.provisioned')
+        .writeAsStringSync('${files.length}');
   });
 }

@@ -5,7 +5,9 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() {

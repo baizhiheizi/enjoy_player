@@ -299,9 +299,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final displayLocaleForm = DateFormat.yMMMd(
-        'zh_CN',
-      ).add_jm().format(local);
+      final displayLocaleForm = DateFormat.yMMMd('zh_CN')
+          .add_jm()
+          .format(local);
       final intlDefaultForm = DateFormat.yMMMd().add_jm().format(local);
       expect(displayLocaleForm, isNot(intlDefaultForm));
       expect(find.text(displayLocaleForm), findsOneWidget);

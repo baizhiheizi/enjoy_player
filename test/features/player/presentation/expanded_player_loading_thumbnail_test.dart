@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_loading
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 const _onePixelPng =
@@ -78,9 +79,8 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           deviceGlobalAppDatabaseProvider.overrideWithValue(db),
           authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          localThumbnailFileProvider(
-            thumb.path,
-          ).overrideWith((ref) async => File(thumb.path)),
+          localThumbnailFileProvider(thumb.path)
+              .overrideWith((ref) async => File(thumb.path)),
         ],
       );
       addTearDown(container.dispose);

@@ -102,174 +102,165 @@ class _MutableAccountSessionCtrl extends AccountSessionCtrl {
 }
 
 void main() {
-  test(
-    'subscriptionStatusProvider short-circuits to free without calling repo when signed out',
-    () async {
-      final repo = _CountingSubscriptionRepo();
-      final sessionCtrl = _MutableAccountSessionCtrl(null);
-      final container = ProviderContainer(
-        overrides: [
-          accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
-          subscriptionRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
-      addTearDown(container.dispose);
+  test('subscriptionStatusProvider short-circuits to free without calling repo when signed out', () async {
+    final repo = _CountingSubscriptionRepo();
+    final sessionCtrl = _MutableAccountSessionCtrl(null);
+    final container = ProviderContainer(
+      overrides: [
+        accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
+        subscriptionRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final signedOut = await container.read(subscriptionStatusProvider.future);
-      expect(signedOut.subscriptionActive, isFalse);
-      expect(signedOut.effectiveTier, SubscriptionTier.free);
-      expect(repo.calls, 0);
+    final signedOut = await container.read(subscriptionStatusProvider.future);
+    expect(signedOut.subscriptionActive, isFalse);
+    expect(signedOut.effectiveTier, SubscriptionTier.free);
+    expect(repo.calls, 0);
 
-      sessionCtrl.setUserId('user-1');
-      final signedIn = await container.read(subscriptionStatusProvider.future);
-      expect(signedIn.effectiveTier, SubscriptionTier.pro);
-      expect(repo.calls, 1);
+    sessionCtrl.setUserId('user-1');
+    final signedIn = await container.read(subscriptionStatusProvider.future);
+    expect(signedIn.effectiveTier, SubscriptionTier.pro);
+    expect(repo.calls, 1);
 
-      sessionCtrl.setUserId(null);
-      final signedOutAgain = await container.read(
-        subscriptionStatusProvider.future,
-      );
-      expect(signedOutAgain.subscriptionActive, isFalse);
-      expect(signedOutAgain.effectiveTier, SubscriptionTier.free);
-      expect(repo.calls, 1);
-    },
-  );
+    sessionCtrl.setUserId(null);
+    final signedOutAgain = await container.read(
+      subscriptionStatusProvider.future,
+    );
+    expect(signedOutAgain.subscriptionActive, isFalse);
+    expect(signedOutAgain.effectiveTier, SubscriptionTier.free);
+    expect(repo.calls, 1);
+  });
 
-  test(
-    'creditsUsagePageProvider short-circuits to empty page without calling API when signed out',
-    () async {
-      final api = _CountingCreditsApi();
-      final sessionCtrl = _MutableAccountSessionCtrl(null);
-      final container = ProviderContainer(
-        overrides: [
-          accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
-          creditsApiProvider.overrideWithValue(api),
-        ],
-      );
-      addTearDown(container.dispose);
+  test('creditsUsagePageProvider short-circuits to empty page without calling API when signed out', () async {
+    final api = _CountingCreditsApi();
+    final sessionCtrl = _MutableAccountSessionCtrl(null);
+    final container = ProviderContainer(
+      overrides: [
+        accountSessionCtrlProvider.overrideWith(() => sessionCtrl),
+        creditsApiProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final signedOut = await container.read(creditsUsagePageProvider.future);
-      expect(signedOut.logs, isEmpty);
-      expect(signedOut.hasMore, isFalse);
-      expect(api.calls, 0);
+    final signedOut = await container.read(creditsUsagePageProvider.future);
+    expect(signedOut.logs, isEmpty);
+    expect(signedOut.hasMore, isFalse);
+    expect(api.calls, 0);
 
-      sessionCtrl.setUserId('user-1');
-      final signedIn = await container.read(creditsUsagePageProvider.future);
-      expect(signedIn.hasMore, isTrue);
-      expect(api.calls, 1);
+    sessionCtrl.setUserId('user-1');
+    final signedIn = await container.read(creditsUsagePageProvider.future);
+    expect(signedIn.hasMore, isTrue);
+    expect(api.calls, 1);
 
-      sessionCtrl.setUserId(null);
-      final signedOutAgain = await container.read(
-        creditsUsagePageProvider.future,
-      );
-      expect(signedOutAgain.logs, isEmpty);
-      expect(signedOutAgain.hasMore, isFalse);
-      expect(api.calls, 1);
-    },
-  );
+    sessionCtrl.setUserId(null);
+    final signedOutAgain = await container.read(
+      creditsUsagePageProvider.future,
+    );
+    expect(signedOutAgain.logs, isEmpty);
+    expect(signedOutAgain.hasMore, isFalse);
+    expect(api.calls, 1);
+  });
 
-  test(
-    'direct A (pro) -> B (free) switch never leaks A status, tier, or limit while pending or failed',
-    () async {
-      final pendingB = Completer<SubscriptionStatus>();
-      final pendingBRefresh = Completer<SubscriptionStatus>();
-      final repo = _SwitchableSubscriptionRepo((call) {
-        if (call == 1) {
-          return Future<SubscriptionStatus>.value(
-            const SubscriptionStatus(
-              subscriptionActive: true,
-              subscriptionTier: SubscriptionTier.pro,
-            ),
-          );
-        }
-        if (call == 2) return pendingB.future;
-        return pendingBRefresh.future;
-      });
-      final authCtrl = _ControllableAuthCtrl(
-        const AuthSignedIn(
-          profile: UserProfile(
-            id: 'user-a',
-            email: 'a@example.com',
-            name: 'A',
+  test('direct A (pro) -> B (free) switch never leaks A status, tier, or limit while pending or failed', () async {
+    final pendingB = Completer<SubscriptionStatus>();
+    final pendingBRefresh = Completer<SubscriptionStatus>();
+    final repo = _SwitchableSubscriptionRepo((call) {
+      if (call == 1) {
+        return Future<SubscriptionStatus>.value(
+          const SubscriptionStatus(
+            subscriptionActive: true,
             subscriptionTier: SubscriptionTier.pro,
           ),
+        );
+      }
+      if (call == 2) return pendingB.future;
+      return pendingBRefresh.future;
+    });
+    final authCtrl = _ControllableAuthCtrl(
+      const AuthSignedIn(
+        profile: UserProfile(
+          id: 'user-a',
+          email: 'a@example.com',
+          name: 'A',
+          subscriptionTier: SubscriptionTier.pro,
         ),
-      );
-      final container = ProviderContainer(
-        overrides: [
-          authCtrlProvider.overrideWith(() => authCtrl),
-          subscriptionRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
-      addTearDown(container.dispose);
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        authCtrlProvider.overrideWith(() => authCtrl),
+        subscriptionRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      await container.read(authCtrlProvider.future);
-      await container.read(subscriptionStatusProvider.future);
-      container.listen(subscriptionStatusViewProvider, (_, _) {});
-      expect(
-        container.read(subscriptionStatusViewProvider).value?.effectiveTier,
-        SubscriptionTier.pro,
-      );
-      expect(container.read(currentTierProvider), SubscriptionTier.pro);
-      expect(
-        container.read(dailyCreditsLimitProvider),
-        dailyCreditsLimitForTier(SubscriptionTier.pro),
-      );
+    await container.read(authCtrlProvider.future);
+    await container.read(subscriptionStatusProvider.future);
+    container.listen(subscriptionStatusViewProvider, (_, _) {});
+    expect(
+      container.read(subscriptionStatusViewProvider).value?.effectiveTier,
+      SubscriptionTier.pro,
+    );
+    expect(container.read(currentTierProvider), SubscriptionTier.pro);
+    expect(
+      container.read(dailyCreditsLimitProvider),
+      dailyCreditsLimitForTier(SubscriptionTier.pro),
+    );
 
-      authCtrl.setAuth(
-        const AuthSignedIn(
-          profile: UserProfile(
-            id: 'user-b',
-            email: 'b@example.com',
-            name: 'B',
-            subscriptionTier: SubscriptionTier.free,
-          ),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      final whilePending = container.read(subscriptionStatusViewProvider);
-      expect(whilePending.isLoading, isTrue);
-      expect(whilePending.hasValue, isFalse);
-      expect(container.read(currentTierProvider), SubscriptionTier.free);
-      expect(
-        container.read(dailyCreditsLimitProvider),
-        dailyCreditsLimitForTier(SubscriptionTier.free),
-      );
-
-      pendingB.completeError(StateError('network down'));
-      await Future<void>.delayed(Duration.zero);
-
-      final whileError = container.read(subscriptionStatusViewProvider);
-      expect(whileError.hasError, isTrue);
-      expect(whileError.hasValue, isFalse);
-      expect(container.read(currentTierProvider), SubscriptionTier.free);
-      expect(
-        container.read(dailyCreditsLimitProvider),
-        dailyCreditsLimitForTier(SubscriptionTier.free),
-      );
-      expect(repo.calls, 2);
-
-      container.invalidate(subscriptionStatusProvider);
-      await Future<void>.delayed(Duration.zero);
-      pendingBRefresh.complete(
-        const SubscriptionStatus(
-          subscriptionActive: false,
+    authCtrl.setAuth(
+      const AuthSignedIn(
+        profile: UserProfile(
+          id: 'user-b',
+          email: 'b@example.com',
+          name: 'B',
           subscriptionTier: SubscriptionTier.free,
         ),
-      );
-      await container.read(subscriptionStatusProvider.future);
-      expect(
-        container.read(subscriptionStatusViewProvider).value?.effectiveTier,
-        SubscriptionTier.free,
-      );
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
 
-      container.invalidate(subscriptionStatusProvider);
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        container.read(subscriptionStatusViewProvider).value?.effectiveTier,
-        SubscriptionTier.free,
-      );
-    },
-  );
+    final whilePending = container.read(subscriptionStatusViewProvider);
+    expect(whilePending.isLoading, isTrue);
+    expect(whilePending.hasValue, isFalse);
+    expect(container.read(currentTierProvider), SubscriptionTier.free);
+    expect(
+      container.read(dailyCreditsLimitProvider),
+      dailyCreditsLimitForTier(SubscriptionTier.free),
+    );
+
+    pendingB.completeError(StateError('network down'));
+    await Future<void>.delayed(Duration.zero);
+
+    final whileError = container.read(subscriptionStatusViewProvider);
+    expect(whileError.hasError, isTrue);
+    expect(whileError.hasValue, isFalse);
+    expect(container.read(currentTierProvider), SubscriptionTier.free);
+    expect(
+      container.read(dailyCreditsLimitProvider),
+      dailyCreditsLimitForTier(SubscriptionTier.free),
+    );
+    expect(repo.calls, 2);
+
+    container.invalidate(subscriptionStatusProvider);
+    await Future<void>.delayed(Duration.zero);
+    pendingBRefresh.complete(
+      const SubscriptionStatus(
+        subscriptionActive: false,
+        subscriptionTier: SubscriptionTier.free,
+      ),
+    );
+    await container.read(subscriptionStatusProvider.future);
+    expect(
+      container.read(subscriptionStatusViewProvider).value?.effectiveTier,
+      SubscriptionTier.free,
+    );
+
+    container.invalidate(subscriptionStatusProvider);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(subscriptionStatusViewProvider).value?.effectiveTier,
+      SubscriptionTier.free,
+    );
+  });
 }

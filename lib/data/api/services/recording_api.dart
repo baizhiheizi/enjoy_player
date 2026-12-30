@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/data/api/api_client.dart';
+
 import 'dart:io' show Platform;
 
 import 'package:enjoy_player/data/api/rest_api.dart';

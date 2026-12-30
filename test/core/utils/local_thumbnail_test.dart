@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {

@@ -138,9 +138,8 @@ class OmarchyThemeWatcher {
     }
     try {
       final contents = await colorsFile.readAsString();
-      final lightMarker = await File(
-        p.join(themeDir.path, 'light.mode'),
-      ).exists();
+      final lightMarker = await File(p.join(themeDir.path, 'light.mode'))
+          .exists();
       if (_disposed) return;
       final parsed = parseOmarchyColorsToml(
         contents,

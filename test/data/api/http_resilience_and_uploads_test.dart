@@ -178,94 +178,91 @@ void main() {
   });
 
   group('ApiClient upload 401 single-flight refresh & putFileJson safety', () {
-    test(
-      'putBytesJson, putFileJson, and postMultipartJson retry once on 401 with single-flight refresh',
-      () async {
-        final dir = Directory.systemTemp.createTempSync('api_upload_401_');
-        addTearDown(() => dir.deleteSync(recursive: true));
-        final file = File('${dir.path}/sample.bin')
-          ..writeAsBytesSync([1, 2, 3, 4]);
+    test('putBytesJson, putFileJson, and postMultipartJson retry once on 401 with single-flight refresh', () async {
+      final dir = Directory.systemTemp.createTempSync('api_upload_401_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/sample.bin')
+        ..writeAsBytesSync([1, 2, 3, 4]);
 
-        var currentToken = _tok('stale');
-        var refreshCalls = 0;
-        var staleHits = 0;
-        final allThreeStale = Completer<void>();
-        final refreshGate = Completer<void>();
-        final seenAuth = <String, List<String?>>{};
+      var currentToken = _tok('stale');
+      var refreshCalls = 0;
+      var staleHits = 0;
+      final allThreeStale = Completer<void>();
+      final refreshGate = Completer<void>();
+      final seenAuth = <String, List<String?>>{};
 
-        final mock = MockClient.streaming((request, bodyStream) async {
-          final bytes = await bodyStream.toBytes();
-          final path = request.url.path;
-          seenAuth
-              .putIfAbsent(path, () => [])
-              .add(request.headers['Authorization']);
-          if (request.headers['Authorization'] == 'Bearer ${_tok('stale')}') {
-            staleHits++;
-            if (staleHits == 3 && !allThreeStale.isCompleted) {
-              allThreeStale.complete();
-            }
-            return http.StreamedResponse(
-              Stream<List<int>>.value(utf8.encode('{"error":"expired"}')),
-              401,
-              headers: {'content-type': 'application/json'},
-            );
+      final mock = MockClient.streaming((request, bodyStream) async {
+        final bytes = await bodyStream.toBytes();
+        final path = request.url.path;
+        seenAuth
+            .putIfAbsent(path, () => [])
+            .add(request.headers['Authorization']);
+        if (request.headers['Authorization'] == 'Bearer ${_tok('stale')}') {
+          staleHits++;
+          if (staleHits == 3 && !allThreeStale.isCompleted) {
+            allThreeStale.complete();
           }
-          expect(bytes, isNotEmpty);
           return http.StreamedResponse(
-            Stream<List<int>>.value(utf8.encode('{"ok":true}')),
-            200,
+            Stream<List<int>>.value(utf8.encode('{"error":"expired"}')),
+            401,
             headers: {'content-type': 'application/json'},
           );
-        });
-
-        final client = ApiClient(
-          httpClient: mock,
-          getBaseUrl: () async => 'https://api.example.com',
-          getAccessToken: () async => currentToken,
-          refreshAccessToken: () async {
-            refreshCalls++;
-            await refreshGate.future;
-            currentToken = _tok('fresh');
-            return true;
-          },
+        }
+        expect(bytes, isNotEmpty);
+        return http.StreamedResponse(
+          Stream<List<int>>.value(utf8.encode('{"ok":true}')),
+          200,
+          headers: {'content-type': 'application/json'},
         );
+      });
 
-        final futures = Future.wait([
-          client.putBytesJson(
-            '/bytes',
-            bytes: const [9, 8, 7],
-            contentType: 'application/octet-stream',
-          ),
-          client.putFileJson(
-            '/file',
-            filePath: file.path,
-            contentType: 'application/octet-stream',
-          ),
-          client.postMultipartJson(
-            '/multipart',
-            fileFieldName: 'file',
-            fileBytes: const [5, 6],
-            fileFilename: 'a.bin',
-          ),
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com',
+        getAccessToken: () async => currentToken,
+        refreshAccessToken: () async {
+          refreshCalls++;
+          await refreshGate.future;
+          currentToken = _tok('fresh');
+          return true;
+        },
+      );
+
+      final futures = Future.wait([
+        client.putBytesJson(
+          '/bytes',
+          bytes: const [9, 8, 7],
+          contentType: 'application/octet-stream',
+        ),
+        client.putFileJson(
+          '/file',
+          filePath: file.path,
+          contentType: 'application/octet-stream',
+        ),
+        client.postMultipartJson(
+          '/multipart',
+          fileFieldName: 'file',
+          fileBytes: const [5, 6],
+          fileFilename: 'a.bin',
+        ),
+      ]);
+
+      await allThreeStale.future;
+      await Future<void>.delayed(Duration.zero);
+      refreshGate.complete();
+      final results = await futures;
+
+      expect(refreshCalls, 1);
+      for (final result in results) {
+        expect(result['ok'], isTrue);
+      }
+      for (final path in ['/bytes', '/file', '/multipart']) {
+        expect(seenAuth[path], [
+          'Bearer ${_tok('stale')}',
+          'Bearer ${_tok('fresh')}',
         ]);
-
-        await allThreeStale.future;
-        await Future<void>.delayed(Duration.zero);
-        refreshGate.complete();
-        final results = await futures;
-
-        expect(refreshCalls, 1);
-        for (final result in results) {
-          expect(result['ok'], isTrue);
-        }
-        for (final path in ['/bytes', '/file', '/multipart']) {
-          expect(seenAuth[path], [
-            'Bearer ${_tok('stale')}',
-            'Bearer ${_tok('fresh')}',
-          ]);
-        }
-      },
-    );
+      }
+    });
 
     test('putFileJson handles early server error without hanging', () async {
       final dir = Directory.systemTemp.createTempSync('api_upload_err_');
@@ -337,89 +334,84 @@ void main() {
   });
 
   group('Stale 401 session isolation across JSON, upload, and SSE', () {
-    test(
-      'delayed 401 from account A after account B signs in skips refresh and replay',
-      () async {
-        final dir = Directory.systemTemp.createTempSync('api_stale_401_');
-        addTearDown(() => dir.deleteSync(recursive: true));
-        final file = File('${dir.path}/payload.bin')
-          ..writeAsBytesSync([1, 2, 3, 4]);
+    test('delayed 401 from account A after account B signs in skips refresh and replay', () async {
+      final dir = Directory.systemTemp.createTempSync('api_stale_401_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/payload.bin')
+        ..writeAsBytesSync([1, 2, 3, 4]);
 
-        var sessionGen = 1;
-        var currentToken = _tok('acct-a');
-        var refreshCalls = 0;
-        var totalRequests = 0;
+      var sessionGen = 1;
+      var currentToken = _tok('acct-a');
+      var refreshCalls = 0;
+      var totalRequests = 0;
 
-        final mock = MockClient.streaming((_, bodyStream) async {
-          totalRequests++;
-          await bodyStream.drain<void>();
-          // Simulate account switch completing while A's request was in flight.
-          sessionGen = 2;
-          currentToken = _tok('acct-b');
-          final body = StreamController<List<int>>()
-            ..add(utf8.encode('{"error":"expired"}'));
-          unawaited(body.close());
-          return http.StreamedResponse(
-            body.stream,
-            401,
-            headers: {'content-type': 'application/json'},
-          );
-        });
-
-        final client = ApiClient(
-          httpClient: mock,
-          getBaseUrl: () async => 'https://api.example.com',
-          getAccessToken: () async => currentToken,
-          getSessionGeneration: () => sessionGen,
-          refreshAccessToken: () async {
-            refreshCalls++;
-            return true;
-          },
+      final mock = MockClient.streaming((_, bodyStream) async {
+        totalRequests++;
+        await bodyStream.drain<void>();
+        // Simulate account switch completing while A's request was in flight.
+        sessionGen = 2;
+        currentToken = _tok('acct-b');
+        final body = StreamController<List<int>>()
+          ..add(utf8.encode('{"error":"expired"}'));
+        unawaited(body.close());
+        return http.StreamedResponse(
+          body.stream,
+          401,
+          headers: {'content-type': 'application/json'},
         );
+      });
 
-        Future<void> expectStale401(Future<Object?> Function() call) async {
-          sessionGen = 1;
-          currentToken = _tok('acct-a');
-          await expectLater(
-            call(),
-            throwsA(
-              isA<ApiException>()
-                  .having((e) => e.statusCode, 'code', 401)
-                  .having((e) => e.message, 'msg', 'Session changed'),
-            ),
-          );
-        }
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com',
+        getAccessToken: () async => currentToken,
+        getSessionGeneration: () => sessionGen,
+        refreshAccessToken: () async {
+          refreshCalls++;
+          return true;
+        },
+      );
 
-        await expectStale401(() => client.getJson('/me'));
-        await expectStale401(
-          () => client.putBytesJson(
-            '/bytes',
-            bytes: const [1, 2],
-            contentType: 'application/octet-stream',
+      Future<void> expectStale401(Future<Object?> Function() call) async {
+        sessionGen = 1;
+        currentToken = _tok('acct-a');
+        await expectLater(
+          call(),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.statusCode, 'code', 401)
+                .having((e) => e.message, 'msg', 'Session changed'),
           ),
         );
-        await expectStale401(
-          () => client.putFileJson(
-            '/file',
-            filePath: file.path,
-            contentType: 'application/octet-stream',
-          ),
-        );
-        await expectStale401(
-          () => client.postMultipartJson(
-            '/multi',
-            fileFieldName: 'file',
-            fileBytes: const [1, 2],
-          ),
-        );
-        await expectStale401(
-          () => client.postSseStream('/sse', body: {'a': 1}),
-        );
+      }
 
-        expect(refreshCalls, 0);
-        expect(totalRequests, 5);
-      },
-    );
+      await expectStale401(() => client.getJson('/me'));
+      await expectStale401(
+        () => client.putBytesJson(
+          '/bytes',
+          bytes: const [1, 2],
+          contentType: 'application/octet-stream',
+        ),
+      );
+      await expectStale401(
+        () => client.putFileJson(
+          '/file',
+          filePath: file.path,
+          contentType: 'application/octet-stream',
+        ),
+      );
+      await expectStale401(
+        () => client.postMultipartJson(
+          '/multi',
+          fileFieldName: 'file',
+          fileBytes: const [1, 2],
+        ),
+      );
+      await expectStale401(() => client.postSseStream('/sse', body: {'a': 1}));
+
+      expect(refreshCalls, 0);
+      expect(totalRequests, 5);
+    });
   });
 
   group('postSseStream single-subscription 401 error preservation', () {
@@ -471,126 +463,117 @@ void main() {
   });
 
   group('HttpCancelToken removable listeners', () {
-    test(
-      'listener count returns to baseline after repeated GET, retry wait, and SSE',
-      () async {
-        final parentToken = HttpCancelToken();
-        var sseCalls = 0;
-        final mock = MockClient.streaming((request, bodyStream) async {
-          await bodyStream.drain<void>();
-          if (request.url.path == '/sse') {
-            sseCalls++;
-            final controller = StreamController<List<int>>();
-            if (sseCalls == 1) {
-              controller.add(utf8.encode('data: ok\n\n'));
-              unawaited(controller.close());
-            }
-            return http.StreamedResponse(controller.stream, 200);
+    test('listener count returns to baseline after repeated GET, retry wait, and SSE', () async {
+      final parentToken = HttpCancelToken();
+      var sseCalls = 0;
+      final mock = MockClient.streaming((request, bodyStream) async {
+        await bodyStream.drain<void>();
+        if (request.url.path == '/sse') {
+          sseCalls++;
+          final controller = StreamController<List<int>>();
+          if (sseCalls == 1) {
+            controller.add(utf8.encode('data: ok\n\n'));
+            unawaited(controller.close());
           }
-          return http.StreamedResponse(
-            Stream<List<int>>.value(utf8.encode('{"ok":true}')),
-            200,
-          );
-        });
-
-        final client = ApiClient(
-          httpClient: mock,
-          getBaseUrl: () async => 'https://api.example.com',
-          getAccessToken: () async => _tok('ok'),
-          defaultCancelToken: parentToken,
-        );
-
-        for (var i = 0; i < 5; i++) {
-          await client.getJson('/ping');
-          expect(parentToken.listenerCount, 0);
+          return http.StreamedResponse(controller.stream, 200);
         }
+        return http.StreamedResponse(
+          Stream<List<int>>.value(utf8.encode('{"ok":true}')),
+          200,
+        );
+      });
 
-        await defaultRetryDelay(const Duration(milliseconds: 5), parentToken);
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com',
+        getAccessToken: () async => _tok('ok'),
+        defaultCancelToken: parentToken,
+      );
+
+      for (var i = 0; i < 5; i++) {
+        await client.getJson('/ping');
         expect(parentToken.listenerCount, 0);
+      }
 
-        final completed = await client.postSseStream('/sse');
-        await completed.stream.drain<void>();
-        expect(parentToken.listenerCount, 0);
+      await defaultRetryDelay(const Duration(milliseconds: 5), parentToken);
+      expect(parentToken.listenerCount, 0);
 
-        final cancelled = HttpCancelToken();
-        final open = await client.postSseStream('/sse', cancelToken: cancelled);
-        final sub = open.stream.listen((_) {}, onError: (_) {});
-        expect(parentToken.listenerCount, 1);
-        expect(cancelled.listenerCount, 1);
-        await sub.cancel();
-        expect(parentToken.listenerCount, 0);
-        expect(cancelled.listenerCount, 0);
-      },
-    );
+      final completed = await client.postSseStream('/sse');
+      await completed.stream.drain<void>();
+      expect(parentToken.listenerCount, 0);
 
-    test(
-      'listener count returns to baseline after pre-header timeout on initial and replay SSE',
-      () async {
-        final parentToken = HttpCancelToken();
-        var calls = 0;
-        final mock = MockClient.streaming((_, bodyStream) async {
-          calls++;
-          await bodyStream.drain<void>();
-          if (calls == 1) {
-            await Future<void>.delayed(const Duration(milliseconds: 120));
-            return http.StreamedResponse(const Stream.empty(), 200);
-          }
-          if (calls == 2) {
-            final body = StreamController<List<int>>()
-              ..add(utf8.encode('{"error":"expired"}'));
-            unawaited(body.close());
-            return http.StreamedResponse(body.stream, 401);
-          }
+      final cancelled = HttpCancelToken();
+      final open = await client.postSseStream('/sse', cancelToken: cancelled);
+      final sub = open.stream.listen((_) {}, onError: (_) {});
+      expect(parentToken.listenerCount, 1);
+      expect(cancelled.listenerCount, 1);
+      await sub.cancel();
+      expect(parentToken.listenerCount, 0);
+      expect(cancelled.listenerCount, 0);
+    });
+
+    test('listener count returns to baseline after pre-header timeout on initial and replay SSE', () async {
+      final parentToken = HttpCancelToken();
+      var calls = 0;
+      final mock = MockClient.streaming((_, bodyStream) async {
+        calls++;
+        await bodyStream.drain<void>();
+        if (calls == 1) {
           await Future<void>.delayed(const Duration(milliseconds: 120));
           return http.StreamedResponse(const Stream.empty(), 200);
-        });
+        }
+        if (calls == 2) {
+          final body = StreamController<List<int>>()
+            ..add(utf8.encode('{"error":"expired"}'));
+          unawaited(body.close());
+          return http.StreamedResponse(body.stream, 401);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        return http.StreamedResponse(const Stream.empty(), 200);
+      });
 
-        final client = ApiClient(
-          httpClient: mock,
-          getBaseUrl: () async => 'https://api.example.com',
-          getAccessToken: () async => _tok('ok'),
-          refreshAccessToken: () async => true,
-          requestTimeout: const Duration(milliseconds: 30),
-          defaultCancelToken: parentToken,
-        );
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com',
+        getAccessToken: () async => _tok('ok'),
+        refreshAccessToken: () async => true,
+        requestTimeout: const Duration(milliseconds: 30),
+        defaultCancelToken: parentToken,
+      );
 
-        await expectLater(
-          client.postSseStream('/sse-initial'),
-          throwsA(isA<TimeoutException>()),
-        );
-        expect(parentToken.listenerCount, 0);
+      await expectLater(
+        client.postSseStream('/sse-initial'),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(parentToken.listenerCount, 0);
 
-        await expectLater(
-          client.postSseStream('/sse-replay'),
-          throwsA(isA<TimeoutException>()),
-        );
-        expect(parentToken.listenerCount, 0);
-      },
-    );
+      await expectLater(
+        client.postSseStream('/sse-replay'),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(parentToken.listenerCount, 0);
+    });
 
-    test(
-      'listener count returns to baseline when postMultipartJson file path is missing',
-      () async {
-        final parentToken = HttpCancelToken();
-        final mock = MockClient((_) async => http.Response('{}', 200));
-        final client = ApiClient(
-          httpClient: mock,
-          getBaseUrl: () async => 'https://api.example.com',
-          getAccessToken: () async => _tok('ok'),
-          defaultCancelToken: parentToken,
-        );
+    test('listener count returns to baseline when postMultipartJson file path is missing', () async {
+      final parentToken = HttpCancelToken();
+      final mock = MockClient((_) async => http.Response('{}', 200));
+      final client = ApiClient(
+        httpClient: mock,
+        getBaseUrl: () async => 'https://api.example.com',
+        getAccessToken: () async => _tok('ok'),
+        defaultCancelToken: parentToken,
+      );
 
-        await expectLater(
-          client.postMultipartJson(
-            '/upload',
-            fileFieldName: 'file',
-            filePath: '/nonexistent/path/for-test-only.bin',
-          ),
-          throwsA(isA<FileSystemException>()),
-        );
-        expect(parentToken.listenerCount, 0);
-      },
-    );
+      await expectLater(
+        client.postMultipartJson(
+          '/upload',
+          fileFieldName: 'file',
+          filePath: '/nonexistent/path/for-test-only.bin',
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(parentToken.listenerCount, 0);
+    });
   });
 
   group('Direct-upload log redaction', () {

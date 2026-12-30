@@ -201,14 +201,12 @@ List<Override> _shellOverrides(
       playerControllerProvider.overrideWith(
         () => _SessionPlayerController(playerSession),
       ),
-      transcriptHasLinesForMediaProvider(
-        playerSession.mediaId,
-      ).overrideWith((ref) => Stream.value(false)),
+      transcriptHasLinesForMediaProvider(playerSession.mediaId)
+          .overrideWith((ref) => Stream.value(false)),
       playerIsPlayingProvider.overrideWith((ref) => Stream.value(false)),
       playerIsBufferingProvider.overrideWith((ref) => Stream.value(false)),
-      allTranscriptsForMediaProvider(
-        playerSession.mediaId,
-      ).overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
+      allTranscriptsForMediaProvider(playerSession.mediaId)
+          .overrideWith((ref) => Stream.value(const <TranscriptTrack>[])),
       transcriptFetchCtrlProvider(playerSession.mediaId).overrideWithValue(
         const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
       ),

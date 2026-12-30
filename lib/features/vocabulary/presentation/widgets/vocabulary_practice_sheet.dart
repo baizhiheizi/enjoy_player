@@ -5,6 +5,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -99,9 +100,8 @@ class VocabularyPracticeSheet extends ConsumerWidget {
         padding: EdgeInsets.all(t.space16),
         child: Text(
           l10n.vocabularyMediaUnavailable,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: cs.onSurfaceVariant),
         ),
       );
     } else if (mode == ReviewPracticeMode.echo) {

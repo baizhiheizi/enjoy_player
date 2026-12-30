@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4468,8 +4469,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'Found $count local subtitle tracks — imported instead of running AI transcription.',
-      one:
-          'Found 1 local subtitle track — imported instead of running AI transcription.',
+      one: 'Found 1 local subtitle track — imported instead of running AI transcription.',
     );
     return '$_temp0';
   }

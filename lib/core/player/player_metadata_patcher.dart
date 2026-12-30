@@ -4,17 +4,18 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-typedef PatchPlayerLanguageIfUnknown =
-    void Function({required String mediaId, required String language});
+typedef PatchPlayerLanguageIfUnknown = void Function({
+  required String mediaId,
+  required String language,
+});
 
-typedef PatchPlayerIfCurrent =
-    void Function({
-      required String mediaId,
-      int? openGeneration,
-      String? title,
-      String? thumbnailUrl,
-      String? language,
-    });
+typedef PatchPlayerIfCurrent = void Function({
+  required String mediaId,
+  int? openGeneration,
+  String? title,
+  String? thumbnailUrl,
+  String? language,
+});
 
 /// Allows `TranscriptFetchCtrl` and `player_open_side_effects.dart` to patch
 /// the open playback session without importing `player_metadata_notifier.dart`.

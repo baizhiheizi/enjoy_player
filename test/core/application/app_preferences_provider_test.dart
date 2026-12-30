@@ -1230,46 +1230,43 @@ void main() {
         expect(a, isNot(equals(c)));
       });
 
-      test(
-        'cold-start applyFromUserProfile skips SQLite writes when stored prefs match profile',
-        () async {
-          final counter = _SettingsSelectCounter();
-          final countedDb = AppDatabase(
-            executor: NativeDatabase.memory().interceptWith(counter),
-          );
-          addTearDown(countedDb.close);
+      test('cold-start applyFromUserProfile skips SQLite writes when stored prefs match profile', () async {
+        final counter = _SettingsSelectCounter();
+        final countedDb = AppDatabase(
+          executor: NativeDatabase.memory().interceptWith(counter),
+        );
+        addTearDown(countedDb.close);
 
-          await countedDb.settingsDao.setValue(
-            SettingsKeys.prefsLocale.name,
-            'en-US',
-          );
-          await countedDb.settingsDao.setValue(
-            SettingsKeys.prefsLearningLanguage.name,
-            'ja-JP',
-          );
-          await countedDb.settingsDao.setValue(
-            SettingsKeys.prefsNativeLanguage.name,
-            'zh-CN',
-          );
-          counter.writeCount = 0;
+        await countedDb.settingsDao.setValue(
+          SettingsKeys.prefsLocale.name,
+          'en-US',
+        );
+        await countedDb.settingsDao.setValue(
+          SettingsKeys.prefsLearningLanguage.name,
+          'ja-JP',
+        );
+        await countedDb.settingsDao.setValue(
+          SettingsKeys.prefsNativeLanguage.name,
+          'zh-CN',
+        );
+        counter.writeCount = 0;
 
-          final container = await signedInContainer(database: countedDb);
-          addTearDown(container.dispose);
+        final container = await signedInContainer(database: countedDb);
+        addTearDown(container.dispose);
 
-          var emissions = 0;
-          final sub = container.listen(
-            appPreferencesCtrlProvider,
-            (_, _) => emissions++,
-          );
-          addTearDown(sub.close);
+        var emissions = 0;
+        final sub = container.listen(
+          appPreferencesCtrlProvider,
+          (_, _) => emissions++,
+        );
+        addTearDown(sub.close);
 
-          await container.read(appPreferencesCtrlProvider.future);
-          await _pump();
+        await container.read(appPreferencesCtrlProvider.future);
+        await _pump();
 
-          expect(counter.writeCount, 0);
-          expect(emissions, lessThanOrEqualTo(1));
-        },
-      );
+        expect(counter.writeCount, 0);
+        expect(emissions, lessThanOrEqualTo(1));
+      });
 
       test(
         'unrelated UserProfile updates do not rebuild AppPreferencesCtrl',
@@ -1312,29 +1309,24 @@ void main() {
     });
 
     group('first-run native default & language consistency', () {
-      test(
-        'signed-out effectiveNativeLanguage follows supported device display locale',
-        () async {
-          for (final entry in <Locale, String>{
-            const Locale('ja', 'JP'): 'ja-JP',
-            const Locale('ko', 'KR'): 'ko-KR',
-            const Locale('ar', 'SA'): 'ar-EG',
-            const Locale('en', 'US'): 'zh-CN',
-            const Locale('fr', 'FR'): 'zh-CN',
-          }.entries) {
-            final container = await signedOutContainer(
-              deviceLocales: [entry.key],
-            );
-            addTearDown(container.dispose);
+      test('signed-out effectiveNativeLanguage follows supported device display locale', () async {
+        for (final entry in <Locale, String>{
+          const Locale('ja', 'JP'): 'ja-JP',
+          const Locale('ko', 'KR'): 'ko-KR',
+          const Locale('ar', 'SA'): 'ar-EG',
+          const Locale('en', 'US'): 'zh-CN',
+          const Locale('fr', 'FR'): 'zh-CN',
+        }.entries) {
+          final container = await signedOutContainer(
+            deviceLocales: [entry.key],
+          );
+          addTearDown(container.dispose);
 
-            final state = await container.read(
-              appPreferencesCtrlProvider.future,
-            );
-            expect(state.nativeLanguage, isNull);
-            expect(state.effectiveNativeLanguage, entry.value);
-          }
-        },
-      );
+          final state = await container.read(appPreferencesCtrlProvider.future);
+          expect(state.nativeLanguage, isNull);
+          expect(state.effectiveNativeLanguage, entry.value);
+        }
+      });
 
       test(
         'fresh signed-in DB persists native following device display locale',
@@ -1388,197 +1380,188 @@ void main() {
         expect(settled.nativeLanguage, 'zh-CN');
       });
 
-      test(
-        'applyLanguagePreferenceChangePlan persists and syncs combined changes in one updateProfile call',
-        () async {
-          await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'zh-CN');
-          await db.settingsDao.setValue(
-            SettingsKeys.prefsLearningLanguage.name,
-            'en-US',
-          );
-          await db.settingsDao.setValue(
-            SettingsKeys.prefsNativeLanguage.name,
-            'zh-CN',
-          );
+      test('applyLanguagePreferenceChangePlan persists and syncs combined changes in one updateProfile call', () async {
+        await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'zh-CN');
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsLearningLanguage.name,
+          'en-US',
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsNativeLanguage.name,
+          'zh-CN',
+        );
 
-          final container = await signedInContainer(
-            profile: const UserProfile(
-              id: 'user-1',
-              email: 'test@example.com',
-              name: 'Test',
-              locale: 'zh-CN',
-              learningLanguage: 'en-US',
-              nativeLanguage: 'zh-CN',
-            ),
-          );
-          addTearDown(container.dispose);
+        final container = await signedInContainer(
+          profile: const UserProfile(
+            id: 'user-1',
+            email: 'test@example.com',
+            name: 'Test',
+            locale: 'zh-CN',
+            learningLanguage: 'en-US',
+            nativeLanguage: 'zh-CN',
+          ),
+        );
+        addTearDown(container.dispose);
 
-          await container.read(appPreferencesCtrlProvider.future);
-          await _pump();
+        await container.read(appPreferencesCtrlProvider.future);
+        await _pump();
 
-          final authCtrl =
-              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
-          final callsBefore = authCtrl.updateProfileCalls.length;
+        final authCtrl =
+            container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+        final callsBefore = authCtrl.updateProfileCalls.length;
 
-          await container
-              .read(appPreferencesCtrlProvider.notifier)
-              .applyLanguagePreferenceChangePlan(
-                const LanguagePreferenceChangePlan(
-                  nextLocale: Locale('ja', 'JP'),
-                  nextLearningLanguage: 'en-US',
-                  nextNativeLanguage: 'ja-JP',
-                  syncKind: LanguageChangeSyncKind.displaySyncsNative,
-                ),
-              );
-
-          final state = container.read(appPreferencesCtrlProvider).value!;
-          expect(state.locale, const Locale('ja', 'JP'));
-          expect(state.learningLanguage, 'en-US');
-          expect(state.nativeLanguage, 'ja-JP');
-
-          expect(
-            await db.settingsDao.getValue(SettingsKeys.prefsLocale.name),
-            'ja-JP',
-          );
-          expect(
-            SettingsKeys.prefsNativeLanguage.codec.decode(
-              (await db.settingsDao.getValue(
-                SettingsKeys.prefsNativeLanguage.name,
-              ))!,
-            ),
-            'ja-JP',
-          );
-
-          expect(authCtrl.updateProfileCalls.length, callsBefore + 1);
-          final req = authCtrl.updateProfileCalls.last;
-          expect(req.locale, 'ja-JP');
-          expect(req.learningLanguage, 'en-US');
-          expect(req.nativeLanguage, 'ja-JP');
-        },
-      );
-
-      test(
-        'AuthCtrl profile emission with unchanged profile.locale does not overwrite local display locale',
-        () async {
-          await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'ja-JP');
-          await db.settingsDao.setValue(
-            SettingsKeys.prefsLearningLanguage.name,
-            'en-US',
-          );
-          await db.settingsDao.setValue(
-            SettingsKeys.prefsNativeLanguage.name,
-            'ja-JP',
-          );
-
-          final container = await signedInContainer(
-            profile: const UserProfile(
-              id: 'user-1',
-              email: 'test@example.com',
-              name: 'Test',
-              locale: 'zh-CN',
-              learningLanguage: 'en-US',
-              nativeLanguage: 'zh-CN',
-            ),
-          );
-          addTearDown(container.dispose);
-
-          await container.read(appPreferencesCtrlProvider.future);
-          await _pump();
-
-          final authCtrl =
-              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
-          await container
-              .read(appPreferencesCtrlProvider.notifier)
-              .setLocale(const Locale('ko', 'KR'));
-
-          authCtrl.state = const AsyncData(
-            AuthSignedIn(
-              profile: UserProfile(
-                id: 'user-1',
-                email: 'test@example.com',
-                name: 'Test',
-                locale: 'zh-CN',
-                learningLanguage: 'en-US',
-                nativeLanguage: 'ko-KR',
+        await container
+            .read(appPreferencesCtrlProvider.notifier)
+            .applyLanguagePreferenceChangePlan(
+              const LanguagePreferenceChangePlan(
+                nextLocale: Locale('ja', 'JP'),
+                nextLearningLanguage: 'en-US',
+                nextNativeLanguage: 'ja-JP',
+                syncKind: LanguageChangeSyncKind.displaySyncsNative,
               ),
+            );
+
+        final state = container.read(appPreferencesCtrlProvider).value!;
+        expect(state.locale, const Locale('ja', 'JP'));
+        expect(state.learningLanguage, 'en-US');
+        expect(state.nativeLanguage, 'ja-JP');
+
+        expect(
+          await db.settingsDao.getValue(SettingsKeys.prefsLocale.name),
+          'ja-JP',
+        );
+        expect(
+          SettingsKeys.prefsNativeLanguage.codec.decode(
+            (await db.settingsDao.getValue(
+              SettingsKeys.prefsNativeLanguage.name,
+            ))!,
+          ),
+          'ja-JP',
+        );
+
+        expect(authCtrl.updateProfileCalls.length, callsBefore + 1);
+        final req = authCtrl.updateProfileCalls.last;
+        expect(req.locale, 'ja-JP');
+        expect(req.learningLanguage, 'en-US');
+        expect(req.nativeLanguage, 'ja-JP');
+      });
+
+      test('AuthCtrl profile emission with unchanged profile.locale does not overwrite local display locale', () async {
+        await db.settingsDao.setValue(SettingsKeys.prefsLocale.name, 'ja-JP');
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsLearningLanguage.name,
+          'en-US',
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.prefsNativeLanguage.name,
+          'ja-JP',
+        );
+
+        final container = await signedInContainer(
+          profile: const UserProfile(
+            id: 'user-1',
+            email: 'test@example.com',
+            name: 'Test',
+            locale: 'zh-CN',
+            learningLanguage: 'en-US',
+            nativeLanguage: 'zh-CN',
+          ),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(appPreferencesCtrlProvider.future);
+        await _pump();
+
+        final authCtrl =
+            container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+        await container
+            .read(appPreferencesCtrlProvider.notifier)
+            .setLocale(const Locale('ko', 'KR'));
+
+        authCtrl.state = const AsyncData(
+          AuthSignedIn(
+            profile: UserProfile(
+              id: 'user-1',
+              email: 'test@example.com',
+              name: 'Test',
+              locale: 'zh-CN',
+              learningLanguage: 'en-US',
+              nativeLanguage: 'ko-KR',
             ),
-          );
-          await _pump();
+          ),
+        );
+        await _pump();
 
-          final state = container.read(appPreferencesCtrlProvider).value!;
-          expect(state.locale, const Locale('ko', 'KR'));
-          expect(state.nativeLanguage, 'ko-KR');
-        },
-      );
+        final state = container.read(appPreferencesCtrlProvider).value!;
+        expect(state.locale, const Locale('ko', 'KR'));
+        expect(state.nativeLanguage, 'ko-KR');
+      });
 
-      test(
-        'delayed settings read across A -> B switch does not apply A profile or call updateProfile on B',
-        () async {
-          final firstSelectStarted = Completer<void>();
-          final releaseFirstSelect = Completer<void>();
-          var blockedOnce = false;
-          final gate = _DelayedSettingsSelectInterceptor(
-            onSettingsSelect: () async {
-              if (!blockedOnce) {
-                blockedOnce = true;
-                firstSelectStarted.complete();
-                await releaseFirstSelect.future;
-              }
-            },
-          );
-          final db = AppDatabase(
-            executor: NativeDatabase.memory().interceptWith(gate),
-          );
-          addTearDown(db.close);
+      test('delayed settings read across A -> B switch does not apply A profile or call updateProfile on B', () async {
+        final firstSelectStarted = Completer<void>();
+        final releaseFirstSelect = Completer<void>();
+        var blockedOnce = false;
+        final gate = _DelayedSettingsSelectInterceptor(
+          onSettingsSelect: () async {
+            if (!blockedOnce) {
+              blockedOnce = true;
+              firstSelectStarted.complete();
+              await releaseFirstSelect.future;
+            }
+          },
+        );
+        final db = AppDatabase(
+          executor: NativeDatabase.memory().interceptWith(gate),
+        );
+        addTearDown(db.close);
 
-          const profileA = UserProfile(
-            id: 'user-a',
-            email: 'a@example.com',
-            name: 'A',
-            locale: 'fr-FR',
-            learningLanguage: 'fr-FR',
-            nativeLanguage: 'fr-FR',
-          );
-          const profileB = UserProfile(
-            id: 'user-b',
-            email: 'b@example.com',
-            name: 'B',
-            locale: 'ja-JP',
-            learningLanguage: 'es-ES',
-            nativeLanguage: 'en-US',
-          );
+        const profileA = UserProfile(
+          id: 'user-a',
+          email: 'a@example.com',
+          name: 'A',
+          locale: 'fr-FR',
+          learningLanguage: 'fr-FR',
+          nativeLanguage: 'fr-FR',
+        );
+        const profileB = UserProfile(
+          id: 'user-b',
+          email: 'b@example.com',
+          name: 'B',
+          locale: 'ja-JP',
+          learningLanguage: 'es-ES',
+          nativeLanguage: 'en-US',
+        );
 
-          final container = ProviderContainer(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(profileA)),
-            ],
-          );
-          addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(profileA)),
+          ],
+        );
+        addTearDown(container.dispose);
 
-          final sub = container.listen(appPreferencesCtrlProvider, (_, _) {});
-          addTearDown(sub.close);
+        final sub = container.listen(appPreferencesCtrlProvider, (_, _) {});
+        addTearDown(sub.close);
 
-          await container.read(authCtrlProvider.future);
-          await firstSelectStarted.future;
+        await container.read(authCtrlProvider.future);
+        await firstSelectStarted.future;
 
-          final authCtrl =
-              container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
-          authCtrl.state = const AsyncData(AuthSignedIn(profile: profileB));
-          await _pump();
+        final authCtrl =
+            container.read(authCtrlProvider.notifier) as _SignedInAuthCtrl;
+        authCtrl.state = const AsyncData(AuthSignedIn(profile: profileB));
+        await _pump();
 
-          releaseFirstSelect.complete();
-          final resolved = await container.read(
-            appPreferencesCtrlProvider.future,
-          );
-          await _pump();
+        releaseFirstSelect.complete();
+        final resolved = await container.read(
+          appPreferencesCtrlProvider.future,
+        );
+        await _pump();
 
-          expect(authCtrl.updateProfileCalls, isEmpty);
-          expect(resolved.effectiveLearningLanguage, 'es-ES');
-          expect(resolved.effectiveNativeLanguage, 'en-US');
-          expect(resolved.effectiveDisplayLocale, const Locale('ja', 'JP'));
-        },
-      );
+        expect(authCtrl.updateProfileCalls, isEmpty);
+        expect(resolved.effectiveLearningLanguage, 'es-ES');
+        expect(resolved.effectiveNativeLanguage, 'en-US');
+        expect(resolved.effectiveDisplayLocale, const Locale('ja', 'JP'));
+      });
     });
   });
 }

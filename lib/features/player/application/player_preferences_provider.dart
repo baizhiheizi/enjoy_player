@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
+
 import '../../../data/db/app_database_provider.dart';
 import '../../../data/db/settings_keys.dart';
 import '../domain/player_settings.dart';

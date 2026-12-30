@@ -25,60 +25,57 @@ import '../../../support/test_path_provider.dart';
 import '_craft_entries_test_harness.dart';
 
 void main() {
-  test(
-    'a failed Mini-Echo assessment surfaces the ASR failure and clears assessing state',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp(
-        'craft_echo_assess_test_',
-      );
-      addTearDown(() => deleteTempDir(root));
-      final originalPathProvider = PathProviderPlatform.instance;
-      PathProviderPlatform.instance = TestPathProvider(root.path);
-      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+  test('a failed Mini-Echo assessment surfaces the ASR failure and clears assessing state', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp(
+      'craft_echo_assess_test_',
+    );
+    addTearDown(() => deleteTempDir(root));
+    final originalPathProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = TestPathProvider(root.path);
+    addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-      final entry = craftEchoEntry('entry-echo');
-      await db.craftEntryDao.insertRow(entry.toRow());
+    final entry = craftEchoEntry('entry-echo');
+    await db.craftEntryDao.insertRow(entry.toRow());
 
-      final tempTake = File(p.join(root.path, 'echo_take.wav'));
-      await tempTake.writeAsBytes(buildPcm16Wav(const [1000, -1000, 1000]));
+    final tempTake = File(p.join(root.path, 'echo_take.wav'));
+    await tempTake.writeAsBytes(buildPcm16Wav(const [1000, -1000, 1000]));
 
-      final container = craftTestContainer(
-        db,
-        cacheDir: root,
-        micFactory: () => MicCaptureSession(
-          recorderFactory: () =>
-              FakeMicRecorder()..stopResult = () => tempTake.path,
-        ),
-        assessment: FailingAssessmentCapability(),
-      );
-      addTearDown(container.dispose);
+    final container = craftTestContainer(
+      db,
+      cacheDir: root,
+      micFactory: () => MicCaptureSession(
+        recorderFactory: () =>
+            FakeMicRecorder()..stopResult = () => tempTake.path,
+      ),
+      assessment: FailingAssessmentCapability(),
+    );
+    addTearDown(container.dispose);
 
-      await container.read(authCtrlProvider.future);
-      final ctrl = container.read(craftEntriesControllerProvider.notifier);
-      final model = CraftEntryModel.fromRow(
-        (await db.craftEntryDao.getById('entry-echo'))!,
-      );
+    await container.read(authCtrlProvider.future);
+    final ctrl = container.read(craftEntriesControllerProvider.notifier);
+    final model = CraftEntryModel.fromRow(
+      (await db.craftEntryDao.getById('entry-echo'))!,
+    );
 
-      await ctrl.startMiniEcho(model);
-      expect(
-        container.read(craftEntriesControllerProvider).recordingEchoEntryId,
-        'entry-echo',
-      );
+    await ctrl.startMiniEcho(model);
+    expect(
+      container.read(craftEntriesControllerProvider).recordingEchoEntryId,
+      'entry-echo',
+    );
 
-      final feedback = await ctrl.stopMiniEchoAndAssess(model);
+    final feedback = await ctrl.stopMiniEchoAndAssess(model);
 
-      expect(feedback, isNull);
-      final state = container.read(craftEntriesControllerProvider);
-      expect(state.assessingEchoEntryId, isNull);
-      expect(state.recordingEchoEntryId, isNull);
-      expect(state.failure, isA<CraftAsrFailure>());
-      final row = await db.craftEntryDao.getById('entry-echo');
-      expect(row!.bestPronunciationScore, isNull);
-      expect(row.practiceCount, 0);
-    },
-  );
+    expect(feedback, isNull);
+    final state = container.read(craftEntriesControllerProvider);
+    expect(state.assessingEchoEntryId, isNull);
+    expect(state.recordingEchoEntryId, isNull);
+    expect(state.failure, isA<CraftAsrFailure>());
+    final row = await db.craftEntryDao.getById('entry-echo');
+    expect(row!.bestPronunciationScore, isNull);
+    expect(row.practiceCount, 0);
+  });
 
   group('Mini-Echo take retention and assessment races', () {
     test(
@@ -258,51 +255,48 @@ void main() {
       expect(row.practiceCount, 0);
     });
 
-    test(
-      'A-B-A resets billing and lookup state and discards the earlier Craft assessment',
-      () async {
-        final gated = GatedAssessmentCapability();
-        final auth = newMutableCraftAuth();
-        final h = await createCraftEchoHarness(assessment: gated, auth: auth);
+    test('A-B-A resets billing and lookup state and discards the earlier Craft assessment', () async {
+      final gated = GatedAssessmentCapability();
+      final auth = newMutableCraftAuth();
+      final h = await createCraftEchoHarness(assessment: gated, auth: auth);
 
-        final c = h.container;
-        c.read(storeIapCtrlProvider);
-        final tier = c.read(tierReconcileCtrlProvider.notifier);
-        tier.markPurchasePending();
-        final cache = c.read(aiTranslationCacheProvider);
-        await cache.remember(
-          kind: AiKind.translation,
-          key: 'a',
-          value: const TranslationResult(
-            translatedText: 'A',
-            targetLanguage: 'en',
-          ),
-        );
-        final session = c.read(accountSessionCtrlProvider);
-        await h.ctrl.startMiniEcho(h.model);
-        final stopFuture = h.ctrl.stopMiniEchoAndAssess(h.model);
-        await pumpEventQueue();
-        expect(
-          h.container.read(craftEntriesControllerProvider).assessingEchoEntryId,
-          h.model.id,
-        );
+      final c = h.container;
+      c.read(storeIapCtrlProvider);
+      final tier = c.read(tierReconcileCtrlProvider.notifier);
+      tier.markPurchasePending();
+      final cache = c.read(aiTranslationCacheProvider);
+      await cache.remember(
+        kind: AiKind.translation,
+        key: 'a',
+        value: const TranslationResult(
+          translatedText: 'A',
+          targetLanguage: 'en',
+        ),
+      );
+      final session = c.read(accountSessionCtrlProvider);
+      await h.ctrl.startMiniEcho(h.model);
+      final stopFuture = h.ctrl.stopMiniEchoAndAssess(h.model);
+      await pumpEventQueue();
+      expect(
+        h.container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+        h.model.id,
+      );
 
-        auth.switchTo('u2');
-        expect(session.isCurrent, isFalse);
-        expect(tier.hasPendingPurchase, isFalse);
-        expect(cache.peek(kind: AiKind.translation, key: 'a'), isNull);
-        auth.switchTo('u1');
-        expect(c.read(accountSessionCtrlProvider).epoch, session.epoch + 2);
-        gated.gate.complete(succeedingAssessmentResult());
-        final feedback = await stopFuture;
+      auth.switchTo('u2');
+      expect(session.isCurrent, isFalse);
+      expect(tier.hasPendingPurchase, isFalse);
+      expect(cache.peek(kind: AiKind.translation, key: 'a'), isNull);
+      auth.switchTo('u1');
+      expect(c.read(accountSessionCtrlProvider).epoch, session.epoch + 2);
+      gated.gate.complete(succeedingAssessmentResult());
+      final feedback = await stopFuture;
 
-        expect(feedback, isNull);
-        final row = await h.db.craftEntryDao.getById('entry-echo');
-        expect(row!.lastAssessmentJson, isNull);
-        expect(row.bestPronunciationScore, isNull);
-        expect(row.practiceCount, 0);
-      },
-    );
+      expect(feedback, isNull);
+      final row = await h.db.craftEntryDao.getById('entry-echo');
+      expect(row!.lastAssessmentJson, isNull);
+      expect(row.bestPronunciationScore, isNull);
+      expect(row.practiceCount, 0);
+    });
 
     test('a failed take keeps its recorded variant for later retry', () async {
       final capability = FlakyAssessmentCapability();
@@ -327,332 +321,317 @@ void main() {
       expect(capability.calls, 1);
     });
 
-    test(
-      'restarting Mini-Echo after cancelling a pending start does not kill the new recorder',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
-        final root = await Directory.systemTemp.createTemp(
-          'craft_echo_restart_test_',
-        );
-        addTearDown(() => deleteTempDir(root));
-        final originalPathProvider = PathProviderPlatform.instance;
-        PathProviderPlatform.instance = TestPathProvider(root.path);
-        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+    test('restarting Mini-Echo after cancelling a pending start does not kill the new recorder', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp(
+        'craft_echo_restart_test_',
+      );
+      addTearDown(() => deleteTempDir(root));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-        final entry = craftEchoEntry('entry-echo');
-        await db.craftEntryDao.insertRow(entry.toRow());
-        final gated = GatedFakeMicRecorder();
-        final fresh = FakeMicRecorder();
-        var micIndex = 0;
-        final sessionRecorders = [gated, fresh];
+      final entry = craftEchoEntry('entry-echo');
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final gated = GatedFakeMicRecorder();
+      final fresh = FakeMicRecorder();
+      var micIndex = 0;
+      final sessionRecorders = [gated, fresh];
 
-        final container = craftTestContainer(
-          db,
-          cacheDir: root,
-          micFactory: () {
-            final assigned = micIndex < sessionRecorders.length
-                ? sessionRecorders[micIndex++]
-                : FakeMicRecorder();
-            var used = false;
-            return MicCaptureSession(
-              recorderFactory: () {
-                if (!used) {
-                  used = true;
-                  return assigned;
-                }
-                return FakeMicRecorder();
-              },
-            );
-          },
-          assessment: SucceedingAssessmentCapability(),
-        );
-        addTearDown(container.dispose);
+      final container = craftTestContainer(
+        db,
+        cacheDir: root,
+        micFactory: () {
+          final assigned = micIndex < sessionRecorders.length
+              ? sessionRecorders[micIndex++]
+              : FakeMicRecorder();
+          var used = false;
+          return MicCaptureSession(
+            recorderFactory: () {
+              if (!used) {
+                used = true;
+                return assigned;
+              }
+              return FakeMicRecorder();
+            },
+          );
+        },
+        assessment: SucceedingAssessmentCapability(),
+      );
+      addTearDown(container.dispose);
 
-        await container.read(authCtrlProvider.future);
-        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
-        final firstStart = ctrl.startMiniEcho(entry);
-        while (gated.startedPaths.isEmpty) {
-          await pumpEventQueue();
-        }
-        await ctrl.cancelMiniEcho(entry.id);
-
-        await ctrl.startMiniEcho(entry);
-        expect(
-          container.read(craftEntriesControllerProvider).recordingEchoEntryId,
-          entry.id,
-        );
-        expect(fresh.stopCalls, 0);
-
-        gated.startGate.complete();
-        await firstStart;
-
-        expect(
-          container.read(craftEntriesControllerProvider).recordingEchoEntryId,
-          entry.id,
-        );
-        expect(fresh.stopCalls, 0);
-        expect(gated.stopCalls, greaterThanOrEqualTo(1));
-      },
-    );
-
-    test(
-      'starting Mini-Echo on another entry is blocked while an assessment is running',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
-        final root = await Directory.systemTemp.createTemp(
-          'craft_echo_overlap_test_',
-        );
-        addTearDown(() => deleteTempDir(root));
-        final originalPathProvider = PathProviderPlatform.instance;
-        PathProviderPlatform.instance = TestPathProvider(root.path);
-        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
-
-        final entryA = craftEchoEntry('entry-a');
-        final entryB = craftEchoEntry('entry-b');
-        await db.craftEntryDao.insertRow(entryA.toRow());
-        await db.craftEntryDao.insertRow(entryB.toRow());
-
-        final gatedAssessment = GatedAssessmentCapability();
-        final recorder = FakeMicRecorder()
-          ..stopResult = () {
-            final file = File(p.join(root.path, 'take_a.wav'));
-            file.writeAsBytesSync(buildPcm16Wav(const [100, -100]));
-            return file.path;
-          };
-
-        final container = craftTestContainer(
-          db,
-          cacheDir: root,
-          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
-          assessment: gatedAssessment,
-        );
-        addTearDown(container.dispose);
-
-        await container.read(authCtrlProvider.future);
-        final ctrl = container.read(craftEntriesControllerProvider.notifier);
-
-        await ctrl.startMiniEcho(entryA);
-        final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+      final firstStart = ctrl.startMiniEcho(entry);
+      while (gated.startedPaths.isEmpty) {
         await pumpEventQueue();
-        expect(
-          container.read(craftEntriesControllerProvider).assessingEchoEntryId,
-          entryA.id,
-        );
+      }
+      await ctrl.cancelMiniEcho(entry.id);
 
-        await ctrl.startMiniEcho(entryB);
-        var state = container.read(craftEntriesControllerProvider);
-        expect(state.recordingEchoEntryId, isNull);
-        expect(state.startingEchoEntryId, isNull);
-        expect(state.assessingEchoEntryId, entryA.id);
+      await ctrl.startMiniEcho(entry);
+      expect(
+        container.read(craftEntriesControllerProvider).recordingEchoEntryId,
+        entry.id,
+      );
+      expect(fresh.stopCalls, 0);
 
-        gatedAssessment.gate.complete(succeedingAssessmentResult());
-        await stopFuture;
-        state = container.read(craftEntriesControllerProvider);
-        expect(state.assessingEchoEntryId, isNull);
-      },
-    );
+      gated.startGate.complete();
+      await firstStart;
 
-    test(
-      'gated Mini-Echo restart uses unique temp files so late cancel preserves new take',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
-        final root = await Directory.systemTemp.createTemp(
-          'craft_echo_unique_temp_',
-        );
-        addTearDown(() => deleteTempDir(root));
-        final originalPathProvider = PathProviderPlatform.instance;
-        PathProviderPlatform.instance = TestPathProvider(root.path);
-        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+      expect(
+        container.read(craftEntriesControllerProvider).recordingEchoEntryId,
+        entry.id,
+      );
+      expect(fresh.stopCalls, 0);
+      expect(gated.stopCalls, greaterThanOrEqualTo(1));
+    });
 
-        final entry = craftEchoEntry('entry-echo');
-        await db.craftEntryDao.insertRow(entry.toRow());
-        final gated = GatedFakeMicRecorder();
-        final fresh = FakeMicRecorder();
-        String? freshWrittenPath;
-        var micIndex = 0;
+    test('starting Mini-Echo on another entry is blocked while an assessment is running', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp(
+        'craft_echo_overlap_test_',
+      );
+      addTearDown(() => deleteTempDir(root));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-        final container = craftTestContainer(
-          db,
-          cacheDir: root,
-          micFactory: () {
-            final isFirst = micIndex++ == 0;
-            final assigned = isFirst ? gated : fresh;
-            if (!isFirst) {
-              fresh.stopResult = () {
-                final path = fresh.startedPaths.single;
-                File(path)
-                  ..parent.createSync(recursive: true)
-                  ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
-                freshWrittenPath = path;
-                return path;
-              };
-            }
-            var used = false;
-            return MicCaptureSession(
-              recorderFactory: () {
-                if (!used) {
-                  used = true;
-                  return assigned;
-                }
-                return FakeMicRecorder();
-              },
-            );
-          },
-          assessment: SucceedingAssessmentCapability(),
-        );
-        addTearDown(container.dispose);
+      final entryA = craftEchoEntry('entry-a');
+      final entryB = craftEchoEntry('entry-b');
+      await db.craftEntryDao.insertRow(entryA.toRow());
+      await db.craftEntryDao.insertRow(entryB.toRow());
 
-        await container.read(authCtrlProvider.future);
-        final ctrl = container.read(craftEntriesControllerProvider.notifier);
-
-        final firstStart = ctrl.startMiniEcho(entry);
-        while (gated.startedPaths.isEmpty) {
-          await pumpEventQueue();
-        }
-        final staleTempPath = gated.startedPaths.single;
-        gated.stopResult = () {
-          File(staleTempPath)
-            ..parent.createSync(recursive: true)
-            ..writeAsBytesSync(buildPcm16Wav(const [1, 2]));
-          return staleTempPath;
+      final gatedAssessment = GatedAssessmentCapability();
+      final recorder = FakeMicRecorder()
+        ..stopResult = () {
+          final file = File(p.join(root.path, 'take_a.wav'));
+          file.writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+          return file.path;
         };
 
-        await ctrl.cancelMiniEcho(entry.id);
-        await ctrl.startMiniEcho(entry);
-        expect(fresh.startedPaths.single, isNot(equals(staleTempPath)));
+      final container = craftTestContainer(
+        db,
+        cacheDir: root,
+        micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+        assessment: gatedAssessment,
+      );
+      addTearDown(container.dispose);
 
-        gated.startGate.complete();
-        await firstStart;
-        expect(await File(staleTempPath).exists(), isFalse);
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
-        final feedback = await ctrl.stopMiniEchoAndAssess(entry);
-        expect(feedback, isNotNull);
-        expect(freshWrittenPath, isNotNull);
-        expect(await File(feedback!.takePath!).exists(), isTrue);
-      },
-    );
+      await ctrl.startMiniEcho(entryA);
+      final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+      await pumpEventQueue();
+      expect(
+        container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+        entryA.id,
+      );
 
-    test(
-      'assessRetainedTake is blocked while another card is recording or stopping',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
-        final root = await Directory.systemTemp.createTemp(
-          'craft_echo_retry_race_',
-        );
-        addTearDown(() => deleteTempDir(root));
-        final originalPathProvider = PathProviderPlatform.instance;
-        PathProviderPlatform.instance = TestPathProvider(root.path);
-        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+      await ctrl.startMiniEcho(entryB);
+      var state = container.read(craftEntriesControllerProvider);
+      expect(state.recordingEchoEntryId, isNull);
+      expect(state.startingEchoEntryId, isNull);
+      expect(state.assessingEchoEntryId, entryA.id);
 
-        final takeB = File(p.join(root.path, 'retained_b.wav'))
-          ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
-        final entryA = craftEchoEntry('entry-a');
-        final entryB = craftEchoEntry('entry-b').copyWith(
-          lastTakePath: takeB.path,
-          lastAssessmentVariant: CraftVariant.natural,
-        );
-        await db.craftEntryDao.insertRow(entryA.toRow());
-        await db.craftEntryDao.insertRow(entryB.toRow());
+      gatedAssessment.gate.complete(succeedingAssessmentResult());
+      await stopFuture;
+      state = container.read(craftEntriesControllerProvider);
+      expect(state.assessingEchoEntryId, isNull);
+    });
 
-        final stopGate = Completer<void>();
-        final recorder = GatedStopFakeMicRecorder(stopGate)
-          ..stopResult = () {
-            final f = File(p.join(root.path, 'take_a.wav'))
-              ..writeAsBytesSync(buildPcm16Wav(const [200, -200]));
-            return f.path;
-          };
-        final assessment = SucceedingAssessmentCapability();
+    test('gated Mini-Echo restart uses unique temp files so late cancel preserves new take', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp(
+        'craft_echo_unique_temp_',
+      );
+      addTearDown(() => deleteTempDir(root));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-        final container = craftTestContainer(
-          db,
-          cacheDir: root,
-          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
-          assessment: assessment,
-        );
-        addTearDown(container.dispose);
+      final entry = craftEchoEntry('entry-echo');
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final gated = GatedFakeMicRecorder();
+      final fresh = FakeMicRecorder();
+      String? freshWrittenPath;
+      var micIndex = 0;
 
-        await container.read(authCtrlProvider.future);
-        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      final container = craftTestContainer(
+        db,
+        cacheDir: root,
+        micFactory: () {
+          final isFirst = micIndex++ == 0;
+          final assigned = isFirst ? gated : fresh;
+          if (!isFirst) {
+            fresh.stopResult = () {
+              final path = fresh.startedPaths.single;
+              File(path)
+                ..parent.createSync(recursive: true)
+                ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+              freshWrittenPath = path;
+              return path;
+            };
+          }
+          var used = false;
+          return MicCaptureSession(
+            recorderFactory: () {
+              if (!used) {
+                used = true;
+                return assigned;
+              }
+              return FakeMicRecorder();
+            },
+          );
+        },
+        assessment: SucceedingAssessmentCapability(),
+      );
+      addTearDown(container.dispose);
 
-        await ctrl.startMiniEcho(entryA);
-        expect(await ctrl.assessRetainedTake(entryB), isNull);
-        expect(assessment.calls, 0);
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
-        final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+      final firstStart = ctrl.startMiniEcho(entry);
+      while (gated.startedPaths.isEmpty) {
         await pumpEventQueue();
-        expect(
-          container.read(craftEntriesControllerProvider).assessingEchoEntryId,
-          entryA.id,
-        );
-        expect(await ctrl.assessRetainedTake(entryB), isNull);
+      }
+      final staleTempPath = gated.startedPaths.single;
+      gated.stopResult = () {
+        File(staleTempPath)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(buildPcm16Wav(const [1, 2]));
+        return staleTempPath;
+      };
 
-        stopGate.complete();
-        final feedback = await stopFuture;
-        expect(feedback, isNotNull);
-        expect(feedback!.entryId, entryA.id);
-        expect(assessment.calls, 1);
-      },
-    );
+      await ctrl.cancelMiniEcho(entry.id);
+      await ctrl.startMiniEcho(entry);
+      expect(fresh.startedPaths.single, isNot(equals(staleTempPath)));
 
-    test(
-      'account switch during stopMiniEchoAndAssess discards take without copying to new user',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
-        final root = await Directory.systemTemp.createTemp(
-          'craft_echo_stop_switch_',
-        );
-        addTearDown(() => deleteTempDir(root));
-        final originalPathProvider = PathProviderPlatform.instance;
-        PathProviderPlatform.instance = TestPathProvider(root.path);
-        addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+      gated.startGate.complete();
+      await firstStart;
+      expect(await File(staleTempPath).exists(), isFalse);
 
-        final entry = craftEchoEntry('entry-echo');
-        await db.craftEntryDao.insertRow(entry.toRow());
+      final feedback = await ctrl.stopMiniEchoAndAssess(entry);
+      expect(feedback, isNotNull);
+      expect(freshWrittenPath, isNotNull);
+      expect(await File(feedback!.takePath!).exists(), isTrue);
+    });
 
-        final stopGate = Completer<void>();
-        final recorder = GatedStopFakeMicRecorder(stopGate)
-          ..stopResult = () {
-            final f = File(p.join(root.path, 'temp_u1.wav'))
-              ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
-            return f.path;
-          };
-        final auth = newMutableCraftAuth();
-        final assessment = SucceedingAssessmentCapability();
+    test('assessRetainedTake is blocked while another card is recording or stopping', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp(
+        'craft_echo_retry_race_',
+      );
+      addTearDown(() => deleteTempDir(root));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
 
-        final container = craftTestContainer(
-          db,
-          cacheDir: root,
-          micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
-          assessment: assessment,
-          auth: auth,
-        );
-        addTearDown(container.dispose);
+      final takeB = File(p.join(root.path, 'retained_b.wav'))
+        ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+      final entryA = craftEchoEntry('entry-a');
+      final entryB = craftEchoEntry('entry-b').copyWith(
+        lastTakePath: takeB.path,
+        lastAssessmentVariant: CraftVariant.natural,
+      );
+      await db.craftEntryDao.insertRow(entryA.toRow());
+      await db.craftEntryDao.insertRow(entryB.toRow());
 
-        await container.read(authCtrlProvider.future);
-        final ctrl = container.read(craftEntriesControllerProvider.notifier);
+      final stopGate = Completer<void>();
+      final recorder = GatedStopFakeMicRecorder(stopGate)
+        ..stopResult = () {
+          final f = File(p.join(root.path, 'take_a.wav'))
+            ..writeAsBytesSync(buildPcm16Wav(const [200, -200]));
+          return f.path;
+        };
+      final assessment = SucceedingAssessmentCapability();
 
-        await ctrl.startMiniEcho(entry);
-        final stopFuture = ctrl.stopMiniEchoAndAssess(entry);
-        await pumpEventQueue();
+      final container = craftTestContainer(
+        db,
+        cacheDir: root,
+        micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+        assessment: assessment,
+      );
+      addTearDown(container.dispose);
 
-        auth.switchTo('u2');
-        stopGate.complete();
-        final feedback = await stopFuture;
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
 
-        expect(feedback, isNull);
-        expect(assessment.calls, 0);
-        expect(
-          Directory(p.join(root.path, 'craft_takes', 'u2')).existsSync(),
-          isFalse,
-        );
-        expect(await File(p.join(root.path, 'temp_u1.wav')).exists(), isFalse);
-      },
-    );
+      await ctrl.startMiniEcho(entryA);
+      expect(await ctrl.assessRetainedTake(entryB), isNull);
+      expect(assessment.calls, 0);
+
+      final stopFuture = ctrl.stopMiniEchoAndAssess(entryA);
+      await pumpEventQueue();
+      expect(
+        container.read(craftEntriesControllerProvider).assessingEchoEntryId,
+        entryA.id,
+      );
+      expect(await ctrl.assessRetainedTake(entryB), isNull);
+
+      stopGate.complete();
+      final feedback = await stopFuture;
+      expect(feedback, isNotNull);
+      expect(feedback!.entryId, entryA.id);
+      expect(assessment.calls, 1);
+    });
+
+    test('account switch during stopMiniEchoAndAssess discards take without copying to new user', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp(
+        'craft_echo_stop_switch_',
+      );
+      addTearDown(() => deleteTempDir(root));
+      final originalPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+      addTearDown(() => PathProviderPlatform.instance = originalPathProvider);
+
+      final entry = craftEchoEntry('entry-echo');
+      await db.craftEntryDao.insertRow(entry.toRow());
+
+      final stopGate = Completer<void>();
+      final recorder = GatedStopFakeMicRecorder(stopGate)
+        ..stopResult = () {
+          final f = File(p.join(root.path, 'temp_u1.wav'))
+            ..writeAsBytesSync(buildPcm16Wav(const [100, -100]));
+          return f.path;
+        };
+      final auth = newMutableCraftAuth();
+      final assessment = SucceedingAssessmentCapability();
+
+      final container = craftTestContainer(
+        db,
+        cacheDir: root,
+        micFactory: () => MicCaptureSession(recorderFactory: () => recorder),
+        assessment: assessment,
+        auth: auth,
+      );
+      addTearDown(container.dispose);
+
+      await container.read(authCtrlProvider.future);
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+      await ctrl.startMiniEcho(entry);
+      final stopFuture = ctrl.stopMiniEchoAndAssess(entry);
+      await pumpEventQueue();
+
+      auth.switchTo('u2');
+      stopGate.complete();
+      final feedback = await stopFuture;
+
+      expect(feedback, isNull);
+      expect(assessment.calls, 0);
+      expect(
+        Directory(p.join(root.path, 'craft_takes', 'u2')).existsSync(),
+        isFalse,
+      );
+      expect(await File(p.join(root.path, 'temp_u1.wav')).exists(), isFalse);
+    });
   });
 }

@@ -129,9 +129,8 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
                           _splitterHovered,
                           v,
                         ),
-                        semanticLabel: AppLocalizations.of(
-                          context,
-                        )!.playerTranscriptResizeHint,
+                        semanticLabel: AppLocalizations.of(context)!
+                            .playerTranscriptResizeHint,
                         onDragDelta: (dx) => _applyDragDelta(total, dx),
                         onDragEnd: () =>
                             widget.onTranscriptSplitWidthCommitted?.call(

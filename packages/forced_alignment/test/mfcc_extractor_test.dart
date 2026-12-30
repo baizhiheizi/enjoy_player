@@ -235,30 +235,27 @@ void main() {
     expect(extractorMap, oracleMap);
   });
 
-  test(
-    'immutable tables are reentrant across independent and reused scratch buffers',
-    () {
-      final pcmA = _corpus(1, 0);
-      final pcmB = _corpus(1, 1);
-      final expectedA = extractMfccFrames(pcmA, kMfccPresetMedium);
-      final expectedB = extractMfccFrames(pcmB, kMfccPresetMedium);
+  test('immutable tables are reentrant across independent and reused scratch buffers', () {
+    final pcmA = _corpus(1, 0);
+    final pcmB = _corpus(1, 1);
+    final expectedA = extractMfccFrames(pcmA, kMfccPresetMedium);
+    final expectedB = extractMfccFrames(pcmB, kMfccPresetMedium);
 
-      final scratch = MfccScratch(kMfccPresetMedium.fftSize);
-      final reusedA = extractMfccFrames(
-        pcmA,
-        kMfccPresetMedium,
-        scratch: scratch,
-      );
-      final reusedB = extractMfccFrames(
-        pcmB,
-        kMfccPresetMedium,
-        scratch: scratch,
-      );
-      final freshA = extractMfccFrames(pcmA, kMfccPresetMedium);
+    final scratch = MfccScratch(kMfccPresetMedium.fftSize);
+    final reusedA = extractMfccFrames(
+      pcmA,
+      kMfccPresetMedium,
+      scratch: scratch,
+    );
+    final reusedB = extractMfccFrames(
+      pcmB,
+      kMfccPresetMedium,
+      scratch: scratch,
+    );
+    final freshA = extractMfccFrames(pcmA, kMfccPresetMedium);
 
-      expect(reusedA.data, expectedA.data);
-      expect(reusedB.data, expectedB.data);
-      expect(freshA.data, expectedA.data);
-    },
-  );
+    expect(reusedA.data, expectedA.data);
+    expect(reusedB.data, expectedB.data);
+    expect(freshA.data, expectedA.data);
+  });
 }

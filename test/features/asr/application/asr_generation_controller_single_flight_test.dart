@@ -16,6 +16,7 @@ import 'package:enjoy_player/features/asr/application/asr_generation_controller.
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 /// ASR capability that blocks every `transcribe` call on its own gate, so a
@@ -131,103 +132,100 @@ void main() {
     },
   );
 
-  test(
-    'stale pass finishing language lookup after superseding pass succeeds does not overwrite state',
-    () async {
-      final firstLookupStarted = Completer<void>();
-      final releaseFirstLookup = Completer<void>();
-      var audioLookups = 0;
-      final gatedDb = AppDatabase(
-        executor: NativeDatabase.memory().interceptWith(
-          _GatedAudioLookupInterceptor(
-            onAudioSelect: () async {
-              audioLookups++;
-              if (audioLookups == 1) {
-                firstLookupStarted.complete();
-                await releaseFirstLookup.future;
-              }
-            },
-          ),
+  test('stale pass finishing language lookup after superseding pass succeeds does not overwrite state', () async {
+    final firstLookupStarted = Completer<void>();
+    final releaseFirstLookup = Completer<void>();
+    var audioLookups = 0;
+    final gatedDb = AppDatabase(
+      executor: NativeDatabase.memory().interceptWith(
+        _GatedAudioLookupInterceptor(
+          onAudioSelect: () async {
+            audioLookups++;
+            if (audioLookups == 1) {
+              firstLookupStarted.complete();
+              await releaseFirstLookup.future;
+            }
+          },
         ),
-      );
-      addTearDown(gatedDb.close);
+      ),
+    );
+    addTearDown(gatedDb.close);
 
-      final now = DateTime.utc(2026);
-      await gatedDb.audioDao.insertRow(
-        AudioRow(
-          id: 'audio-1',
-          aid: 'aid-1',
-          provider: 'user',
-          title: 'Audio',
-          description: null,
-          thumbnailUrl: null,
-          durationSeconds: 10,
-          language: 'es',
-          translationKey: null,
-          sourceText: null,
-          voice: null,
-          source: null,
-          localUri: 'file://$sourcePath',
-          md5: null,
-          size: 3,
-          mediaUrl: null,
-          syncStatus: null,
-          serverUpdatedAt: null,
-          createdAt: now,
-          updatedAt: now,
+    final now = DateTime.utc(2026);
+    await gatedDb.audioDao.insertRow(
+      AudioRow(
+        id: 'audio-1',
+        aid: 'aid-1',
+        provider: 'user',
+        title: 'Audio',
+        description: null,
+        thumbnailUrl: null,
+        durationSeconds: 10,
+        language: 'es',
+        translationKey: null,
+        sourceText: null,
+        voice: null,
+        source: null,
+        localUri: 'file://$sourcePath',
+        md5: null,
+        size: 3,
+        mediaUrl: null,
+        syncStatus: null,
+        serverUpdatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final capability = _GatedAsrCapability();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(gatedDb),
+        transcriptRepositoryProvider.overrideWithValue(
+          TranscriptRepository(gatedDb),
         ),
-      );
+        asrCapabilityProvider.overrideWithValue(capability),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(
+      asrGenerationControllerProvider('audio-1'),
+      (_, _) {},
+    );
+    addTearDown(sub.close);
 
-      final capability = _GatedAsrCapability();
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(gatedDb),
-          transcriptRepositoryProvider.overrideWithValue(
-            TranscriptRepository(gatedDb),
-          ),
-          asrCapabilityProvider.overrideWithValue(capability),
-        ],
-      );
-      addTearDown(container.dispose);
-      final sub = container.listen(
-        asrGenerationControllerProvider('audio-1'),
-        (_, _) {},
-      );
-      addTearDown(sub.close);
+    final ctrl = container.read(
+      asrGenerationControllerProvider('audio-1').notifier,
+    );
 
-      final ctrl = container.read(
-        asrGenerationControllerProvider('audio-1').notifier,
-      );
+    final first = ctrl.generateTranscript(
+      mediaSourceUri: sourcePath,
+      kind: MediaKind.audio,
+    );
+    await firstLookupStarted.future;
 
-      final first = ctrl.generateTranscript(
-        mediaSourceUri: sourcePath,
-        kind: MediaKind.audio,
-      );
-      await firstLookupStarted.future;
+    final second = ctrl.generateTranscript(
+      mediaSourceUri: sourcePath,
+      kind: MediaKind.audio,
+    );
+    await waitFor(() => capability.callCount == 1);
+    capability.gates[0].complete();
+    await second;
 
-      final second = ctrl.generateTranscript(
-        mediaSourceUri: sourcePath,
-        kind: MediaKind.audio,
-      );
-      await waitFor(() => capability.callCount == 1);
-      capability.gates[0].complete();
-      await second;
+    final winner = container
+        .read(asrGenerationControllerProvider('audio-1'))
+        .value;
+    expect(winner?.phase, AsrGenerationPhase.success);
 
-      final winner = container
-          .read(asrGenerationControllerProvider('audio-1'))
-          .value;
-      expect(winner?.phase, AsrGenerationPhase.success);
+    releaseFirstLookup.complete();
+    await first;
 
-      releaseFirstLookup.complete();
-      await first;
-
-      final afterStale = container
-          .read(asrGenerationControllerProvider('audio-1'))
-          .value;
-      expect(afterStale?.phase, AsrGenerationPhase.success);
-      expect(afterStale?.trackId, winner?.trackId);
-    },
-  );
+    final afterStale = container
+        .read(asrGenerationControllerProvider('audio-1'))
+        .value;
+    expect(afterStale?.phase, AsrGenerationPhase.success);
+    expect(afterStale?.trackId, winner?.trackId);
+  });
 }
 
 class _GatedAudioLookupInterceptor extends drift.QueryInterceptor {

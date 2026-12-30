@@ -225,9 +225,8 @@ class LibrarySearchResultLine extends StatelessWidget {
       sliver: SliverToBoxAdapter(
         child: Text(
           l10n.librarySearchResults(count, query),
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(fontSize: 13, color: t.ink3),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontSize: 13, color: t.ink3),
         ),
       ),
     );

@@ -10,7 +10,9 @@ import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
+
 import '../helpers/fake_craft_card_audio_engine.dart';
+
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
@@ -182,307 +184,295 @@ CraftEntryModel _entryWithoutAudio(String id) => CraftEntryModel(
 );
 
 void main() {
-  test(
-    'stopPlayback and account switch abort in-flight synthesize before DB write, download, or play',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_synth_');
-      addTearDown(() => deleteTempDir(root));
+  test('stopPlayback and account switch abort in-flight synthesize before DB write, download, or play', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_synth_');
+    addTearDown(() => deleteTempDir(root));
 
-      final entry = _entryWithoutAudio('entry-synth');
-      await db.craftEntryDao.insertRow(entry.toRow());
+    final entry = _entryWithoutAudio('entry-synth');
+    await db.craftEntryDao.insertRow(entry.toRow());
 
-      final env = _FakeSessionEnv(db);
-      final synthGate = Completer<Map<String, dynamic>>();
-      final entriesApi1 = _GatedEntriesApi(synthGate);
-      var httpDownloads = 0;
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
+    final env = _FakeSessionEnv(db);
+    final synthGate = Completer<Map<String, dynamic>>();
+    final entriesApi1 = _GatedEntriesApi(synthGate);
+    var httpDownloads = 0;
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
 
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => entriesApi1,
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient((_) async {
-            httpDownloads++;
-            return http.Response.bytes([73, 68, 51, 1], 200);
-          }),
-          resolveCacheDir: () async => root,
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => entriesApi1,
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient((_) async {
+          httpDownloads++;
+          return http.Response.bytes([73, 68, 51, 1], 200);
+        }),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
+
+    final playFuture = coordinator.playEntryAudioAndAlign(entry);
+    await entriesApi1.synthesizeStarted.future;
+    expect(env.state.loadingAudioEntryId, entry.id);
+
+    await coordinator.stopPlayback();
+    expect(env.state.loadingAudioEntryId, isNull);
+
+    synthGate.complete({
+      'audioUrl': 'https://enjoy.test/audio/new.mp3',
+      'durationMs': 900,
+      'entry': {
+        'id': entry.id,
+        'inputKind': 'text',
+        'inputMode': 'native_or_mixed',
+        'sourceText': 'schedule is tight',
+        'targetLanguage': 'en-US',
+        'naturalText': 'Changed on server.',
+        'conciseText': 'Too tight.',
+        'formalText': 'Our timeline is quite constrained.',
+        'createdAt': '2026-12-07T09:00:00.000000Z',
+        'updatedAt': '2026-12-07T09:05:00.000000Z',
+      },
+    });
+    await playFuture;
+
+    expect(httpDownloads, 0);
+    expect(engine.playedPaths, isEmpty);
+    expect(env.state.playingEntryId, isNull);
+    final row = await db.craftEntryDao.getById(entry.id);
+    expect(row!.naturalText, 'The timeline is too tight.');
+
+    final synthGate2 = Completer<Map<String, dynamic>>();
+    final entriesApi2 = _GatedEntriesApi(synthGate2);
+    final coordinator2 = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => entriesApi2,
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient((_) async {
+          httpDownloads++;
+          return http.Response.bytes([73, 68, 51, 1], 200);
+        }),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator2.dispose);
+
+    final switchFuture = coordinator2.playEntryAudioAndAlign(entry);
+    await entriesApi2.synthesizeStarted.future;
+    env.userId = 'u2';
+    coordinator2.handleAccountSwitch();
+    synthGate2.complete({
+      'audioUrl': 'https://enjoy.test/audio/u1.mp3',
+      'durationMs': 900,
+    });
+    await switchFuture;
+
+    expect(httpDownloads, 0);
+    expect(engine.playedPaths, isEmpty);
+    expect(env.state.playingEntryId, isNull);
+  });
+
+  test('stopPlayback and account switch abort in-flight audio download before engine play', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_dl_');
+    addTearDown(() => deleteTempDir(root));
+
+    final entry = _entryWithAudio('entry-dl');
+    final env = _FakeSessionEnv(db);
+    final dlStarted1 = Completer<void>();
+    final dlGate1 = Completer<http.Response>();
+    final dlStarted2 = Completer<void>();
+    final dlGate2 = Completer<http.Response>();
+    var callIndex = 0;
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
+
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient((_) {
+          final idx = callIndex++;
+          if (idx == 0) {
+            if (!dlStarted1.isCompleted) dlStarted1.complete();
+            return dlGate1.future;
+          }
+          if (!dlStarted2.isCompleted) dlStarted2.complete();
+          return dlGate2.future;
+        }),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
+
+    final play1 = coordinator.playEntryAudioAndAlign(entry);
+    await dlStarted1.future;
+    await coordinator.stopPlayback();
+    dlGate1.complete(http.Response.bytes([73, 68, 51, 1], 200));
+    await play1;
+    expect(engine.playedPaths, isEmpty);
+    expect(env.state.playingEntryId, isNull);
+
+    final entry2 = _entryWithAudio('entry-dl-2').copyWith(
+      audioVariants: const {
+        'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/natural2.mp3',
+          durationMs: 1000,
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
+      },
+    );
+    final play2 = coordinator.playEntryAudioAndAlign(entry2);
+    await dlStarted2.future;
+    env.userId = 'u2';
+    dlGate2.complete(http.Response.bytes([73, 68, 51, 2], 200));
+    await play2;
+    expect(engine.playedPaths, isEmpty);
+    expect(env.state.playingEntryId, isNull);
+  });
 
-      final playFuture = coordinator.playEntryAudioAndAlign(entry);
-      await entriesApi1.synthesizeStarted.future;
-      expect(env.state.loadingAudioEntryId, entry.id);
+  test('stopPlayback during engine.playFile stops engine and account switch aborts background alignment DB write', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_align_');
+    addTearDown(() => deleteTempDir(root));
 
-      await coordinator.stopPlayback();
-      expect(env.state.loadingAudioEntryId, isNull);
+    final entry = _entryWithAudio('entry-align');
+    await db.craftEntryDao.insertRow(entry.toRow());
+    final env = _FakeSessionEnv(db);
 
-      synthGate.complete({
-        'audioUrl': 'https://enjoy.test/audio/new.mp3',
-        'durationMs': 900,
-        'entry': {
-          'id': entry.id,
-          'inputKind': 'text',
-          'inputMode': 'native_or_mixed',
-          'sourceText': 'schedule is tight',
-          'targetLanguage': 'en-US',
-          'naturalText': 'Changed on server.',
-          'conciseText': 'Too tight.',
-          'formalText': 'Our timeline is quite constrained.',
-          'createdAt': '2026-12-07T09:00:00.000000Z',
-          'updatedAt': '2026-12-07T09:05:00.000000Z',
-        },
-      });
-      await playFuture;
+    final playGate = Completer<void>();
+    final gatedEngine = _GatedPlayEngine(playGate: playGate);
+    addTearDown(gatedEngine.dispose);
 
-      expect(httpDownloads, 0);
-      expect(engine.playedPaths, isEmpty);
-      expect(env.state.playingEntryId, isNull);
-      final row = await db.craftEntryDao.getById(entry.id);
-      expect(row!.naturalText, 'The timeline is too tight.');
-
-      final synthGate2 = Completer<Map<String, dynamic>>();
-      final entriesApi2 = _GatedEntriesApi(synthGate2);
-      final coordinator2 = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => entriesApi2,
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient((_) async {
-            httpDownloads++;
-            return http.Response.bytes([73, 68, 51, 1], 200);
-          }),
-          resolveCacheDir: () async => root,
+    final coordStopDuringPlay = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator2.dispose);
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => gatedEngine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordStopDuringPlay.dispose);
 
-      final switchFuture = coordinator2.playEntryAudioAndAlign(entry);
-      await entriesApi2.synthesizeStarted.future;
-      env.userId = 'u2';
-      coordinator2.handleAccountSwitch();
-      synthGate2.complete({
-        'audioUrl': 'https://enjoy.test/audio/u1.mp3',
-        'durationMs': 900,
-      });
-      await switchFuture;
+    final p1 = coordStopDuringPlay.playEntryAudioAndAlign(entry);
+    await gatedEngine.playStarted.future;
+    await coordStopDuringPlay.stopPlayback();
+    playGate.complete();
+    await p1;
+    expect(gatedEngine.stopCount, greaterThanOrEqualTo(2));
+    expect(env.state.playingEntryId, isNull);
 
-      expect(httpDownloads, 0);
-      expect(engine.playedPaths, isEmpty);
-      expect(env.state.playingEntryId, isNull);
-    },
-  );
+    final alignStarted = Completer<void>();
+    final alignGate = Completer<List<Map<String, Object>>?>();
+    final readyEngine = FakeCraftCardAudioEngine();
+    addTearDown(readyEngine.dispose);
 
-  test(
-    'stopPlayback and account switch abort in-flight audio download before engine play',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_dl_');
-      addTearDown(() => deleteTempDir(root));
-
-      final entry = _entryWithAudio('entry-dl');
-      final env = _FakeSessionEnv(db);
-      final dlStarted1 = Completer<void>();
-      final dlGate1 = Completer<http.Response>();
-      final dlStarted2 = Completer<void>();
-      final dlGate2 = Completer<http.Response>();
-      var callIndex = 0;
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
-
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient((_) {
-            final idx = callIndex++;
-            if (idx == 0) {
-              if (!dlStarted1.isCompleted) dlStarted1.complete();
-              return dlGate1.future;
-            }
-            if (!dlStarted2.isCompleted) dlStarted2.complete();
-            return dlGate2.future;
-          }),
-          resolveCacheDir: () async => root,
+    final coordAlign = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => readyEngine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) {
+            if (!alignStarted.isCompleted) alignStarted.complete();
+            return alignGate.future;
+          },
+    );
+    addTearDown(coordAlign.dispose);
 
-      final play1 = coordinator.playEntryAudioAndAlign(entry);
-      await dlStarted1.future;
-      await coordinator.stopPlayback();
-      dlGate1.complete(http.Response.bytes([73, 68, 51, 1], 200));
-      await play1;
-      expect(engine.playedPaths, isEmpty);
-      expect(env.state.playingEntryId, isNull);
+    await coordAlign.playEntryAudioAndAlign(entry);
+    expect(env.state.playingEntryId, entry.id);
+    await alignStarted.future;
 
-      final entry2 = _entryWithAudio('entry-dl-2').copyWith(
-        audioVariants: const {
-          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
-            audioUrl: 'https://enjoy.test/audio/natural2.mp3',
-            durationMs: 1000,
-          ),
-        },
-      );
-      final play2 = coordinator.playEntryAudioAndAlign(entry2);
-      await dlStarted2.future;
-      env.userId = 'u2';
-      dlGate2.complete(http.Response.bytes([73, 68, 51, 2], 200));
-      await play2;
-      expect(engine.playedPaths, isEmpty);
-      expect(env.state.playingEntryId, isNull);
-    },
-  );
+    env.userId = 'u2';
+    coordAlign.handleAccountSwitch();
+    alignGate.complete([
+      {'word': 'The', 'startMs': 0, 'endMs': 200},
+    ]);
+    await pumpEventQueue();
 
-  test(
-    'stopPlayback during engine.playFile stops engine and account switch aborts background alignment DB write',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_align_');
-      addTearDown(() => deleteTempDir(root));
+    final row = await db.craftEntryDao.getById(entry.id);
+    expect(row!.alignmentJson, isNull);
+  });
 
-      final entry = _entryWithAudio('entry-align');
-      await db.craftEntryDao.insertRow(entry.toRow());
-      final env = _FakeSessionEnv(db);
+  test('togglePlay pauses on second toggle and resumes without re-calling playFile', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_toggle_');
+    addTearDown(() => deleteTempDir(root));
 
-      final playGate = Completer<void>();
-      final gatedEngine = _GatedPlayEngine(playGate: playGate);
-      addTearDown(gatedEngine.dispose);
+    final entry = _entryWithAudio('entry-toggle');
+    final env = _FakeSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
 
-      final coordStopDuringPlay = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
         ),
-        readEngineFactory: () =>
-            () => gatedEngine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordStopDuringPlay.dispose);
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
 
-      final p1 = coordStopDuringPlay.playEntryAudioAndAlign(entry);
-      await gatedEngine.playStarted.future;
-      await coordStopDuringPlay.stopPlayback();
-      playGate.complete();
-      await p1;
-      expect(gatedEngine.stopCount, greaterThanOrEqualTo(2));
-      expect(env.state.playingEntryId, isNull);
+    await coordinator.togglePlay(entry);
+    expect(engine.playedPaths, hasLength(1));
+    expect(env.state.playingEntryId, entry.id);
 
-      final alignStarted = Completer<void>();
-      final alignGate = Completer<List<Map<String, Object>>?>();
-      final readyEngine = FakeCraftCardAudioEngine();
-      addTearDown(readyEngine.dispose);
+    await coordinator.togglePlay(entry);
+    expect(engine.pauseCount, 1);
+    expect(engine.stopCount, 0);
+    expect(engine.isPaused, isTrue);
+    expect(env.state.playingEntryId, isNull);
+    expect(coordinator.pausedEntryId, entry.id);
 
-      final coordAlign = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
-        ),
-        readEngineFactory: () =>
-            () => readyEngine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) {
-              if (!alignStarted.isCompleted) alignStarted.complete();
-              return alignGate.future;
-            },
-      );
-      addTearDown(coordAlign.dispose);
-
-      await coordAlign.playEntryAudioAndAlign(entry);
-      expect(env.state.playingEntryId, entry.id);
-      await alignStarted.future;
-
-      env.userId = 'u2';
-      coordAlign.handleAccountSwitch();
-      alignGate.complete([
-        {'word': 'The', 'startMs': 0, 'endMs': 200},
-      ]);
-      await pumpEventQueue();
-
-      final row = await db.craftEntryDao.getById(entry.id);
-      expect(row!.alignmentJson, isNull);
-    },
-  );
-
-  test(
-    'togglePlay pauses on second toggle and resumes without re-calling playFile',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_toggle_');
-      addTearDown(() => deleteTempDir(root));
-
-      final entry = _entryWithAudio('entry-toggle');
-      final env = _FakeSessionEnv(db);
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
-
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
-        ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
-
-      await coordinator.togglePlay(entry);
-      expect(engine.playedPaths, hasLength(1));
-      expect(env.state.playingEntryId, entry.id);
-
-      await coordinator.togglePlay(entry);
-      expect(engine.pauseCount, 1);
-      expect(engine.stopCount, 0);
-      expect(engine.isPaused, isTrue);
-      expect(env.state.playingEntryId, isNull);
-      expect(coordinator.pausedEntryId, entry.id);
-
-      await coordinator.togglePlay(entry);
-      expect(engine.resumeCount, 1);
-      expect(engine.playedPaths, hasLength(1));
-      expect(engine.isPlaying, isTrue);
-      expect(engine.isPaused, isFalse);
-      expect(env.state.playingEntryId, entry.id);
-      expect(coordinator.pausedEntryId, isNull);
-    },
-  );
+    await coordinator.togglePlay(entry);
+    expect(engine.resumeCount, 1);
+    expect(engine.playedPaths, hasLength(1));
+    expect(engine.isPlaying, isTrue);
+    expect(engine.isPaused, isFalse);
+    expect(env.state.playingEntryId, entry.id);
+    expect(coordinator.pausedEntryId, isNull);
+  });
 
   test(
     'switching entry, variant, or speed clears paused state and starts fresh',
@@ -728,80 +718,74 @@ void main() {
     expect(env.state.failure, isA<CraftTtsFailure>());
   });
 
-  test(
-    'FakeCraftCardAudioEngine.seek records and updates position and CraftPreviewController.seek is safe without player',
-    () async {
-      final fakeEngine = FakeCraftCardAudioEngine();
-      addTearDown(fakeEngine.dispose);
-      expect(fakeEngine.position, Duration.zero);
-      await fakeEngine.seek(const Duration(milliseconds: 1450));
-      expect(fakeEngine.position, const Duration(milliseconds: 1450));
-      expect(fakeEngine.seekPositions, [const Duration(milliseconds: 1450)]);
-      await fakeEngine.stop();
-      expect(fakeEngine.position, Duration.zero);
+  test('FakeCraftCardAudioEngine.seek records and updates position and CraftPreviewController.seek is safe without player', () async {
+    final fakeEngine = FakeCraftCardAudioEngine();
+    addTearDown(fakeEngine.dispose);
+    expect(fakeEngine.position, Duration.zero);
+    await fakeEngine.seek(const Duration(milliseconds: 1450));
+    expect(fakeEngine.position, const Duration(milliseconds: 1450));
+    expect(fakeEngine.seekPositions, [const Duration(milliseconds: 1450)]);
+    await fakeEngine.stop();
+    expect(fakeEngine.position, Duration.zero);
 
-      final preview = CraftPreviewController();
-      await preview.seek(const Duration(milliseconds: 500));
-      await preview.dispose();
-      await preview.seek(const Duration(milliseconds: 800));
-    },
-  );
+    final preview = CraftPreviewController();
+    await preview.seek(const Duration(milliseconds: 500));
+    await preview.dispose();
+    await preview.seek(const Duration(milliseconds: 800));
+  });
 
-  test(
-    'stopPlayback during beforePlay aborts pending resume without resuming engine',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_rsm_abort_');
-      addTearDown(() => deleteTempDir(root));
+  test('stopPlayback during beforePlay aborts pending resume without resuming engine', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_rsm_abort_');
+    addTearDown(() => deleteTempDir(root));
 
-      final entry = _entryWithAudio('entry-rsm-abort');
-      final env = _FakeSessionEnv(db);
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
-      final beforePlayStarted = Completer<void>();
-      final beforePlayGate = Completer<void>();
-      var gateNextBeforePlay = false;
+    final entry = _entryWithAudio('entry-rsm-abort');
+    final env = _FakeSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
+    final beforePlayStarted = Completer<void>();
+    final beforePlayGate = Completer<void>();
+    var gateNextBeforePlay = false;
 
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-        beforePlay: () async {
-          if (!gateNextBeforePlay) return true;
-          if (!beforePlayStarted.isCompleted) beforePlayStarted.complete();
-          await beforePlayGate.future;
-          return true;
-        },
-      );
-      addTearDown(coordinator.dispose);
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+      beforePlay: () async {
+        if (!gateNextBeforePlay) return true;
+        if (!beforePlayStarted.isCompleted) beforePlayStarted.complete();
+        await beforePlayGate.future;
+        return true;
+      },
+    );
+    addTearDown(coordinator.dispose);
 
-      await coordinator.togglePlay(entry);
-      await coordinator.togglePlay(entry);
-      expect(coordinator.pausedEntryId, entry.id);
+    await coordinator.togglePlay(entry);
+    await coordinator.togglePlay(entry);
+    expect(coordinator.pausedEntryId, entry.id);
 
-      gateNextBeforePlay = true;
-      final resumeFuture = coordinator.togglePlay(entry);
-      await beforePlayStarted.future;
-      await coordinator.stopPlayback();
-      beforePlayGate.complete();
-      await resumeFuture;
+    gateNextBeforePlay = true;
+    final resumeFuture = coordinator.togglePlay(entry);
+    await beforePlayStarted.future;
+    await coordinator.stopPlayback();
+    beforePlayGate.complete();
+    await resumeFuture;
 
-      expect(engine.resumeCount, 0);
-      expect(env.state.playingEntryId, isNull);
-      expect(coordinator.pausedEntryId, isNull);
-    },
-  );
+    expect(engine.resumeCount, 0);
+    expect(env.state.playingEntryId, isNull);
+    expect(coordinator.pausedEntryId, isNull);
+  });
 
   test(
     'stopPlayback clears state and local playing flag when engine.stop throws',
@@ -891,133 +875,118 @@ void main() {
     },
   );
 
-  test(
-    'playFromOffset seeks in place when playing, seeks+resumes when paused, and loads+seeks otherwise',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_offset_');
-      addTearDown(() => deleteTempDir(root));
+  test('playFromOffset seeks in place when playing, seeks+resumes when paused, and loads+seeks otherwise', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_offset_');
+    addTearDown(() => deleteTempDir(root));
 
-      final entryA = _entryWithAudio('entry-off-a');
-      final entryB = _entryWithAudio('entry-off-b').copyWith(
-        audioVariants: const {
-          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
-            audioUrl: 'https://enjoy.test/audio/off-b.mp3',
-            durationMs: 2000,
-          ),
-        },
-      );
-      final env = _FakeSessionEnv(db);
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
-
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
+    final entryA = _entryWithAudio('entry-off-a');
+    final entryB = _entryWithAudio('entry-off-b').copyWith(
+      audioVariants: const {
+        'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/off-b.mp3',
+          durationMs: 2000,
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
+      },
+    );
+    final env = _FakeSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
 
-      await coordinator.playFromOffset(
-        entryA,
-        const Duration(milliseconds: 1200),
-      );
-      expect(engine.playedPaths, hasLength(1));
-      expect(engine.seekPositions, [const Duration(milliseconds: 1200)]);
-      expect(env.state.playingEntryId, entryA.id);
-
-      await coordinator.playFromOffset(
-        entryA,
-        const Duration(milliseconds: 450),
-      );
-      expect(engine.playedPaths, hasLength(1));
-      expect(engine.seekPositions.last, const Duration(milliseconds: 450));
-
-      await coordinator.pausePlayback();
-      expect(coordinator.pausedEntryId, entryA.id);
-      await coordinator.playFromOffset(
-        entryA,
-        const Duration(milliseconds: 800),
-      );
-      expect(engine.playedPaths, hasLength(1));
-      expect(engine.resumeCount, 1);
-      expect(engine.seekPositions.last, const Duration(milliseconds: 800));
-      expect(env.state.playingEntryId, entryA.id);
-
-      await coordinator.playFromOffset(
-        entryB,
-        const Duration(milliseconds: -50),
-      );
-      expect(engine.playedPaths, hasLength(2));
-      expect(env.state.playingEntryId, entryB.id);
-    },
-  );
-
-  test(
-    'playFromOffset while paused at 0.85 seeks and resumes at 0.85 without re-synthesizing',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_off_85_');
-      addTearDown(() => deleteTempDir(root));
-
-      final entry = _entryWithAudio('entry-off-85').copyWith(
-        audioVariants: const {
-          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
-            audioUrl: 'https://enjoy.test/audio/off-85.mp3',
-            durationMs: 2400,
-          ),
-        },
-      );
-      final env = _FakeSessionEnv(db);
-      final engine = FakeCraftCardAudioEngine();
-      addTearDown(engine.dispose);
-
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => CraftAudioCache(
-          httpClient: MockClient(
-            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
-          ),
-          resolveCacheDir: () async => root,
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
         ),
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
 
-      await coordinator.togglePlay(entry, speed: 0.85);
-      await coordinator.pausePlayback();
-      expect(coordinator.pausedEntryId, entry.id);
-      expect(env.state.playingSpeed, 0.85);
+    await coordinator.playFromOffset(
+      entryA,
+      const Duration(milliseconds: 1200),
+    );
+    expect(engine.playedPaths, hasLength(1));
+    expect(engine.seekPositions, [const Duration(milliseconds: 1200)]);
+    expect(env.state.playingEntryId, entryA.id);
 
-      await coordinator.playFromOffset(
-        entry,
-        const Duration(milliseconds: 900),
-        speed: 0.85,
-      );
-      expect(engine.playedPaths, hasLength(1));
-      expect(engine.seekPositions, [const Duration(milliseconds: 900)]);
-      expect(engine.resumeCount, 1);
-      expect(env.state.playingEntryId, entry.id);
-      expect(env.state.playingSpeed, 0.85);
-    },
-  );
+    await coordinator.playFromOffset(entryA, const Duration(milliseconds: 450));
+    expect(engine.playedPaths, hasLength(1));
+    expect(engine.seekPositions.last, const Duration(milliseconds: 450));
+
+    await coordinator.pausePlayback();
+    expect(coordinator.pausedEntryId, entryA.id);
+    await coordinator.playFromOffset(entryA, const Duration(milliseconds: 800));
+    expect(engine.playedPaths, hasLength(1));
+    expect(engine.resumeCount, 1);
+    expect(engine.seekPositions.last, const Duration(milliseconds: 800));
+    expect(env.state.playingEntryId, entryA.id);
+
+    await coordinator.playFromOffset(entryB, const Duration(milliseconds: -50));
+    expect(engine.playedPaths, hasLength(2));
+    expect(env.state.playingEntryId, entryB.id);
+  });
+
+  test('playFromOffset while paused at 0.85 seeks and resumes at 0.85 without re-synthesizing', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_off_85_');
+    addTearDown(() => deleteTempDir(root));
+
+    final entry = _entryWithAudio('entry-off-85').copyWith(
+      audioVariants: const {
+        'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/off-85.mp3',
+          durationMs: 2400,
+        ),
+      },
+    );
+    final env = _FakeSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
+
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+        ),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
+
+    await coordinator.togglePlay(entry, speed: 0.85);
+    await coordinator.pausePlayback();
+    expect(coordinator.pausedEntryId, entry.id);
+    expect(env.state.playingSpeed, 0.85);
+
+    await coordinator.playFromOffset(
+      entry,
+      const Duration(milliseconds: 900),
+      speed: 0.85,
+    );
+    expect(engine.playedPaths, hasLength(1));
+    expect(engine.seekPositions, [const Duration(milliseconds: 900)]);
+    expect(engine.resumeCount, 1);
+    expect(env.state.playingEntryId, entry.id);
+    expect(env.state.playingSpeed, 0.85);
+  });
 
   test(
     'stale onComplete from previous track does not clear newly started track',
@@ -1085,61 +1054,58 @@ void main() {
     },
   );
 
-  test(
-    'denied focus on playFile and resume clears playback state and releases oversized leases',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-      final root = await Directory.systemTemp.createTemp('craft_pb_deny_');
-      addTearDown(() => deleteTempDir(root));
+  test('denied focus on playFile and resume clears playback state and releases oversized leases', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_deny_');
+    addTearDown(() => deleteTempDir(root));
 
-      final entry = _entryWithAudio('entry-deny-focus');
-      final env = _FakeSessionEnv(db);
-      final engine = FakeCraftCardAudioEngine()..allowPlay = false;
-      addTearDown(engine.dispose);
-      final cache = CraftAudioCache(
-        httpClient: MockClient(
-          (_) async => http.Response.bytes(List<int>.filled(64, 7), 200),
-        ),
-        resolveCacheDir: () async => root,
-        maxBytes: 16,
-      );
+    final entry = _entryWithAudio('entry-deny-focus');
+    final env = _FakeSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine()..allowPlay = false;
+    addTearDown(engine.dispose);
+    final cache = CraftAudioCache(
+      httpClient: MockClient(
+        (_) async => http.Response.bytes(List<int>.filled(64, 7), 200),
+      ),
+      resolveCacheDir: () async => root,
+      maxBytes: 16,
+    );
 
-      final coordinator = CraftEntryPlaybackCoordinator(
-        env: env,
-        readEntriesApi: () => _GatedEntriesApi(Completer()),
-        readAudioCache: () => cache,
-        readEngineFactory: () =>
-            () => engine,
-        readAlignEntry: () =>
-            ({required audioFile, required text, required language}) async =>
-                null,
-      );
-      addTearDown(coordinator.dispose);
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => cache,
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async =>
+              null,
+    );
+    addTearDown(coordinator.dispose);
 
-      await coordinator.playEntryAudioAndAlign(entry);
-      await pumpEventQueue();
-      expect(env.state.playingEntryId, isNull);
-      expect(env.state.loadingAudioEntryId, isNull);
-      expect(env.state.failure, isNull);
-      expect(cache.activeOversizedFileCount, 0);
+    await coordinator.playEntryAudioAndAlign(entry);
+    await pumpEventQueue();
+    expect(env.state.playingEntryId, isNull);
+    expect(env.state.loadingAudioEntryId, isNull);
+    expect(env.state.failure, isNull);
+    expect(cache.activeOversizedFileCount, 0);
 
-      engine.allowPlay = true;
-      await coordinator.playEntryAudioAndAlign(entry);
-      expect(env.state.playingEntryId, entry.id);
-      expect(cache.activeOversizedFileCount, 1);
+    engine.allowPlay = true;
+    await coordinator.playEntryAudioAndAlign(entry);
+    expect(env.state.playingEntryId, entry.id);
+    expect(cache.activeOversizedFileCount, 1);
 
-      await coordinator.pausePlayback();
-      expect(coordinator.pausedEntryId, entry.id);
-      expect(cache.activeOversizedFileCount, 1);
+    await coordinator.pausePlayback();
+    expect(coordinator.pausedEntryId, entry.id);
+    expect(cache.activeOversizedFileCount, 1);
 
-      engine.allowResume = false;
-      await coordinator.togglePlay(entry);
-      await pumpEventQueue();
-      expect(env.state.playingEntryId, isNull);
-      expect(coordinator.pausedEntryId, isNull);
-      expect(env.state.failure, isNull);
-      expect(cache.activeOversizedFileCount, 0);
-    },
-  );
+    engine.allowResume = false;
+    await coordinator.togglePlay(entry);
+    await pumpEventQueue();
+    expect(env.state.playingEntryId, isNull);
+    expect(coordinator.pausedEntryId, isNull);
+    expect(env.state.failure, isNull);
+    expect(cache.activeOversizedFileCount, 0);
+  });
 }

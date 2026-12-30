@@ -13,6 +13,7 @@ import '../../../core/application/single_flight_gate.dart';
 import '../../../core/player/player_metadata_patcher.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
+
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 
 part 'transcript_fetch_controller.g.dart';

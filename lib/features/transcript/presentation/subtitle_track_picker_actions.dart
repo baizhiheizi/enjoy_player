@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+
 import 'transcript_actions.dart';
 import 'transcript_busy_action.dart';
 

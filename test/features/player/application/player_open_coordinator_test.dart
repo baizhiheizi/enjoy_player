@@ -251,64 +251,60 @@ void main() {
       },
     );
 
-    test(
-      'migrates legacy blur-only session by deriving loop from active transcript line',
-      () async {
-        final now = DateTime.now();
-        await db.transcriptDao.upsert(
-          TranscriptRow(
-            id: 'tr-1',
-            targetType: 'Audio',
-            targetId: 'hang-1',
-            language: 'en',
-            source: 'official',
-            label: 'English',
-            timelineJson:
-                '[{"start":0,"duration":2000,"text":"Line 1"},{"start":2000,"duration":3000,"text":"Line 2"}]',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+    test('migrates legacy blur-only session by deriving loop from active transcript line', () async {
+      final now = DateTime.now();
+      await db.transcriptDao.upsert(
+        TranscriptRow(
+          id: 'tr-1',
+          targetType: 'Audio',
+          targetId: 'hang-1',
+          language: 'en',
+          source: 'official',
+          label: 'English',
+          timelineJson: '[{"start":0,"duration":2000,"text":"Line 1"},{"start":2000,"duration":3000,"text":"Line 2"}]',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
 
-        await db.echoSessionDao.upsert(
-          EchoSessionRow(
-            id: 'es-legacy-blur',
-            targetType: 'Audio',
-            targetId: 'hang-1',
-            language: 'en',
-            currentTimeMs: 2500,
-            playbackRate: 1,
-            volume: 1,
-            recordingsCount: 0,
-            recordingsDurationMs: 0,
-            currentSegmentIndex: -1,
-            echoActive: false,
-            echoStartLine: -1,
-            echoEndLine: -1,
-            echoStartMs: null,
-            echoEndMs: null,
-            blurActive: true,
-            createdAt: now,
-            updatedAt: now,
-            startedAt: now,
-            lastActiveAt: now,
-          ),
-        );
+      await db.echoSessionDao.upsert(
+        EchoSessionRow(
+          id: 'es-legacy-blur',
+          targetType: 'Audio',
+          targetId: 'hang-1',
+          language: 'en',
+          currentTimeMs: 2500,
+          playbackRate: 1,
+          volume: 1,
+          recordingsCount: 0,
+          recordingsDurationMs: 0,
+          currentSegmentIndex: -1,
+          echoActive: false,
+          echoStartLine: -1,
+          echoEndLine: -1,
+          echoStartMs: null,
+          echoEndMs: null,
+          blurActive: true,
+          createdAt: now,
+          updatedAt: now,
+          startedAt: now,
+          lastActiveAt: now,
+        ),
+      );
 
-        await container
-            .read(playerControllerProvider.notifier)
-            .openCoordinator
-            .run('hang-1');
+      await container
+          .read(playerControllerProvider.notifier)
+          .openCoordinator
+          .run('hang-1');
 
-        expect(container.read(transcriptBlurModeProvider), isTrue);
-        final echo = container.read(echoModeProvider);
-        expect(echo.active, isTrue);
-        expect(echo.startLineIndex, 1);
-        expect(echo.endLineIndex, 1);
-        expect(echo.startTimeSeconds, 2.0);
-        expect(echo.endTimeSeconds, 5.0);
-      },
-    );
+      expect(container.read(transcriptBlurModeProvider), isTrue);
+      final echo = container.read(echoModeProvider);
+      expect(echo.active, isTrue);
+      expect(echo.startLineIndex, 1);
+      expect(echo.endLineIndex, 1);
+      expect(echo.startTimeSeconds, 2.0);
+      expect(echo.endTimeSeconds, 5.0);
+    });
 
     test(
       'a wedged post-open command degrades instead of hanging the open',
@@ -868,98 +864,95 @@ void main() {
     );
   });
 
-  group(
-    'PlayerOpenCoordinator.run re-reads the per-user database on a session switch',
-    () {
-      test(
-        'the second open drives the switched-in database, not the closed one',
-        () async {
-          final db1 = _CountingEchoDb(executor: NativeDatabase.memory());
-          final db2 = _CountingEchoDb(executor: NativeDatabase.memory());
-          final bystanderDb = AppDatabase(executor: NativeDatabase.memory());
-          final fake = FakePlayerEngine();
-          var currentDb = db1;
-          final container = ProviderContainer(
-            overrides: [
-              appDatabaseProvider.overrideWith((ref) => currentDb),
-              playerEngineTestDoubleProvider.overrideWithValue(fake),
-              transcriptRepositoryProvider.overrideWithValue(
-                TranscriptRepository(bystanderDb),
-              ),
-            ],
-          );
-          var db1Closed = false;
-          addTearDown(() async {
-            await pumpEventQueue();
-            container.dispose();
-            if (!db1Closed) await db1.close();
-            await db2.close();
-            await bystanderDb.close();
-            await fake.dispose();
-          });
-
-          final file = File(
-            p.join(
-              Directory.systemTemp.path,
-              'enjoy_open_db_switch_${DateTime.now().microsecondsSinceEpoch}.mp3',
+  group('PlayerOpenCoordinator.run re-reads the per-user database on a session switch', () {
+    test(
+      'the second open drives the switched-in database, not the closed one',
+      () async {
+        final db1 = _CountingEchoDb(executor: NativeDatabase.memory());
+        final db2 = _CountingEchoDb(executor: NativeDatabase.memory());
+        final bystanderDb = AppDatabase(executor: NativeDatabase.memory());
+        final fake = FakePlayerEngine();
+        var currentDb = db1;
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWith((ref) => currentDb),
+            playerEngineTestDoubleProvider.overrideWithValue(fake),
+            transcriptRepositoryProvider.overrideWithValue(
+              TranscriptRepository(bystanderDb),
             ),
-          );
-          await file.writeAsBytes([1]);
-          addTearDown(() async {
-            if (await file.exists()) await file.delete();
-          });
-          final now = DateTime.now();
-          Future<void> insertHangRow(AppDatabase db) => db.audioDao.insertRow(
-            AudioRow(
-              id: 'hang-1',
-              aid: 'x',
-              provider: 'user',
-              title: 't',
-              description: null,
-              thumbnailUrl: null,
-              durationSeconds: 600,
-              language: 'en',
-              translationKey: null,
-              sourceText: null,
-              voice: null,
-              source: null,
-              localUri: Uri.file(file.path).toString(),
-              md5: null,
-              size: 1,
-              mediaUrl: null,
-              syncStatus: null,
-              serverUpdatedAt: null,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-          await insertHangRow(db1);
-          await insertHangRow(db2);
+          ],
+        );
+        var db1Closed = false;
+        addTearDown(() async {
+          await pumpEventQueue();
+          container.dispose();
+          if (!db1Closed) await db1.close();
+          await db2.close();
+          await bystanderDb.close();
+          await fake.dispose();
+        });
 
-          final controller = container.read(playerControllerProvider.notifier);
-          await controller.openCoordinator.run('hang-1');
-          expect(db1.countingDao.getLatestCalls, 1);
+        final file = File(
+          p.join(
+            Directory.systemTemp.path,
+            'enjoy_open_db_switch_${DateTime.now().microsecondsSinceEpoch}.mp3',
+          ),
+        );
+        await file.writeAsBytes([1]);
+        addTearDown(() async {
+          if (await file.exists()) await file.delete();
+        });
+        final now = DateTime.now();
+        Future<void> insertHangRow(AppDatabase db) => db.audioDao.insertRow(
+          AudioRow(
+            id: 'hang-1',
+            aid: 'x',
+            provider: 'user',
+            title: 't',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 600,
+            language: 'en',
+            translationKey: null,
+            sourceText: null,
+            voice: null,
+            source: null,
+            localUri: Uri.file(file.path).toString(),
+            md5: null,
+            size: 1,
+            mediaUrl: null,
+            syncStatus: null,
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await insertHangRow(db1);
+        await insertHangRow(db2);
 
-          currentDb = db2;
-          container.invalidate(appDatabaseProvider);
-          await db1.close();
-          db1Closed = true;
+        final controller = container.read(playerControllerProvider.notifier);
+        await controller.openCoordinator.run('hang-1');
+        expect(db1.countingDao.getLatestCalls, 1);
 
-          await controller.openCoordinator.run('hang-1');
-          expect(
-            db2.countingDao.getLatestCalls,
-            1,
-            reason: 'the second open must read the switched-in database',
-          );
-          expect(
-            db1.countingDao.getLatestCalls,
-            1,
-            reason: 'the closed database must not be touched again',
-          );
-        },
-      );
-    },
-  );
+        currentDb = db2;
+        container.invalidate(appDatabaseProvider);
+        await db1.close();
+        db1Closed = true;
+
+        await controller.openCoordinator.run('hang-1');
+        expect(
+          db2.countingDao.getLatestCalls,
+          1,
+          reason: 'the second open must read the switched-in database',
+        );
+        expect(
+          db1.countingDao.getLatestCalls,
+          1,
+          reason: 'the closed database must not be touched again',
+        );
+      },
+    );
+  });
 
   group('PlayerOpenCoordinator.run stale poster capture', () {
     late AppDatabase db;

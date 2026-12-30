@@ -109,9 +109,8 @@ class CraftWideInputRow extends StatelessWidget {
                     Expanded(
                       child: Text(
                         l10n.craftLongTextHint,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodySmall?.copyWith(color: t.brandInk),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: t.brandInk),
                       ),
                     ),
                   ],

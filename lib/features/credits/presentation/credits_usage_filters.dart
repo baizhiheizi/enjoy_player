@@ -79,9 +79,8 @@ class FiltersGroup extends StatelessWidget {
           ),
         Text(
           l10n.creditsUsageUtcDates,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(fontSize: 12.5, color: t.ink3),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontSize: 12.5, color: t.ink3),
         ),
       ],
     );

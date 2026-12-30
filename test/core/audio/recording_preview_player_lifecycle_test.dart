@@ -167,80 +167,77 @@ final class _FakeMkPlayer implements mk.Player {
 }
 
 void main() {
-  test(
-    'allocates lazily after init and releases after idle timeout on stop/complete',
-    () async {
-      final events = <String>[];
-      final created = <_FakeMkPlayer>[];
-      final player = RecordingPreviewPlayer(
-        idleTimeout: const Duration(milliseconds: 80),
-        ensureInitialized: () => events.add('init'),
-        playerFactory: () {
-          events.add('create');
-          final fake = _FakeMkPlayer();
-          created.add(fake);
-          return fake;
-        },
-      );
+  test('allocates lazily after init and releases after idle timeout on stop/complete', () async {
+    final events = <String>[];
+    final created = <_FakeMkPlayer>[];
+    final player = RecordingPreviewPlayer(
+      idleTimeout: const Duration(milliseconds: 80),
+      ensureInitialized: () => events.add('init'),
+      playerFactory: () {
+        events.add('create');
+        final fake = _FakeMkPlayer();
+        created.add(fake);
+        return fake;
+      },
+    );
 
-      expect(events, isEmpty);
-      expect(player.hasNativePlayer, isFalse);
+    expect(events, isEmpty);
+    expect(player.hasNativePlayer, isFalse);
 
-      final playingEmissions = <bool>[];
-      var completedCount = 0;
-      final firstCompleted = Completer<void>();
-      final playingSub = player.playing.listen(playingEmissions.add);
-      final completedSub = player.completed.listen((_) {
-        completedCount++;
-        if (!firstCompleted.isCompleted) firstCompleted.complete();
-      });
-      addTearDown(() async {
-        await playingSub.cancel();
-        await completedSub.cancel();
-        await player.dispose();
-      });
+    final playingEmissions = <bool>[];
+    var completedCount = 0;
+    final firstCompleted = Completer<void>();
+    final playingSub = player.playing.listen(playingEmissions.add);
+    final completedSub = player.completed.listen((_) {
+      completedCount++;
+      if (!firstCompleted.isCompleted) firstCompleted.complete();
+    });
+    addTearDown(() async {
+      await playingSub.cancel();
+      await completedSub.cancel();
+      await player.dispose();
+    });
 
-      await player.playUrl('https://cdn.example/one.mp3');
-      expect(events, ['init', 'create']);
-      expect(player.hasNativePlayer, isTrue);
-      expect(created, hasLength(1));
+    await player.playUrl('https://cdn.example/one.mp3');
+    expect(events, ['init', 'create']);
+    expect(player.hasNativePlayer, isTrue);
+    expect(created, hasLength(1));
 
-      await Future<void>.delayed(const Duration(milliseconds: 140));
-      expect(player.hasNativePlayer, isTrue);
-      expect(created.first.disposeCalls, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    expect(player.hasNativePlayer, isTrue);
+    expect(created.first.disposeCalls, 0);
 
-      await player.pause();
-      await Future<void>.delayed(const Duration(milliseconds: 140));
-      expect(player.hasNativePlayer, isTrue);
-      expect(created.first.disposeCalls, 0);
+    await player.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    expect(player.hasNativePlayer, isTrue);
+    expect(created.first.disposeCalls, 0);
 
-      await player.resume();
-      final firstDisposed = Completer<void>();
-      created.first.disposeCalled = firstDisposed;
-      await player.stop();
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(player.hasNativePlayer, isTrue);
+    await player.resume();
+    final firstDisposed = Completer<void>();
+    created.first.disposeCalled = firstDisposed;
+    await player.stop();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(player.hasNativePlayer, isTrue);
 
-      await firstDisposed.future.timeout(const Duration(seconds: 2));
-      expect(player.hasNativePlayer, isFalse);
-      expect(created.first.disposeCalls, 1);
+    await firstDisposed.future.timeout(const Duration(seconds: 2));
+    expect(player.hasNativePlayer, isFalse);
+    expect(created.first.disposeCalls, 1);
 
-      await player.playUrl('https://cdn.example/two.mp3');
-      expect(created, hasLength(2));
-      expect(player.hasNativePlayer, isTrue);
+    await player.playUrl('https://cdn.example/two.mp3');
+    expect(created, hasLength(2));
+    expect(player.hasNativePlayer, isTrue);
 
-      final lastDisposed = Completer<void>();
-      created.last.disposeCalled = lastDisposed;
-      created.last.emitCompleted();
-      await firstCompleted.future.timeout(const Duration(seconds: 2));
-      expect(completedCount, 1);
-      expect(playingEmissions, isNotEmpty);
+    final lastDisposed = Completer<void>();
+    created.last.disposeCalled = lastDisposed;
+    created.last.emitCompleted();
+    await firstCompleted.future.timeout(const Duration(seconds: 2));
+    expect(completedCount, 1);
+    expect(playingEmissions, isNotEmpty);
 
-      await lastDisposed.future.timeout(const Duration(seconds: 2));
-      expect(player.hasNativePlayer, isFalse);
-      expect(created.last.disposeCalls, 1);
-    },
-  );
+    await lastDisposed.future.timeout(const Duration(seconds: 2));
+    expect(player.hasNativePlayer, isFalse);
+    expect(created.last.disposeCalls, 1);
+  });
 
   test('missing file fails before allocating native player', () async {
     var createCalls = 0;
@@ -384,75 +381,69 @@ void main() {
     },
   );
 
-  test(
-    'stale delayed playUrl A does not stop or release focus for superseding playUrl B',
-    () async {
-      final session = _FakeAudioSession();
-      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
-      addTearDown(coordinator.dispose);
+  test('stale delayed playUrl A does not stop or release focus for superseding playUrl B', () async {
+    final session = _FakeAudioSession();
+    final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+    addTearDown(coordinator.dispose);
 
-      final fake = _FakeMkPlayer();
-      final player = RecordingPreviewPlayer(
-        audioFocus: coordinator,
-        ensureInitialized: () {},
-        playerFactory: () => fake,
-      );
-      addTearDown(player.dispose);
+    final fake = _FakeMkPlayer();
+    final player = RecordingPreviewPlayer(
+      audioFocus: coordinator,
+      ensureInitialized: () {},
+      playerFactory: () => fake,
+    );
+    addTearDown(player.dispose);
 
-      final firstEntered = Completer<void>();
-      final firstGate = Completer<void>();
-      fake.openEntered = firstEntered;
-      fake.openGate = firstGate;
+    final firstEntered = Completer<void>();
+    final firstGate = Completer<void>();
+    fake.openEntered = firstEntered;
+    fake.openGate = firstGate;
 
-      final playA = player.playUrl('https://cdn.example/a.mp3');
-      await firstEntered.future;
-      fake.openEntered = null;
+    final playA = player.playUrl('https://cdn.example/a.mp3');
+    await firstEntered.future;
+    fake.openEntered = null;
 
-      final playB = player.playUrl('https://cdn.example/b.mp3');
-      await playB;
-      final stopsAfterB = fake.stopCalls;
-      expect(fake.playCalls, 1);
+    final playB = player.playUrl('https://cdn.example/b.mp3');
+    await playB;
+    final stopsAfterB = fake.stopCalls;
+    expect(fake.playCalls, 1);
 
-      firstGate.complete();
-      await playA;
+    firstGate.complete();
+    await playA;
 
-      expect(fake.stopCalls, stopsAfterB);
-      expect(coordinator.isPlaybackActive(player), isTrue);
-    },
-  );
+    expect(fake.stopCalls, stopsAfterB);
+    expect(coordinator.isPlaybackActive(player), isTrue);
+  });
 
-  test(
-    'capture stays denied on retry when preview pause throws and playback continues',
-    () async {
-      final session = _FakeAudioSession();
-      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
-      addTearDown(coordinator.dispose);
+  test('capture stays denied on retry when preview pause throws and playback continues', () async {
+    final session = _FakeAudioSession();
+    final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+    addTearDown(coordinator.dispose);
 
-      final fake = _FakeMkPlayer();
-      final player = RecordingPreviewPlayer(
-        audioFocus: coordinator,
-        ensureInitialized: () {},
-        playerFactory: () => fake,
-      );
-      addTearDown(player.dispose);
+    final fake = _FakeMkPlayer();
+    final player = RecordingPreviewPlayer(
+      audioFocus: coordinator,
+      ensureInitialized: () {},
+      playerFactory: () => fake,
+    );
+    addTearDown(player.dispose);
 
-      expect(await player.playUrl('https://cdn.example/loop.mp3'), isTrue);
-      expect(coordinator.isPlaybackActive(player), isTrue);
+    expect(await player.playUrl('https://cdn.example/loop.mp3'), isTrue);
+    expect(coordinator.isPlaybackActive(player), isTrue);
 
-      fake.failPauseCount = 2;
-      expect(await coordinator.beginCapture(Object()), isFalse);
-      expect(coordinator.isCapturing, isFalse);
-      expect(fake.pauseCalls, 1);
+    fake.failPauseCount = 2;
+    expect(await coordinator.beginCapture(Object()), isFalse);
+    expect(coordinator.isCapturing, isFalse);
+    expect(fake.pauseCalls, 1);
 
-      expect(await coordinator.beginCapture(Object()), isFalse);
-      expect(coordinator.isCapturing, isFalse);
-      expect(fake.pauseCalls, 2);
+    expect(await coordinator.beginCapture(Object()), isFalse);
+    expect(coordinator.isCapturing, isFalse);
+    expect(fake.pauseCalls, 2);
 
-      expect(await coordinator.beginCapture(Object()), isTrue);
-      expect(coordinator.isCapturing, isTrue);
-      expect(fake.pauseCalls, 3);
-    },
-  );
+    expect(await coordinator.beginCapture(Object()), isTrue);
+    expect(coordinator.isCapturing, isTrue);
+    expect(fake.pauseCalls, 3);
+  });
 
   test(
     'failed focus pause restores clip end watcher while playback stays active',
@@ -528,135 +519,129 @@ void main() {
     },
   );
 
-  test(
-    'stale delayed open A throwing after open B leaves B loaded, focused, bounded, and undisposed',
-    () async {
-      final session = _FakeAudioSession();
-      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
-      addTearDown(coordinator.dispose);
+  test('stale delayed open A throwing after open B leaves B loaded, focused, bounded, and undisposed', () async {
+    final session = _FakeAudioSession();
+    final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+    addTearDown(coordinator.dispose);
 
-      final tmp = await Directory.systemTemp.createTemp('stale_open_throw_');
-      final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
-      addTearDown(() async {
-        if (await tmp.exists()) await tmp.delete(recursive: true);
-      });
+    final tmp = await Directory.systemTemp.createTemp('stale_open_throw_');
+    final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
+    addTearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
 
-      final fake = _FakeMkPlayer();
-      final player = RecordingPreviewPlayer(
-        idleTimeout: const Duration(milliseconds: 40),
-        audioFocus: coordinator,
-        ensureInitialized: () {},
-        playerFactory: () => fake,
-      );
-      addTearDown(player.dispose);
+    final fake = _FakeMkPlayer();
+    final player = RecordingPreviewPlayer(
+      idleTimeout: const Duration(milliseconds: 40),
+      audioFocus: coordinator,
+      ensureInitialized: () {},
+      playerFactory: () => fake,
+    );
+    addTearDown(player.dispose);
 
-      final firstEntered = Completer<void>();
-      final firstGate = Completer<void>();
-      fake.openEntered = firstEntered;
-      fake.openGate = firstGate;
+    final firstEntered = Completer<void>();
+    final firstGate = Completer<void>();
+    fake.openEntered = firstEntered;
+    fake.openGate = firstGate;
 
-      final playA = player.playUrl('https://cdn.example/a.mp3');
-      final playAError = expectLater(
-        playA,
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('open-a-failed'),
-          ),
+    final playA = player.playUrl('https://cdn.example/a.mp3');
+    final playAError = expectLater(
+      playA,
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('open-a-failed'),
         ),
-      );
-      await firstEntered.future;
-      fake.openEntered = null;
+      ),
+    );
+    await firstEntered.future;
+    fake.openEntered = null;
 
-      await player.playClip(
-        fileB.path,
-        const Duration(milliseconds: 50),
-        const Duration(milliseconds: 300),
-      );
-      final absB = fileB.absolute.path;
-      expect(player.loadedPath, absB);
-      expect(coordinator.isPlaybackActive(player), isTrue);
+    await player.playClip(
+      fileB.path,
+      const Duration(milliseconds: 50),
+      const Duration(milliseconds: 300),
+    );
+    final absB = fileB.absolute.path;
+    expect(player.loadedPath, absB);
+    expect(coordinator.isPlaybackActive(player), isTrue);
 
-      firstGate.completeError(StateError('open-a-failed'));
-      await playAError;
+    firstGate.completeError(StateError('open-a-failed'));
+    await playAError;
 
-      expect(player.loadedPath, absB);
-      expect(coordinator.isPlaybackActive(player), isTrue);
+    expect(player.loadedPath, absB);
+    expect(coordinator.isPlaybackActive(player), isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(player.hasNativePlayer, isTrue);
-      expect(fake.disposeCalls, 0);
-      expect(player.loadedPath, absB);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(player.hasNativePlayer, isTrue);
+    expect(fake.disposeCalls, 0);
+    expect(player.loadedPath, absB);
 
-      final stopBeforeEnd = fake.stopCalls;
-      final stopped = Completer<void>();
-      fake.stopCalled = stopped;
-      fake.positionController.add(const Duration(milliseconds: 300));
-      await stopped.future.timeout(const Duration(seconds: 2));
-      expect(fake.stopCalls, stopBeforeEnd + 1);
-    },
-  );
+    final stopBeforeEnd = fake.stopCalls;
+    final stopped = Completer<void>();
+    fake.stopCalled = stopped;
+    fake.positionController.add(const Duration(milliseconds: 300));
+    await stopped.future.timeout(const Duration(seconds: 2));
+    expect(fake.stopCalls, stopBeforeEnd + 1);
+  });
 
-  test(
-    'stale delayed resume throwing after open B leaves B loaded, focused, and undisposed',
-    () async {
-      final session = _FakeAudioSession();
-      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
-      addTearDown(coordinator.dispose);
+  test('stale delayed resume throwing after open B leaves B loaded, focused, and undisposed', () async {
+    final session = _FakeAudioSession();
+    final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+    addTearDown(coordinator.dispose);
 
-      final tmp = await Directory.systemTemp.createTemp('stale_resume_throw_');
-      final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
-      addTearDown(() async {
-        if (await tmp.exists()) await tmp.delete(recursive: true);
-      });
+    final tmp = await Directory.systemTemp.createTemp('stale_resume_throw_');
+    final fileB = File('${tmp.path}/b.wav')..writeAsBytesSync([1, 2, 3]);
+    addTearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
 
-      final fake = _FakeMkPlayer();
-      final player = RecordingPreviewPlayer(
-        idleTimeout: const Duration(milliseconds: 40),
-        audioFocus: coordinator,
-        ensureInitialized: () {},
-        playerFactory: () => fake,
-      );
-      addTearDown(player.dispose);
+    final fake = _FakeMkPlayer();
+    final player = RecordingPreviewPlayer(
+      idleTimeout: const Duration(milliseconds: 40),
+      audioFocus: coordinator,
+      ensureInitialized: () {},
+      playerFactory: () => fake,
+    );
+    addTearDown(player.dispose);
 
-      expect(await player.playUrl('https://cdn.example/a.mp3'), isTrue);
-      await player.pause();
+    expect(await player.playUrl('https://cdn.example/a.mp3'), isTrue);
+    await player.pause();
 
-      final resumeEntered = Completer<void>();
-      final resumeGate = Completer<void>();
-      fake.playEntered = resumeEntered;
-      fake.playGate = resumeGate;
+    final resumeEntered = Completer<void>();
+    final resumeGate = Completer<void>();
+    fake.playEntered = resumeEntered;
+    fake.playGate = resumeGate;
 
-      final resumeA = player.resume();
-      final resumeAError = expectLater(
-        resumeA,
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('resume-a-failed'),
-          ),
+    final resumeA = player.resume();
+    final resumeAError = expectLater(
+      resumeA,
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('resume-a-failed'),
         ),
-      );
-      await resumeEntered.future;
-      fake.playEntered = null;
+      ),
+    );
+    await resumeEntered.future;
+    fake.playEntered = null;
 
-      expect(await player.playFile(fileB.path), isTrue);
-      final absB = fileB.absolute.path;
-      expect(player.loadedPath, absB);
-      expect(coordinator.isPlaybackActive(player), isTrue);
+    expect(await player.playFile(fileB.path), isTrue);
+    final absB = fileB.absolute.path;
+    expect(player.loadedPath, absB);
+    expect(coordinator.isPlaybackActive(player), isTrue);
 
-      resumeGate.completeError(StateError('resume-a-failed'));
-      await resumeAError;
+    resumeGate.completeError(StateError('resume-a-failed'));
+    await resumeAError;
 
-      expect(player.loadedPath, absB);
-      expect(coordinator.isPlaybackActive(player), isTrue);
+    expect(player.loadedPath, absB);
+    expect(coordinator.isPlaybackActive(player), isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(player.hasNativePlayer, isTrue);
-      expect(fake.disposeCalls, 0);
-      expect(player.loadedPath, absB);
-    },
-  );
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(player.hasNativePlayer, isTrue);
+    expect(fake.disposeCalls, 0);
+    expect(player.loadedPath, absB);
+  });
 }

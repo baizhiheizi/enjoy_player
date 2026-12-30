@@ -84,9 +84,8 @@ void main() {
         expect(written, outputPath);
         expect(calls, hasLength(3));
         expect(calls[2], containsAllInOrder(['-f', 'concat', '-safe', '0']));
-        final listText = await File(
-          p.join(tempDir.path, 'concat.txt'),
-        ).readAsString();
+        final listText = await File(p.join(tempDir.path, 'concat.txt'))
+            .readAsString();
         expect(listText, contains('seg_0.m4a'));
         expect(listText, contains('seg_1.m4a'));
       },
@@ -121,14 +120,12 @@ void main() {
             workDirPath: tempDir.path,
             ranges: const [ClipAudioRange(startMs: 0, endMs: 1000)],
           ),
-          runStep:
-              ({
-                required args,
-                required failLabel,
-                required outputPath,
-                timeout,
-              }) async =>
-                  const FfmpegRunResult(outcome: FfmpegOutcome.unavailable),
+          runStep: ({
+            required args,
+            required failLabel,
+            required outputPath,
+            timeout,
+          }) async => const FfmpegRunResult(outcome: FfmpegOutcome.unavailable),
         ),
         throwsA(
           isA<HighlightClipExportException>().having(

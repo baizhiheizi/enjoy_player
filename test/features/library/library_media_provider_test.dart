@@ -193,50 +193,47 @@ void main() {
       },
     );
 
-    test(
-      'libraryFilteredListsProvider keeps 1 Drift subscription across N search edits',
-      () async {
-        final spy = _CountingMediaRegistry(db);
-        final container = ProviderContainer(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            mediaRegistryProvider.overrideWithValue(spy),
-            mediaLibraryRepositoryProvider.overrideWithValue(repo),
-            syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
-          ],
+    test('libraryFilteredListsProvider keeps 1 Drift subscription across N search edits', () async {
+      final spy = _CountingMediaRegistry(db);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          mediaRegistryProvider.overrideWithValue(spy),
+          mediaLibraryRepositoryProvider.overrideWithValue(repo),
+          syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final emissions = <_FilteredLists>[];
+      final sub = container.listen(libraryFilteredListsProvider, (_, next) {
+        if (next.hasValue) emissions.add(next.requireValue);
+      }, fireImmediately: true);
+      addTearDown(sub.close);
+
+      await container.read(libraryFilteredListsProvider.future);
+      expect(spy.watchByKindCalls[MediaKind.audio], 1);
+      expect(spy.watchByKindCalls[MediaKind.video], 1);
+
+      final queries = ['al', 'alp', 'br', 'char', 'zz', ''];
+      for (final q in queries) {
+        container.read(librarySearchProvider.notifier).setQuery(q);
+        await Future<void>.delayed(
+          kLibrarySearchDebounce + const Duration(milliseconds: 30),
         );
-        addTearDown(container.dispose);
+      }
 
-        final emissions = <_FilteredLists>[];
-        final sub = container.listen(libraryFilteredListsProvider, (_, next) {
-          if (next.hasValue) emissions.add(next.requireValue);
-        }, fireImmediately: true);
-        addTearDown(sub.close);
-
-        await container.read(libraryFilteredListsProvider.future);
-        expect(spy.watchByKindCalls[MediaKind.audio], 1);
-        expect(spy.watchByKindCalls[MediaKind.video], 1);
-
-        final queries = ['al', 'alp', 'br', 'char', 'zz', ''];
-        for (final q in queries) {
-          container.read(librarySearchProvider.notifier).setQuery(q);
-          await Future<void>.delayed(
-            kLibrarySearchDebounce + const Duration(milliseconds: 30),
-          );
-        }
-
-        await _waitUntil(
-          () =>
-              emissions.isNotEmpty &&
-              emissions.last.audio.length == 2 &&
-              emissions.last.video.length == 1,
-        );
-        expect(spy.watchByKindCalls[MediaKind.audio], 1);
-        expect(spy.watchByKindCalls[MediaKind.video], 1);
-        expect(emissions.last.audio.length, 2);
-        expect(emissions.last.video.length, 1);
-      },
-    );
+      await _waitUntil(
+        () =>
+            emissions.isNotEmpty &&
+            emissions.last.audio.length == 2 &&
+            emissions.last.video.length == 1,
+      );
+      expect(spy.watchByKindCalls[MediaKind.audio], 1);
+      expect(spy.watchByKindCalls[MediaKind.video], 1);
+      expect(emissions.last.audio.length, 2);
+      expect(emissions.last.video.length, 1);
+    });
   });
 }
 

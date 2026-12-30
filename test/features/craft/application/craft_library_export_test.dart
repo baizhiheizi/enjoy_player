@@ -26,7 +26,9 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
+
 import '../helpers/fake_craft_card_audio_engine.dart';
+
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
@@ -239,152 +241,140 @@ void main() {
     return (container: container, db: db, root: root, syncEvents: syncEvents);
   }
 
-  test(
-    'saveEntryToLibrary imports provider=craft, enqueues sync, and stores aligned transcript',
-    () async {
-      final segmentsCaptured = <List<AlignmentSegment>>[];
-      final env = await setUpEnv(
-        signedIn: true,
-        enricher: CraftTimelineEnricher(
-          enabled: true,
-          decodePcm: _dummyPcm,
-          alignSegmentsFn:
-              ({
-                required sourcePcm16k,
-                required language,
-                required segments,
-              }) async {
-                segmentsCaptured.add(segments);
-                return _successFor(segments);
-              },
-        ),
-      );
+  test('saveEntryToLibrary imports provider=craft, enqueues sync, and stores aligned transcript', () async {
+    final segmentsCaptured = <List<AlignmentSegment>>[];
+    final env = await setUpEnv(
+      signedIn: true,
+      enricher: CraftTimelineEnricher(
+        enabled: true,
+        decodePcm: _dummyPcm,
+        alignSegmentsFn:
+            ({
+              required sourcePcm16k,
+              required language,
+              required segments,
+            }) async {
+              segmentsCaptured.add(segments);
+              return _successFor(segments);
+            },
+      ),
+    );
 
-      final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
+    final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
+    final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
 
-      expect(mediaId, isNotNull);
-      final audio = await MediaRegistry(env.db).getAudioById(mediaId!);
-      expect(audio, isNotNull);
-      expect(audio!.provider, 'craft');
-      expect(audio.source, 'craft-card');
-      expect(audio.syncStatus, 'pending');
-      expect(
-        env.syncEvents.any(
-          (e) => e.$1 == SyncEntityType.audio && e.$2 == mediaId,
-        ),
-        isTrue,
-      );
+    expect(mediaId, isNotNull);
+    final audio = await MediaRegistry(env.db).getAudioById(mediaId!);
+    expect(audio, isNotNull);
+    expect(audio!.provider, 'craft');
+    expect(audio.source, 'craft-card');
+    expect(audio.syncStatus, 'pending');
+    expect(
+      env.syncEvents.any(
+        (e) => e.$1 == SyncEntityType.audio && e.$2 == mediaId,
+      ),
+      isTrue,
+    );
 
-      expect(segmentsCaptured, hasLength(1));
-      expect(segmentsCaptured.single.map((s) => s.text).toList(), [
-        'First sentence.',
-        'Second sentence!',
-      ]);
+    expect(segmentsCaptured, hasLength(1));
+    expect(segmentsCaptured.single.map((s) => s.text).toList(), [
+      'First sentence.',
+      'Second sentence!',
+    ]);
 
-      final transcripts = await env.db.transcriptDao.listForTarget(
-        'Audio',
-        mediaId,
-      );
-      expect(transcripts, hasLength(1));
-      final decoded = jsonDecode(transcripts.single.timelineJson) as List;
-      expect(decoded, hasLength(2));
-      expect((decoded.first as Map)['timeline'], isNotEmpty);
-    },
-  );
+    final transcripts = await env.db.transcriptDao.listForTarget(
+      'Audio',
+      mediaId,
+    );
+    expect(transcripts, hasLength(1));
+    final decoded = jsonDecode(transcripts.single.timelineJson) as List;
+    expect(decoded, hasLength(2));
+    expect((decoded.first as Map)['timeline'], isNotEmpty);
+  });
 
-  test(
-    'saveEntryToLibrary fails closed with null timeline when alignment rejects or is disabled',
-    () async {
-      final env = await setUpEnv(
-        signedIn: true,
-        enricher: CraftTimelineEnricher(
-          enabled: true,
-          decodePcm: _dummyPcm,
-          alignSegmentsFn:
-              ({
-                required sourcePcm16k,
-                required language,
-                required segments,
-              }) async => const AlignmentFailed(
-                AlignmentFailure(
-                  reason: AlignmentFailureReason.spokenReferenceUnavailable,
-                ),
+  test('saveEntryToLibrary fails closed with null timeline when alignment rejects or is disabled', () async {
+    final env = await setUpEnv(
+      signedIn: true,
+      enricher: CraftTimelineEnricher(
+        enabled: true,
+        decodePcm: _dummyPcm,
+        alignSegmentsFn:
+            ({
+              required sourcePcm16k,
+              required language,
+              required segments,
+            }) async => const AlignmentFailed(
+              AlignmentFailure(
+                reason: AlignmentFailureReason.spokenReferenceUnavailable,
               ),
-        ),
-      );
+            ),
+      ),
+    );
 
-      final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
+    final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
+    final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
 
-      expect(mediaId, isNotNull);
-      final audio = await MediaRegistry(env.db).getAudioById(mediaId!);
-      expect(audio, isNotNull);
-      expect(audio!.provider, 'craft');
+    expect(mediaId, isNotNull);
+    final audio = await MediaRegistry(env.db).getAudioById(mediaId!);
+    expect(audio, isNotNull);
+    expect(audio!.provider, 'craft');
 
-      final transcripts = await env.db.transcriptDao.listForTarget(
-        'Audio',
-        mediaId,
-      );
-      expect(transcripts, isEmpty);
-    },
-  );
+    final transcripts = await env.db.transcriptDao.listForTarget(
+      'Audio',
+      mediaId,
+    );
+    expect(transcripts, isEmpty);
+  });
 
-  test(
-    'saveEntryToLibrary requires signed-in user and emits CraftSignInRequiredFailure',
-    () async {
-      final env = await setUpEnv(
-        signedIn: false,
-        enricher: CraftTimelineEnricher(enabled: false),
-      );
+  test('saveEntryToLibrary requires signed-in user and emits CraftSignInRequiredFailure', () async {
+    final env = await setUpEnv(
+      signedIn: false,
+      enricher: CraftTimelineEnricher(enabled: false),
+    );
 
-      final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
+    final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
+    final mediaId = await ctrl.saveEntryToLibrary(_sampleEntry());
 
-      expect(mediaId, isNull);
-      expect(
-        env.container.read(craftEntriesControllerProvider).failure,
-        isA<CraftSignInRequiredFailure>(),
-      );
-    },
-  );
+    expect(mediaId, isNull);
+    expect(
+      env.container.read(craftEntriesControllerProvider).failure,
+      isA<CraftSignInRequiredFailure>(),
+    );
+  });
 
-  test(
-    'exportEntryAudio invokes injected saveOrShareFileFn with sanitized mp3 filename and mimeType',
-    () async {
-      final env = await setUpEnv(
-        signedIn: true,
-        enricher: CraftTimelineEnricher(enabled: false),
-      );
+  test('exportEntryAudio invokes injected saveOrShareFileFn with sanitized mp3 filename and mimeType', () async {
+    final env = await setUpEnv(
+      signedIn: true,
+      enricher: CraftTimelineEnricher(enabled: false),
+    );
 
-      String? capturedPath;
-      String? capturedName;
-      String? capturedMime;
-      final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      ctrl.saveOrShareFileFn =
-          ({
-            required sourcePath,
-            required fileName,
-            required mimeType,
-            dialogTitle,
-          }) async {
-            capturedPath = sourcePath;
-            capturedName = fileName;
-            capturedMime = mimeType;
-            return FileShareOutcome.saved;
-          };
+    String? capturedPath;
+    String? capturedName;
+    String? capturedMime;
+    final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
+    ctrl.saveOrShareFileFn =
+        ({
+          required sourcePath,
+          required fileName,
+          required mimeType,
+          dialogTitle,
+        }) async {
+          capturedPath = sourcePath;
+          capturedName = fileName;
+          capturedMime = mimeType;
+          return FileShareOutcome.saved;
+        };
 
-      final outcome = await ctrl.exportEntryAudio(
-        _sampleEntry(naturalText: 'Hello/world: test?  Yes!'),
-      );
+    final outcome = await ctrl.exportEntryAudio(
+      _sampleEntry(naturalText: 'Hello/world: test?  Yes!'),
+    );
 
-      expect(outcome, FileShareOutcome.saved);
-      expect(capturedPath, isNotNull);
-      expect(await File(capturedPath!).exists(), isTrue);
-      expect(capturedName, 'Hello world test Yes!.mp3');
-      expect(capturedMime, 'audio/mpeg');
-    },
-  );
+    expect(outcome, FileShareOutcome.saved);
+    expect(capturedPath, isNotNull);
+    expect(await File(capturedPath!).exists(), isTrue);
+    expect(capturedName, 'Hello world test Yes!.mp3');
+    expect(capturedMime, 'audio/mpeg');
+  });
 
   test(
     'exportEntryAudio returns cancelled outcome from saveOrShareFileFn',
@@ -395,62 +385,58 @@ void main() {
       );
 
       final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      ctrl.saveOrShareFileFn =
-          ({
-            required sourcePath,
-            required fileName,
-            required mimeType,
-            dialogTitle,
-          }) async => FileShareOutcome.cancelled;
+      ctrl.saveOrShareFileFn = ({
+        required sourcePath,
+        required fileName,
+        required mimeType,
+        dialogTitle,
+      }) async => FileShareOutcome.cancelled;
 
       final outcome = await ctrl.exportEntryAudio(_sampleEntry());
       expect(outcome, FileShareOutcome.cancelled);
     },
   );
 
-  test(
-    'exportEntryAudio truncates filename by code points without splitting emoji surrogate pairs',
-    () async {
-      final env = await setUpEnv(
-        signedIn: true,
-        enricher: CraftTimelineEnricher(enabled: false),
-      );
+  test('exportEntryAudio truncates filename by code points without splitting emoji surrogate pairs', () async {
+    final env = await setUpEnv(
+      signedIn: true,
+      enricher: CraftTimelineEnricher(enabled: false),
+    );
 
-      String? capturedName;
-      final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      ctrl.saveOrShareFileFn =
-          ({
-            required sourcePath,
-            required fileName,
-            required mimeType,
-            dialogTitle,
-          }) async {
-            capturedName = fileName;
-            return FileShareOutcome.saved;
-          };
+    String? capturedName;
+    final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
+    ctrl.saveOrShareFileFn =
+        ({
+          required sourcePath,
+          required fileName,
+          required mimeType,
+          dialogTitle,
+        }) async {
+          capturedName = fileName;
+          return FileShareOutcome.saved;
+        };
 
-      final textWithStraddlingEmoji = '${'a' * 39}😀${'b' * 10}';
-      final outcome = await ctrl.exportEntryAudio(
-        _sampleEntry(naturalText: textWithStraddlingEmoji),
-      );
+    final textWithStraddlingEmoji = '${'a' * 39}😀${'b' * 10}';
+    final outcome = await ctrl.exportEntryAudio(
+      _sampleEntry(naturalText: textWithStraddlingEmoji),
+    );
 
-      expect(outcome, FileShareOutcome.saved);
-      expect(capturedName, '${'a' * 39}😀.mp3');
-      final hasLoneSurrogate = capturedName!.codeUnits.asMap().entries.any((e) {
-        final unit = e.value;
-        if (unit >= 0xD800 && unit <= 0xDBFF) {
-          return e.key + 1 >= capturedName!.codeUnits.length ||
-              capturedName!.codeUnits[e.key + 1] < 0xDC00 ||
-              capturedName!.codeUnits[e.key + 1] > 0xDFFF;
-        }
-        if (unit >= 0xDC00 && unit <= 0xDFFF) {
-          return e.key == 0 ||
-              capturedName!.codeUnits[e.key - 1] < 0xD800 ||
-              capturedName!.codeUnits[e.key - 1] > 0xDBFF;
-        }
-        return false;
-      });
-      expect(hasLoneSurrogate, isFalse);
-    },
-  );
+    expect(outcome, FileShareOutcome.saved);
+    expect(capturedName, '${'a' * 39}😀.mp3');
+    final hasLoneSurrogate = capturedName!.codeUnits.asMap().entries.any((e) {
+      final unit = e.value;
+      if (unit >= 0xD800 && unit <= 0xDBFF) {
+        return e.key + 1 >= capturedName!.codeUnits.length ||
+            capturedName!.codeUnits[e.key + 1] < 0xDC00 ||
+            capturedName!.codeUnits[e.key + 1] > 0xDFFF;
+      }
+      if (unit >= 0xDC00 && unit <= 0xDFFF) {
+        return e.key == 0 ||
+            capturedName!.codeUnits[e.key - 1] < 0xD800 ||
+            capturedName!.codeUnits[e.key - 1] > 0xDBFF;
+      }
+      return false;
+    });
+    expect(hasLoneSurrogate, isFalse);
+  });
 }

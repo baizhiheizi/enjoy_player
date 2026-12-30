@@ -16,6 +16,7 @@ import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 const _png1x1Base64 =
@@ -52,12 +53,10 @@ Future<void> _pumpHero(WidgetTester tester, File thumbnail) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        transcriptLinesForMediaProvider(
-          media.id,
-        ).overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
-        localThumbnailFileProvider(
-          localThumbnailPathForMedia(media),
-        ).overrideWith((ref) async => thumbnail),
+        transcriptLinesForMediaProvider(media.id)
+            .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+        localThumbnailFileProvider(localThumbnailPathForMedia(media))
+            .overrideWith((ref) async => thumbnail),
       ],
       child: MaterialApp(
         theme: ThemeData(

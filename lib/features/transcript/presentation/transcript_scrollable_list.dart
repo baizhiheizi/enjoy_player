@@ -133,9 +133,8 @@ class _TranscriptScrollableListState
       echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
     final hasActiveCue = ref.watch(
-      activeCueIndexProvider(
-        widget.mediaId,
-      ).select((cueIndex) => cueIndex >= 0),
+      activeCueIndexProvider(widget.mediaId)
+          .select((cueIndex) => cueIndex >= 0),
     );
     final density = transcriptDensityOf(context);
     final secondaryAsync = ref.watch(

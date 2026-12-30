@@ -387,9 +387,8 @@ void main() {
         ],
       );
 
-      final result = await buildService(
-        vocabularyApi: api,
-      ).downloadVocabularyFresh();
+      final result = await buildService(vocabularyApi: api)
+          .downloadVocabularyFresh();
 
       expect(result.success, isTrue);
       expect(result.synced, 2);

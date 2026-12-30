@@ -246,10 +246,8 @@ class _RowValue extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        fontSize: 13,
-        color: EnjoyThemeTokens.of(context).ink3,
-      ),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(fontSize: 13, color: EnjoyThemeTokens.of(context).ink3),
     );
   }
 }

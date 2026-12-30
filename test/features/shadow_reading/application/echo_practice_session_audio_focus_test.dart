@@ -91,78 +91,73 @@ final class _TestStoreFactory extends ShadowTakeStoreFactory {
 }
 
 void main() {
-  test(
-    'EchoPracticeSession acquires capture focus before start and restores playback on stop',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      final tempDir = await Directory.systemTemp.createTemp('echo_focus_test_');
-      final session = _FakeAudioSession();
-      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
-      addTearDown(() async {
-        await coordinator.dispose();
-        await session.close();
-        await db.close();
-        deleteTempDir(tempDir);
-      });
+  test('EchoPracticeSession acquires capture focus before start and restores playback on stop', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    final tempDir = await Directory.systemTemp.createTemp('echo_focus_test_');
+    final session = _FakeAudioSession();
+    final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+    addTearDown(() async {
+      await coordinator.dispose();
+      await session.close();
+      await db.close();
+      deleteTempDir(tempDir);
+    });
 
-      var lessonPauses = 0;
-      coordinator.registerLesson(
-        Object(),
-        AudioFocusClientCallbacks(pause: () => lessonPauses++),
-      );
+    var lessonPauses = 0;
+    coordinator.registerLesson(
+      Object(),
+      AudioFocusClientCallbacks(pause: () => lessonPauses++),
+    );
 
-      final recorder = FakeMicRecorder();
-      final container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          audioFocusCoordinatorProvider.overrideWithValue(coordinator),
-          recordingInputDeviceCtrlProvider.overrideWith(
-            _TestInputDeviceCtrl.new,
+    final recorder = FakeMicRecorder();
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        audioFocusCoordinatorProvider.overrideWithValue(coordinator),
+        recordingInputDeviceCtrlProvider.overrideWith(_TestInputDeviceCtrl.new),
+        mediaAnalysisInputProvider('media-focus').overrideWith((ref) => null),
+        shadowTakeStoreFactoryProvider.overrideWithValue(
+          _TestStoreFactory(
+            db: db,
+            enqueueSync: (_, _, _) async {},
+            recorderFactory: () => recorder,
+            takeDirectory: tempDir,
           ),
-          mediaAnalysisInputProvider('media-focus').overrideWith((ref) => null),
-          shadowTakeStoreFactoryProvider.overrideWithValue(
-            _TestStoreFactory(
-              db: db,
-              enqueueSync: (_, _, _) async {},
-              recorderFactory: () => recorder,
-              takeDirectory: tempDir,
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      final notifier = container.read(echoPracticeSessionProvider.notifier);
-      notifier.bindTarget(
-        token: Object(),
-        region: const EchoRegionKey(
-          targetType: 'Video',
-          targetId: 'media-focus',
-          startMs: 0,
-          durationMs: 1000,
-          referenceText: 'hello',
-          language: 'en-US',
         ),
-        dictate: false,
-        analyticsSurface: 'test',
-        keepAliveWithPlayerEcho: false,
-      );
+      ],
+    );
+    addTearDown(container.dispose);
 
-      await notifier.toggleRecording();
-      expect(lessonPauses, 1);
-      expect(coordinator.isCapturing, isTrue);
-      expect(session.events, ['configureRecording', 'setActive(true)']);
+    final notifier = container.read(echoPracticeSessionProvider.notifier);
+    notifier.bindTarget(
+      token: Object(),
+      region: const EchoRegionKey(
+        targetType: 'Video',
+        targetId: 'media-focus',
+        startMs: 0,
+        durationMs: 1000,
+        referenceText: 'hello',
+        language: 'en-US',
+      ),
+      dictate: false,
+      analyticsSurface: 'test',
+      keepAliveWithPlayerEcho: false,
+    );
 
-      await notifier.toggleRecording();
-      expect(coordinator.isCapturing, isFalse);
-      expect(session.events, [
-        'configureRecording',
-        'setActive(true)',
-        'setActive(false)',
-        'configurePlayback',
-      ]);
-    },
-  );
+    await notifier.toggleRecording();
+    expect(lessonPauses, 1);
+    expect(coordinator.isCapturing, isTrue);
+    expect(session.events, ['configureRecording', 'setActive(true)']);
+
+    await notifier.toggleRecording();
+    expect(coordinator.isCapturing, isFalse);
+    expect(session.events, [
+      'configureRecording',
+      'setActive(true)',
+      'setActive(false)',
+      'configurePlayback',
+    ]);
+  });
 
   test(
     'capture focus denial rolls back to idle without starting recorder',
@@ -260,9 +255,8 @@ void main() {
           recordingInputDeviceCtrlProvider.overrideWith(
             _TestInputDeviceCtrl.new,
           ),
-          mediaAnalysisInputProvider(
-            'media-cancel',
-          ).overrideWith((ref) => null),
+          mediaAnalysisInputProvider('media-cancel')
+              .overrideWith((ref) => null),
           shadowTakeStoreFactoryProvider.overrideWithValue(
             _TestStoreFactory(
               db: db,
@@ -332,9 +326,8 @@ void main() {
           recordingInputDeviceCtrlProvider.overrideWith(
             _TestInputDeviceCtrl.new,
           ),
-          mediaAnalysisInputProvider(
-            'media-cancel-throw',
-          ).overrideWith((ref) => null),
+          mediaAnalysisInputProvider('media-cancel-throw')
+              .overrideWith((ref) => null),
           shadowTakeStoreFactoryProvider.overrideWithValue(
             _ThrowingCancelStoreFactory(
               db: db,

@@ -24,30 +24,27 @@ AppRelease _release() => const AppRelease(
 );
 
 void main() {
-  test(
-    'snoozeOptionalUpdate persists both snooze settings atomically via writeSettings',
-    () async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
+  test('snoozeOptionalUpdate persists both snooze settings atomically via writeSettings', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
 
-      final container = ProviderContainer(
-        overrides: [deviceGlobalAppDatabaseProvider.overrideWithValue(db)],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [deviceGlobalAppDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
 
-      final release = _release();
-      await container
-          .read(updateCtrlProvider.notifier)
-          .snoozeOptionalUpdate(release);
+    final release = _release();
+    await container
+        .read(updateCtrlProvider.notifier)
+        .snoozeOptionalUpdate(release);
 
-      final values = await Future.wait([
-        db.settingsDao.getValue(SettingsKeys.updateSnoozeUntil.name),
-        db.settingsDao.getValue(SettingsKeys.updateSnoozeVersion.name),
-      ]);
-      expect(values[0], isNotNull);
-      expect(values[1], '2.0.0');
-    },
-  );
+    final values = await Future.wait([
+      db.settingsDao.getValue(SettingsKeys.updateSnoozeUntil.name),
+      db.settingsDao.getValue(SettingsKeys.updateSnoozeVersion.name),
+    ]);
+    expect(values[0], isNotNull);
+    expect(values[1], '2.0.0');
+  });
 
   test(
     'snooze settings batched write vs sequential writes A/B microbenchmark (100 batches)',

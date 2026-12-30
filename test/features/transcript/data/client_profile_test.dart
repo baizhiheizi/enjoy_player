@@ -36,8 +36,7 @@ void main() {
         'name': 'IOS',
         'version': '20.12.1',
         'clientNameHeader': '5',
-        'userAgent':
-            'com.google.ios.youtube/20.12.1 (iPhone17,1; U; CPU iOS 18_5 like Mac OS X;)',
+        'userAgent': 'com.google.ios.youtube/20.12.1 (iPhone17,1; U; CPU iOS 18_5 like Mac OS X;)',
         'context': {
           'deviceMake': 'Apple',
           'deviceModel': 'iPhone17,1',

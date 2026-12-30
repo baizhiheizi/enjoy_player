@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
@@ -34,9 +35,8 @@ Future<ProviderContainer> _pumpRuler(
           TranscriptLine(text: 'two', startMs: 4000, durationMs: 4000),
         ]),
       ),
-      transcriptLineRecordingCountsProvider(
-        _mediaId,
-      ).overrideWith((ref) => const <int, int>{}),
+      transcriptLineRecordingCountsProvider(_mediaId)
+          .overrideWith((ref) => const <int, int>{}),
     ],
   );
   addTearDown(container.dispose);
@@ -165,12 +165,10 @@ void main() {
               TranscriptLine(text: 'next', startMs: 0, durationMs: 2000),
             ]),
           ),
-          transcriptLineRecordingCountsProvider(
-            _mediaId,
-          ).overrideWith((ref) => const <int, int>{}),
-          transcriptLineRecordingCountsProvider(
-            nextMediaId,
-          ).overrideWith((ref) => const <int, int>{}),
+          transcriptLineRecordingCountsProvider(_mediaId)
+              .overrideWith((ref) => const <int, int>{}),
+          transcriptLineRecordingCountsProvider(nextMediaId)
+              .overrideWith((ref) => const <int, int>{}),
         ],
       );
       addTearDown(container.dispose);

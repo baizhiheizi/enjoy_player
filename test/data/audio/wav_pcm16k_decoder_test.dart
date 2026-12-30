@@ -39,9 +39,8 @@ Uint8List _buildWav({
   void appendChunk(String id, Uint8List payload, {int? sizeOverride}) {
     final header = Uint8List(8);
     _writeAscii(header, 0, id);
-    ByteData.sublistView(
-      header,
-    ).setUint32(4, sizeOverride ?? payload.length, Endian.little);
+    ByteData.sublistView(header)
+        .setUint32(4, sizeOverride ?? payload.length, Endian.little);
     body.add(header);
     body.add(payload);
     if (payload.length.isOdd) {
@@ -72,9 +71,8 @@ Uint8List _buildWav({
   if (includeDataChunk) {
     final dataHeader = Uint8List(8);
     _writeAscii(dataHeader, 0, 'data');
-    ByteData.sublistView(
-      dataHeader,
-    ).setUint32(4, dataChunkSizeOverride ?? data.length, Endian.little);
+    ByteData.sublistView(dataHeader)
+        .setUint32(4, dataChunkSizeOverride ?? data.length, Endian.little);
     body.add(dataHeader);
     body.add(data);
   }
@@ -82,9 +80,8 @@ Uint8List _buildWav({
   final bodyBytes = body.takeBytes();
   final header = Uint8List(12);
   _writeAscii(header, 0, riffMagic);
-  ByteData.sublistView(
-    header,
-  ).setUint32(4, 4 + bodyBytes.length, Endian.little);
+  ByteData.sublistView(header)
+      .setUint32(4, 4 + bodyBytes.length, Endian.little);
   _writeAscii(header, 8, waveMagic);
   builder.add(header);
   builder.add(bodyBytes);

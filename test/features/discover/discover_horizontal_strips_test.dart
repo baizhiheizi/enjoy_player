@@ -88,9 +88,8 @@ void main() {
           ),
           overrides: [
             for (final channel in _recommended)
-              recommendedChannelAvatarProvider(
-                channel.channelId,
-              ).overrideWith((ref) async => null),
+              recommendedChannelAvatarProvider(channel.channelId)
+                  .overrideWith((ref) async => null),
           ],
         ),
       );
@@ -118,9 +117,8 @@ void main() {
             discoverSubscriptionsProvider.overrideWith(
               (ref) => Stream.value(subs),
             ),
-            recommendedChannelAvatarProvider(
-              _channelId,
-            ).overrideWith((ref) async => null),
+            recommendedChannelAvatarProvider(_channelId)
+                .overrideWith((ref) async => null),
           ],
         ),
       );
@@ -142,9 +140,8 @@ void main() {
             ),
             overrides: [
               for (final channel in _recommended)
-                recommendedChannelAvatarProvider(
-                  channel.channelId,
-                ).overrideWith((ref) async => null),
+                recommendedChannelAvatarProvider(channel.channelId)
+                    .overrideWith((ref) async => null),
             ],
           ),
         );
@@ -161,9 +158,8 @@ void main() {
             ),
             overrides: [
               for (final channel in _recommended)
-                recommendedChannelAvatarProvider(
-                  channel.channelId,
-                ).overrideWith((ref) async => null),
+                recommendedChannelAvatarProvider(channel.channelId)
+                    .overrideWith((ref) async => null),
             ],
           ),
         );

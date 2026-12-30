@@ -199,9 +199,9 @@ void main() {
           final ctrl = container.read(
             subscriptionPurchaseCtrlProvider.notifier,
           );
-          final account =
-              container.read(accountSessionCtrlProvider.notifier)
-                  as CheckoutAccount;
+          final account = container.read(
+            accountSessionCtrlProvider.notifier,
+          ) as CheckoutAccount;
           if (duringLaunch) fakeUrlLauncher.delayed = Completer<bool>();
           final Future<Object?> pending = renew
               ? ctrl.startAutoRenewExternal(planId: 'monthly')

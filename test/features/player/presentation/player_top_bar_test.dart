@@ -70,12 +70,10 @@ List<Override> _overrides({AppDatabase? db}) {
     playerInteractionsProvider.overrideWith(
       (ref) => _spy = _SpyInteractions(ref),
     ),
-    transcriptPlaybackHighlightProvider(
-      _mediaId,
-    ).overrideWith((ref) => (cueIndex: 2, wordIndex: null)),
-    transcriptHasLinesForMediaProvider(
-      _mediaId,
-    ).overrideWith((ref) => Stream.value(true)),
+    transcriptPlaybackHighlightProvider(_mediaId)
+        .overrideWith((ref) => (cueIndex: 2, wordIndex: null)),
+    transcriptHasLinesForMediaProvider(_mediaId)
+        .overrideWith((ref) => Stream.value(true)),
     transcriptLinesForMediaProvider(_mediaId).overrideWith(
       (ref) => Stream.value(
         List.generate(
@@ -199,9 +197,8 @@ void main() {
       tester,
       width: 1200,
       overrides: [
-        allTranscriptsForMediaProvider(
-          _mediaId,
-        ).overrideWith((ref) => Stream.value(const [_menuTrack])),
+        allTranscriptsForMediaProvider(_mediaId)
+            .overrideWith((ref) => Stream.value(const [_menuTrack])),
       ],
     );
 

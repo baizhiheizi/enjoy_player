@@ -144,62 +144,59 @@ void main() {
   });
 
   group('RecordingDao summary watches', () {
-    test(
-      'watchSummariesByTarget and watchSummariesByEchoRegion expose hasAssessment and dedupe blob edits',
-      () async {
-        await db.recordingDao.insertRow(
-          _recordingRow(
-            id: 'r1',
-            assessmentJson: '{"NBest":[]}',
-            pronunciationScore: 80,
-          ),
-        );
-
-        final targetEmissions = <List<RecordingSummary>>[];
-        final regionEmissions = <List<RecordingSummary>>[];
-        final subTarget = db.recordingDao
-            .watchSummariesByTarget('Video', 'v-1')
-            .listen(targetEmissions.add);
-        final subRegion = db.recordingDao
-            .watchSummariesByEchoRegion(
-              targetType: 'Video',
-              targetId: 'v-1',
-              language: 'en',
-              echoStartMs: 0,
-              echoEndMs: 2000,
-            )
-            .listen(regionEmissions.add);
-
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        final targetBase = targetEmissions.length;
-        final regionBase = regionEmissions.length;
-        expect(targetEmissions.last.single.hasAssessment, isTrue);
-        expect(regionEmissions.last.single.hasAssessment, isTrue);
-
-        await db.recordingDao.updateAssessment(
+    test('watchSummariesByTarget and watchSummariesByEchoRegion expose hasAssessment and dedupe blob edits', () async {
+      await db.recordingDao.insertRow(
+        _recordingRow(
           id: 'r1',
+          assessmentJson: '{"NBest":[]}',
           pronunciationScore: 80,
-          assessmentJson: '{"NBest":[{"Display":"updated"}]}',
-          updatedAt: DateTime.utc(2026, 6, 1),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-        expect(targetEmissions.length, targetBase);
-        expect(regionEmissions.length, regionBase);
+        ),
+      );
 
-        await db.recordingDao.updateAssessment(
-          id: 'r1',
-          pronunciationScore: 95,
-          assessmentJson: '{"NBest":[{"Display":"updated"}]}',
-          updatedAt: DateTime.utc(2026, 6, 1),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-        expect(targetEmissions.length, greaterThan(targetBase));
-        expect(regionEmissions.length, greaterThan(regionBase));
-        expect(targetEmissions.last.single.pronunciationScore, 95);
+      final targetEmissions = <List<RecordingSummary>>[];
+      final regionEmissions = <List<RecordingSummary>>[];
+      final subTarget = db.recordingDao
+          .watchSummariesByTarget('Video', 'v-1')
+          .listen(targetEmissions.add);
+      final subRegion = db.recordingDao
+          .watchSummariesByEchoRegion(
+            targetType: 'Video',
+            targetId: 'v-1',
+            language: 'en',
+            echoStartMs: 0,
+            echoEndMs: 2000,
+          )
+          .listen(regionEmissions.add);
 
-        await subTarget.cancel();
-        await subRegion.cancel();
-      },
-    );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final targetBase = targetEmissions.length;
+      final regionBase = regionEmissions.length;
+      expect(targetEmissions.last.single.hasAssessment, isTrue);
+      expect(regionEmissions.last.single.hasAssessment, isTrue);
+
+      await db.recordingDao.updateAssessment(
+        id: 'r1',
+        pronunciationScore: 80,
+        assessmentJson: '{"NBest":[{"Display":"updated"}]}',
+        updatedAt: DateTime.utc(2026, 6, 1),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(targetEmissions.length, targetBase);
+      expect(regionEmissions.length, regionBase);
+
+      await db.recordingDao.updateAssessment(
+        id: 'r1',
+        pronunciationScore: 95,
+        assessmentJson: '{"NBest":[{"Display":"updated"}]}',
+        updatedAt: DateTime.utc(2026, 6, 1),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(targetEmissions.length, greaterThan(targetBase));
+      expect(regionEmissions.length, greaterThan(regionBase));
+      expect(targetEmissions.last.single.pronunciationScore, 95);
+
+      await subTarget.cancel();
+      await subRegion.cancel();
+    });
   });
 }

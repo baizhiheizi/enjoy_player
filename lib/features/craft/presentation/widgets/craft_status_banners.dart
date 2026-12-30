@@ -79,9 +79,8 @@ class CraftStatusBanners extends StatelessWidget {
                 Expanded(
                   child: Text(
                     items[i].$2,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: t.brandInk),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: t.brandInk),
                   ),
                 ),
               ],

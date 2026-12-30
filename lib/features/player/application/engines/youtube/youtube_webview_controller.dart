@@ -203,9 +203,8 @@ class YoutubeWebViewController {
     final controller = webController;
     if (controller == null) return;
     try {
-      await YoutubeWebViewBridge.loadIdlePage(
-        jsChannel,
-      ).timeout(kEngineCommandTimeout);
+      await YoutubeWebViewBridge.loadIdlePage(jsChannel)
+          .timeout(kEngineCommandTimeout);
     } on TimeoutException {
       _logWebView.warning(
         'loadIdlePage timed out after $kEngineCommandTimeout; '

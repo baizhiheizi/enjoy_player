@@ -178,118 +178,109 @@ Float32List _syntheticSpeechClip({
 
 void main() {
   group('yin_pitch FFT parity', () {
-    test(
-      'estimatePitchAtEnvelopeTimes matches legacy naive YIN on speech-like corpus',
-      () {
-        const sampleRate = 44100.0;
-        final samples = _syntheticSpeechClip(
-          sampleRate: sampleRate,
-          durationSec: 3.0,
-        );
-        final envelope = computePeakEnvelope(samples, sampleRate, points: 520);
+    test('estimatePitchAtEnvelopeTimes matches legacy naive YIN on speech-like corpus', () {
+      const sampleRate = 44100.0;
+      final samples = _syntheticSpeechClip(
+        sampleRate: sampleRate,
+        durationSec: 3.0,
+      );
+      final envelope = computePeakEnvelope(samples, sampleRate, points: 520);
 
-        final fast = estimatePitchAtEnvelopeTimes(
-          samples: samples,
-          sampleRate: sampleRate,
-          envelope: envelope,
-        );
-        final legacy = _legacyEstimatePitchAtEnvelopeTimes(
-          samples: samples,
-          sampleRate: sampleRate,
-          envelope: envelope,
-        );
+      final fast = estimatePitchAtEnvelopeTimes(
+        samples: samples,
+        sampleRate: sampleRate,
+        envelope: envelope,
+      );
+      final legacy = _legacyEstimatePitchAtEnvelopeTimes(
+        samples: samples,
+        sampleRate: sampleRate,
+        envelope: envelope,
+      );
 
-        expect(fast.length, legacy.length);
-        for (var i = 0; i < fast.length; i++) {
-          final a = fast[i];
-          final b = legacy[i];
-          if (a == null || b == null) {
-            expect(a, b, reason: 'mismatch at index $i');
-          } else {
-            expect(a, closeTo(b, 1e-4), reason: 'pitch drift at index $i');
-          }
+      expect(fast.length, legacy.length);
+      for (var i = 0; i < fast.length; i++) {
+        final a = fast[i];
+        final b = legacy[i];
+        if (a == null || b == null) {
+          expect(a, b, reason: 'mismatch at index $i');
+        } else {
+          expect(a, closeTo(b, 1e-4), reason: 'pitch drift at index $i');
         }
-      },
-    );
+      }
+    });
 
-    test(
-      'estimatePitchAtEnvelopeTimes matches legacy naive YIN at 16 kHz without decimation',
-      () {
-        const sampleRate = 16000.0;
-        final samples = _syntheticSpeechClip(
-          sampleRate: sampleRate,
-          durationSec: 1.5,
-          seed: 99,
-        );
-        final envelope = computePeakEnvelope(samples, sampleRate, points: 240);
+    test('estimatePitchAtEnvelopeTimes matches legacy naive YIN at 16 kHz without decimation', () {
+      const sampleRate = 16000.0;
+      final samples = _syntheticSpeechClip(
+        sampleRate: sampleRate,
+        durationSec: 1.5,
+        seed: 99,
+      );
+      final envelope = computePeakEnvelope(samples, sampleRate, points: 240);
 
-        final fast = estimatePitchAtEnvelopeTimes(
-          samples: samples,
-          sampleRate: sampleRate,
-          envelope: envelope,
-        );
-        final legacy = _legacyEstimatePitchAtEnvelopeTimes(
-          samples: samples,
-          sampleRate: sampleRate,
-          envelope: envelope,
-        );
+      final fast = estimatePitchAtEnvelopeTimes(
+        samples: samples,
+        sampleRate: sampleRate,
+        envelope: envelope,
+      );
+      final legacy = _legacyEstimatePitchAtEnvelopeTimes(
+        samples: samples,
+        sampleRate: sampleRate,
+        envelope: envelope,
+      );
 
-        expect(fast.length, legacy.length);
-        for (var i = 0; i < fast.length; i++) {
-          final a = fast[i];
-          final b = legacy[i];
-          if (a == null || b == null) {
-            expect(a, b, reason: '16kHz mismatch at index $i');
-          } else {
-            expect(a, closeTo(b, 1e-4), reason: '16kHz drift at index $i');
-          }
+      expect(fast.length, legacy.length);
+      for (var i = 0; i < fast.length; i++) {
+        final a = fast[i];
+        final b = legacy[i];
+        if (a == null || b == null) {
+          expect(a, b, reason: '16kHz mismatch at index $i');
+        } else {
+          expect(a, closeTo(b, 1e-4), reason: '16kHz drift at index $i');
         }
-      },
-    );
+      }
+    });
 
-    test(
-      'YinFftPlan.differenceFunction matches naive difference on 4096 and odd frames',
-      () {
-        const sampleRate = 16000.0;
-        final samples = _syntheticSpeechClip(
-          sampleRate: sampleRate,
-          durationSec: 1.5,
-          seed: 99,
+    test('YinFftPlan.differenceFunction matches naive difference on 4096 and odd frames', () {
+      const sampleRate = 16000.0;
+      final samples = _syntheticSpeechClip(
+        sampleRate: sampleRate,
+        durationSec: 1.5,
+        seed: 99,
+      );
+      final prefixSq = _prefixSquareSums(samples);
+
+      for (final (frameLen, offset) in const [(4096, 512), (1367, 683)]) {
+        final tauMax = math.min(
+          frameLen ~/ 2 - 1,
+          (sampleRate / 55.0).ceil() + 2,
         );
-        final prefixSq = _prefixSquareSums(samples);
+        final plan = YinFftPlan.forSizes(frameLen: frameLen, tauMax: tauMax)!;
+        final fftYin = Float64List(tauMax + 1);
+        plan.differenceFunction(
+          buf: samples,
+          offset: offset,
+          frameLen: frameLen,
+          tauMax: tauMax,
+          prefixSq: prefixSq,
+          yin: fftYin,
+        );
 
-        for (final (frameLen, offset) in const [(4096, 512), (1367, 683)]) {
-          final tauMax = math.min(
-            frameLen ~/ 2 - 1,
-            (sampleRate / 55.0).ceil() + 2,
+        for (var tau = 1; tau <= tauMax; tau++) {
+          var naive = 0.0;
+          final limit = frameLen - tau;
+          for (var i = 0; i < limit; i++) {
+            final delta = samples[offset + i] - samples[offset + i + tau];
+            naive += delta * delta;
+          }
+          expect(
+            fftYin[tau],
+            closeTo(naive, 1e-4),
+            reason: 'frameLen=$frameLen tau=$tau',
           );
-          final plan = YinFftPlan.forSizes(frameLen: frameLen, tauMax: tauMax)!;
-          final fftYin = Float64List(tauMax + 1);
-          plan.differenceFunction(
-            buf: samples,
-            offset: offset,
-            frameLen: frameLen,
-            tauMax: tauMax,
-            prefixSq: prefixSq,
-            yin: fftYin,
-          );
-
-          for (var tau = 1; tau <= tauMax; tau++) {
-            var naive = 0.0;
-            final limit = frameLen - tau;
-            for (var i = 0; i < limit; i++) {
-              final delta = samples[offset + i] - samples[offset + i + tau];
-              naive += delta * delta;
-            }
-            expect(
-              fftYin[tau],
-              closeTo(naive, 1e-4),
-              reason: 'frameLen=$frameLen tau=$tau',
-            );
-          }
         }
-      },
-    );
+      }
+    });
 
     test('digital silence returns all nulls without NaN', () {
       final silence = Float32List(44100);

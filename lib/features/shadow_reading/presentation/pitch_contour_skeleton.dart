@@ -13,9 +13,8 @@ class PitchContourChartSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(
-      context,
-    ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6);
+    final base = Theme.of(context).colorScheme.surfaceContainerHighest
+        .withValues(alpha: 0.6);
     return SizedBox(
       height: 160,
       width: double.infinity,

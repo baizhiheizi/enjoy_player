@@ -86,20 +86,17 @@ void main() {
     },
   );
 
-  test(
-    'device-global database closes when refcount reaches zero and reopens cleanly',
-    () async {
-      final first = ProviderContainer();
-      final old = first.read(deviceGlobalAppDatabaseProvider);
-      first.dispose();
-      await Future<void>.delayed(Duration.zero);
+  test('device-global database closes when refcount reaches zero and reopens cleanly', () async {
+    final first = ProviderContainer();
+    final old = first.read(deviceGlobalAppDatabaseProvider);
+    first.dispose();
+    await Future<void>.delayed(Duration.zero);
 
-      final second = ProviderContainer();
-      addTearDown(second.dispose);
-      final fresh = second.read(deviceGlobalAppDatabaseProvider);
-      expect(identical(fresh, old), isFalse);
-    },
-  );
+    final second = ProviderContainer();
+    addTearDown(second.dispose);
+    final fresh = second.read(deviceGlobalAppDatabaseProvider);
+    expect(identical(fresh, old), isFalse);
+  });
 
   test(
     'device-global database stays open while overlapping containers hold refs',

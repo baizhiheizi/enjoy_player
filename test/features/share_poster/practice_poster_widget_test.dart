@@ -5,6 +5,7 @@ import 'package:enjoy_player/features/share_poster/presentation/practice_poster_
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 const _labels = PracticePosterLabels(
@@ -40,8 +41,7 @@ void main() {
       isVideo: true,
       quote: PracticePosterQuote(
         line: PracticePosterQuoteLine(
-          text:
-              'so I could get away from the buzzing and focus on the speech patterns',
+          text: 'so I could get away from the buzzing and focus on the speech patterns',
           trailingEllipsis: true,
         ),
       ),

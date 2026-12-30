@@ -29,34 +29,31 @@ void main() {
       expect(result.currencyNote, isNull);
     });
 
-    test(
-      'flattens price.amount / price.interval / price.currency / price.currencyNote',
-      () {
-        final result = AutoRenewStartResult.fromJson({
-          'id': 'sub_123',
-          'provider': 'mixin',
-          'status': 'succeeded',
-          'autoRenew': false,
-          'price': {
-            'amount': '12.50',
-            'interval': 'month',
-            'currency': 'sgd',
-            'currencyNote': 'USD',
-          },
-          'amount': 'ignored-when-price-set',
-          'tier': 'pro_plus',
-          'interval': 'year',
-        });
-        expect(result, isA<AutoRenewActivated>());
-        expect(result.payUrl, isNull);
-        expect(result.priceAmount, 12.50);
-        expect(result.priceInterval, 'month');
-        expect(result.currency, 'SGD');
-        expect(result.currencyNote, 'USD');
-        expect(result.tier, 'pro_plus');
-        expect(result.interval, 'year');
-      },
-    );
+    test('flattens price.amount / price.interval / price.currency / price.currencyNote', () {
+      final result = AutoRenewStartResult.fromJson({
+        'id': 'sub_123',
+        'provider': 'mixin',
+        'status': 'succeeded',
+        'autoRenew': false,
+        'price': {
+          'amount': '12.50',
+          'interval': 'month',
+          'currency': 'sgd',
+          'currencyNote': 'USD',
+        },
+        'amount': 'ignored-when-price-set',
+        'tier': 'pro_plus',
+        'interval': 'year',
+      });
+      expect(result, isA<AutoRenewActivated>());
+      expect(result.payUrl, isNull);
+      expect(result.priceAmount, 12.50);
+      expect(result.priceInterval, 'month');
+      expect(result.currency, 'SGD');
+      expect(result.currencyNote, 'USD');
+      expect(result.tier, 'pro_plus');
+      expect(result.interval, 'year');
+    });
 
     test('top-level amount fallback when price is absent', () {
       final result = AutoRenewStartResult.fromJson({

@@ -7,6 +7,7 @@ import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
 import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 VideoRow _video({

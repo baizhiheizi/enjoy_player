@@ -60,9 +60,8 @@ void main() {
         return http.Response(jsonEncode({'ok': true}), 200);
       });
 
-      await _buildClient(
-        mock,
-      ).getJson('/x', queryParameters: {'updatedAfter': '2024-01-01'});
+      await _buildClient(mock)
+          .getJson('/x', queryParameters: {'updatedAfter': '2024-01-01'});
 
       expect(captured, isNotNull);
       expect(
@@ -80,9 +79,8 @@ void main() {
           return http.Response('{}', 200);
         });
 
-        await _buildClient(
-          mock,
-        ).getJson('/x', queryParameters: {'fooBarBaz': 'v'});
+        await _buildClient(mock)
+            .getJson('/x', queryParameters: {'fooBarBaz': 'v'});
 
         expect(captured!.url.queryParameters['foo_bar_baz'], 'v');
       },

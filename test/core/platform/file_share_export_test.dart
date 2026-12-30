@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 class _FakeSharePlatform extends SharePlatform {
@@ -34,9 +35,12 @@ class _FakeFilePickerPlatform extends FilePickerPlatform {
     required String mimeType,
     String? dialogTitle,
   })
-  onSave =
-      ({required fileName, required bytes, required mimeType, dialogTitle}) =>
-          throw UnimplementedError();
+  onSave = ({
+    required fileName,
+    required bytes,
+    required mimeType,
+    dialogTitle,
+  }) => throw UnimplementedError();
   String? lastDialogTitle;
   Uint8List? lastBytes;
   String? lastMimeType;
@@ -160,13 +164,12 @@ void main() {
       'desktop: chosen destination resolves saved with staged bytes',
       () async {
         await withPlatform(TargetPlatform.linux);
-        pickerFake.onSave =
-            ({
-              required fileName,
-              required bytes,
-              required mimeType,
-              dialogTitle,
-            }) => Future.value(Uri.file('/tmp/$fileName'));
+        pickerFake.onSave = ({
+          required fileName,
+          required bytes,
+          required mimeType,
+          dialogTitle,
+        }) => Future.value(Uri.file('/tmp/$fileName'));
 
         final outcome = await saveOrShareBytes(
           bytes: Uint8List.fromList([7, 8]),
@@ -186,13 +189,12 @@ void main() {
 
     test('desktop: cancelled dialog resolves cancelled', () async {
       await withPlatform(TargetPlatform.macOS);
-      pickerFake.onSave =
-          ({
-            required fileName,
-            required bytes,
-            required mimeType,
-            dialogTitle,
-          }) => Future.value(null);
+      pickerFake.onSave = ({
+        required fileName,
+        required bytes,
+        required mimeType,
+        dialogTitle,
+      }) => Future.value(null);
 
       final outcome = await saveOrShareBytes(
         bytes: Uint8List.fromList([1]),
@@ -205,13 +207,12 @@ void main() {
 
     test('desktop: platform error resolves failed', () async {
       await withPlatform(TargetPlatform.windows);
-      pickerFake.onSave =
-          ({
-            required fileName,
-            required bytes,
-            required mimeType,
-            dialogTitle,
-          }) => throw StateError('picker unavailable');
+      pickerFake.onSave = ({
+        required fileName,
+        required bytes,
+        required mimeType,
+        dialogTitle,
+      }) => throw StateError('picker unavailable');
 
       final outcome = await saveOrShareBytes(
         bytes: Uint8List.fromList([1]),
@@ -250,13 +251,12 @@ void main() {
       addTearDown(() => deleteTempDir(tmp));
       final source = File('${tmp.path}/clip.mp4')
         ..writeAsBytesSync(Uint8List.fromList([4, 5, 6]));
-      pickerFake.onSave =
-          ({
-            required fileName,
-            required bytes,
-            required mimeType,
-            dialogTitle,
-          }) => Future.value(Uri.file('/tmp/$fileName'));
+      pickerFake.onSave = ({
+        required fileName,
+        required bytes,
+        required mimeType,
+        dialogTitle,
+      }) => Future.value(Uri.file('/tmp/$fileName'));
 
       final outcome = await saveOrShareFile(
         sourcePath: source.path,

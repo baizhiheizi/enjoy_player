@@ -62,9 +62,8 @@ class SettingsRow extends StatelessWidget {
     if (responsive && (valueBadge != null || trailing != null)) {
       return LayoutBuilder(
         builder: (ctx, constraints) {
-          final stackBelow = MediaQuery.textScalerOf(
-            ctx,
-          ).scale(stackBelowWidth);
+          final stackBelow = MediaQuery.textScalerOf(ctx)
+              .scale(stackBelowWidth);
           return _buildRow(ctx, compact: constraints.maxWidth < stackBelow);
         },
       );

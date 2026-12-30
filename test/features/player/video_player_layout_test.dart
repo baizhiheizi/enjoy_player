@@ -539,12 +539,11 @@ void main() {
                     },
                   ),
                   PlayerSurfaceHost(
-                    stageBuilder:
-                        (
-                          _, {
-                          required double maxWidth,
-                          required double maxHeight,
-                        }) => ColoredBox(key: stageKey, color: Colors.black),
+                    stageBuilder: (
+                      _, {
+                      required double maxWidth,
+                      required double maxHeight,
+                    }) => ColoredBox(key: stageKey, color: Colors.black),
                   ),
                 ],
               ),

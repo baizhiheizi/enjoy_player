@@ -303,41 +303,38 @@ void main() {
       },
     );
 
-    test(
-      'crafted row with no uploader wired still uploads (no crash, no signedId)',
-      () async {
-        final mock = MockClient((req) async {
-          if (req.url.path == '/api/v1/mine/audios' && req.method == 'POST') {
-            final body = jsonDecode(req.body) as Map<String, dynamic>;
-            final audio = body['audio'] as Map<String, dynamic>;
-            expect(audio.containsKey('signed_id'), isFalse);
-            return http.Response(
-              jsonEncode({
-                'audio': {
-                  'id': audio['id'],
-                  'aid': audio['aid'],
-                  'provider': 'craft',
-                  'title': audio['title'],
-                  'updatedAt': '2026-06-01T00:00:01.000Z',
-                  'createdAt': '2026-06-01T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          return http.Response('not found', 404);
-        });
+    test('crafted row with no uploader wired still uploads (no crash, no signedId)', () async {
+      final mock = MockClient((req) async {
+        if (req.url.path == '/api/v1/mine/audios' && req.method == 'POST') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          final audio = body['audio'] as Map<String, dynamic>;
+          expect(audio.containsKey('signed_id'), isFalse);
+          return http.Response(
+            jsonEncode({
+              'audio': {
+                'id': audio['id'],
+                'aid': audio['aid'],
+                'provider': 'craft',
+                'title': audio['title'],
+                'updatedAt': '2026-06-01T00:00:01.000Z',
+                'createdAt': '2026-06-01T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('not found', 404);
+      });
 
-        final svc = _serviceNoUploader(db, _client(mock));
-        final row = _row(
-          id: 'aud-craft-legacy',
-          provider: 'craft',
-          localUri: 'file:///tmp/legacy.wav',
-        );
-        await db.audioDao.insertRow(row);
-        await svc.uploadAudio(row);
-      },
-    );
+      final svc = _serviceNoUploader(db, _client(mock));
+      final row = _row(
+        id: 'aud-craft-legacy',
+        provider: 'craft',
+        localUri: 'file:///tmp/legacy.wav',
+      );
+      await db.audioDao.insertRow(row);
+      await svc.uploadAudio(row);
+    });
   });
 }

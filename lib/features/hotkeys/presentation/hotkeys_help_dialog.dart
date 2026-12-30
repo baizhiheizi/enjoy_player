@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -94,9 +95,8 @@ class _HotkeysHelpDialogState extends ConsumerState<HotkeysHelpDialog> {
                       ),
                     ),
                     IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).closeButtonLabel,
+                      tooltip: MaterialLocalizations.of(context)
+                          .closeButtonLabel,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(EnjoyIcons.close),
                     ),

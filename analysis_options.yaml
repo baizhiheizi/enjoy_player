@@ -60,7 +60,6 @@ linter:
     noop_primitive_operations: true
     avoid_type_to_string: true
     use_truncating_division: true
-    unnecessary_await_in_return: true
     combinators_ordering: true
     deprecated_consistency: true
     avoid_unused_constructor_parameters: true

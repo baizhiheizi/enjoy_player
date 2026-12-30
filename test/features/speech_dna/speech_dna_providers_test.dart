@@ -109,63 +109,57 @@ void main() {
     expect(result, isNull);
   });
 
-  test(
-    'toggleDrill preserves index on every drill item and guards completed rounds',
-    () async {
-      final api = _RecordingSpeechDnaApi();
-      final saved = <String>[];
-      final container = ProviderContainer(
-        overrides: [
-          authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-          appPreferencesCtrlProvider.overrideWith(_PrefsCtrl.new),
-          speechDnaApiProvider.overrideWithValue(api),
-          speechDnaCraftSaverProvider.overrideWithValue((sentence) async {
-            saved.add(sentence);
-            return true;
-          }),
-        ],
-      );
-      addTearDown(container.dispose);
+  test('toggleDrill preserves index on every drill item and guards completed rounds', () async {
+    final api = _RecordingSpeechDnaApi();
+    final saved = <String>[];
+    final container = ProviderContainer(
+      overrides: [
+        authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+        appPreferencesCtrlProvider.overrideWith(_PrefsCtrl.new),
+        speechDnaApiProvider.overrideWithValue(api),
+        speechDnaCraftSaverProvider.overrideWithValue((sentence) async {
+          saved.add(sentence);
+          return true;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      await container.read(authCtrlProvider.future);
-      final notifier = container.read(speechDnaControllerProvider.notifier);
+    await container.read(authCtrlProvider.future);
+    final notifier = container.read(speechDnaControllerProvider.notifier);
 
-      final created = await notifier.startRound();
-      expect(created?.id, 'r-created');
-      expect(saved, isEmpty);
+    final created = await notifier.startRound();
+    expect(created?.id, 'r-created');
+    expect(saved, isEmpty);
 
-      await notifier.toggleDrill(created!, created.drills.first, score: 85);
-      expect(api.lastPatchedRoundId, 'r-created');
-      expect(api.lastDrillsPatch, [
-        {'index': 4, 'completed': true, 'score': 85.0},
-        {'index': 7, 'completed': false},
-      ]);
+    await notifier.toggleDrill(created!, created.drills.first, score: 85);
+    expect(api.lastPatchedRoundId, 'r-created');
+    expect(api.lastDrillsPatch, [
+      {'index': 4, 'completed': true, 'score': 85.0},
+      {'index': 7, 'completed': false},
+    ]);
 
-      final completed = await notifier.completeRetest(created, retestScore: 88);
-      expect(api.lastStatusPatch, 'completed');
-      expect(api.lastRetestScorePatch, 88);
-      expect(completed?.isCompleted, isTrue);
+    final completed = await notifier.completeRetest(created, retestScore: 88);
+    expect(api.lastStatusPatch, 'completed');
+    expect(api.lastRetestScorePatch, 88);
+    expect(completed?.isCompleted, isTrue);
 
-      final callsBeforeGuard = api.updateCalls;
-      final ignored = await notifier.completeRetest(
-        completed!,
-        retestScore: 95,
-      );
-      final ignoredDrill = await notifier.toggleDrill(
-        completed,
-        const SpeechDnaDrill(index: 4, sentence: 'Think first.'),
-      );
-      expect(ignored, isNull);
-      expect(ignoredDrill, isNull);
-      expect(api.updateCalls, callsBeforeGuard);
+    final callsBeforeGuard = api.updateCalls;
+    final ignored = await notifier.completeRetest(completed!, retestScore: 95);
+    final ignoredDrill = await notifier.toggleDrill(
+      completed,
+      const SpeechDnaDrill(index: 4, sentence: 'Think first.'),
+    );
+    expect(ignored, isNull);
+    expect(ignoredDrill, isNull);
+    expect(api.updateCalls, callsBeforeGuard);
 
-      final ok = await notifier.saveToCraft('Think clearly.');
-      expect(ok, isTrue);
-      expect(saved, ['Think clearly.']);
-      expect(
-        container.read(speechDnaControllerProvider).savedCraftSentences,
-        contains('Think clearly.'),
-      );
-    },
-  );
+    final ok = await notifier.saveToCraft('Think clearly.');
+    expect(ok, isTrue);
+    expect(saved, ['Think clearly.']);
+    expect(
+      container.read(speechDnaControllerProvider).savedCraftSentences,
+      contains('Think clearly.'),
+    );
+  });
 }

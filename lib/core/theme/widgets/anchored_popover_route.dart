@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
 
 /// Resolves the insets between the anchored edge and the popover's child.
-typedef AnchoredPopoverInsets =
-    EdgeInsetsGeometry Function(BuildContext context);
+typedef AnchoredPopoverInsets = EdgeInsetsGeometry Function(
+  BuildContext context,
+);
 
 EdgeInsetsGeometry _noInsets(BuildContext context) => EdgeInsets.zero;
 

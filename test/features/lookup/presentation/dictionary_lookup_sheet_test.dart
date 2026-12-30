@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+
 import 'dart:async';
 
 import 'package:drift/native.dart';
@@ -240,9 +241,8 @@ void main() {
       expect(find.text('AI credits are exhausted for today.'), findsOneWidget);
       expect(
         find.text(
-          lookupAppLocalizations(
-            const Locale('en'),
-          ).subscriptionViewPlansAndPackages,
+          lookupAppLocalizations(const Locale('en'))
+              .subscriptionViewPlansAndPackages,
         ),
         findsOneWidget,
       );

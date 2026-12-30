@@ -5,8 +5,10 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'proxy_parsers.dart';
 import 'resolved_proxy.dart';
 
-typedef ProxyCommandRunner =
-    Future<String?> Function(String executable, List<String> arguments);
+typedef ProxyCommandRunner = Future<String?> Function(
+  String executable,
+  List<String> arguments,
+);
 
 /// Whether [operatingSystem] resolves system proxy settings via a subprocess
 /// (`scutil` on macOS, `reg` on Windows).

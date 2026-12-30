@@ -62,18 +62,15 @@ void main() {
       expect(found, isNull);
     });
 
-    test(
-      'returns null when the key has the prefix as a substring but not a prefix',
-      () {
-        final found = findSliverIndexByPrefixedId<_Item>(
-          items: items,
-          key: const ValueKey<String>('xhome-media-b'),
-          prefix: 'home-media-',
-          idOf: (i) => i.id,
-        );
-        expect(found, isNull);
-      },
-    );
+    test('returns null when the key has the prefix as a substring but not a prefix', () {
+      final found = findSliverIndexByPrefixedId<_Item>(
+        items: items,
+        key: const ValueKey<String>('xhome-media-b'),
+        prefix: 'home-media-',
+        idOf: (i) => i.id,
+      );
+      expect(found, isNull);
+    });
 
     test('returns null for non-ValueKey keys', () {
       final found = findSliverIndexByPrefixedId<_Item>(

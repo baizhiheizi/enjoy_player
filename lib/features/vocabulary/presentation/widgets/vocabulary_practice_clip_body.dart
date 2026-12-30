@@ -66,9 +66,8 @@ class VocabularyPracticeClipBody extends ConsumerWidget {
             child: Text(
               l10n.vocabularyMediaOpenFailed,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: cs.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: cs.error),
             ),
           ),
         ),
@@ -124,9 +123,8 @@ class VocabularyPracticeClipBody extends ConsumerWidget {
                   startSec.toStringAsFixed(1),
                   (endSec - startSec).toStringAsFixed(1),
                 ),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: cs.onSurfaceVariant),
               ),
             ),
           ],

@@ -211,10 +211,8 @@ class SidebarSyncStatusLine extends ConsumerWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 12.5,
-                      color: t.ink3,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(fontSize: 12.5, color: t.ink3),
                   ),
                 ),
               ],

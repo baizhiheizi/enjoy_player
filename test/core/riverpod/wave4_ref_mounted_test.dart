@@ -103,22 +103,19 @@ void main() {
       },
     );
 
-    test(
-      'SubscriptionPurchaseCtrl.openBillingPortal returns null if disposed mid-flight',
-      () async {
-        final repo = _GatedSubscriptionRepository();
-        final container = ProviderContainer(
-          overrides: [subscriptionRepositoryProvider.overrideWithValue(repo)],
-        );
+    test('SubscriptionPurchaseCtrl.openBillingPortal returns null if disposed mid-flight', () async {
+      final repo = _GatedSubscriptionRepository();
+      final container = ProviderContainer(
+        overrides: [subscriptionRepositoryProvider.overrideWithValue(repo)],
+      );
 
-        final ctrl = container.read(subscriptionPurchaseCtrlProvider.notifier);
-        final future = ctrl.openBillingPortal();
-        container.dispose();
-        repo.portalGate.complete('https://billing.example/portal');
+      final ctrl = container.read(subscriptionPurchaseCtrlProvider.notifier);
+      final future = ctrl.openBillingPortal();
+      container.dispose();
+      repo.portalGate.complete('https://billing.example/portal');
 
-        expect(await future, isNull);
-      },
-    );
+      expect(await future, isNull);
+    });
 
     test(
       'OnboardingController.tryStartHomeEntries tolerates mid-flight dispose',

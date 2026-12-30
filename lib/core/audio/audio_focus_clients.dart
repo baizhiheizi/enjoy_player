@@ -186,9 +186,8 @@ final class AudioFocusClientRegistry {
     required bool useProcessLessons,
   }) {
     if (snapshot.lesson != null) {
-      return effectiveLessons(
-        useProcessLessons: useProcessLessons,
-      ).containsKey(snapshot.lesson);
+      return effectiveLessons(useProcessLessons: useProcessLessons)
+          .containsKey(snapshot.lesson);
     }
     if (snapshot.preview != null) {
       return previews.containsKey(snapshot.preview);

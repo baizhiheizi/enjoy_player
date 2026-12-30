@@ -21,9 +21,11 @@ Map<String, String> _stringsOf(String path) {
   };
 }
 
-Set<String> _placeholderNames(String value) => RegExp(
-  r'\{([A-Za-z_]\w*)\s*(?:,|\})',
-).allMatches(value).map((match) => match.group(1)!).toSet();
+Set<String> _placeholderNames(String value) =>
+    RegExp(r'\{([A-Za-z_]\w*)\s*(?:,|\})')
+        .allMatches(value)
+        .map((match) => match.group(1)!)
+        .toSet();
 
 void main() {
   final english = _stringsOf('lib/l10n/app_en.arb');
@@ -37,9 +39,9 @@ void main() {
       });
 
       test('declares its @@locale', () {
-        final decoded =
-            json.decode(File('lib/l10n/${entry.value}').readAsStringSync())
-                as Map<String, dynamic>;
+        final decoded = json.decode(
+          File('lib/l10n/${entry.value}').readAsStringSync(),
+        ) as Map<String, dynamic>;
         expect(decoded['@@locale'], entry.key);
       });
 

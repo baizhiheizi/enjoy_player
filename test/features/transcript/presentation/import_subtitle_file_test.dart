@@ -22,6 +22,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 final DateTime _epoch = DateTime.utc(2024);
@@ -138,9 +139,8 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('subtitle_import_');
     srtPath = '${tempDir.path}/movie.en.srt';
     readCalls = 0;
-    await File(
-      srtPath,
-    ).writeAsString('1\n00:00:01,000 --> 00:00:03,000\nHello world\n');
+    await File(srtPath)
+        .writeAsString('1\n00:00:01,000 --> 00:00:03,000\nHello world\n');
   });
 
   tearDown(() async {

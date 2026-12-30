@@ -278,9 +278,8 @@ Future<bool> _alignSingleCueChunk({
     );
   } on Object catch (e, st) {
     if (cancel?.isCancelled ?? false) return true;
-    logNamed(
-      'transcript.enrichment',
-    ).warning('align threw for cue ${entry.index}: $e', e, st);
+    logNamed('transcript.enrichment')
+        .warning('align threw for cue ${entry.index}: $e', e, st);
     return false;
   }
   switch (outcome) {

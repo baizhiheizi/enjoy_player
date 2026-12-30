@@ -175,9 +175,8 @@ class _EditMediaDetailsDialogState
                         children: [
                           Text(
                             l10n.mediaLanguagePickerTitle,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.labelSmall?.copyWith(color: t.ink2),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: t.ink2),
                           ),
                           SizedBox(height: t.space4),
                           Text(

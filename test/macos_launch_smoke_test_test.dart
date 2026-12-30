@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import 'helpers/temp_dir_cleanup.dart';
 
 /// Covers `macos/scripts/smoke_test_launch.sh`, the release-time guard against

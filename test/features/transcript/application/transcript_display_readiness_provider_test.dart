@@ -89,12 +89,10 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          canTrustWordTimesProvider(
-            'pending',
-          ).overrideWith((ref) => Completer<bool>().future),
-          transcriptLinesForMediaProvider(
-            'pending',
-          ).overrideWith((ref) => Stream.value(timedNoPhones)),
+          canTrustWordTimesProvider('pending')
+              .overrideWith((ref) => Completer<bool>().future),
+          transcriptLinesForMediaProvider('pending')
+              .overrideWith((ref) => Stream.value(timedNoPhones)),
         ],
       );
       addTearDown(container.dispose);

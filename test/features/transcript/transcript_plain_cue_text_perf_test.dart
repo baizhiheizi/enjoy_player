@@ -250,9 +250,8 @@ List<String> _plainCorpus(int count, int seed) {
   final rng = Random(seed);
   return [
     for (var i = 0; i < count; i++)
-      [
-        for (var w = 0; w < 14; w++) _kWords[rng.nextInt(_kWords.length)],
-      ].join(' '),
+      [for (var w = 0; w < 14; w++) _kWords[rng.nextInt(_kWords.length)]]
+          .join(' '),
   ];
 }
 

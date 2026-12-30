@@ -306,110 +306,107 @@ void main() {
   });
 
   group('Deleted-in-flight non-resurrection', () {
-    test(
-      'deleting local entities while upload is in flight does not resurrect them',
-      () async {
-        final db = AppDatabase(executor: NativeDatabase.memory());
-        addTearDown(db.close);
+    test('deleting local entities while upload is in flight does not resurrect them', () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
 
-        await db.audioDao.insertRow(_audioRow('aud-del'));
-        await db.videoDao.insertRow(_videoRow('vid-del'));
-        await db.recordingDao.insertRow(_recordingRow('rec-del'));
-        await db.vocabularyItemDao.insertRow(_vocabItemRow('vi-del'));
-        await db.vocabularyContextDao.insertRow(_vocabContextRow('vc-del'));
+      await db.audioDao.insertRow(_audioRow('aud-del'));
+      await db.videoDao.insertRow(_videoRow('vid-del'));
+      await db.recordingDao.insertRow(_recordingRow('rec-del'));
+      await db.vocabularyItemDao.insertRow(_vocabItemRow('vi-del'));
+      await db.vocabularyContextDao.insertRow(_vocabContextRow('vc-del'));
 
-        final mock = MockClient((req) async {
-          final path = req.url.path;
-          if (path == '/api/v1/mine/audios') {
-            await db.audioDao.deleteId('aud-del');
-            return http.Response(
-              jsonEncode({
-                'audio': {
-                  'id': 'aud-del',
-                  'updatedAt': '2026-07-02T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          if (path == '/api/v1/mine/videos') {
-            await db.videoDao.deleteId('vid-del');
-            return http.Response(
-              jsonEncode({
-                'video': {
-                  'id': 'vid-del',
-                  'updatedAt': '2026-07-02T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          if (path == '/api/v1/mine/recordings') {
-            await db.recordingDao.deleteId('rec-del');
-            return http.Response(
-              jsonEncode({
-                'recording': {
-                  'id': 'rec-del',
-                  'updatedAt': '2026-07-02T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          if (path == '/api/v1/mine/vocabulary_items') {
-            await db.vocabularyItemDao.deleteById('vi-del');
-            return http.Response(
-              jsonEncode({
-                'vocabularyItem': {
-                  'id': 'vi-del',
-                  'updatedAt': '2026-07-02T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          if (path == '/api/v1/mine/vocabulary_contexts') {
-            await db.vocabularyContextDao.deleteManyByIds(['vc-del']);
-            return http.Response(
-              jsonEncode({
-                'vocabularyContext': {
-                  'id': 'vc-del',
-                  'updatedAt': '2026-07-02T00:00:00.000Z',
-                },
-              }),
-              200,
-              headers: {'content-type': 'application/json'},
-            );
-          }
-          return http.Response('unexpected', 500);
-        });
+      final mock = MockClient((req) async {
+        final path = req.url.path;
+        if (path == '/api/v1/mine/audios') {
+          await db.audioDao.deleteId('aud-del');
+          return http.Response(
+            jsonEncode({
+              'audio': {
+                'id': 'aud-del',
+                'updatedAt': '2026-07-02T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (path == '/api/v1/mine/videos') {
+          await db.videoDao.deleteId('vid-del');
+          return http.Response(
+            jsonEncode({
+              'video': {
+                'id': 'vid-del',
+                'updatedAt': '2026-07-02T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (path == '/api/v1/mine/recordings') {
+          await db.recordingDao.deleteId('rec-del');
+          return http.Response(
+            jsonEncode({
+              'recording': {
+                'id': 'rec-del',
+                'updatedAt': '2026-07-02T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (path == '/api/v1/mine/vocabulary_items') {
+          await db.vocabularyItemDao.deleteById('vi-del');
+          return http.Response(
+            jsonEncode({
+              'vocabularyItem': {
+                'id': 'vi-del',
+                'updatedAt': '2026-07-02T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (path == '/api/v1/mine/vocabulary_contexts') {
+          await db.vocabularyContextDao.deleteManyByIds(['vc-del']);
+          return http.Response(
+            jsonEncode({
+              'vocabularyContext': {
+                'id': 'vc-del',
+                'updatedAt': '2026-07-02T00:00:00.000Z',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('unexpected', 500);
+      });
 
-        final client = _client(mock);
-        final upload = SyncUploadService(
-          db: db,
-          audioApi: AudioApi(client),
-          videoApi: VideoApi(client),
-          recordingApi: RecordingApi(client),
-          vocabularyApi: VocabularyApi(client),
-        );
+      final client = _client(mock);
+      final upload = SyncUploadService(
+        db: db,
+        audioApi: AudioApi(client),
+        videoApi: VideoApi(client),
+        recordingApi: RecordingApi(client),
+        vocabularyApi: VocabularyApi(client),
+      );
 
-        await upload.uploadAudio(_audioRow('aud-del'));
-        await upload.uploadVideo(_videoRow('vid-del'));
-        await upload.uploadRecording(_recordingRow('rec-del'));
-        await upload.uploadVocabularyItem(_vocabItemRow('vi-del'));
-        await upload.uploadVocabularyContext(_vocabContextRow('vc-del'));
+      await upload.uploadAudio(_audioRow('aud-del'));
+      await upload.uploadVideo(_videoRow('vid-del'));
+      await upload.uploadRecording(_recordingRow('rec-del'));
+      await upload.uploadVocabularyItem(_vocabItemRow('vi-del'));
+      await upload.uploadVocabularyContext(_vocabContextRow('vc-del'));
 
-        expect(await db.audioDao.getById('aud-del'), isNull);
-        expect(await db.videoDao.getById('vid-del'), isNull);
-        expect(await db.recordingDao.getById('rec-del'), isNull);
-        expect(await db.vocabularyItemDao.getById('vi-del'), isNull);
-        expect(await db.vocabularyContextDao.getById('vc-del'), isNull);
-      },
-    );
+      expect(await db.audioDao.getById('aud-del'), isNull);
+      expect(await db.videoDao.getById('vid-del'), isNull);
+      expect(await db.recordingDao.getById('rec-del'), isNull);
+      expect(await db.vocabularyItemDao.getById('vi-del'), isNull);
+      expect(await db.vocabularyContextDao.getById('vc-del'), isNull);
+    });
   });
 
   group('Tombstoned CraftEntry non-ack', () {

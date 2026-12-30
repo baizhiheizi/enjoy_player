@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -212,31 +213,28 @@ void main() {
     },
   );
 
-  test(
-    'lookupSheetTranslationProvider forceRefresh re-invokes capability (separate provider)',
-    () async {
-      final container = makeContainer();
-      addTearDown(container.dispose);
+  test('lookupSheetTranslationProvider forceRefresh re-invokes capability (separate provider)', () async {
+    final container = makeContainer();
+    addTearDown(container.dispose);
 
-      const params = LookupTranslationParams(
-        text: 'hello',
-        sourceLanguage: 'en',
-        targetLanguage: 'zh',
-      );
+    const params = LookupTranslationParams(
+      text: 'hello',
+      sourceLanguage: 'en',
+      targetLanguage: 'zh',
+    );
 
-      final first = await container.read(
-        lookupSheetTranslationProvider(params).future,
-      );
-      expect(first.translatedText, 'hello');
-      expect(translationCap.calls, 1);
+    final first = await container.read(
+      lookupSheetTranslationProvider(params).future,
+    );
+    expect(first.translatedText, 'hello');
+    expect(translationCap.calls, 1);
 
-      final refreshed = await container.read(
-        lookupSheetTranslationProvider(params, forceRefresh: true).future,
-      );
-      expect(refreshed.translatedText, 'hello');
-      expect(translationCap.calls, 2);
-    },
-  );
+    final refreshed = await container.read(
+      lookupSheetTranslationProvider(params, forceRefresh: true).future,
+    );
+    expect(refreshed.translatedText, 'hello');
+    expect(translationCap.calls, 2);
+  });
 
   test(
     'lookupSheetDictionaryProvider calls capability and caches the result',
@@ -266,31 +264,28 @@ void main() {
     },
   );
 
-  test(
-    'lookupSheetDictionaryProvider forceRefresh re-invokes capability (separate provider)',
-    () async {
-      final container = makeContainer();
-      addTearDown(container.dispose);
+  test('lookupSheetDictionaryProvider forceRefresh re-invokes capability (separate provider)', () async {
+    final container = makeContainer();
+    addTearDown(container.dispose);
 
-      const params = LookupDictionaryParams(
-        text: 'hello',
-        sourceLanguage: 'en',
-        targetLanguage: 'zh',
-      );
+    const params = LookupDictionaryParams(
+      text: 'hello',
+      sourceLanguage: 'en',
+      targetLanguage: 'zh',
+    );
 
-      final first = await container.read(
-        lookupSheetDictionaryProvider(params).future,
-      );
-      expect(first.word, 'hello');
-      expect(dictionaryCap.calls, 1);
+    final first = await container.read(
+      lookupSheetDictionaryProvider(params).future,
+    );
+    expect(first.word, 'hello');
+    expect(dictionaryCap.calls, 1);
 
-      final refreshed = await container.read(
-        lookupSheetDictionaryProvider(params, forceRefresh: true).future,
-      );
-      expect(refreshed.word, 'hello');
-      expect(dictionaryCap.calls, 2);
-    },
-  );
+    final refreshed = await container.read(
+      lookupSheetDictionaryProvider(params, forceRefresh: true).future,
+    );
+    expect(refreshed.word, 'hello');
+    expect(dictionaryCap.calls, 2);
+  });
 
   test(
     'different params produce different cache keys (separate calls)',

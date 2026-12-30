@@ -60,25 +60,22 @@ void main() {
       },
     );
 
-    test(
-      'falls back to coerceNativeIfEqualsLearning when display matches learning',
-      () {
-        expect(
-          resolveFirstRunNativeLanguage(
-            displayLocale: const Locale('en', 'US'),
-            learningLanguage: 'en-US',
-          ),
-          'zh-CN',
-        );
-        expect(
-          resolveFirstRunNativeLanguage(
-            displayLocale: const Locale('ja', 'JP'),
-            learningLanguage: 'ja-JP',
-          ),
-          'en-US',
-        );
-      },
-    );
+    test('falls back to coerceNativeIfEqualsLearning when display matches learning', () {
+      expect(
+        resolveFirstRunNativeLanguage(
+          displayLocale: const Locale('en', 'US'),
+          learningLanguage: 'en-US',
+        ),
+        'zh-CN',
+      );
+      expect(
+        resolveFirstRunNativeLanguage(
+          displayLocale: const Locale('ja', 'JP'),
+          learningLanguage: 'ja-JP',
+        ),
+        'en-US',
+      );
+    });
   });
 
   group('planDisplayLanguageChange', () {

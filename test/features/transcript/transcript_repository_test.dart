@@ -6,7 +6,9 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -63,39 +65,36 @@ void main() {
       expect(c.first.text, 'b');
     });
 
-    test(
-      'same-length timeline edit in the same second never serves stale lines (#810 D5)',
-      () async {
-        final t = DateTime.utc(2025, 1, 1);
-        await db.transcriptDao.upsert(
-          makeRow(
-            id: 't1',
-            updatedAt: t,
-            timelineJson: '[{"text":"aaa","start":0,"duration":1000}]',
-          ),
-        );
-        final a = repo.linesForRow((await db.transcriptDao.getById('t1'))!);
-        expect(a.first.text, 'aaa');
+    test('same-length timeline edit in the same second never serves stale lines (#810 D5)', () async {
+      final t = DateTime.utc(2025, 1, 1);
+      await db.transcriptDao.upsert(
+        makeRow(
+          id: 't1',
+          updatedAt: t,
+          timelineJson: '[{"text":"aaa","start":0,"duration":1000}]',
+        ),
+      );
+      final a = repo.linesForRow((await db.transcriptDao.getById('t1'))!);
+      expect(a.first.text, 'aaa');
 
-        await db.transcriptDao.upsert(
-          makeRow(
-            id: 't1',
-            updatedAt: t,
-            timelineJson: '[{"text":"bbb","start":0,"duration":1000}]',
-          ),
-        );
-        final rowAfter = (await db.transcriptDao.getById('t1'))!;
-        expect(
-          rowAfter.timelineJson.length,
-          '[{"text":"aaa","start":0,"duration":1000}]'.length,
-        );
-        expect(rowAfter.updatedAt.isAfter(t), isTrue);
+      await db.transcriptDao.upsert(
+        makeRow(
+          id: 't1',
+          updatedAt: t,
+          timelineJson: '[{"text":"bbb","start":0,"duration":1000}]',
+        ),
+      );
+      final rowAfter = (await db.transcriptDao.getById('t1'))!;
+      expect(
+        rowAfter.timelineJson.length,
+        '[{"text":"aaa","start":0,"duration":1000}]'.length,
+      );
+      expect(rowAfter.updatedAt.isAfter(t), isTrue);
 
-        final b = repo.linesForRow(rowAfter);
-        expect(identical(a, b), isFalse);
-        expect(b.first.text, 'bbb');
-      },
-    );
+      final b = repo.linesForRow(rowAfter);
+      expect(identical(a, b), isFalse);
+      expect(b.first.text, 'bbb');
+    });
 
     test(
       'setActiveTranscript and setSecondaryTranscript update session',
@@ -563,9 +562,8 @@ void main() {
       try {
         final mediaFile = File(p.join(tempDir.path, 'clip.mp3'));
         await mediaFile.writeAsString('audio');
-        await File(
-          p.join(tempDir.path, 'clip.en.srt'),
-        ).writeAsString('1\n00:00:00,000 --> 00:00:01,000\nHello');
+        await File(p.join(tempDir.path, 'clip.en.srt'))
+            .writeAsString('1\n00:00:00,000 --> 00:00:01,000\nHello');
 
         final now = DateTime.now();
         final mediaStat = await mediaFile.stat();

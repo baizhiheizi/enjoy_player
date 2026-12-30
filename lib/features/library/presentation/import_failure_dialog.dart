@@ -25,9 +25,8 @@ Future<ImportFailureAction?> showImportFailureDialog(
     title: Text(title ?? l10n.importFailureTitle),
     content: Text(
       message,
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: EnjoyThemeTokens.of(context).ink2,
-      ),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: EnjoyThemeTokens.of(context).ink2),
     ),
     actionsBuilder: (ctx) => [
       EnjoyButton.secondary(

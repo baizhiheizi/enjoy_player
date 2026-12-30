@@ -98,9 +98,8 @@ List<Override> _homeOverrides({
   return [
     continuePracticeResumeProvider.overrideWith((ref) => resume),
     if (resume != null)
-      transcriptLinesForMediaProvider(
-        resume.media.id,
-      ).overrideWith((ref) => Stream.value(resumeLines)),
+      transcriptLinesForMediaProvider(resume.media.id)
+          .overrideWith((ref) => Stream.value(resumeLines)),
     authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
     appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
     libraryHomeRecentsProvider.overrideWith(

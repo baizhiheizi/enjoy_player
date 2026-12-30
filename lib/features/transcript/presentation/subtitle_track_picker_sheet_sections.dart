@@ -15,6 +15,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
+
 import 'subtitle_track_picker_helpers.dart';
 import 'subtitle_track_picker_sections.dart';
 import 'subtitle_track_picker_sheet_action_handlers.dart';

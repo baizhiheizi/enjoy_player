@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:enjoy_player/core/audio/wav_signal_peak.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/temp_dir_cleanup.dart';
 
 Uint8List _pcm16MonoWav(int sampleRate, List<int> s16Samples) {

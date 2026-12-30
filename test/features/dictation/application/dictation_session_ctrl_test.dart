@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -12,6 +13,7 @@ import 'package:enjoy_player/features/dictation/application/dictation_providers.
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../../helpers/temp_dir_cleanup.dart';
 
 class _FakeAsrCapability implements AsrCapability {

@@ -309,57 +309,54 @@ void main() {
     });
 
     group('updateMediaDetails', () {
-      test(
-        'updates title and language in one sync enqueue and clears video fetch state',
-        () async {
-          final syncLog = <(SyncEntityType, String, SyncAction)>[];
-          final syncRepo = env.buildRepo(syncLog: syncLog);
-          final now = DateTime.now();
-          const id = 'vid-details';
-          await env.db.videoDao.insertRow(
-            VideoRow(
-              id: id,
-              vid: 'v-details',
-              provider: 'youtube',
-              title: 'Old',
-              description: null,
-              thumbnailUrl: null,
-              durationSeconds: 0,
-              language: 'und',
-              source: 'youtube',
-              localUri: null,
-              md5: null,
-              size: null,
-              mediaUrl: null,
-              syncStatus: 'synced',
-              serverUpdatedAt: null,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-          await env.db.transcriptFetchStateDao.upsertOutcome(
-            targetType: 'Video',
-            targetId: id,
-            lastFetchedAt: now,
-            lastStatus: 'empty',
-          );
+      test('updates title and language in one sync enqueue and clears video fetch state', () async {
+        final syncLog = <(SyncEntityType, String, SyncAction)>[];
+        final syncRepo = env.buildRepo(syncLog: syncLog);
+        final now = DateTime.now();
+        const id = 'vid-details';
+        await env.db.videoDao.insertRow(
+          VideoRow(
+            id: id,
+            vid: 'v-details',
+            provider: 'youtube',
+            title: 'Old',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 0,
+            language: 'und',
+            source: 'youtube',
+            localUri: null,
+            md5: null,
+            size: null,
+            mediaUrl: null,
+            syncStatus: 'synced',
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await env.db.transcriptFetchStateDao.upsertOutcome(
+          targetType: 'Video',
+          targetId: id,
+          lastFetchedAt: now,
+          lastStatus: 'empty',
+        );
 
-          await syncRepo.updateMediaDetails(
-            id,
-            title: '  Renamed  ',
-            language: 'en',
-          );
+        await syncRepo.updateMediaDetails(
+          id,
+          title: '  Renamed  ',
+          language: 'en',
+        );
 
-          final row = await env.db.videoDao.getById(id);
-          expect(row!.title, 'Renamed');
-          expect(row.language, 'en-US');
-          expect(syncLog, [(SyncEntityType.video, id, SyncAction.update)]);
-          expect(
-            await env.db.transcriptFetchStateDao.getForTarget('Video', id),
-            isNull,
-          );
-        },
-      );
+        final row = await env.db.videoDao.getById(id);
+        expect(row!.title, 'Renamed');
+        expect(row.language, 'en-US');
+        expect(syncLog, [(SyncEntityType.video, id, SyncAction.update)]);
+        expect(
+          await env.db.transcriptFetchStateDao.getForTarget('Video', id),
+          isNull,
+        );
+      });
 
       test(
         'title-only change preserves video transcript fetch state',
@@ -532,61 +529,53 @@ void main() {
     });
 
     group('updateMediaLanguage and provider wiring', () {
-      test(
-        'updateMediaLanguage clears Video transcriptFetchState with Dexie targetType',
-        () async {
-          const videoId = 'vid-lang-clear';
-          final now = DateTime.now();
-          await env.db.videoDao.insertRow(
-            VideoRow(
-              id: videoId,
-              vid: 'yt-1',
-              provider: 'youtube',
-              title: 'Sample',
-              durationSeconds: 60,
-              language: 'en',
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-          await env.db.transcriptFetchStateDao.upsertOutcome(
-            targetType: 'Video',
-            targetId: videoId,
-            lastFetchedAt: now,
-            lastStatus: 'success',
-          );
-          expect(
-            await env.db.transcriptFetchStateDao.getForTarget('Video', videoId),
-            isNotNull,
-          );
+      test('updateMediaLanguage clears Video transcriptFetchState with Dexie targetType', () async {
+        const videoId = 'vid-lang-clear';
+        final now = DateTime.now();
+        await env.db.videoDao.insertRow(
+          VideoRow(
+            id: videoId,
+            vid: 'yt-1',
+            provider: 'youtube',
+            title: 'Sample',
+            durationSeconds: 60,
+            language: 'en',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        await env.db.transcriptFetchStateDao.upsertOutcome(
+          targetType: 'Video',
+          targetId: videoId,
+          lastFetchedAt: now,
+          lastStatus: 'success',
+        );
+        expect(
+          await env.db.transcriptFetchStateDao.getForTarget('Video', videoId),
+          isNotNull,
+        );
 
-          await env.repo.updateMediaLanguage(videoId, 'ja');
+        await env.repo.updateMediaLanguage(videoId, 'ja');
 
-          expect(
-            await env.db.transcriptFetchStateDao.getForTarget('Video', videoId),
-            isNull,
-          );
-        },
-      );
+        expect(
+          await env.db.transcriptFetchStateDao.getForTarget('Video', videoId),
+          isNull,
+        );
+      });
 
-      test(
-        'mediaLibraryRepositoryProvider wires shared httpClientProvider as oembedClient',
-        () {
-          final sharedClient = MockClient(
-            (_) async => http.Response('{}', 200),
-          );
-          final container = ProviderContainer(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(env.db),
-              httpClientProvider.overrideWithValue(sharedClient),
-            ],
-          );
-          addTearDown(container.dispose);
+      test('mediaLibraryRepositoryProvider wires shared httpClientProvider as oembedClient', () {
+        final sharedClient = MockClient((_) async => http.Response('{}', 200));
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(env.db),
+            httpClientProvider.overrideWithValue(sharedClient),
+          ],
+        );
+        addTearDown(container.dispose);
 
-          final provided = container.read(mediaLibraryRepositoryProvider);
-          expect(identical(provided.oembedClient, sharedClient), isTrue);
-        },
-      );
+        final provided = container.read(mediaLibraryRepositoryProvider);
+        expect(identical(provided.oembedClient, sharedClient), isTrue);
+      });
     });
   });
 }

@@ -250,63 +250,59 @@ void main() {
       expect(decodeF32leBytes(Uint8List(2)), isEmpty);
     });
 
-    test(
-      'bench (local only): zero-copy vs ByteData loop on 5s 44.1kHz f32le',
-      () {
-        const sampleCount = 44100 * 5;
-        final bd = ByteData(sampleCount * 4);
-        for (var i = 0; i < sampleCount; i++) {
-          bd.setFloat32(
-            i * 4,
-            math.sin(2 * math.pi * 220 * i / 44100),
-            Endian.little,
-          );
-        }
-        final bytes = bd.buffer.asUint8List();
-
-        Float32List legacyDecode(Uint8List src) {
-          final view = ByteData.sublistView(src);
-          final n = view.lengthInBytes ~/ 4;
-          final out = Float32List(n);
-          for (var i = 0; i < n; i++) {
-            out[i] = view.getFloat32(i * 4, Endian.little);
-          }
-          return out;
-        }
-
-        legacyDecode(bytes);
-        decodeF32leBytes(bytes);
-
-        const passes = 50;
-        final swLegacy = Stopwatch()..start();
-        var legacySink = 0.0;
-        for (var p = 0; p < passes; p++) {
-          final out = legacyDecode(bytes);
-          legacySink += out[p] + out[sampleCount - 1];
-        }
-        swLegacy.stop();
-
-        final swFast = Stopwatch()..start();
-        var fastSink = 0.0;
-        for (var p = 0; p < passes; p++) {
-          final out = decodeF32leBytes(bytes);
-          fastSink += out[p] + out[sampleCount - 1];
-        }
-        swFast.stop();
-
-        final legacyMs = swLegacy.elapsedMicroseconds / passes / 1000.0;
-        final fastMs = swFast.elapsedMicroseconds / passes / 1000.0;
-        // ignore: avoid_print
-        print(
-          'decodeF32leBytes (220.5k floats): '
-          'legacy=${legacyMs.toStringAsFixed(4)} ms/pass, '
-          'fast=${fastMs.toStringAsFixed(6)} ms/pass '
-          '(sinks=${legacySink.toStringAsFixed(2)}/${fastSink.toStringAsFixed(2)})',
+    test('bench (local only): zero-copy vs ByteData loop on 5s 44.1kHz f32le', () {
+      const sampleCount = 44100 * 5;
+      final bd = ByteData(sampleCount * 4);
+      for (var i = 0; i < sampleCount; i++) {
+        bd.setFloat32(
+          i * 4,
+          math.sin(2 * math.pi * 220 * i / 44100),
+          Endian.little,
         );
-        expect(fastSink, closeTo(legacySink, 1e-4));
-        expect(fastMs, lessThan(1.0));
-      },
-      skip: 'Local-only microbenchmark; run with --run-skipped.',
-    );
+      }
+      final bytes = bd.buffer.asUint8List();
+
+      Float32List legacyDecode(Uint8List src) {
+        final view = ByteData.sublistView(src);
+        final n = view.lengthInBytes ~/ 4;
+        final out = Float32List(n);
+        for (var i = 0; i < n; i++) {
+          out[i] = view.getFloat32(i * 4, Endian.little);
+        }
+        return out;
+      }
+
+      legacyDecode(bytes);
+      decodeF32leBytes(bytes);
+
+      const passes = 50;
+      final swLegacy = Stopwatch()..start();
+      var legacySink = 0.0;
+      for (var p = 0; p < passes; p++) {
+        final out = legacyDecode(bytes);
+        legacySink += out[p] + out[sampleCount - 1];
+      }
+      swLegacy.stop();
+
+      final swFast = Stopwatch()..start();
+      var fastSink = 0.0;
+      for (var p = 0; p < passes; p++) {
+        final out = decodeF32leBytes(bytes);
+        fastSink += out[p] + out[sampleCount - 1];
+      }
+      swFast.stop();
+
+      final legacyMs = swLegacy.elapsedMicroseconds / passes / 1000.0;
+      final fastMs = swFast.elapsedMicroseconds / passes / 1000.0;
+      // ignore: avoid_print
+      print(
+        'decodeF32leBytes (220.5k floats): '
+        'legacy=${legacyMs.toStringAsFixed(4)} ms/pass, '
+        'fast=${fastMs.toStringAsFixed(6)} ms/pass '
+        '(sinks=${legacySink.toStringAsFixed(2)}/${fastSink.toStringAsFixed(2)})',
+      );
+      expect(fastSink, closeTo(legacySink, 1e-4));
+      expect(fastMs, lessThan(1.0));
+    }, skip: 'Local-only microbenchmark; run with --run-skipped.');
   });
 }

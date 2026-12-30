@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+
 import 'artwork_stack.dart';
 import 'helpers.dart';
 import 'media_card_sync_badge.dart';

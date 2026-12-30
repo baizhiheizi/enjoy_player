@@ -23,10 +23,8 @@ class FlashcardSoftError extends StatelessWidget {
         ),
         child: Text(
           message,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: cs.onErrorContainer,
-            height: 1.35,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: cs.onErrorContainer, height: 1.35),
         ),
       ),
     );

@@ -179,132 +179,123 @@ void main() {
       },
     );
 
-    test(
-      'build rejects credentials bound to a different endpoint after interrupted save',
-      () async {
-        final creds = _InMemoryProxyCredentialStore();
-        final c = _container(db, credentialStore: creds);
-        addTearDown(c.dispose);
-        await c
+    test('build rejects credentials bound to a different endpoint after interrupted save', () async {
+      final creds = _InMemoryProxyCredentialStore();
+      final c = _container(db, credentialStore: creds);
+      addTearDown(c.dispose);
+      await c
+          .read(networkProxySettingsProvider.notifier)
+          .save(
+            const ProxyConfig(
+              mode: ProxyMode.manual,
+              url: 'http://alice:old@proxy-a.example:8080',
+            ),
+          );
+
+      db.countingSettingsDao.failNextUrlWrite = true;
+      await expectLater(
+        () => c
             .read(networkProxySettingsProvider.notifier)
             .save(
               const ProxyConfig(
                 mode: ProxyMode.manual,
-                url: 'http://alice:old@proxy-a.example:8080',
+                url: 'http://bob:new@proxy-b.example:8080',
               ),
-            );
+            ),
+        throwsStateError,
+      );
 
-        db.countingSettingsDao.failNextUrlWrite = true;
-        await expectLater(
-          () => c
-              .read(networkProxySettingsProvider.notifier)
-              .save(
-                const ProxyConfig(
-                  mode: ProxyMode.manual,
-                  url: 'http://bob:new@proxy-b.example:8080',
-                ),
-              ),
-          throwsStateError,
-        );
+      final reloaded = _container(db, credentialStore: creds);
+      addTearDown(reloaded.dispose);
+      final config = await reloaded.read(networkProxySettingsProvider.future);
+      expect(config.url, 'http://proxy-a.example:8080');
+      expect(config.url, isNot(contains('bob:new')));
+    });
 
-        final reloaded = _container(db, credentialStore: creds);
-        addTearDown(reloaded.dispose);
-        final config = await reloaded.read(networkProxySettingsProvider.future);
-        expect(config.url, 'http://proxy-a.example:8080');
-        expect(config.url, isNot(contains('bob:new')));
-      },
-    );
+    test('build migrates legacy plaintext SQLite proxy credentials to secure storage', () async {
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyMode.name,
+        'manual',
+      );
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyUrl.name,
+        'http://bob:secret@proxy.example:3128',
+      );
+      final creds = _InMemoryProxyCredentialStore();
+      final c = _container(db, credentialStore: creds);
+      addTearDown(c.dispose);
 
-    test(
-      'build migrates legacy plaintext SQLite proxy credentials to secure storage',
-      () async {
-        await db.settingsDao.setValue(
-          SettingsKeys.networkProxyMode.name,
-          'manual',
-        );
-        await db.settingsDao.setValue(
-          SettingsKeys.networkProxyUrl.name,
-          'http://bob:secret@proxy.example:3128',
-        );
-        final creds = _InMemoryProxyCredentialStore();
-        final c = _container(db, credentialStore: creds);
-        addTearDown(c.dispose);
+      final config = await c.read(networkProxySettingsProvider.future);
+      expect(config.url, 'http://bob:secret@proxy.example:3128');
+      expect(
+        creds.value,
+        const StoredProxyCredentials(
+          endpoint: 'http://proxy.example:3128',
+          userInfo: 'bob:secret',
+        ),
+      );
+      expect(
+        await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
+        'http://proxy.example:3128',
+      );
+    });
 
-        final config = await c.read(networkProxySettingsProvider.future);
-        expect(config.url, 'http://bob:secret@proxy.example:3128');
-        expect(
-          creds.value,
-          const StoredProxyCredentials(
-            endpoint: 'http://proxy.example:3128',
-            userInfo: 'bob:secret',
-          ),
-        );
-        expect(
-          await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
-          'http://proxy.example:3128',
-        );
-      },
-    );
+    test('persisted https manual proxy fails closed until updated to http or direct', () async {
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyMode.name,
+        'manual',
+      );
+      await db.settingsDao.setValue(
+        SettingsKeys.networkProxyUrl.name,
+        'https://alice:pw@proxy.example:8443',
+      );
+      final creds = _InMemoryProxyCredentialStore();
+      final coordinator = SystemProxyCoordinator(
+        reader: () async => ResolvedProxy.none,
+      );
+      final c = ProviderContainer(
+        overrides: [
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          proxyCredentialStoreProvider.overrideWithValue(creds),
+          systemProxyCoordinatorProvider.overrideWithValue(coordinator),
+        ],
+      );
+      addTearDown(c.dispose);
 
-    test(
-      'persisted https manual proxy fails closed until updated to http or direct',
-      () async {
-        await db.settingsDao.setValue(
-          SettingsKeys.networkProxyMode.name,
-          'manual',
-        );
-        await db.settingsDao.setValue(
-          SettingsKeys.networkProxyUrl.name,
-          'https://alice:pw@proxy.example:8443',
-        );
-        final creds = _InMemoryProxyCredentialStore();
-        final coordinator = SystemProxyCoordinator(
-          reader: () async => ResolvedProxy.none,
-        );
-        final c = ProviderContainer(
-          overrides: [
-            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
-            proxyCredentialStoreProvider.overrideWithValue(creds),
-            systemProxyCoordinatorProvider.overrideWithValue(coordinator),
-          ],
-        );
-        addTearDown(c.dispose);
+      await c.read(networkProxySettingsProvider.future);
+      expect(coordinator.current.blocked, isTrue);
+      expect(
+        coordinator.findProxy(Uri.parse('https://example.com/data')),
+        kBlockedProxyDirective,
+      );
+      expect(
+        coordinator.findProxy(Uri.parse('https://example.com/data')),
+        isNot('DIRECT'),
+      );
+      expect(
+        coordinator.findProxy(Uri.parse('http://localhost:8080/health')),
+        'DIRECT',
+      );
+      expect(creds.value, isNull);
+      expect(
+        await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
+        'https://proxy.example:8443',
+      );
 
-        await c.read(networkProxySettingsProvider.future);
-        expect(coordinator.current.blocked, isTrue);
-        expect(
-          coordinator.findProxy(Uri.parse('https://example.com/data')),
-          kBlockedProxyDirective,
-        );
-        expect(
-          coordinator.findProxy(Uri.parse('https://example.com/data')),
-          isNot('DIRECT'),
-        );
-        expect(
-          coordinator.findProxy(Uri.parse('http://localhost:8080/health')),
-          'DIRECT',
-        );
-        expect(creds.value, isNull);
-        expect(
-          await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
-          'https://proxy.example:8443',
-        );
-
-        await c
-            .read(networkProxySettingsProvider.notifier)
-            .save(
-              const ProxyConfig(
-                mode: ProxyMode.manual,
-                url: 'http://proxy.example:8080',
-              ),
-            );
-        expect(coordinator.current.blocked, isFalse);
-        expect(
-          coordinator.findProxy(Uri.parse('https://example.com/data')),
-          'PROXY proxy.example:8080',
-        );
-      },
-    );
+      await c
+          .read(networkProxySettingsProvider.notifier)
+          .save(
+            const ProxyConfig(
+              mode: ProxyMode.manual,
+              url: 'http://proxy.example:8080',
+            ),
+          );
+      expect(coordinator.current.blocked, isFalse);
+      expect(
+        coordinator.findProxy(Uri.parse('https://example.com/data')),
+        'PROXY proxy.example:8080',
+      );
+    });
   });
 
   test(

@@ -300,9 +300,10 @@ Set<String> _scanGroupFields(File file) {
 
 Map<String, Set<String>> _scanAccessors() {
   final accessors = <String, Set<String>>{};
-  final partFiles = Directory(
-    'lib/core/theme/tokens',
-  ).listSync().whereType<File>().where((file) => file.path.endsWith('.dart'));
+  final partFiles = Directory('lib/core/theme/tokens')
+      .listSync()
+      .whereType<File>()
+      .where((file) => file.path.endsWith('.dart'));
   for (final file in partFiles) {
     final source = file.readAsStringSync();
     for (final match in RegExp(r'_(\w+)\.(\w+);').allMatches(source)) {
@@ -424,9 +425,8 @@ void main() {
     });
 
     test('facade copyWith lists every token as a parameter', () {
-      final source = File(
-        'lib/core/theme/enjoy_tokens.dart',
-      ).readAsStringSync();
+      final source = File('lib/core/theme/enjoy_tokens.dart')
+          .readAsStringSync();
       final start = source.indexOf('copyWith({');
       final end = source.indexOf('}) {', start);
       final block = source.substring(start, end);
@@ -441,9 +441,8 @@ void main() {
     });
 
     test('facade copyWith forwards every token into its own group', () {
-      final source = File(
-        'lib/core/theme/enjoy_tokens.dart',
-      ).readAsStringSync();
+      final source = File('lib/core/theme/enjoy_tokens.dart')
+          .readAsStringSync();
       final region = source.substring(
         source.indexOf('return EnjoyThemeTokens._('),
       );
@@ -453,9 +452,10 @@ void main() {
         r'_(\w+)\.copyWith\(([^)]*)\)',
       ).allMatches(region)) {
         final group = match.group(1)!;
-        forwarding[group] = RegExp(
-          r'(\w+): \w+,?',
-        ).allMatches(match.group(2)!).map((entry) => entry.group(1)!).toSet();
+        forwarding[group] = RegExp(r'(\w+): \w+,?')
+            .allMatches(match.group(2)!)
+            .map((entry) => entry.group(1)!)
+            .toSet();
       }
 
       for (final entry in _tokenGroups.entries) {

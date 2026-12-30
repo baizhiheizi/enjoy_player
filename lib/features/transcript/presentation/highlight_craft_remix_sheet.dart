@@ -351,9 +351,8 @@ class _HighlightCraftRemixSheetState
                   ),
                   EnjoyIconButton(
                     icon: EnjoyIcons.close,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],

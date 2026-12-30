@@ -83,9 +83,8 @@ Widget creditsUsageLogsSliverGroup(
           final pageInfo =
               '${l10n.creditsUsagePageInfo((filters.offset ~/ filters.limit) + 1)}'
               '$totalSuffix';
-          final pageInfoStyle = Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(fontSize: 13, color: t.ink3);
+          final pageInfoStyle = Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontSize: 13, color: t.ink3);
           final prev = EnjoyButton.secondary(
             size: EnjoyButtonSize.small,
             onPressed: filters.offset == 0 ? null : ctrl.goToPreviousPage,
@@ -308,9 +307,8 @@ class UsageLogCard extends StatelessWidget {
                     SizedBox(height: t.space4),
                     Text(
                       'UTC · ${log.date}',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: t.ink3),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: t.ink3),
                     ),
                   ],
                 ),
@@ -345,9 +343,8 @@ class UsageLogCard extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.labelSmall?.copyWith(color: t.ink3),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: t.ink3),
                       ),
                       SizedBox(height: t.space4),
                       Text(value, style: numberStyle),
