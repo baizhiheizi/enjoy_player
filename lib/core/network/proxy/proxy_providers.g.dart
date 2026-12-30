@@ -9,6 +9,54 @@ part of 'proxy_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(proxyCredentialStore)
+final proxyCredentialStoreProvider = ProxyCredentialStoreProvider._();
+
+final class ProxyCredentialStoreProvider
+    extends
+        $FunctionalProvider<
+          ProxyCredentialStoreBase,
+          ProxyCredentialStoreBase,
+          ProxyCredentialStoreBase
+        >
+    with $Provider<ProxyCredentialStoreBase> {
+  ProxyCredentialStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'proxyCredentialStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$proxyCredentialStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<ProxyCredentialStoreBase> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ProxyCredentialStoreBase create(Ref ref) {
+    return proxyCredentialStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ProxyCredentialStoreBase value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProxyCredentialStoreBase>(value),
+    );
+  }
+}
+
+String _$proxyCredentialStoreHash() =>
+    r'141db9b00d1096a4d8beae94ec853829732a0de1';
+
 @ProviderFor(systemProxyCoordinator)
 final systemProxyCoordinatorProvider = SystemProxyCoordinatorProvider._();
 
@@ -82,7 +130,7 @@ final class NetworkProxySettingsProvider
 }
 
 String _$networkProxySettingsHash() =>
-    r'bb74607464c423386f47df4281e6663f5acd40b7';
+    r'40779be9b184c9343d7431fe27fc72d6dd31b799';
 
 abstract class _$NetworkProxySettings extends $AsyncNotifier<ProxyConfig> {
   FutureOr<ProxyConfig> build();

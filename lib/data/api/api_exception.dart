@@ -38,5 +38,5 @@ final class ApiException implements Exception {
 
   @override
   String toString() =>
-      'ApiException($statusCode): $message${body != null ? ' body=$body' : ''}';
+      'ApiException($statusCode): $message${body != null ? ' [body omitted]' : ''}';
 }

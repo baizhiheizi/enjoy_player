@@ -14,6 +14,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _InMemoryProxyCredentialStore implements ProxyCredentialStoreBase {
+  String? value;
+
+  @override
+  Future<void> deleteUserInfo() async {
+    value = null;
+  }
+
+  @override
+  Future<String?> readUserInfo() async => value;
+
+  @override
+  Future<void> writeUserInfo(String userInfo) async {
+    value = userInfo;
+  }
+}
+
 void main() {
   late AppDatabase db;
   late SystemProxyCoordinator coordinator;
@@ -37,6 +54,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+        proxyCredentialStoreProvider.overrideWithValue(
+          _InMemoryProxyCredentialStore(),
+        ),
         systemProxyCoordinatorProvider.overrideWithValue(coordinator),
       ],
     );

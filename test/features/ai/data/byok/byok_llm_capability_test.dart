@@ -1,5 +1,6 @@
 import 'package:ai_sdk_dart/ai_sdk_dart.dart' as ai_sdk;
 import 'package:ai_sdk_provider/ai_sdk_provider.dart';
+import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_llm_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_llm_model_factory.dart';
 import 'package:enjoy_player/features/ai/domain/chat_message.dart';
@@ -52,6 +53,35 @@ void main() {
       expect(
         normalizeByokBaseUrl('https://api.openai.com/v1/'),
         'https://api.openai.com/v1',
+      );
+    });
+
+    test('rejects disallowed base URLs before constructing model', () {
+      expect(
+        () => createByokLanguageModel(
+          config: const LlmByokConfig(
+            apiSpec: LlmApiSpec.openAiCompatible,
+            baseUrl: 'https://169.254.169.254/latest/meta-data',
+            model: 'gpt-4o-mini',
+          ),
+          apiKey: 'sk-test',
+        ),
+        throwsA(
+          isA<ApiException>().having((e) => e.statusCode, 'statusCode', 400),
+        ),
+      );
+      expect(
+        () => createByokLanguageModel(
+          config: const LlmByokConfig(
+            apiSpec: LlmApiSpec.anthropicCompatible,
+            baseUrl: 'https://[::ffff:127.0.0.1]/v1',
+            model: 'claude-sonnet-4-20250514',
+          ),
+          apiKey: 'sk-ant-test',
+        ),
+        throwsA(
+          isA<ApiException>().having((e) => e.statusCode, 'statusCode', 400),
+        ),
       );
     });
   });

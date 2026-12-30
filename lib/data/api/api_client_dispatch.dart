@@ -183,8 +183,9 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
 
     final bodyBytes = body == null ? null : await _encodeJsonBodyGated(body);
 
+    final loggedUri = _formatUriForLog(uri);
     final sw = Stopwatch()..start();
-    _apiHttpTrace('HTTP → $method $uri');
+    _apiHttpTrace('HTTP → $method $loggedUri');
 
     try {
       final http.Response response;
@@ -208,14 +209,14 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       }
       sw.stop();
       _apiHttpTrace(
-        'HTTP ← $method $uri ${response.statusCode} '
+        'HTTP ← $method $loggedUri ${response.statusCode} '
         '${sw.elapsedMilliseconds}ms len=${response.bodyBytes.length}',
       );
       return response;
     } catch (e, st) {
       sw.stop();
       _log.warning(
-        'HTTP ✗ $method $uri after ${sw.elapsedMilliseconds}ms: $e',
+        'HTTP ✗ $method $loggedUri after ${sw.elapsedMilliseconds}ms: $e',
         e,
         st,
       );

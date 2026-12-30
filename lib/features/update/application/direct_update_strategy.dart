@@ -99,6 +99,11 @@ class DirectUpdateStrategy implements UpdateStrategy {
     }
   }
 
+  @visibleForTesting
+  Stream<UpdateInstallProgress> applyAndroidSideloadForTest(
+    AppRelease release,
+  ) => _applyAndroidSideload(release);
+
   Stream<UpdateInstallProgress> _applyAndroidSideload(
     AppRelease release,
   ) async* {
@@ -121,7 +126,28 @@ class DirectUpdateStrategy implements UpdateStrategy {
       return;
     }
 
+    final uri = Uri.tryParse(asset.url.trim());
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        uri.host.isEmpty) {
+      _log.warning('refusing non-HTTPS Android OTA URL');
+      yield const UpdateInstallProgress.failed(
+        reason: UpdateInstallFailureReason.download,
+        detail: 'insecure_update_url',
+      );
+      return;
+    }
+
     final expected = normalizeSha256Hex(asset.sha256);
+    if (expected == null) {
+      _log.warning('refusing Android OTA without valid SHA-256 checksum');
+      yield const UpdateInstallProgress.failed(
+        reason: UpdateInstallFailureReason.checksum,
+        detail: 'missing_or_invalid_sha256',
+      );
+      return;
+    }
+
     final ota = _otaUpdateFactory();
     _activeOta = ota;
 
@@ -131,7 +157,7 @@ class DirectUpdateStrategy implements UpdateStrategy {
       await for (final event
           in ota
               .execute(
-                asset.url,
+                uri.toString(),
                 destinationFilename: 'enjoy_player_update.apk',
                 sha256checksum: expected,
               )
@@ -140,9 +166,7 @@ class DirectUpdateStrategy implements UpdateStrategy {
         if (mapped == null) continue;
 
         if (mapped.phase == UpdateInstallPhase.openingInstaller) {
-          if (expected != null) {
-            yield const UpdateInstallProgress.verifying();
-          }
+          yield const UpdateInstallProgress.verifying();
           yield mapped;
           yield const UpdateInstallProgress.completed();
           terminalEmitted = true;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
@@ -120,5 +121,128 @@ void main() {
       expect(results[1].reachable, isFalse);
       expect(results[1].error, isNotNull);
     });
+  });
+
+  group('SystemProxyCoordinator disposal and auth', () {
+    test(
+      'refresh, applyConfig, start, and repeat dispose are safe no-ops after dispose',
+      () async {
+        var readerCalls = 0;
+        final gate = Completer<ResolvedProxy>();
+        final c = SystemProxyCoordinator(
+          reader: () {
+            readerCalls++;
+            return gate.future;
+          },
+          refreshInterval: const Duration(milliseconds: 20),
+        );
+
+        final pending = c.refresh();
+        c.dispose();
+        c.dispose();
+        gate.complete(_systemProxy);
+        await pending;
+
+        expect(c.isDisposed, isTrue);
+        expect(readerCalls, 1);
+        expect(c.current, ResolvedProxy.none);
+
+        await c.refresh();
+        await c.applyConfig(
+          const ProxyConfig(mode: ProxyMode.manual, url: '10.0.0.2:8080'),
+        );
+        await c.start();
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+
+        expect(readerCalls, 1);
+        expect(c.current, ResolvedProxy.none);
+      },
+    );
+
+    test(
+      'configureClient authenticates Basic proxy challenge without PAC userInfo',
+      () async {
+        final seenAuth = <String>[];
+        final proxyServer = await HttpServer.bind(
+          InternetAddress.loopbackIPv4,
+          0,
+        );
+        addTearDown(() => proxyServer.close(force: true));
+        final expectedAuth = 'Basic ${base64Encode(utf8.encode('alice:pw'))}';
+        proxyServer.listen((req) async {
+          final header = req.headers.value(
+            HttpHeaders.proxyAuthorizationHeader,
+          );
+          if (header != null) seenAuth.add(header);
+          if (header != expectedAuth) {
+            req.response.statusCode = HttpStatus.proxyAuthenticationRequired;
+            req.response.headers.set(
+              HttpHeaders.proxyAuthenticateHeader,
+              'Basic realm="Enjoy"',
+            );
+            await req.response.close();
+            return;
+          }
+          req.response.statusCode = HttpStatus.ok;
+          req.response.write('ok');
+          await req.response.close();
+        });
+
+        final c = SystemProxyCoordinator(
+          reader: () async => ResolvedProxy.none,
+        );
+        addTearDown(c.dispose);
+        await c.applyConfig(
+          ProxyConfig(
+            mode: ProxyMode.manual,
+            url: 'http://alice:pw@127.0.0.1:${proxyServer.port}',
+          ),
+        );
+
+        expect(
+          c.findProxy(Uri.parse('http://example.com/resource')),
+          'PROXY 127.0.0.1:${proxyServer.port}',
+        );
+
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+        c.configureClient(client);
+        client.findProxy = (_) => 'PROXY 127.0.0.1:${proxyServer.port}';
+
+        final req = await client.getUrl(
+          Uri.parse('http://example.com/resource'),
+        );
+        final res = await req.close();
+        final body = await utf8.decodeStream(res);
+
+        expect(res.statusCode, HttpStatus.ok);
+        expect(body, 'ok');
+        expect(seenAuth, contains(expectedAuth));
+      },
+    );
+
+    test(
+      'configureClient authenticateProxy refuses duplicate attempts and non-Basic schemes',
+      () async {
+        final c = SystemProxyCoordinator(
+          reader: () async => ResolvedProxy.none,
+        );
+        addTearDown(c.dispose);
+        await c.applyConfig(
+          const ProxyConfig(
+            mode: ProxyMode.manual,
+            url: 'http://alice:wrong@127.0.0.1:8080',
+          ),
+        );
+
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+        final auth = c.createProxyAuthenticator(client);
+
+        expect(await auth('127.0.0.1', 8080, 'Digest', 'Enjoy'), isFalse);
+        expect(await auth('127.0.0.1', 8080, 'Basic', 'Enjoy'), isTrue);
+        expect(await auth('127.0.0.1', 8080, 'Basic', 'Enjoy'), isFalse);
+      },
+    );
   });
 }

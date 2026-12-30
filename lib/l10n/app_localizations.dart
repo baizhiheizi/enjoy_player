@@ -5331,6 +5331,12 @@ abstract class AppLocalizations {
   /// **'Error details copied to clipboard.'**
   String get recoveryCopiedToClipboard;
 
+  /// No description provided for @recoveryCopyErrorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy error details to clipboard.'**
+  String get recoveryCopyErrorFailed;
+
   /// No description provided for @recoveryResetLibrary.
   ///
   /// In en, this message translates to:

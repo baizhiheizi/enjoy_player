@@ -2795,6 +2795,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recoveryCopiedToClipboard => 'エラーの詳細がクリップボードにコピーされました。';
 
   @override
+  String get recoveryCopyErrorFailed => 'エラーの詳細をクリップボードにコピーできませんでした。';
+
+  @override
   String get recoveryResetLibrary => 'ローカルライブラリをリセットする';
 
   @override
@@ -7729,6 +7732,9 @@ class AppLocalizationsJaJp extends AppLocalizationsJa {
 
   @override
   String get recoveryCopiedToClipboard => 'エラーの詳細がクリップボードにコピーされました。';
+
+  @override
+  String get recoveryCopyErrorFailed => 'エラーの詳細をクリップボードにコピーできませんでした。';
 
   @override
   String get recoveryResetLibrary => 'ローカルライブラリをリセットする';

@@ -2870,6 +2870,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recoveryCopiedToClipboard => 'تم نسخ تفاصيل الخطأ إلى الحافظة.';
 
   @override
+  String get recoveryCopyErrorFailed => 'تعذر نسخ تفاصيل الخطأ إلى الحافظة.';
+
+  @override
   String get recoveryResetLibrary => 'إعادة تعيين المكتبة المحلية';
 
   @override
@@ -7952,6 +7955,9 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get recoveryCopiedToClipboard => 'تم نسخ تفاصيل الخطأ إلى الحافظة.';
+
+  @override
+  String get recoveryCopyErrorFailed => 'تعذر نسخ تفاصيل الخطأ إلى الحافظة.';
 
   @override
   String get recoveryResetLibrary => 'إعادة تعيين المكتبة المحلية';

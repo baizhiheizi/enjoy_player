@@ -27,4 +27,18 @@ void main() {
 
     expect(e.isDuplicateEntity, isFalse);
   });
+
+  test('toString omits raw body payload', () {
+    const withBody = ApiException(
+      message: 'HTTP 500',
+      statusCode: 500,
+      body: {'secret': 'sk-live-do-not-log', 'email': 'alice@example.com'},
+    );
+    const withoutBody = ApiException(message: 'Offline', statusCode: 503);
+
+    expect(withBody.toString(), 'ApiException(500): HTTP 500 [body omitted]');
+    expect(withBody.toString(), isNot(contains('sk-live-do-not-log')));
+    expect(withBody.toString(), isNot(contains('alice@example.com')));
+    expect(withoutBody.toString(), 'ApiException(503): Offline');
+  });
 }

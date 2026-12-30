@@ -2886,6 +2886,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryCopiedToClipboard => 'Error details copied to clipboard.';
 
   @override
+  String get recoveryCopyErrorFailed =>
+      'Could not copy error details to clipboard.';
+
+  @override
   String get recoveryResetLibrary => 'Reset local library';
 
   @override

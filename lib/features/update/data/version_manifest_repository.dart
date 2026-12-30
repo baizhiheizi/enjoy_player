@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:enjoy_player/core/application/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
 
 final _log = logNamed('update.manifest');
@@ -52,9 +53,17 @@ class VersionManifestRepository {
       if (value is! Map<String, dynamic>) continue;
       final url = value['url'] as String?;
       if (url == null || url.isEmpty) continue;
+      final uri = Uri.tryParse(url.trim());
+      if (uri == null ||
+          uri.scheme.toLowerCase() != 'https' ||
+          uri.host.isEmpty) {
+        _log.warning('ignoring non-HTTPS update asset ${entry.key}');
+        continue;
+      }
+      final rawSha = value['sha256'];
       assets[entry.key] = PlatformAsset(
-        url: url,
-        sha256: value['sha256'] as String?,
+        url: uri.toString(),
+        sha256: rawSha is String ? normalizeSha256Hex(rawSha) : null,
         file: value['file'] as String?,
       );
     }

@@ -42,9 +42,32 @@ class _CountingDatabase extends AppDatabase {
   SettingsDao get settingsDao => countingSettingsDao;
 }
 
-ProviderContainer _container(AppDatabase db) => ProviderContainer(
+class _InMemoryProxyCredentialStore implements ProxyCredentialStoreBase {
+  String? value;
+
+  @override
+  Future<void> deleteUserInfo() async {
+    value = null;
+  }
+
+  @override
+  Future<String?> readUserInfo() async => value;
+
+  @override
+  Future<void> writeUserInfo(String userInfo) async {
+    value = userInfo;
+  }
+}
+
+ProviderContainer _container(
+  AppDatabase db, {
+  ProxyCredentialStoreBase? credentialStore,
+}) => ProviderContainer(
   overrides: [
     deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+    proxyCredentialStoreProvider.overrideWithValue(
+      credentialStore ?? _InMemoryProxyCredentialStore(),
+    ),
     systemProxyCoordinatorProvider.overrideWith(
       (ref) => SystemProxyCoordinator(reader: () async => ResolvedProxy.none),
     ),
@@ -101,6 +124,69 @@ void main() {
       expect(config.mode, ProxyMode.direct);
       expect(db.countingSettingsDao.readSettingsCalls, 1);
     });
+
+    test(
+      'save stores proxy credentials in secure storage and strips SQLite',
+      () async {
+        final creds = _InMemoryProxyCredentialStore();
+        final c = _container(db, credentialStore: creds);
+        addTearDown(c.dispose);
+        await c
+            .read(networkProxySettingsProvider.notifier)
+            .save(
+              const ProxyConfig(
+                mode: ProxyMode.manual,
+                url: 'http://alice:pw@proxy.example:8080',
+              ),
+            );
+
+        final storedUrl = await db.settingsDao.readSetting(
+          SettingsKeys.networkProxyUrl,
+        );
+        expect(storedUrl, 'http://proxy.example:8080');
+        expect(creds.value, 'alice:pw');
+
+        final reloaded = _container(db, credentialStore: creds);
+        addTearDown(reloaded.dispose);
+        final config = await reloaded.read(networkProxySettingsProvider.future);
+        expect(config.url, 'http://alice:pw@proxy.example:8080');
+
+        await reloaded
+            .read(networkProxySettingsProvider.notifier)
+            .save(
+              const ProxyConfig(
+                mode: ProxyMode.manual,
+                url: 'http://proxy.example:8080',
+              ),
+            );
+        expect(creds.value, isNull);
+      },
+    );
+
+    test(
+      'build migrates legacy plaintext SQLite proxy credentials to secure storage',
+      () async {
+        await db.settingsDao.setValue(
+          SettingsKeys.networkProxyMode.name,
+          'manual',
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.networkProxyUrl.name,
+          'http://bob:secret@proxy.example:3128',
+        );
+        final creds = _InMemoryProxyCredentialStore();
+        final c = _container(db, credentialStore: creds);
+        addTearDown(c.dispose);
+
+        final config = await c.read(networkProxySettingsProvider.future);
+        expect(config.url, 'http://bob:secret@proxy.example:3128');
+        expect(creds.value, 'bob:secret');
+        expect(
+          await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
+          'http://proxy.example:3128',
+        );
+      },
+    );
   });
 
   test('proxy settings read A/B (local only)', () async {

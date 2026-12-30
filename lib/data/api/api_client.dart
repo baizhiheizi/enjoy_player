@@ -32,6 +32,13 @@ void _apiHttpTrace(String message) {
   _log.info(message);
 }
 
+String _formatUriForLog(Uri uri) {
+  if (!uri.hasScheme || !uri.hasAuthority) return uri.path;
+  final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+  final port = uri.hasPort ? ':${uri.port}' : '';
+  return '${uri.scheme}://$host$port${uri.path}';
+}
+
 typedef GetBaseUrl = Future<String> Function();
 typedef GetAccessToken = Future<String?> Function();
 typedef RefreshAccessToken = Future<bool> Function();

@@ -191,7 +191,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     }
 
     final req = await buildRequest(bearer);
-    _apiHttpTrace('HTTP → POST $merged (sse)');
+    _apiHttpTrace('HTTP → POST ${_formatUriForLog(merged)} (sse)');
     var streamed = await _client.send(req);
 
     if (streamed.statusCode == 401 &&
@@ -230,8 +230,9 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     String method = 'PUT',
     String logLabel = '',
   }) async {
+    final loggedUrl = _formatUriForLog(url);
     final sw = Stopwatch()..start();
-    _apiHttpTrace('HTTP → $method $url$logLabel');
+    _apiHttpTrace('HTTP → $method $loggedUrl$logLabel');
     try {
       final streamed = await _client.send(request);
       final bodyBytes = await streamed.stream.toBytes();
@@ -243,14 +244,14 @@ mixin _ApiClientUploads on _ApiClientDispatch {
         request: request,
       );
       _apiHttpTrace(
-        'HTTP ← $method $url ${response.statusCode} '
+        'HTTP ← $method $loggedUrl ${response.statusCode} '
         '${sw.elapsedMilliseconds}ms len=${bodyBytes.length}',
       );
       return response;
     } catch (e, st) {
       sw.stop();
       _log.warning(
-        'HTTP ✗ $method $url$logLabel after ${sw.elapsedMilliseconds}ms: $e',
+        'HTTP ✗ $method $loggedUrl$logLabel after ${sw.elapsedMilliseconds}ms: $e',
         e,
         st,
       );

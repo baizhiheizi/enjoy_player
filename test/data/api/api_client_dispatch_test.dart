@@ -6,6 +6,7 @@ import 'package:enjoy_player/data/api/case_conversion.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 
 ApiClient _buildClient(MockClient mock) => ApiClient(
   httpClient: mock,
@@ -449,6 +450,40 @@ void main() {
       await client.getJson('/me');
       expect(captured!.url.path, '/me');
     });
+
+    test(
+      'HTTP INFO logs strip query strings while sending them on the wire',
+      () async {
+        http.Request? captured;
+        final mock = MockClient((request) async {
+          captured = request;
+          return http.Response('{}', 200);
+        });
+        final logger = Logger('api');
+        final records = <LogRecord>[];
+        final sub = logger.onRecord.listen(records.add);
+        addTearDown(sub.cancel);
+
+        await _buildClient(mock).getJson(
+          '/api/v1/items',
+          queryParameters: {'token': 'super-secret-query-value', 'page': '2'},
+        );
+
+        expect(
+          captured!.url.queryParameters['token'],
+          'super-secret-query-value',
+        );
+        expect(records, isNotEmpty);
+        for (final record in records) {
+          expect(
+            record.message,
+            contains('https://api.example.com/api/v1/items'),
+          );
+          expect(record.message, isNot(contains('super-secret-query-value')));
+          expect(record.message, isNot(contains('?')));
+        }
+      },
+    );
   });
 
   group('ApiClient gated isolate JSON encoding', () {

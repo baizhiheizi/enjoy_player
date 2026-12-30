@@ -896,6 +896,7 @@
   "recoveryOpenLogsError": "ログフォルダーを開けませんでした。",
   "recoveryCopyError": "コピーエラー",
   "recoveryCopiedToClipboard": "エラーの詳細がクリップボードにコピーされました。",
+  "recoveryCopyErrorFailed": "エラーの詳細をクリップボードにコピーできませんでした。",
   "recoveryResetLibrary": "ローカルライブラリをリセットする",
   "recoveryResetLibrarySubtitle": "ローカル データベースを消去し、新たに開始します。クラウド ライブラリは影響を受けません。現在の状態のバックアップは、ワイプの前にアプリケーション サポート ディレクトリに書き込まれます。",
   "recoveryResetLibraryConfirmTitle": "ローカルライブラリをリセットしますか?",

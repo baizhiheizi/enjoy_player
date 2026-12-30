@@ -9,9 +9,25 @@ final class ProxyEndpoint {
   final int port;
   final String? userInfo;
 
-  String toDirective() => userInfo != null && userInfo!.isNotEmpty
-      ? '$userInfo@$host:$port'
-      : '$host:$port';
+  bool get hasCredentials => userInfo != null && userInfo!.isNotEmpty;
+
+  String? get username {
+    final info = userInfo;
+    if (info == null || info.isEmpty) return null;
+    final colon = info.indexOf(':');
+    final raw = colon >= 0 ? info.substring(0, colon) : info;
+    return raw.isEmpty ? null : raw;
+  }
+
+  String? get password {
+    final info = userInfo;
+    if (info == null || info.isEmpty) return null;
+    final colon = info.indexOf(':');
+    if (colon < 0) return '';
+    return info.substring(colon + 1);
+  }
+
+  String toDirective() => '$host:$port';
 
   @override
   String toString() => '$host:$port';
@@ -43,6 +59,17 @@ final class ResolvedProxy {
   final String source;
 
   bool get isEmpty => http == null && https == null;
+
+  ProxyEndpoint? credentialEndpointFor(String host, int port) {
+    final target = host.toLowerCase();
+    for (final endpoint in <ProxyEndpoint?>[https, http]) {
+      if (endpoint == null || !endpoint.hasCredentials) continue;
+      if (endpoint.port == port && endpoint.host.toLowerCase() == target) {
+        return endpoint;
+      }
+    }
+    return null;
+  }
 
   String findProxy(Uri uri) {
     final host = uri.host;

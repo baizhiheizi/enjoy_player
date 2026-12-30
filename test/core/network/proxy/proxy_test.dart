@@ -77,11 +77,33 @@ HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settin
     test('handles schemes, credentials and invalid input', () {
       final parsed = parseHostPort('http://user:pw@proxy.example:8080/');
       expect(parsed, const ProxyEndpoint('proxy.example', 8080, 'user:pw'));
-      expect(parsed?.toDirective(), 'user:pw@proxy.example:8080');
+      expect(parsed?.username, 'user');
+      expect(parsed?.password, 'pw');
+      expect(parsed?.toDirective(), 'proxy.example:8080');
       expect(parsed?.toString(), 'proxy.example:8080');
       expect(parseHostPort('socks5://127.0.0.1:1080'), isNull);
       expect(parseHostPort('nohost'), isNull);
       expect(parseHostPort('h:99999'), isNull);
+    });
+
+    test('strips, extracts, and injects proxy URL userInfo', () {
+      expect(
+        extractProxyUrlUserInfo('http://alice:pw@proxy.example:8080/'),
+        'alice:pw',
+      );
+      expect(
+        stripProxyUrlUserInfo('http://alice:pw@proxy.example:8080/'),
+        'http://proxy.example:8080/',
+      );
+      expect(
+        stripProxyUrlUserInfo('alice:pw@proxy.example:8080'),
+        'proxy.example:8080',
+      );
+      expect(
+        injectProxyUrlUserInfo('http://proxy.example:8080/', 'alice:pw'),
+        'http://alice:pw@proxy.example:8080/',
+      );
+      expect(stripProxyUrlUserInfo('socks5://alice:pw@h:1'), 'socks5://h:1');
     });
   });
 
@@ -98,13 +120,13 @@ HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settin
       );
     });
 
-    test('proxies public hosts with credentials in directive', () {
+    test('omits credentials from PAC directive', () {
       const authProxy = ResolvedProxy(
         http: ProxyEndpoint('127.0.0.1', 7890, 'user:pw'),
       );
       expect(
         authProxy.findProxy(Uri.parse('https://youtubei.googleapis.com/x')),
-        'PROXY user:pw@127.0.0.1:7890',
+        'PROXY 127.0.0.1:7890',
       );
     });
 
