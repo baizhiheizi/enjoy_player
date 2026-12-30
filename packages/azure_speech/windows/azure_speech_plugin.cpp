@@ -98,15 +98,14 @@ enum class WaitOutcome { kReady, kTimedOut, kShutdown };
 template <typename Future>
 WaitOutcome WaitForFuture(Future& future,
                           const std::atomic<bool>& shutdown,
-                          std::chrono::milliseconds timeout) {
-  const auto deadline = std::chrono::steady_clock::now() + timeout;
+                          std::chrono::steady_clock::time_point deadline) {
   while (!shutdown.load()) {
     const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
         deadline - std::chrono::steady_clock::now());
     if (remaining <= std::chrono::milliseconds::zero()) {
       return WaitOutcome::kTimedOut;
     }
-    const auto slice = std::min(remaining, kPollSlice);
+    const auto slice = (std::min)(remaining, kPollSlice);
     if (future.wait_for(slice) == std::future_status::ready) {
       return WaitOutcome::kReady;
     }
@@ -115,7 +114,8 @@ WaitOutcome WaitForFuture(Future& future,
 }
 
 Outcome RunSynthesize(const flutter::EncodableMap& args,
-                      const std::atomic<bool>& shutdown) {
+                      const std::atomic<bool>& shutdown,
+                      std::chrono::steady_clock::time_point deadline) {
   const std::string text = GetString(args, "text");
   const std::string language = GetString(args, "language");
   const std::string token = GetString(args, "token");
@@ -125,6 +125,9 @@ Outcome RunSynthesize(const flutter::EncodableMap& args,
   if (text.empty() || language.empty() || region.empty() ||
       (subscription_key.empty() && token.empty())) {
     return Failure("bad_args", "Missing required synthesis arguments");
+  }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout", "Azure Speech synthesis timed out while queued");
   }
 
   std::shared_ptr<SpeechConfig> config;
@@ -171,9 +174,7 @@ Outcome RunSynthesize(const flutter::EncodableMap& args,
       });
 
   auto future = synthesizer->SpeakTextAsync(text);
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   synthesizer->WordBoundary.DisconnectAll();
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
@@ -217,7 +218,8 @@ Outcome RunSynthesize(const flutter::EncodableMap& args,
 }
 
 Outcome RunAssess(const flutter::EncodableMap& args,
-                  const std::atomic<bool>& shutdown) {
+                  const std::atomic<bool>& shutdown,
+                  std::chrono::steady_clock::time_point deadline) {
   const std::string audio_path = GetString(args, "audioPath");
   const std::string reference_text = GetString(args, "referenceText");
   const std::string language = GetString(args, "language");
@@ -228,10 +230,13 @@ Outcome RunAssess(const flutter::EncodableMap& args,
       region.empty() || (subscription_key.empty() && token.empty())) {
     return Failure("bad_args", "Missing required assessment arguments");
   }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout", "Azure Speech assessment timed out while queued");
+  }
 
   const bool enable_prosody = GetBool(args, "enableProsody", true);
   const bool enable_miscue = GetBool(args, "enableMiscue", true);
-  const int nbest = std::max(0, GetInt(args, "nbestPhonemeCount", 1));
+  const int nbest = (std::max)(0, GetInt(args, "nbestPhonemeCount", 1));
   std::string phoneme_alphabet = GetString(args, "phonemeAlphabet");
   if (phoneme_alphabet.empty()) phoneme_alphabet = "IPA";
   std::string gran_s = GetString(args, "granularity");
@@ -256,9 +261,7 @@ Outcome RunAssess(const flutter::EncodableMap& args,
   pronunciation_config->ApplyTo(recognizer);
 
   auto future = recognizer->RecognizeOnceAsync();
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
   }
@@ -286,7 +289,8 @@ Outcome RunAssess(const flutter::EncodableMap& args,
 }
 
 Outcome RunTranscribe(const flutter::EncodableMap& args,
-                      const std::atomic<bool>& shutdown) {
+                      const std::atomic<bool>& shutdown,
+                      std::chrono::steady_clock::time_point deadline) {
   const std::string audio_path = GetString(args, "audioPath");
   const std::string language = GetString(args, "language");
   const std::string subscription_key = GetString(args, "subscriptionKey");
@@ -294,6 +298,10 @@ Outcome RunTranscribe(const flutter::EncodableMap& args,
   if (audio_path.empty() || language.empty() || subscription_key.empty() ||
       region.empty()) {
     return Failure("bad_args", "Missing required transcription arguments");
+  }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout",
+                   "Azure Speech transcription timed out while queued");
   }
 
   auto config = SpeechConfig::FromSubscription(subscription_key, region);
@@ -303,9 +311,7 @@ Outcome RunTranscribe(const flutter::EncodableMap& args,
   auto recognizer = SpeechRecognizer::FromConfig(config, audio_config);
 
   auto future = recognizer->RecognizeOnceAsync();
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
   }
@@ -450,23 +456,29 @@ void AzureSpeechPlugin::HandleMethodCall(
           std::move(result));
   auto args_copy = *args;
   auto pool = worker_pool_;
+  const auto deadline = std::chrono::steady_clock::now() + kOperationTimeout;
 
   const bool accepted =
-      pool->Enqueue([method, args_copy, shared_result, pool]() {
+      pool->Enqueue([method, args_copy, shared_result, pool, deadline]() {
         if (pool->shutdown.load()) return;
         Outcome outcome;
-        try {
-          if (method == "assess") {
-            outcome = RunAssess(args_copy, pool->shutdown);
-          } else if (method == "transcribe") {
-            outcome = RunTranscribe(args_copy, pool->shutdown);
-          } else {
-            outcome = RunSynthesize(args_copy, pool->shutdown);
+        if (std::chrono::steady_clock::now() >= deadline) {
+          outcome =
+              Failure("timeout", "Azure Speech request timed out while queued");
+        } else {
+          try {
+            if (method == "assess") {
+              outcome = RunAssess(args_copy, pool->shutdown, deadline);
+            } else if (method == "transcribe") {
+              outcome = RunTranscribe(args_copy, pool->shutdown, deadline);
+            } else {
+              outcome = RunSynthesize(args_copy, pool->shutdown, deadline);
+            }
+          } catch (const std::exception& e) {
+            outcome = Failure("azure_speech_error", e.what());
+          } catch (...) {
+            outcome = Failure("azure_speech_error", "Unknown native error");
           }
-        } catch (const std::exception& e) {
-          outcome = Failure("azure_speech_error", e.what());
-        } catch (...) {
-          outcome = Failure("azure_speech_error", "Unknown native error");
         }
         if (!pool->shutdown.load()) {
           DispatchResult(shared_result, std::move(outcome));

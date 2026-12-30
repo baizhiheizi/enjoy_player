@@ -1,5 +1,19 @@
 part of 'ffmpeg_argv_runner.dart';
 
+/// Runs [args] through FFmpegKit's cancellable async session API with an
+/// explicit wall-clock [timeout].
+Future<FfmpegRunResult> runFfmpegKitAsync({
+  required List<String> args,
+  required String failLabel,
+  Duration? timeout,
+  FfmpegCancellation? cancellation,
+}) => _runKitAsync(
+  args: args,
+  failLabel: failLabel,
+  timeout: timeout,
+  cancellation: cancellation,
+);
+
 Future<FfmpegRunResult> _runKit({
   required List<String> args,
   required String failLabel,

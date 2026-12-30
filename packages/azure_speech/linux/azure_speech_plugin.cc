@@ -46,10 +46,24 @@ constexpr size_t kMaxPendingTasks = 16;
 constexpr auto kOperationTimeout = std::chrono::seconds(55);
 constexpr auto kPollSlice = std::chrono::milliseconds(100);
 
+gboolean UnrefCallsOnMainThread(gpointer data) {
+  std::unique_ptr<std::vector<FlMethodCall*>> calls(
+      static_cast<std::vector<FlMethodCall*>*>(data));
+  for (FlMethodCall* call : *calls) {
+    g_object_unref(call);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+struct QueuedTask {
+  FlMethodCall* call = nullptr;
+  std::function<void()> run;
+};
+
 struct PluginState {
   std::mutex mutex;
   std::condition_variable cv;
-  std::deque<std::function<void()>> queue;
+  std::deque<QueuedTask> queue;
   size_t active_workers = 0;
   std::vector<std::thread> workers;
   std::atomic<bool> alive{true};
@@ -57,12 +71,12 @@ struct PluginState {
 
   ~PluginState() { Shutdown(); }
 
-  bool Enqueue(std::function<void()> task) {
+  bool Enqueue(FlMethodCall* call, std::function<void()> run) {
     std::lock_guard<std::mutex> lock(mutex);
     if (shutdown.load() || queue.size() >= kMaxPendingTasks) {
       return false;
     }
-    queue.push_back(std::move(task));
+    queue.push_back(QueuedTask{call, std::move(run)});
     if (workers.size() < kMaxWorkers &&
         (active_workers + queue.size()) > workers.size()) {
       workers.emplace_back([this]() { WorkerLoop(); });
@@ -74,15 +88,35 @@ struct PluginState {
   void Shutdown() {
     alive.store(false);
     std::vector<std::thread> to_join;
+    std::vector<FlMethodCall*> discarded_calls;
     {
       std::lock_guard<std::mutex> lock(mutex);
       if (shutdown.exchange(true)) return;
+      discarded_calls.reserve(queue.size());
+      for (auto& entry : queue) {
+        if (entry.call != nullptr) {
+          discarded_calls.push_back(entry.call);
+        }
+      }
       queue.clear();
       to_join = std::move(workers);
     }
     cv.notify_all();
     for (auto& worker : to_join) {
       if (worker.joinable()) worker.join();
+    }
+    // Unref discarded FlMethodCall* instances on the GTK main thread so queued
+    // args (credentials/transcripts) never leak on plugin teardown.
+    if (!discarded_calls.empty()) {
+      if (g_main_context_is_owner(g_main_context_default())) {
+        for (FlMethodCall* call : discarded_calls) {
+          g_object_unref(call);
+        }
+      } else {
+        auto* pending =
+            new std::vector<FlMethodCall*>(std::move(discarded_calls));
+        g_idle_add(UnrefCallsOnMainThread, pending);
+      }
     }
   }
 
@@ -94,7 +128,7 @@ struct PluginState {
         std::unique_lock<std::mutex> lock(mutex);
         cv.wait(lock, [this]() { return shutdown.load() || !queue.empty(); });
         if (shutdown.load() && queue.empty()) return;
-        task = std::move(queue.front());
+        task = std::move(queue.front().run);
         queue.pop_front();
         active_workers++;
       }
@@ -226,8 +260,7 @@ enum class WaitOutcome { kReady, kTimedOut, kShutdown };
 template <typename Future>
 WaitOutcome WaitForFuture(Future& future,
                           const std::atomic<bool>& shutdown,
-                          std::chrono::milliseconds timeout) {
-  const auto deadline = std::chrono::steady_clock::now() + timeout;
+                          std::chrono::steady_clock::time_point deadline) {
   while (!shutdown.load()) {
     const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
         deadline - std::chrono::steady_clock::now());
@@ -249,11 +282,16 @@ std::string CancellationMessage(const std::shared_ptr<Details>& cancel) {
   return oss.str();
 }
 
-Outcome RunAssess(const ParsedArgs& args, const std::atomic<bool>& shutdown) {
+Outcome RunAssess(const ParsedArgs& args,
+                  const std::atomic<bool>& shutdown,
+                  std::chrono::steady_clock::time_point deadline) {
   if (args.audio_path.empty() || args.reference_text.empty() ||
       args.language.empty() || args.region.empty() ||
       (args.subscription_key.empty() && args.token.empty())) {
     return Failure("bad_args", "Missing required assessment arguments");
+  }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout", "Azure Speech assessment timed out while queued");
   }
   std::string phoneme_alphabet =
       args.phoneme_alphabet.empty() ? "IPA" : args.phoneme_alphabet;
@@ -275,9 +313,7 @@ Outcome RunAssess(const ParsedArgs& args, const std::atomic<bool>& shutdown) {
   auto recognizer = SpeechRecognizer::FromConfig(config, audio_config);
   pronunciation_config->ApplyTo(recognizer);
   auto future = recognizer->RecognizeOnceAsync();
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
   }
@@ -300,10 +336,15 @@ Outcome RunAssess(const ParsedArgs& args, const std::atomic<bool>& shutdown) {
 }
 
 Outcome RunTranscribe(const ParsedArgs& args,
-                      const std::atomic<bool>& shutdown) {
+                      const std::atomic<bool>& shutdown,
+                      std::chrono::steady_clock::time_point deadline) {
   if (args.audio_path.empty() || args.language.empty() ||
       args.subscription_key.empty() || args.region.empty()) {
     return Failure("bad_args", "Missing required transcription arguments");
+  }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout",
+                   "Azure Speech transcription timed out while queued");
   }
 
   auto config =
@@ -313,9 +354,7 @@ Outcome RunTranscribe(const ParsedArgs& args,
   auto audio_config = AudioConfig::FromWavFileInput(args.audio_path);
   auto recognizer = SpeechRecognizer::FromConfig(config, audio_config);
   auto future = recognizer->RecognizeOnceAsync();
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
   }
@@ -335,10 +374,14 @@ Outcome RunTranscribe(const ParsedArgs& args,
 }
 
 Outcome RunSynthesize(const ParsedArgs& args,
-                      const std::atomic<bool>& shutdown) {
+                      const std::atomic<bool>& shutdown,
+                      std::chrono::steady_clock::time_point deadline) {
   if (args.text.empty() || args.language.empty() || args.region.empty() ||
       (args.subscription_key.empty() && args.token.empty())) {
     return Failure("bad_args", "Missing required synthesis arguments");
+  }
+  if (std::chrono::steady_clock::now() >= deadline) {
+    return Failure("timeout", "Azure Speech synthesis timed out while queued");
   }
 
   auto config = MakeConfig(args.subscription_key, args.token, args.region);
@@ -365,9 +408,7 @@ Outcome RunSynthesize(const ParsedArgs& args,
       });
 
   auto future = synthesizer->SpeakTextAsync(args.text);
-  const auto wait = WaitForFuture(
-      future, shutdown,
-      std::chrono::duration_cast<std::chrono::milliseconds>(kOperationTimeout));
+  const auto wait = WaitForFuture(future, shutdown, deadline);
   synthesizer->WordBoundary.DisconnectAll();
   if (wait == WaitOutcome::kShutdown) {
     return Failure("cancelled", "Azure Speech plugin shutting down");
@@ -473,10 +514,12 @@ static void HandleMethodCall(AzureSpeechPlugin* plugin,
 
   auto state = *plugin->state;
   ParsedArgs parsed = ParseArgsOnMainThread(args);
+  const auto deadline = std::chrono::steady_clock::now() + kOperationTimeout;
   g_object_ref(method_call);
 
-  const bool accepted =
-      state->Enqueue([method, parsed = std::move(parsed), method_call, state]() {
+  const bool accepted = state->Enqueue(
+      method_call,
+      [method, parsed = std::move(parsed), method_call, state, deadline]() {
         if (state->shutdown.load()) {
           g_idle_add(
               RespondOnMainThread,
@@ -486,18 +529,23 @@ static void HandleMethodCall(AzureSpeechPlugin* plugin,
           return;
         }
         Outcome outcome;
-        try {
-          if (method == "assess") {
-            outcome = RunAssess(parsed, state->shutdown);
-          } else if (method == "transcribe") {
-            outcome = RunTranscribe(parsed, state->shutdown);
-          } else {
-            outcome = RunSynthesize(parsed, state->shutdown);
+        if (std::chrono::steady_clock::now() >= deadline) {
+          outcome =
+              Failure("timeout", "Azure Speech request timed out while queued");
+        } else {
+          try {
+            if (method == "assess") {
+              outcome = RunAssess(parsed, state->shutdown, deadline);
+            } else if (method == "transcribe") {
+              outcome = RunTranscribe(parsed, state->shutdown, deadline);
+            } else {
+              outcome = RunSynthesize(parsed, state->shutdown, deadline);
+            }
+          } catch (const std::exception& e) {
+            outcome = Failure("azure_speech_error", e.what());
+          } catch (...) {
+            outcome = Failure("azure_speech_error", "Unknown native error");
           }
-        } catch (const std::exception& e) {
-          outcome = Failure("azure_speech_error", e.what());
-        } catch (...) {
-          outcome = Failure("azure_speech_error", "Unknown native error");
         }
         g_idle_add(RespondOnMainThread,
                    new PendingCall{state, method_call, std::move(outcome)});

@@ -207,5 +207,40 @@ void main() {
         expect((await db.videoDao.getById(mediaId))!.thumbnailUrl, isNotNull);
       },
     );
+
+    test(
+      'skips live-seek fallback when playback starts while background FFmpeg fails',
+      () async {
+        final localVideo = File(
+          '${pathProviderRoot.path}${Platform.pathSeparator}slow_ff.mp4',
+        )..writeAsBytesSync(const [0, 1, 2]);
+        video = video.copyWith(localUri: Value(localVideo.path));
+        final service = VideoPosterCaptureService(
+          container.read(Provider<Ref>((ref) => ref)),
+          extractPosterFrame:
+              ({required localPath, required seekSeconds}) async {
+                fake.emitPlaying(true);
+                await Future<void>.delayed(Duration.zero);
+                return null;
+              },
+        );
+
+        await service.captureAndPersist(
+          mediaId: mediaId,
+          video: video,
+          restoredPositionMs: 0,
+          gen: 1,
+          currentOpenGeneration: () => 1,
+          currentSessionMediaId: () => mediaId,
+          sessionDurationSeconds: () => 600,
+          activeEngine: fake,
+          onSessionThumbnail: (_) {},
+        );
+
+        expect(fake.seekCalls, isEmpty);
+        expect(fake.screenshotCalls, 0);
+        expect((await db.videoDao.getById(mediaId))!.thumbnailUrl, isNull);
+      },
+    );
   });
 }

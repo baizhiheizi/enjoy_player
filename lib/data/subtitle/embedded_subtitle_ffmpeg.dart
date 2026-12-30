@@ -44,6 +44,8 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
   Future<List<EmbeddedSubtitleStreamInfo>> _probeSubtitleStreams(
     String mediaInput,
   ) async {
+    final override = probeStreams;
+    if (override != null) return override(mediaInput);
     if (!_useFfmpegKit) {
       final stderr = await _loadFfmpegIdentifyStderr(mediaInput);
       if (stderr == null || stderr.isEmpty) return const [];
@@ -128,7 +130,9 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     required String mediaInput,
     required List<int> streamIndices,
   }) async {
-    if (streamIndices.isEmpty) return const {};
+    if (streamIndices.isEmpty || (cancellation?.isCancelled ?? false)) {
+      return const {};
+    }
     if (streamIndices.length == 1) {
       final idx = streamIndices.first;
       return {
@@ -146,9 +150,11 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
             streamIndices,
           );
     if (batch != null) return batch;
+    if (cancellation?.isCancelled ?? false) return const {};
 
     final fallback = <int, String?>{};
     for (final streamIndex in streamIndices) {
+      if (cancellation?.isCancelled ?? false) break;
       fallback[streamIndex] = _useFfmpegKit
           ? await _extractTrackAsSrtFfmpegKit(mediaInput, streamIndex)
           : await _extractTrackAsSrtProcess(
@@ -219,11 +225,16 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     streamIndices: streamIndices,
     includeNoStdin: false,
     executeBatch: (args) async {
-      final session = await FFmpegKit.executeWithArguments(args);
-      final code = await session.getReturnCode();
-      if (!ReturnCode.isSuccess(code)) {
+      final result = await (runFfmpegKit ?? runFfmpegKitAsync)(
+        args: args,
+        failLabel: 'batch subtitle extract',
+        timeout: timeout,
+        cancellation: cancellation,
+      );
+      if (!result.succeeded) {
         _log.warning(
-          'ffmpeg batch subtitle extract failed: ${await session.getOutput()}',
+          'ffmpeg batch subtitle extract failed (${result.outcome.name}): '
+          '${result.stderr}',
         );
         return false;
       }
@@ -375,23 +386,27 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       'enjoy_subs_${DateTime.now().microsecondsSinceEpoch}_$streamIndex.srt',
     );
     try {
-      final session = await FFmpegKit.executeWithArguments([
-        '-hide_banner',
-        '-y',
-        ...ffmpegNetworkProtocolArgs(filePath),
-        '-i',
-        filePath,
-        '-map',
-        '0:s:$streamIndex',
-        '-f',
-        'srt',
-        outPath,
-      ]);
-      final code = await session.getReturnCode();
-      if (!ReturnCode.isSuccess(code)) {
+      final result = await (runFfmpegKit ?? runFfmpegKitAsync)(
+        args: [
+          '-hide_banner',
+          '-y',
+          ...ffmpegNetworkProtocolArgs(filePath),
+          '-i',
+          filePath,
+          '-map',
+          '0:s:$streamIndex',
+          '-f',
+          'srt',
+          outPath,
+        ],
+        failLabel: 'subtitle extract',
+        timeout: timeout,
+        cancellation: cancellation,
+      );
+      if (!result.succeeded) {
         _log.warning(
-          'ffmpeg subtitle extract failed (stream $streamIndex): '
-          '${await session.getOutput()}',
+          'ffmpeg subtitle extract failed (stream $streamIndex, ${result.outcome.name}): '
+          '${result.stderr}',
         );
         return null;
       }

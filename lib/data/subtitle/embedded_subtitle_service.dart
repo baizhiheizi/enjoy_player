@@ -6,7 +6,6 @@ import 'dart:typed_data';
 
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
-import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:media_kit/media_kit.dart' show SubtitleTrack;
 import 'package:path/path.dart' as p;
@@ -66,6 +65,17 @@ bool isTextSubtitleCodec(String? codec) {
 typedef EmbeddedSubtitleProcessRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
 
+typedef EmbeddedSubtitleKitRunner =
+    Future<FfmpegRunResult> Function({
+      required List<String> args,
+      required String failLabel,
+      Duration? timeout,
+      FfmpegCancellation? cancellation,
+    });
+
+typedef EmbeddedSubtitleProbeRunner =
+    Future<List<EmbeddedSubtitleStreamInfo>> Function(String mediaInput);
+
 typedef _ExtractedTrackSpec = ({
   int streamOrdinal,
   int labelIndex,
@@ -79,6 +89,8 @@ class EmbeddedSubtitleService {
   const EmbeddedSubtitleService({
     this.resolveFfmpegExecutable,
     this.runFfmpegProcess,
+    this.runFfmpegKit,
+    this.probeStreams,
     this.loadIdentifyStderr,
     this.runsFfmpegKitOverride,
     this.timeout = kFfmpegDefaultTimeout,
@@ -87,6 +99,8 @@ class EmbeddedSubtitleService {
 
   final Future<String?> Function()? resolveFfmpegExecutable;
   final EmbeddedSubtitleProcessRunner? runFfmpegProcess;
+  final EmbeddedSubtitleKitRunner? runFfmpegKit;
+  final EmbeddedSubtitleProbeRunner? probeStreams;
   final Future<String?> Function(String executable, String mediaInput)?
   loadIdentifyStderr;
   final bool? runsFfmpegKitOverride;

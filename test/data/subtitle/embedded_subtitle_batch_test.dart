@@ -2,11 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' show SubtitleTrack;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import '../../support/test_path_provider.dart';
 
 String _srtSample(String text, {int startSec = 1}) {
   final s = startSec.toString().padLeft(2, '0');
@@ -360,4 +364,79 @@ void main() {
       expect((decoded.first as Map<String, dynamic>)['text'], '你好');
     },
   );
+
+  test(
+    'FFmpegKit cancelled batch stops immediately with no per-track fallback sessions',
+    () async {
+      final originalPathProvider = PathProviderPlatform.instance;
+      final tmpRoot = await Directory.systemTemp.createTemp('enjoy_kit_sub_');
+      PathProviderPlatform.instance = TestPathProvider(tmpRoot.path);
+      addTearDown(() async {
+        PathProviderPlatform.instance = originalPathProvider;
+        if (await tmpRoot.exists()) await tmpRoot.delete(recursive: true);
+      });
+
+      final token = _StubCancellation();
+      var kitCalls = 0;
+      final service = EmbeddedSubtitleService(
+        runsFfmpegKitOverride: true,
+        cancellation: token,
+        timeout: const Duration(seconds: 7),
+        probeStreams: (_) async => const [
+          EmbeddedSubtitleStreamInfo(index: 0, language: 'eng'),
+          EmbeddedSubtitleStreamInfo(index: 1, language: 'spa'),
+        ],
+        runFfmpegKit:
+            ({required args, required failLabel, timeout, cancellation}) async {
+              kitCalls++;
+              expect(timeout, const Duration(seconds: 7));
+              expect(identical(cancellation, token), isTrue);
+              token.cancel();
+              return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
+            },
+      );
+
+      final rows = await service.extractTracks(
+        targetId: 'vid-kit-cancel',
+        targetTypeDexie: 'Video',
+        mediaSourceUri: '/tmp/movie.mkv',
+        tracks: const [
+          SubtitleTrack('s0', 'Eng', 'eng'),
+          SubtitleTrack('s1', 'Spa', 'spa'),
+        ],
+      );
+
+      expect(rows, isEmpty);
+      expect(
+        kitCalls,
+        1,
+        reason: 'batch cancel must not start per-track fallback sessions',
+      );
+    },
+  );
+}
+
+final class _StubCancellation implements FfmpegCancellation {
+  bool _cancelled = false;
+  final List<void Function()> _handlers = [];
+
+  @override
+  bool get isCancelled => _cancelled;
+
+  @override
+  void onCancel(void Function() handler) {
+    if (_cancelled) {
+      handler();
+      return;
+    }
+    _handlers.add(handler);
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    for (final h in List<void Function()>.of(_handlers)) {
+      h();
+    }
+  }
 }

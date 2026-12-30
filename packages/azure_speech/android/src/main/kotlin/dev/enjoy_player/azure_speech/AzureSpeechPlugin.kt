@@ -2,6 +2,7 @@ package dev.enjoy_player.azure_speech
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.microsoft.cognitiveservices.speech.*
 import com.microsoft.cognitiveservices.speech.audio.AudioConfig
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -21,6 +22,8 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
     const val OPERATION_TIMEOUT_SECONDS = 55L
     const val MAX_WORKERS = 2
     const val MAX_QUEUE_CAPACITY = 16
+
+    fun remainingBudgetMs(deadlineMs: Long, nowMs: Long): Long = deadlineMs - nowMs
   }
 
   private lateinit var channel: MethodChannel
@@ -69,6 +72,8 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
       return
     }
 
+    val deadlineMs =
+      SystemClock.elapsedRealtime() + TimeUnit.SECONDS.toMillis(OPERATION_TIMEOUT_SECONDS)
     val replied = AtomicBoolean(false)
     fun postReply(block: () -> Unit) {
       if (detached || !replied.compareAndSet(false, true)) return
@@ -79,11 +84,17 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
 
     try {
       activeExecutor.execute {
+        if (detached) return@execute
+        // Reject expired queued jobs before touching audio files or calling the SDK.
+        if (remainingBudgetMs(deadlineMs, SystemClock.elapsedRealtime()) <= 0L) {
+          postReply { result.error("timeout", "Azure Speech request timed out while queued", null) }
+          return@execute
+        }
         try {
           val payload: Any = when (call.method) {
-            "assess" -> assess(args)
-            "transcribe" -> transcribe(args)
-            else -> synthesize(args)
+            "assess" -> assess(args, deadlineMs)
+            "transcribe" -> transcribe(args, deadlineMs)
+            else -> synthesize(args, deadlineMs)
           }
           postReply { result.success(payload) }
         } catch (e: InterruptedException) {
@@ -99,6 +110,14 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
     } catch (_: RejectedExecutionException) {
       postReply { result.error("busy", "Azure Speech worker queue is full", null) }
     }
+  }
+
+  private fun requireRemainingBudgetMs(deadlineMs: Long): Long {
+    val remaining = remainingBudgetMs(deadlineMs, SystemClock.elapsedRealtime())
+    if (remaining <= 0L) {
+      throw TimeoutException("Azure Speech request timed out")
+    }
+    return remaining
   }
 
   private fun requireString(args: Map<String, Any?>, key: String): String {
@@ -129,7 +148,7 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
       else -> value?.toString()?.toLongOrNull() ?: 0L
     }
 
-  private fun assess(args: Map<String, Any?>): String {
+  private fun assess(args: Map<String, Any?>, deadlineMs: Long): String {
     val audioPath = requireString(args, "audioPath")
     val referenceText = requireString(args, "referenceText")
     val language = requireString(args, "language")
@@ -140,6 +159,7 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
     val phonemeAlphabet = args["phonemeAlphabet"] as? String ?: "IPA"
     val granularityStr = args["granularity"] as? String ?: "Phoneme"
     val granularity = parseGranularity(granularityStr)
+    requireRemainingBudgetMs(deadlineMs)
 
     val config = createSpeechConfig(args, region)
     try {
@@ -163,7 +183,9 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
           try {
             pronunciationConfig.applyTo(recognizer)
             val speechResult =
-              recognizer.recognizeOnceAsync().get(OPERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+              recognizer
+                .recognizeOnceAsync()
+                .get(requireRemainingBudgetMs(deadlineMs), TimeUnit.MILLISECONDS)
             when (speechResult.reason) {
               ResultReason.RecognizedSpeech -> {
                 val json =
@@ -199,11 +221,12 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
     }
   }
 
-  private fun transcribe(args: Map<String, Any?>): String {
+  private fun transcribe(args: Map<String, Any?>, deadlineMs: Long): String {
     val audioPath = requireString(args, "audioPath")
     val language = requireString(args, "language")
     val subscriptionKey = requireString(args, "subscriptionKey")
     val region = requireString(args, "region")
+    requireRemainingBudgetMs(deadlineMs)
 
     val config = SpeechConfig.fromSubscription(subscriptionKey, region)
     try {
@@ -213,7 +236,9 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
         val recognizer = SpeechRecognizer(config, audioConfig)
         try {
           val speechResult =
-            recognizer.recognizeOnceAsync().get(OPERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            recognizer
+              .recognizeOnceAsync()
+              .get(requireRemainingBudgetMs(deadlineMs), TimeUnit.MILLISECONDS)
           when (speechResult.reason) {
             ResultReason.RecognizedSpeech -> {
               val text = speechResult.text
@@ -243,11 +268,12 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
     }
   }
 
-  private fun synthesize(args: Map<String, Any?>): HashMap<String, Any> {
+  private fun synthesize(args: Map<String, Any?>, deadlineMs: Long): HashMap<String, Any> {
     val text = requireString(args, "text")
     val language = requireString(args, "language")
     val region = requireString(args, "region")
     val voice = args["voice"] as? String
+    requireRemainingBudgetMs(deadlineMs)
 
     val config = createSpeechConfig(args, region)
     try {
@@ -272,7 +298,9 @@ class AzureSpeechPlugin : FlutterPlugin, MethodCallHandler {
         }
 
         val speechResult =
-          synthesizer.SpeakTextAsync(text).get(OPERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+          synthesizer
+            .SpeakTextAsync(text)
+            .get(requireRemainingBudgetMs(deadlineMs), TimeUnit.MILLISECONDS)
         when (speechResult.reason) {
           ResultReason.SynthesizingAudioCompleted -> {
             val audio = speechResult.audioData

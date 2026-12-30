@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
@@ -57,14 +58,18 @@ class EchoEnforcer {
   /// clamps wait (bounded — see [clampAndSeek]).
   final SingleFlightGate _gate = SingleFlightGate();
 
-  /// Inputs behind the memoized window in [_windowCache]: the fields the hot
-  /// path can compare for free (echo state by value, session duration). The
-  /// transcript is re-read on a miss only (see [_resolveWindow]). `null` until
-  /// the first derivation and after [reset].
-  (EchoState, double?)? _windowCacheKey;
+  /// Inputs behind the memoized window in [_windowCache]: echo state,
+  /// session duration, and transcript list identity (`identical`) so loading
+  /// or re-segmenting lines invalidates stale fallback bounds immediately.
+  (EchoState, double?, List<TranscriptLine>?)? _windowCacheKey;
 
   /// Last derived non-override window for [_windowCacheKey].
   EchoWindow? _windowCache;
+
+  int _debugWindowDerivationCount = 0;
+
+  @visibleForTesting
+  int get debugWindowDerivationCount => _debugWindowDerivationCount;
 
   /// Synchronous check used by the raw position listener to skip allocating an
   /// async enforcement closure while playback remains inside the active window.
@@ -155,9 +160,8 @@ class EchoEnforcer {
   }
 
   /// Resolves the effective echo window. When [override] is given (a freshly
-  /// tapped cue) it wins; otherwise the derivation is memoized on its inputs
-  /// (see [_deriveWindow]) so the per-position-event hot path only recomputes
-  /// when the echo state or the session duration actually changed.
+  /// tapped cue) it wins; otherwise the derivation is memoized on echo state,
+  /// session duration, and transcript list identity (see [_deriveWindow]).
   EchoWindow? _resolveWindow({EchoWindow? override}) {
     final echo = ref.read(echoModeProvider);
     if (!echo.active) return null;
@@ -171,10 +175,21 @@ class EchoEnforcer {
       );
     }
 
-    final key = (echo, durationSeconds);
-    if (_windowCacheKey == key) return _windowCache;
-    final window = _deriveWindow(echo, durationSeconds: durationSeconds);
-    _windowCacheKey = key;
+    final lines = getLines();
+    final cachedKey = _windowCacheKey;
+    if (cachedKey != null &&
+        cachedKey.$1 == echo &&
+        cachedKey.$2 == durationSeconds &&
+        identical(cachedKey.$3, lines)) {
+      return _windowCache;
+    }
+    _debugWindowDerivationCount++;
+    final window = _deriveWindow(
+      echo,
+      durationSeconds: durationSeconds,
+      lines: lines,
+    );
+    _windowCacheKey = (echo, durationSeconds, lines);
     _windowCache = window;
     return window;
   }
@@ -184,6 +199,7 @@ class EchoEnforcer {
   EchoWindow? _deriveWindow(
     EchoState echo, {
     double? durationSeconds,
+    List<TranscriptLine>? lines,
     EchoWindow? override,
   }) {
     if (override != null) {
@@ -199,7 +215,7 @@ class EchoEnforcer {
 
     return resolveEchoWindow(
       echo,
-      lines: getLines(),
+      lines: lines ?? getLines(),
       durationSeconds: durationSeconds,
     );
   }

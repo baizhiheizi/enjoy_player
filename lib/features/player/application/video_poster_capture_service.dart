@@ -137,12 +137,36 @@ class VideoPosterCaptureService {
     required void Function(String absoluteThumbPath) onSessionThumbnail,
   }) async {
     var soughtForPoster = false;
+    var userIntervened = false;
+    var userPositionMoved = false;
+    StreamSubscription<bool>? playingSub;
+    StreamSubscription<Duration>? positionSub;
     final PosterCapture? capture = switch (activeEngine) {
       PosterCapture posterCapture => posterCapture,
       _ => null,
     };
+    bool shouldAbortLiveSeek() =>
+        userIntervened ||
+        userPositionMoved ||
+        activeEngine.transportSnapshot.playing ||
+        _ref.read(echoModeProvider).active;
+
     try {
       if (restoredPositionMs == 0 && _ref.read(echoModeProvider).active) return;
+
+      if (restoredPositionMs == 0) {
+        if (activeEngine.transportSnapshot.playing) {
+          userIntervened = true;
+        }
+        playingSub = activeEngine.playing.listen((playing) {
+          if (playing) userIntervened = true;
+        });
+        positionSub = activeEngine.position.listen((pos) {
+          if (!soughtForPoster && pos > const Duration(milliseconds: 500)) {
+            userPositionMoved = true;
+          }
+        });
+      }
 
       final sessionDur = sessionDurationSeconds();
       final durSec = video.durationSeconds > 0
@@ -162,13 +186,18 @@ class VideoPosterCaptureService {
       }
 
       if (bytes == null || bytes.isEmpty) {
+        final posterMs = (posterSeconds * 1000).round();
+        final needSeekToPoster = restoredPositionMs == 0 && posterMs > 0;
+        // Never disrupt live playback, scrubbing, or echo that started while
+        // the background FFmpeg extract was running or timed out.
+        if (needSeekToPoster && shouldAbortLiveSeek()) return;
+
         await Future<void>.delayed(const Duration(milliseconds: 450));
         if (gen != currentOpenGeneration()) return;
         if (currentSessionMediaId() != mediaId) return;
 
-        final posterMs = (posterSeconds * 1000).round();
-        final needSeekToPoster = restoredPositionMs == 0 && posterMs > 0;
         if (needSeekToPoster) {
+          if (shouldAbortLiveSeek()) return;
           soughtForPoster = true;
           await activeEngine.seek(Duration(milliseconds: posterMs));
           await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -202,7 +231,13 @@ class VideoPosterCaptureService {
     } on Object catch (e, st) {
       _log.fine('video poster capture failed', e, st);
     } finally {
-      if (soughtForPoster && gen == currentOpenGeneration()) {
+      await playingSub?.cancel();
+      await positionSub?.cancel();
+      if (soughtForPoster &&
+          gen == currentOpenGeneration() &&
+          !userIntervened &&
+          !activeEngine.transportSnapshot.playing &&
+          !_ref.read(echoModeProvider).active) {
         try {
           await activeEngine.seek(Duration.zero);
         } on Object catch (e, st) {
