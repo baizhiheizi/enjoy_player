@@ -204,7 +204,7 @@ SyncEngine _buildEngine(
   YoutubeTranscriptsClient? youtubeTranscripts,
 }) {
   final client = _testClient(mock);
-  return SyncEngine(
+  final engine = SyncEngine(
     db: db,
     queue: SyncQueueRepository(db),
     upload: SyncUploadService(
@@ -217,6 +217,8 @@ SyncEngine _buildEngine(
     ),
     download: SyncDownloadService(db: db, vocabularyApi: VocabularyApi(client)),
   );
+  addTearDown(engine.dispose);
+  return engine;
 }
 
 /// A [SyncQueueRepository] whose [pendingItems] returns a frozen snapshot —
@@ -229,6 +231,12 @@ class _StaleSnapshotQueue extends SyncQueueRepository {
 
   @override
   Future<List<SyncQueueRow>> pendingItems({int limit = 500}) async => snapshot;
+
+  @override
+  Future<List<SyncQueueRow>> eligibleItems({
+    int limit = 500,
+    SyncRetryPolicy? policy,
+  }) async => snapshot;
 }
 
 void main() {
@@ -341,7 +349,10 @@ void main() {
         final rebuiltEngine = _buildEngine(db, mock);
         final full = engine.fullSync(const SyncOptions());
         try {
-          await Future.wait([incrementalStarted.future, uploadStarted.future]);
+          // Push runs strictly before pull: release the queued DELETE first.
+          await uploadStarted.future;
+          releaseUpload.complete();
+          await incrementalStarted.future;
           final refresh = engine.pullVocabulary();
           final fresh = rebuiltEngine.pullVocabularyFresh();
           final following = rebuiltEngine.pullVocabulary();
@@ -357,8 +368,8 @@ void main() {
             expect(await db.settingsDao.readSetting(key), freshCursor);
           }
         } finally {
+          if (!releaseUpload.isCompleted) releaseUpload.complete();
           if (!releaseIncremental.isCompleted) releaseIncremental.complete();
-          releaseUpload.complete();
         }
         expect((await full).synced, 3);
       },

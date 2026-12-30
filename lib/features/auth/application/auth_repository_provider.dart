@@ -26,7 +26,8 @@ AuthRepository authRepository(Ref ref) {
     onSessionLost: () => ref.invalidate(authCtrlProvider),
   );
 
-  registerOn401RefreshCallback(() async {
+  final refresher = ref.read(apiTokenRefresherProvider);
+  Future<bool> onRefresh() async {
     final ok = await repo.refreshSession();
     if (!ok) {
       final hasToken = await repo.hasAccessToken();
@@ -35,8 +36,13 @@ AuthRepository authRepository(Ref ref) {
       }
     }
     return ok;
-  });
-  ref.onDispose(clearOn401RefreshCallback);
+  }
+
+  refresher.register(
+    onRefresh,
+    getSessionGeneration: () => repo.sessionGeneration,
+  );
+  ref.onDispose(() => refresher.clear(onRefresh));
 
   return repo;
 }

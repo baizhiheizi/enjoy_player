@@ -20,10 +20,14 @@ final _log = logNamed('sync');
 @Riverpod(keepAlive: true)
 class SyncCtrl extends _$SyncCtrl {
   Timer? _periodic;
+  AppLifecycleListener? _lifecycleListener;
 
   @override
   int build() {
+    _lifecycleListener = AppLifecycleListener(onResume: kickDrain);
     ref.onDispose(() {
+      _lifecycleListener?.dispose();
+      _lifecycleListener = null;
       _periodic?.cancel();
       _periodic = null;
     });
@@ -135,6 +139,18 @@ class SyncCtrl extends _$SyncCtrl {
         await ref.read(syncEngineProvider).processQueue(const SyncOptions());
       } catch (e, st) {
         _log.warning('kickDrain failed', e, st);
+      }
+    }());
+  }
+
+  /// Triggers a queue drain when network connectivity returns.
+  void triggerConnectivityResume() {
+    if (ref.read(accountSessionCtrlProvider).userId == null) return;
+    unawaited(() async {
+      try {
+        await ref.read(syncEngineProvider).triggerConnectivityResume();
+      } catch (e, st) {
+        _log.warning('triggerConnectivityResume failed', e, st);
       }
     }());
   }

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
@@ -411,6 +412,54 @@ void main() {
         retryablePending: 4,
         permanentlyFailed: 0,
       ));
+    },
+  );
+
+  test(
+    'eligibleItems skips rows still in backoff without head-of-line starvation',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final now = DateTime.utc(2030, 1, 1, 0, 1, 0);
+      final policy = SyncRetryPolicy(
+        now: () => now,
+        baseDelayMs: 5000,
+        maxRetries: 5,
+      );
+      final repo = SyncQueueRepository(db, retryPolicy: policy);
+
+      final backoffIds = <int>[];
+      for (var i = 0; i < 4; i++) {
+        final id = await repo.addOrUpsert(
+          entityType: 'video',
+          entityId: 'backoff-$i',
+          action: 'delete',
+          createdAt: now.subtract(Duration(seconds: 60 - i)),
+        );
+        backoffIds.add(id);
+        await db.syncQueueDao.markAttempted(id, error: 'transient');
+      }
+      await db
+          .into(db.syncQueue)
+          .insert(
+            SyncQueueCompanion.insert(
+              entityType: 'video',
+              entityId: 'fresh-after-backoff',
+              action: 'delete',
+              createdAt: now,
+            ),
+          );
+      for (final id in backoffIds) {
+        await (db.update(db.syncQueue)..where((t) => t.id.equals(id))).write(
+          SyncQueueCompanion(
+            retryCount: const Value(1),
+            lastAttempt: Value(now.subtract(const Duration(seconds: 1))),
+          ),
+        );
+      }
+
+      final eligible = await repo.eligibleItems(limit: 2, policy: policy);
+      expect(eligible.map((r) => r.entityId), ['fresh-after-backoff']);
     },
   );
 }

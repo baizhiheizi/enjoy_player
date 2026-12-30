@@ -1,5 +1,4 @@
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -624,58 +623,6 @@ void main() {
       expect(m.containsKey('audioUrl'), isFalse);
       expect(m.containsKey('pronunciationScore'), isFalse);
       expect(m.containsKey('assessmentJson'), isFalse);
-    });
-  });
-
-  group('prepareForSyncSubscriptionMap', () {
-    test('serializes all fields including optional ones', () {
-      final subscribed = DateTime.utc(2025, 4, 1);
-      final fetched = DateTime.utc(2025, 5, 1);
-      final row = YoutubeChannelSubscriptionRow(
-        channelId: 'UC123',
-        displayName: 'Test Channel',
-        thumbnailUrl: 'https://cdn.example/ch.jpg',
-        source: YoutubeSubscriptionSource.recommended,
-        sourceType: YoutubeSourceType.channel,
-        feedUrl: 'https://worker.enjoy.bot/youtube/channel/UC123?format=json',
-        language: 'en',
-        subscribedAt: subscribed,
-        lastFetchedAt: fetched,
-      );
-      final m = prepareForSyncSubscriptionMap(row);
-      expect(m['channelId'], 'UC123');
-      expect(m['displayName'], 'Test Channel');
-      expect(m['thumbnailUrl'], 'https://cdn.example/ch.jpg');
-      expect(m['source'], 'recommended');
-      expect(m['sourceType'], 'channel');
-      expect(
-        m['feedUrl'],
-        'https://worker.enjoy.bot/youtube/channel/UC123?format=json',
-      );
-      expect(m['language'], 'en');
-      expect(m['subscribedAt'], subscribed.toIso8601String());
-      expect(m['lastFetchedAt'], fetched.toIso8601String());
-    });
-
-    test('omits null optional fields', () {
-      final subscribed = DateTime.utc(2025, 4, 1);
-      final row = YoutubeChannelSubscriptionRow(
-        channelId: 'UC456',
-        displayName: 'Minimal',
-        thumbnailUrl: null,
-        source: YoutubeSubscriptionSource.user,
-        sourceType: YoutubeSourceType.playlist,
-        feedUrl: null,
-        language: 'und',
-        subscribedAt: subscribed,
-        lastFetchedAt: null,
-      );
-      final m = prepareForSyncSubscriptionMap(row);
-      expect(m.containsKey('thumbnailUrl'), isFalse);
-      expect(m.containsKey('feedUrl'), isFalse);
-      expect(m.containsKey('lastFetchedAt'), isFalse);
-      expect(m['source'], 'user');
-      expect(m['sourceType'], 'playlist');
     });
   });
 

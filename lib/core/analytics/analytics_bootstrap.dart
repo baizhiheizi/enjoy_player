@@ -90,11 +90,10 @@ void _applyAuthState(Analytics analytics, AsyncValue<AuthState> state) {
   final auth = state.value;
   if (auth is AuthSignedIn) {
     final profile = auth.profile;
+    // Omit email/name PII; PostHog identifies strictly by opaque account id.
     analytics.identify(
       profile.id,
       userProperties: {
-        'email': profile.email,
-        'name': profile.name,
         if (profile.learningLanguage != null)
           'learning_language': profile.learningLanguage!,
         if (profile.subscriptionTier != null)

@@ -51,6 +51,15 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
   GetBaseUrl get getBaseUrl;
   GetAccessToken get getAccessToken;
   RefreshAccessToken? get refreshAccessToken;
+  GetSessionGeneration? get getSessionGeneration;
+  Duration get requestTimeout;
+  Duration get uploadTimeout;
+  Duration get sseIdleTimeout;
+  int get maxRetries;
+  RetryDelayFn? get retryDelay;
+  math.Random? get random;
+  HttpCancelToken? get defaultCancelToken;
+  InFlightOp<bool> get _refreshFlight;
 
   /// Resolves a relative API [path] against the configured base URL.
   Future<Uri> _resolveApiUrl(String path) async {
@@ -60,24 +69,58 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     return uriBase.resolveUri(pathUri);
   }
 
+  /// Coalesces concurrent 401 refresh attempts on this client instance.
+  Future<bool> _refreshOnce() {
+    final refresh = refreshAccessToken;
+    if (refresh == null) return Future<bool>.value(false);
+    return _refreshFlight.run((_) => refresh());
+  }
+
+  int? _captureSessionGeneration() => getSessionGeneration?.call();
+
+  bool _isSessionChanged(int? originGeneration) =>
+      originGeneration != null &&
+      getSessionGeneration?.call() != originGeneration;
+
+  void _throwIfSessionChanged(int? originGeneration) {
+    if (_isSessionChanged(originGeneration)) {
+      throw const ApiException(message: 'Session changed', statusCode: 401);
+    }
+  }
+
+  void _throwIfCancelled(HttpCancelToken? cancelToken, [Uri? uri]) {
+    cancelToken?.throwIfCancelled(uri);
+    defaultCancelToken?.throwIfCancelled(uri);
+  }
+
   /// Returns a bearer token to attach to the outgoing request, or `null`
   /// when auth is disabled / not required for this call.
   ///
   /// When the cached token is missing or empty, attempts a single
   /// [refreshAccessToken] and re-reads the token. If no usable token is
-  /// available after that, throws [ApiException] with status 401 — matching
-  /// the auth posture callers relied on before the three call sites were
-  /// deduplicated.
-  Future<String?> _ensureAuthenticated(bool requireAuth) async {
+  /// available after that, throws [ApiException] with status 401.
+  Future<String?> _ensureAuthenticated(
+    bool requireAuth, {
+    int? originGeneration,
+    HttpCancelToken? cancelToken,
+    Uri? uri,
+  }) async {
+    _throwIfCancelled(cancelToken, uri);
     if (!requireAuth) return null;
 
     final token = await getAccessToken();
+    _throwIfCancelled(cancelToken, uri);
+    _throwIfSessionChanged(originGeneration);
     if (token != null && token.isNotEmpty) return token;
 
     if (refreshAccessToken != null) {
-      final ok = await refreshAccessToken!();
+      final ok = await _refreshOnce();
+      _throwIfCancelled(cancelToken, uri);
+      _throwIfSessionChanged(originGeneration);
       if (ok) {
         final newToken = await getAccessToken();
+        _throwIfCancelled(cancelToken, uri);
+        _throwIfSessionChanged(originGeneration);
         if (newToken != null && newToken.isNotEmpty) return newToken;
       }
     }
@@ -93,20 +136,29 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     required bool requireAuth,
     bool allowEmptyBody = false,
     bool allowRefreshRetry = true,
+    HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
+    final sessionGen = originGeneration ?? _captureSessionGeneration();
+    _throwIfCancelled(cancelToken);
     final response = await _dispatch(
       method: method,
       path: path,
       queryParameters: queryParameters,
       body: body,
       requireAuth: requireAuth,
+      cancelToken: cancelToken,
+      originGeneration: sessionGen,
     );
 
     if (response.statusCode == 401 &&
         requireAuth &&
         allowRefreshRetry &&
         refreshAccessToken != null) {
-      final refreshed = await refreshAccessToken!();
+      // Reject stale 401s before refreshing or replaying under a new account.
+      _throwIfSessionChanged(sessionGen);
+      final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(sessionGen);
       if (refreshed) {
         return _sendMapWithOptionalRefresh(
           method: method,
@@ -116,6 +168,8 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
           requireAuth: requireAuth,
           allowEmptyBody: allowEmptyBody,
           allowRefreshRetry: false,
+          cancelToken: cancelToken,
+          originGeneration: sessionGen,
         );
       }
     }
@@ -130,20 +184,28 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     JsonMap? body,
     required bool requireAuth,
     bool allowRefreshRetry = true,
+    HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
+    final sessionGen = originGeneration ?? _captureSessionGeneration();
+    _throwIfCancelled(cancelToken);
     final response = await _dispatch(
       method: method,
       path: path,
       queryParameters: queryParameters,
       body: body,
       requireAuth: requireAuth,
+      cancelToken: cancelToken,
+      originGeneration: sessionGen,
     );
 
     if (response.statusCode == 401 &&
         requireAuth &&
         allowRefreshRetry &&
         refreshAccessToken != null) {
-      final refreshed = await refreshAccessToken!();
+      _throwIfSessionChanged(sessionGen);
+      final refreshed = await _refreshOnce();
+      _throwIfSessionChanged(sessionGen);
       if (refreshed) {
         return _sendList(
           method: method,
@@ -152,6 +214,8 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
           body: body,
           requireAuth: requireAuth,
           allowRefreshRetry: false,
+          cancelToken: cancelToken,
+          originGeneration: sessionGen,
         );
       }
     }
@@ -165,6 +229,8 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     Map<String, String>? queryParameters,
     JsonMap? body,
     required bool requireAuth,
+    HttpCancelToken? cancelToken,
+    int? originGeneration,
   }) async {
     final merged = await _resolveApiUrl(path);
     final uri = queryParameters == null || queryParameters.isEmpty
@@ -176,7 +242,12 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       if (body != null) 'Content-Type': 'application/json; charset=UTF-8',
     };
 
-    final bearer = await _ensureAuthenticated(requireAuth);
+    final bearer = await _ensureAuthenticated(
+      requireAuth,
+      originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: uri,
+    );
     if (bearer != null) {
       headers['Authorization'] = 'Bearer $bearer';
     }
@@ -191,19 +262,29 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
       final http.Response response;
       switch (method) {
         case 'GET':
-          response = await _client.get(uri, headers: headers);
-        case 'POST':
-          response = await _client.post(uri, headers: headers, body: bodyBytes);
-        case 'PATCH':
-          response = await _client.patch(
-            uri,
+          response = await sendGetWithRetry(
+            client: _client,
+            uri: uri,
             headers: headers,
-            body: bodyBytes,
+            timeout: requestTimeout,
+            maxRetries: maxRetries,
+            cancelToken: cancelToken,
+            parentToken: defaultCancelToken,
+            retryDelay: retryDelay,
+            random: random,
           );
+        case 'POST':
+        case 'PATCH':
         case 'PUT':
-          response = await _client.put(uri, headers: headers, body: bodyBytes);
         case 'DELETE':
-          response = await _client.delete(uri, headers: headers);
+          response = await _sendSingleRequest(
+            method: method,
+            uri: uri,
+            headers: headers,
+            bodyBytes: bodyBytes,
+            timeout: requestTimeout,
+            cancelToken: cancelToken,
+          );
         default:
           throw ApiException(message: 'Unsupported method $method');
       }
@@ -216,11 +297,62 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     } catch (e, st) {
       sw.stop();
       _log.warning(
-        'HTTP ✗ $method $loggedUri after ${sw.elapsedMilliseconds}ms: $e',
-        e,
+        'HTTP ✗ $method $loggedUri after ${sw.elapsedMilliseconds}ms: '
+        '${_safeHttpErrorLabel(e)}',
+        _safeHttpErrorObject(e),
         st,
       );
       rethrow;
+    }
+  }
+
+  Future<http.Response> _sendSingleRequest({
+    required String method,
+    required Uri uri,
+    required Map<String, String> headers,
+    List<int>? bodyBytes,
+    required Duration timeout,
+    HttpCancelToken? cancelToken,
+  }) async {
+    final abort = createAttemptAbort(
+      cancelToken: cancelToken,
+      parentToken: defaultCancelToken,
+    );
+    final request = http.AbortableRequest(
+      method,
+      uri,
+      abortTrigger: abort.trigger,
+    )..headers.addAll(headers);
+    if (bodyBytes != null) {
+      request.bodyBytes = bodyBytes;
+    }
+    try {
+      final streamed = await sendWithTimeout(
+        _client,
+        request,
+        timeout: timeout,
+        onTimeoutAbort: abort.abort,
+        cancelToken: cancelToken,
+        parentToken: defaultCancelToken,
+      );
+      final bytes = await streamed.stream.toBytes().timeout(
+        timeout,
+        onTimeout: () {
+          abort.abort();
+          throw TimeoutException(
+            'HTTP response body timed out after ${timeout.inMilliseconds}ms',
+            timeout,
+          );
+        },
+      );
+      return http.Response.bytes(
+        bytes,
+        streamed.statusCode,
+        headers: streamed.headers,
+        request: request,
+      );
+    } finally {
+      abort.dispose();
     }
   }
 

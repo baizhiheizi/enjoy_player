@@ -106,9 +106,7 @@ void main() {
             entityId: 'ch-1',
             action: action.wireName,
           ),
-          isA<SyncYoutubeSubscriptionUpsert>()
-              .having((j) => j.id, 'id', 'ch-1')
-              .having((j) => j.action, 'action', action),
+          isNull,
         );
         expect(
           SyncQueueJob.decode(
@@ -361,10 +359,6 @@ void main() {
         const SyncAudioUpsert(id: 'x', action: SyncAction.create).encode(),
         const SyncVideoUpsert(id: 'x', action: SyncAction.create).encode(),
         const SyncRecordingUpsert(id: 'x', action: SyncAction.create).encode(),
-        const SyncYoutubeSubscriptionUpsert(
-          id: 'x',
-          action: SyncAction.create,
-        ).encode(),
         const SyncVocabularyItemUpsert(
           id: 'x',
           action: SyncAction.create,
@@ -380,7 +374,6 @@ void main() {
         'audio',
         'video',
         'recording',
-        'youtube_subscription',
         'vocabulary_item',
         'vocabulary_context',
         'craft_entry',
