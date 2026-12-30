@@ -25,7 +25,6 @@ import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_analytics.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
@@ -228,7 +227,7 @@ class AsrGenerationController extends _$AsrGenerationController {
   }
 
   void _updateJob(AsrGenerationJob Function(AsrGenerationJob) update) {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(update(current));
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/validation/byok_secret_mask.dart';
@@ -12,6 +13,7 @@ import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 part 'ai_modality_config_controller.g.dart';
 
@@ -26,15 +28,36 @@ AiModalityConfigRepository aiModalityConfigRepository(Ref ref) {
 
 @Riverpod(keepAlive: true)
 class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
+  int _buildEpoch = 0;
+  int _writeGen = 0;
+
   @override
   AiModalityConfigs build() {
-    unawaited(Future<void>.microtask(_hydrate));
+    final userId = ref.watch(
+      accountSessionCtrlProvider.select((s) => s.userId),
+    );
+    final buildEpoch = ++_buildEpoch;
+    final writeGen = ++_writeGen;
+    if (userId == null) {
+      return AiModalityConfigs.defaults;
+    }
+    final repo = ref.watch(aiModalityConfigRepositoryProvider);
+    unawaited(
+      Future<void>.microtask(() => _hydrate(repo, buildEpoch, writeGen)),
+    );
     return AiModalityConfigs.defaults;
   }
 
-  Future<void> _hydrate() async {
-    final repo = ref.read(aiModalityConfigRepositoryProvider);
-    state = await repo.load();
+  Future<void> _hydrate(
+    AiModalityConfigRepository repo,
+    int buildEpoch,
+    int writeGen,
+  ) async {
+    final loaded = await repo.load();
+    if (!ref.mounted || _buildEpoch != buildEpoch || _writeGen != writeGen) {
+      return;
+    }
+    state = loaded;
   }
 
   Future<ByokValidationResult> saveModality({
@@ -42,22 +65,34 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
     required AIServiceConfig config,
     String? apiKey,
   }) async {
+    final buildEpoch = _buildEpoch;
     final repo = ref.read(aiModalityConfigRepositoryProvider);
     final result = await repo.saveModality(
       modality: modality,
       config: config,
       apiKey: apiKey,
     );
-    if (result.isValid) {
-      state = await repo.load();
+    if (!result.isValid || !ref.mounted || _buildEpoch != buildEpoch) {
+      return result;
+    }
+    final writeGen = ++_writeGen;
+    final loaded = await repo.load();
+    if (ref.mounted && _buildEpoch == buildEpoch && _writeGen == writeGen) {
+      state = loaded;
     }
     return result;
   }
 
   Future<void> removeByok(ModalityKind modality) async {
+    final buildEpoch = _buildEpoch;
     final repo = ref.read(aiModalityConfigRepositoryProvider);
     await repo.removeByok(modality);
-    state = await repo.load();
+    if (!ref.mounted || _buildEpoch != buildEpoch) return;
+    final writeGen = ++_writeGen;
+    final loaded = await repo.load();
+    if (ref.mounted && _buildEpoch == buildEpoch && _writeGen == writeGen) {
+      state = loaded;
+    }
   }
 
   Future<void> setEnjoy(ModalityKind modality) async {

@@ -13,7 +13,6 @@ import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
@@ -236,18 +235,18 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   CraftCaptureSession _newCaptureChannel() => CraftCaptureSession(
     micFactory: _ref.read(micCaptureSessionFactoryProvider),
     resolveDevice: () =>
-        _ref.read(recordingInputDeviceCtrlProvider).valueOrNull?.selectedDevice,
+        _ref.read(recordingInputDeviceCtrlProvider).value?.selectedDevice,
   );
 
   @override
   CraftEntriesState build() {
-    final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+    final prefs = ref.read(appPreferencesCtrlProvider).value;
     final initialLearn = canonicalCraftTargetLocale(
       prefs?.effectiveLearningLanguage ?? 'en',
     );
     ref.onDispose(_disposeResources);
     ref.listen(craftEntriesStreamProvider, (_, next) {
-      final entries = next.valueOrNull;
+      final entries = next.value;
       if (entries == null || !ref.mounted) return;
       _knownEntries = {for (final e in entries) e.id: e};
       final focusedId = state.focusedEntryId;
@@ -260,7 +259,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
       }
     });
     ref.listen(authCtrlProvider, (_, next) {
-      if (next.valueOrNull is AuthSignedIn) {
+      if (next.value is AuthSignedIn) {
         unawaited(
           Future<void>.microtask(() async {
             if (ref.mounted) await _miniEchoService.takes.sweepOrphanedTakes();

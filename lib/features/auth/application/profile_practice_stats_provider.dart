@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/client_timezone.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -14,7 +13,7 @@ final profilePracticeStatsProvider =
     FutureProvider.autoDispose<LearningStatistics>((ref) async {
       final signedInUserId = ref.watch(
         authCtrlProvider.select((a) {
-          final v = a.valueOrNull;
+          final v = a.value;
           return v is AuthSignedIn ? v.profile.id : null;
         }),
       );

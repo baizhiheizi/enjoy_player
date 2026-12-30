@@ -13,7 +13,6 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -68,7 +67,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
   static final _log = logNamed('Lookup');
 
   String get _learningTag {
-    final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+    final prefs = ref.read(appPreferencesCtrlProvider).value;
     return prefs?.effectiveLearningLanguage ?? kDefaultLearningLanguageTag;
   }
 

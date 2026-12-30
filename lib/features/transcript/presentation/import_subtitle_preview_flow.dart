@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
 
 import 'import_subtitle_language_dialog.dart';
@@ -28,7 +27,7 @@ Future<SubtitleImportPlan?> prepareSubtitleImportPlan(
   SubtitleBytesReader? readBytes,
 }) async {
   final file = XFile(path, name: name);
-  final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+  final prefs = ref.read(appPreferencesCtrlProvider).value;
   final learningLanguage = prefs?.effectiveLearningLanguage;
   final nativeLanguage = prefs?.effectiveNativeLanguage;
 

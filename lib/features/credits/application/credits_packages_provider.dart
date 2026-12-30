@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/application/external_checkout.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
@@ -16,7 +17,7 @@ part 'credits_packages_provider.g.dart';
 
 final Logger _log = logNamed('credits.packages');
 
-@Riverpod(keepAlive: false)
+@Riverpod(keepAlive: false, retry: noProviderRetry)
 Future<List<CreditsPackage>> creditsPackages(Ref ref) {
   return ref.watch(creditsPackagesRepositoryProvider).listPackages();
 }

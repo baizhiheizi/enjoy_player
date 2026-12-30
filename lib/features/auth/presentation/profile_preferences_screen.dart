@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
@@ -209,7 +208,7 @@ class _ProfilePreferencesScreenState
                         await ref
                             .read(authCtrlProvider.notifier)
                             .updateProfile(UpdateProfileRequest(goal: goal));
-                        final after = ref.read(authCtrlProvider).valueOrNull;
+                        final after = ref.read(authCtrlProvider).value;
                         if (after is AuthSignedIn) {
                           _applyProfile(after.profile);
                         }

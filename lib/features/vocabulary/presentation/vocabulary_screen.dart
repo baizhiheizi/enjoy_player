@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -52,7 +51,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   bool _syncing = false;
 
   Future<void> _onRefresh() async {
-    if (ref.read(authCtrlProvider).valueOrNull is! AuthSignedIn) return;
+    if (ref.read(authCtrlProvider).value is! AuthSignedIn) return;
     setState(() => _syncing = true);
     try {
       final result = await ref.read(syncCtrlProvider.notifier).pullVocabulary();
@@ -82,7 +81,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
         final phone = metrics.paneWidth < _kPhoneBelow;
 
         final List<Widget> content;
-        if (itemsAsync.isLoading && itemsAsync.valueOrNull == null) {
+        if (itemsAsync.isLoading && itemsAsync.value == null) {
           content = const [
             SliverFillRemaining(
               hasScrollBody: false,

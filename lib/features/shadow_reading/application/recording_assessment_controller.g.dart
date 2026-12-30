@@ -65,7 +65,7 @@ final class RecordingAssessmentControllerProvider
 }
 
 String _$recordingAssessmentControllerHash() =>
-    r'f7945c30ca6ff4f63297552ddc5b7cf3c186ac0f';
+    r'ac97fdeb42fb80df331d120d8597ac2e88bbefe1';
 
 final class RecordingAssessmentControllerFamily extends $Family
     with

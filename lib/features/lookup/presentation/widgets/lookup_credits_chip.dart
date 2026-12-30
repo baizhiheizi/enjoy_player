@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -31,10 +30,10 @@ class LookupCreditsChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authCtrlProvider).valueOrNull;
+    final auth = ref.watch(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return const SizedBox.shrink();
 
-    final summary = ref.watch(creditsSummaryProvider).valueOrNull;
+    final summary = ref.watch(creditsSummaryProvider).value;
     if (summary == null) return const SizedBox.shrink();
 
     final l10n = AppLocalizations.of(context)!;

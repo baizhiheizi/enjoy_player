@@ -12,7 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 import 'package:enjoy_player/core/webview/webview_environment_gate.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
@@ -91,7 +90,7 @@ class _YoutubeLoginScreenState extends ConsumerState<YoutubeLoginScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final availability = ref.watch(youtubeAvailabilityProvider).valueOrNull;
+    final availability = ref.watch(youtubeAvailabilityProvider).value;
 
     if (availability != null && !availability.canPlay) {
       return Scaffold(

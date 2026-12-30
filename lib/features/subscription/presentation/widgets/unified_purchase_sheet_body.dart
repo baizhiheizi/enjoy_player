@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
@@ -117,7 +116,7 @@ class UnifiedPurchaseSheetBodyState
     final tt = Theme.of(context).textTheme;
     final plansAsync = ref.watch(subscriptionPlansProvider);
     final busy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
-    final status = ref.watch(subscriptionStatusProvider).valueOrNull;
+    final status = ref.watch(subscriptionStatusViewProvider).value;
     final hasActiveAutoRenew =
         (status?.hasActiveAutoRenewPlan ?? false) ||
         (status?.hasActiveStoreManagedPlan ?? false);

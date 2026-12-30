@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -100,7 +99,7 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
     required CloudSortOrder sortOrder,
     required Future<List<RemoteLibraryItem>> Function(int page) fetch,
   }) async {
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return;
     await page.load(
       reset: reset,

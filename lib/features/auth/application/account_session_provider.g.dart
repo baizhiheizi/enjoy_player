@@ -60,7 +60,7 @@ final class AuthIsSignedInProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$authIsSignedInHash() => r'92c39b4b6007b1ac44c75c2536b811c850b256b1';
+String _$authIsSignedInHash() => r'511d2877f8477e8eb9f1104a53455ba09c49bf79';
 
 @ProviderFor(AccountSessionCtrl)
 final accountSessionCtrlProvider = AccountSessionCtrlProvider._();
@@ -95,7 +95,7 @@ final class AccountSessionCtrlProvider
 }
 
 String _$accountSessionCtrlHash() =>
-    r'4a69be9e92274f635e517730becb13e4df1b8bd4';
+    r'7a08ec86627fbc809cdb20cb87348591b6f001fc';
 
 abstract class _$AccountSessionCtrl extends $Notifier<AccountSession> {
   AccountSession build();

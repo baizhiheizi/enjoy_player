@@ -15,7 +15,6 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
@@ -45,7 +44,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final auth = ref.watch(authCtrlProvider).valueOrNull;
+    final auth = ref.watch(authCtrlProvider).value;
 
     if (auth is! AuthSignedIn) {
       return Align(
@@ -60,7 +59,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     final profile = auth.profile;
     final tier = ref.watch(currentTierProvider);
     final tierLabel = subscriptionTierLabel(l10n, tier);
-    final creditsUsed = ref.watch(todaysCreditsUsedProvider).valueOrNull;
+    final creditsUsed = ref.watch(todaysCreditsUsedProvider).value;
     final dailyLimit = ref.watch(dailyCreditsLimitProvider);
     final number = cachedDecimalPattern(
       Localizations.localeOf(context).toString(),

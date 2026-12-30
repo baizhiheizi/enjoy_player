@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_section.dart';
 
@@ -60,7 +59,7 @@ class _ShadowPitchContourTileState
       _relativeSec.value = null;
       return;
     }
-    final pos = ref.read(displayPositionProvider).valueOrNull ?? Duration.zero;
+    final pos = ref.read(displayPositionProvider).value ?? Duration.zero;
     _relativeSec.value = _computeRelative(pos);
   }
 
@@ -95,9 +94,7 @@ class _ShadowPitchContourTileState
     }
     if (widget.showLiveProgress && widget.expanded) {
       ref.listen<AsyncValue<Duration>>(displayPositionProvider, (_, next) {
-        _relativeSec.value = _computeRelative(
-          next.valueOrNull ?? Duration.zero,
-        );
+        _relativeSec.value = _computeRelative(next.value ?? Duration.zero);
       });
     }
     final section = PitchContourSection(

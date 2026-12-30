@@ -20,7 +20,6 @@ import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/analytics/posthog_analytics.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -88,7 +87,7 @@ Future<void> _registerSuperProperties(
 /// email, spec FR-005) and reset attribution on sign-out (FR-006). In-flight
 /// sign-in flows keep the current identity.
 void _applyAuthState(Analytics analytics, AsyncValue<AuthState> state) {
-  final auth = state.valueOrNull;
+  final auth = state.value;
   if (auth is AuthSignedIn) {
     final profile = auth.profile;
     analytics.identify(

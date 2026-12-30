@@ -11,7 +11,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/settings/application/transcript_typeface_settings.dart';
 
@@ -23,7 +22,7 @@ class TranscriptTypefaceScope extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final typeface =
-        ref.watch(transcriptTypefaceSettingsProvider).valueOrNull ??
+        ref.watch(transcriptTypefaceSettingsProvider).value ??
         TranscriptTypeface.book;
     if (typeface == TranscriptTypeface.book) return child;
     final theme = Theme.of(context);

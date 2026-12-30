@@ -44,6 +44,7 @@ const Set<String> _domainLegacyEdges = {
 
 const Set<String> _dataToFeatureAllowlist = {
   'lib/data/db/app_database_provider.dart -> lib/features/auth/application/auth_controller.dart',
+  'lib/data/api/services/ai/ai_api_providers.dart -> lib/features/auth/application/account_session_provider.dart',
 };
 
 const Set<String> _coreToFeatureAllowlist = {

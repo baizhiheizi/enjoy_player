@@ -12,7 +12,6 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
@@ -77,9 +76,7 @@ Future<List<RecommendedChannel>> filteredRecommendedChannels(Ref ref) async {
   if (showAll) return all;
   final focus = ref.watch(
     appPreferencesCtrlProvider.select(
-      (p) =>
-          p.valueOrNull?.effectiveLearningLanguage ??
-          kDefaultLearningLanguageTag,
+      (p) => p.value?.effectiveLearningLanguage ?? kDefaultLearningLanguageTag,
     ),
   );
   final matched = all
@@ -146,7 +143,7 @@ class DiscoverSelectedChannel extends _$DiscoverSelectedChannel {
     ref.listen(discoverSubscriptionsProvider, (previous, next) {
       final selected = state;
       if (selected == null) return;
-      final subs = next.valueOrNull;
+      final subs = next.value;
       if (subs == null) return;
       final stillSubscribed = subs.any((s) => s.channelId == selected);
       if (!stillSubscribed) {
@@ -167,7 +164,7 @@ class DiscoverSelectedChannel extends _$DiscoverSelectedChannel {
 Future<String?> recommendedChannelAvatar(Ref ref, String channelId) async {
   final subAvatar = ref.watch(
     discoverSubscriptionsProvider.select((asyncSubs) {
-      final subs = asyncSubs.valueOrNull ?? const [];
+      final subs = asyncSubs.value ?? const [];
       for (final sub in subs) {
         if (sub.channelId == channelId &&
             isRemoteThumbnailUrl(sub.thumbnailUrl) &&
@@ -230,7 +227,7 @@ class DiscoverFeedRefreshScheduler extends _$DiscoverFeedRefreshScheduler {
       _launchScheduled = false;
     });
 
-    final subList = ref.watch(discoverSubscriptionsProvider).valueOrNull;
+    final subList = ref.watch(discoverSubscriptionsProvider).value;
     if (subList != null && subList.isNotEmpty) {
       _periodic ??= Timer.periodic(const Duration(hours: 8), (_) {
         if (_isAppResumed) {
@@ -283,7 +280,7 @@ Future<String> addDiscoverFeedEntryToLibrary(
   FeedEntry entry, {
   String? contentLanguage,
 }) async {
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   if (auth is! AuthSignedIn) {
     throw StateError('addDiscoverFeedEntryToLibrary requires AuthSignedIn');
   }

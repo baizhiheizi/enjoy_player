@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -26,7 +25,7 @@ class RecordingSectionBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(recordingInputDeviceCtrlProvider).valueOrNull;
+    final state = ref.watch(recordingInputDeviceCtrlProvider).value;
     final selected = state?.selectedDevice;
     final autoPicked = state?.autoPicked ?? true;
 
@@ -58,7 +57,7 @@ class RecordingSectionBody extends ConsumerWidget {
 /// pane. Applies the choice via the controller and pops itself.
 Future<void> showRecordingMicPicker(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context)!;
-  final state = ref.read(recordingInputDeviceCtrlProvider).valueOrNull;
+  final state = ref.read(recordingInputDeviceCtrlProvider).value;
   final devices = state?.devices ?? const [];
   final selectedId = state?.selectedId;
   final autoPicked = state?.autoPicked ?? true;

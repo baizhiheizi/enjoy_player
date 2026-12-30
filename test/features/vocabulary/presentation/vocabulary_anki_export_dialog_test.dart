@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
@@ -40,6 +39,12 @@ Widget _wrap(Widget child, {required SubscriptionTier tier}) {
   return ProviderScope(
     overrides: [
       currentTierProvider.overrideWithValue(tier),
+      subscriptionStatusProvider.overrideWith(
+        (ref) async => SubscriptionStatus(
+          subscriptionActive: tier != SubscriptionTier.free,
+          subscriptionTier: tier,
+        ),
+      ),
       vocabularyItemsProvider.overrideWith(
         (ref) => Stream.value([_item('1', 'hello'), _item('2', 'world')]),
       ),
@@ -129,7 +134,7 @@ void main() {
       );
       await container.read(subscriptionStatusProvider.future);
       expect(
-        container.read(subscriptionStatusProvider).valueOrNull?.isPaidTier,
+        container.read(subscriptionStatusProvider).value?.isPaidTier,
         isFalse,
       );
 

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -20,13 +19,13 @@ const String kDefaultSpeechDnaLanguage = 'en-US';
 typedef SpeechDnaCraftSaver = Future<bool> Function(String sentence);
 
 final speechDnaLanguageProvider = Provider<String>((ref) {
-  final auth = ref.watch(authCtrlProvider).valueOrNull;
+  final auth = ref.watch(authCtrlProvider).value;
   final profileLang = auth is AuthSignedIn
       ? auth.profile.learningLanguage
       : null;
   final prefsLang = ref
       .watch(appPreferencesCtrlProvider)
-      .valueOrNull
+      .value
       ?.effectiveLearningLanguage;
   return resolvePronounceLocale(profileLang ?? prefsLang) ??
       kDefaultSpeechDnaLanguage;

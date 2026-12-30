@@ -172,6 +172,112 @@ void main() {
       expect(assessmentRuns, 0);
     },
   );
+
+  test('Enjoy capabilities rebuild when aiApiClientProvider changes', () async {
+    final clientProvider = NotifierProvider<_ClientHolder, _NullApiClient>(
+      _ClientHolder.new,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        aiModalityConfigsProvider.overrideWithValue(AiModalityConfigs.defaults),
+        aiApiClientProvider.overrideWith((ref) => ref.watch(clientProvider)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    var asrRuns = 0;
+    var llmRuns = 0;
+    var translationRuns = 0;
+    var dictionaryRuns = 0;
+    var contextualRuns = 0;
+    var ttsRuns = 0;
+    var assessmentRuns = 0;
+
+    container.listen(asrCapabilityProvider, (_, _) => asrRuns++);
+    container.listen(llmCapabilityProvider, (_, _) => llmRuns++);
+    container.listen(
+      translationCapabilityProvider,
+      (_, _) => translationRuns++,
+    );
+    container.listen(dictionaryCapabilityProvider, (_, _) => dictionaryRuns++);
+    container.listen(
+      contextualTranslationCapabilityProvider,
+      (_, _) => contextualRuns++,
+    );
+    container.listen(ttsCapabilityProvider, (_, _) => ttsRuns++);
+    container.listen(assessmentCapabilityProvider, (_, _) => assessmentRuns++);
+
+    final initialAsr = container.read(asrCapabilityProvider);
+    final initialLlm = container.read(llmCapabilityProvider);
+    final initialTranslation = container.read(translationCapabilityProvider);
+    final initialDictionary = container.read(dictionaryCapabilityProvider);
+    final initialContextual = container.read(
+      contextualTranslationCapabilityProvider,
+    );
+    final initialTts = container.read(ttsCapabilityProvider);
+    final initialAssessment = container.read(assessmentCapabilityProvider);
+
+    container.read(clientProvider.notifier).replace(_NullApiClient());
+    await Future<void>.delayed(Duration.zero);
+
+    expect(asrRuns, 1);
+    expect(llmRuns, 1);
+    expect(translationRuns, 1);
+    expect(dictionaryRuns, 1);
+    expect(contextualRuns, 1);
+    expect(ttsRuns, 1);
+    expect(assessmentRuns, 1);
+
+    expect(
+      identical(container.read(asrCapabilityProvider), initialAsr),
+      isFalse,
+    );
+    expect(
+      identical(container.read(llmCapabilityProvider), initialLlm),
+      isFalse,
+    );
+    expect(
+      identical(
+        container.read(translationCapabilityProvider),
+        initialTranslation,
+      ),
+      isFalse,
+    );
+    expect(
+      identical(
+        container.read(dictionaryCapabilityProvider),
+        initialDictionary,
+      ),
+      isFalse,
+    );
+    expect(
+      identical(
+        container.read(contextualTranslationCapabilityProvider),
+        initialContextual,
+      ),
+      isFalse,
+    );
+    expect(
+      identical(container.read(ttsCapabilityProvider), initialTts),
+      isFalse,
+    );
+    expect(
+      identical(
+        container.read(assessmentCapabilityProvider),
+        initialAssessment,
+      ),
+      isFalse,
+    );
+  });
+}
+
+class _ClientHolder extends Notifier<_NullApiClient> {
+  @override
+  _NullApiClient build() => _NullApiClient();
+
+  void replace(_NullApiClient next) {
+    state = next;
+  }
 }
 
 class _MutableModalityConfigs extends AiModalityConfigCtrl {

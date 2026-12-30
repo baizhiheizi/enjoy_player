@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
@@ -179,7 +178,7 @@ void _showPartialFailure(
   List<String> failedChannelIds,
 ) {
   final l10n = AppLocalizations.of(context)!;
-  final subs = ref.read(discoverSubscriptionsProvider).valueOrNull ?? const [];
+  final subs = ref.read(discoverSubscriptionsProvider).value ?? const [];
   String label(String id) {
     for (final s in subs) {
       if (s.channelId == id) return s.displayName;

@@ -11,7 +11,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -94,7 +93,7 @@ class _AccountEntry extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(
       authCtrlProvider.select((a) {
-        final v = a.valueOrNull;
+        final v = a.value;
         return v is AuthSignedIn ? v.profile : null;
       }),
     );
@@ -174,12 +173,12 @@ class _HubSectionRow extends ConsumerWidget {
     switch (spec.sectionId) {
       case SettingsSectionIds.cloudSync:
         final signedIn = ref.watch(
-          authCtrlProvider.select((a) => a.valueOrNull is AuthSignedIn),
+          authCtrlProvider.select((a) => a.value is AuthSignedIn),
         );
         if (!signedIn) return null;
         final counts = ref.watch(
           syncQueueSnapshotProvider.select((s) {
-            final v = s.valueOrNull;
+            final v = s.value;
             return v == null
                 ? null
                 : (retryable: v.retryablePending, failed: v.permanentlyFailed);
@@ -193,7 +192,7 @@ class _HubSectionRow extends ConsumerWidget {
         ).label;
       case SettingsSectionIds.appearanceLanguage:
         final themeMode = ref.watch(
-          appPreferencesCtrlProvider.select((p) => p.valueOrNull?.themeMode),
+          appPreferencesCtrlProvider.select((p) => p.value?.themeMode),
         );
         if (themeMode == null) return null;
         return appearanceThemeModeLabel(l10n, themeMode);
@@ -215,7 +214,7 @@ class _HubSectionRow extends ConsumerWidget {
       case SettingsSectionIds.recording:
         final deviceState = ref.watch(
           recordingInputDeviceCtrlProvider.select((s) {
-            final v = s.valueOrNull;
+            final v = s.value;
             return v == null
                 ? null
                 : (autoPicked: v.autoPicked, label: v.selectedDevice?.label);
@@ -225,9 +224,7 @@ class _HubSectionRow extends ConsumerWidget {
         if (deviceState.autoPicked) return l10n.settingsRecordingMicAutoShort;
         return deviceState.label;
       case SettingsSectionIds.about:
-        return ref.watch(
-          _packageInfoProvider.select((p) => p.valueOrNull?.version),
-        );
+        return ref.watch(_packageInfoProvider.select((p) => p.value?.version));
       case _:
         return null;
     }
@@ -255,7 +252,7 @@ class _VersionFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final info = ref.watch(_packageInfoProvider).valueOrNull;
+    final info = ref.watch(_packageInfoProvider).value;
 
     return Text.rich(
       TextSpan(

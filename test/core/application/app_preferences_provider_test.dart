@@ -3,7 +3,6 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/application/language_preference_rules.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
@@ -336,7 +335,7 @@ void main() {
 
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
-        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final settled = container.read(appPreferencesCtrlProvider).value!;
 
         expect(
           await db.settingsDao.getValue(SettingsKeys.prefsLocale.name),
@@ -372,7 +371,7 @@ void main() {
 
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
-        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final settled = container.read(appPreferencesCtrlProvider).value!;
         expect(settled.locale, const Locale('en', 'US'));
         expect(settled.learningLanguage, 'ja-JP');
         expect(settled.nativeLanguage, 'zh-CN');
@@ -389,7 +388,7 @@ void main() {
 
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
-        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final settled = container.read(appPreferencesCtrlProvider).value!;
         expect(settled.themeMode, ThemeMode.light);
       });
 
@@ -445,7 +444,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final state = container.read(appPreferencesCtrlProvider).value!;
         expect(state.learningLanguage, kDefaultLearningLanguageTag);
       });
 
@@ -456,7 +455,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final state = container.read(appPreferencesCtrlProvider).value!;
         expect(state.locale, kAppDefaultDisplayLocale);
       });
 
@@ -506,7 +505,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final state = container.read(appPreferencesCtrlProvider).value!;
         expect(state.locale, const Locale('en', 'US'));
       });
 
@@ -519,7 +518,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final state = container.read(appPreferencesCtrlProvider).value!;
         expect(state.locale, kAppDefaultDisplayLocale);
       });
     });
@@ -571,7 +570,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final state = container.read(appPreferencesCtrlProvider).value!;
         expect(state.locale, const Locale('en', 'US'));
         expect(state.learningLanguage, 'ja-JP');
         expect(state.nativeLanguage, 'zh-CN');
@@ -591,7 +590,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLocale(const Locale('en', 'US'));
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, const Locale('en', 'US'));
 
         final stored = await db.settingsDao.getValue(
@@ -610,7 +609,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLocale(null);
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, kAppDefaultDisplayLocale);
       });
 
@@ -639,7 +638,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLocale(const Locale('fr', 'FR'));
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, kAppDefaultDisplayLocale);
       });
     });
@@ -655,7 +654,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLearningLanguage('ko-KR');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, 'ko-KR');
 
         final stored = await db.settingsDao.getValue(
@@ -674,7 +673,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLearningLanguage('de-DE');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, isNot('de-DE'));
       });
 
@@ -697,7 +696,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLearningLanguage('en-US');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, 'en-US');
         expect(state.nativeLanguage, isNot('en-US'));
         expect(kSupportedNativeLanguageTags, contains(state.nativeLanguage));
@@ -755,7 +754,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setLearningLanguage('JA-jp');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, 'ja-JP');
       });
     });
@@ -780,7 +779,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setNativeLanguage('en-US');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, 'en-US');
 
         final stored = await db.settingsDao.getValue(
@@ -808,7 +807,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setNativeLanguage('ja-JP');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, 'zh-CN');
       });
 
@@ -831,7 +830,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setNativeLanguage('en-US');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, 'zh-CN');
       });
 
@@ -883,7 +882,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, const Locale('zh', 'CN'));
         expect(state.learningLanguage, 'ko-KR');
         expect(state.nativeLanguage, 'en-US');
@@ -909,7 +908,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, const Locale('en', 'US'));
       });
 
@@ -934,7 +933,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.locale, const Locale('en', 'US'));
       });
 
@@ -956,7 +955,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, 'en-GB');
       });
 
@@ -978,7 +977,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, isNot('en-US'));
         expect(kSupportedNativeLanguageTags, contains(state.nativeLanguage));
       });
@@ -1093,7 +1092,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.learningLanguage, 'ko-KR');
       });
 
@@ -1123,7 +1122,7 @@ void main() {
               ),
             );
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, 'en-US');
       });
     });
@@ -1138,7 +1137,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setThemeMode(ThemeMode.light);
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.themeMode, ThemeMode.light);
         expect(
           await db.settingsDao.getValue(SettingsKeys.prefsThemeMode.name),
@@ -1155,7 +1154,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setThemeMode(ThemeMode.dark);
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.themeMode, ThemeMode.dark);
         expect(
           await db.settingsDao.getValue(SettingsKeys.prefsThemeMode.name),
@@ -1176,7 +1175,7 @@ void main() {
               .read(appPreferencesCtrlProvider.notifier)
               .setLearningLanguage('ko-KR');
 
-          final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+          final state = container.read(appPreferencesCtrlProvider).value;
           expect(state!.learningLanguage, 'ko-KR');
         },
       );
@@ -1199,7 +1198,7 @@ void main() {
             .read(appPreferencesCtrlProvider.notifier)
             .setNativeLanguage('zh-CN');
 
-        final state = container.read(appPreferencesCtrlProvider).valueOrNull;
+        final state = container.read(appPreferencesCtrlProvider).value;
         expect(state!.nativeLanguage, 'zh-CN');
       });
     });
@@ -1358,9 +1357,7 @@ void main() {
             await container.read(appPreferencesCtrlProvider.future);
             await _pump();
 
-            final settled = container
-                .read(appPreferencesCtrlProvider)
-                .valueOrNull!;
+            final settled = container.read(appPreferencesCtrlProvider).value!;
             expect(settled.nativeLanguage, entry.value);
           }
         },
@@ -1383,7 +1380,7 @@ void main() {
         await container.read(appPreferencesCtrlProvider.future);
         await _pump();
 
-        final settled = container.read(appPreferencesCtrlProvider).valueOrNull!;
+        final settled = container.read(appPreferencesCtrlProvider).value!;
         expect(settled.locale, const Locale('ja', 'JP'));
         expect(settled.learningLanguage, 'fr-FR');
         expect(settled.nativeLanguage, 'zh-CN');
@@ -1432,7 +1429,7 @@ void main() {
                 ),
               );
 
-          final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+          final state = container.read(appPreferencesCtrlProvider).value!;
           expect(state.locale, const Locale('ja', 'JP'));
           expect(state.learningLanguage, 'en-US');
           expect(state.nativeLanguage, 'ja-JP');
@@ -1506,7 +1503,7 @@ void main() {
           );
           await _pump();
 
-          final state = container.read(appPreferencesCtrlProvider).valueOrNull!;
+          final state = container.read(appPreferencesCtrlProvider).value!;
           expect(state.locale, const Locale('ko', 'KR'));
           expect(state.nativeLanguage, 'ko-KR');
         },

@@ -11,7 +11,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
@@ -62,7 +61,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     isMounted: () => ref.mounted,
     readUserId: () async {
       final auth =
-          ref.read(authCtrlProvider).valueOrNull ??
+          ref.read(authCtrlProvider).value ??
           await ref.read(authCtrlProvider.future);
       return accountId(auth);
     },
@@ -80,7 +79,6 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     ref.listen(accountSessionCtrlProvider, (_, next) {
       final nextUserId = next.userId;
       _pipeline.onAccountChanged(next);
-      ref.invalidate(subscriptionStatusProvider);
       _restoreCoordinator.cancel();
       state = state.copyWith(busy: false, clearNotice: true);
       if (nextUserId != null && _pipeline.hasDeferred) {
@@ -121,7 +119,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     state = state.copyWith(started: true, available: true);
     _pipeline.warmAccountToken(
       userId: ref.read(accountSessionCtrlProvider).userId,
-      statusAsync: ref.read(subscriptionStatusProvider),
+      statusAsync: ref.read(subscriptionStatusViewProvider),
     );
     if (_pipeline.hasDeferred) {
       unawaited(_pipeline.replayDeferred(handlePurchaseUpdates));
@@ -152,7 +150,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
     if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
-    final status = ref.read(subscriptionStatusProvider).valueOrNull;
+    final status = ref.read(subscriptionStatusViewProvider).value;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
         !status.isStoreManaged) {
@@ -281,7 +279,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
             .read(tierReconcileCtrlProvider.notifier)
             .reconcileAfterStorePurchase(isSubscription: result.isSubscription);
         if (!ref.mounted ||
-            accountId(ref.read(authCtrlProvider).valueOrNull) != userId) {
+            accountId(ref.read(authCtrlProvider).value) != userId) {
           return;
         }
         if (restore == null) {

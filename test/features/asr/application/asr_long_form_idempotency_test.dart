@@ -4,7 +4,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -123,7 +122,7 @@ void main() {
       expect(
         container
             .read(asrGenerationControllerProvider('audio-long'))
-            .valueOrNull
+            .value
             ?.phase,
         AsrGenerationPhase.error,
       );
@@ -141,7 +140,7 @@ void main() {
       expect(
         container
             .read(asrGenerationControllerProvider('audio-long'))
-            .valueOrNull
+            .value
             ?.phase,
         AsrGenerationPhase.success,
       );

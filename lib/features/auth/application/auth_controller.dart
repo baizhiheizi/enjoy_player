@@ -15,7 +15,6 @@ import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_repository_provider.dart';
 import 'package:enjoy_player/features/auth/data/apple_sign_in_service.dart';
@@ -66,7 +65,7 @@ class AuthCtrl extends _$AuthCtrl {
   void cancelSignIn() {
     _flowGate.bump();
     _cancelPkceTimeout();
-    final current = state.valueOrNull;
+    final current = state.value;
     if (authFlowInProgress(current ?? const AuthSignedOut())) {
       state = const AsyncData(AuthSignedOut());
     }
@@ -142,7 +141,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> verifyOtp({required String code}) async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current is! AuthAwaitingOtp) {
       throw const AuthFailure('No OTP sign-in in progress');
     }
@@ -158,7 +157,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> resendOtp() async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current is! AuthAwaitingOtp) return;
     await sendOtp(email: current.email);
   }
@@ -186,7 +185,7 @@ class AuthCtrl extends _$AuthCtrl {
     );
     _pkceTimeoutTimer = Timer(_pkceFlowTimeout, () {
       if (_flowGate.isStale(gen)) return;
-      final s = state.valueOrNull;
+      final s = state.value;
       if (s is AuthSigningInWebPkce) {
         state = const AsyncData(AuthSignedOut());
       }
@@ -207,7 +206,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> handleAuthCallbackUri(Uri uri) async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current is! AuthSigningInWebPkce) {
       _log.info('auth callback ignored: no web PKCE flow in progress');
       return;
@@ -269,7 +268,7 @@ class AuthCtrl extends _$AuthCtrl {
   /// Permanently deletes the signed-in account and wipes local session state
   /// only after the server confirms deletion.
   Future<void> deleteAccount() async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current is! AuthSignedIn) {
       throw const AuthFailure(
         'Not signed in',
@@ -297,7 +296,7 @@ class AuthCtrl extends _$AuthCtrl {
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
     }
-    final activeUserId = ref.mounted ? accountId(state.valueOrNull) : null;
+    final activeUserId = ref.mounted ? accountId(state.value) : null;
     if (activeUserId != userId) {
       try {
         await deleteUserSessionDatabase(userId);
@@ -319,7 +318,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> refreshProfile() async {
-    final cur = state.valueOrNull;
+    final cur = state.value;
     if (cur is! AuthSignedIn) return;
     final generation = _flowGate.generation;
     final profile = await ref.read(authRepositoryProvider).fetchProfile();
@@ -329,7 +328,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> updateProfile(UpdateProfileRequest request) async {
-    final cur = state.valueOrNull;
+    final cur = state.value;
     if (cur is! AuthSignedIn) {
       throw const AuthFailure(
         'Not signed in',
@@ -350,7 +349,7 @@ class AuthCtrl extends _$AuthCtrl {
     required String filename,
     String? contentType,
   }) async {
-    final cur = state.valueOrNull;
+    final cur = state.value;
     if (cur is! AuthSignedIn) {
       throw const AuthFailure(
         'Not signed in',
@@ -371,7 +370,7 @@ class AuthCtrl extends _$AuthCtrl {
   }
 
   Future<void> syncLocaleToServerIfSignedIn(Locale? locale) async {
-    final cur = state.valueOrNull;
+    final cur = state.value;
     if (cur is! AuthSignedIn) return;
     final tag = locale?.toLanguageTag();
     if (tag == null) return;

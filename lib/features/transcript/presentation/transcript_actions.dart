@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
@@ -68,11 +67,9 @@ List<TranscriptAction> watchTranscriptActions(
       ref.watch(playerControllerProvider.select((s) => s?.dexieTargetType)) ==
       'Video';
   final tracks =
-      ref.watch(allTranscriptsForMediaProvider(mediaId)).valueOrNull ??
-      const [];
+      ref.watch(allTranscriptsForMediaProvider(mediaId)).value ?? const [];
   final hasTranscript =
-      ref.watch(transcriptHasLinesForMediaProvider(mediaId)).valueOrNull ??
-      false;
+      ref.watch(transcriptHasLinesForMediaProvider(mediaId)).value ?? false;
   final readiness = ref.watch(
     transcriptDisplayReadinessForMediaProvider(mediaId),
   );

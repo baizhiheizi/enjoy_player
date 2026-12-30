@@ -1,4 +1,3 @@
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -46,7 +45,7 @@ class _EmailOtpAuthCtrl extends AuthCtrl {
 
   @override
   Future<void> resendOtp() async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current is! AuthAwaitingOtp) return;
     _emit(
       AuthAwaitingOtp(

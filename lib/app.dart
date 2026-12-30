@@ -23,7 +23,7 @@ import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/recovery/recovery_actions.dart';
 import 'package:enjoy_player/core/recovery/recovery_surface.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
+import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
@@ -78,6 +78,7 @@ Future<RecoveryResetOutcome> performRecoveryReset(Ref ref) async {
 @visibleForTesting
 final recoveryResetResultProvider = FutureProvider<RecoveryResetOutcome>(
   performRecoveryReset,
+  retry: noProviderRetry,
 );
 
 class EnjoyApp extends ConsumerStatefulWidget {
@@ -93,11 +94,6 @@ class EnjoyApp extends ConsumerStatefulWidget {
 
 class _EnjoyAppState extends ConsumerState<EnjoyApp>
     with WidgetsBindingObserver {
-  /// Keeps locale/prefs visible while [appPreferencesCtrlProvider] reloads after
-  /// auth-scoped DB switches (signed-in), avoiding a full-app loading flash.
-  AppPreferencesState? _lastResolvedPrefs;
-  bool _lastResolvedSignedIn = false;
-
   /// Logger for app-lifecycle shutdown.
   static final Logger _log = logNamed('app-shutdown');
 
@@ -290,35 +286,15 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
       authCtrlProvider.select(
         (auth) => (
           bootstrapping: auth.isLoading && !auth.hasValue,
-          signedIn: auth.valueOrNull is AuthSignedIn,
+          signedIn: auth.value is AuthSignedIn,
         ),
       ),
     );
 
-    ref.listen<AsyncValue<AppPreferencesState>>(appPreferencesCtrlProvider, (
-      prev,
-      next,
-    ) {
-      final nextPrefs = next.valueOrNull;
-      if (nextPrefs == null) return;
-      final signedInNow =
-          ref.read(authCtrlProvider).valueOrNull is AuthSignedIn;
-      if (_lastResolvedPrefs != null &&
-          _lastResolvedSignedIn == signedInNow &&
-          _lastResolvedPrefs!.locale == nextPrefs.locale &&
-          _lastResolvedPrefs!.themeMode == nextPrefs.themeMode) {
-        return;
-      }
-      setState(() {
-        _lastResolvedPrefs = nextPrefs;
-        _lastResolvedSignedIn = signedInNow;
-      });
-    });
-
     final router = ref.watch(appRouterProvider);
     final prefsProj = ref.watch(
       appPreferencesCtrlProvider.select((async) {
-        final v = async.valueOrNull;
+        final v = async.value;
         return (
           hasError: async.hasError,
           isLoading: async.isLoading,
@@ -328,18 +304,14 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         );
       }),
     );
-    final fallbackPrefs = authProj.signedIn == _lastResolvedSignedIn
-        ? _lastResolvedPrefs
-        : null;
-    final effectiveLocale = prefsProj.locale ?? fallbackPrefs?.locale;
-    final themeMode =
-        prefsProj.themeMode ?? fallbackPrefs?.themeMode ?? ThemeMode.system;
-    final hasResolved = prefsProj.hasValue || fallbackPrefs != null;
+    final effectiveLocale = prefsProj.locale;
+    final themeMode = prefsProj.themeMode ?? ThemeMode.system;
+    final hasResolved = prefsProj.hasValue;
 
     final overrideTheme = widget.themeBuilder?.call();
     final omarchyPalette =
         overrideTheme == null && themeMode == ThemeMode.system
-        ? ref.watch(omarchyPaletteProvider).valueOrNull
+        ? ref.watch(omarchyPaletteProvider).value
         : null;
     final omarchyTheme = omarchyPalette != null
         ? buildOmarchyAppTheme(omarchyPalette)

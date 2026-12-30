@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
@@ -88,7 +87,7 @@ class PlayerMetadataService {
         kind == MediaKind.video &&
         ref.read(playerControllerProvider)?.mediaId == mediaId &&
         ref.read(transcriptFetchCtrlProvider(mediaId).exists) &&
-        ref.read(authCtrlProvider).valueOrNull is AuthSignedIn &&
+        ref.read(authCtrlProvider).value is AuthSignedIn &&
         !_openMediaHasTranscripts(mediaId)) {
       unawaited(
         ref
@@ -100,21 +99,15 @@ class PlayerMetadataService {
 
   bool _openMediaHasTranscripts(String mediaId) {
     if (ref.read(transcriptLinesForMediaProvider(mediaId).exists)) {
-      final lines = ref
-          .read(transcriptLinesForMediaProvider(mediaId))
-          .valueOrNull;
+      final lines = ref.read(transcriptLinesForMediaProvider(mediaId)).value;
       if (lines != null && lines.isNotEmpty) return true;
     }
     if (ref.read(allTranscriptsForMediaProvider(mediaId).exists)) {
-      final tracks = ref
-          .read(allTranscriptsForMediaProvider(mediaId))
-          .valueOrNull;
+      final tracks = ref.read(allTranscriptsForMediaProvider(mediaId)).value;
       if (tracks != null && tracks.isNotEmpty) return true;
     }
     if (ref.read(transcriptHasLinesForMediaProvider(mediaId).exists)) {
-      return ref
-              .read(transcriptHasLinesForMediaProvider(mediaId))
-              .valueOrNull ??
+      return ref.read(transcriptHasLinesForMediaProvider(mediaId)).value ??
           false;
     }
     return false;

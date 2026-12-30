@@ -64,7 +64,7 @@ final class AutoTranslateSelectionIdProvider
 }
 
 String _$autoTranslateSelectionIdHash() =>
-    r'02d72757d828d04a8b4d9e234e384e115765f169';
+    r'f7ad6a273bb5503db142dc62741498a160d7931e';
 
 /// Predicted AI track id for picker radio value (may not exist in DB yet).
 

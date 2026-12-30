@@ -9,7 +9,6 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/sample/application/starter_sample_launcher.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
@@ -59,7 +58,7 @@ final todayFivePlanProvider = FutureProvider.autoDispose<TodayFivePlan>((
   ref,
 ) async {
   final db = ref.watch(appDatabaseProvider);
-  final prefs = ref.watch(appPreferencesCtrlProvider).valueOrNull;
+  final prefs = ref.watch(appPreferencesCtrlProvider).value;
   final localeTag = prefs?.nativeLanguage ?? 'en-US';
   final craftEntries = await db.craftEntryDao.listActiveEntries();
   final recordings = await db.recordingDao.listRecentScored();

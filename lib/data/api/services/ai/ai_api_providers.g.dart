@@ -471,7 +471,7 @@ final class AzureTokenCacheProvider
   }
 }
 
-String _$azureTokenCacheHash() => r'cbc5715993d398adc99e13ba0ee42b7a13a40f06';
+String _$azureTokenCacheHash() => r'25a0602d4755f0a7a33d66e32ea66811f44c8efd';
 
 @ProviderFor(youtubeTranscriptsClient)
 final youtubeTranscriptsClientProvider = YoutubeTranscriptsClientProvider._();

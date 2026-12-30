@@ -8,7 +8,6 @@ import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/utils/client_timezone.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -23,7 +22,7 @@ final Logger _statsLog = logNamed('stats');
 Future<LearningStatistics?> learningStatistics(Ref ref) async {
   final signedInUserId = ref.watch(
     authCtrlProvider.select((a) {
-      final v = a.valueOrNull;
+      final v = a.value;
       return v is AuthSignedIn ? v.profile.id : null;
     }),
   );

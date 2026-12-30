@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
@@ -175,7 +174,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(
-        container.read(asrGenerationControllerProvider('m1')).valueOrNull,
+        container.read(asrGenerationControllerProvider('m1')).value,
         isNull,
       );
     },
@@ -207,7 +206,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(
-        container.read(asrGenerationControllerProvider('yt-1')).valueOrNull,
+        container.read(asrGenerationControllerProvider('yt-1')).value,
         isNull,
       );
     },
@@ -237,7 +236,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(
-        container.read(asrGenerationControllerProvider('gone-1')).valueOrNull,
+        container.read(asrGenerationControllerProvider('gone-1')).value,
         isNull,
       );
     },
@@ -337,7 +336,7 @@ void main() {
         expect(find.text(unsupported), findsOneWidget);
         expect(find.text('This may take a while'), findsNothing);
         expect(
-          container.read(asrGenerationControllerProvider('gone-1')).valueOrNull,
+          container.read(asrGenerationControllerProvider('gone-1')).value,
           isNull,
         );
       },

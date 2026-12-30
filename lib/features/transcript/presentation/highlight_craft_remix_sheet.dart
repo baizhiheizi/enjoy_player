@@ -9,7 +9,6 @@ import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -135,7 +134,7 @@ class _HighlightCraftRemixSheetState
     if (!mounted || gen != _streamGen) return;
 
     final sessionLang = ref.read(playerControllerProvider)?.language;
-    final prefs = ref.read(appPreferencesCtrlProvider).valueOrNull;
+    final prefs = ref.read(appPreferencesCtrlProvider).value;
     final targetLang = canonicalCraftTargetLocale(
       (sessionLang != null && sessionLang.trim().isNotEmpty)
           ? sessionLang.trim()

@@ -1,6 +1,7 @@
 /// Riverpod wiring for Enjoy worker AI HTTP clients.
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/data/api/api_client_provider.dart';
@@ -16,6 +17,7 @@ import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
 import 'package:enjoy_player/data/api/services/ai/translation_api.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 
 part 'ai_api_providers.g.dart';
 
@@ -56,8 +58,12 @@ AzureTokenApi azureTokenApi(Ref ref) =>
     AzureTokenApi(ref.watch(aiApiClientProvider));
 
 @Riverpod(keepAlive: true)
-AzureTokenCache azureTokenCache(Ref ref) =>
-    AzureTokenCache(api: ref.watch(azureTokenApiProvider));
+AzureTokenCache azureTokenCache(Ref ref) {
+  ref.watch(accountSessionCtrlProvider.select((s) => s.userId));
+  final cache = AzureTokenCache(api: ref.watch(azureTokenApiProvider));
+  ref.onDispose(cache.clear);
+  return cache;
+}
 
 @Riverpod(keepAlive: true)
 YoutubeTranscriptsClient youtubeTranscriptsClient(Ref ref) =>

@@ -16,7 +16,7 @@ import 'transcript_repository_provider.dart';
 ///
 /// Consumers must therefore tolerate a warm-cache miss: [TransportCcButton]
 /// renders no badge until tracks arrive, and the lookup sheet's
-/// `ref.read(...).valueOrNull` already falls back to the learning language
+/// `ref.read(...).value` already falls back to the learning language
 /// whenever the sibling autoDispose `activeTranscriptIdProvider` is not warm.
 final allTranscriptsForMediaProvider = StreamProvider.autoDispose
     .family<List<TranscriptTrack>, String>((ref, mediaId) {

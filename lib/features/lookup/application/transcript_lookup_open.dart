@@ -8,7 +8,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart'
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_target_languages.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
@@ -35,7 +34,7 @@ LookupRequest buildTranscriptLookupRequest({
   required int lineIndex,
 }) {
   final chrome = read(playerControllerProvider.select(playbackChromeOf));
-  final prefs = read(appPreferencesCtrlProvider).valueOrNull;
+  final prefs = read(appPreferencesCtrlProvider).value;
   final learnTag =
       prefs?.effectiveLearningLanguage ?? kDefaultLearningLanguageTag;
   final nativeTag = prefs?.effectiveNativeLanguage;
@@ -113,10 +112,10 @@ String? _resolveActiveTrackLanguage(
   String? mediaId,
 ) {
   if (mediaId == null) return null;
-  final activeId = read(activeTranscriptIdProvider(mediaId)).valueOrNull;
+  final activeId = read(activeTranscriptIdProvider(mediaId)).value;
   if (activeId == null) return null;
   final tracks =
-      read(allTranscriptsForMediaProvider(mediaId)).valueOrNull ??
+      read(allTranscriptsForMediaProvider(mediaId)).value ??
       const <TranscriptTrack>[];
   for (final t in tracks) {
     if (t.id == activeId) return t.language;

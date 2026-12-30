@@ -15,7 +15,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -47,8 +46,8 @@ class BalanceToCredits extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authCtrlProvider);
-    final balance = auth.valueOrNull is AuthSignedIn
-        ? (auth.valueOrNull as AuthSignedIn).profile.balance ?? 0
+    final balance = auth.value is AuthSignedIn
+        ? (auth.value as AuthSignedIn).profile.balance ?? 0
         : 0.0;
 
     if (auth.isLoading) {

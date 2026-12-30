@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
@@ -142,12 +141,9 @@ class _SubtitleTrackPickerSheetState
     final autoSelectionAsync = ref.watch(
       autoTranslateSelectionIdProvider(widget.mediaId),
     );
-    final autoSelectionId = autoSelectionAsync.valueOrNull;
+    final autoSelectionId = autoSelectionAsync.value;
     final targetLanguage =
-        ref
-            .watch(appPreferencesCtrlProvider)
-            .valueOrNull
-            ?.effectiveNativeLanguage ??
+        ref.watch(appPreferencesCtrlProvider).value?.effectiveNativeLanguage ??
         '';
     final signedIn = ref.watch(authIsSignedInProvider);
     final readiness = ref.watch(

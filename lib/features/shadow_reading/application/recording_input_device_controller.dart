@@ -14,7 +14,6 @@ import 'package:record/record.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_picker.dart';
@@ -65,8 +64,7 @@ class RecordingInputDeviceCtrl extends _$RecordingInputDeviceCtrl {
   /// Re-enumerate devices (e.g. when settings opens or a USB mic is plugged
   /// in).
   Future<void> refresh() async {
-    final persisted =
-        state.valueOrNull?.persistedId ?? await _readPersistedId();
+    final persisted = state.value?.persistedId ?? await _readPersistedId();
     final devices = await _enumerate();
     state = AsyncData(_stateFor(devices: devices, persisted: persisted));
   }
@@ -79,11 +77,11 @@ class RecordingInputDeviceCtrl extends _$RecordingInputDeviceCtrl {
       SettingsKeys.prefsRecordingInputDeviceId,
       normalized ?? '',
     );
-    final devices = state.valueOrNull?.devices ?? await _enumerate();
+    final devices = state.value?.devices ?? await _enumerate();
     state = AsyncData(_stateFor(devices: devices, persisted: normalized));
     _log.info(
       'select persisted=${normalized ?? "<auto>"} '
-      'effective=${state.valueOrNull?.selectedId ?? "<os-default>"}',
+      'effective=${state.value?.selectedId ?? "<os-default>"}',
     );
   }
 

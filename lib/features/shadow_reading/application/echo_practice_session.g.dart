@@ -42,7 +42,7 @@ final class EchoPracticeSessionProvider
 }
 
 String _$echoPracticeSessionHash() =>
-    r'83e699aec7f081cdadb65860dcdadacaa8470088';
+    r'1a4b01a39ec26061afd81ea62a82671ef1d79d6c';
 
 abstract class _$EchoPracticeSession
     extends $Notifier<EchoPracticeSessionState> {

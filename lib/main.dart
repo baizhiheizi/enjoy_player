@@ -13,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app.dart';
 import 'core/network/proxy/proxy_http_overrides.dart';
 import 'core/network/proxy/proxy_providers.dart';
+import 'core/riverpod/app_retry_policy.dart';
 import 'core/platform/device_form_factor.dart';
 import 'core/platform/espeak_android_provisioner.dart';
 import 'core/recovery/widget_error_surface.dart';
@@ -59,8 +60,12 @@ Future<void> _bootstrap() async {
   }
 
   final root = ProviderScope(
+    retry: appProviderRetryPolicy,
     overrides: [
-      systemProxyCoordinatorProvider.overrideWithValue(proxyCoordinator),
+      systemProxyCoordinatorProvider.overrideWith((ref) {
+        ref.onDispose(proxyCoordinator.dispose);
+        return proxyCoordinator;
+      }),
     ],
     child: const EnjoyApp(),
   );

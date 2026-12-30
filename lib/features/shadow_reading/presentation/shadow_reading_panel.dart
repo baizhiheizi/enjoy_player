@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
@@ -188,7 +187,7 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
     );
     final mediaPath = ref
         .watch(mediaAnalysisInputProvider(_regionKey.targetId))
-        .valueOrNull;
+        .value;
     final recordings = ref.watch(echoRegionRecordingsProvider(_regionQuery));
 
     return StreamBuilder(

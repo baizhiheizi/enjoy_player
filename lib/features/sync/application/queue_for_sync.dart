@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -55,7 +54,7 @@ Future<void> enqueuePendingSync(
 
   await queue.addJob(job);
 
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   if (auth is AuthSignedIn) {
     scheduleSyncQueueDrain(engine);
   }
@@ -76,7 +75,7 @@ Future<void> enqueueSyncJob(
 ) async {
   await queue.addJob(job);
 
-  final auth = ref.read(authCtrlProvider).valueOrNull;
+  final auth = ref.read(authCtrlProvider).value;
   if (auth is AuthSignedIn) {
     scheduleSyncQueueDrain(engine);
   }

@@ -2,7 +2,6 @@
 library;
 
 import 'package:enjoy_player/core/application/app_links.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,7 +125,7 @@ String? resolveAuthRedirect({
 }) {
   if (isSignInAllowlisted(matchedLocation)) {
     if (auth.isLoading || auth.hasError) return null;
-    if (isAuthenticated(auth.valueOrNull)) return '/';
+    if (isAuthenticated(auth.value)) return '/';
     return null;
   }
 
@@ -136,7 +135,7 @@ String? resolveAuthRedirect({
     return buildSignInRedirect(matchedLocation);
   }
 
-  if (isAuthenticated(auth.valueOrNull)) return null;
+  if (isAuthenticated(auth.value)) return null;
 
   return buildSignInRedirect(matchedLocation);
 }

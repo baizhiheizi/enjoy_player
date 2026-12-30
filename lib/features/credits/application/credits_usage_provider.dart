@@ -1,6 +1,8 @@
 /// Riverpod: credits usage query + fetch from Worker.
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -13,7 +15,10 @@ part 'credits_usage_provider.g.dart';
 @Riverpod(keepAlive: true)
 class CreditsUsageFiltersCtrl extends _$CreditsUsageFiltersCtrl {
   @override
-  CreditsUsageFilters build() => CreditsUsageFilters.initial;
+  CreditsUsageFilters build() {
+    ref.watch(accountSessionCtrlProvider.select((s) => s.userId));
+    return CreditsUsageFilters.initial;
+  }
 
   void setStartDate(String? ymd) {
     final s = state;
@@ -84,9 +89,12 @@ class CreditsUsageFiltersCtrl extends _$CreditsUsageFiltersCtrl {
   }
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noProviderRetry)
 Future<CreditsUsagePage> creditsUsagePage(Ref ref) async {
-  ref.watch(accountSessionCtrlProvider);
+  final userId = ref.watch(accountSessionCtrlProvider.select((s) => s.userId));
+  if (userId == null) {
+    return const CreditsUsagePage(logs: [], hasMore: false);
+  }
   final f = ref.watch(creditsUsageFiltersCtrlProvider);
   final api = ref.watch(creditsApiProvider);
   return api.getUsages(

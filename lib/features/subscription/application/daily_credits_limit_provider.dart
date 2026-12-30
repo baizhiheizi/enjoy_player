@@ -3,7 +3,6 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
@@ -24,7 +23,7 @@ part 'daily_credits_limit_provider.g.dart';
 /// source-of-truth in this directory that disposes between routes.
 @Riverpod(keepAlive: true)
 int dailyCreditsLimit(Ref ref) {
-  final status = ref.watch(subscriptionStatusProvider).valueOrNull;
+  final status = ref.watch(subscriptionStatusViewProvider).value;
   final tier = ref.watch(currentTierProvider);
   return status?.dailyCreditsLimit ?? dailyCreditsLimitForTier(tier);
 }

@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/routing/auth_redirect.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -35,7 +34,7 @@ class SignInScreen extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
 
     ref.listen(authCtrlProvider, (_, next) {
-      if (next.valueOrNull is AuthSignedIn && context.mounted) {
+      if (next.value is AuthSignedIn && context.mounted) {
         final from = GoRouterState.of(context).uri.queryParameters['from'];
         context.go(resolvePostSignInPath(from));
       }
@@ -261,7 +260,7 @@ class EmailEntryScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     ref.listen(authCtrlProvider, (_, next) {
-      if (next.valueOrNull is AuthSignedIn && context.mounted) {
+      if (next.value is AuthSignedIn && context.mounted) {
         final from = GoRouterState.of(context).uri.queryParameters['from'];
         context.go(resolvePostSignInPath(from));
       }

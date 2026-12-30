@@ -26,7 +26,7 @@ final class CreditsPackagesProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: noProviderRetry,
         name: r'creditsPackagesProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -48,7 +48,7 @@ final class CreditsPackagesProvider
   }
 }
 
-String _$creditsPackagesHash() => r'b02f5a3e956d469a8f62046afceb1ebbc0e10e7d';
+String _$creditsPackagesHash() => r'bb23572cca6c4cdb9aa2aebd7155edd7b1356deb';
 
 @ProviderFor(CreditsPackagePurchaseCtrl)
 final creditsPackagePurchaseCtrlProvider =

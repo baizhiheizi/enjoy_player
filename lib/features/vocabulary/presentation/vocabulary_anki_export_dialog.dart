@@ -16,7 +16,6 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_anki_export.dart';
@@ -99,7 +98,7 @@ class _VocabularyAnkiExportDialogState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final status = ref.watch(subscriptionStatusProvider).valueOrNull;
+    final status = ref.watch(subscriptionStatusViewProvider).value;
     final isPaid = vocabularyAnkiExportAllowedFrom(
       tier: ref.watch(currentTierProvider),
       subscriptionIsPaid: status?.isPaidTier,
@@ -239,7 +238,7 @@ class _VocabularyAnkiExportDialogState
     });
     try {
       final repo = ref.read(vocabularyRepositoryProvider);
-      final status = ref.read(subscriptionStatusProvider).valueOrNull;
+      final status = ref.read(subscriptionStatusViewProvider).value;
       final isPaid = vocabularyAnkiExportAllowedFrom(
         tier: ref.read(currentTierProvider),
         subscriptionIsPaid: status?.isPaidTier,

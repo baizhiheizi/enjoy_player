@@ -10,7 +10,6 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -34,7 +33,7 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
   @override
   CraftPreferences build() {
     _loadFuture = null;
-    final auth = ref.watch(authCtrlProvider).valueOrNull;
+    final auth = ref.watch(authCtrlProvider).value;
     if (auth is AuthSignedIn) {
       unawaited(Future<void>.microtask(load));
     }
@@ -50,7 +49,7 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
     final readGeneration = _mutation;
     CraftPreferences? loaded;
     try {
-      final auth = ref.read(authCtrlProvider).valueOrNull;
+      final auth = ref.read(authCtrlProvider).value;
       if (auth is AuthSignedIn) {
         final decoded = await ref
             .read(appDatabaseProvider)
@@ -70,14 +69,14 @@ class CraftPreferencesCtrl extends _$CraftPreferencesCtrl {
   }
 
   Future<void> _persist() {
-    final auth = ref.read(authCtrlProvider).valueOrNull;
+    final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return Future<void>.value();
 
     final userId = auth.profile.id;
     final task = _persistQueue.then((_) async {
       if (!ref.mounted) return;
 
-      final cur = ref.read(authCtrlProvider).valueOrNull;
+      final cur = ref.read(authCtrlProvider).value;
       if (cur is! AuthSignedIn || cur.profile.id != userId) return;
 
       await ref

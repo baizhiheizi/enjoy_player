@@ -10,7 +10,6 @@ import '../../../core/analytics/analytics_failure_reason.dart';
 import '../../../core/analytics/analytics_provider.dart';
 import '../../../core/application/app_preferences_provider.dart';
 import '../../../core/application/single_flight_gate.dart';
-import '../../../core/riverpod/async_value_x.dart';
 import '../../player/application/player_metadata_notifier.dart';
 import '../domain/transcript_fetch_status.dart';
 import 'transcript_repository_provider.dart';
@@ -197,9 +196,7 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       );
     }
     final repo = ref.read(transcriptRepositoryProvider);
-    final prefs = signedIn
-        ? ref.read(appPreferencesCtrlProvider).valueOrNull
-        : null;
+    final prefs = signedIn ? ref.read(appPreferencesCtrlProvider).value : null;
     final nativeLanguage = prefs?.effectiveNativeLanguage;
     final learningLanguage = prefs?.effectiveLearningLanguage;
     try {

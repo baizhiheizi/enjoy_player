@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:enjoy_player/core/riverpod/async_value_x.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -35,8 +34,8 @@ class CloudSyncSectionBody extends ConsumerWidget {
         (async) => (
           isLoading: async.isLoading,
           hasError: async.hasError,
-          retryablePending: async.valueOrNull?.retryablePending ?? 0,
-          permanentlyFailed: async.valueOrNull?.permanentlyFailed ?? 0,
+          retryablePending: async.value?.retryablePending ?? 0,
+          permanentlyFailed: async.value?.permanentlyFailed ?? 0,
         ),
       ),
     );

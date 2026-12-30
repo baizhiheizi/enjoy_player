@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
@@ -100,6 +102,10 @@ class _StubAuthController extends AuthCtrl {
 
   @override
   Future<AuthState> build() async => _initial;
+
+  void setAuth(AuthState next) {
+    state = AsyncData(next);
+  }
 }
 
 Widget _wrap({
@@ -585,4 +591,162 @@ void main() {
     expect(cleared.serviceType, isNull);
     expect(cleared.offset, 0);
   });
+
+  testWidgets(
+    'direct account switch immediately hides prior user usage rows and resets filters',
+    (tester) async {
+      final pendingB = Completer<CreditsUsagePage>();
+      var activeUser = 'user-a';
+      final stub = _SwitchableCreditsApi(
+        onFetch: () {
+          if (activeUser == 'user-a') {
+            return Future<CreditsUsagePage>.value(
+              CreditsUsagePage(
+                logs: [
+                  CreditsUsageLog(
+                    id: 'a-log',
+                    userId: 'user-a',
+                    date: '2024-01-15',
+                    timestampMs: DateTime.utc(
+                      2024,
+                      1,
+                      15,
+                    ).millisecondsSinceEpoch,
+                    serviceType: 'llm',
+                    tier: 'pro',
+                    creditsRequired: 777,
+                    usedBefore: 100,
+                    usedAfter: 877,
+                    allowed: true,
+                  ),
+                ],
+                hasMore: false,
+              ),
+            );
+          }
+          return pendingB.future;
+        },
+      );
+      final authCtrl = _StubAuthController(
+        const AuthSignedIn(
+          profile: UserProfile(
+            id: 'user-a',
+            email: 'a@example.com',
+            name: 'User A',
+            subscriptionTier: SubscriptionTier.pro,
+          ),
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          authCtrlProvider.overrideWith(() => authCtrl),
+          creditsApiProvider.overrideWithValue(stub),
+          creditsPackagesProvider.overrideWith((ref) async => const []),
+          storeProductsProvider.overrideWith(
+            (ref) async => const <String, ProductDetails>{},
+          ),
+          creditsSummaryProvider.overrideWith(
+            (ref) async => const CreditsSummary(
+              tier: 'pro',
+              dailyUsed: 0,
+              dailyLimit: 1000,
+              dailyRemaining: 1000,
+              permanentAvailable: 0,
+              resetAt: 0,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: CreditsUsageScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('777'), findsOneWidget);
+
+      final filtersCtrl = container.read(
+        creditsUsageFiltersCtrlProvider.notifier,
+      );
+      filtersCtrl.setStartDate('2024-01-01');
+      filtersCtrl.setServiceType('llm');
+      filtersCtrl.goToNextPage();
+      await tester.pumpAndSettle();
+      expect(find.text('777'), findsOneWidget);
+
+      activeUser = 'user-b';
+      authCtrl.setAuth(
+        const AuthSignedIn(
+          profile: UserProfile(
+            id: 'user-b',
+            email: 'b@example.com',
+            name: 'User B',
+            subscriptionTier: SubscriptionTier.free,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('777'), findsNothing);
+      final resetFilters = container.read(creditsUsageFiltersCtrlProvider);
+      expect(resetFilters.startDate, isNull);
+      expect(resetFilters.serviceType, isNull);
+      expect(resetFilters.offset, 0);
+
+      pendingB.complete(
+        CreditsUsagePage(
+          logs: [
+            CreditsUsageLog(
+              id: 'b-log',
+              userId: 'user-b',
+              date: '2024-02-10',
+              timestampMs: DateTime.utc(2024, 2, 10).millisecondsSinceEpoch,
+              serviceType: 'tts',
+              tier: 'free',
+              creditsRequired: 333,
+              usedBefore: 10,
+              usedAfter: 343,
+              allowed: true,
+            ),
+          ],
+          hasMore: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('777'), findsNothing);
+      expect(find.text('333'), findsOneWidget);
+    },
+  );
+}
+
+class _SwitchableCreditsApi extends CreditsApi {
+  _SwitchableCreditsApi({required this.onFetch}) : super(_fakeApiClient());
+
+  final Future<CreditsUsagePage> Function() onFetch;
+
+  @override
+  Future<CreditsUsagePage> getUsages({
+    String? startDate,
+    String? endDate,
+    String? serviceType,
+    int limit = 50,
+    int offset = 0,
+  }) => onFetch();
+
+  @override
+  Future<CreditsSummary> getSummary() async => throw UnimplementedError();
 }
