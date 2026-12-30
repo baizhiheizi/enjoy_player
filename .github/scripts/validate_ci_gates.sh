@@ -186,10 +186,9 @@ fi
 if [[ "$do_packages" -eq 1 ]]; then
   echo "validate_ci_gates: path package tests..."
   set -e
-  root="$(pwd -P)"
   for pkg in packages/*/; do
     if [ -d "${pkg}test" ]; then
-      (cd "$pkg" && bash "$root/.github/scripts/pub_get.sh" . && flutter test --no-pub)
+      (cd "$pkg" && flutter test --no-pub)
     fi
   done
 fi

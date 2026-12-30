@@ -10,6 +10,7 @@ on:
       - "packages/**"
       - "pubspec.yaml"
       - "pubspec.lock"
+      - "build.yaml"
       - "analysis_options.yaml"
       - "mise.toml"
       - ".github/actions/setup-flutter/**"
@@ -91,7 +92,7 @@ jobs:
           # branches carry $. Wrapping the whole group in ^(...)$ would make
           # every prefix branch match just its literal directory name.
           # .github/scripts/test_git_hooks.sh pins this behavior.
-          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|pub_get|run_ci_fanout|run_codegen_leg|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
+          PATTERN: '^(lib/|test/|packages/|\.githooks/|\.github/actions/setup-flutter/|tool/prefetch_sqlite3_libs\.sh$|pubspec\.(yaml|lock)$|build\.yaml$|analysis_options\.yaml$|mise\.toml$|\.github/scripts/(ensure_linux_tooling|check_no_new_path_deps|check_dart_format|check_coverage_gate|check_codegen_drift|pub_get|run_ci_fanout|run_codegen_leg|test_git_hooks|validate_ci_gates)\.sh$|\.github/workflows/(ci|release_publish)\.yml$)'
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
@@ -177,18 +178,14 @@ jobs:
           echo "$(dirname "$flutter_bin")" >> "$GITHUB_PATH"
           "$flutter_bin" --version
 
-      # The forced_alignment and azure_speech packages need their own package
-      # configs: pub does not load a path dependency's dev dependencies from
-      # the app root, and their suites/analysis resolve against them (e.g.
-      # forced_alignment's legacy MFCC reference implementation).
+      # azure_speech and forced_alignment are Dart Pub Workspace members, so a
+      # single root pub_get.sh resolves the app and both packages' dev
+      # dependencies into the root pubspec.lock and package_config.json.
       # pub_get.sh resolves offline first so the committed pubspec.lock is
       # honoured — a mirror re-resolution moved 237 packages on run
       # 48188323092 and broke a widget test nobody had touched.
       - name: Flutter pub get
-        run: |
-          for package in . packages/forced_alignment packages/azure_speech; do
-            bash .github/scripts/pub_get.sh "$package"
-          done
+        run: bash .github/scripts/pub_get.sh .
 
       # package:sqlite3 3.x downloads its prebuilt library from
       # github.com/simolus3/sqlite3.dart/releases with Dart HttpClient (no

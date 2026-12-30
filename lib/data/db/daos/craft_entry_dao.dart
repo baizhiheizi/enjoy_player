@@ -1,4 +1,11 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/bulk_pk_rows_mixin.dart';
+import 'package:enjoy_player/data/db/tables/craft_entries.dart';
+import 'package:flutter/foundation.dart';
+
+part 'craft_entry_dao.g.dart';
 
 @DriftAccessor(tables: [CraftEntries])
 class CraftEntryDao extends DatabaseAccessor<AppDatabase>

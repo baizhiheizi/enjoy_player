@@ -1,4 +1,10 @@
-part of '../app_database.dart';
+import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:enjoy_player/data/db/tables/settings.dart';
+
+part 'settings_dao.g.dart';
 
 @DriftAccessor(tables: [SettingsKv])
 class SettingsDao extends DatabaseAccessor<AppDatabase>
