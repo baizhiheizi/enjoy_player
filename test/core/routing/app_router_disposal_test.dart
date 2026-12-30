@@ -17,6 +17,8 @@ import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -626,6 +628,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.credits);
       expect(find.text('credits-stub'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'signed-out mobile user visiting /settings?section=keyboard redirects to sign-in',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await container.read(authCtrlProvider.future);
+
+      final router = container.read(appRouterProvider);
+      FutureOr<RouteMatchList>? mobileRedirect;
+      FutureOr<RouteMatchList>? desktopRedirect;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: _InitStateProbe(
+              callback: (ctx) {
+                final targetUri = Uri.parse('/settings?section=keyboard');
+                mobileRedirect = router.configuration.redirect(
+                  ctx,
+                  router.configuration.findMatch(targetUri),
+                  redirectHistory: <RouteMatchList>[],
+                );
+                debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+                desktopRedirect = router.configuration.redirect(
+                  ctx,
+                  router.configuration.findMatch(targetUri),
+                  redirectHistory: <RouteMatchList>[],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      final mobileUri = (await mobileRedirect)!.uri;
+      final desktopUri = (await desktopRedirect)!.uri;
+      expect(mobileUri.path, AppRoutes.signIn);
+      expect(mobileUri.queryParameters['from'], AppRoutes.settings);
+      expect(desktopUri.path, AppRoutes.signIn);
+      expect(desktopUri.queryParameters['from'], AppRoutes.settingsKeyboard);
     },
   );
 }

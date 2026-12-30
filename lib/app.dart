@@ -136,11 +136,22 @@ final recoveryResetResultProvider = FutureProvider<RecoveryResetOutcome>(
 );
 
 class EnjoyApp extends ConsumerStatefulWidget {
-  const EnjoyApp({super.key, @visibleForTesting this.themeBuilder});
+  const EnjoyApp({
+    super.key,
+    @visibleForTesting this.themeBuilder,
+    @visibleForTesting this.initialLinkLoader,
+    @visibleForTesting this.linkStream,
+  });
 
   /// When set (widget tests only), skips [buildAppTheme] / Google Fonts fetches.
   @visibleForTesting
   final ThemeData Function()? themeBuilder;
+
+  @visibleForTesting
+  final Future<Uri?> Function()? initialLinkLoader;
+
+  @visibleForTesting
+  final Stream<Uri>? linkStream;
 
   @override
   ConsumerState<EnjoyApp> createState() => _EnjoyAppState();
@@ -248,13 +259,21 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
 
   Widget _errorContent(Object error, StackTrace? stack) {
     if (isUnrecoverableDatabaseError(error)) {
-      return RecoverySurface(
-        error: error,
-        stack: stack,
-        onReset: () {
-          ref.invalidate(recoveryResetResultProvider);
-          return ref.read(recoveryResetResultProvider.future);
-        },
+      return Navigator(
+        onDidRemovePage: (_) {},
+        pages: [
+          MaterialPage<void>(
+            key: const ValueKey<String>('recovery-surface'),
+            child: RecoverySurface(
+              error: error,
+              stack: stack,
+              onReset: () {
+                ref.invalidate(recoveryResetResultProvider);
+                return ref.read(recoveryResetResultProvider.future);
+              },
+            ),
+          ),
+        ],
       );
     }
     return ConstrainedAppViewport(
@@ -298,11 +317,19 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
       content = UpdatePromptHost(child: viewport);
     }
 
-    final hosted = AuthDeepLinkListener(child: content);
     final showReadyChrome = !showError && !showLoading;
-    return showReadyChrome && isDesktop
-        ? AppHotkeysKeyboardListener(child: hosted)
-        : hosted;
+    final body = showReadyChrome && isDesktop
+        ? AppHotkeysKeyboardListener(child: content)
+        : content;
+
+    return AuthDeepLinkListener(
+      key: const ValueKey<String>('auth-deep-link-listener'),
+      // ignore: invalid_use_of_visible_for_testing_member
+      initialLinkLoader: widget.initialLinkLoader,
+      // ignore: invalid_use_of_visible_for_testing_member
+      linkStream: widget.linkStream,
+      child: body,
+    );
   }
 
   @override

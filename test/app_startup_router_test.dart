@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/app.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/routing/app_router.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/omarchy_palette.dart';
 import 'package:enjoy_player/core/theme/omarchy_theme_watcher.dart';
@@ -12,15 +14,19 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/presentation/auth_deep_link_listener.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_controller.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -244,6 +250,109 @@ void main() {
         ),
         isTrue,
       );
+    },
+  );
+
+  testWidgets(
+    'desktop loading to ready keeps AuthDeepLinkListener mounted and dispatches initial checkout link once',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      FlutterSecureStorage.setMockInitialValues({});
+      PackageInfo.setMockInitialValues(
+        appName: 'Enjoy Player',
+        packageName: 'com.enjoy.player.test',
+        version: '0.13.0',
+        buildNumber: '22',
+        buildSignature: 'test',
+      );
+
+      final root = Directory.systemTemp.createTempSync(
+        'enjoy_app_desktop_deeplink',
+      );
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      final fakeEngine = FakePlayerEngine();
+      final prefsCompleter = Completer<AppPreferencesState>();
+      final linkStreamCtrl = StreamController<Uri>();
+      var initialLinkCalls = 0;
+      var creditsBuilds = 0;
+      final router = GoRouter(
+        initialLocation: AppRoutes.home,
+        routes: [
+          GoRoute(path: AppRoutes.home, builder: (_, _) => const Text('home')),
+          GoRoute(
+            path: AppRoutes.credits,
+            builder: (_, _) {
+              creditsBuilds++;
+              return const Text('credits');
+            },
+          ),
+        ],
+      );
+
+      addTearDown(() async {
+        await linkStreamCtrl.close();
+        router.dispose();
+        await fakeEngine.dispose();
+        await db.close();
+        deleteTempDir(root);
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            appDatabaseProvider.overrideWithValue(db),
+            appRouterProvider.overrideWithValue(router),
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(
+              () => _ControlledPrefsCtrl(prefsCompleter),
+            ),
+            updateCtrlProvider.overrideWith(_NoopUpdateCtrl.new),
+            playerEngineTestDoubleProvider.overrideWithValue(fakeEngine),
+            syncCtrlProvider.overrideWith(() => _CountingSyncCtrl(() {})),
+            linuxDesktopIntegrationProvider.overrideWith((ref) {}),
+            discoverFeedRefreshSchedulerProvider.overrideWith(
+              () => _CountingDiscoverScheduler(() {}),
+            ),
+          ],
+          child: EnjoyApp(
+            themeBuilder: _testTheme,
+            initialLinkLoader: () async {
+              initialLinkCalls++;
+              return Uri.parse(
+                'enjoyplayer://checkout/return?result=success&kind=credits_package',
+              );
+            },
+            linkStream: linkStreamCtrl.stream,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final listenerDuringLoad = tester.state(
+        find.byType(AuthDeepLinkListener),
+      );
+      expect(initialLinkCalls, 1);
+
+      prefsCompleter.complete(AppPreferencesState.initial);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final listenerAfterReady = tester.state(
+        find.byType(AuthDeepLinkListener),
+      );
+      expect(identical(listenerDuringLoad, listenerAfterReady), isTrue);
+      expect(initialLinkCalls, 1);
+      expect(creditsBuilds, 1);
+      expect(router.state.uri.path, AppRoutes.credits);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     },
   );
 }

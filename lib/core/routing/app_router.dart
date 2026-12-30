@@ -102,9 +102,10 @@ String? _resolveAppRedirect(Ref ref, GoRouterState state) {
   if (loc == AppRoutes.cloud || loc.startsWith('${AppRoutes.cloud}/')) {
     return libraryRouteForSource(LibrarySource.cloud);
   }
-  if (loc == AppRoutes.settings &&
+  if (isDesktop &&
+      loc == AppRoutes.settings &&
       state.uri.queryParameters['section'] == 'keyboard') {
-    return isDesktop ? AppRoutes.settingsKeyboard : null;
+    return AppRoutes.settingsKeyboard;
   }
 
   final auth = ref.read(authCtrlProvider);

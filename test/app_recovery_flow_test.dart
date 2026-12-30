@@ -144,6 +144,75 @@ void main() {
   );
 
   testWidgets(
+    'EnjoyApp hosts RecoverySurface under a Navigator so confirm reset dialog opens and runs reset',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      PackageInfo.setMockInitialValues(
+        appName: 'Enjoy Player',
+        packageName: 'com.enjoy.player.test',
+        version: '0.13.0',
+        buildNumber: '22',
+        buildSignature: 'test',
+      );
+
+      final root = Directory.systemTemp.createTempSync(
+        'enjoy_app_recovery_dialog',
+      );
+      PathProviderPlatform.instance = TestPathProvider(root.path);
+
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      final fakeEngine = FakePlayerEngine();
+      var resetCalls = 0;
+
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+            appPreferencesCtrlProvider.overrideWith(
+              _AlwaysFailingPrefsCtrl.new,
+            ),
+            recoveryResetResultProvider.overrideWith((ref) async {
+              resetCalls++;
+              return RecoveryResetOutcome.success;
+            }),
+            updateCtrlProvider.overrideWith(_NoopUpdateCtrl.new),
+            playerEngineTestDoubleProvider.overrideWithValue(fakeEngine),
+          ],
+          child: const EnjoyApp(themeBuilder: _testTheme),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Reset local library'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reset local library?'), findsOneWidget);
+      await tester.tap(find.text('Reset everything'));
+      await tester.pumpAndSettle();
+
+      expect(resetCalls, 1);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await fakeEngine.dispose();
+      await db.close();
+      deleteTempDir(root);
+    },
+  );
+
+  testWidgets(
     'EnjoyApp shows localized generic error for non-DB preferences failure',
     (tester) async {
       FlutterSecureStorage.setMockInitialValues({});
