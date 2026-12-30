@@ -60,6 +60,11 @@ class FakePlayerEngine
     if (!_duration.isClosed) _duration.add(d);
   }
 
+  /// Simulates a playing/paused transition.
+  void emitPlaying(bool value) {
+    if (!_playing.isClosed) _playing.add(value);
+  }
+
   /// Simulates a buffering transition (used by post-open readiness gates).
   void emitBuffering(bool value) {
     if (!_buffering.isClosed) _buffering.add(value);

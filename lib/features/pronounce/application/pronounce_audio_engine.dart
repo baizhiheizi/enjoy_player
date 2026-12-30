@@ -18,26 +18,37 @@ abstract interface class PronounceAudioEngine {
 
 typedef PronounceHttpGet = Future<http.Response> Function(Uri url);
 
+/// Timeout for pronounce fallback byte downloads.
+const Duration kPronounceDownloadTimeout = Duration(seconds: 15);
+
 final class AudioplayersPronounceEngine implements PronounceAudioEngine {
-  AudioplayersPronounceEngine({AudioPlayer? player, PronounceHttpGet? httpGet})
-    : _player = player ?? AudioPlayer(),
-      _httpGet = httpGet ?? _defaultHttpGet;
+  AudioplayersPronounceEngine({
+    AudioPlayer? player,
+    PronounceHttpGet? httpGet,
+    http.Client? httpClient,
+    this._downloadTimeout = kPronounceDownloadTimeout,
+  }) : _player = player ?? AudioPlayer(),
+       _customHttpGet = httpGet,
+       _injectedClient = httpClient;
 
   static final _log = logNamed('Pronounce');
 
   final AudioPlayer _player;
-  final PronounceHttpGet _httpGet;
+  final PronounceHttpGet? _customHttpGet;
+  final http.Client? _injectedClient;
+  final Duration _downloadTimeout;
+  http.Client? _ownedClient;
   final _complete = StreamController<void>.broadcast();
   StreamSubscription<void>? _sub;
   bool _wired = false;
 
-  static Future<http.Response> _defaultHttpGet(Uri url) async {
-    final client = http.Client();
-    try {
-      return await client.get(url);
-    } finally {
-      client.close();
+  Future<http.Response> _get(Uri url) {
+    final custom = _customHttpGet;
+    if (custom != null) {
+      return custom(url).timeout(_downloadTimeout);
     }
+    final client = _injectedClient ?? (_ownedClient ??= http.Client());
+    return client.get(url).timeout(_downloadTimeout);
   }
 
   void _ensureWired() {
@@ -68,7 +79,7 @@ final class AudioplayersPronounceEngine implements PronounceAudioEngine {
   }
 
   Future<void> _playFromBytes(String url) async {
-    final response = await _httpGet(Uri.parse(url));
+    final response = await _get(Uri.parse(url));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(
         'Pronounce audio download failed: HTTP ${response.statusCode}',
@@ -88,6 +99,8 @@ final class AudioplayersPronounceEngine implements PronounceAudioEngine {
   Future<void> dispose() async {
     await _sub?.cancel();
     _sub = null;
+    _ownedClient?.close();
+    _ownedClient = null;
     await _player.dispose();
     await _complete.close();
   }

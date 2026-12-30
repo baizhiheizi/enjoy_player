@@ -12,6 +12,7 @@ import 'package:enjoy_player/features/player/application/player_lens_provider.da
 import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -864,4 +865,60 @@ void main() {
       isFalse,
     );
   });
+
+  test(
+    'cue navigation reads warm transcriptLinesForMediaProvider without DB lookup',
+    () async {
+      final countingRepo = _CountingTranscriptRepository(db);
+      final localContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          playerEngineTestDoubleProvider.overrideWithValue(fake),
+          transcriptRepositoryProvider.overrideWithValue(countingRepo),
+        ],
+      );
+      addTearDown(localContainer.dispose);
+
+      await insertAudioRow(mediaId);
+      await seedTranscript();
+      localContainer
+          .read(playerControllerProvider.notifier)
+          .publishSession(sessionFor(mediaId, currentTime: 2.5));
+
+      final sub = localContainer.listen(
+        transcriptLinesForMediaProvider(mediaId),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+      await localContainer.read(
+        transcriptLinesForMediaProvider(mediaId).future,
+      );
+      countingRepo.primaryRowLookups = 0;
+
+      final interactions = localContainer.read(playerInteractionsProvider);
+      await interactions.nextLine();
+      await interactions.prevLine();
+      await interactions.replayLine();
+
+      expect(countingRepo.primaryRowLookups, 0);
+      expect(fake.seekCalls, [
+        const Duration(seconds: 4),
+        Duration.zero,
+        const Duration(seconds: 2),
+      ]);
+    },
+  );
+}
+
+class _CountingTranscriptRepository extends TranscriptRepository {
+  _CountingTranscriptRepository(super.db);
+
+  int primaryRowLookups = 0;
+
+  @override
+  Future<TranscriptRow?> primaryTranscriptRowForMedia(String mediaId) {
+    primaryRowLookups++;
+    return super.primaryTranscriptRowForMedia(mediaId);
+  }
 }

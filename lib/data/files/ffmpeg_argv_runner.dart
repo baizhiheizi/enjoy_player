@@ -11,6 +11,7 @@ import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 export 'package:enjoy_player/data/files/ffmpeg_media_probe.dart'
@@ -86,11 +87,16 @@ final class FfmpegRunResult {
     required this.outcome,
     this.exitCode,
     this.stderr,
+    this.stdoutBytes,
     this.extra,
   });
 
-  const FfmpegRunResult.success({this.exitCode = 0, this.stderr, this.extra})
-    : outcome = FfmpegOutcome.success;
+  const FfmpegRunResult.success({
+    this.exitCode = 0,
+    this.stderr,
+    this.stdoutBytes,
+    this.extra,
+  }) : outcome = FfmpegOutcome.success;
 
   final FfmpegOutcome outcome;
 
@@ -99,6 +105,10 @@ final class FfmpegRunResult {
 
   /// The backend's error output, when it reports any.
   final String? stderr;
+
+  /// Raw binary stdout captured when `captureStdout` is enabled on
+  /// [FfmpegCliBackend.processStart].
+  final Uint8List? stdoutBytes;
 
   /// Whatever the caller's isolate prelude returned.
   final Object? extra;
@@ -130,6 +140,7 @@ Future<FfmpegRunResult> runFfmpegArgv({
   Duration? timeout,
   FfmpegCancellation? cancellation,
   String? outputPath,
+  bool captureStdout = false,
 }) async {
   if (cancellation?.isCancelled ?? false) {
     return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
@@ -168,6 +179,7 @@ Future<FfmpegRunResult> runFfmpegArgv({
       isolatePrelude: sharesEncodeIsolate ? isolatePrelude : null,
       timeout: timeout,
       cancellation: cancellation,
+      captureStdout: captureStdout,
     );
   } else {
     raw = await _runKit(
@@ -185,6 +197,7 @@ Future<FfmpegRunResult> runFfmpegArgv({
           outcome: raw.outcome,
           exitCode: raw.exitCode,
           stderr: raw.stderr,
+          stdoutBytes: raw.stdoutBytes,
           extra: extra,
         );
   return _finish(result, outputPath: outputPath);

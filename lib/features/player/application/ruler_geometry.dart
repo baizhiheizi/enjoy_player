@@ -64,3 +64,23 @@ class RulerGeometry {
     Object.hashAll(practicedLineIndexes),
   );
 }
+
+/// Decimates normalized tick fractions to pixel x-positions separated by at
+/// least [minSpacingPx], preventing 1h transcripts from overdrawing thousands
+/// of overlapping 1px strokes onto a narrow ruler.
+List<double> decimateRulerTickXs(
+  List<double> lineStartFractions,
+  double width, {
+  double minSpacingPx = 2.0,
+}) {
+  if (lineStartFractions.isEmpty || width <= 0) return const [];
+  final result = <double>[];
+  var lastX = -double.infinity;
+  for (final f in lineStartFractions) {
+    final x = width * f;
+    if (x - lastX < minSpacingPx) continue;
+    lastX = x;
+    result.add(x);
+  }
+  return result;
+}

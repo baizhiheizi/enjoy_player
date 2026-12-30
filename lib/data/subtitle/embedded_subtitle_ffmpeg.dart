@@ -44,6 +44,8 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
   Future<List<EmbeddedSubtitleStreamInfo>> _probeSubtitleStreams(
     String mediaInput,
   ) async {
+    final override = probeStreams;
+    if (override != null) return override(mediaInput);
     if (!_useFfmpegKit) {
       final stderr = await _loadFfmpegIdentifyStderr(mediaInput);
       if (stderr == null || stderr.isEmpty) return const [];
@@ -123,26 +125,14 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     return null;
   }
 
-  Future<ProcessResult> _execProcess(
-    String executable,
-    List<String> arguments,
-  ) {
-    final runner = runFfmpegProcess;
-    if (runner != null) return runner(executable, arguments);
-    return Process.run(
-      executable,
-      arguments,
-      stdoutEncoding: utf8,
-      stderrEncoding: utf8,
-    );
-  }
-
   Future<Map<int, String?>> _extractManyAsSrt({
     required String? ffmpegExe,
     required String mediaInput,
     required List<int> streamIndices,
   }) async {
-    if (streamIndices.isEmpty) return const {};
+    if (streamIndices.isEmpty || (cancellation?.isCancelled ?? false)) {
+      return const {};
+    }
     if (streamIndices.length == 1) {
       final idx = streamIndices.first;
       return {
@@ -160,9 +150,11 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
             streamIndices,
           );
     if (batch != null) return batch;
+    if (cancellation?.isCancelled ?? false) return const {};
 
     final fallback = <int, String?>{};
     for (final streamIndex in streamIndices) {
+      if (cancellation?.isCancelled ?? false) break;
       fallback[streamIndex] = _useFfmpegKit
           ? await _extractTrackAsSrtFfmpegKit(mediaInput, streamIndex)
           : await _extractTrackAsSrtProcess(
@@ -184,10 +176,28 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     streamIndices: streamIndices,
     includeNoStdin: true,
     executeBatch: (args) async {
-      final result = await _execProcess(ffmpegExecutable, args);
-      if (result.exitCode != 0) {
+      final runner = runFfmpegProcess;
+      if (runner != null) {
+        final result = await runner(ffmpegExecutable, args);
+        if (result.exitCode != 0) {
+          _log.fine(
+            'ffmpeg batch subtitle extract failed (exit ${result.exitCode}): '
+            '${result.stderr}',
+          );
+          return false;
+        }
+        return true;
+      }
+      final result = await runFfmpegArgv(
+        args: args,
+        failLabel: 'batch subtitle extract',
+        cliBackend: FfmpegCliBackend.processStart,
+        timeout: timeout,
+        cancellation: cancellation,
+      );
+      if (!result.succeeded) {
         _log.fine(
-          'ffmpeg batch subtitle extract failed (exit ${result.exitCode}): '
+          'ffmpeg batch subtitle extract failed (${result.outcome.name}): '
           '${result.stderr}',
         );
         return false;
@@ -215,11 +225,16 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     streamIndices: streamIndices,
     includeNoStdin: false,
     executeBatch: (args) async {
-      final session = await FFmpegKit.executeWithArguments(args);
-      final code = await session.getReturnCode();
-      if (!ReturnCode.isSuccess(code)) {
+      final result = await (runFfmpegKit ?? runFfmpegKitAsync)(
+        args: args,
+        failLabel: 'batch subtitle extract',
+        timeout: timeout,
+        cancellation: cancellation,
+      );
+      if (!result.succeeded) {
         _log.warning(
-          'ffmpeg batch subtitle extract failed: ${await session.getOutput()}',
+          'ffmpeg batch subtitle extract failed (${result.outcome.name}): '
+          '${result.stderr}',
         );
         return false;
       }
@@ -293,7 +308,9 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
     int streamIndex,
   ) async {
     try {
-      final result = await _execProcess(ffmpegExecutable, [
+      final args = [
+        '-hide_banner',
+        '-nostdin',
         ...ffmpegNetworkProtocolArgs(filePath),
         '-i',
         filePath,
@@ -302,15 +319,48 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
         '-f',
         'srt',
         '-',
-      ]);
-      if (result.exitCode != 0) {
+      ];
+      final runner = runFfmpegProcess;
+      if (runner != null) {
+        final result = await runner(ffmpegExecutable, args);
+        if (result.exitCode != 0) {
+          _log.fine(
+            'ffmpeg subtitle extract failed (stream $streamIndex, exit ${result.exitCode}): '
+            '${result.stderr}',
+          );
+          return null;
+        }
+        final stdout = result.stdout;
+        if (stdout is Uint8List) {
+          return (await decodeSubtitleBytesGated(stdout)).text;
+        }
+        if (stdout is List<int>) {
+          return (await decodeSubtitleBytesGated(
+            Uint8List.fromList(stdout),
+          )).text;
+        }
+        return stdout as String?;
+      }
+      final result = await runFfmpegArgv(
+        args: args,
+        failLabel: 'subtitle extract',
+        cliBackend: FfmpegCliBackend.processStart,
+        timeout: timeout,
+        cancellation: cancellation,
+        captureStdout: true,
+      );
+      if (!result.succeeded) {
         _log.fine(
-          'ffmpeg subtitle extract failed (stream $streamIndex, exit ${result.exitCode}): '
+          'ffmpeg subtitle extract failed (stream $streamIndex, ${result.outcome.name}): '
           '${result.stderr}',
         );
         return null;
       }
-      return result.stdout as String;
+      final bytes = result.stdoutBytes;
+      if (bytes == null || bytes.isEmpty) return null;
+      // Decode raw FFmpeg stdout bytes through the gated detector so legacy
+      // GBK/Shift-JIS/Windows-1252 streams are not mangled by forced UTF-8.
+      return (await decodeSubtitleBytesGated(bytes)).text;
     } on Object catch (error, stackTrace) {
       _log.warning(
         'Embedded subtitle extraction failed for stream $streamIndex',
@@ -336,23 +386,27 @@ extension _EmbeddedSubtitleFfmpeg on EmbeddedSubtitleService {
       'enjoy_subs_${DateTime.now().microsecondsSinceEpoch}_$streamIndex.srt',
     );
     try {
-      final session = await FFmpegKit.executeWithArguments([
-        '-hide_banner',
-        '-y',
-        ...ffmpegNetworkProtocolArgs(filePath),
-        '-i',
-        filePath,
-        '-map',
-        '0:s:$streamIndex',
-        '-f',
-        'srt',
-        outPath,
-      ]);
-      final code = await session.getReturnCode();
-      if (!ReturnCode.isSuccess(code)) {
+      final result = await (runFfmpegKit ?? runFfmpegKitAsync)(
+        args: [
+          '-hide_banner',
+          '-y',
+          ...ffmpegNetworkProtocolArgs(filePath),
+          '-i',
+          filePath,
+          '-map',
+          '0:s:$streamIndex',
+          '-f',
+          'srt',
+          outPath,
+        ],
+        failLabel: 'subtitle extract',
+        timeout: timeout,
+        cancellation: cancellation,
+      );
+      if (!result.succeeded) {
         _log.warning(
-          'ffmpeg subtitle extract failed (stream $streamIndex): '
-          '${await session.getOutput()}',
+          'ffmpeg subtitle extract failed (stream $streamIndex, ${result.outcome.name}): '
+          '${result.stderr}',
         );
         return null;
       }

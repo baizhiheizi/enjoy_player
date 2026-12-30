@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../data/subtitle/current_transcript_word.dart';
 import '../../../data/subtitle/transcript_line.dart';
 import '../../transcript/application/transcript_blur_mode_provider.dart';
+import '../../transcript/application/transcript_lines_provider.dart';
 import '../../transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:enjoy_player/data/subtitle/transcript_cue_lookup.dart';
@@ -84,6 +85,14 @@ class PlayerInteractions {
   Future<List<TranscriptLine>> _lines() async {
     final mediaId = ref.read(playerControllerProvider)?.mediaId;
     if (mediaId == null) return const [];
+
+    // Prefer already-loaded in-memory lines when a watcher keeps the provider
+    // warm so hotkeys/taps avoid three SQLite lookups and a timeline scan.
+    final linesProvider = transcriptLinesForMediaProvider(mediaId);
+    if (ref.read(linesProvider.exists)) {
+      final cached = ref.read(linesProvider).value;
+      if (cached != null) return cached;
+    }
 
     final row = await ref
         .read(transcriptRepositoryProvider)

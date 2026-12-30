@@ -74,6 +74,49 @@ AzureSpeechSynthesisOutcome _parseSynthesisPayload(String raw) {
   return AzureSpeechSynthesisOutcome(audioBytes: bytes);
 }
 
+AzureSpeechSynthesisOutcome _parseBinarySynthesisMap(
+  Map<Object?, Object?> decoded,
+) {
+  final rawAudio = decoded['audio'];
+  final Uint8List bytes;
+  if (rawAudio is Uint8List) {
+    bytes = rawAudio;
+  } else if (rawAudio is List<int>) {
+    bytes = Uint8List.fromList(rawAudio);
+  } else {
+    throw const AzureSpeechException(
+      code: 'parse_error',
+      message: 'Native synthesis audio field was not binary bytes.',
+    );
+  }
+  if (bytes.isEmpty) {
+    throw const AzureSpeechException(
+      code: 'empty_result',
+      message: 'Native layer returned no synthesis audio.',
+    );
+  }
+  final wbRaw = decoded['wordBoundaries'];
+  final wordBoundaries = <AzureWordBoundary>[];
+  if (wbRaw is List<Object?>) {
+    for (final entry in wbRaw) {
+      if (entry is! Map<Object?, Object?>) continue;
+      final audioOffsetTicks = (entry['audioOffset'] as num?)?.toInt() ?? 0;
+      final durationTicks = (entry['duration'] as num?)?.toInt() ?? 0;
+      wordBoundaries.add(
+        AzureWordBoundary(
+          text: entry['text'] as String? ?? '',
+          audioOffsetMs: (audioOffsetTicks / 10000).round(),
+          durationMs: (durationTicks / 10000).round(),
+        ),
+      );
+    }
+  }
+  return AzureSpeechSynthesisOutcome(
+    audioBytes: bytes,
+    wordBoundaries: wordBoundaries,
+  );
+}
+
 /// Entry point for Azure Speech operations from Dart.
 ///
 /// Single implementation holding the platform [MethodChannel] — the former
@@ -81,18 +124,25 @@ AzureSpeechSynthesisOutcome _parseSynthesisPayload(String raw) {
 /// class (one implementation existed; the interface was never reassigned).
 /// Every platform, Linux included, runs the native Speech SDK.
 final class AzureSpeech {
-  AzureSpeech({MethodChannel? channel})
+  AzureSpeech({MethodChannel? channel, this._timeout = kDefaultTimeout})
     : _channel = channel ?? const MethodChannel('azure_speech');
+
+  /// Default wall-clock timeout for native Azure Speech calls.
+  static const Duration kDefaultTimeout = Duration(seconds: 60);
 
   static final AzureSpeech instance = AzureSpeech();
 
   final MethodChannel _channel;
+  final Duration _timeout;
 
   /// One-shot pronunciation assessment from a WAV file (token or subscription key).
   Future<AzureSpeechAssessmentOutcome> assess(
-    AzurePronunciationAssessmentParams params,
-  ) => _guard(() async {
-    final raw = await _channel.invokeMethod<String>('assess', params.toMap());
+    AzurePronunciationAssessmentParams params, {
+    Duration? timeout,
+  }) => _guard(() async {
+    final raw = await _channel
+        .invokeMethod<String>('assess', params.toMap())
+        .timeout(timeout ?? _timeout);
     if (raw == null || raw.isEmpty) {
       throw const AzureSpeechException(
         code: 'empty_result',
@@ -108,12 +158,12 @@ final class AzureSpeech {
 
   /// One-shot speech recognition from a WAV file (subscription key).
   Future<AzureSpeechTranscriptionOutcome> transcribe(
-    AzureSpeechTranscriptionParams params,
-  ) => _guard(() async {
-    final raw = await _channel.invokeMethod<String>(
-      'transcribe',
-      params.toMap(),
-    );
+    AzureSpeechTranscriptionParams params, {
+    Duration? timeout,
+  }) => _guard(() async {
+    final raw = await _channel
+        .invokeMethod<String>('transcribe', params.toMap())
+        .timeout(timeout ?? _timeout);
     if (raw == null) {
       throw const AzureSpeechException(
         code: 'empty_result',
@@ -123,25 +173,52 @@ final class AzureSpeech {
     return AzureSpeechTranscriptionOutcome(text: raw);
   });
 
-  /// Text-to-speech synthesis (subscription key); returns WAV bytes.
+  /// Text-to-speech synthesis (subscription key or token); returns WAV bytes.
+  ///
+  /// Accepts the preferred binary map (`{'audio': Uint8List, 'wordBoundaries': ...}`),
+  /// raw `Uint8List`, or legacy Base64/JSON strings for compatibility.
   Future<AzureSpeechSynthesisOutcome> synthesize(
-    AzureSpeechSynthesisParams params,
-  ) => _guard(() async {
-    final raw = await _channel.invokeMethod<String>(
-      'synthesize',
-      params.toMap(),
-    );
-    if (raw == null || raw.isEmpty) {
+    AzureSpeechSynthesisParams params, {
+    Duration? timeout,
+  }) => _guard(() async {
+    final raw = await _channel
+        .invokeMethod<Object?>('synthesize', params.toMap())
+        .timeout(timeout ?? _timeout);
+    if (raw == null) {
       throw const AzureSpeechException(
         code: 'empty_result',
         message: 'Native layer returned no synthesis audio.',
       );
     }
-    if (raw.length > kAzureIsolateDecodeThreshold) {
-      _debugAzureIsolateParseCount++;
-      return Isolate.run(() => _parseSynthesisPayload(raw));
+    if (raw is Uint8List) {
+      if (raw.isEmpty) {
+        throw const AzureSpeechException(
+          code: 'empty_result',
+          message: 'Native layer returned no synthesis audio.',
+        );
+      }
+      return AzureSpeechSynthesisOutcome(audioBytes: raw);
     }
-    return _parseSynthesisPayload(raw);
+    if (raw is Map<Object?, Object?>) {
+      return _parseBinarySynthesisMap(raw);
+    }
+    if (raw is String) {
+      if (raw.isEmpty) {
+        throw const AzureSpeechException(
+          code: 'empty_result',
+          message: 'Native layer returned no synthesis audio.',
+        );
+      }
+      if (raw.length > kAzureIsolateDecodeThreshold) {
+        _debugAzureIsolateParseCount++;
+        return Isolate.run(() => _parseSynthesisPayload(raw));
+      }
+      return _parseSynthesisPayload(raw);
+    }
+    throw AzureSpeechException(
+      code: 'parse_error',
+      message: 'Unexpected synthesis payload type: ${raw.runtimeType}.',
+    );
   });
 
   /// Maps platform errors onto [AzureSpeechException] with the original
@@ -149,6 +226,14 @@ final class AzureSpeech {
   static Future<T> _guard<T>(Future<T> Function() body) async {
     try {
       return await body();
+    } on TimeoutException catch (e, st) {
+      Error.throwWithStackTrace(
+        AzureSpeechException(
+          code: 'timeout',
+          message: e.message ?? 'Azure Speech request timed out.',
+        ),
+        st,
+      );
     } on PlatformException catch (e, st) {
       Error.throwWithStackTrace(
         AzureSpeechException(

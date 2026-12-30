@@ -21,8 +21,12 @@ final class ForcedAlignmentEnrichmentBackend implements EnrichmentBackend {
   const ForcedAlignmentEnrichmentBackend();
 
   @override
-  Future<Float32List> decodeFile(String pathOrUri) {
-    return decodeFileToPcm16kMono(pathOrUri);
+  Future<Float32List> decodeFile(
+    String pathOrUri, {
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
+  }) {
+    return decodeFileToPcm16kMono(pathOrUri, cancel: cancel, timeout: timeout);
   }
 
   @override
@@ -30,11 +34,15 @@ final class ForcedAlignmentEnrichmentBackend implements EnrichmentBackend {
     required String pathOrUri,
     required double startSeconds,
     required double durationSeconds,
+    AlignmentCancelToken? cancel,
+    Duration? timeout,
   }) {
     return decodeFileWindowToPcm16kMono(
       pathOrUri: pathOrUri,
       startSeconds: startSeconds,
       durationSeconds: durationSeconds,
+      cancel: cancel,
+      timeout: timeout,
     );
   }
 

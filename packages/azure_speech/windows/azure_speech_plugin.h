@@ -10,6 +10,8 @@ namespace azure_speech {
 
 class AzureSpeechPlugin : public flutter::Plugin {
  public:
+  struct WorkerPool;
+
   static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar);
 
   AzureSpeechPlugin();
@@ -18,6 +20,7 @@ class AzureSpeechPlugin : public flutter::Plugin {
 
  private:
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+  std::shared_ptr<WorkerPool> worker_pool_;
 
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,

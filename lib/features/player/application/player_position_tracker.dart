@@ -119,17 +119,30 @@ class PlayerPositionTracker {
             ref.read(session.exists) &&
             ref.read(session).isLooping;
         if (echoActive || wordLoopActive) {
-          unawaited(() async {
-            try {
-              final skipEcho = await _wordLoopEnforcer.enforceTick(
-                pos.inMilliseconds,
-              );
-              if (skipEcho) return;
-              await _echoEnforcer.enforceTick(seconds);
-            } catch (e, st) {
-              _positionLog.warning('loop/echo enforcement tick failed', e, st);
-            }
-          }());
+          final wordLoop = wordLoopActive
+              ? _wordLoopEnforcer.inspectTick(pos.inMilliseconds)
+              : (needsRun: false, skipEcho: false);
+          final echoNeedsRun =
+              echoActive &&
+              !wordLoop.skipEcho &&
+              _echoEnforcer.needsEnforcement(seconds);
+          if (wordLoop.needsRun || echoNeedsRun) {
+            unawaited(() async {
+              try {
+                final skipEcho =
+                    wordLoopActive &&
+                    await _wordLoopEnforcer.enforceTick(pos.inMilliseconds);
+                if (skipEcho) return;
+                await _echoEnforcer.enforceTick(seconds);
+              } catch (e, st) {
+                _positionLog.warning(
+                  'loop/echo enforcement tick failed',
+                  e,
+                  st,
+                );
+              }
+            }());
+          }
         }
 
         final bucket = pos.inMilliseconds ~/ positionBucketMs;

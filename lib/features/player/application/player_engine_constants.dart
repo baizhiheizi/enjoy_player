@@ -1,12 +1,6 @@
-/// Tuning constants for [MediaKitPlayerEngine] video controller dimensions,
-/// normalised-volume mapping, and texture kicks.
+/// Tuning constants for [MediaKitPlayerEngine] normalised-volume mapping,
+/// texture kicks, and open/command timeouts.
 library;
-
-/// Default width for the [media_kit] [VideoController] on non-mobile platforms.
-const int kVideoControllerWidth = 1920;
-
-/// Default height for the [media_kit] [VideoController] on non-mobile platforms.
-const int kVideoControllerHeight = 1080;
 
 /// Scale factor mapping a 0.0–1.0 normalised volume to `media_kit` volume units.
 const double kVolumeScale = 100;

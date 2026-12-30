@@ -8,6 +8,7 @@ Future<FfmpegRunResult> _runCli({
   FfmpegIsolatePrelude? isolatePrelude,
   Duration? timeout,
   FfmpegCancellation? cancellation,
+  bool captureStdout = false,
 }) {
   switch (backend) {
     case FfmpegCliBackend.processRun:
@@ -21,6 +22,7 @@ Future<FfmpegRunResult> _runCli({
         failLabel: failLabel,
         timeout: timeout,
         cancellation: cancellation,
+        captureStdout: captureStdout,
       );
   }
 }
@@ -91,6 +93,7 @@ Future<FfmpegRunResult> _runCliProcessStart({
   required String failLabel,
   Duration? timeout,
   FfmpegCancellation? cancellation,
+  bool captureStdout = false,
 }) async {
   if (cancellation?.isCancelled ?? false) {
     return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
@@ -104,11 +107,24 @@ Future<FfmpegRunResult> _runCliProcessStart({
   }
 
   final stderrBuffer = BytesBuilder(copy: false);
-  process.stderr.listen(
+  final stderrSub = process.stderr.listen(
     stderrBuffer.add,
     onError: (Object e) => _log.fine('ffmpeg $failLabel stderr read: $e'),
   );
-  unawaited(process.stdout.drain<void>());
+  BytesBuilder? stdoutBuffer;
+  StreamSubscription<List<int>>? stdoutSub;
+  Future<void>? stdoutDone;
+  if (captureStdout) {
+    final builder = BytesBuilder(copy: false);
+    stdoutBuffer = builder;
+    stdoutSub = process.stdout.listen(
+      builder.add,
+      onError: (Object e) => _log.fine('ffmpeg $failLabel stdout read: $e'),
+    );
+    stdoutDone = stdoutSub.asFuture<void>();
+  } else {
+    unawaited(process.stdout.drain<void>());
+  }
 
   cancellation?.onCancel(() {
     try {
@@ -132,12 +148,21 @@ Future<FfmpegRunResult> _runCliProcessStart({
     },
   );
   if (didTimeout) {
+    await stderrSub.cancel();
+    await stdoutSub?.cancel();
     _log.fine('ffmpeg $failLabel timed out');
     return const FfmpegRunResult(outcome: FfmpegOutcome.timedOut);
   }
   if (cancellation?.isCancelled ?? false) {
+    await stderrSub.cancel();
+    await stdoutSub?.cancel();
     return const FfmpegRunResult(outcome: FfmpegOutcome.cancelled);
   }
+  if (stdoutDone != null) {
+    await stdoutDone.timeout(const Duration(seconds: 2), onTimeout: () {});
+  }
+  await stderrSub.cancel();
+  await stdoutSub?.cancel();
 
   final stderr = systemEncoding.decode(stderrBuffer.takeBytes());
   if (exitCode != 0) {
@@ -148,7 +173,11 @@ Future<FfmpegRunResult> _runCliProcessStart({
       stderr: stderr,
     );
   }
-  return FfmpegRunResult.success(exitCode: exitCode, stderr: stderr);
+  return FfmpegRunResult.success(
+    exitCode: exitCode,
+    stderr: stderr,
+    stdoutBytes: stdoutBuffer?.takeBytes(),
+  );
 }
 
 final class _CliIsolateRequest {

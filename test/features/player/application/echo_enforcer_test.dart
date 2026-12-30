@@ -87,14 +87,14 @@ void main() {
       await h.enforcer.enforceTick(1.0 + i * 0.01);
     }
     expect(
-      h.lineProbeCalls,
+      h.enforcer.debugWindowDerivationCount,
       1,
       reason: 'the derivation must not run on every position event',
     );
 
     h.durationSeconds = 60;
     await h.enforcer.enforceTick(1.0);
-    expect(h.lineProbeCalls, 2);
+    expect(h.enforcer.debugWindowDerivationCount, 2);
   });
 
   test('an override window is never served from the cache', () async {
@@ -103,14 +103,35 @@ void main() {
     h.activateEcho(startSeconds: 0, endSeconds: 5);
 
     await h.enforcer.enforceTick(3.0);
-    expect(h.lineProbeCalls, 1);
+    expect(h.enforcer.debugWindowDerivationCount, 1);
 
     await h.enforcer.clampAndSeek(9.0, override: (start: 1, end: 2));
     expect(h.engine.seekCalls, [const Duration(milliseconds: 1980)]);
 
     await h.enforcer.enforceTick(3.0);
-    expect(h.lineProbeCalls, 1);
+    expect(h.enforcer.debugWindowDerivationCount, 1);
   });
+
+  test(
+    'replacing transcript lines invalidates cached bounds with unchanged echo and duration',
+    () async {
+      final h = _Harness(lines: lines());
+      addTearDown(h.dispose);
+      h.activateEcho(startSeconds: 0, endSeconds: 5);
+
+      await h.enforcer.enforceTick(4.0);
+      expect(h.enforcer.debugWindowDerivationCount, 1);
+      expect(h.engine.pauseCallCount, 0);
+
+      h.lines = const [
+        TranscriptLine(text: 'a', startMs: 0, durationMs: 1500),
+        TranscriptLine(text: 'b', startMs: 1500, durationMs: 1500),
+      ];
+      await h.enforcer.enforceTick(4.0);
+      expect(h.enforcer.debugWindowDerivationCount, 2);
+      expect(h.engine.pauseCallCount, 1);
+    },
+  );
 }
 
 /// Wires an [EchoEnforcer] to a [FakePlayerEngine] through a real container so
@@ -136,7 +157,7 @@ class _Harness {
   }
 
   final FakePlayerEngine engine = FakePlayerEngine();
-  final List<TranscriptLine> lines;
+  List<TranscriptLine> lines;
   late final ProviderContainer container;
   late final EchoEnforcer enforcer;
 

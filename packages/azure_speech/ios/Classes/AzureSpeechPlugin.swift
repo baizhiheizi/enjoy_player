@@ -2,50 +2,180 @@ import Flutter
 import MicrosoftCognitiveServicesSpeech
 
 public class AzureSpeechPlugin: NSObject, FlutterPlugin {
+  private static let operationTimeoutSeconds: TimeInterval = 55.0
+  private static let maxConcurrentCalls = 4
+
+  private final class CallState {
+    private let lock = NSLock()
+    private var replied = false
+    private var released = false
+    var timeoutItem: DispatchWorkItem?
+    private let onRelease: () -> Void
+    private let deliver: (Any) -> Void
+
+    init(onRelease: @escaping () -> Void, deliver: @escaping (Any) -> Void) {
+      self.onRelease = onRelease
+      self.deliver = deliver
+    }
+
+    func finish(_ payload: Any) {
+      lock.lock()
+      guard !replied else {
+        lock.unlock()
+        return
+      }
+      replied = true
+      let item = timeoutItem
+      timeoutItem = nil
+      lock.unlock()
+      item?.cancel()
+      deliver(payload)
+    }
+
+    func releaseSlot() {
+      lock.lock()
+      guard !released else {
+        lock.unlock()
+        return
+      }
+      released = true
+      lock.unlock()
+      onRelease()
+    }
+  }
+
+  private let sdkQueue = DispatchQueue(
+    label: "dev.enjoy_player.azure_speech",
+    qos: .userInitiated,
+    attributes: .concurrent)
+  private let stateLock = NSLock()
+  private var activeSdkCalls = 0
+  private var isDisposed = false
+
+  deinit {
+    stateLock.lock()
+    isDisposed = true
+    stateLock.unlock()
+  }
+
   public static func register(with registrar: FlutterPluginRegistrar) {
+    let plugin = AzureSpeechPlugin()
     let channel = FlutterMethodChannel(
       name: "azure_speech",
       binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
-      guard let args = call.arguments as? [String: Any] else {
-        result(FlutterError(code: "bad_args", message: "Expected map", details: nil))
+      plugin.handle(call, result: result)
+    }
+  }
+
+  private func checkDisposed() -> Bool {
+    stateLock.lock()
+    defer { stateLock.unlock() }
+    return isDisposed
+  }
+
+  private func tryAcquireSlot() -> FlutterError? {
+    stateLock.lock()
+    defer { stateLock.unlock() }
+    if isDisposed {
+      return FlutterError(
+        code: "cancelled", message: "Azure Speech plugin disposed", details: nil)
+    }
+    // Track live SDK executions instead of waiter lifetime so timed-out calls
+    // continue occupying a slot until the underlying SDK call actually finishes.
+    if activeSdkCalls >= Self.maxConcurrentCalls {
+      return FlutterError(
+        code: "busy", message: "Azure Speech concurrency limit reached", details: nil)
+    }
+    activeSdkCalls += 1
+    return nil
+  }
+
+  private func releaseSlot() {
+    stateLock.lock()
+    if activeSdkCalls > 0 { activeSdkCalls -= 1 }
+    stateLock.unlock()
+  }
+
+  private static func flutterError(from error: Error) -> FlutterError {
+    let nsError = error as NSError
+    if nsError.domain == "AzureSpeechTimeout" {
+      return FlutterError(code: "timeout", message: nsError.localizedDescription, details: nil)
+    }
+    if nsError.domain == "AzureSpeechBadArgs" {
+      return FlutterError(code: "bad_args", message: nsError.localizedDescription, details: nil)
+    }
+    if nsError.domain == "AzureSpeech" {
+      let code = nsError.code == 1 ? "no_speech" : "azure_speech_error"
+      return FlutterError(code: code, message: nsError.localizedDescription, details: nil)
+    }
+    return FlutterError(
+      code: "azure_speech_error", message: error.localizedDescription, details: nil)
+  }
+
+  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any] else {
+      result(FlutterError(code: "bad_args", message: "Expected map", details: nil))
+      return
+    }
+    guard call.method == "assess" || call.method == "transcribe" || call.method == "synthesize" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    if let error = tryAcquireSlot() {
+      result(error)
+      return
+    }
+
+    let callState = CallState(
+      onRelease: { [weak self] in
+        self?.releaseSlot()
+      },
+      deliver: { [weak self] payload in
+        DispatchQueue.main.async {
+          guard let self = self, !self.checkDisposed() else { return }
+          result(payload)
+        }
+      })
+
+    let timeoutItem = DispatchWorkItem {
+      callState.finish(
+        FlutterError(
+          code: "timeout",
+          message: "Azure Speech \(call.method) timed out",
+          details: nil))
+    }
+    callState.timeoutItem = timeoutItem
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(
+      deadline: .now() + Self.operationTimeoutSeconds,
+      execute: timeoutItem)
+
+    sdkQueue.async { [weak self] in
+      guard let self = self, !self.checkDisposed() else {
+        callState.finish(
+          FlutterError(
+            code: "cancelled", message: "Azure Speech plugin disposed", details: nil))
+        callState.releaseSlot()
         return
       }
-      DispatchQueue.global(qos: .userInitiated).async {
-        do {
-          let payload: String
-          switch call.method {
-          case "assess":
-            payload = try Self.performAssessment(args: args)
-          case "transcribe":
-            payload = try Self.performTranscription(args: args)
-          case "synthesize":
-            payload = try Self.performSynthesis(args: args)
-          default:
-            DispatchQueue.main.async { result(FlutterMethodNotImplemented) }
-            return
-          }
-          DispatchQueue.main.async { result(payload) }
-        } catch let e as NSError where e.domain == "AzureSpeechBadArgs" {
-          DispatchQueue.main.async {
-            result(FlutterError(code: "bad_args", message: e.localizedDescription, details: nil))
-          }
-        } catch let e as NSError where e.domain == "AzureSpeech" {
-          let code = e.code == 1 ? "no_speech" : "azure_speech_error"
-          DispatchQueue.main.async {
-            result(FlutterError(code: code, message: e.localizedDescription, details: nil))
-          }
-        } catch {
-          DispatchQueue.main.async {
-            result(FlutterError(code: "azure_speech_error", message: error.localizedDescription, details: nil))
-          }
+      do {
+        switch call.method {
+        case "assess":
+          try Self.startAssessment(args: args, callState: callState)
+        case "transcribe":
+          try Self.startTranscription(args: args, callState: callState)
+        default:
+          try Self.startSynthesis(args: args, callState: callState)
         }
+      } catch {
+        callState.finish(Self.flutterError(from: error))
+        callState.releaseSlot()
       }
     }
   }
 
   private static func requiredString(_ args: [String: Any], _ key: String) throws -> String {
-    guard let value = args[key] as? String else {
+    guard let value = args[key] as? String, !value.isEmpty else {
       throw NSError(
         domain: "AzureSpeechBadArgs", code: 0,
         userInfo: [NSLocalizedDescriptionKey: "Missing or invalid '\(key)'"])
@@ -53,7 +183,7 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
     return value
   }
 
-  private static func performAssessment(args: [String: Any]) throws -> String {
+  private static func startAssessment(args: [String: Any], callState: CallState) throws {
     let audioPath = try requiredString(args, "audioPath")
     let referenceText = try requiredString(args, "referenceText")
     let language = try requiredString(args, "language")
@@ -104,53 +234,38 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
 
     let speechRecognizer = try SPXSpeechRecognizer(
       speechConfiguration: speechConfig, audioConfiguration: audioConfig)
-
     try pronunciationConfig.apply(to: speechRecognizer)
 
-    let semaphore = DispatchSemaphore(value: 0)
-    var jsonOut: String?
-    var errOut: NSError?
-
     try speechRecognizer.recognizeOnceAsync { recognitionResult in
+      _ = speechRecognizer
+      defer { callState.releaseSlot() }
       if recognitionResult.reason == SPXResultReason.recognizedSpeech {
-        jsonOut = recognitionResult.properties?.getPropertyBy(
+        let json = recognitionResult.properties?.getPropertyBy(
           SPXPropertyId.speechServiceResponseJsonResult)
-        if (jsonOut ?? "").isEmpty {
-          errOut = NSError(
-            domain: "AzureSpeech", code: 2,
-            userInfo: [NSLocalizedDescriptionKey: "Empty JsonResult"])
+        if let json = json, !json.isEmpty {
+          callState.finish(json)
+        } else {
+          callState.finish(
+            FlutterError(code: "azure_speech_error", message: "Empty JsonResult", details: nil))
         }
       } else if recognitionResult.reason == SPXResultReason.noMatch {
-        errOut = NSError(
-          domain: "AzureSpeech", code: 1,
-          userInfo: [NSLocalizedDescriptionKey: "No speech detected"])
+        callState.finish(
+          FlutterError(code: "no_speech", message: "No speech detected", details: nil))
       } else if recognitionResult.reason == SPXResultReason.canceled {
         let cancellationDetails = try? SPXCancellationDetails(
           fromCanceledRecognitionResult: recognitionResult)
         let msg = "\(String(describing: cancellationDetails?.reason)): \(cancellationDetails?.errorDetails ?? "")"
-        errOut = NSError(
-          domain: "AzureSpeech", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: msg])
+        callState.finish(
+          FlutterError(code: "azure_speech_error", message: msg, details: nil))
       } else {
-        errOut = NSError(
-          domain: "AzureSpeech", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: "Unexpected result reason"])
+        callState.finish(
+          FlutterError(
+            code: "azure_speech_error", message: "Unexpected result reason", details: nil))
       }
-      semaphore.signal()
     }
-
-    semaphore.wait()
-
-    if let e = errOut { throw e }
-    guard let json = jsonOut, !json.isEmpty else {
-      throw NSError(
-        domain: "AzureSpeech", code: 2,
-        userInfo: [NSLocalizedDescriptionKey: "No assessment JSON"])
-    }
-    return json
   }
 
-  private static func performTranscription(args: [String: Any]) throws -> String {
+  private static func startTranscription(args: [String: Any], callState: CallState) throws {
     let audioPath = try requiredString(args, "audioPath")
     let language = try requiredString(args, "language")
     let subscriptionKey = try requiredString(args, "subscriptionKey")
@@ -168,51 +283,36 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
     let speechRecognizer = try SPXSpeechRecognizer(
       speechConfiguration: speechConfig, audioConfiguration: audioConfig)
 
-    let semaphore = DispatchSemaphore(value: 0)
-    var textOut: String?
-    var errOut: NSError?
-
     try speechRecognizer.recognizeOnceAsync { recognitionResult in
+      _ = speechRecognizer
+      defer { callState.releaseSlot() }
       if recognitionResult.reason == SPXResultReason.recognizedSpeech {
         let text = recognitionResult.text ?? ""
         if text.isEmpty {
-          errOut = NSError(
-            domain: "AzureSpeech", code: 2,
-            userInfo: [NSLocalizedDescriptionKey: "Empty transcription text"])
+          callState.finish(
+            FlutterError(
+              code: "azure_speech_error", message: "Empty transcription text", details: nil))
         } else {
-          textOut = text
+          callState.finish(text)
         }
       } else if recognitionResult.reason == SPXResultReason.noMatch {
-        errOut = NSError(
-          domain: "AzureSpeech", code: 1,
-          userInfo: [NSLocalizedDescriptionKey: "No speech detected"])
+        callState.finish(
+          FlutterError(code: "no_speech", message: "No speech detected", details: nil))
       } else if recognitionResult.reason == SPXResultReason.canceled {
         let cancellationDetails = try? SPXCancellationDetails(
           fromCanceledRecognitionResult: recognitionResult)
         let msg = "\(String(describing: cancellationDetails?.reason)): \(cancellationDetails?.errorDetails ?? "")"
-        errOut = NSError(
-          domain: "AzureSpeech", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: msg])
+        callState.finish(
+          FlutterError(code: "azure_speech_error", message: msg, details: nil))
       } else {
-        errOut = NSError(
-          domain: "AzureSpeech", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: "Unexpected result reason"])
+        callState.finish(
+          FlutterError(
+            code: "azure_speech_error", message: "Unexpected result reason", details: nil))
       }
-      semaphore.signal()
     }
-
-    semaphore.wait()
-
-    if let e = errOut { throw e }
-    guard let text = textOut, !text.isEmpty else {
-      throw NSError(
-        domain: "AzureSpeech", code: 2,
-        userInfo: [NSLocalizedDescriptionKey: "No transcription text"])
-    }
-    return text
   }
 
-  private static func performSynthesis(args: [String: Any]) throws -> String {
+  private static func startSynthesis(args: [String: Any], callState: CallState) throws {
     let text = try requiredString(args, "text")
     let language = try requiredString(args, "language")
     let token = args["token"] as? String
@@ -227,7 +327,7 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
       speechConfig = try SPXSpeechConfiguration(authorizationToken: authToken, region: region)
     } else {
       throw NSError(
-        domain: "AzureSpeech", code: 1,
+        domain: "AzureSpeechBadArgs", code: 0,
         userInfo: [NSLocalizedDescriptionKey: "Either subscriptionKey or token is required"])
     }
     speechConfig.speechSynthesisLanguage = language
@@ -244,44 +344,48 @@ public class AzureSpeechPlugin: NSObject, FlutterPlugin {
     synthesizer.addSynthesisWordBoundaryEventHandler { _, eventArgs in
       let entry: [String: Any] = [
         "text": eventArgs.text,
-        "audioOffset": eventArgs.audioOffset,
-        "duration": Int(eventArgs.duration * 10_000_000),
+        "audioOffset": Int64(clamping: eventArgs.audioOffset),
+        "duration": Int64(eventArgs.duration * 10_000_000),
       ]
       boundaryLock.lock()
       wordBoundaries.append(entry)
       boundaryLock.unlock()
     }
 
+    // Hold the concurrency slot until synchronous speakText(_:) actually exits
+    // so repeated timeouts cannot accumulate > maxConcurrentCalls live SDK calls.
+    defer { callState.releaseSlot() }
     let result = try synthesizer.speakText(text)
     if result.reason == SPXResultReason.synthesizingAudioCompleted {
       guard let audio = result.audioData, !audio.isEmpty else {
-        throw NSError(
-          domain: "AzureSpeech", code: 2,
-          userInfo: [NSLocalizedDescriptionKey: "Empty synthesis audio"])
+        callState.finish(
+          FlutterError(
+            code: "azure_speech_error", message: "Empty synthesis audio", details: nil))
+        return
       }
-      let audioB64 = audio.base64EncodedString()
       boundaryLock.lock()
       let capturedBoundaries = wordBoundaries
       boundaryLock.unlock()
-      let jsonResponse: [String: Any] = [
-        "audio": audioB64,
+      callState.finish([
+        "audio": FlutterStandardTypedData(bytes: audio),
         "wordBoundaries": capturedBoundaries,
-      ]
-      let jsonData = try JSONSerialization.data(withJSONObject: jsonResponse)
-      return String(data: jsonData, encoding: .utf8) ?? audioB64
+      ])
+      return
     }
 
     if result.reason == SPXResultReason.canceled {
       let cancellationDetails = try? SPXSpeechSynthesisCancellationDetails(
         fromCanceledSynthesisResult: result)
       let msg = "\(String(describing: cancellationDetails?.reason)): \(cancellationDetails?.errorDetails ?? "")"
-      throw NSError(
-        domain: "AzureSpeech", code: 3,
-        userInfo: [NSLocalizedDescriptionKey: msg])
+      callState.finish(
+        FlutterError(code: "azure_speech_error", message: msg, details: nil))
+      return
     }
 
-    throw NSError(
-      domain: "AzureSpeech", code: 3,
-      userInfo: [NSLocalizedDescriptionKey: "Unexpected synthesis result reason"])
+    callState.finish(
+      FlutterError(
+        code: "azure_speech_error",
+        message: "Unexpected synthesis result reason",
+        details: nil))
   }
 }

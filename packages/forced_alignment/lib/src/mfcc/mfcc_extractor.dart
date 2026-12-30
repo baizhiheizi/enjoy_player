@@ -166,11 +166,7 @@ final class _MfccImmutableTables {
         (kCepstralCoefficientCount - 1) * kMelFilterCount,
       ),
       dctScalingFactor = math.sqrt(1 / (2 * kMelFilterCount)),
-      fft = Radix2FftPlan(fftSize),
-      scratchFrame = Float64List(fftSize),
-      scratchImag = Float64List(fftSize),
-      scratchSpectrum = Float64List((fftSize ~/ 2) + 1),
-      scratchMel = Float64List(kMelFilterCount) {
+      fft = Radix2FftPlan(fftSize) {
     for (var k = 1; k < kCepstralCoefficientCount; k++) {
       for (var n = 0; n < kMelFilterCount; n++) {
         dctCosines[(k - 1) * kMelFilterCount + n] = math.cos(
@@ -187,10 +183,23 @@ final class _MfccImmutableTables {
   final Float64List dctCosines;
   final double dctScalingFactor;
   final Radix2FftPlan fft;
-  final Float64List scratchFrame;
-  final Float64List scratchImag;
-  final Float64List scratchSpectrum;
-  final Float64List scratchMel;
+}
+
+/// Caller-owned mutable scratch buffers for [extractMfccFrames].
+///
+/// Kept separate from cached immutable FFT/mel tables so extraction is
+/// reentrant across overlapping or nested invocations.
+final class MfccScratch {
+  MfccScratch(int fftSize)
+    : frame = Float64List(fftSize),
+      imag = Float64List(fftSize),
+      spectrum = Float64List((fftSize ~/ 2) + 1),
+      mel = Float64List(kMelFilterCount);
+
+  final Float64List frame;
+  final Float64List imag;
+  final Float64List spectrum;
+  final Float64List mel;
 }
 
 final Map<(int, int), _MfccImmutableTables> _mfccTablesCache = {};
@@ -220,11 +229,21 @@ double _safeLog(double value) =>
     value <= 0 ? math.log(double.minPositive) : math.log(value);
 
 /// MFCC frames for 16 kHz mono PCM. Pads short signals to one window.
-MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
+///
+/// Pass a caller-owned [scratch] buffer to reuse allocations within one job;
+/// omit it for standalone reentrant calls.
+MfccFrames extractMfccFrames(
+  Float32List signal,
+  MfccPreset preset, {
+  MfccScratch? scratch,
+}) {
   const numCoefs = kCepstralCoefficientCount;
   final window = preset.windowLength;
   final fftSize = preset.fftSize;
   final tables = _getMfccTables(fftSize, window);
+  final activeScratch = scratch != null && scratch.frame.length == fftSize
+      ? scratch
+      : MfccScratch(fftSize);
   Float32List samples;
   if (signal.length < window) {
     samples = Float32List(window);
@@ -236,10 +255,10 @@ MfccFrames extractMfccFrames(Float32List signal, MfccPreset preset) {
   final rawCount = ((samples.length - window) ~/ stride) + 1;
   final frameCount = rawCount < 1 ? 1 : rawCount;
   final flat = Float64List(frameCount * numCoefs);
-  final frame = tables.scratchFrame;
-  final imag = tables.scratchImag;
-  final spectrum = tables.scratchSpectrum;
-  final mel = tables.scratchMel;
+  final frame = activeScratch.frame;
+  final imag = activeScratch.imag;
+  final spectrum = activeScratch.spectrum;
+  final mel = activeScratch.mel;
   final dctScalingFactor = tables.dctScalingFactor;
   final filterbank = tables.filterbank;
   final filterStarts = filterbank.starts;

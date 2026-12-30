@@ -123,7 +123,21 @@ void _espeakSynthIsolateMain(SendPort ready) {
 
 /// Serial production synthesizer. Safe to call from many `align` jobs.
 final class EspeakSynthHost {
+  /// Default idle watchdog budget per synthesized item.
+  static const Duration kDefaultItemTimeout = Duration(seconds: 30);
+
+  static Isolate? _isolate;
   static SendPort? _commands;
+  static ReceivePort? _errorPort;
+  static ReceivePort? _exitPort;
+  // Long-lived host subscriptions are cancelled in _resetHostState().
+  // ignore: cancel_subscriptions
+  static StreamSubscription<Object?>? _errorSub;
+  // ignore: cancel_subscriptions
+  static StreamSubscription<Object?>? _exitSub;
+  static Completer<SendPort>? _readyCompleter;
+  static Completer<Object>? _activeDone;
+  static int? _activeId;
   static Future<void>? _starting;
   static Future<void> _queue = Future<void>.value();
   static int _nextId = 1;
@@ -141,6 +155,12 @@ final class EspeakSynthHost {
   static void Function(int synthesizedCount)? debugOnBatchItemSynthesized;
 
   @visibleForTesting
+  static void Function(SendPort ready)? debugIsolateEntryOverride;
+
+  @visibleForTesting
+  static Duration? debugItemTimeoutOverride;
+
+  @visibleForTesting
   static void debugResetReceivePortCount() {
     _debugReceivePortCount = 0;
   }
@@ -149,27 +169,103 @@ final class EspeakSynthHost {
   static void debugResetBatchHooks() {
     _debugLastBatchSynthesizedCount = 0;
     debugOnBatchItemSynthesized = null;
+    debugIsolateEntryOverride = null;
+    debugItemTimeoutOverride = null;
+  }
+
+  @visibleForTesting
+  static void debugKillHost() => _killHost();
+
+  static void _failWaiters(SpokenReferenceException error) {
+    final ready = _readyCompleter;
+    _readyCompleter = null;
+    if (ready != null && !ready.isCompleted) {
+      ready.completeError(error);
+    }
+    final active = _activeDone;
+    _activeDone = null;
+    _activeId = null;
+    if (active != null && !active.isCompleted) {
+      active.completeError(error);
+    }
+  }
+
+  static void _resetHostState() {
+    final errorSub = _errorSub;
+    final exitSub = _exitSub;
+    final errorPort = _errorPort;
+    final exitPort = _exitPort;
+    _errorSub = null;
+    _exitSub = null;
+    _errorPort = null;
+    _exitPort = null;
+    _isolate = null;
+    _commands = null;
+    _starting = null;
+    if (errorSub != null) unawaited(errorSub.cancel());
+    if (exitSub != null) unawaited(exitSub.cancel());
+    errorPort?.close();
+    exitPort?.close();
+  }
+
+  static void _killHost() {
+    final isolate = _isolate;
+    _resetHostState();
+    isolate?.kill(priority: Isolate.immediate);
+  }
+
+  static void _handleHostCrash(String detail) {
+    _log.warning(detail);
+    _resetHostState();
+    _failWaiters(SpokenReferenceException(message: detail));
   }
 
   static Future<void> _ensureStarted() async {
     if (_commands != null) return;
     _starting ??= () async {
       final ready = ReceivePort();
+      final readyCompleter = Completer<SendPort>();
+      final errorPort = ReceivePort();
+      final exitPort = ReceivePort();
+      _readyCompleter = readyCompleter;
+      _errorPort = errorPort;
+      _exitPort = exitPort;
+      // Listen for uncaught errors and unexpected exit so a native crash/OOM
+      // fails waiters immediately and lets the next job respawn a clean host.
+      _errorSub = errorPort.listen((message) {
+        if (!identical(_errorPort, errorPort)) return;
+        _handleHostCrash('eSpeak synth isolate crashed: $message');
+      });
+      _exitSub = exitPort.listen((_) {
+        if (!identical(_exitPort, exitPort)) return;
+        _handleHostCrash('eSpeak synth isolate exited unexpectedly');
+      });
+      final readySub = ready.listen((message) {
+        if (!readyCompleter.isCompleted) {
+          readyCompleter.complete(message as SendPort);
+        }
+      });
       try {
-        await Isolate.spawn(
-          _espeakSynthIsolateMain,
+        final entry = debugIsolateEntryOverride ?? _espeakSynthIsolateMain;
+        final isolate = await Isolate.spawn(
+          entry,
           ready.sendPort,
+          onError: errorPort.sendPort,
+          onExit: exitPort.sendPort,
           debugName: 'espeak_synth',
         );
-        _commands = await ready.first as SendPort;
+        _isolate = isolate;
+        _commands = await readyCompleter.future;
       } finally {
+        _readyCompleter = null;
+        await readySub.cancel();
         ready.close();
       }
     }();
     try {
       await _starting;
     } catch (_) {
-      _starting = null;
+      _resetHostState();
       rethrow;
     }
   }
@@ -182,12 +278,14 @@ final class EspeakSynthHost {
     required String language,
     AlignmentCancelToken? cancel,
     bool phonemesOnly = false,
+    Duration? itemTimeout,
   }) async {
     final results = await synthesizeBatch(
       texts: [text],
       language: language,
       cancel: cancel,
       phonemesOnly: phonemesOnly,
+      itemTimeout: itemTimeout,
     );
     final raw = results.single;
     if (raw is SpokenReferenceException) throw raw;
@@ -206,6 +304,7 @@ final class EspeakSynthHost {
     required String language,
     AlignmentCancelToken? cancel,
     bool phonemesOnly = false,
+    Duration? itemTimeout,
   }) {
     if (cancel?.isCancelled ?? false) {
       return Future<List<Object>>.error(
@@ -229,6 +328,7 @@ final class EspeakSynthHost {
           language: language,
           cancel: cancel,
           phonemesOnly: phonemesOnly,
+          itemTimeout: itemTimeout,
         );
       } finally {
         released.complete();
@@ -241,6 +341,7 @@ final class EspeakSynthHost {
     required String language,
     AlignmentCancelToken? cancel,
     bool phonemesOnly = false,
+    Duration? itemTimeout,
   }) async {
     await _ensureStarted();
     if (cancel?.isCancelled ?? false) {
@@ -252,11 +353,40 @@ final class EspeakSynthHost {
     final id = _nextId++;
     _debugReceivePortCount++;
     final reply = ReceivePort();
-    final onItem = debugOnBatchItemSynthesized;
-    final progress = onItem == null ? null : ReceivePort();
-    final progressSub = progress?.listen((count) {
-      if (count is int) onItem?.call(count);
+    final progress = ReceivePort();
+    final done = Completer<Object>();
+    _activeDone = done;
+    _activeId = id;
+
+    final watchdogDuration =
+        itemTimeout ?? debugItemTimeoutOverride ?? kDefaultItemTimeout;
+    Timer? watchdog;
+    void armWatchdog() {
+      watchdog?.cancel();
+      watchdog = Timer(watchdogDuration, () {
+        if (done.isCompleted) return;
+        _killHost();
+        done.completeError(
+          const SpokenReferenceException(
+            reason: AlignmentFailureReason.timedOut,
+            message: 'eSpeak synth timed out',
+          ),
+        );
+      });
+    }
+
+    final replySub = reply.listen((message) {
+      if (!done.isCompleted) done.complete(message as Object);
     });
+    final onItem = debugOnBatchItemSynthesized;
+    final progressSub = progress.listen((count) {
+      if (count is int) {
+        armWatchdog();
+        onItem?.call(count);
+      }
+    });
+
+    armWatchdog();
     _commands!.send(
       _EspeakBatchJob(
         id: id,
@@ -266,14 +396,15 @@ final class EspeakSynthHost {
         libraryPath: resolveEspeakLibraryPath(),
         dataPath: resolveEspeakDataPath(),
         phonemesOnly: phonemesOnly,
-        progressPort: progress?.sendPort,
+        progressPort: progress.sendPort,
       ),
     );
     cancel?.onCancel(() {
+      if (done.isCompleted || _activeId != id) return;
       _commands?.send(_EspeakCancel(id));
     });
     try {
-      final raw = await reply.first;
+      final raw = await done.future;
       if (raw is _EspeakBatchResult) {
         _debugLastBatchSynthesizedCount = raw.synthesizedCount;
         if (cancel?.isCancelled ?? false) {
@@ -295,8 +426,14 @@ final class EspeakSynthHost {
         message: 'unexpected synth payload ${raw.runtimeType}',
       );
     } finally {
-      await progressSub?.cancel();
-      progress?.close();
+      watchdog?.cancel();
+      if (identical(_activeDone, done)) {
+        _activeDone = null;
+        _activeId = null;
+      }
+      await replySub.cancel();
+      await progressSub.cancel();
+      progress.close();
       reply.close();
     }
   }

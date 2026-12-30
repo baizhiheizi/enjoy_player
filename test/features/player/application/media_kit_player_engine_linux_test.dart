@@ -99,6 +99,70 @@ void main() {
       expect(engine, isNotNull);
     });
 
+    test(
+      'desktop defaults to hardware acceleration with uncapped framebuffer',
+      () {
+        final config = MediaKitPlayerEngine.videoControllerConfigurationFor(
+          isAndroid: false,
+          isIOS: false,
+          isLinux: true,
+          environment: const {},
+        );
+        expect(config.enableHardwareAcceleration, isTrue);
+        expect(config.hwdec, 'auto-safe');
+        expect(config.width, isNull);
+        expect(config.height, isNull);
+      },
+    );
+
+    test('Linux software-GL environment falls back to software rendering', () {
+      final swConfig = MediaKitPlayerEngine.videoControllerConfigurationFor(
+        isAndroid: false,
+        isIOS: false,
+        isLinux: true,
+        environment: const {'LIBGL_ALWAYS_SOFTWARE': '1'},
+      );
+      expect(swConfig.enableHardwareAcceleration, isFalse);
+      expect(swConfig.width, isNull);
+      expect(swConfig.height, isNull);
+
+      final disabledFlagConfig =
+          MediaKitPlayerEngine.videoControllerConfigurationFor(
+            isAndroid: false,
+            isIOS: false,
+            isLinux: true,
+            environment: const {'LIBGL_ALWAYS_SOFTWARE': '0'},
+          );
+      expect(disabledFlagConfig.enableHardwareAcceleration, isTrue);
+    });
+
+    test('explicit software fallback override disables hwaccel on desktop', () {
+      final engine = MediaKitPlayerEngine(enableHardwareAcceleration: false);
+      final config = engine.debugVideoControllerConfiguration;
+      expect(config.enableHardwareAcceleration, isFalse);
+      expect(config.width, isNull);
+      expect(config.height, isNull);
+    });
+
+    test('mobile platforms return stock VideoControllerConfiguration', () {
+      final android = MediaKitPlayerEngine.videoControllerConfigurationFor(
+        isAndroid: true,
+        isIOS: false,
+        isLinux: false,
+        environment: const {'LIBGL_ALWAYS_SOFTWARE': '1'},
+      );
+      final ios = MediaKitPlayerEngine.videoControllerConfigurationFor(
+        isAndroid: false,
+        isIOS: true,
+        isLinux: false,
+        environment: const {'LIBGL_ALWAYS_SOFTWARE': '1'},
+      );
+      expect(android.width, isNull);
+      expect(android.height, isNull);
+      expect(ios.width, isNull);
+      expect(ios.height, isNull);
+    });
+
     test('warmVideoSurface does not throw on Linux', () {
       final engine = MediaKitPlayerEngine();
       expect(() => engine.warmVideoSurface(), returnsNormally);

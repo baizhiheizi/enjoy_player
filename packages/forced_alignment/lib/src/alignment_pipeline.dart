@@ -48,8 +48,9 @@ Object runAlignPipeline({
   const includePhones = true;
   const preset = kMfccPresetMedium;
   final hop = preset.windowStride / kAlignmentSampleRate;
-  final refFrames = extractMfccFrames(spoken.pcm, preset);
-  final srcFrames = extractMfccFrames(sourcePcm, preset);
+  final scratch = MfccScratch(preset.fftSize);
+  final refFrames = extractMfccFrames(spoken.pcm, preset, scratch: scratch);
+  final srcFrames = extractMfccFrames(sourcePcm, preset, scratch: scratch);
   final frameMap = mapReferenceFramesToSource(
     refFrames,
     srcFrames,

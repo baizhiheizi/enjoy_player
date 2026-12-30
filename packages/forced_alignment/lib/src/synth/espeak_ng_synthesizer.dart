@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import '../constants.dart';
 import '../failures.dart';
@@ -18,6 +19,58 @@ import 'resample.dart';
 import 'spoken_reference.dart';
 
 final _log = Logger('forced_alignment');
+
+/// High safety cap guarding against an unterminated native event array while
+/// avoiding silent truncation of long utterances past 64 events.
+const int kMaxEspeakEventsPerCallback = 65536;
+
+/// Reads eSpeak events until [espeakEventListTerminated] or
+/// [kMaxEspeakEventsPerCallback] is reached.
+@visibleForTesting
+void collectEspeakEvents(
+  Pointer<EspeakEvent> events,
+  List<EspeakWordEvent> words,
+  List<EspeakPhoneEvent> phones, {
+  Uint8List? phonemeScratch,
+  int maxEvents = kMaxEspeakEventsPerCallback,
+}) {
+  if (events == nullptr) return;
+  final scratch = phonemeScratch ?? Uint8List(8);
+  for (var i = 0; i < maxEvents; i++) {
+    final event = events[i];
+    if (event.type == espeakEventListTerminated) break;
+    if (event.type == espeakEventWord) {
+      words.add(
+        EspeakWordEvent(
+          textPosition: event.textPosition,
+          length: event.length,
+          audioMs: event.audioPosition,
+        ),
+      );
+    } else if (event.type == espeakEventPhoneme) {
+      final phone = _readPhonemeWithScratch(event, scratch);
+      if (phone.isNotEmpty) {
+        phones.add(
+          EspeakPhoneEvent(
+            phone: phone,
+            audioMs: event.audioPosition,
+            textPosition: event.textPosition,
+          ),
+        );
+      }
+    }
+  }
+}
+
+String _readPhonemeWithScratch(EspeakEvent event, Uint8List scratch) {
+  var len = 0;
+  for (var i = 0; i < 8; i++) {
+    final b = event.idBytes[i];
+    if (b == 0) break;
+    scratch[len++] = b;
+  }
+  return decodeEspeakPhonemeIdBytes(Uint8List.sublistView(scratch, 0, len));
+}
 
 /// Production spoken reference: eSpeak-NG `espeak_Synth` + WORD/PHONEME events.
 final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
@@ -66,44 +119,14 @@ final class EspeakNgSynthesizer implements SpokenReferenceSynthesizer {
       _appendPcm(wav, numsamples);
     }
     if (events != nullptr) {
-      for (var i = 0; i < 64; i++) {
-        final event = events[i];
-        if (event.type == espeakEventListTerminated) break;
-        if (event.type == espeakEventWord) {
-          _words.add(
-            EspeakWordEvent(
-              textPosition: event.textPosition,
-              length: event.length,
-              audioMs: event.audioPosition,
-            ),
-          );
-        } else if (event.type == espeakEventPhoneme) {
-          final phone = _readPhoneme(event);
-          if (phone.isNotEmpty) {
-            _phones.add(
-              EspeakPhoneEvent(
-                phone: phone,
-                audioMs: event.audioPosition,
-                textPosition: event.textPosition,
-              ),
-            );
-          }
-        }
-      }
+      collectEspeakEvents(
+        events,
+        _words,
+        _phones,
+        phonemeScratch: _phonemeScratch,
+      );
     }
     return 0;
-  }
-
-  static String _readPhoneme(EspeakEvent event) {
-    var len = 0;
-    for (var i = 0; i < 8; i++) {
-      final b = event.idBytes[i];
-      if (b == 0) break;
-      _phonemeScratch[len++] = b;
-    }
-    return decodeEspeakPhonemeIdBytes(
-      Uint8List.sublistView(_phonemeScratch, 0, len),
-    );
   }
 
   static EspeakNgBindings _open() {

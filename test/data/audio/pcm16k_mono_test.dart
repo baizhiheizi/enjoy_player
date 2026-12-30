@@ -190,4 +190,25 @@ void main() {
       isFalse,
     );
   });
+
+  test('pre-cancelled token fails fast across decode entrypoints', () async {
+    final token = AlignmentCancelToken()..cancel();
+    await expectLater(
+      decodeToPcm16kMono(Uint8List.fromList([1, 2, 3, 4]), cancel: token),
+      throwsA(isA<Pcm16kDecodeException>()),
+    );
+    await expectLater(
+      decodeFileToPcm16kMono('/nonexistent.wav', cancel: token),
+      throwsA(isA<Pcm16kDecodeException>()),
+    );
+    await expectLater(
+      decodeFileWindowToPcm16kMono(
+        pathOrUri: '/nonexistent.wav',
+        startSeconds: 0,
+        durationSeconds: 5,
+        cancel: token,
+      ),
+      throwsA(isA<Pcm16kDecodeException>()),
+    );
+  });
 }
