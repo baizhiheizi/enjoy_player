@@ -96,9 +96,7 @@ class MediaKitPlayerEngine
     if (explicit != null) {
       _unregisterAudioFocus = explicit.registerLesson(this, callbacks);
       _audioFocusRegistered = true;
-      return;
-    }
-    if (_useProcessAudioFocus) {
+    } else if (_useProcessAudioFocus) {
       _unregisterAudioFocus = AudioFocusCoordinator.registerProcessLesson(
         this,
         callbacks,
@@ -108,36 +106,52 @@ class MediaKitPlayerEngine
   }
 
   Future<void> _pauseForAudioFocus() async {
-    if (_disposed) return;
     final player = __player;
-    if (player == null || !player.state.playing) return;
+    if (_disposed || player == null || !player.state.playing) return;
     await player.pause();
   }
 
   Future<void> _resumeForAudioFocus() async {
-    if (_disposed) return;
-    final player = __player;
-    if (player == null) return;
-    if (!await _notifyLessonPlay() || _disposed) return;
-    await player.play();
+    if (_disposed || __player == null) return;
+    final opGen = _openGen;
+    if (!await _notifyLessonPlay() || _disposed || opGen != _openGen) return;
+    await _runWithLessonFocusRollback(opGen, () => __player!.play());
   }
 
   Future<bool> _notifyLessonPlay() async {
     _ensureAudioFocusRegistered();
     final focus = _activeAudioFocus;
     if (focus == null) return true;
-    final granted = await focus.beginLesson(this);
-    return granted && !_disposed && focus.isPlaybackActive(this);
+    return await focus.beginLesson(this) &&
+        !_disposed &&
+        focus.isPlaybackActive(this);
   }
 
-  bool _isLessonFocusStillActive() {
+  Future<bool> _verifyOpenFocus(int openGen) async {
+    if (_disposed || openGen != _openGen) return false;
     final focus = _activeAudioFocus;
-    return focus == null || focus.isPlaybackActive(this);
+    if (focus == null || focus.isPlaybackActive(this)) return true;
+    await _player.stop();
+    focus.releaseLesson(this);
+    return false;
   }
 
-  void _notifyLessonInactive() {
-    _activeAudioFocus?.releaseLesson(this);
+  Future<void> _runWithLessonFocusRollback(
+    int expectedGen,
+    Future<void> Function() body,
+  ) async {
+    try {
+      await body();
+    } on Object {
+      final notPlaying = !(__player?.state.playing ?? false);
+      if (!_disposed && expectedGen == _openGen && notPlaying) {
+        _notifyLessonInactive();
+      }
+      rethrow;
+    }
   }
+
+  void _notifyLessonInactive() => _activeAudioFocus?.releaseLesson(this);
 
   mk.Player get _player {
     final existing = __player;
@@ -378,62 +392,53 @@ class MediaKitPlayerEngine
       return;
     }
     if (!await _notifyLessonPlay() || _disposed || openGen != _openGen) return;
-    await _player.open(mk.Media(uri), play: false);
-    if (_disposed || openGen != _openGen) return;
-    if (!_isLessonFocusStillActive()) {
-      await _player.stop();
-      _notifyLessonInactive();
-      return;
-    }
-    await _player.play();
-    if (_disposed || openGen != _openGen) return;
-    if (!_isLessonFocusStillActive()) {
-      await _player.stop();
-      _notifyLessonInactive();
-    }
+    await _runWithLessonFocusRollback(openGen, () async {
+      await _player.open(mk.Media(uri), play: false);
+      if (!await _verifyOpenFocus(openGen)) return;
+      await _player.play();
+      await _verifyOpenFocus(openGen);
+    });
   }
 
   @override
   Future<void> disableRenderedSubtitles() async {
-    if (_disposed) return;
-    await _player.setSubtitleTrack(mk.SubtitleTrack.no());
+    if (!_disposed) await _player.setSubtitleTrack(mk.SubtitleTrack.no());
   }
 
   @override
   Future<void> seek(Duration target) async {
-    if (_disposed) return;
-    await _player.seek(target);
+    if (!_disposed) await _player.seek(target);
   }
 
   @override
   Future<void> setRate(double rate) async {
-    if (_disposed) return;
-    await _player.setRate(rate);
+    if (!_disposed) await _player.setRate(rate);
   }
 
   @override
   Future<void> setVolumeNormalized(double volume) async {
-    if (_disposed) return;
-    await _player.setVolume(volume.clamp(0, 1) * kVolumeScale);
+    if (!_disposed) await _player.setVolume(volume.clamp(0, 1) * kVolumeScale);
   }
 
   @override
   Future<void> playOrPause() async {
     if (_disposed) return;
-    final wasPlaying = __player?.state.playing ?? false;
-    if (!wasPlaying) {
-      if (!await _notifyLessonPlay() || _disposed) return;
-    } else {
+    final opGen = _openGen;
+    if (__player?.state.playing ?? false) {
       _notifyLessonInactive();
+      await _player.playOrPause();
+      return;
     }
-    await _player.playOrPause();
+    if (!await _notifyLessonPlay() || _disposed || opGen != _openGen) return;
+    await _runWithLessonFocusRollback(opGen, () => _player.playOrPause());
   }
 
   @override
   Future<void> play() async {
     if (_disposed) return;
-    if (!await _notifyLessonPlay() || _disposed) return;
-    await _player.play();
+    final opGen = _openGen;
+    if (!await _notifyLessonPlay() || _disposed || opGen != _openGen) return;
+    await _runWithLessonFocusRollback(opGen, () => _player.play());
   }
 
   @override
@@ -451,10 +456,8 @@ class MediaKitPlayerEngine
   }
 
   @override
-  Future<Uint8List?> screenshot({String? format}) async {
-    if (_disposed) return null;
-    return _player.screenshot(format: format);
-  }
+  Future<Uint8List?> screenshot({String? format}) async =>
+      _disposed ? null : _player.screenshot(format: format);
 
   @override
   void warmVideoSurface() {}

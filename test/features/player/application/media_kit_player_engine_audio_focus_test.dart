@@ -85,6 +85,10 @@ final class _FakeMkPlayer implements mk.Player {
   int stopCalls = 0;
   Completer<void>? openEntered;
   Completer<void>? openGate;
+  Object? openError;
+  Object? playError;
+  bool setPlayingBeforePlayError = false;
+  Object? playOrPauseError;
 
   @override
   mk.PlayerState get state => mk.PlayerState(playing: _playing);
@@ -101,13 +105,41 @@ final class _FakeMkPlayer implements mk.Player {
       openGate = null;
       await gate.future;
     }
+    final err = openError;
+    if (err != null) {
+      openError = null;
+      throw err;
+    }
   }
 
   @override
   Future<void> play() async {
     playCalls++;
+    final err = playError;
+    if (err != null) {
+      playError = null;
+      if (setPlayingBeforePlayError) {
+        _playing = true;
+        playingController.add(true);
+      }
+      throw err;
+    }
     _playing = true;
     playingController.add(true);
+  }
+
+  @override
+  Future<void> playOrPause() async {
+    final err = playOrPauseError;
+    if (err != null) {
+      playOrPauseError = null;
+      throw err;
+    }
+    if (_playing) {
+      await pause();
+    } else {
+      await play();
+    }
   }
 
   @override
@@ -349,6 +381,121 @@ void main() {
 
       expect(fakePlayer.stopCalls, 0);
       expect(fakePlayer.playCalls, 1);
+      expect(coordinator.isPlaybackActive(engine), isTrue);
+    },
+  );
+
+  test(
+    'current open throwing in native open or play releases focus and rethrows',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer()..openError = StateError('open-failed');
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      )..noteVideoControllerAttachedForTest();
+      addTearDown(engine.dispose);
+
+      await expectLater(
+        engine.open(
+          const RemoteUrlPlayableSource('https://cdn.example/bad-open.mp3'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(coordinator.isPlaybackActive(engine), isFalse);
+
+      fakePlayer.playError = StateError('play-failed');
+      await expectLater(
+        engine.open(
+          const RemoteUrlPlayableSource('https://cdn.example/bad-play.mp3'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(coordinator.isPlaybackActive(engine), isFalse);
+    },
+  );
+
+  test(
+    'stale delayed open A throwing after open B rethrows without releasing B focus',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer();
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      )..noteVideoControllerAttachedForTest();
+      addTearDown(engine.dispose);
+
+      final firstEntered = Completer<void>();
+      final firstGate = Completer<void>();
+      fakePlayer.openEntered = firstEntered;
+      fakePlayer.openGate = firstGate;
+
+      final openA = engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/a-err.mp3'),
+      );
+      final openAError = expectLater(openA, throwsA(isA<StateError>()));
+      await firstEntered.future;
+      fakePlayer.openEntered = null;
+
+      await engine.open(
+        const RemoteUrlPlayableSource('https://cdn.example/b-ok.mp3'),
+      );
+      expect(fakePlayer.playCalls, 1);
+      expect(coordinator.isPlaybackActive(engine), isTrue);
+
+      firstGate.completeError(StateError('open-a-failed'));
+      await openAError;
+
+      expect(fakePlayer.playCalls, 1);
+      expect(fakePlayer.stopCalls, 0);
+      expect(coordinator.isPlaybackActive(engine), isTrue);
+    },
+  );
+
+  test(
+    'play and playOrPause throwing while idle release focus; play throwing while playing preserves focus',
+    () async {
+      final session = _FakeAudioSession();
+      final coordinator = AudioFocusCoordinator(sessionAdapter: session);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await session.close();
+      });
+
+      final fakePlayer = _FakeMkPlayer()..playError = StateError('play-boom');
+      final engine = MediaKitPlayerEngine(
+        audioFocus: coordinator,
+        ensureInitialized: () {},
+        playerFactory: () => fakePlayer,
+      );
+      addTearDown(engine.dispose);
+
+      await expectLater(engine.play(), throwsA(isA<StateError>()));
+      expect(coordinator.isPlaybackActive(engine), isFalse);
+
+      fakePlayer.playOrPauseError = StateError('toggle-boom');
+      await expectLater(engine.playOrPause(), throwsA(isA<StateError>()));
+      expect(coordinator.isPlaybackActive(engine), isFalse);
+
+      fakePlayer
+        ..playError = StateError('late-play-boom')
+        ..setPlayingBeforePlayError = true;
+      await expectLater(engine.play(), throwsA(isA<StateError>()));
       expect(coordinator.isPlaybackActive(engine), isTrue);
     },
   );
