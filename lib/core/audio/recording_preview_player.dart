@@ -1,19 +1,26 @@
-/// Dedicated [media_kit.Player] for shadow-reading take previews (ADR-0003 scope).
+/// Dedicated lazy [media_kit.Player] for short previews and shadow-reading
+/// takes (ADR-0003 scope).
 ///
 /// Separate from [PlayerController]'s engine so lesson playback is not replaced.
-///
-/// [stop] clears the loaded file path; [play] / [playOrPauseTake] / [playClip]
-/// set it after a successful [open].
+/// Native allocation is deferred until first playback and released after
+/// [kRecordingPreviewIdleTimeout] while stopped or completed.
 library;
 
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:media_kit/media_kit.dart' as mk;
 
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/audio/media_kit_init.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('recordingPreview');
+
+const Duration kRecordingPreviewIdleTimeout = Duration(seconds: 60);
+
+void _noop() {}
 
 /// Arms a one-shot listener that invokes [onEnd] when [position] reaches [end].
 ///
@@ -54,73 +61,341 @@ abstract class RecordingPreviewPlayback {
   Future<void> dispose();
 }
 
-/// Wraps a single `media_kit` player for local WAV (or other) preview files.
-class RecordingPreviewPlayer implements RecordingPreviewPlayback {
-  RecordingPreviewPlayer() : _player = mk.Player();
+/// Extended preview transport adding pause/resume, completion, and URL replay
+/// without widening [RecordingPreviewPlayback] for take-preview stubs.
+abstract interface class RecordingPreviewTransport
+    implements RecordingPreviewPlayback {
+  Stream<void> get completed;
+  Future<void> pause();
+  Future<void> resume();
+  Future<void> playUrl(String url);
+}
 
-  final mk.Player _player;
-  bool _disposed = false;
+/// Wraps a lazily allocated, idle-disposable `media_kit` player for local
+/// previews and short remote audio clips.
+class RecordingPreviewPlayer implements RecordingPreviewTransport {
+  RecordingPreviewPlayer({
+    this._idleTimeout = kRecordingPreviewIdleTimeout,
+    this._audioFocus,
+    this._resolveAudioFocus,
+    @visibleForTesting mk.Player Function()? playerFactory,
+    @visibleForTesting void Function()? ensureInitialized,
+  }) : _playerFactory = playerFactory ?? mk.Player.new,
+       _ensureInitialized =
+           ensureInitialized ??
+           (playerFactory == null ? ensureMediaKitInitialized : _noop);
 
-  /// Absolute path of the file last opened for preview, or null after [stop].
-  String? _loadedPath;
+  final Duration _idleTimeout;
+  final AudioFocusCoordinator? _audioFocus;
+  final AudioFocusCoordinator? Function()? _resolveAudioFocus;
+  final mk.Player Function() _playerFactory;
+  final void Function() _ensureInitialized;
 
+  final StreamController<Duration> _positionController =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration> _durationController =
+      StreamController<Duration>.broadcast();
+  final StreamController<bool> _playingController =
+      StreamController<bool>.broadcast();
+  final StreamController<void> _completedController =
+      StreamController<void>.broadcast();
+  final List<StreamSubscription<Object?>> _playerSubs =
+      <StreamSubscription<Object?>>[];
+
+  mk.Player? _player;
+  Timer? _idleTimer;
   StreamSubscription<Duration>? _clipEndSub;
+  AudioFocusCoordinator? _registeredFocus;
+  void Function()? _unregisterFocus;
+  String? _loadedPath;
   int _clipGeneration = 0;
+  bool _disposed = false;
+  bool _opening = false;
+  bool _playing = false;
+  bool _paused = false;
 
-  /// Absolute path of the media currently loaded, if any.
+  @visibleForTesting
+  bool get hasNativePlayer => _player != null;
+
   @override
   String? get loadedPath => _loadedPath;
 
   @override
-  Stream<Duration> get position => _player.stream.position;
+  Stream<Duration> get position => _positionController.stream;
 
   @override
-  Stream<Duration> get duration => _player.stream.duration;
+  Stream<Duration> get duration => _durationController.stream;
 
   @override
-  Stream<bool> get playing => _player.stream.playing;
+  Stream<bool> get playing => _playingController.stream;
+
+  @override
+  Stream<void> get completed => _completedController.stream;
+
+  AudioFocusCoordinator? get _effectiveFocus =>
+      _audioFocus ?? _resolveAudioFocus?.call();
+
+  void _ensureFocusRegistered() {
+    final focus = _effectiveFocus;
+    if (identical(focus, _registeredFocus)) return;
+    _unregisterFocus?.call();
+    _unregisterFocus = null;
+    _registeredFocus = focus;
+    if (focus == null) return;
+    _unregisterFocus = focus.registerPreview(
+      this,
+      AudioFocusClientCallbacks(
+        pause: _pauseForFocus,
+        resume: _resumeForFocus,
+        isPlaying: () => _playing,
+      ),
+    );
+  }
+
+  Future<void> _pauseForFocus() async {
+    if (_disposed || _player == null || !_playing) return;
+    _clipGeneration++;
+    await _cancelClipWatcher();
+    _paused = true;
+    _playing = false;
+    _cancelIdleTimer();
+    await _player?.pause();
+  }
+
+  Future<void> _resumeForFocus() async {
+    if (_disposed || _player == null || !_paused) return;
+    _cancelIdleTimer();
+    _paused = false;
+    await _player?.play();
+  }
+
+  mk.Player _ensurePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+    if (_disposed) {
+      throw StateError('RecordingPreviewPlayer disposed');
+    }
+    _ensureInitialized();
+    final created = _playerFactory();
+    _player = created;
+    _attachPlayerStreams(created);
+    return created;
+  }
+
+  void _attachPlayerStreams(mk.Player player) {
+    unawaited(_cancelPlayerSubs());
+    _playerSubs.addAll([
+      player.stream.position.listen((event) {
+        if (identical(_player, player) && !_positionController.isClosed) {
+          _positionController.add(event);
+        }
+      }),
+      player.stream.duration.listen((event) {
+        if (identical(_player, player) && !_durationController.isClosed) {
+          _durationController.add(event);
+        }
+      }),
+      player.stream.playing.listen((isPlaying) {
+        if (!identical(_player, player)) return;
+        _playing = isPlaying;
+        if (isPlaying) {
+          _paused = false;
+          _cancelIdleTimer();
+        } else if (!_paused && !_opening) {
+          _armIdleTimer();
+          _registeredFocus?.releasePreview(this);
+        }
+        if (!_playingController.isClosed) {
+          _playingController.add(isPlaying);
+        }
+      }),
+      player.stream.completed.where((ended) => ended).listen((_) {
+        if (!identical(_player, player)) return;
+        _playing = false;
+        _paused = false;
+        _registeredFocus?.releasePreview(this);
+        _armIdleTimer();
+        if (!_completedController.isClosed) {
+          _completedController.add(null);
+        }
+      }),
+    ]);
+  }
+
+  Future<void> _cancelPlayerSubs() async {
+    if (_playerSubs.isEmpty) return;
+    final subs = List<StreamSubscription<Object?>>.of(_playerSubs);
+    _playerSubs.clear();
+    await Future.wait(subs.map((sub) => sub.cancel()));
+  }
+
+  void _cancelIdleTimer() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
+  }
+
+  void _armIdleTimer() {
+    _cancelIdleTimer();
+    if (_disposed || _player == null || _playing || _paused || _opening) return;
+    _idleTimer = Timer(_idleTimeout, () {
+      _idleTimer = null;
+      unawaited(_releaseNativePlayerForIdle());
+    });
+  }
+
+  Future<void> _releaseNativePlayerForIdle() async {
+    if (_disposed || _playing || _paused || _opening) return;
+    final player = _player;
+    if (player == null) return;
+    _player = null;
+    _loadedPath = null;
+    _playing = false;
+    _paused = false;
+    _clipGeneration++;
+    await _cancelClipWatcher();
+    await _cancelPlayerSubs();
+    _registeredFocus?.releasePreview(this);
+    try {
+      await player.dispose();
+    } on Object catch (e, st) {
+      _log.warning('idle preview player dispose failed', e, st);
+    }
+  }
 
   /// Plays [path] from disk from the start; stops any current preview first.
   @override
   Future<void> play(String path) async {
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
+    _requireNotDisposed();
     final file = File(path);
     if (!await file.exists()) {
       throw StateError('Recording file missing: $path');
     }
+    _requireNotDisposed();
     final abs = file.absolute.path;
     final uri = Uri.file(abs).toString();
+    await _openAndPlay(
+      media: mk.Media(uri),
+      loadedPath: abs,
+      failureMessage: 'preview playback failed',
+    );
+  }
+
+  /// Streams [url] directly through `media_kit`.
+  @override
+  Future<void> playUrl(String url) async {
+    _requireNotDisposed();
+    await _openAndPlay(
+      media: mk.Media(url),
+      loadedPath: null,
+      failureMessage: 'preview url playback failed',
+    );
+  }
+
+  Future<void> _openAndPlay({
+    required mk.Media media,
+    required String? loadedPath,
+    required String failureMessage,
+    Duration? clipEnd,
+  }) async {
+    final gen = ++_clipGeneration;
+    _cancelIdleTimer();
+    _opening = true;
+    _paused = false;
     try {
-      await stop();
-      await _player.open(mk.Media(uri));
-      await _player.play();
-      _loadedPath = abs;
+      await _cancelClipWatcher();
+      final current = _player;
+      if (current != null) {
+        await current.stop();
+        _playing = false;
+      }
+      _loadedPath = null;
+      if (_disposed || gen != _clipGeneration) return;
+      _ensureFocusRegistered();
+      await _registeredFocus?.beginPreview(this);
+      if (_disposed || gen != _clipGeneration) return;
+      final player = _ensurePlayer();
+      await player.open(media);
+      if (_disposed || gen != _clipGeneration) return;
+      _loadedPath = loadedPath;
+      await player.play();
+      if (_disposed || gen != _clipGeneration) return;
+      _playing = true;
+      if (clipEnd != null) {
+        _clipEndSub = armClipEndWatcher(
+          position: _positionController.stream,
+          end: clipEnd,
+          onEnd: () {
+            if (gen != _clipGeneration || _disposed) return;
+            unawaited(stop());
+          },
+        );
+      }
     } catch (e, st) {
-      _log.warning('preview playback failed', e, st);
+      _log.warning(failureMessage, e, st);
+      _playing = false;
+      _loadedPath = null;
+      rethrow;
+    } finally {
+      _opening = false;
+      if (!_playing && !_paused && !_disposed && _player != null) {
+        _armIdleTimer();
+      }
+    }
+  }
+
+  /// Seeks within the currently loaded media; no-op if nothing is allocated.
+  @override
+  Future<void> seek(Duration position) async {
+    _requireNotDisposed();
+    final player = _player;
+    if (player == null) return;
+    await player.seek(position);
+  }
+
+  /// Pauses playback while retaining the native player for [resume].
+  @override
+  Future<void> pause() async {
+    if (_disposed) return;
+    _clipGeneration++;
+    await _cancelClipWatcher();
+    final player = _player;
+    if (player == null) return;
+    _paused = true;
+    _playing = false;
+    _cancelIdleTimer();
+    _registeredFocus?.releasePreview(this);
+    await player.pause();
+  }
+
+  /// Resumes a paused preview without reloading media.
+  @override
+  Future<void> resume() async {
+    _requireNotDisposed();
+    final player = _player;
+    if (player == null) return;
+    final gen = _clipGeneration;
+    _cancelIdleTimer();
+    _ensureFocusRegistered();
+    await _registeredFocus?.beginPreview(this);
+    if (_disposed || gen != _clipGeneration || !identical(_player, player)) {
+      return;
+    }
+    _paused = false;
+    try {
+      await player.play();
+      _playing = true;
+    } on Object {
+      _playing = false;
+      _registeredFocus?.releasePreview(this);
+      _armIdleTimer();
       rethrow;
     }
   }
 
-  /// Seeks within the currently loaded media.
-  @override
-  Future<void> seek(Duration position) async {
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
-    await _player.seek(position);
-  }
-
   /// Plays [path] from [start] until [end], then [stop]s.
-  ///
-  /// Uses media_kit [Media.start]/[Media.end] — seeking right after [open]
-  /// is often ignored and would play from 0 until [end].
   @override
   Future<void> playClip(String path, Duration start, Duration end) async {
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
+    _requireNotDisposed();
     if (end <= start) {
       throw ArgumentError.value(end, 'end', 'must be greater than start');
     }
@@ -128,40 +403,31 @@ class RecordingPreviewPlayer implements RecordingPreviewPlayback {
     if (!await file.exists()) {
       throw StateError('Recording file missing: $path');
     }
+    _requireNotDisposed();
     final abs = file.absolute.path;
     final uri = Uri.file(abs).toString();
-    final gen = ++_clipGeneration;
-    try {
-      await _cancelClipWatcher();
-      await _player.stop();
-      _loadedPath = null;
-      await _player.open(mk.Media(uri, start: start, end: end));
-      _loadedPath = abs;
-      await _player.play();
-      _clipEndSub = armClipEndWatcher(
-        position: _player.stream.position,
-        end: end,
-        onEnd: () {
-          if (gen != _clipGeneration || _disposed) return;
-          unawaited(stop());
-        },
-      );
-    } catch (e, st) {
-      _log.warning('preview clip playback failed', e, st);
-      rethrow;
-    }
+    await _openAndPlay(
+      media: mk.Media(uri, start: start, end: end),
+      loadedPath: abs,
+      clipEnd: end,
+      failureMessage: 'preview clip playback failed',
+    );
   }
 
   /// If [path] is already loaded, toggles play/pause; otherwise opens and plays it.
   @override
   Future<void> playOrPauseTake(String path) async {
-    if (_disposed) {
-      throw StateError('RecordingPreviewPlayer disposed');
-    }
+    _requireNotDisposed();
     final abs = File(path).absolute.path;
-    if (_loadedPath != null && _loadedPath == abs) {
+    final player = _player;
+    if (_loadedPath != null && _loadedPath == abs && player != null) {
       await _cancelClipWatcher();
-      await _player.playOrPause();
+      final currentlyPlaying = _playing || player.state.playing;
+      if (currentlyPlaying) {
+        await pause();
+      } else {
+        await resume();
+      }
       return;
     }
     await play(path);
@@ -172,8 +438,15 @@ class RecordingPreviewPlayer implements RecordingPreviewPlayback {
     if (_disposed) return;
     _clipGeneration++;
     await _cancelClipWatcher();
-    await _player.stop();
     _loadedPath = null;
+    _paused = false;
+    _playing = false;
+    _registeredFocus?.releasePreview(this);
+    final player = _player;
+    if (player != null) {
+      await player.stop();
+      _armIdleTimer();
+    }
   }
 
   @override
@@ -181,9 +454,33 @@ class RecordingPreviewPlayer implements RecordingPreviewPlayback {
     if (_disposed) return;
     _disposed = true;
     _clipGeneration++;
-    await _cancelClipWatcher();
+    _cancelIdleTimer();
+    _unregisterFocus?.call();
+    _unregisterFocus = null;
+    _registeredFocus = null;
     _loadedPath = null;
-    await _player.dispose();
+    _playing = false;
+    _paused = false;
+    await _cancelClipWatcher();
+    await _cancelPlayerSubs();
+    final player = _player;
+    _player = null;
+    try {
+      await player?.dispose();
+    } finally {
+      await Future.wait([
+        if (!_positionController.isClosed) _positionController.close(),
+        if (!_durationController.isClosed) _durationController.close(),
+        if (!_playingController.isClosed) _playingController.close(),
+        if (!_completedController.isClosed) _completedController.close(),
+      ]);
+    }
+  }
+
+  void _requireNotDisposed() {
+    if (_disposed) {
+      throw StateError('RecordingPreviewPlayer disposed');
+    }
   }
 
   Future<void> _cancelClipWatcher() async {

@@ -1,10 +1,24 @@
+/// Craft card playback adapter backed by [RecordingPreviewTransport].
+library;
+
 import 'dart:async';
 
-import 'package:audioplayers/audioplayers.dart';
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 
 class CraftPreviewController implements CraftCardAudioEngine {
-  AudioPlayer? _player;
+  CraftPreviewController({
+    RecordingPreviewTransport? player,
+    bool? ownsPlayer,
+    this._audioFocus,
+  }) : _injectedPlayer = player,
+       _ownsPlayer = ownsPlayer ?? (player == null);
+
+  final RecordingPreviewTransport? _injectedPlayer;
+  final bool _ownsPlayer;
+  final AudioFocusCoordinator? _audioFocus;
+  RecordingPreviewTransport? _player;
   StreamSubscription<void>? _completeSub;
   final _completeController = StreamController<void>.broadcast();
   bool _disposed = false;
@@ -15,9 +29,8 @@ class CraftPreviewController implements CraftCardAudioEngine {
   @override
   Future<void> playFile(String path) async {
     if (_disposed) return;
-    final player = _player ??= _createPlayer();
-    await player.stop();
-    await player.play(DeviceFileSource(path));
+    final player = _ensurePlayer();
+    await player.play(path);
   }
 
   @override
@@ -45,28 +58,40 @@ class CraftPreviewController implements CraftCardAudioEngine {
   }
 
   @override
-  void dispose() {
+  Future<void> dispose() async {
+    if (_disposed) return;
     _disposed = true;
-    _cancelSubscriptions();
+    await _completeSub?.cancel();
+    _completeSub = null;
     final player = _player;
     _player = null;
-    if (player != null) unawaited(player.dispose());
-    if (!_completeController.isClosed) {
-      unawaited(_completeController.close());
+    try {
+      if (_ownsPlayer && player != null) {
+        await player.dispose();
+      }
+    } finally {
+      if (!_completeController.isClosed) {
+        await _completeController.close();
+      }
     }
   }
 
-  AudioPlayer _createPlayer() {
-    final player = AudioPlayer();
-    _completeSub = player.onPlayerComplete.listen((_) {
+  RecordingPreviewTransport _ensurePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+    final created =
+        _injectedPlayer ??
+        RecordingPreviewPlayer(
+          audioFocus: _audioFocus,
+          resolveAudioFocus: _audioFocus == null
+              ? () => AudioFocusCoordinator.processActive
+              : null,
+        );
+    _player = created;
+    _completeSub = created.completed.listen((_) {
       if (_disposed) return;
       if (!_completeController.isClosed) _completeController.add(null);
     });
-    return player;
-  }
-
-  void _cancelSubscriptions() {
-    unawaited(_completeSub?.cancel());
-    _completeSub = null;
+    return created;
   }
 }

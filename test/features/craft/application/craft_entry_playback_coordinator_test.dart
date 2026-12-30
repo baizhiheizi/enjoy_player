@@ -740,7 +740,7 @@ void main() {
 
       final preview = CraftPreviewController();
       await preview.seek(const Duration(milliseconds: 500));
-      preview.dispose();
+      await preview.dispose();
       await preview.seek(const Duration(milliseconds: 800));
     },
   );

@@ -9,12 +9,16 @@ import 'package:flutter/foundation.dart' show Listenable, visibleForTesting;
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
 
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/audio/media_kit_init.dart';
 import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_stage_attach_handle.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/core/media/playable_source.dart';
+
+void _noop() {}
 
 /// Single [mk.Player] instance — ADR-0003 / ADR-0015.
 ///
@@ -25,13 +29,25 @@ class MediaKitPlayerEngine
     implements PlayerEngine, PosterCapture, SubtitleTrackControl {
   MediaKitPlayerEngine({
     @visibleForTesting mk.Player Function()? playerFactory,
+    @visibleForTesting void Function()? ensureInitialized,
+    AudioFocusCoordinator? audioFocus,
     bool? enableHardwareAcceleration,
   }) : _playerFactory = playerFactory ?? mk.Player.new,
+       _ensureInitialized =
+           ensureInitialized ??
+           (playerFactory == null ? ensureMediaKitInitialized : _noop),
+       _audioFocus = audioFocus,
+       _useProcessAudioFocus = audioFocus == null && playerFactory == null,
        _enableHardwareAccelerationOverride = enableHardwareAcceleration;
 
   final mk.Player Function() _playerFactory;
+  final void Function() _ensureInitialized;
+  final AudioFocusCoordinator? _audioFocus;
+  final bool _useProcessAudioFocus;
   final bool? _enableHardwareAccelerationOverride;
   mk.Player? __player;
+  void Function()? _unregisterAudioFocus;
+  bool _audioFocusRegistered = false;
 
   final StreamController<Duration> _positionController =
       StreamController<Duration>.broadcast();
@@ -60,12 +76,62 @@ class MediaKitPlayerEngine
   Listenable get nativeBackendAllowedListenable =>
       stageAttachHandle.nativeBackendAllowedListenable;
 
+  AudioFocusCoordinator? get _activeAudioFocus =>
+      _audioFocus ??
+      (_useProcessAudioFocus ? AudioFocusCoordinator.processActive : null);
+
+  void _ensureAudioFocusRegistered() {
+    if (_audioFocusRegistered || _disposed) return;
+    final callbacks = AudioFocusClientCallbacks(
+      pause: _pauseForAudioFocus,
+      resume: _resumeForAudioFocus,
+      isPlaying: () => __player?.state.playing ?? false,
+    );
+    final explicit = _audioFocus;
+    if (explicit != null) {
+      _unregisterAudioFocus = explicit.registerLesson(this, callbacks);
+      _audioFocusRegistered = true;
+      return;
+    }
+    if (_useProcessAudioFocus) {
+      _unregisterAudioFocus = AudioFocusCoordinator.registerProcessLesson(
+        this,
+        callbacks,
+      );
+      _audioFocusRegistered = true;
+    }
+  }
+
+  Future<void> _pauseForAudioFocus() async {
+    if (_disposed) return;
+    final player = __player;
+    if (player == null || !player.state.playing) return;
+    await player.pause();
+  }
+
+  Future<void> _resumeForAudioFocus() async {
+    if (_disposed) return;
+    final player = __player;
+    if (player == null) return;
+    await player.play();
+  }
+
+  Future<void> _notifyLessonPlay() async {
+    _ensureAudioFocusRegistered();
+    await _activeAudioFocus?.beginLesson(this);
+  }
+
+  void _notifyLessonInactive() {
+    _activeAudioFocus?.releaseLesson(this);
+  }
+
   mk.Player get _player {
     final existing = __player;
     if (existing != null) return existing;
     if (_disposed) {
       throw StateError('MediaKitPlayerEngine has been disposed');
     }
+    _ensureInitialized();
     final created = _playerFactory();
     __player = created;
     _attachPlayerStreams(created);
@@ -81,7 +147,9 @@ class MediaKitPlayerEngine
       _forwardStream(player.stream.playing, _playingController),
       _forwardStream(player.stream.buffering, _bufferingController),
       _forwardStream<void>(
-        player.stream.completed.where((ended) => ended),
+        player.stream.completed.where((ended) => ended).map((_) {
+          _notifyLessonInactive();
+        }),
         _completedController,
       ),
     ]);
@@ -290,6 +358,8 @@ class MediaKitPlayerEngine
     if (_disposed || openGen != _openGen) return;
     await awaitMountedStageVideoController();
     if (_disposed || openGen != _openGen) return;
+    await _notifyLessonPlay();
+    if (_disposed || openGen != _openGen) return;
     await _player.open(mk.Media(uri));
   }
 
@@ -320,11 +390,20 @@ class MediaKitPlayerEngine
   @override
   Future<void> playOrPause() async {
     if (_disposed) return;
+    final wasPlaying = __player?.state.playing ?? false;
+    if (!wasPlaying) {
+      await _notifyLessonPlay();
+      if (_disposed) return;
+    } else {
+      _notifyLessonInactive();
+    }
     await _player.playOrPause();
   }
 
   @override
   Future<void> play() async {
+    if (_disposed) return;
+    await _notifyLessonPlay();
     if (_disposed) return;
     await _player.play();
   }
@@ -332,12 +411,14 @@ class MediaKitPlayerEngine
   @override
   Future<void> pause() async {
     if (_disposed) return;
+    _notifyLessonInactive();
     await _player.pause();
   }
 
   @override
   Future<void> stop() async {
     if (_disposed) return;
+    _notifyLessonInactive();
     await _player.stop();
   }
 
@@ -356,6 +437,9 @@ class MediaKitPlayerEngine
   Future<void> _disposeImpl() async {
     _disposed = true;
     _openGen++;
+    _unregisterAudioFocus?.call();
+    _unregisterAudioFocus = null;
+    _audioFocusRegistered = false;
     stageAttachHandle.dispose();
     final cancelFuture = _cancelPlayerStreamSubscriptions();
     final closeFutures = <Future<void>>[

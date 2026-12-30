@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
@@ -32,6 +33,8 @@ final _log = logNamed('EchoPracticeSession');
 class EchoPracticeSession extends _$EchoPracticeSession {
   ShadowTakeStore? _takeStoreInstance;
   Object? _boundToken;
+  Object? _captureFocusToken;
+  AudioFocusCoordinator? _captureFocusCoordinator;
   bool _keepAliveWithPlayerEcho = false;
   int _recordingOpGen = 0;
   int _noticeSeq = 0;
@@ -68,6 +71,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       }
     });
     ref.onDispose(() {
+      unawaited(_releaseCaptureFocus());
       final store = _takeStoreInstance;
       _takeStoreInstance = null;
       if (store != null) {
@@ -96,6 +100,28 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     _takeStoreInstance = null;
     if (store != null) {
       await store.dispose();
+    }
+    await _releaseCaptureFocus();
+  }
+
+  Future<void> _releaseCaptureToken(
+    AudioFocusCoordinator coordinator,
+    Object token,
+  ) async {
+    if (identical(_captureFocusToken, token)) {
+      _captureFocusToken = null;
+      _captureFocusCoordinator = null;
+    }
+    await coordinator.endCapture(token);
+  }
+
+  Future<void> _releaseCaptureFocus() async {
+    final token = _captureFocusToken;
+    final coordinator = _captureFocusCoordinator;
+    _captureFocusToken = null;
+    _captureFocusCoordinator = null;
+    if (token != null && coordinator != null) {
+      await coordinator.endCapture(token);
     }
   }
 
@@ -198,6 +224,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
       _emitNotice(notice.kind, detail: notice.detail);
       return;
     } finally {
+      await _releaseCaptureFocus();
       if (stopGen == _stopGen) {
         _stopping = false;
       }
@@ -252,6 +279,18 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     final deviceState = ref.read(recordingInputDeviceCtrlProvider).value;
     final selectedDevice = deviceState?.selectedDevice;
 
+    final focusCoordinator = ref.read(audioFocusCoordinatorProvider);
+    final captureToken = Object();
+    _captureFocusCoordinator = focusCoordinator;
+    _captureFocusToken = captureToken;
+    await focusCoordinator.beginCapture(captureToken);
+    if (!ref.mounted ||
+        opGen != _recordingOpGen ||
+        state.phase != EchoRecordingPhase.pendingPermission) {
+      await _releaseCaptureToken(focusCoordinator, captureToken);
+      return;
+    }
+
     try {
       final store = _takeStore;
       await store.start(device: selectedDevice);
@@ -259,14 +298,17 @@ class EchoPracticeSession extends _$EchoPracticeSession {
           opGen != _recordingOpGen ||
           state.phase != EchoRecordingPhase.pendingPermission) {
         await store.cancel();
+        await _releaseCaptureToken(focusCoordinator, captureToken);
         return;
       }
     } on MicPermissionDeniedException {
+      await _releaseCaptureToken(focusCoordinator, captureToken);
       if (!ref.mounted || opGen != _recordingOpGen) return;
       _clearRecordingFlags();
       _emitNotice(EchoPracticeNoticeKind.micDenied);
       return;
     } catch (e, st) {
+      await _releaseCaptureToken(focusCoordinator, captureToken);
       _log.warning('take start failed', e, st);
       if (!ref.mounted || opGen != _recordingOpGen) return;
       _clearRecordingFlags();
@@ -299,6 +341,7 @@ class EchoPracticeSession extends _$EchoPracticeSession {
     if (wasRecording) {
       await _takeStore.cancel();
     }
+    await _releaseCaptureFocus();
   }
 
   Future<RecordingRow?> fetchSelectedTake() async {
