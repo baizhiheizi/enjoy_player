@@ -173,7 +173,7 @@ class PlayerTopBar extends ConsumerWidget {
     return [
       kind,
       duration,
-      if (language != null) language,
+      ?language,
       if (native != null && native != language) native,
     ].join(' · ');
   }

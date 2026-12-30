@@ -64,7 +64,7 @@ void main() {
 
     final result = fake.run();
 
-    expect(result.exitCode, 0, reason: result.stdout);
+    expect(result.exitCode, 0, reason: '${result.stdout}');
     expect(result.stdout, contains('no dynamic-linker failure'));
   }, skip: skipOnWindows);
 
@@ -105,7 +105,7 @@ void main() {
 
     final result = fake.run(timeoutSeconds: 2);
 
-    expect(result.exitCode, 0, reason: result.stdout);
+    expect(result.exitCode, 0, reason: '${result.stdout}');
     expect(result.stdout, contains('stayed up'));
   }, skip: skipOnWindows);
 }

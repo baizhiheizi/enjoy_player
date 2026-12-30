@@ -52,9 +52,11 @@ Map<String, dynamic> prepareForSyncVocabularyItemMap(VocabularyItemRow row) {
     if (row.lastReviewedAt != null)
       'lastReviewedAt': row.lastReviewedAt!.toUtc().toIso8601String(),
     'contextsCount': row.contextsCount,
-    if (_explanationValueForWire(row.explanation, 'vocabulary item', row.id)
-        case final explanationValue?)
-      'explanation': explanationValue,
+    'explanation': ?_explanationValueForWire(
+      row.explanation,
+      'vocabulary item',
+      row.id,
+    ),
     'createdAt': row.createdAt.toUtc().toIso8601String(),
     'updatedAt': row.updatedAt.toUtc().toIso8601String(),
   };
@@ -72,9 +74,11 @@ Map<String, dynamic> prepareForSyncVocabularyContextMap(
     'sourceType': row.sourceType,
     'sourceId': row.sourceId,
     'locator': _locatorValueForWire(row.locatorJson, row.id),
-    if (_explanationValueForWire(row.explanation, 'vocabulary context', row.id)
-        case final explanationValue?)
-      'explanation': explanationValue,
+    'explanation': ?_explanationValueForWire(
+      row.explanation,
+      'vocabulary context',
+      row.id,
+    ),
     'createdAt': row.createdAt.toUtc().toIso8601String(),
     'updatedAt': row.updatedAt.toUtc().toIso8601String(),
   };

@@ -42,7 +42,7 @@ void main() {
       expect(body['temperature'], 0.7);
       expect(body['max_tokens'], 256);
       expect(body['stream'], isFalse);
-      expect(body['messages'], isA<List>());
+      expect(body['messages'], isA<List<dynamic>>());
       expect((body['messages'] as List).first['role'], 'system');
       expect((body['messages'] as List).first['content'], 'You translate.');
       expect((body['messages'] as List).last['role'], 'user');

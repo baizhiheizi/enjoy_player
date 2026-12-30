@@ -13,7 +13,7 @@ void main() {
           {'id': 'a'},
           {'id': ''},
           {'id': null},
-          {},
+          <String, Object?>{},
         ],
       });
       final decoded = jsonDecode(json) as Map<String, dynamic>;

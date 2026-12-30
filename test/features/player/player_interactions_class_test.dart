@@ -1,4 +1,3 @@
-// ignore_for_file: avoid_redundant_argument_values, cascade_invocations
 import 'dart:convert';
 
 import 'package:drift/native.dart';

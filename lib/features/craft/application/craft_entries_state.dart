@@ -73,7 +73,7 @@ CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
   final nb = detail.primaryNBest;
   final score = (nb?.pronunciationAssessment.pronScore ?? 0);
   final map = <String, ({double accuracy, String errorType})>{};
-  for (final w in nb?.words ?? const []) {
+  for (final w in nb?.words ?? const <AzureWordAssessment>[]) {
     map[w.word.toLowerCase()] = (
       accuracy: w.pronunciationAssessment.accuracyScore,
       errorType: w.pronunciationAssessment.errorType,

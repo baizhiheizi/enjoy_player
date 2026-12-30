@@ -38,7 +38,7 @@ void main() {
       jsonEncode(List.filled(kGatedJsonDecodeChars + 1, 1)),
       decode: withEnvelope,
     );
-    expect((big as Map<String, dynamic>)['decoded'], isA<List>());
+    expect((big as Map<String, dynamic>)['decoded'], isA<List<dynamic>>());
   });
 
   test(

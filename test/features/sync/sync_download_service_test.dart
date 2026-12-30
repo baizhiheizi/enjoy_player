@@ -68,7 +68,7 @@ Map<String, dynamic> _vocabItemJson(String id, {dynamic explanation}) => {
   'nextReviewAt': '2026-01-02T00:00:00.000Z',
   'reviewsCount': 0,
   'contextsCount': 0,
-  if (explanation != null) 'explanation': explanation,
+  'explanation': ?explanation,
   'updatedAt': '2026-01-01T00:00:00.000Z',
   'createdAt': '2026-01-01T00:00:00.000Z',
 };
@@ -80,7 +80,7 @@ Map<String, dynamic> _vocabContextJson(String id, {dynamic explanation}) => {
   'sourceType': 'transcript',
   'sourceId': 'src1',
   'locator': {'start': 0, 'duration': 1000},
-  if (explanation != null) 'explanation': explanation,
+  'explanation': ?explanation,
   'updatedAt': '2026-01-01T00:00:00.000Z',
   'createdAt': '2026-01-01T00:00:00.000Z',
 };
@@ -149,7 +149,7 @@ void main() {
         vocabularyApi: _FakeVocabularyApi(
           itemPages: [
             [
-              _vocabItemJson('vi-empty', explanation: {}),
+              _vocabItemJson('vi-empty', explanation: <String, dynamic>{}),
               _vocabItemJson(
                 'vi-full',
                 explanation: {

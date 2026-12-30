@@ -389,7 +389,7 @@ void main() {
       );
       await queue.markPermanentlyFailed(id, error: 'old error');
 
-      var row = await (db.select(
+      final row = await (db.select(
         db.syncQueue,
       )..where((t) => t.id.equals(id))).getSingle();
       expect(row.retryCount, SyncRetryPolicy().maxRetries);

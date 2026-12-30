@@ -147,8 +147,7 @@ final class StarterSampleManifest {
   ];
 
   List<TranscriptLine> toSecondaryTranscriptLines(String localeTag) => [
-    for (final line in lines)
-      if (line.toSecondaryTranscriptLine(localeTag) case final cue?) cue,
+    for (final line in lines) ?line.toSecondaryTranscriptLine(localeTag),
   ];
 }
 

@@ -10,7 +10,7 @@ Future<ProcessResult> _runGate(String lcovPath, {String? minCoverage}) {
   return Process.run(
     'bash',
     [_scriptPath, lcovPath],
-    environment: {if (minCoverage != null) 'MIN_COVERAGE': minCoverage},
+    environment: {'MIN_COVERAGE': ?minCoverage},
   );
 }
 

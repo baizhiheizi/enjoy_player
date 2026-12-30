@@ -192,7 +192,7 @@ void main() {
         expect(body['language'], 'en');
         expect(body['caption_fetch'], 'official');
         expect(body['source'], 'official');
-        expect(body['timeline'], isA<List>());
+        expect(body['timeline'], isA<List<dynamic>>());
         expect(body['metadata']['title'], 'Test Video');
         expect(body['generated_at'], isA<String>());
         expect(

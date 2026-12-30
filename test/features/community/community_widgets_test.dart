@@ -36,7 +36,10 @@ void main() {
 
   group('ActiveUsersResponse.fromJson', () {
     test('parses empty users list', () {
-      final r = ActiveUsersResponse.fromJson(const {'users': [], 'count': 0});
+      final r = ActiveUsersResponse.fromJson(const {
+        'users': <Object?>[],
+        'count': 0,
+      });
       expect(r.users, isEmpty);
       expect(r.count, 0);
       expect(r.recordingsCountToday, isNull);
@@ -55,7 +58,7 @@ void main() {
 
     test('parses today stats as nullable ints', () {
       final r = ActiveUsersResponse.fromJson(const {
-        'users': [],
+        'users': <Object?>[],
         'count': 5,
         'recordingsCountToday': 7,
         'recordingsDurationToday': 1830000,

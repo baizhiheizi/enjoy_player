@@ -93,10 +93,7 @@ extension _TranscriptRepositoryCloudFetch on TranscriptRepository {
       final mapped = await Future.wait(
         list.map((item) => _transcriptRowFromServerMap(item, fallbackNow: now)),
       );
-      final rowsToUpsert = <TranscriptRow>[
-        for (final row in mapped)
-          if (row != null) row,
-      ];
+      final rowsToUpsert = <TranscriptRow>[for (final row in mapped) ?row];
       if (rowsToUpsert.isNotEmpty) {
         await _db.transcriptDao.upsertAll(rowsToUpsert);
         for (final row in rowsToUpsert) {

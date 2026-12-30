@@ -136,7 +136,7 @@ void main() {
 
       const windowRuns = 200;
       var windowSink = 0;
-      var windowWatch = Stopwatch()..start();
+      final windowWatch = Stopwatch()..start();
       for (var i = 0; i < windowRuns; i++) {
         for (final text in windowTexts) {
           windowSink += derive(text).length;
@@ -152,7 +152,7 @@ void main() {
         }
       }
       var sweepSink = 0;
-      var sweepWatch = Stopwatch()..start();
+      final sweepWatch = Stopwatch()..start();
       for (var i = 0; i < sweepRuns; i++) {
         for (final text in sweepTexts) {
           sweepSink += derive(text).length;

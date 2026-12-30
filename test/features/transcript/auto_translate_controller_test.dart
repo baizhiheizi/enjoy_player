@@ -1,4 +1,3 @@
-// ignore_for_file: scoped_providers_should_specify_dependencies
 import 'dart:async';
 import 'dart:convert';
 
@@ -1293,7 +1292,7 @@ void main() {
     test(
       'requestTranslateLine bails when secondary is a non-AI track',
       () async {
-        var state = container.read(autoTranslateCtrlProvider(mediaId));
+        final state = container.read(autoTranslateCtrlProvider(mediaId));
         expect(state.status, AutoTranslateStatus.active);
 
         await db.echoSessionDao.updateSecondaryTranscriptForTarget(

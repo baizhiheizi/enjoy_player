@@ -104,7 +104,9 @@ void main() {
 
   group('activeUsers', () {
     test('returns null when not signed in (AuthSignedOut)', () async {
-      final api = _FakeUserApi(response: const {'users': [], 'count': 0});
+      final api = _FakeUserApi(
+        response: const {'users': <Object?>[], 'count': 0},
+      );
       final container = _container(api: api, initial: const AuthSignedOut());
       addTearDown(container.dispose);
 
@@ -143,7 +145,9 @@ void main() {
     });
 
     test('passes timezone to UserApi.activeUsers', () async {
-      final api = _FakeUserApi(response: const {'users': [], 'count': 0});
+      final api = _FakeUserApi(
+        response: const {'users': <Object?>[], 'count': 0},
+      );
       final container = _container(
         api: api,
         initial: const AuthSignedIn(profile: _profile),
@@ -182,7 +186,9 @@ void main() {
     });
 
     test('returns null when auth is AuthAwaitingOtp', () async {
-      final api = _FakeUserApi(response: const {'users': [], 'count': 0});
+      final api = _FakeUserApi(
+        response: const {'users': <Object?>[], 'count': 0},
+      );
       final container = _container(
         api: api,
         initial: AuthAwaitingOtp(
@@ -200,7 +206,9 @@ void main() {
     });
 
     test('returns null when auth is AuthSigningInWebPkce', () async {
-      final api = _FakeUserApi(response: const {'users': [], 'count': 0});
+      final api = _FakeUserApi(
+        response: const {'users': <Object?>[], 'count': 0},
+      );
       final container = _container(
         api: api,
         initial: AuthSigningInWebPkce(

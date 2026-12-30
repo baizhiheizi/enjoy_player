@@ -337,7 +337,7 @@ class EmbeddedSubtitleService {
   /// Reserves a unique language key for [enjoyTranscriptId] (mutates [used]).
   @visibleForTesting
   static String allocateLanguageCode(String language, Set<String> used) {
-    var base = language.isEmpty ? 'und' : language;
+    final base = language.isEmpty ? 'und' : language;
     if (!used.contains(base)) {
       used.add(base);
       return base;

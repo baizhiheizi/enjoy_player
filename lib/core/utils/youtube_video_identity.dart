@@ -31,7 +31,7 @@ String? parseYoutubeVideoId(String raw) {
   if (s.isEmpty) return null;
   if (bareYoutubeIdRegExp.hasMatch(s)) return s;
 
-  var uri = Uri.tryParse(s);
+  final uri = Uri.tryParse(s);
   if (uri == null || uri.host.isEmpty) return null;
   final host = uri.host.toLowerCase();
 

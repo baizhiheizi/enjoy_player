@@ -116,7 +116,7 @@ void main() {
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);
       expect(sentBody!.containsKey('audio'), isTrue);
-      expect(out['audio'], isA<Map>());
+      expect(out['audio'], isA<Map<String, dynamic>>());
     });
   });
 

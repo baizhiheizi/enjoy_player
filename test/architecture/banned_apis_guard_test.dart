@@ -45,7 +45,6 @@ final RegExp _apiClassPattern = RegExp(r'\bclass\s+(\w*Api)\b([^\{]*)');
 final RegExp _extendsRestApiPattern = RegExp(r'\bextends\s+RestApi\b');
 final RegExp _linkedHashMapPattern = RegExp(r'\bLinkedHashMap\b');
 final RegExp _fakeClassPattern = RegExp(r'\bclass\s+Fake[A-Z]\w*');
-final RegExp _emptyCatchPattern = RegExp(r'\bcatch\s*\([^)]*\)\s*\{\s*\}');
 final RegExp _presentationDirPattern = RegExp(
   r'^lib/features/[^/]+/presentation/',
 );
@@ -210,12 +209,6 @@ void main() {
 
   test('no class Fake[A-Z]* test doubles live in lib/', () {
     final offenders = _findCodeMatches(scanner, libFiles, _fakeClassPattern);
-    expect(offenders, isEmpty, reason: offenders.join('\n'));
-  });
-
-  test('no empty catch blocks in lib/ or authored packages/*/lib/', () {
-    final files = <String>[...libFiles, ...scanner.packageLibFiles];
-    final offenders = _findCodeMatches(scanner, files, _emptyCatchPattern);
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 

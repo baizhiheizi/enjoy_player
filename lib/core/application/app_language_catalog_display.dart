@@ -93,12 +93,10 @@ Locale resolveSupportedDisplayLocale(
   }
 
   final candidates = <Locale>[
-    for (final loc in kAppDisplayLocales)
-      if (supportedFormOf(loc) case final form?) form,
+    for (final loc in kAppDisplayLocales) ?supportedFormOf(loc),
   ];
   final displayByForm = <Locale, Locale>{
-    for (final loc in kAppDisplayLocales)
-      if (supportedFormOf(loc) case final form?) form: loc,
+    for (final loc in kAppDisplayLocales) ?supportedFormOf(loc): loc,
   };
   if (deviceLocale != null) {
     final wanted = _displayCandidateParts(

@@ -12,7 +12,7 @@ void main() {
       'requiredSamples': 10,
       'focus': null,
       'activeRound': null,
-      'history': [],
+      'history': <Object?>[],
     });
 
     expect(overview.status, SpeechDnaStatus.insufficientSample);

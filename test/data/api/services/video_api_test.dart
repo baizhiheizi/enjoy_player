@@ -125,7 +125,7 @@ void main() {
       expect(captured!.method, 'POST');
       expect(sentBody, isNotNull);
       expect(sentBody!.containsKey('video'), isTrue);
-      expect(out['video'], isA<Map>());
+      expect(out['video'], isA<Map<String, dynamic>>());
     });
   });
 

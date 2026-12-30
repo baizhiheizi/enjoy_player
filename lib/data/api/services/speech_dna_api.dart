@@ -24,10 +24,10 @@ class SpeechDnaApi extends RestApi {
   }) => client.patchJson(
     '$_path/rounds/${Uri.encodeComponent(id)}',
     body: {
-      if (drillsJson != null) 'drillsJson': drillsJson,
-      if (retestScore != null) 'retestScore': retestScore,
-      if (retestRecordingId != null) 'retestRecordingId': retestRecordingId,
-      if (status != null) 'status': status,
+      'drillsJson': ?drillsJson,
+      'retestScore': ?retestScore,
+      'retestRecordingId': ?retestRecordingId,
+      'status': ?status,
     },
   );
 
