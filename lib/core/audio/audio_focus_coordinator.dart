@@ -148,12 +148,23 @@ final class AudioFocusCoordinator {
   Future<bool> beginLesson(Object token) =>
       _beginPlayback(token: token, isLesson: true);
 
+  bool _ownsPlaybackGrant(
+    Object token, {
+    required bool isLesson,
+    required int gen,
+  }) =>
+      _isGrantStillValid(gen) &&
+      (isLesson
+          ? identical(_activeLesson, token) && _activeLessonGen == gen
+          : identical(_activePreview, token) && _activePreviewGen == gen);
+
   /// Releases focus held by lesson [token] and deactivates the session when no
   /// other owner holds focus.
   void releaseLesson(Object token) {
     if (identical(_activeLesson, token)) {
       _activeLesson = null;
       _activeLessonGen = 0;
+      _focusGen++;
     }
     _clients.interruptedLessons.remove(token);
     _scheduleDeactivateIfIdle();
@@ -170,6 +181,7 @@ final class AudioFocusCoordinator {
     if (identical(_activePreview, token)) {
       _activePreview = null;
       _activePreviewGen = 0;
+      _focusGen++;
     }
     _clients.interruptedPreviews.remove(token);
     _scheduleDeactivateIfIdle();
@@ -182,45 +194,35 @@ final class AudioFocusCoordinator {
     if (_disposed || isCapturing || _interrupted) return false;
     _ensureListening();
     final gen = ++_focusGen;
-    if (isLesson) {
-      _clients.interruptedLessons.remove(token);
-      _clients.interruptedPreviews.clear();
-      _activeLesson = token;
-      _activeLessonGen = gen;
-      _activePreview = null;
-      _activePreviewGen = 0;
-      await Future.wait([
-        _clients.pausePreviews(),
-        _clients.pauseLessons(
-          useProcessLessons: _useProcessLessons,
-          except: token,
-        ),
-      ]);
-    } else {
-      _clients.interruptedPreviews.remove(token);
-      _clients.interruptedLessons.clear();
-      _activePreview = token;
-      _activePreviewGen = gen;
-      _activeLesson = null;
-      _activeLessonGen = 0;
-      await Future.wait([
-        _clients.pauseLessons(useProcessLessons: _useProcessLessons),
-        _clients.pausePreviews(except: token),
-      ]);
-    }
-    if (!_isGrantStillValid(gen)) {
+    _clients.clearInterrupted();
+    _activeLesson = isLesson ? token : null;
+    _activeLessonGen = isLesson ? gen : 0;
+    _activePreview = isLesson ? null : token;
+    _activePreviewGen = isLesson ? 0 : gen;
+    await Future.wait([
+      _clients.pauseLessons(
+        useProcessLessons: _useProcessLessons,
+        except: isLesson ? token : null,
+      ),
+      _clients.pausePreviews(except: isLesson ? null : token),
+    ]);
+    if (!_ownsPlaybackGrant(token, isLesson: isLesson, gen: gen)) {
       _releaseOwnerIfMatch(token, isLesson: isLesson, gen: gen);
       return false;
     }
     final granted = await _enqueueSession<bool>(() async {
-      if (!_isGrantStillValid(gen)) return false;
+      if (!_ownsPlaybackGrant(token, isLesson: isLesson, gen: gen)) {
+        return false;
+      }
       if (!_playbackConfigured) {
         await _session.configurePlayback();
         _playbackConfigured = true;
       }
-      if (!_isGrantStillValid(gen)) return false;
+      if (!_ownsPlaybackGrant(token, isLesson: isLesson, gen: gen)) {
+        return false;
+      }
       final ok = await _session.setActive(true);
-      if (!ok || !_isGrantStillValid(gen)) {
+      if (!ok || !_ownsPlaybackGrant(token, isLesson: isLesson, gen: gen)) {
         if (ok && !_hasAnyOwner && !_disposed) {
           await _session.setActive(false);
           _sessionActive = false;
@@ -258,10 +260,9 @@ final class AudioFocusCoordinator {
   /// Acquires exclusive recording focus, invalidating pending playback grants
   /// and returning `false` if OS activation is denied.
   Future<bool> beginCapture(Object token) async {
-    if (_disposed) return false;
+    if (_disposed || _interrupted) return false;
     _ensureListening();
     final gen = ++_focusGen;
-    _interrupted = false;
     _captureTokens.add(token);
     _captureTokenGens[token] = gen;
     _clients.clearInterrupted();
@@ -269,10 +270,17 @@ final class AudioFocusCoordinator {
     _activeLessonGen = 0;
     _activePreview = null;
     _activePreviewGen = 0;
-    await Future.wait([
+    final pauseResults = await Future.wait([
       _clients.pauseLessons(useProcessLessons: _useProcessLessons),
       _clients.pausePreviews(),
     ]);
+    if (pauseResults.any((ok) => !ok)) {
+      if (_captureTokenGens[token] == gen) {
+        _captureTokens.remove(token);
+        _captureTokenGens.remove(token);
+      }
+      return false;
+    }
     if (_disposed || !_captureTokens.contains(token)) return false;
     final granted = await _enqueueSession<bool>(() async {
       if (_disposed || !_captureTokens.contains(token)) return false;
@@ -335,14 +343,18 @@ final class AudioFocusCoordinator {
   }
 
   void _clearTokenState(Object token) {
+    var cleared = false;
     if (identical(_activeLesson, token)) {
       _activeLesson = null;
       _activeLessonGen = 0;
+      cleared = true;
     }
     if (identical(_activePreview, token)) {
       _activePreview = null;
       _activePreviewGen = 0;
+      cleared = true;
     }
+    if (cleared) _focusGen++;
     _clients.interruptedLessons.remove(token);
     _clients.interruptedPreviews.remove(token);
     _scheduleDeactivateIfIdle();

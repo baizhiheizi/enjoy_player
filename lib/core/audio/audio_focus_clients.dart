@@ -59,29 +59,31 @@ final class AudioFocusClientRegistry {
     }
   }
 
-  Future<void> pauseLessons({
+  Future<bool> pauseLessons({
     required bool useProcessLessons,
     Object? except,
   }) async {
     final entries = List<MapEntry<Object, AudioFocusClientCallbacks>>.of(
       effectiveLessons(useProcessLessons: useProcessLessons).entries,
     );
-    await Future.wait([
+    final results = await Future.wait([
       for (final entry in entries)
         if (!identical(entry.key, except))
           _invokeSafe(entry.value.pause, 'pause lesson'),
     ]);
+    return results.every((ok) => ok);
   }
 
-  Future<void> pausePreviews({Object? except}) async {
+  Future<bool> pausePreviews({Object? except}) async {
     final entries = List<MapEntry<Object, AudioFocusClientCallbacks>>.of(
       previews.entries,
     );
-    await Future.wait([
+    final results = await Future.wait([
       for (final entry in entries)
         if (!identical(entry.key, except))
           _invokeSafe(entry.value.pause, 'pause preview'),
     ]);
+    return results.every((ok) => ok);
   }
 
   Future<void> resumeClients({
@@ -111,15 +113,17 @@ final class AudioFocusClientRegistry {
     clearInterrupted();
   }
 
-  Future<void> _invokeSafe(
+  Future<bool> _invokeSafe(
     FutureOr<void> Function()? action,
     String label,
   ) async {
-    if (action == null) return;
+    if (action == null) return true;
     try {
       await action();
+      return true;
     } on Object catch (e, st) {
       _log.warning('audio focus $label failed', e, st);
+      return false;
     }
   }
 }

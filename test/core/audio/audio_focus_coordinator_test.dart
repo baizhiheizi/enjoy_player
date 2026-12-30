@@ -444,5 +444,98 @@ void main() {
         expect(coordinator.isPlaybackActive(preview), isTrue);
       },
     );
+
+    test(
+      'denied capture during interruption keeps latch until OS sends end',
+      () async {
+        final capture = Object();
+        final preview = Object();
+
+        await coordinator.beginPreview(Object());
+        session.interruptionsController.add(
+          AudioInterruptionEvent(true, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(await coordinator.beginCapture(capture), isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(await coordinator.beginPreview(preview), isFalse);
+
+        session.interruptionsController.add(
+          AudioInterruptionEvent(false, AudioInterruptionType.unknown),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(await coordinator.beginPreview(preview), isTrue);
+        expect(coordinator.isPlaybackActive(preview), isTrue);
+      },
+    );
+
+    test(
+      'capture rolls back token when any active client pause callback throws',
+      () async {
+        final lesson = Object();
+        final capture = Object();
+        coordinator.registerLesson(
+          lesson,
+          AudioFocusClientCallbacks(
+            pause: () => throw StateError('pause-boom'),
+          ),
+        );
+        session.events.clear();
+
+        expect(await coordinator.beginCapture(capture), isFalse);
+        expect(coordinator.isCapturing, isFalse);
+        expect(session.events, isEmpty);
+      },
+    );
+
+    test(
+      'release during pending activation invalidates grant and only deactivates when ownerless',
+      () async {
+        final first = Object();
+        final enteredFirst = Completer<void>();
+        final gateFirst = Completer<bool>();
+        session.setActiveTrueEntered = enteredFirst;
+        session.pendingSetActiveTrue = gateFirst;
+
+        final pendingFirst = coordinator.beginPreview(first);
+        await enteredFirst.future;
+        session.setActiveTrueEntered = null;
+
+        coordinator.releasePreview(first);
+        gateFirst.complete(true);
+
+        expect(await pendingFirst, isFalse);
+        expect(coordinator.isPlaybackActive(first), isFalse);
+        expect(session.events, [
+          'configurePlayback',
+          'setActive(true)',
+          'setActive(false)',
+        ]);
+
+        session.events.clear();
+        final secondEntered = Completer<void>();
+        final secondGate = Completer<bool>();
+        final oldPreview = Object();
+        final successor = Object();
+        session.setActiveTrueEntered = secondEntered;
+        session.pendingSetActiveTrue = secondGate;
+
+        final pendingOld = coordinator.beginPreview(oldPreview);
+        await secondEntered.future;
+        session.setActiveTrueEntered = null;
+
+        coordinator.releasePreview(oldPreview);
+        final pendingSuccessor = coordinator.beginPreview(successor);
+        secondGate.complete(true);
+
+        expect(await pendingOld, isFalse);
+        expect(await pendingSuccessor, isTrue);
+        expect(coordinator.isPlaybackActive(oldPreview), isFalse);
+        expect(coordinator.isPlaybackActive(successor), isTrue);
+        expect(session.events, ['setActive(true)', 'setActive(true)']);
+      },
+    );
   });
 }
