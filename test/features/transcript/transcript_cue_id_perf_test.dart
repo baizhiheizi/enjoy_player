@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -193,17 +190,27 @@ void main() {
     expect(cueIdFor(b), _legacyCueIdFor(b));
   });
 
-  test('warm-window derivation stays under the loose ceiling (local only)', () {
-    final mode = Platform.environment['CUE_ID_BENCH_MODE'] ?? 'memoized';
-    final derive = mode == 'legacy' ? _legacyCueIdFor : cueIdFor;
-    final medianMs = _benchWindow(derive);
-    expect(medianMs, lessThan(50));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'warm-window derivation stays under the loose ceiling (local only)',
+    () {
+      final mode = Platform.environment['CUE_ID_BENCH_MODE'] ?? 'memoized';
+      final derive = mode == 'legacy' ? _legacyCueIdFor : cueIdFor;
+      final medianMs = _benchWindow(derive);
+      expect(medianMs, lessThan(50));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('fresh-line sweep stays under the loose ceiling (local only)', () {
-    final mode = Platform.environment['CUE_ID_BENCH_MODE'] ?? 'memoized';
-    final derive = mode == 'legacy' ? _legacyCueIdFor : cueIdFor;
-    final medianMs = _benchSweep(derive);
-    expect(medianMs, lessThan(100));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'fresh-line sweep stays under the loose ceiling (local only)',
+    () {
+      final mode = Platform.environment['CUE_ID_BENCH_MODE'] ?? 'memoized';
+      final derive = mode == 'legacy' ? _legacyCueIdFor : cueIdFor;
+      final medianMs = _benchSweep(derive);
+      expect(medianMs, lessThan(100));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

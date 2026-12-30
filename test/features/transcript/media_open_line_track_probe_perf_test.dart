@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -327,40 +324,45 @@ void main() {
     expect(emissions, greaterThan(afterSame));
   });
 
-  test('per-open probe A/B (local only)', () async {
-    final db = await _seedOpen();
-    addTearDown(db.close);
-    final mode =
-        Platform.environment['LINE_TRACK_PROBE_BENCH_MODE'] ?? 'shared';
-    final repo = TranscriptRepository(db);
-    final pass = mode == 'legacy'
-        ? () => _benchLegacyPass(repo)
-        : () => _benchSharedPass(repo, db);
+  test(
+    'per-open probe A/B (local only)',
+    () async {
+      final db = await _seedOpen();
+      addTearDown(db.close);
+      final mode =
+          Platform.environment['LINE_TRACK_PROBE_BENCH_MODE'] ?? 'shared';
+      final repo = TranscriptRepository(db);
+      final pass = mode == 'legacy'
+          ? () => _benchLegacyPass(repo)
+          : () => _benchSharedPass(repo, db);
 
-    final medians = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      for (var i = 0; i < _kWarmupPasses; i++) {
-        await pass();
+      final medians = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        for (var i = 0; i < _kWarmupPasses; i++) {
+          await pass();
+        }
+        final samples = <double>[];
+        for (var i = 0; i < _kSamples; i++) {
+          final sw = Stopwatch()..start();
+          await pass();
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        medians.add(samples[samples.length ~/ 2]);
       }
-      final samples = <double>[];
-      for (var i = 0; i < _kSamples; i++) {
-        final sw = Stopwatch()..start();
-        await pass();
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
-      }
-      samples.sort();
-      medians.add(samples[samples.length ~/ 2]);
-    }
 
-    // ignore: avoid_print
-    print(
-      'line/track probe bench ($mode): '
-      '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/open '
-      'sink=$_benchSink',
-    );
-    expect(medians, isNotEmpty);
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'line/track probe bench ($mode): '
+        '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/open '
+        'sink=$_benchSink',
+      );
+      expect(medians, isNotEmpty);
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }
 
 int _benchSink = 0;

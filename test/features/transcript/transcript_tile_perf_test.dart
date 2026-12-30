@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -301,57 +298,62 @@ void main() {
     },
   );
 
-  testWidgets('bench (local only): 2000-line non-blur transcript scroll', (
-    tester,
-  ) async {
-    final lines = List.generate(
-      2000,
-      (i) => TranscriptLine(
-        text: 'Line $i quick brown fox jumps over the lazy dog',
-        startMs: i * 1000,
-        durationMs: 1000,
-      ),
-    );
-    final container = ProviderContainer(
-      overrides: [
-        transcriptBlurModeProvider.overrideWith(() => _BlurMode(false)),
-        ...transcriptWordPracticeOffOverrides(),
-      ],
-    );
-    addTearDown(container.dispose);
+  testWidgets(
+    'bench (local only): 2000-line non-blur transcript scroll',
+    (tester) async {
+      final lines = List.generate(
+        2000,
+        (i) => TranscriptLine(
+          text: 'Line $i quick brown fox jumps over the lazy dog',
+          startMs: i * 1000,
+          durationMs: 1000,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          transcriptBlurModeProvider.overrideWith(() => _BlurMode(false)),
+          ...transcriptWordPracticeOffOverrides(),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final sw = Stopwatch()..start();
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: ListView.builder(
-              itemCount: lines.length,
-              itemBuilder: (context, i) => TranscriptLineTile(
-                line: lines[i],
-                mediaId: 'm1',
-                secondaryText: null,
-                isActive: i == 0,
-                inEcho: false,
-                groupedInEcho: false,
-                selectable: i == 0,
-                onTap: () {},
+      final sw = Stopwatch()..start();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ListView.builder(
+                itemCount: lines.length,
+                itemBuilder: (context, i) => TranscriptLineTile(
+                  line: lines[i],
+                  mediaId: 'm1',
+                  secondaryText: null,
+                  isActive: i == 0,
+                  inEcho: false,
+                  groupedInEcho: false,
+                  selectable: i == 0,
+                  onTap: () {},
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.fling(find.byType(ListView), const Offset(0, -5000), 8000);
-    await tester.pumpAndSettle();
-    sw.stop();
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(ListView), const Offset(0, -5000), 8000);
+      await tester.pumpAndSettle();
+      sw.stop();
 
-    // ignore: avoid_print
-    print('transcript non-blur 2000-line fling: ${sw.elapsedMilliseconds} ms');
-    expect(tester.takeException(), isNull);
-  }, skip: true);
+      // ignore: avoid_print
+      print(
+        'transcript non-blur 2000-line fling: ${sw.elapsedMilliseconds} ms',
+      );
+      expect(tester.takeException(), isNull);
+    },
+    tags: 'perf',
+    skip: true,
+  );
 }

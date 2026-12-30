@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:async';
 import 'dart:math';
 
@@ -389,21 +386,31 @@ void main() {
     });
   });
 
-  test('bench (local only): legacy full queue + word list per emission', () {
-    final items = _benchItems();
-    final medians = _benchRounds(() {
-      _benchSink = _legacySink(items);
-    }, 'due preview legacy');
-    expect(medians.last, lessThan(10));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): legacy full queue + word list per emission',
+    () {
+      final items = _benchItems();
+      final medians = _benchRounds(() {
+        _benchSink = _legacySink(items);
+      }, 'due preview legacy');
+      expect(medians.last, lessThan(10));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 
-  test('bench (local only): single-pass due preview per emission', () {
-    final items = _benchItems();
-    final medians = _benchRounds(() {
-      _benchSink = _previewSink(
-        buildVocabularyDuePreview(items: items, now: _kNow),
-      );
-    }, 'due preview single-pass');
-    expect(medians.last, lessThan(10));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+  test(
+    'bench (local only): single-pass due preview per emission',
+    () {
+      final items = _benchItems();
+      final medians = _benchRounds(() {
+        _benchSink = _previewSink(
+          buildVocabularyDuePreview(items: items, now: _kNow),
+        );
+      }, 'due preview single-pass');
+      expect(medians.last, lessThan(10));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

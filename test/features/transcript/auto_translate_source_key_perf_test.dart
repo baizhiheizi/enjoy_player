@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -160,6 +157,7 @@ void main() {
       );
       expect(sink, greaterThan(0));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 
@@ -180,6 +178,7 @@ void main() {
       );
       expect(sink, greaterThan(0));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 }

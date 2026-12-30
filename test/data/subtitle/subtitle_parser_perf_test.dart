@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -131,22 +128,29 @@ void main() {
     });
   });
 
-  test('parses a 5000-cue SRT under the loose ceiling (local only)', () {
-    const parser = SrtParser();
-    final input = _buildSrt(5000);
+  test(
+    'parses a 5000-cue SRT under the loose ceiling (local only)',
+    () {
+      const parser = SrtParser();
+      final input = _buildSrt(5000);
 
-    parser.parse(input);
-
-    final sw = Stopwatch()..start();
-    const runs = 20;
-    for (var i = 0; i < runs; i++) {
       parser.parse(input);
-    }
-    sw.stop();
 
-    final medianMs = sw.elapsedMilliseconds / runs;
-    // ignore: avoid_print
-    print('subtitle parse: ${medianMs.toStringAsFixed(2)} ms/run (5000 cues)');
-    expect(medianMs, lessThan(500));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      final sw = Stopwatch()..start();
+      const runs = 20;
+      for (var i = 0; i < runs; i++) {
+        parser.parse(input);
+      }
+      sw.stop();
+
+      final medianMs = sw.elapsedMilliseconds / runs;
+      // ignore: avoid_print
+      print(
+        'subtitle parse: ${medianMs.toStringAsFixed(2)} ms/run (5000 cues)',
+      );
+      expect(medianMs, lessThan(500));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:math';
 
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
@@ -275,6 +272,7 @@ void main() {
   test(
     'bench (local only): legacy derive, $benchPasses rebuild passes over 50 '
     'discover paths',
+    tags: 'perf',
     skip: true,
     () {
       final thumbs = discoverThumbs();
@@ -298,6 +296,7 @@ void main() {
   test(
     'bench (local only): memoized derive, $benchPasses rebuild passes over 50 '
     'discover paths',
+    tags: 'perf',
     skip: true,
     () {
       final thumbs = discoverThumbs();
@@ -321,6 +320,7 @@ void main() {
   test(
     'bench (local only): memoized derive, $benchPasses copy-key discover '
     'passes',
+    tags: 'perf',
     skip: true,
     () {
       final thumbs = discoverThumbs();
@@ -345,6 +345,7 @@ void main() {
 
   test(
     'bench (local only): legacy derive, $benchPasses rebuild passes over 50 tuples',
+    tags: 'perf',
     skip: true,
     () {
       final tuples = rebuildTuples();
@@ -381,6 +382,7 @@ void main() {
 
   test(
     'bench (local only): memoized derive, $benchPasses rebuild passes over 50 tuples',
+    tags: 'perf',
     skip: true,
     () {
       final tuples = rebuildTuples();
@@ -417,6 +419,7 @@ void main() {
 
   test(
     'bench (local only): memoized derive, $benchPasses copy-key rebuild passes',
+    tags: 'perf',
     skip: true,
     () {
       final tuples = rebuildTuples();
@@ -453,6 +456,7 @@ void main() {
 
   test(
     'bench (local only): legacy derive, 512-distinct sweep, $benchPasses passes',
+    tags: 'perf',
     skip: true,
     () {
       var sink = 0;
@@ -488,6 +492,7 @@ void main() {
 
   test(
     'bench (local only): memoized derive, 512-distinct sweep, $benchPasses passes',
+    tags: 'perf',
     skip: true,
     () {
       var sink = 0;

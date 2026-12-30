@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +98,7 @@ void main() {
 
   test(
     'bench (local only): 20 consecutive align() calls on pooled worker',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () async {
       final pcm = synth.synthesize(text: 'hello world', language: 'en-US').pcm;
@@ -134,6 +132,7 @@ void main() {
 
   test(
     'bench (local only): int16ToAlignmentFloat32 30s 22050->16000Hz',
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
     () {
       const rate = 22050;

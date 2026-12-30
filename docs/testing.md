@@ -73,7 +73,7 @@ Install once per clone with `git config core.hooksPath .githooks`.
 
 PRs run the app suite without coverage instrumentation. On matching pushes to `main` and manual runs, CI checks `coverage/lcov.info` against the [coverage floor](../.github/scripts/check_coverage_gate.sh) (excluding `*.g.dart`, `*.freezed.dart`, and `lib/l10n/app_localizations*.dart` records to match `codecov.yml`) and uploads a passing tracefile to Codecov. To check a local tracefile, run `bash .github/scripts/check_coverage_gate.sh coverage/lcov.info`.
 
-Perf benchmark tests (`*_perf_test.dart`) carry `@Tags(['perf'])` and are skipped by default in both the root suite and `packages/forced_alignment`. Run them locally with `flutter test --tags perf --run-skipped` (or via [`.github/workflows/perf_tests.yml`](../.github/workflows/perf_tests.yml), which runs nightly and on manual dispatch).
+Perf benchmark tests carry `tags: 'perf'` (or library-level `@Tags(['perf'])` in benchmark-only `*_perf_test.dart` files, leaving deterministic correctness cases enabled on default runs) and are skipped by default in both the root suite and `packages/forced_alignment`. Run them locally with `flutter test --tags perf --run-skipped` (or via [`.github/workflows/perf_tests.yml`](../.github/workflows/perf_tests.yml), which runs nightly and on manual dispatch).
 
 ## Layout
 

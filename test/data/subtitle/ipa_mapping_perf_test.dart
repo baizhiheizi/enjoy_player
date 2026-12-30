@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/subtitle/ipa_mapping.dart';
@@ -276,28 +273,33 @@ void main() {
       }
     });
 
-    test('derives a 2400-word corpus under the loose ceiling (local only)', () {
-      final words = _buildCorpus();
+    test(
+      'derives a 2400-word corpus under the loose ceiling (local only)',
+      () {
+        final words = _buildCorpus();
 
-      for (final phones in words) {
-        formatPhonesAsFamiliarIpa(phones);
-      }
-
-      final sw = Stopwatch()..start();
-      const runs = 20;
-      for (var i = 0; i < runs; i++) {
         for (final phones in words) {
           formatPhonesAsFamiliarIpa(phones);
         }
-      }
-      sw.stop();
 
-      final medianMs = sw.elapsedMicroseconds / runs / 1000;
-      // ignore: avoid_print
-      print(
-        'familiar IPA: ${medianMs.toStringAsFixed(2)} ms/pass (2400 words)',
-      );
-      expect(medianMs, lessThan(100));
-    }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+        final sw = Stopwatch()..start();
+        const runs = 20;
+        for (var i = 0; i < runs; i++) {
+          for (final phones in words) {
+            formatPhonesAsFamiliarIpa(phones);
+          }
+        }
+        sw.stop();
+
+        final medianMs = sw.elapsedMicroseconds / runs / 1000;
+        // ignore: avoid_print
+        print(
+          'familiar IPA: ${medianMs.toStringAsFixed(2)} ms/pass (2400 words)',
+        );
+        expect(medianMs, lessThan(100));
+      },
+      tags: 'perf',
+      skip: 'Local-only microbenchmark; run with --run-skipped.',
+    );
   });
 }

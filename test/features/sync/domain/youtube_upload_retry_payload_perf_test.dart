@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:math';
 
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
@@ -143,24 +140,28 @@ void main() {
 
   test(
     'bench (local only): legacy encode-derived expected, ~1MB corpus',
+    tags: 'perf',
     skip: true,
     () => printBench('legacy', largeEntries, _runLegacyPass),
   );
 
   test(
     'bench (local only): stored-passthrough expected, ~1MB corpus',
+    tags: 'perf',
     skip: true,
     () => printBench('passthrough', largeEntries, _runPassthroughPass),
   );
 
   test(
     'bench (local only): legacy encode-derived expected, ~100KB corpus',
+    tags: 'perf',
     skip: true,
     () => printBench('legacy', smallEntries, _runLegacyPass),
   );
 
   test(
     'bench (local only): stored-passthrough expected, ~100KB corpus',
+    tags: 'perf',
     skip: true,
     () => printBench('passthrough', smallEntries, _runPassthroughPass),
   );

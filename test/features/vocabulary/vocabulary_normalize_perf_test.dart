@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 import 'dart:math';
 
@@ -111,52 +108,57 @@ void main() {
     });
   });
 
-  test('normalizeWord A/B (local only)', () {
-    final mode = Platform.environment['NORMALIZE_BENCH_MODE'] ?? 'hoisted';
-    final pass = mode == 'legacy'
-        ? () {
-            var sink = 0;
-            for (var i = 0; i < _kWordsPerPass; i++) {
-              final normalized = _legacyNormalizeWord(_wordAt(i));
-              sink +=
-                  normalized.length +
-                  (normalized.isEmpty ? 0 : normalized.codeUnitAt(0));
+  test(
+    'normalizeWord A/B (local only)',
+    () {
+      final mode = Platform.environment['NORMALIZE_BENCH_MODE'] ?? 'hoisted';
+      final pass = mode == 'legacy'
+          ? () {
+              var sink = 0;
+              for (var i = 0; i < _kWordsPerPass; i++) {
+                final normalized = _legacyNormalizeWord(_wordAt(i));
+                sink +=
+                    normalized.length +
+                    (normalized.isEmpty ? 0 : normalized.codeUnitAt(0));
+              }
+              _benchSink = sink;
             }
-            _benchSink = sink;
-          }
-        : () {
-            var sink = 0;
-            for (var i = 0; i < _kWordsPerPass; i++) {
-              final normalized = normalizeWord(_wordAt(i));
-              sink +=
-                  normalized.length +
-                  (normalized.isEmpty ? 0 : normalized.codeUnitAt(0));
-            }
-            _benchSink = sink;
-          };
+          : () {
+              var sink = 0;
+              for (var i = 0; i < _kWordsPerPass; i++) {
+                final normalized = normalizeWord(_wordAt(i));
+                sink +=
+                    normalized.length +
+                    (normalized.isEmpty ? 0 : normalized.codeUnitAt(0));
+              }
+              _benchSink = sink;
+            };
 
-    final medians = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      for (var i = 0; i < _kWarmupPasses; i++) {
-        pass();
+      final medians = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        for (var i = 0; i < _kWarmupPasses; i++) {
+          pass();
+        }
+        final samples = <double>[];
+        for (var i = 0; i < _kSamples; i++) {
+          final sw = Stopwatch()..start();
+          pass();
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        medians.add(samples[samples.length ~/ 2]);
       }
-      final samples = <double>[];
-      for (var i = 0; i < _kSamples; i++) {
-        final sw = Stopwatch()..start();
-        pass();
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
-      }
-      samples.sort();
-      medians.add(samples[samples.length ~/ 2]);
-    }
 
-    // ignore: avoid_print
-    print(
-      'normalizeWord bench ($mode): '
-      '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
-      'sink=$_benchSink',
-    );
-    expect(medians, isNotEmpty);
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'normalizeWord bench ($mode): '
+        '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
+        'sink=$_benchSink',
+      );
+      expect(medians, isNotEmpty);
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -143,32 +140,38 @@ void main() {
       );
       expect(medianMs, lessThan(100));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 
-  test('scanning a transcript for readiness stays under the loose ceiling '
-      '(local only)', () {
-    const runs = 20;
-    var sink = 0;
-    var elapsedUs = 0;
-    for (var i = 0; i < runs; i++) {
-      final lines = _buildTranscript();
-      final sw = Stopwatch()..start();
-      final readiness = transcriptDisplayReadiness(
-        lines: lines,
-        canTrustWordTimes: true,
-      );
-      sw.stop();
-      elapsedUs += sw.elapsedMicroseconds;
-      sink += readiness.hasPhones ? 1 : 0;
-    }
+  test(
+    'scanning a transcript for readiness stays under the loose ceiling '
+    '(local only)',
+    () {
+      const runs = 20;
+      var sink = 0;
+      var elapsedUs = 0;
+      for (var i = 0; i < runs; i++) {
+        final lines = _buildTranscript();
+        final sw = Stopwatch()..start();
+        final readiness = transcriptDisplayReadiness(
+          lines: lines,
+          canTrustWordTimes: true,
+        );
+        sw.stop();
+        elapsedUs += sw.elapsedMicroseconds;
+        sink += readiness.hasPhones ? 1 : 0;
+      }
 
-    final medianMs = elapsedUs / runs / 1000;
-    // ignore: avoid_print
-    print(
-      'transcript readiness scan: ${medianMs.toStringAsFixed(3)} ms/pass '
-      '($_kTranscriptLines fresh lines, sink=$sink)',
-    );
-    expect(medianMs, lessThan(100));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      final medianMs = elapsedUs / runs / 1000;
+      // ignore: avoid_print
+      print(
+        'transcript readiness scan: ${medianMs.toStringAsFixed(3)} ms/pass '
+        '($_kTranscriptLines fresh lines, sink=$sink)',
+      );
+      expect(medianMs, lessThan(100));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

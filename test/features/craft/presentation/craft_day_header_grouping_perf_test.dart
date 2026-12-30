@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -254,6 +251,7 @@ void main() {
 
   testWidgets(
     'Craft day-header + today-count A/B microbenchmark (500 entries x 300 passes)',
+    tags: 'perf',
     skip: true,
     (tester) async {
       final mode = Platform.environment['CRAFT_DAY_BENCH_MODE'] ?? 'fast';

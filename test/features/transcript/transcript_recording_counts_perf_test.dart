@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'dart:io';
 import 'dart:math';
@@ -341,44 +338,50 @@ void main() {
       );
       expect(medianMs, lessThan(200));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 
-  test('counting overlaps stays under the loose ceiling (local only)', () {
-    final mode =
-        Platform.environment['RECORDING_COUNTS_BENCH_MODE'] ?? 'sorted';
-    final Map<int, int> Function(List<TranscriptLine>, List<RecordingRow>)
-    count = mode == 'nested' ? _nestedCounts : countRecordingsPerLineIndex;
+  test(
+    'counting overlaps stays under the loose ceiling (local only)',
+    () {
+      final mode =
+          Platform.environment['RECORDING_COUNTS_BENCH_MODE'] ?? 'sorted';
+      final Map<int, int> Function(List<TranscriptLine>, List<RecordingRow>)
+      count = mode == 'nested' ? _nestedCounts : countRecordingsPerLineIndex;
 
-    for (final scale in const [
-      (_kRecordings, _kTranscriptLines),
-      (800, 4000),
-    ]) {
-      final (recordingCount, lineCount) = scale;
-      final fixtureLines = _buildTranscript(lineCount);
-      final fixtureRecordings = _buildRecordings(
-        recordingCount,
-        lineCount * 2000,
-      );
+      for (final scale in const [
+        (_kRecordings, _kTranscriptLines),
+        (800, 4000),
+      ]) {
+        final (recordingCount, lineCount) = scale;
+        final fixtureLines = _buildTranscript(lineCount);
+        final fixtureRecordings = _buildRecordings(
+          recordingCount,
+          lineCount * 2000,
+        );
 
-      count(fixtureLines, fixtureRecordings);
+        count(fixtureLines, fixtureRecordings);
 
-      final sw = Stopwatch()..start();
-      const runs = 20;
-      var sink = 0;
-      for (var i = 0; i < runs; i++) {
-        sink += count(fixtureLines, fixtureRecordings).length;
+        final sw = Stopwatch()..start();
+        const runs = 20;
+        var sink = 0;
+        for (var i = 0; i < runs; i++) {
+          sink += count(fixtureLines, fixtureRecordings).length;
+        }
+        sw.stop();
+
+        final medianMs = sw.elapsedMicroseconds / runs / 1000;
+        // ignore: avoid_print
+        print(
+          'recording overlap counts ($mode): '
+          '${medianMs.toStringAsFixed(3)} ms/pass '
+          '($lineCount lines x $recordingCount recordings, sink=$sink)',
+        );
+        expect(medianMs, lessThan(400));
       }
-      sw.stop();
-
-      final medianMs = sw.elapsedMicroseconds / runs / 1000;
-      // ignore: avoid_print
-      print(
-        'recording overlap counts ($mode): '
-        '${medianMs.toStringAsFixed(3)} ms/pass '
-        '($lineCount lines x $recordingCount recordings, sink=$sink)',
-      );
-      expect(medianMs, lessThan(400));
-    }
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

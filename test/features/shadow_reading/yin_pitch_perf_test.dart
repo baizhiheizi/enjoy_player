@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -372,6 +369,7 @@ void main() {
       expect(fastSink, closeTo(legacySink, 1.0));
       expect(fastTimes.last, lessThan(200.0));
     },
+    tags: 'perf',
     skip: 'Local-only microbenchmark; run with --run-skipped.',
   );
 }

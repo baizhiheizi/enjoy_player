@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:convert';
 import 'dart:math';
 
@@ -345,6 +342,7 @@ void main() {
 
   test(
     'bench (local only): fresh dictionary decode, $benchCalls calls',
+    tags: 'perf',
     skip: true,
     () {
       final blob = encodeDictionaryExplanation(
@@ -371,6 +369,7 @@ void main() {
   test(
     'bench (local only): cached dictionary decode, identical key, '
     '$benchCalls calls',
+    tags: 'perf',
     skip: true,
     () {
       final blob = encodeDictionaryExplanation(
@@ -397,6 +396,7 @@ void main() {
   test(
     'bench (local only): cached dictionary decode, fresh equal-content key, '
     '$benchCalls calls',
+    tags: 'perf',
     skip: true,
     () {
       final blob = encodeDictionaryExplanation(
@@ -426,6 +426,7 @@ void main() {
 
   test(
     'bench (local only): fresh contextual markdown parse, $benchCalls calls',
+    tags: 'perf',
     skip: true,
     () {
       final md = contextualMarkdownFixture(sections: 5, linesPerSection: 8);
@@ -449,6 +450,7 @@ void main() {
 
   test(
     'bench (local only): cached contextual markdown parse, $benchCalls calls',
+    tags: 'perf',
     skip: true,
     () {
       final md = contextualMarkdownFixture(sections: 5, linesPerSection: 8);

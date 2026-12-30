@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -234,112 +231,122 @@ void main() {
     );
   });
 
-  test('playback-loop stays under the loose ceiling (local only)', () {
-    final legacy =
-        (Platform.environment['PITCH_RUNS_BENCH_MODE'] ?? '') == 'legacy';
-    final points = _buildSeries();
-    (RunList, RunList) paintTick() {
-      if (legacy) {
-        return (
-          _legacyRuns(points, (p) => p.pitchRefHz),
-          _legacyRuns(points, (p) => p.pitchUserHz),
-        );
-      }
-      final r = pitchContourRuns(points, showReference: true, showUser: true);
-      return (r.reference, r.user);
-    }
-
-    double sinkOf((RunList, RunList) runs) {
-      final (ref, user) = runs;
-      var s = 0.0 + ref.length + user.length;
-      for (final run in ref) {
-        s += run.first.$2;
-      }
-      for (final run in user) {
-        s += run.first.$2;
-      }
-      return s;
-    }
-
-    var sink = 0.0;
-    final warm = paintTick();
-    for (var pass = 0; pass < _kWarmupPasses; pass++) {
-      sink += sinkOf(warm);
-    }
-    final rounds = <double>[];
-    for (var round = 0; round < _kRounds; round++) {
-      final samples = <double>[];
-      for (var sample = 0; sample < _kSamplesPerRound; sample++) {
-        final sw = Stopwatch()..start();
-        for (var tick = 0; tick < _kTicksPerPass; tick++) {
-          sink += sinkOf(paintTick());
+  test(
+    'playback-loop stays under the loose ceiling (local only)',
+    () {
+      final legacy =
+          (Platform.environment['PITCH_RUNS_BENCH_MODE'] ?? '') == 'legacy';
+      final points = _buildSeries();
+      (RunList, RunList) paintTick() {
+        if (legacy) {
+          return (
+            _legacyRuns(points, (p) => p.pitchRefHz),
+            _legacyRuns(points, (p) => p.pitchUserHz),
+          );
         }
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
+        final r = pitchContourRuns(points, showReference: true, showUser: true);
+        return (r.reference, r.user);
       }
-      samples.sort();
-      rounds.add(samples[samples.length ~/ 2]);
-    }
-    // ignore: avoid_print
-    print(
-      'pitch-runs playback-loop (${legacy ? 'legacy' : 'memoized'}): '
-      '${rounds.map((m) => m.toStringAsFixed(3)).join(' / ')} ms per '
-      '$_kTicksPerPass-tick pass (n=$_kSeriesPoints, sink=$sink)',
-    );
-    expect(rounds[rounds.length ~/ 2], lessThan(200));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
 
-  test('fresh-series sweep stays under the loose ceiling (local only)', () {
-    final legacy =
-        (Platform.environment['PITCH_RUNS_BENCH_MODE'] ?? '') == 'legacy';
-    final rounds = <double>[];
-    var sink = 0.0;
-    for (var round = 0; round < _kRounds; round++) {
-      for (var i = 0; i < 15; i++) {
-        sink += _legacyRuns(
-          _buildSeries(seed: 9000 + i),
-          (p) => p.pitchRefHz,
-        ).fold(0.0, (acc, run) => acc + run.first.$2);
+      double sinkOf((RunList, RunList) runs) {
+        final (ref, user) = runs;
+        var s = 0.0 + ref.length + user.length;
+        for (final run in ref) {
+          s += run.first.$2;
+        }
+        for (final run in user) {
+          s += run.first.$2;
+        }
+        return s;
       }
-      final samples = <double>[];
-      for (var sample = 0; sample < 20; sample++) {
-        final series = [
-          for (var i = 0; i < _kSweepSeries; i++)
-            _buildSeries(seed: sample * 100000 + round * 10000 + i),
-        ];
-        final sw = Stopwatch()..start();
-        for (final points in series) {
-          if (legacy) {
-            sink += _legacyRuns(
-              points,
-              (p) => p.pitchRefHz,
-            ).fold(0.0, (acc, run) => acc + run.first.$2);
-            sink += _legacyRuns(
-              points,
-              (p) => p.pitchUserHz,
-            ).fold(0.0, (acc, run) => acc + run.first.$2);
-          } else {
-            final r = pitchContourRuns(
-              points,
-              showReference: true,
-              showUser: true,
-            );
-            sink += r.reference.fold(0.0, (acc, run) => acc + run.first.$2);
-            sink += r.user.fold(0.0, (acc, run) => acc + run.first.$2);
+
+      var sink = 0.0;
+      final warm = paintTick();
+      for (var pass = 0; pass < _kWarmupPasses; pass++) {
+        sink += sinkOf(warm);
+      }
+      final rounds = <double>[];
+      for (var round = 0; round < _kRounds; round++) {
+        final samples = <double>[];
+        for (var sample = 0; sample < _kSamplesPerRound; sample++) {
+          final sw = Stopwatch()..start();
+          for (var tick = 0; tick < _kTicksPerPass; tick++) {
+            sink += sinkOf(paintTick());
           }
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
         }
-        sw.stop();
-        samples.add(sw.elapsedMicroseconds / 1000);
+        samples.sort();
+        rounds.add(samples[samples.length ~/ 2]);
       }
-      samples.sort();
-      rounds.add(samples[samples.length ~/ 2]);
-    }
-    // ignore: avoid_print
-    print(
-      'pitch-runs sweep (${legacy ? 'legacy' : 'memoized'}): '
-      '${rounds.map((m) => m.toStringAsFixed(1)).join(' / ')} ms per '
-      '$_kSweepSeries-fresh-series sweep (sink=$sink)',
-    );
-    expect(rounds[rounds.length ~/ 2], lessThan(5000));
-  }, skip: 'Local-only microbenchmark; run with --run-skipped.');
+      // ignore: avoid_print
+      print(
+        'pitch-runs playback-loop (${legacy ? 'legacy' : 'memoized'}): '
+        '${rounds.map((m) => m.toStringAsFixed(3)).join(' / ')} ms per '
+        '$_kTicksPerPass-tick pass (n=$_kSeriesPoints, sink=$sink)',
+      );
+      expect(rounds[rounds.length ~/ 2], lessThan(200));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
+
+  test(
+    'fresh-series sweep stays under the loose ceiling (local only)',
+    () {
+      final legacy =
+          (Platform.environment['PITCH_RUNS_BENCH_MODE'] ?? '') == 'legacy';
+      final rounds = <double>[];
+      var sink = 0.0;
+      for (var round = 0; round < _kRounds; round++) {
+        for (var i = 0; i < 15; i++) {
+          sink += _legacyRuns(
+            _buildSeries(seed: 9000 + i),
+            (p) => p.pitchRefHz,
+          ).fold(0.0, (acc, run) => acc + run.first.$2);
+        }
+        final samples = <double>[];
+        for (var sample = 0; sample < 20; sample++) {
+          final series = [
+            for (var i = 0; i < _kSweepSeries; i++)
+              _buildSeries(seed: sample * 100000 + round * 10000 + i),
+          ];
+          final sw = Stopwatch()..start();
+          for (final points in series) {
+            if (legacy) {
+              sink += _legacyRuns(
+                points,
+                (p) => p.pitchRefHz,
+              ).fold(0.0, (acc, run) => acc + run.first.$2);
+              sink += _legacyRuns(
+                points,
+                (p) => p.pitchUserHz,
+              ).fold(0.0, (acc, run) => acc + run.first.$2);
+            } else {
+              final r = pitchContourRuns(
+                points,
+                showReference: true,
+                showUser: true,
+              );
+              sink += r.reference.fold(0.0, (acc, run) => acc + run.first.$2);
+              sink += r.user.fold(0.0, (acc, run) => acc + run.first.$2);
+            }
+          }
+          sw.stop();
+          samples.add(sw.elapsedMicroseconds / 1000);
+        }
+        samples.sort();
+        rounds.add(samples[samples.length ~/ 2]);
+      }
+      // ignore: avoid_print
+      print(
+        'pitch-runs sweep (${legacy ? 'legacy' : 'memoized'}): '
+        '${rounds.map((m) => m.toStringAsFixed(1)).join(' / ')} ms per '
+        '$_kSweepSeries-fresh-series sweep (sink=$sink)',
+      );
+      expect(rounds[rounds.length ~/ 2], lessThan(5000));
+    },
+    tags: 'perf',
+    skip: 'Local-only microbenchmark; run with --run-skipped.',
+  );
 }

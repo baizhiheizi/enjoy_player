@@ -1,6 +1,3 @@
-@Tags(['perf'])
-library;
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -199,6 +196,7 @@ void main() {
 
   testWidgets(
     'bench (local only): 100-tile MediaCardTile grid build and pump',
+    tags: 'perf',
     skip: true,
     (tester) async {
       await tester.pumpWidget(
@@ -232,6 +230,7 @@ void main() {
 
   testWidgets(
     'bench (local only): buildLookupMarkdownStyleSheet 2000 calls',
+    tags: 'perf',
     skip: true,
     (tester) async {
       debugResetLookupMarkdownStyleCache();
