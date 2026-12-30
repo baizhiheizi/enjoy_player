@@ -274,19 +274,14 @@ void main() {
       },
     );
 
-    test(
-      'returns backupFailed and touches nothing when no DB exists',
-      () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    test('returns success when no local DB exists', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-        final outcome = await container.read(
-          recoveryResetResultProvider.future,
-        );
+      final outcome = await container.read(recoveryResetResultProvider.future);
 
-        expect(outcome, RecoveryResetOutcome.backupFailed);
-      },
-    );
+      expect(outcome, RecoveryResetOutcome.success);
+    });
   });
 }
 
