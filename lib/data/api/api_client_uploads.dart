@@ -12,11 +12,14 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    _throwIfCancelled(cancelToken);
     final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
     final bearer = await _ensureAuthenticated(
       requireAuth,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
     );
 
     Future<http.Response> sendOnce(String? token) {
@@ -49,6 +52,8 @@ mixin _ApiClientUploads on _ApiClientDispatch {
       requireAuth: requireAuth,
       initialToken: bearer,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -62,11 +67,14 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    _throwIfCancelled(cancelToken);
     final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
     final bearer = await _ensureAuthenticated(
       requireAuth,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
     );
     final file = File(filePath);
     final len = await file.length();
@@ -114,6 +122,8 @@ mixin _ApiClientUploads on _ApiClientDispatch {
       requireAuth: requireAuth,
       initialToken: bearer,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -129,6 +139,7 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     Map<String, String> headers = const {},
     HttpCancelToken? cancelToken,
   }) async {
+    _throwIfCancelled(cancelToken, url);
     final abort = createAttemptAbort(
       cancelToken: cancelToken,
       parentToken: defaultCancelToken,
@@ -169,11 +180,14 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool requireAuth = true,
     HttpCancelToken? cancelToken,
   }) async {
+    _throwIfCancelled(cancelToken);
     final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
     final bearer = await _ensureAuthenticated(
       requireAuth,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
     );
 
     Future<http.Response> sendOnce(String? token) async {
@@ -225,6 +239,8 @@ mixin _ApiClientUploads on _ApiClientDispatch {
       requireAuth: requireAuth,
       initialToken: bearer,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
       sendOnce: sendOnce,
     );
     return _decodeMapResponse(response);
@@ -243,11 +259,14 @@ mixin _ApiClientUploads on _ApiClientDispatch {
     bool allowRefreshRetry = true,
     HttpCancelToken? cancelToken,
   }) async {
+    _throwIfCancelled(cancelToken);
     final originGeneration = _captureSessionGeneration();
     final merged = await _resolveApiUrl(path);
     final bearer = await _ensureAuthenticated(
       requireAuth,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: merged,
     );
 
     Future<
@@ -262,87 +281,113 @@ mixin _ApiClientUploads on _ApiClientDispatch {
         cancelToken: cancelToken,
         parentToken: defaultCancelToken,
       );
-      if (fileFieldName != null && (filePath != null || fileBytes != null)) {
-        final req = http.AbortableMultipartRequest(
+      try {
+        if (fileFieldName != null && (filePath != null || fileBytes != null)) {
+          final req = http.AbortableMultipartRequest(
+            'POST',
+            merged,
+            abortTrigger: abort.trigger,
+          );
+          req.headers['Accept'] = 'text/event-stream';
+          if (token != null) req.headers['Authorization'] = 'Bearer $token';
+          if (filePath != null && filePath.isNotEmpty) {
+            req.files.add(
+              await http.MultipartFile.fromPath(
+                fileFieldName,
+                filePath,
+                filename: fileFilename,
+              ),
+            );
+          } else {
+            req.files.add(
+              http.MultipartFile.fromBytes(
+                fileFieldName,
+                fileBytes ?? const [],
+                filename: fileFilename,
+              ),
+            );
+          }
+          req.fields.addAll(fields);
+          return (request: req, abort: abort.abort, dispose: abort.dispose);
+        }
+
+        final req = http.AbortableRequest(
           'POST',
           merged,
           abortTrigger: abort.trigger,
         );
         req.headers['Accept'] = 'text/event-stream';
+        req.headers['Content-Type'] = 'application/json; charset=UTF-8';
         if (token != null) req.headers['Authorization'] = 'Bearer $token';
-        if (filePath != null && filePath.isNotEmpty) {
-          req.files.add(
-            await http.MultipartFile.fromPath(
-              fileFieldName,
-              filePath,
-              filename: fileFilename,
-            ),
-          );
-        } else {
-          req.files.add(
-            http.MultipartFile.fromBytes(
-              fileFieldName,
-              fileBytes ?? const [],
-              filename: fileFilename,
-            ),
-          );
+        if (body != null) {
+          req.bodyBytes = await _encodeJsonBodyGated(body);
         }
-        req.fields.addAll(fields);
         return (request: req, abort: abort.abort, dispose: abort.dispose);
+      } catch (_) {
+        abort.dispose();
+        rethrow;
       }
-
-      final req = http.AbortableRequest(
-        'POST',
-        merged,
-        abortTrigger: abort.trigger,
-      );
-      req.headers['Accept'] = 'text/event-stream';
-      req.headers['Content-Type'] = 'application/json; charset=UTF-8';
-      if (token != null) req.headers['Authorization'] = 'Bearer $token';
-      if (body != null) {
-        req.bodyBytes = await _encodeJsonBodyGated(body);
-      }
-      return (request: req, abort: abort.abort, dispose: abort.dispose);
     }
 
-    var built = await buildRequest(bearer);
-    _apiHttpTrace('HTTP → POST ${_formatUriForLog(merged)} (sse)');
-    var streamed = await sendWithTimeout(
-      _client,
-      built.request,
-      timeout: requestTimeout,
-      onTimeoutAbort: built.abort,
-      cancelToken: cancelToken,
-      parentToken: defaultCancelToken,
-    );
+    ({
+      http.BaseRequest request,
+      void Function() abort,
+      void Function() dispose,
+    })?
+    activeBuilt;
+    try {
+      activeBuilt = await buildRequest(bearer);
+      _apiHttpTrace('HTTP → POST ${_formatUriForLog(merged)} (sse)');
+      var streamed = await sendWithTimeout(
+        _client,
+        activeBuilt.request,
+        timeout: requestTimeout,
+        onTimeoutAbort: activeBuilt.abort,
+        cancelToken: cancelToken,
+        parentToken: defaultCancelToken,
+      );
 
-    if (streamed.statusCode == 401 &&
-        requireAuth &&
-        allowRefreshRetry &&
-        refreshAccessToken != null) {
-      // Buffer a bounded copy before releasing the single-subscription stream
-      // so failed/empty refreshes still raise a typed 401 ApiException.
-      final initialBytes = await _readBoundedErrorBytes(streamed.stream);
-      final initialHeaders = streamed.headers;
-      final initialRequest = streamed.request;
-      built.dispose();
+      if (streamed.statusCode == 401 &&
+          requireAuth &&
+          allowRefreshRetry &&
+          refreshAccessToken != null) {
+        // Buffer a bounded copy before releasing the single-subscription stream
+        // so failed/empty refreshes still raise a typed 401 ApiException.
+        final initialBytes = await _readBoundedErrorBytes(streamed.stream);
+        final initialHeaders = streamed.headers;
+        final initialRequest = streamed.request;
+        activeBuilt.dispose();
+        activeBuilt = null;
 
-      _throwIfSessionChanged(originGeneration);
-      final refreshed = await _refreshOnce();
-      _throwIfSessionChanged(originGeneration);
-      if (refreshed) {
-        final nextToken = await getAccessToken();
+        _throwIfCancelled(cancelToken, merged);
         _throwIfSessionChanged(originGeneration);
-        if (nextToken != null && nextToken.isNotEmpty) {
-          built = await buildRequest(nextToken);
-          streamed = await sendWithTimeout(
-            _client,
-            built.request,
-            timeout: requestTimeout,
-            onTimeoutAbort: built.abort,
-            cancelToken: cancelToken,
-            parentToken: defaultCancelToken,
-          );
+        final refreshed = await _refreshOnce();
+        _throwIfCancelled(cancelToken, merged);
+        _throwIfSessionChanged(originGeneration);
+        if (refreshed) {
+          final nextToken = await getAccessToken();
+          _throwIfCancelled(cancelToken, merged);
+          _throwIfSessionChanged(originGeneration);
+          if (nextToken != null && nextToken.isNotEmpty) {
+            activeBuilt = await buildRequest(nextToken);
+            streamed = await sendWithTimeout(
+              _client,
+              activeBuilt.request,
+              timeout: requestTimeout,
+              onTimeoutAbort: activeBuilt.abort,
+              cancelToken: cancelToken,
+              parentToken: defaultCancelToken,
+            );
+          } else {
+            await _failResponse(
+              http.Response.bytes(
+                initialBytes,
+                401,
+                headers: initialHeaders,
+                request: initialRequest,
+              ),
+            );
+          }
         } else {
           await _failResponse(
             http.Response.bytes(
@@ -353,20 +398,9 @@ mixin _ApiClientUploads on _ApiClientDispatch {
             ),
           );
         }
-      } else {
-        await _failResponse(
-          http.Response.bytes(
-            initialBytes,
-            401,
-            headers: initialHeaders,
-            request: initialRequest,
-          ),
-        );
       }
-    }
 
-    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-      try {
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
         final bytes = await streamed.stream.toBytes().timeout(requestTimeout);
         final response = http.Response.bytes(
           bytes,
@@ -375,46 +409,50 @@ mixin _ApiClientUploads on _ApiClientDispatch {
           request: streamed.request,
         );
         await _failResponse(response);
-      } finally {
-        built.dispose();
       }
-    }
 
-    final guardedStream = guardSseByteStream(
-      streamed.stream,
-      idleTimeout: sseIdleTimeout,
-      uri: merged,
-      cancelToken: cancelToken,
-      parentToken: defaultCancelToken,
-    );
-    built.dispose();
-    return http.StreamedResponse(
-      guardedStream,
-      streamed.statusCode,
-      contentLength: streamed.contentLength,
-      request: streamed.request,
-      headers: streamed.headers,
-      isRedirect: streamed.isRedirect,
-      persistentConnection: streamed.persistentConnection,
-      reasonPhrase: streamed.reasonPhrase,
-    );
+      final guardedStream = guardSseByteStream(
+        streamed.stream,
+        idleTimeout: sseIdleTimeout,
+        uri: merged,
+        cancelToken: cancelToken,
+        parentToken: defaultCancelToken,
+      );
+      return http.StreamedResponse(
+        guardedStream,
+        streamed.statusCode,
+        contentLength: streamed.contentLength,
+        request: streamed.request,
+        headers: streamed.headers,
+        isRedirect: streamed.isRedirect,
+        persistentConnection: streamed.persistentConnection,
+        reasonPhrase: streamed.reasonPhrase,
+      );
+    } finally {
+      activeBuilt?.dispose();
+    }
   }
 
   Future<http.Response> _withUpload401Retry({
     required bool requireAuth,
     required String? initialToken,
     required int? originGeneration,
+    required HttpCancelToken? cancelToken,
+    required Uri uri,
     required Future<http.Response> Function(String? token) sendOnce,
   }) async {
     final response = await sendOnce(initialToken);
     if (response.statusCode == 401 &&
         requireAuth &&
         refreshAccessToken != null) {
+      _throwIfCancelled(cancelToken, uri);
       _throwIfSessionChanged(originGeneration);
       final refreshed = await _refreshOnce();
+      _throwIfCancelled(cancelToken, uri);
       _throwIfSessionChanged(originGeneration);
       if (refreshed) {
         final nextToken = await getAccessToken();
+        _throwIfCancelled(cancelToken, uri);
         _throwIfSessionChanged(originGeneration);
         if (nextToken != null && nextToken.isNotEmpty) {
           return sendOnce(nextToken);

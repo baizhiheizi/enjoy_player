@@ -514,5 +514,50 @@ void main() {
         expect(cancelled.listenerCount, 0);
       },
     );
+
+    test(
+      'listener count returns to baseline after pre-header timeout on initial and replay SSE',
+      () async {
+        final parentToken = HttpCancelToken();
+        var calls = 0;
+        final mock = MockClient.streaming((_, bodyStream) async {
+          calls++;
+          await bodyStream.drain<void>();
+          if (calls == 1) {
+            await Future<void>.delayed(const Duration(milliseconds: 120));
+            return http.StreamedResponse(const Stream.empty(), 200);
+          }
+          if (calls == 2) {
+            final body = StreamController<List<int>>()
+              ..add(utf8.encode('{"error":"expired"}'));
+            unawaited(body.close());
+            return http.StreamedResponse(body.stream, 401);
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+          return http.StreamedResponse(const Stream.empty(), 200);
+        });
+
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://api.example.com',
+          getAccessToken: () async => _tok('ok'),
+          refreshAccessToken: () async => true,
+          requestTimeout: const Duration(milliseconds: 30),
+          defaultCancelToken: parentToken,
+        );
+
+        await expectLater(
+          client.postSseStream('/sse-initial'),
+          throwsA(isA<TimeoutException>()),
+        );
+        expect(parentToken.listenerCount, 0);
+
+        await expectLater(
+          client.postSseStream('/sse-replay'),
+          throwsA(isA<TimeoutException>()),
+        );
+        expect(parentToken.listenerCount, 0);
+      },
+    );
   });
 }

@@ -88,6 +88,11 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     }
   }
 
+  void _throwIfCancelled(HttpCancelToken? cancelToken, [Uri? uri]) {
+    cancelToken?.throwIfCancelled(uri);
+    defaultCancelToken?.throwIfCancelled(uri);
+  }
+
   /// Returns a bearer token to attach to the outgoing request, or `null`
   /// when auth is disabled / not required for this call.
   ///
@@ -97,18 +102,24 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
   Future<String?> _ensureAuthenticated(
     bool requireAuth, {
     int? originGeneration,
+    HttpCancelToken? cancelToken,
+    Uri? uri,
   }) async {
+    _throwIfCancelled(cancelToken, uri);
     if (!requireAuth) return null;
 
     final token = await getAccessToken();
+    _throwIfCancelled(cancelToken, uri);
     _throwIfSessionChanged(originGeneration);
     if (token != null && token.isNotEmpty) return token;
 
     if (refreshAccessToken != null) {
       final ok = await _refreshOnce();
+      _throwIfCancelled(cancelToken, uri);
       _throwIfSessionChanged(originGeneration);
       if (ok) {
         final newToken = await getAccessToken();
+        _throwIfCancelled(cancelToken, uri);
         _throwIfSessionChanged(originGeneration);
         if (newToken != null && newToken.isNotEmpty) return newToken;
       }
@@ -129,6 +140,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     int? originGeneration,
   }) async {
     final sessionGen = originGeneration ?? _captureSessionGeneration();
+    _throwIfCancelled(cancelToken);
     final response = await _dispatch(
       method: method,
       path: path,
@@ -176,6 +188,7 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     int? originGeneration,
   }) async {
     final sessionGen = originGeneration ?? _captureSessionGeneration();
+    _throwIfCancelled(cancelToken);
     final response = await _dispatch(
       method: method,
       path: path,
@@ -232,6 +245,8 @@ mixin _ApiClientDispatch on _ApiClientDecoding {
     final bearer = await _ensureAuthenticated(
       requireAuth,
       originGeneration: originGeneration,
+      cancelToken: cancelToken,
+      uri: uri,
     );
     if (bearer != null) {
       headers['Authorization'] = 'Bearer $bearer';

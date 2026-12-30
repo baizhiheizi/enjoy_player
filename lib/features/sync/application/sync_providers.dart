@@ -6,12 +6,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
-import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
-import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
+import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
@@ -48,7 +48,7 @@ Stream<SyncQueueSnapshot> syncQueueSnapshot(Ref ref) =>
 CraftAudioCloudUploader craftAudioCloudUploader(Ref ref) =>
     CraftAudioCloudUploader(
       fileStorage: FileStorage(),
-      directUploadsApi: ref.watch(directUploadsApiProvider),
+      directUploadsApi: DirectUploadsApi(ref.watch(_syncApiClientProvider)),
     );
 
 /// Session-scoped cancel token aborted when the account changes or sync disposes.
@@ -66,9 +66,20 @@ final _syncApiClientProvider = Provider<ApiClient>((ref) {
   return createScopedApiClient(ref, cancelToken: cancelToken);
 });
 
+/// Session-scoped AI worker [ApiClient] bound to the same cancel token.
+final _syncAiApiClientProvider = Provider<ApiClient>((ref) {
+  final cancelToken = ref.watch(_syncCancelTokenProvider);
+  return createScopedApiClient(
+    ref,
+    cancelToken: cancelToken,
+    getBaseUrl: () => ref.read(aiApiBaseUrlProvider.future),
+  );
+});
+
 @Riverpod(keepAlive: true)
 SyncUploadService syncUploadService(Ref ref) {
   final client = ref.watch(_syncApiClientProvider);
+  final aiClient = ref.watch(_syncAiApiClientProvider);
   return SyncUploadService(
     db: ref.watch(appDatabaseProvider),
     audioApi: AudioApi(client),
@@ -77,7 +88,7 @@ SyncUploadService syncUploadService(Ref ref) {
     vocabularyApi: VocabularyApi(client),
     craftAudioCloudUploader: ref.watch(craftAudioCloudUploaderProvider),
     craftEntriesApi: CraftEntriesApi(client),
-    youtubeTranscripts: ref.watch(youtubeTranscriptsClientProvider),
+    youtubeTranscripts: YoutubeTranscriptsApi(aiClient),
   );
 }
 

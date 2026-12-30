@@ -105,24 +105,11 @@ class SyncQueueRepository {
                         (t.retryCount.equals(count) &
                             t.lastAttempt.isSmallerOrEqualValue(cutoff));
                   }
-                  // Keep creates/updates blocked while any retryable DELETE for
-                  // the same entity remains queued (even if it is in backoff).
-                  final del = _db.alias(_db.syncQueue, 'pending_del');
-                  final hasBlockingDelete = existsQuery(
-                    _db.selectOnly(del)
-                      ..addColumns([del.id])
-                      ..where(
-                        del.entityType.equalsExp(t.entityType) &
-                            del.entityId.equalsExp(t.entityId) &
-                            del.action.equals('delete') &
-                            effective.eligible(del.retryCount),
-                      ),
-                  );
-                  final deleteOrderOk =
-                      t.action.equals('delete') | hasBlockingDelete.not();
+                  // Keep creates/updates blocked while any unresolved DELETE
+                  // (retryable or exhausted) for the same entity remains queued.
                   return effective.eligible(t.retryCount) &
                       backoffOk &
-                      deleteOrderOk;
+                      _noBlockingDelete(t);
                 })
                 ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
                 ..limit(limit, offset: offset))
@@ -141,8 +128,8 @@ class SyncQueueRepository {
     return collected;
   }
 
-  /// Retryable rows with a prior `lastAttempt`, ordered earliest first for
-  /// scheduling the single retry timer.
+  /// Retryable unblocked rows with a prior `lastAttempt`, ordered earliest
+  /// first for scheduling the single retry timer.
   Future<List<SyncQueueRow>> waitingBackoffItems({
     int limit = 500,
     SyncRetryPolicy? policy,
@@ -150,11 +137,28 @@ class SyncQueueRepository {
     final effective = policy ?? _retryPolicy;
     return (_db.select(_db.syncQueue)
           ..where(
-            (t) => effective.eligible(t.retryCount) & t.lastAttempt.isNotNull(),
+            (t) =>
+                effective.eligible(t.retryCount) &
+                t.lastAttempt.isNotNull() &
+                _noBlockingDelete(t),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.lastAttempt)])
           ..limit(limit))
         .get();
+  }
+
+  Expression<bool> _noBlockingDelete($SyncQueueTable t) {
+    final del = _db.alias(_db.syncQueue, 'pending_del');
+    final hasBlockingDelete = existsQuery(
+      _db.selectOnly(del)
+        ..addColumns([del.id])
+        ..where(
+          del.entityType.equalsExp(t.entityType) &
+              del.entityId.equalsExp(t.entityId) &
+              del.action.equals('delete'),
+        ),
+    );
+    return t.action.equals('delete') | hasBlockingDelete.not();
   }
 
   /// Live aggregate counts (`retryablePending`, `permanentlyFailed`) without loading rows or payloads.

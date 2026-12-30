@@ -206,10 +206,11 @@ ApiClient _makeApiClient(
 ApiClient createScopedApiClient(
   Ref ref, {
   required HttpCancelToken cancelToken,
+  Future<String> Function()? getBaseUrl,
   bool refreshOn401 = true,
 }) => _makeApiClient(
   ref,
-  getBaseUrl: () => ref.read(apiBaseUrlProvider.future),
+  getBaseUrl: getBaseUrl ?? () => ref.read(apiBaseUrlProvider.future),
   refreshOn401: refreshOn401,
   cancelToken: cancelToken,
 );

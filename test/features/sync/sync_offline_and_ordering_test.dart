@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
+import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
 import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
@@ -476,5 +480,181 @@ void main() {
         expect(row.lastAttempt, isNull);
       },
     );
+
+    test(
+      'Craft upload cancelled during local file read never reads new token or sends POST/PUT',
+      () async {
+        final readStarted = Completer<void>();
+        final releaseRead = Completer<void>();
+        final storage = _BlockingFileStorage(
+          onRead: () async {
+            if (!readStarted.isCompleted) readStarted.complete();
+            await releaseRead.future;
+            return Uint8List.fromList([1, 2, 3, 4]);
+          },
+        );
+        final cancelToken = HttpCancelToken();
+        var tokenReads = 0;
+        final requests = <String>[];
+        final mock = MockClient((request) async {
+          requests.add('${request.method} ${request.url.path}');
+          return http.Response('{}', 200);
+        });
+        final client = ApiClient(
+          httpClient: mock,
+          getBaseUrl: () async => 'https://enjoy.example.com',
+          getAccessToken: () async {
+            tokenReads++;
+            return ['tok', 'acct-b'].join('-');
+          },
+          defaultCancelToken: cancelToken,
+        );
+        final uploader = CraftAudioCloudUploader(
+          fileStorage: storage,
+          directUploadsApi: DirectUploadsApi(client),
+        );
+        final now = DateTime.utc(2026, 7, 1);
+        final audio = AudioRow(
+          id: 'craft-a',
+          aid: 'aid-a',
+          provider: 'craft',
+          title: 'Craft A',
+          description: null,
+          thumbnailUrl: null,
+          durationSeconds: 1,
+          language: 'en',
+          translationKey: null,
+          sourceText: null,
+          voice: null,
+          source: null,
+          localUri: 'craft/a.mp3',
+          md5: 'abcd1234',
+          size: 4,
+          localMtimeMs: null,
+          mediaUrl: null,
+          syncStatus: 'pending',
+          serverUpdatedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        final uploadFuture = uploader.uploadIfNeeded(audio);
+        await readStarted.future;
+        cancelToken.cancel();
+        releaseRead.complete();
+
+        await expectLater(
+          uploadFuture,
+          throwsA(isA<http.RequestAbortedException>()),
+        );
+        expect(tokenReads, 0);
+        expect(requests, isEmpty);
+      },
+    );
+
+    test(
+      'exhausted DELETE still blocks reimport until resetFailed drains DELETE first',
+      () async {
+        final sequence = <String>[];
+        var remoteExists = true;
+        final mock = MockClient((request) async {
+          sequence.add('${request.method} ${request.url.path}');
+          if (request.method == 'DELETE') {
+            remoteExists = false;
+            return http.Response('{}', 200);
+          }
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/mine/videos') {
+            remoteExists = true;
+            return http.Response(
+              jsonEncode({
+                'video': {
+                  'id': 'v-exhaust',
+                  'vid': 'hash-e',
+                  'provider': 'user',
+                  'title': 'Replacement',
+                  'duration': 1,
+                  'language': 'en',
+                  'updated_at': '2030-01-01T00:00:10.000Z',
+                  'created_at': '2030-01-01T00:00:10.000Z',
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('unexpected', 500);
+        });
+
+        final db = AppDatabase(executor: NativeDatabase.memory());
+        addTearDown(db.close);
+        final policy = SyncRetryPolicy(maxRetries: 2, baseDelayMs: 5000);
+        final queue = SyncQueueRepository(db, retryPolicy: policy);
+        final engine = _engine(db, mock, retryPolicy: policy);
+        addTearDown(engine.dispose);
+
+        final now = DateTime.utc(2030, 1, 1);
+        await db.videoDao.insertRow(
+          VideoRow(
+            id: 'v-exhaust',
+            vid: 'hash-e',
+            provider: 'user',
+            title: 'Replacement',
+            description: null,
+            thumbnailUrl: null,
+            durationSeconds: 1,
+            language: 'en',
+            source: null,
+            localUri: 'file:///x.mp4',
+            md5: 'hash-e',
+            size: 10,
+            mediaUrl: null,
+            syncStatus: 'pending',
+            serverUpdatedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        final delId = await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-exhaust',
+          action: 'delete',
+        );
+        await queue.markPermanentlyFailed(delId, error: 'exhausted');
+        await queue.addOrUpsert(
+          entityType: 'video',
+          entityId: 'v-exhaust',
+          action: 'create',
+          payloadJson: '{}',
+        );
+
+        final blockedResult = await engine.processQueue(const SyncOptions());
+        expect(blockedResult.success, isTrue);
+        expect(blockedResult.synced, 0);
+        expect(sequence, isEmpty);
+        expect(await queue.eligibleItems(policy: policy), isEmpty);
+
+        final resetResult = await engine.processQueue(
+          const SyncOptions(resetFailed: true),
+        );
+        expect(resetResult.success, isTrue);
+        expect(resetResult.synced, 2);
+        expect(sequence, [
+          'DELETE /api/v1/mine/videos/v-exhaust',
+          'POST /api/v1/mine/videos',
+        ]);
+        expect(remoteExists, isTrue);
+        expect(await db.select(db.syncQueue).get(), isEmpty);
+      },
+    );
   });
+}
+
+final class _BlockingFileStorage extends FileStorage {
+  _BlockingFileStorage({required this.onRead});
+
+  final Future<Uint8List?> Function() onRead;
+
+  @override
+  Future<Uint8List?> readAppManagedMedia(String? fileUri) => onRead();
 }

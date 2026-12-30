@@ -178,7 +178,7 @@ final class CraftAudioCloudUploaderProvider
 }
 
 String _$craftAudioCloudUploaderHash() =>
-    r'0bbf571e3adc0eaea6ae16b115279013046ebc7f';
+    r'00be36558f241dd2a5ac89d0216247f82ab510f0';
 
 @ProviderFor(syncUploadService)
 final syncUploadServiceProvider = SyncUploadServiceProvider._();
@@ -225,7 +225,7 @@ final class SyncUploadServiceProvider
   }
 }
 
-String _$syncUploadServiceHash() => r'3f012bc63c49cd145cc9e80fc4de66676d24bee2';
+String _$syncUploadServiceHash() => r'ed48cded634ebd013a8133d1203737c35d08c9b4';
 
 @ProviderFor(syncDownloadService)
 final syncDownloadServiceProvider = SyncDownloadServiceProvider._();
