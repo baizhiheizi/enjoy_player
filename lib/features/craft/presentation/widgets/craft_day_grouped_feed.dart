@@ -220,7 +220,7 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                 key: ValueKey<String>('craft-entry-${entry.id}'),
                 padding: EdgeInsets.only(bottom: t.space12),
                 child: AnimatedOpacity(
-                  duration: t.motionFast,
+                  duration: enjoyMotionDuration(context, t.motionFast),
                   opacity: dimmed ? 0.45 : 1.0,
                   child: CraftEntryCard(
                     entry: entry,

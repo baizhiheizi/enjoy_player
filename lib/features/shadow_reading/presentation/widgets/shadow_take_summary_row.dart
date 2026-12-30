@@ -90,7 +90,7 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
       constraints: const BoxConstraints(maxWidth: _kSummaryMaxWidth),
       child: Container(
         key: const ValueKey('takes-summary'),
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
         decoration: ShapeDecoration(
           color: t.paper,
           shape: RoundedSuperellipseBorder(

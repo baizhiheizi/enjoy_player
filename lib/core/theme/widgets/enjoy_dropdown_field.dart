@@ -196,8 +196,11 @@ class _EnjoyDropdownFieldState<T> extends State<EnjoyDropdownField<T>> {
               washColor: t.sunk,
               child: AnimatedContainer(
                 duration: instant ? Duration.zero : t.motionFast,
-                height: height,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                constraints: BoxConstraints(minHeight: height),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: ShapeDecoration(
                   color: active ? t.paper : t.sunk.withValues(alpha: 0.7),
                   shape: RoundedSuperellipseBorder(

@@ -83,10 +83,10 @@ class NavItemPill extends StatelessWidget {
         borderRadius: radius,
         pressedScale: 0.985,
         showHoverWash: !selected,
-        showFocusRing: !selected,
+        showFocusRing: true,
         selected: selected,
         child: AnimatedContainer(
-          duration: t.motionFast,
+          duration: enjoyMotionDuration(context, t.motionFast),
           curve: Curves.easeOutCubic,
           constraints: const BoxConstraints(minHeight: 38),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),

@@ -98,7 +98,10 @@ class ShadowRecordFab extends StatelessWidget {
       onTargetAction: echoActive ? onTap : null,
       child: AnimatedScale(
         scale: scale,
-        duration: const Duration(milliseconds: 280),
+        duration: enjoyMotionDuration(
+          context,
+          const Duration(milliseconds: 280),
+        ),
         curve: Curves.easeOutCubic,
         child: SizedBox(
           width: ringOuterHitSize,
@@ -112,7 +115,7 @@ class ShadowRecordFab extends StatelessWidget {
                 onTap: echoActive ? onTap : null,
                 borderRadius: BorderRadius.circular(_fabInner / 2),
                 child: AnimatedContainer(
-                  duration: tok.motionFast,
+                  duration: enjoyMotionDuration(context, tok.motionFast),
                   width: _fabInner,
                   height: _fabInner,
                   decoration: ShapeDecoration(

@@ -124,7 +124,7 @@ class MediaCardInLibraryChip extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 3, 8, 3),
         decoration: mediaCardGlassPillDecoration(),
         child: Row(
           mainAxisSize: MainAxisSize.min,

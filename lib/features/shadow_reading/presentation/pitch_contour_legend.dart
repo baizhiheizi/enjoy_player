@@ -30,9 +30,9 @@ class PitchContourLegendToggle extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(t.radiusFull),
         child: AnimatedContainer(
-          duration: t.motionFast,
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          duration: enjoyMotionDuration(context, t.motionFast),
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: ShapeDecoration(
             color: selected ? t.paper : Colors.transparent,
             shape: StadiumBorder(

@@ -67,6 +67,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('exposes at least a 44x44 touch target', (tester) async {
+      await tester.pumpWidget(
+        _host(EnjoyCheckbox(value: false, onChanged: (_) {})),
+      );
+      final size = tester.getSize(find.byType(EnjoyCheckbox));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
   });
 
   group('EnjoyRadioDot', () {

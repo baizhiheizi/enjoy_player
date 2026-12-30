@@ -24,11 +24,11 @@ import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
 import 'package:enjoy_player/features/player/application/youtube_warm.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-/// Meta budget for the feed tile's channel-avatar row: 6 gap + two-line title
-/// (14 px × 1.25 leading) + 2 gap + published line (12.5 px × 1.2) ≈ 58, plus
-/// 6 of air. The air absorbs fonts whose line box runs taller than the `height`
-/// multiplier (see `docs/features/discover.md`) — without it the row overflows.
-const double discoverFeedTileMetaHeight = 110;
+/// Meta budget for the feed tile's channel-avatar row plus the padded small
+/// "Add to library" action button (48 px touch target under
+/// `MaterialTapTargetSize.padded`). The extra air absorbs fonts whose line box
+/// runs taller than the `height` multiplier (see `docs/features/discover.md`).
+const double discoverFeedTileMetaHeight = 126;
 
 /// Grid width÷height for a feed-tile column of [tileWidth], sized from
 /// [discoverFeedTileMetaHeight] so the cell always fits the tile.

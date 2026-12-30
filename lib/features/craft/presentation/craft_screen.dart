@@ -247,11 +247,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         }
       },
     );
-    final state = ref.watch(craftEntriesControllerProvider);
-    final entriesAsync = ref.watch(craftEntriesStreamProvider);
-    final persisted = entriesAsync.value ?? const <CraftEntryModel>[];
-    final todayCount = _resolveTodayCount(persisted);
-    final feed = _resolveFeed(persisted, state.streamingEntry);
+    final captureBusy = ref.watch(
+      craftEntriesControllerProvider.select((s) => s.captureBusy),
+    );
 
     final prompts = [
       l10n.craftEmptyChip1,
@@ -260,7 +258,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     ];
 
     return PopScope(
-      canPop: !state.captureBusy,
+      canPop: !captureBusy,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         unawaited(
@@ -278,66 +276,32 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
               (router?.canPop() ?? true) || Navigator.of(context).canPop();
           final showBackButton =
               !isWide && (widget.returnContext != null || canPopRoute);
-          final onEchoToday = todayCount > 0
-              ? () => unawaited(
-                  ref
-                      .read(craftEntriesControllerProvider.notifier)
-                      .startDailyEcho(),
-                )
-              : null;
 
-          final ctrl = ref.read(craftEntriesControllerProvider.notifier);
-          final dock = CraftInputDock(
+          final dock = _CraftInputDockSlot(
             controller: _inputController,
-            isCapturing: state.isCapturing,
-            isStartingCapture: state.isStartingCapture,
-            isPaused: state.isVoicePaused,
-            isVoiceLimitReached: state.isVoiceLimitReached,
-            maxDurationSeconds: state.capabilities.maxVoiceDurationSeconds,
-            asrCreditsPerMinute: state.capabilities.asrCreditsPerMinute,
-            hasExtendedVoiceLimit:
-                state.capabilities.maxVoiceDurationSeconds >= 600,
-            reviewBeforeCraft: state.reviewBeforeCraft,
-            getElapsedMs: ctrl.getVoiceCaptureElapsedMs,
-            onToggleReviewBeforeCraft: () =>
-                unawaited(ctrl.toggleReviewBeforeCraft()),
-            onPauseCapture: () => unawaited(ctrl.pauseVoiceCapture()),
-            onResumeCapture: () => unawaited(ctrl.resumeVoiceCapture()),
+            isWide: isWide,
+            prompts: prompts,
+            onSubmittedText: () => unawaited(_submitText()),
+            onSubmittedPromptText: (text) => unawaited(_submitText(text)),
             onUpgradeVoiceLimit: router == null
                 ? null
                 : () => unawaited(router.push(kSubscriptionRoutePath)),
-            isBusy: state.textBlocked,
-            voiceBlocked: state.voiceBlocked,
-            amplitude: craftCaptureAmplitudeDb,
-            isWide: isWide,
-            inspirationPrompts: prompts,
-            onSubmittedText: () => unawaited(_submitText()),
-            onSubmittedPromptText: (text) => unawaited(_submitText(text)),
-            onStartCapture: () => unawaited(ctrl.startVoiceCapture()),
-            onStopCapture: () => unawaited(ctrl.stopAndSubmitVoice()),
-            onCancelCapture: () => unawaited(ctrl.cancelCapture()),
           );
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CraftTopBar(
+              _CraftTopBarSlot(
                 isWide: isWide,
                 showBackButton: showBackButton,
-                targetLanguage: state.targetLanguage,
-                activeVoice: state.activeVoice,
-                showIpa: state.showIpa,
-                todayCount: todayCount,
-                isDailyEchoActive: state.isDailyEchoActive,
+                resolveTodayCount: _resolveTodayCount,
                 onBack: () => _navigateBack(context),
-                onToggleIpa: () => unawaited(
-                  ref
-                      .read(craftEntriesControllerProvider.notifier)
-                      .toggleShowIpa(),
+                onPickLanguageVoice: () => unawaited(
+                  _showLanguageVoiceSheet(
+                    context,
+                    ref.read(craftEntriesControllerProvider),
+                  ),
                 ),
-                onPickLanguageVoice: () =>
-                    unawaited(_showLanguageVoiceSheet(context, state)),
-                onEchoToday: onEchoToday,
               ),
               if (widget.returnContext case final returnContext?)
                 Padding(
@@ -348,80 +312,21 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                     onUseQuote: _prefillQuote,
                   ),
                 ),
-              if (state.isDailyEchoActive)
-                Padding(
-                  padding: metrics.padding(top: t.space12, bottom: 0),
-                  child: CraftDailyEchoBanner(
-                    current: state.dailyEchoIndex + 1,
-                    total: state.dailyEchoIds.length,
-                    onNext: () => unawaited(
-                      ref
-                          .read(craftEntriesControllerProvider.notifier)
-                          .nextDailyEcho(feed),
-                    ),
-                    onStop: () => ref
-                        .read(craftEntriesControllerProvider.notifier)
-                        .stopDailyEcho(),
-                  ),
-                ),
-              if (state.longAudioPhase != null ||
-                  state.isPreparingDraft ||
-                  state.longTextPhase != null)
-                Padding(
-                  padding: metrics.padding(top: t.space12, bottom: 0),
-                  child: CraftStatusBanners(
-                    longAudioPhase: state.longAudioPhase,
-                    isPreparingDraft: state.isPreparingDraft,
-                    longTextPhase: state.longTextPhase,
-                  ),
-                ),
-              if (state.failure != null && state.draftReview == null)
-                Padding(
-                  padding: metrics.padding(top: t.space12, bottom: 0),
-                  child: CraftFailureBanner(
-                    failure: state.failure!,
-                    l10n: l10n,
-                    onRetryLongAudio:
-                        state.hasPendingLongAudio &&
-                            state.longAudioPhase == null &&
-                            !state.isPreparingDraft
-                        ? () => unawaited(ctrl.retryPendingLongAudio())
-                        : null,
-                    onDiscardLongAudio: state.hasPendingLongAudio
-                        ? () => unawaited(ctrl.discardPendingLongAudio())
-                        : null,
-                    onDismiss: ctrl.clearFailure,
-                  ),
-                ),
+              _CraftBannersSlot(
+                metrics: metrics,
+                l10n: l10n,
+                resolveFeed: _resolveFeed,
+              ),
               Expanded(
-                child: feed.isEmpty
-                    ? CraftEmptyFeed(
-                        prompts: prompts,
-                        onSubmitPrompt: (prompt) =>
-                            unawaited(_submitText(prompt)),
-                        padding: metrics.padding(
-                          top: t.space12,
-                          bottom: t.space12,
-                        ),
-                      )
-                    : CustomScrollView(
-                        slivers: [
-                          SliverPadding(
-                            padding: metrics.padding(
-                              top: t.space12,
-                              bottom: t.space16,
-                            ),
-                            sliver: CraftDayGroupedFeed(
-                              feed: feed,
-                              state: state,
-                              isWide: isWide,
-                              todayCount: todayCount,
-                              allowOpenPlayer: widget.returnContext == null,
-                              onEchoToday: onEchoToday,
-                            ),
-                          ),
-                        ],
-                      ),
+                child: _CraftFeedSlot(
+                  metrics: metrics,
+                  isWide: isWide,
+                  prompts: prompts,
+                  allowOpenPlayer: widget.returnContext == null,
+                  resolveTodayCount: _resolveTodayCount,
+                  resolveFeed: _resolveFeed,
+                  onSubmitPrompt: (prompt) => unawaited(_submitText(prompt)),
+                ),
               ),
               if (isWide)
                 Padding(
@@ -473,5 +378,280 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     ref
         .read(craftEntriesControllerProvider.notifier)
         .setSelectedVoice(voice.id);
+  }
+}
+
+class _CraftTopBarSlot extends ConsumerWidget {
+  const _CraftTopBarSlot({
+    required this.isWide,
+    required this.showBackButton,
+    required this.resolveTodayCount,
+    required this.onBack,
+    required this.onPickLanguageVoice,
+  });
+
+  final bool isWide;
+  final bool showBackButton;
+  final int Function(List<CraftEntryModel>) resolveTodayCount;
+  final VoidCallback onBack;
+  final VoidCallback onPickLanguageVoice;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final top = ref.watch(
+      craftEntriesControllerProvider.select(
+        (s) => (
+          targetLanguage: s.targetLanguage,
+          activeVoice: s.activeVoice,
+          showIpa: s.showIpa,
+          isDailyEchoActive: s.isDailyEchoActive,
+        ),
+      ),
+    );
+    final persisted =
+        ref.watch(craftEntriesStreamProvider).value ??
+        const <CraftEntryModel>[];
+    final todayCount = resolveTodayCount(persisted);
+    final ctrl = ref.read(craftEntriesControllerProvider.notifier);
+
+    return CraftTopBar(
+      isWide: isWide,
+      showBackButton: showBackButton,
+      targetLanguage: top.targetLanguage,
+      activeVoice: top.activeVoice,
+      showIpa: top.showIpa,
+      todayCount: todayCount,
+      isDailyEchoActive: top.isDailyEchoActive,
+      onBack: onBack,
+      onToggleIpa: () => unawaited(ctrl.toggleShowIpa()),
+      onPickLanguageVoice: onPickLanguageVoice,
+      onEchoToday: todayCount > 0
+          ? () => unawaited(ctrl.startDailyEcho())
+          : null,
+    );
+  }
+}
+
+class _CraftBannersSlot extends ConsumerWidget {
+  const _CraftBannersSlot({
+    required this.metrics,
+    required this.l10n,
+    required this.resolveFeed,
+  });
+
+  final EnjoyPageMetrics metrics;
+  final AppLocalizations l10n;
+  final List<CraftEntryModel> Function(List<CraftEntryModel>, CraftEntryModel?)
+  resolveFeed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = EnjoyThemeTokens.of(context);
+    final b = ref.watch(
+      craftEntriesControllerProvider.select(
+        (s) => (
+          isDailyEchoActive: s.isDailyEchoActive,
+          dailyEchoIndex: s.dailyEchoIndex,
+          dailyEchoTotal: s.dailyEchoIds.length,
+          longAudioPhase: s.longAudioPhase,
+          isPreparingDraft: s.isPreparingDraft,
+          longTextPhase: s.longTextPhase,
+          failure: s.failure,
+          hasDraftReview: s.draftReview != null,
+          hasPendingLongAudio: s.hasPendingLongAudio,
+        ),
+      ),
+    );
+    final ctrl = ref.read(craftEntriesControllerProvider.notifier);
+    final showStatus =
+        b.longAudioPhase != null ||
+        b.isPreparingDraft ||
+        b.longTextPhase != null;
+    final showFailure = b.failure != null && !b.hasDraftReview;
+
+    if (!b.isDailyEchoActive && !showStatus && !showFailure) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (b.isDailyEchoActive)
+          Padding(
+            padding: metrics.padding(top: t.space12, bottom: 0),
+            child: CraftDailyEchoBanner(
+              current: b.dailyEchoIndex + 1,
+              total: b.dailyEchoTotal,
+              onNext: () {
+                final persisted =
+                    ref.read(craftEntriesStreamProvider).value ??
+                    const <CraftEntryModel>[];
+                final streaming = ref
+                    .read(craftEntriesControllerProvider)
+                    .streamingEntry;
+                unawaited(
+                  ctrl.nextDailyEcho(resolveFeed(persisted, streaming)),
+                );
+              },
+              onStop: ctrl.stopDailyEcho,
+            ),
+          ),
+        if (showStatus)
+          Padding(
+            padding: metrics.padding(top: t.space12, bottom: 0),
+            child: CraftStatusBanners(
+              longAudioPhase: b.longAudioPhase,
+              isPreparingDraft: b.isPreparingDraft,
+              longTextPhase: b.longTextPhase,
+            ),
+          ),
+        if (showFailure)
+          Padding(
+            padding: metrics.padding(top: t.space12, bottom: 0),
+            child: CraftFailureBanner(
+              failure: b.failure!,
+              l10n: l10n,
+              onRetryLongAudio:
+                  b.hasPendingLongAudio &&
+                      b.longAudioPhase == null &&
+                      !b.isPreparingDraft
+                  ? () => unawaited(ctrl.retryPendingLongAudio())
+                  : null,
+              onDiscardLongAudio: b.hasPendingLongAudio
+                  ? () => unawaited(ctrl.discardPendingLongAudio())
+                  : null,
+              onDismiss: ctrl.clearFailure,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CraftFeedSlot extends ConsumerWidget {
+  const _CraftFeedSlot({
+    required this.metrics,
+    required this.isWide,
+    required this.prompts,
+    required this.allowOpenPlayer,
+    required this.resolveTodayCount,
+    required this.resolveFeed,
+    required this.onSubmitPrompt,
+  });
+
+  final EnjoyPageMetrics metrics;
+  final bool isWide;
+  final List<String> prompts;
+  final bool allowOpenPlayer;
+  final int Function(List<CraftEntryModel>) resolveTodayCount;
+  final List<CraftEntryModel> Function(List<CraftEntryModel>, CraftEntryModel?)
+  resolveFeed;
+  final ValueChanged<String> onSubmitPrompt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = EnjoyThemeTokens.of(context);
+    final state = ref.watch(craftEntriesControllerProvider);
+    final persisted =
+        ref.watch(craftEntriesStreamProvider).value ??
+        const <CraftEntryModel>[];
+    final todayCount = resolveTodayCount(persisted);
+    final feed = resolveFeed(persisted, state.streamingEntry);
+    final onEchoToday = todayCount > 0
+        ? () => unawaited(
+            ref.read(craftEntriesControllerProvider.notifier).startDailyEcho(),
+          )
+        : null;
+
+    if (feed.isEmpty) {
+      return CraftEmptyFeed(
+        prompts: prompts,
+        onSubmitPrompt: onSubmitPrompt,
+        padding: metrics.padding(top: t.space12, bottom: t.space12),
+      );
+    }
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: metrics.padding(top: t.space12, bottom: t.space16),
+          sliver: CraftDayGroupedFeed(
+            feed: feed,
+            state: state,
+            isWide: isWide,
+            todayCount: todayCount,
+            allowOpenPlayer: allowOpenPlayer,
+            onEchoToday: onEchoToday,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CraftInputDockSlot extends ConsumerWidget {
+  const _CraftInputDockSlot({
+    required this.controller,
+    required this.isWide,
+    required this.prompts,
+    required this.onSubmittedText,
+    required this.onSubmittedPromptText,
+    required this.onUpgradeVoiceLimit,
+  });
+
+  final TextEditingController controller;
+  final bool isWide;
+  final List<String> prompts;
+  final VoidCallback onSubmittedText;
+  final ValueChanged<String> onSubmittedPromptText;
+  final VoidCallback? onUpgradeVoiceLimit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dock = ref.watch(
+      craftEntriesControllerProvider.select(
+        (s) => (
+          isCapturing: s.isCapturing,
+          isStartingCapture: s.isStartingCapture,
+          isVoicePaused: s.isVoicePaused,
+          isVoiceLimitReached: s.isVoiceLimitReached,
+          maxVoiceDurationSeconds: s.capabilities.maxVoiceDurationSeconds,
+          asrCreditsPerMinute: s.capabilities.asrCreditsPerMinute,
+          reviewBeforeCraft: s.reviewBeforeCraft,
+          textBlocked: s.textBlocked,
+          voiceBlocked: s.voiceBlocked,
+        ),
+      ),
+    );
+    final ctrl = ref.read(craftEntriesControllerProvider.notifier);
+
+    return CraftInputDock(
+      controller: controller,
+      isCapturing: dock.isCapturing,
+      isStartingCapture: dock.isStartingCapture,
+      isPaused: dock.isVoicePaused,
+      isVoiceLimitReached: dock.isVoiceLimitReached,
+      maxDurationSeconds: dock.maxVoiceDurationSeconds,
+      asrCreditsPerMinute: dock.asrCreditsPerMinute,
+      hasExtendedVoiceLimit: dock.maxVoiceDurationSeconds >= 600,
+      reviewBeforeCraft: dock.reviewBeforeCraft,
+      getElapsedMs: ctrl.getVoiceCaptureElapsedMs,
+      onToggleReviewBeforeCraft: () =>
+          unawaited(ctrl.toggleReviewBeforeCraft()),
+      onPauseCapture: () => unawaited(ctrl.pauseVoiceCapture()),
+      onResumeCapture: () => unawaited(ctrl.resumeVoiceCapture()),
+      onUpgradeVoiceLimit: onUpgradeVoiceLimit,
+      isBusy: dock.textBlocked,
+      voiceBlocked: dock.voiceBlocked,
+      amplitude: craftCaptureAmplitudeDb,
+      isWide: isWide,
+      inspirationPrompts: prompts,
+      onSubmittedText: onSubmittedText,
+      onSubmittedPromptText: onSubmittedPromptText,
+      onStartCapture: () => unawaited(ctrl.startVoiceCapture()),
+      onStopCapture: () => unawaited(ctrl.stopAndSubmitVoice()),
+      onCancelCapture: () => unawaited(ctrl.cancelCapture()),
+    );
   }
 }

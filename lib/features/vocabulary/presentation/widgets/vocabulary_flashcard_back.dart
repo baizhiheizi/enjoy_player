@@ -52,7 +52,7 @@ class _FlashcardBack extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
+                  padding: EdgeInsetsDirectional.fromSTEB(
                     t.space24,
                     t.space20,
                     t.space16,
@@ -116,8 +116,28 @@ class _FlashcardBack extends StatelessWidget {
                           ),
                           splashFactory: NoSplash.splashFactory,
                           tabs: [
-                            Tab(height: 28, text: l10n.vocabularyContext),
-                            Tab(height: 28, text: l10n.vocabularyDictionary),
+                            Tab(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 28,
+                                ),
+                                child: Center(
+                                  widthFactor: 1,
+                                  child: Text(l10n.vocabularyContext),
+                                ),
+                              ),
+                            ),
+                            Tab(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 28,
+                                ),
+                                child: Center(
+                                  widthFactor: 1,
+                                  child: Text(l10n.vocabularyDictionary),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),

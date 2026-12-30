@@ -253,7 +253,10 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
             ),
             if (showExtendHint)
               Padding(
-                padding: EdgeInsets.only(top: t.space4, right: t.space4),
+                padding: EdgeInsetsDirectional.only(
+                  top: t.space4,
+                  end: t.space4,
+                ),
                 child: Row(
                   key: const ValueKey('craft-extend-voice-hint'),
                   mainAxisAlignment: MainAxisAlignment.end,

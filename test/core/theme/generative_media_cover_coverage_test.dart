@@ -11,6 +11,19 @@ class _RecordingCanvas implements Canvas {
   final Canvas _inner;
   int saveLayerCount = 0;
   int drawPathCount = 0;
+  final List<Offset> translations = [];
+
+  @override
+  void save() => _inner.save();
+
+  @override
+  void restore() => _inner.restore();
+
+  @override
+  void translate(double dx, double dy) {
+    translations.add(Offset(dx, dy));
+    _inner.translate(dx, dy);
+  }
 
   @override
   void saveLayer(Rect? bounds, Paint paint) {
@@ -142,6 +155,22 @@ void main() {
       recorder.endRecording().dispose();
 
       expect(canvas.saveLayerCount, 0);
+      expect(canvas.drawPathCount, 3);
+      expect(canvas.translations, isEmpty);
+    });
+
+    test('paintLogoMarkPlanes translates by destination origin', () {
+      final recorder = ui.PictureRecorder();
+      final canvas = _RecordingCanvas(Canvas(recorder));
+      const rect = Rect.fromLTWH(24, 16, 120, 120);
+      final shader = const LinearGradient(
+        colors: [Colors.blue, Colors.purple],
+      ).createShader(rect);
+
+      paintLogoMarkPlanes(canvas, destination: rect, shader: shader);
+      recorder.endRecording().dispose();
+
+      expect(canvas.translations, [const Offset(24, 16)]);
       expect(canvas.drawPathCount, 3);
     });
   });

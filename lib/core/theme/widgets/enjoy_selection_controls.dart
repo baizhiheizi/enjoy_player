@@ -41,6 +41,7 @@ class EnjoyCheckbox extends StatelessWidget {
     bool focused,
   ) {
     final t = EnjoyThemeTokens.of(context);
+    final cs = Theme.of(context).colorScheme;
     final instant = MediaQuery.disableAnimationsOf(context);
     final duration = instant ? Duration.zero : t.motionFast;
 
@@ -53,33 +54,40 @@ class EnjoyCheckbox extends StatelessWidget {
         ? Colors.transparent
         : (hovered && enabled ? t.ink3 : t.line);
 
-    return AnimatedScale(
-      scale: pressed && enabled && !instant ? 0.92 : 1,
-      duration: duration,
-      curve: EnjoyThemeTokens.ease,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: EnjoyThemeTokens.ease,
-        width: size,
-        height: size,
-        decoration: ShapeDecoration(
-          color: fill,
-          shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(5),
-            side: BorderSide(
-              color: borderColor,
-              width: focused ? t.focusRingWidth : 1.5,
-            ),
-          ),
-        ),
-        child: AnimatedOpacity(
-          opacity: value ? 1 : 0,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: AnimatedScale(
+          scale: pressed && enabled && !instant ? 0.92 : 1,
           duration: duration,
-          child: Center(
-            child: Icon(
-              EnjoyIcons.check,
-              size: size * 0.67,
-              color: Colors.white,
+          curve: EnjoyThemeTokens.ease,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: EnjoyThemeTokens.ease,
+            width: size,
+            height: size,
+            decoration: ShapeDecoration(
+              color: fill,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(5),
+                side: BorderSide(
+                  color: borderColor,
+                  width: focused ? t.focusRingWidth : 1.5,
+                ),
+              ),
+            ),
+            child: AnimatedOpacity(
+              opacity: value ? 1 : 0,
+              duration: duration,
+              child: Center(
+                child: Icon(
+                  EnjoyIcons.check,
+                  size: size * 0.67,
+                  color: cs.onPrimary,
+                ),
+              ),
             ),
           ),
         ),

@@ -259,7 +259,9 @@ class _CraftTextComposerSheetBodyState
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
-    final mq = MediaQuery.of(context);
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final isDictating = _isStarting || _isRecording;
 
     final textField = Expanded(
@@ -278,9 +280,9 @@ class _CraftTextComposerSheetBodyState
     );
 
     return Padding(
-      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: viewInsetsBottom),
       child: SizedBox(
-        height: (mq.size.height - mq.viewInsets.bottom) * 0.85,
+        height: (screenHeight - viewInsetsBottom) * 0.85,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -391,7 +393,7 @@ class _CraftTextComposerSheetBodyState
                         isDictating: isDictating,
                         isPreparing: _isPreparing,
                         canSubmit: canSubmit,
-                        bottomPadding: mq.padding.bottom,
+                        bottomPadding: bottomPadding,
                         onPaste: () => unawaited(_pasteFromClipboard()),
                         onToggleDictation: () => unawaited(_toggleDictation()),
                         onSubmit: _submit,

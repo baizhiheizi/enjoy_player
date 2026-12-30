@@ -183,4 +183,53 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('disabled styling differs from enabled styling', (tester) async {
+    for (final variant in [
+      EnjoyButtonVariant.brand,
+      EnjoyButtonVariant.primary,
+      EnjoyButtonVariant.destructive,
+      EnjoyButtonVariant.secondary,
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          brightness: Brightness.dark,
+          child: EnjoyIconButton(
+            icon: EnjoyIcons.delete,
+            tooltip: 'Action',
+            variant: variant,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final enabledBtn = tester.widget<IconButton>(find.byType(IconButton));
+      final enabledBg = enabledBtn.style?.backgroundColor?.resolve({});
+      final enabledFg = enabledBtn.style?.foregroundColor?.resolve({});
+
+      await tester.pumpWidget(
+        _host(
+          brightness: Brightness.dark,
+          child: EnjoyIconButton(
+            icon: EnjoyIcons.delete,
+            tooltip: 'Action',
+            variant: variant,
+            onPressed: null,
+          ),
+        ),
+      );
+      final disabledBtn = tester.widget<IconButton>(find.byType(IconButton));
+      final disabledBg = disabledBtn.style?.backgroundColor?.resolve({
+        WidgetState.disabled,
+      });
+      final disabledFg = disabledBtn.style?.foregroundColor?.resolve({
+        WidgetState.disabled,
+      });
+      expect(disabledFg, isNot(equals(enabledFg)));
+      if (variant == EnjoyButtonVariant.brand) {
+        expect(disabledBtn.style?.backgroundBuilder, isNull);
+      } else {
+        expect(disabledBg, isNot(equals(enabledBg)));
+      }
+    }
+  });
 }

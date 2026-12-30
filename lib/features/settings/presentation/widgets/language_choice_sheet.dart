@@ -42,7 +42,6 @@ Future<String?> showLanguageChoiceSheet({
                 SheetHeader(title: title),
                 Flexible(
                   child: ListView.builder(
-                    shrinkWrap: true,
                     padding: EdgeInsets.symmetric(horizontal: t.space12),
                     itemCount: options.length,
                     itemBuilder: (itemCtx, index) {

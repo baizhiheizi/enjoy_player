@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
-import 'package:enjoy_player/core/theme/colors.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class EnjoyLogo extends StatelessWidget {
@@ -123,12 +123,23 @@ void paintLogoMarkPlanes(
   if (markOpacity <= 0) return;
   final planes = _logoPlanePathsForSize(destination.width, destination.height);
   final activePaint = (paint ?? Paint())..shader = shader;
-
-  for (final (path, layerOpacity) in planes) {
-    final alpha = (markOpacity * layerOpacity).clamp(0.0, 1.0);
-    if (alpha <= 0) continue;
-    activePaint.color = Colors.white.withValues(alpha: alpha);
-    canvas.drawPath(path, activePaint);
+  final needsTranslate = destination.left != 0 || destination.top != 0;
+  if (needsTranslate) {
+    canvas
+      ..save()
+      ..translate(destination.left, destination.top);
+  }
+  try {
+    for (final (path, layerOpacity) in planes) {
+      final alpha = (markOpacity * layerOpacity).clamp(0.0, 1.0);
+      if (alpha <= 0) continue;
+      activePaint.color = Colors.white.withValues(alpha: alpha);
+      canvas.drawPath(path, activePaint);
+    }
+  } finally {
+    if (needsTranslate) {
+      canvas.restore();
+    }
   }
 }
 
@@ -145,30 +156,48 @@ class EnjoyLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     return CustomPaint(
       size: Size.square(size),
-      painter: _LogoMarkPainter(opacity: opacity),
+      painter: _LogoMarkPainter(
+        opacity: opacity,
+        logoStart: t.logoStart,
+        logoEnd: t.logoEnd,
+      ),
     );
   }
 }
 
 class _LogoMarkPainter extends CustomPainter {
-  _LogoMarkPainter({required this.opacity});
+  _LogoMarkPainter({
+    required this.opacity,
+    required this.logoStart,
+    required this.logoEnd,
+  });
 
   final double opacity;
+  final Color logoStart;
+  final Color logoEnd;
   final Paint _paint = Paint();
   Size? _cachedSize;
+  Color? _cachedStart;
+  Color? _cachedEnd;
   Shader? _cachedShader;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (opacity <= 0) return;
-    if (_cachedSize != size || _cachedShader == null) {
+    if (_cachedSize != size ||
+        _cachedStart != logoStart ||
+        _cachedEnd != logoEnd ||
+        _cachedShader == null) {
       _cachedSize = size;
-      _cachedShader = const LinearGradient(
+      _cachedStart = logoStart;
+      _cachedEnd = logoEnd;
+      _cachedShader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.logoStart, AppColors.logoEnd],
+        colors: [logoStart, logoEnd],
       ).createShader(Offset.zero & size);
     }
     paintLogoMarkPlanes(
@@ -182,5 +211,7 @@ class _LogoMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LogoMarkPainter oldDelegate) =>
-      oldDelegate.opacity != opacity;
+      oldDelegate.opacity != opacity ||
+      oldDelegate.logoStart != logoStart ||
+      oldDelegate.logoEnd != logoEnd;
 }

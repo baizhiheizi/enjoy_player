@@ -212,7 +212,7 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                 children: [
                   if (widget.asSheet) const PaddedSheetDragHandle(),
                   Container(
-                    padding: EdgeInsets.fromLTRB(
+                    padding: EdgeInsetsDirectional.fromSTEB(
                       t.space20,
                       widget.asSheet ? t.space4 : t.space16,
                       t.space12,

@@ -28,14 +28,29 @@ void runOutsideMouseTrackerIfMounted(
   });
 }
 
+final Expando<List<Object?>> _pendingNotifierValues = Expando<List<Object?>>(
+  'pendingMouseTrackerNotifierValues',
+);
+
 /// Defers assigning [notifier]'s value (last write wins within the frame).
 void setValueNotifierOutsideMouseTracker<T>(
   ValueNotifier<T> notifier,
   T value,
 ) {
+  final pending = _pendingNotifierValues[notifier];
+  if (pending != null) {
+    pending[0] = value;
+    return;
+  }
   if (notifier.value == value) return;
+  final box = <Object?>[value];
+  _pendingNotifierValues[notifier] = box;
   runOutsideMouseTracker(() {
-    if (notifier.value == value) return;
-    notifier.value = value;
+    final latest = _pendingNotifierValues[notifier];
+    _pendingNotifierValues[notifier] = null;
+    if (latest == null) return;
+    final next = latest[0] as T;
+    if (notifier.value == next) return;
+    notifier.value = next;
   });
 }

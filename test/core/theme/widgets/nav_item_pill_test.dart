@@ -170,30 +170,29 @@ void main() {
       expect(ringSide(), isNot(BorderSide.none));
     });
 
-    testWidgets(
-      'does not draw the focus ring when selected, even while focused',
-      (tester) async {
-        await tester.pumpWidget(
-          _harness(
-            NavItemPill(
-              icon: EnjoyIcons.home,
-              selectedIcon: EnjoyIcons.homeFill,
-              label: 'Home',
-              selected: true,
-              onTap: () {},
-            ),
+    testWidgets('shows a focus ring when focused even if selected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _harness(
+          NavItemPill(
+            icon: EnjoyIcons.home,
+            selectedIcon: EnjoyIcons.homeFill,
+            label: 'Home',
+            selected: true,
+            onTap: () {},
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        BorderSide ringSide() =>
-            pressableFocusRingSide(tester, find.byType(NavItemPill));
+      BorderSide ringSide() =>
+          pressableFocusRingSide(tester, find.byType(NavItemPill));
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
-        expect(ringSide(), BorderSide.none);
-      },
-    );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(ringSide(), isNot(BorderSide.none));
+    });
 
     testWidgets('renders selected pill in light theme', (tester) async {
       final scheme = ColorScheme.fromSeed(

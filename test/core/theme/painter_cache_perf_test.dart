@@ -81,6 +81,16 @@ void main() {
 
       expect(identical(painter1, painter2), isTrue);
       expect(identical(paint1, paint2), isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(Skeleton),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsOneWidget,
+      );
+      final bounds = debugShimmerGradientBounds(0.5, const Size(300, 16));
+      expect(bounds.endX - bounds.beginX, closeTo(300, 0.001));
+      expect(bounds.endX.abs(), lessThan(1000));
       expect(tester.takeException(), isNull);
     },
   );

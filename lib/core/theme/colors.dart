@@ -78,7 +78,7 @@ abstract final class AppColors {
   static const originalInkDark = Color(0xFF7DB8FF);
   static const Color originalSoftDark = Color.fromRGBO(90, 162, 255, 0.15);
   static const Color originalLineDark = Color.fromRGBO(106, 174, 255, 0.4);
-  static const youDark = Color(0xFF8F55F0);
+  static const youDark = Color(0xFF8C52EC);
   static const youInkDark = Color(0xFFC7A0FF);
   static const Color youSoftDark = Color.fromRGBO(143, 85, 240, 0.16);
   static const Color youLineDark = Color.fromRGBO(167, 120, 250, 0.5);
@@ -121,14 +121,16 @@ abstract final class AppColors {
     final onYou = light ? onYouLight : onYouDark;
     final youSoft = light ? youSoftLight : youSoftDark;
     final youInk = light ? youInkLight : youInkDark;
+    final onPrimary = light ? onPrimaryInkLight : onPrimaryInkDark;
+    final onSecondary = light ? inkLight : onPrimaryInkDark;
     return ColorScheme(
       brightness: brightness,
       primary: brandInk,
-      onPrimary: light ? onPrimaryInkLight : onPrimaryInkDark,
+      onPrimary: onPrimary,
       primaryContainer: light ? brandSoftLight : brandSoftDark,
       onPrimaryContainer: brandInk,
       secondary: original,
-      onSecondary: onYou,
+      onSecondary: onSecondary,
       secondaryContainer: originalSoft,
       onSecondaryContainer: originalInk,
       tertiary: you,
@@ -136,7 +138,7 @@ abstract final class AppColors {
       tertiaryContainer: youSoft,
       onTertiaryContainer: youInk,
       error: danger,
-      onError: onYou,
+      onError: onPrimary,
       errorContainer: danger.withValues(alpha: 0.12),
       onErrorContainer: danger,
       surface: ground,

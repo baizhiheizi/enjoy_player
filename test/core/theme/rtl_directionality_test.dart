@@ -1,6 +1,8 @@
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
+import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/credits/domain/credits_usage_log.dart';
@@ -276,6 +278,120 @@ void main() {
       reason: 'the three numeric columns carry a directional start gutter',
     );
   });
+
+  testWidgets('EnjoySegmentedControl thumb alignment flips in RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _rtlHost(
+        EnjoySegmentedControl<int>(
+          value: 0,
+          segments: const [
+            EnjoySegment(value: 0, label: 'First'),
+            EnjoySegment(value: 1, label: 'Second'),
+          ],
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final align = tester.widget<AnimatedAlign>(
+      find.descendant(
+        of: find.byType(EnjoySegmentedControl<int>),
+        matching: find.byType(AnimatedAlign),
+      ),
+    );
+    expect(align.alignment, AlignmentDirectional.centerStart);
+
+    final controlCenter = tester.getCenter(
+      find.byType(EnjoySegmentedControl<int>),
+    );
+    final thumbCenter = tester.getCenter(
+      find
+          .descendant(
+            of: find.byType(AnimatedAlign),
+            matching: find.byType(FractionallySizedBox),
+          )
+          .first,
+    );
+    expect(
+      thumbCenter.dx,
+      greaterThan(controlCenter.dx),
+      reason: 'index 0 thumb mirrors to the right (start) side in RTL',
+    );
+  });
+
+  testWidgets('EnjoyBackButton exposes a >=44x44 touch target', (tester) async {
+    await tester.pumpWidget(_rtlHost(EnjoyBackButton(onPressed: () {})));
+    final size = tester.getSize(find.byType(EnjoyBackButton));
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets(
+    'EditorialHeader zeros letterSpacing in Arabic and keeps it in English',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: _arEG,
+          supportedLocales: const [_arEG, Locale('en', 'US')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: buildAppTheme(Brightness.light, _arEG),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                EditorialHeader(overline: 'Library', title: 'Reading'),
+                EnjoySectionHeader(title: 'Section'),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.widget<Text>(find.text('Reading')).style?.letterSpacing, 0);
+      expect(tester.widget<Text>(find.text('LIBRARY')).style?.letterSpacing, 0);
+      expect(tester.widget<Text>(find.text('Section')).style?.letterSpacing, 0);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en', 'US'),
+          supportedLocales: const [_arEG, Locale('en', 'US')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: buildAppTheme(Brightness.light, const Locale('en', 'US')),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                EditorialHeader(overline: 'Library', title: 'Reading'),
+                EnjoySectionHeader(title: 'Section'),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.text('Reading')).style?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('LIBRARY')).style?.letterSpacing,
+        greaterThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('Section')).style?.letterSpacing,
+        lessThan(0),
+      );
+    },
+  );
 }
 
 void _noop() {}

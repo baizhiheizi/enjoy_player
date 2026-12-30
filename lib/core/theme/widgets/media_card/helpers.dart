@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -146,13 +147,17 @@ const double mediaCardTileBorderInset = 3;
 ///
 /// [metaHeight] is the budget the tile's meta slot renders with
 /// ([MediaCardTile.metaHeight]) — pass the same value the tile was built with
-/// so the cell is exactly tall enough for it.
+/// so the cell is exactly tall enough for it. When [textScaler] grows text
+/// beyond 1.0×, the meta height budget scales proportionally so large
+/// accessibility fonts do not overflow the grid cell.
 double mediaCardTileGridAspectRatioForWidth(
   double tileWidth, {
   double metaHeight = mediaCardTileMetaHeight,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
+  final scale = math.max(1.0, textScaler.scale(14.0) / 14.0);
   return tileWidth /
-      (tileWidth * 9 / 16 + metaHeight + mediaCardTileBorderInset);
+      (tileWidth * 9 / 16 + metaHeight * scale + mediaCardTileBorderInset);
 }
 
 /// Default max column width for library / cloud video grids.
@@ -186,6 +191,7 @@ SliverGridDelegate mediaCardTileGridDelegateForMaxTileWidth({
   double mainAxisSpacing = 12,
   double crossAxisSpacing = 12,
   int maxCrossAxisCount = 99,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   final crossAxisCount = _mediaCardTileCrossAxisCountForMaxWidth(
     crossAxisExtent: crossAxisExtent,
@@ -202,12 +208,16 @@ SliverGridDelegate mediaCardTileGridDelegateForMaxTileWidth({
     crossAxisCount: crossAxisCount,
     mainAxisSpacing: mainAxisSpacing,
     crossAxisSpacing: crossAxisSpacing,
-    childAspectRatio: mediaCardTileGridAspectRatioForWidth(tileWidth),
+    childAspectRatio: mediaCardTileGridAspectRatioForWidth(
+      tileWidth,
+      textScaler: textScaler,
+    ),
   );
 }
 
 SliverGridDelegate mediaCardTileGridDelegateForMinTileWidth({
   required double crossAxisExtent,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   const minTileWidth = 210.0;
   const mainAxisSpacing = 24.0;
@@ -228,7 +238,10 @@ SliverGridDelegate mediaCardTileGridDelegateForMinTileWidth({
     crossAxisCount: crossAxisCount,
     mainAxisSpacing: mainAxisSpacing,
     crossAxisSpacing: crossAxisSpacing,
-    childAspectRatio: mediaCardTileGridAspectRatioForWidth(tileWidth),
+    childAspectRatio: mediaCardTileGridAspectRatioForWidth(
+      tileWidth,
+      textScaler: textScaler,
+    ),
   );
 }
 

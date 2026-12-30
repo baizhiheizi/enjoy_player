@@ -50,9 +50,9 @@ class EnjoyBottomNav extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final List<EnjoyBottomNavDestination> destinations;
 
-  /// Content height above the safe inset (84 − 26); the real bottom inset
-  /// grows the bar.
-  static double get contentHeight => 58;
+  /// Content height above the safe inset, aligned with
+  /// [EnjoyThemeTokens.bottomNavHeight]; the real bottom inset grows the bar.
+  static double get contentHeight => 64;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +65,7 @@ class EnjoyBottomNav extends StatelessWidget {
         border: Border(top: BorderSide(color: t.line)),
       ),
       padding: EdgeInsets.fromLTRB(8, 6, 8, bottomInset),
-      height: contentHeight + bottomInset,
+      constraints: BoxConstraints(minHeight: contentHeight + bottomInset),
       child: Row(
         children: [
           for (var i = 0; i < destinations.length; i++)
@@ -102,7 +102,6 @@ class _EnjoyBottomNavItem extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final label = destination.semanticsLabel ?? destination.label;
     final color = selected ? t.brandInk : t.ink3;
-    final instant = MediaQuery.disableAnimationsOf(context);
 
     return EnjoyPressable(
       onTap: onTap,
@@ -118,7 +117,7 @@ class _EnjoyBottomNavItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedContainer(
-            duration: instant ? Duration.zero : t.motionMedium,
+            duration: enjoyMotionDuration(context, t.motionMedium),
             curve: EnjoyThemeTokens.emphasized,
             width: selected ? 52 : 34,
             height: 30,

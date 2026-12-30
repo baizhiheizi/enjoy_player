@@ -40,23 +40,24 @@ void main() {
       expect(tester.widget<Text>(find.byType(Text)).data, 'Start date');
     });
 
-    testWidgets('is 38px tall with 12px horizontal padding by default', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const EnjoyFilterPill(label: 'Start date', onTap: _noop),
-      );
+    testWidgets(
+      'is at least 38px tall with 12px horizontal padding by default',
+      (tester) async {
+        await _pump(
+          tester,
+          const EnjoyFilterPill(label: 'Start date', onTap: _noop),
+        );
 
-      expect(
-        tester.getSize(find.byType(EnjoyFilterPill)).height,
-        closeTo(38, 0.01),
-      );
-      expect(
-        _pillPlate(tester).padding,
-        const EdgeInsets.symmetric(horizontal: 12),
-      );
-    });
+        expect(
+          tester.getSize(find.byType(EnjoyFilterPill)).height,
+          closeTo(38, 0.01),
+        );
+        expect(
+          _pillPlate(tester).padding,
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        );
+      },
+    );
 
     testWidgets('honours a custom height', (tester) async {
       await _pump(

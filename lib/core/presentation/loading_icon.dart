@@ -91,22 +91,19 @@ class _LoadingIconState extends State<LoadingIcon>
     _syncPaints(color, widget.strokeWidth);
     return Semantics(
       label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            return CustomPaint(
-              painter: _ArcSpinnerPainter(
-                progress: _controller.value,
-                value: widget.value,
-                trackPaint: _trackPaint!,
-                arcPaint: _arcPaint!,
-                strokeWidth: widget.strokeWidth,
-              ),
-            );
-          },
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: CustomPaint(
+            painter: _ArcSpinnerPainter(
+              progress: _controller,
+              value: widget.value,
+              trackPaint: _trackPaint!,
+              arcPaint: _arcPaint!,
+              strokeWidth: widget.strokeWidth,
+            ),
+          ),
         ),
       ),
     );
@@ -114,15 +111,15 @@ class _LoadingIconState extends State<LoadingIcon>
 }
 
 class _ArcSpinnerPainter extends CustomPainter {
-  const _ArcSpinnerPainter({
+  _ArcSpinnerPainter({
     required this.progress,
     required this.value,
     required this.trackPaint,
     required this.arcPaint,
     required this.strokeWidth,
-  });
+  }) : super(repaint: progress);
 
-  final double progress;
+  final Animation<double> progress;
   final double? value;
   final Paint trackPaint;
   final Paint arcPaint;
@@ -143,7 +140,7 @@ class _ArcSpinnerPainter extends CustomPainter {
       return;
     }
 
-    final start = -math.pi / 2 + 2 * math.pi * progress;
+    final start = -math.pi / 2 + 2 * math.pi * progress.value;
     canvas.drawArc(rect, start, 2 * math.pi * 0.72, false, arcPaint);
   }
 

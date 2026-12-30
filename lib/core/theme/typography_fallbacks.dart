@@ -11,14 +11,16 @@ const String kNotoSansFamily = 'NotoSans';
 const String kNotoSansArabicFamily = 'NotoSansArabic';
 const String kNotoNaskhArabicFamily = 'NotoNaskhArabic';
 
-/// Installed-platform CJK sans faces, in preference order.
-const List<String> kCjkSansFallbacks = [
+const List<String> _kCjkSansSc = [
   'PingFang SC',
   'Hiragino Sans GB',
   'Microsoft YaHei UI',
   'Microsoft YaHei',
   'Noto Sans CJK SC',
   'Source Han Sans SC',
+];
+
+const List<String> _kCjkSansJp = [
   'Hiragino Sans',
   'Yu Gothic UI',
   'Yu Gothic',
@@ -26,6 +28,9 @@ const List<String> kCjkSansFallbacks = [
   'Noto Sans CJK JP',
   'Noto Sans JP',
   'Source Han Sans JP',
+];
+
+const List<String> _kCjkSansKr = [
   'Apple SD Gothic Neo',
   'Malgun Gothic',
   'Noto Sans CJK KR',
@@ -33,12 +38,14 @@ const List<String> kCjkSansFallbacks = [
   'Source Han Sans KR',
 ];
 
-/// Installed-platform CJK serif faces for display titles.
-const List<String> kCjkSerifFallbacks = [
+const List<String> _kCjkSerifSc = [
   'Songti SC',
   'Noto Serif CJK SC',
   'Source Han Serif SC',
   'STSong',
+];
+
+const List<String> _kCjkSerifJp = [
   'Hiragino Mincho ProN',
   'Hiragino Mincho',
   'YuMincho',
@@ -48,10 +55,51 @@ const List<String> kCjkSerifFallbacks = [
   'Noto Serif CJK JP',
   'Noto Serif JP',
   'Source Han Serif JP',
+];
+
+const List<String> _kCjkSerifKr = [
   'Noto Serif CJK KR',
   'Noto Serif KR',
   'Source Han Serif KR',
   'AppleMyungjo',
+];
+
+/// Installed-platform CJK sans faces, in default SC-first preference order.
+const List<String> kCjkSansFallbacks = [
+  ..._kCjkSansSc,
+  ..._kCjkSansJp,
+  ..._kCjkSansKr,
+];
+
+/// Installed-platform CJK serif faces for display titles (SC-first default).
+const List<String> kCjkSerifFallbacks = [
+  ..._kCjkSerifSc,
+  ..._kCjkSerifJp,
+  ..._kCjkSerifKr,
+];
+
+const List<String> _kCjkSansJpFirst = [
+  ..._kCjkSansJp,
+  ..._kCjkSansSc,
+  ..._kCjkSansKr,
+];
+
+const List<String> _kCjkSansKrFirst = [
+  ..._kCjkSansKr,
+  ..._kCjkSansSc,
+  ..._kCjkSansJp,
+];
+
+const List<String> _kCjkSerifJpFirst = [
+  ..._kCjkSerifJp,
+  ..._kCjkSerifSc,
+  ..._kCjkSerifKr,
+];
+
+const List<String> _kCjkSerifKrFirst = [
+  ..._kCjkSerifKr,
+  ..._kCjkSerifSc,
+  ..._kCjkSerifJp,
 ];
 
 /// Arabic sans fallback: the bundled family first, then the platform family.
@@ -72,32 +120,72 @@ const List<String> kDisplaySerifFallbacks = [
   ...kArabicSerifFallbacks,
 ];
 
-/// CJK Noto serif faces addressed by family name for `fontFamilyFallback`.
-const List<String> kCjkNotoSerifFallbacks = [
-  'NotoSerifKR',
-  'NotoSerifSC',
-  'NotoSerifJP',
+const List<String> _kDisplaySerifJpFirst = [
+  ..._kCjkSerifJpFirst,
+  ...kArabicSerifFallbacks,
 ];
 
-/// CJK Noto sans faces addressed by family name for `fontFamilyFallback`.
-const List<String> kCjkNotoSansFallbacks = [
-  'NotoSansKR',
-  'NotoSansSC',
-  'NotoSansJP',
+const List<String> _kDisplaySerifKrFirst = [
+  ..._kCjkSerifKrFirst,
+  ...kArabicSerifFallbacks,
 ];
 
 const List<String> _kTranscriptSerifFallbacks = [
-  ...kCjkNotoSerifFallbacks,
   ...kCjkSerifFallbacks,
   ...kArabicSerifFallbacks,
 ];
 
 const List<String> _kTranscriptSansFallbacks = [
-  ...kCjkNotoSansFallbacks,
   kGeistFamily,
   ...kCjkSansFallbacks,
   ...kArabicSansFallbacks,
 ];
+
+const Set<String> _kZeroLetterSpacingLanguages = {
+  'ar',
+  'fa',
+  'ur',
+  'ps',
+  'sd',
+  'ug',
+  'ckb',
+  'he',
+};
+
+/// Whether [locale] uses a cursive/RTL script where tracking breaks ligatures.
+bool isZeroLetterSpacingLocale(Locale? locale) {
+  if (locale == null) return false;
+  return _kZeroLetterSpacingLanguages.contains(
+    locale.languageCode.toLowerCase(),
+  );
+}
+
+/// Returns CJK sans fallbacks ordered for [locale] (`ja` JP-first, `ko` KR-first, else SC-first).
+List<String> cjkSansFallbacksForLocale(Locale? locale) {
+  return switch (locale?.languageCode.toLowerCase()) {
+    'ja' => _kCjkSansJpFirst,
+    'ko' => _kCjkSansKrFirst,
+    _ => kCjkSansFallbacks,
+  };
+}
+
+/// Returns CJK serif fallbacks ordered for [locale] (`ja` JP-first, `ko` KR-first, else SC-first).
+List<String> cjkSerifFallbacksForLocale(Locale? locale) {
+  return switch (locale?.languageCode.toLowerCase()) {
+    'ja' => _kCjkSerifJpFirst,
+    'ko' => _kCjkSerifKrFirst,
+    _ => kCjkSerifFallbacks,
+  };
+}
+
+/// Returns display serif fallbacks ordered for [locale], followed by Arabic faces.
+List<String> displaySerifFallbacksForLocale(Locale? locale) {
+  return switch (locale?.languageCode.toLowerCase()) {
+    'ja' => _kDisplaySerifJpFirst,
+    'ko' => _kDisplaySerifKrFirst,
+    _ => kDisplaySerifFallbacks,
+  };
+}
 
 TextStyle withTranscriptScriptFallbacks(
   TextStyle style, {
@@ -110,27 +198,29 @@ TextStyle withTranscriptScriptFallbacks(
   );
 }
 
-TextStyle? withUiFontFallbacks(TextStyle? style) => style?.copyWith(
-  fontFamilyFallback: [
-    ...?style.fontFamilyFallback,
-    ...kCjkSansFallbacks,
-    ...kArabicSansFallbacks,
-  ],
-);
+TextStyle? withUiFontFallbacks(TextStyle? style, {Locale? locale}) =>
+    style?.copyWith(
+      fontFamilyFallback: [
+        ...?style.fontFamilyFallback,
+        ...cjkSansFallbacksForLocale(locale),
+        ...kArabicSansFallbacks,
+      ],
+    );
 
 TextStyle buildDisplayTextStyle(
   TextStyle? base, {
   required double size,
   required double height,
   required double letterSpacing,
+  Locale? locale,
 }) {
   return TextStyle(
     fontFamily: kLiterataFamily,
-    fontFamilyFallback: kDisplaySerifFallbacks,
+    fontFamilyFallback: displaySerifFallbacksForLocale(locale),
     fontSize: size,
     fontWeight: FontWeight.w500,
     height: height,
-    letterSpacing: letterSpacing,
+    letterSpacing: isZeroLetterSpacingLocale(locale) ? 0 : letterSpacing,
     color: base?.color,
   );
 }

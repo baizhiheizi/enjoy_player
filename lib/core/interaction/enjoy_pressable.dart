@@ -46,7 +46,7 @@ class EnjoyPressable extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   /// Shape of the hover wash and focus ring. Defaults to [EnjoyThemeTokens.radiusMd].
-  final BorderRadius? borderRadius;
+  final BorderRadiusGeometry? borderRadius;
 
   /// Full outline override for the hover/press wash and focus ring — pass
   /// [CircleBorder] for circular chrome so the wash does not read as a
@@ -220,6 +220,14 @@ class _EnjoyPressableState extends State<EnjoyPressable>
     onTap();
   }
 
+  void _handleLongPress() {
+    final onLongPress = widget.onLongPress;
+    if (onLongPress == null) return;
+    _setPressed(false);
+    if (widget.haptic) Haptics.impactMedium(context);
+    onLongPress();
+  }
+
   BorderSide _ringSide(EnjoyThemeTokens t) {
     if (!_focused || !widget.showFocusRing) return BorderSide.none;
     return BorderSide(
@@ -274,13 +282,7 @@ class _EnjoyPressableState extends State<EnjoyPressable>
       onTapUp: _enabled ? (_) => _setPressed(false) : null,
       onTapCancel: _enabled ? () => _setPressed(false) : null,
       onTap: widget.onTap == null ? null : _activate,
-      onLongPress: widget.onLongPress == null
-          ? null
-          : () {
-              _setPressed(false);
-              if (widget.haptic) Haptics.impactMedium(context);
-              widget.onLongPress!();
-            },
+      onLongPress: widget.onLongPress == null ? null : _handleLongPress,
       child: decoratedCore,
     );
 
@@ -313,6 +315,10 @@ class _EnjoyPressableState extends State<EnjoyPressable>
       selected: widget.selected,
       label: widget.semanticsLabel,
       excludeSemantics: widget.excludeSemantics,
+      onTap: widget.excludeSemantics && widget.onTap != null ? _activate : null,
+      onLongPress: widget.excludeSemantics && widget.onLongPress != null
+          ? _handleLongPress
+          : null,
       child: core,
     );
   }

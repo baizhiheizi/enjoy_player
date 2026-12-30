@@ -51,6 +51,7 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
         : railSectionIds.first;
     if (effectiveSelected != selected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
         ref
             .read(settingsSelectedSectionProvider.notifier)
             .select(effectiveSelected);

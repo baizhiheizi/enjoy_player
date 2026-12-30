@@ -90,7 +90,7 @@ class WordChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: t.motionFast,
-        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 8, 6),
         decoration: ShapeDecoration(
           color: bg,
           shape: RoundedSuperellipseBorder(

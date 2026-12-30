@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,42 +108,87 @@ void main() {
     },
   );
 
-  test('CJK and Arabic fallbacks remain intact', () {
-    final theme = buildAppTheme(Brightness.light);
+  test(
+    'CJK and Arabic fallbacks remain intact and omit undeclared Noto names',
+    () {
+      final theme = buildAppTheme(Brightness.light);
 
-    final tokens = TranscriptTypographyTokens.build(
-      useSerif: true,
-      base: theme.textTheme,
-      scheme: theme.colorScheme,
-    );
+      final tokens = TranscriptTypographyTokens.build(
+        useSerif: true,
+        base: theme.textTheme,
+        scheme: theme.colorScheme,
+      );
 
-    expect(
-      tokens.secondaryStyle.fontFamilyFallback,
-      containsAll(kCjkNotoSansFallbacks),
-    );
-    expect(
-      tokens.bodyStyle.fontFamilyFallback,
-      containsAll(kCjkNotoSerifFallbacks),
-    );
-    expect(
-      tokens.secondaryStyle.fontFamilyFallback,
-      containsAll(kCjkSansFallbacks),
-      reason: 'installed-platform CJK faces remain the last resort',
-    );
-    expect(
-      tokens.secondaryStyle.fontFamilyFallback,
-      containsAll(kArabicSansFallbacks),
-      reason: 'bundled Arabic faces cover ar transcript text',
-    );
-    expect(
-      tokens.bodyStyle.fontFamilyFallback,
-      containsAll(kArabicSerifFallbacks),
-      reason: 'bundled Arabic serif faces cover ar serif reading',
-    );
-    expect(
-      theme.textTheme.displaySmall?.fontFamilyFallback,
-      containsAll(kDisplaySerifFallbacks),
-      reason: 'display titles fall back through CJK then Arabic serif faces',
-    );
-  });
+      const undeclared = [
+        'NotoSerifKR',
+        'NotoSerifSC',
+        'NotoSerifJP',
+        'NotoSansKR',
+        'NotoSansSC',
+        'NotoSansJP',
+      ];
+      for (final name in undeclared) {
+        expect(tokens.secondaryStyle.fontFamilyFallback, isNot(contains(name)));
+        expect(tokens.bodyStyle.fontFamilyFallback, isNot(contains(name)));
+      }
+      expect(
+        tokens.secondaryStyle.fontFamilyFallback,
+        containsAll(kCjkSansFallbacks),
+        reason: 'installed-platform CJK faces remain the last resort',
+      );
+      expect(
+        tokens.secondaryStyle.fontFamilyFallback,
+        containsAll(kArabicSansFallbacks),
+        reason: 'bundled Arabic faces cover ar transcript text',
+      );
+      expect(
+        tokens.bodyStyle.fontFamilyFallback,
+        containsAll(kArabicSerifFallbacks),
+        reason: 'bundled Arabic serif faces cover ar serif reading',
+      );
+      expect(
+        theme.textTheme.displaySmall?.fontFamilyFallback,
+        containsAll(kDisplaySerifFallbacks),
+        reason: 'display titles fall back through CJK then Arabic serif faces',
+      );
+    },
+  );
+
+  test(
+    'locale-aware typography zeros Arabic tracking and orders CJK fallbacks',
+    () {
+      final arTheme = buildAppTheme(Brightness.dark, const Locale('ar'));
+      expect(arTheme.textTheme.displayLarge?.letterSpacing, 0);
+      expect(arTheme.textTheme.displaySmall?.letterSpacing, 0);
+      expect(arTheme.textTheme.headlineMedium?.letterSpacing, 0);
+      expect(arTheme.textTheme.bodyMedium?.letterSpacing, 0);
+      expect(arTheme.textTheme.labelSmall?.letterSpacing, 0);
+
+      final jaTheme = buildAppTheme(Brightness.dark, const Locale('ja'));
+      expect(
+        jaTheme.textTheme.bodyMedium?.fontFamilyFallback?.first,
+        'Hiragino Sans',
+      );
+      expect(
+        jaTheme.textTheme.displaySmall?.fontFamilyFallback?.first,
+        'Hiragino Mincho ProN',
+      );
+
+      final koTheme = buildAppTheme(Brightness.dark, const Locale('ko'));
+      expect(
+        koTheme.textTheme.bodyMedium?.fontFamilyFallback?.first,
+        'Apple SD Gothic Neo',
+      );
+      expect(
+        koTheme.textTheme.displaySmall?.fontFamilyFallback?.first,
+        'Noto Serif CJK KR',
+      );
+
+      final zhTheme = buildAppTheme(Brightness.dark, const Locale('zh'));
+      expect(
+        zhTheme.textTheme.bodyMedium?.fontFamilyFallback?.first,
+        'PingFang SC',
+      );
+    },
+  );
 }

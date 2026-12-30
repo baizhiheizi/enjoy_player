@@ -2,8 +2,6 @@ part of 'app_theme.dart';
 
 mixin _AppThemeControls on _AppThemeBase {
   SliderThemeData get sliderTheme => SliderThemeData(
-    // ignore: deprecated_member_use
-    year2023: true,
     trackHeight: 4,
     thumbShape: _EnjoySliderThumbShape(
       radius: 7,
@@ -72,8 +70,6 @@ mixin _AppThemeControls on _AppThemeBase {
 
   ProgressIndicatorThemeData get progressIndicatorTheme =>
       ProgressIndicatorThemeData(
-        // ignore: deprecated_member_use
-        year2023: true,
         color: cs.primary,
         linearTrackColor: t.sunk,
         circularTrackColor: Colors.transparent,
