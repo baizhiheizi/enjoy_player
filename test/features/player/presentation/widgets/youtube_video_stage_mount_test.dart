@@ -110,6 +110,47 @@ void main() {
     });
   });
 
+  testWidgets(
+    'Linux frame-stall probe stops sampling after liveness is confirmed',
+    (tester) async {
+      await _withPlayableEngine(TargetPlatform.linux, (engine) async {
+        var samples = 0;
+        engine.session
+          ..resetForOpen('abc12345678')
+          ..notePlayingConfirmed()
+          ..markFirstPlayingLogged()
+          ..requestMount();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: YoutubeVideoStage(
+                engine: engine,
+                maxWidth: 320,
+                maxHeight: 180,
+                debugWatchdogSampleProvider: () async {
+                  samples++;
+                  return (mean: 0.9, deviation: 0.02);
+                },
+              ),
+            ),
+          ),
+        );
+
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        final afterStartup = samples;
+        expect(afterStartup, 6);
+
+        await tester.pump(const Duration(minutes: 2));
+        expect(samples, afterStartup);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    },
+  );
+
   for (final platform in TargetPlatform.values.where(
     (platform) => platform != TargetPlatform.linux,
   )) {

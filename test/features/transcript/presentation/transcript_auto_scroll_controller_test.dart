@@ -109,9 +109,10 @@ Future<(_HarnessState, _MutableEchoMode, ProviderContainer)> _pumpHarness(
       overrides: [
         playerIsPlayingProvider.overrideWith((ref) => Stream.value(playing)),
         echoModeProvider.overrideWith(() => echoCtrl),
-        transcriptPlaybackHighlightProvider(_mediaId).overrideWith(
-          (ref) => (cueIndex: ref.watch(_cueProvider), wordIndex: null),
-        ),
+        activeCueIndexProvider(
+          _mediaId,
+        ).overrideWith((ref) => ref.watch(_cueProvider)),
+        activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
       ],
       child: MaterialApp(
         theme: ThemeData(
@@ -321,4 +322,129 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'converges iteratively onto a target cue in a skewed variable-height list',
+    (tester) async {
+      const total = 400;
+      const targetIndex = 195;
+      final targetKey = GlobalKey();
+      final key = GlobalKey<_VariableHarnessState>();
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            playerIsPlayingProvider.overrideWith((ref) => Stream.value(true)),
+            echoModeProvider.overrideWith(_MutableEchoMode.new),
+            activeCueIndexProvider(_mediaId).overrideWithValue(targetIndex),
+            activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
+          ],
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            home: Scaffold(
+              body: _VariableHarness(
+                key: key,
+                total: total,
+                targetIndex: targetIndex,
+                targetKey: targetKey,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      key.currentState!.autoScroll.scheduleScrollIntoView(force: true);
+      for (var i = 0; i < 15; i++) {
+        await _pumpScrollFrame(tester);
+      }
+      await tester.pumpAndSettle();
+
+      expect(
+        key.currentState!.autoScroll.debugLastConvergenceSteps,
+        lessThanOrEqualTo(TranscriptAutoScrollController.maxConvergenceSteps),
+      );
+      expect(
+        targetKey.currentContext,
+        isNotNull,
+        reason: 'iterative convergence must bring the distant cue into build',
+      );
+      final listRect = tester.getRect(find.byType(ListView));
+      final targetRect = tester.getRect(find.byKey(targetKey));
+      expect(listRect.overlaps(targetRect), isTrue);
+    },
+  );
+}
+
+class _VariableHarness extends ConsumerStatefulWidget {
+  const _VariableHarness({
+    required this.total,
+    required this.targetIndex,
+    required this.targetKey,
+    super.key,
+  });
+
+  final int total;
+  final int targetIndex;
+  final GlobalKey targetKey;
+
+  @override
+  ConsumerState<_VariableHarness> createState() => _VariableHarnessState();
+}
+
+class _VariableHarnessState extends ConsumerState<_VariableHarness> {
+  late final TranscriptAutoScrollController autoScroll =
+      TranscriptAutoScrollController(
+        isMounted: () => mounted,
+        ref: () => ref,
+        context: () => context,
+        mediaId: () => _mediaId,
+        lineCount: () => widget.total,
+      );
+
+  @override
+  void dispose() {
+    autoScroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(playerIsPlayingProvider);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 320,
+        height: 360,
+        child: ListView.builder(
+          controller: autoScroll.scrollController,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(120),
+          itemCount: widget.total,
+          itemBuilder: (context, index) {
+            final height = index < 200 ? 32.0 : 280.0;
+            final child = SizedBox(height: height, child: Text('line $index'));
+            return index == widget.targetIndex
+                ? KeyedSubtree(
+                    key: ValueKey<String>('line-$index'),
+                    child: KeyedSubtree(
+                      key: autoScroll.scrollKeyForActiveLine(index),
+                      child: KeyedSubtree(key: widget.targetKey, child: child),
+                    ),
+                  )
+                : KeyedSubtree(
+                    key: ValueKey<String>('line-$index'),
+                    child: child,
+                  );
+          },
+        ),
+      ),
+    );
+  }
 }

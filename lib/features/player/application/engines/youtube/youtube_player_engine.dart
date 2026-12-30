@@ -201,6 +201,7 @@ class YoutubePlayerEngine
 
   @override
   Future<void> setRate(double rate) async {
+    _session.pollLoop.noteRateChange(rate);
     await YoutubeWebViewBridge.setPlaybackRate(_webView.jsChannel, rate);
   }
 

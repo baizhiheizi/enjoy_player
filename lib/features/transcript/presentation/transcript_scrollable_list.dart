@@ -133,9 +133,9 @@ class _TranscriptScrollableListState
       echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
     final hasActiveCue = ref.watch(
-      transcriptPlaybackHighlightProvider(
+      activeCueIndexProvider(
         widget.mediaId,
-      ).select((h) => h.cueIndex >= 0),
+      ).select((cueIndex) => cueIndex >= 0),
     );
     final density = transcriptDensityOf(context);
     final secondaryAsync = ref.watch(
@@ -180,9 +180,7 @@ class _TranscriptScrollableListState
         autoTranslateCtrl: autoTranslateCtrl,
         l10n: l10n,
         requestScope: AutoTranslateRequestScope.viewport,
-        anchorLineIndex: () => ref
-            .read(transcriptPlaybackHighlightProvider(widget.mediaId))
-            .cueIndex,
+        anchorLineIndex: () => ref.read(activeCueIndexProvider(widget.mediaId)),
         alternateAnchorLineIndex: _autoScroll.scrollFocusLineIndex,
         recheckBeforeRequest: true,
         isMounted: _autoScroll.isMounted,
@@ -191,23 +189,18 @@ class _TranscriptScrollableListState
       density: density,
     );
 
-    ref.listen(
-      transcriptPlaybackHighlightProvider(
-        widget.mediaId,
-      ).select((h) => h.cueIndex),
-      (prev, next) {
-        if (prev == next) return;
-        final echoNow = ref.read(echoModeProvider);
-        if (echoNow.active &&
-            (next < echoNow.startLineIndex || next > echoNow.endLineIndex)) {
-          return;
-        }
-        if (prev == null || (next - prev).abs() > 1) {
-          _autoScroll.resumeAutoFollow();
-        }
-        _autoScroll.scheduleScrollIntoView(force: true);
-      },
-    );
+    ref.listen(activeCueIndexProvider(widget.mediaId), (prev, next) {
+      if (prev == next) return;
+      final echoNow = ref.read(echoModeProvider);
+      if (echoNow.active &&
+          (next < echoNow.startLineIndex || next > echoNow.endLineIndex)) {
+        return;
+      }
+      if (prev == null || (next - prev).abs() > 1) {
+        _autoScroll.resumeAutoFollow();
+      }
+      _autoScroll.scheduleScrollIntoView(force: true);
+    });
     ref.listen(playerIsPlayingProvider, (_, _) {
       _autoScroll.scheduleScrollIntoView(force: true);
     });

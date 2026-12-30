@@ -1,10 +1,7 @@
 /// Hidden-text renderer for hide-text practice (Duet, ADR-0093).
 ///
-/// When practice hides a line, the cue body renders as rounded `shape`
-/// bars sized from the hidden words' text boxes instead of a Gaussian
-/// blur (ADR-0093 decision 3 — cheaper to paint, same reveal rules).
-/// When revealed, the real child renders unchanged. Semantics, lookup,
-/// and selection on revealed lines are untouched.
+/// Renders rounded shape bars sized from estimated word advance widths so
+/// long transcripts avoid synchronous [TextPainter.layout] calls in build.
 library;
 
 import 'dart:math' as math;
@@ -16,29 +13,90 @@ import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 
-/// Measured word-bar widths keyed by (text, fontSize, weight); entries are
-/// computed once per line layout and reused across hover rebuilds.
+/// Estimated word-bar widths keyed by (text, fontSize, weight).
 @visibleForTesting
 final L1Store<String, List<double>> shapeWidthCache =
-    L1Store<String, List<double>>(capacity: 512);
+    L1Store<String, List<double>>(capacity: 4096);
 
+double _weightScale(FontWeight weight) {
+  final value = weight.value;
+  if (value >= 600) return 1.05;
+  if (value >= 500) return 1.02;
+  return 1.0;
+}
+
+double _runeAdvanceEm(int rune) {
+  if (rune > 0xFFFF) return 1.05;
+  if (rune < 0x80) {
+    if (rune >= 0x41 && rune <= 0x5A) {
+      if (rune == 0x49 || rune == 0x4A) return 0.34;
+      if (rune == 0x4D || rune == 0x57) return 0.86;
+      return 0.64;
+    }
+    if (rune >= 0x61 && rune <= 0x7A) {
+      if (rune == 0x69 || rune == 0x6C || rune == 0x6A) return 0.28;
+      if (rune == 0x66 || rune == 0x72 || rune == 0x74) return 0.35;
+      if (rune == 0x6D || rune == 0x77) return 0.82;
+      return 0.52;
+    }
+    if (rune >= 0x30 && rune <= 0x39) return 0.55;
+    if (rune == 0x40 || rune == 0x25 || rune == 0x26) return 0.84;
+    if (rune == 0x2E ||
+        rune == 0x2C ||
+        rune == 0x3A ||
+        rune == 0x3B ||
+        rune == 0x27 ||
+        rune == 0x21 ||
+        rune == 0x7C ||
+        rune == 0x28 ||
+        rune == 0x29 ||
+        rune == 0x5B ||
+        rune == 0x5D ||
+        rune == 0x2D) {
+      return 0.30;
+    }
+    return 0.50;
+  }
+  if ((rune >= 0x0300 && rune <= 0x036F) ||
+      (rune >= 0x0591 && rune <= 0x05C7) ||
+      (rune >= 0x064B && rune <= 0x065F) ||
+      (rune >= 0x0670 && rune <= 0x0670) ||
+      (rune >= 0x200B && rune <= 0x200F) ||
+      (rune >= 0xFE00 && rune <= 0xFE0F)) {
+    return 0.0;
+  }
+  if ((rune >= 0x1100 && rune <= 0x115F) ||
+      (rune >= 0x2E80 && rune <= 0xA4CF) ||
+      (rune >= 0xAC00 && rune <= 0xD7A3) ||
+      (rune >= 0xF900 && rune <= 0xFAFF) ||
+      (rune >= 0xFE10 && rune <= 0xFE6F) ||
+      (rune >= 0xFF00 && rune <= 0xFF60) ||
+      (rune >= 0xFFE0 && rune <= 0xFFE6)) {
+    return 0.98;
+  }
+  if (rune >= 0x0600 && rune <= 0x06FF) return 0.46;
+  return 0.54;
+}
+
+double _estimateWordWidth(String word, double fontSize, double weightFactor) {
+  var em = 0.0;
+  for (final rune in word.runes) {
+    em += _runeAdvanceEm(rune);
+  }
+  return (em * fontSize * weightFactor).clamp(fontSize * 0.5, fontSize * 6.0);
+}
+
+/// Returns clamped placeholder bar widths for each whitespace-delimited word.
 @visibleForTesting
 List<double> shapeWidthsFor(String text, double fontSize, FontWeight weight) {
   final key = '$text|$fontSize|$weight';
   final cached = shapeWidthCache.peek(key);
   if (cached != null) return cached;
-  final style = TextStyle(fontSize: fontSize, fontWeight: weight);
-  final tp = TextPainter(textDirection: TextDirection.ltr);
+  final weightFactor = _weightScale(weight);
   final widths = <double>[];
-  try {
-    for (final word in text.split(whitespaceRunRegExp)) {
-      if (word.isEmpty) continue;
-      tp.text = TextSpan(text: word, style: style);
-      tp.layout();
-      widths.add(tp.width.clamp(fontSize * 0.5, fontSize * 6.0));
-    }
-  } finally {
-    tp.dispose();
+  for (final word in text.split(whitespaceRunRegExp)) {
+    if (word.isEmpty) continue;
+    widths.add(_estimateWordWidth(word, fontSize, weightFactor));
   }
   shapeWidthCache.put(key, widths);
   return widths;
@@ -60,13 +118,11 @@ class TranscriptBlurText extends StatelessWidget {
   /// When `true` the child is rendered unchanged.
   final bool revealed;
 
-  /// The text widget(s) to wrap. Layout-affecting wrappers MUST NOT be
-  /// inserted above this point — see [data-model.md] § 2.
+  /// The text widget(s) to wrap. Layout-affecting wrappers must not be
+  /// inserted above this point.
   final Widget child;
 
-  /// The hidden line's words. When null (or when revealed) the shapes are
-  /// skipped and the child renders (blurring is gone in Duet — the only
-  /// hidden presentation is the shapes).
+  /// The hidden line's words. When null or blank the child renders unchanged.
   final String? shapeWords;
 
   /// Font size the bars emulate.
@@ -74,12 +130,10 @@ class TranscriptBlurText extends StatelessWidget {
 
   final Color? shapeColor;
 
-  /// Tap on the hidden shapes — same reveal rules as the blurred text it
-  /// replaces (hold-to-peek on selectable cues).
+  /// Tap on the hidden shapes to start the peek hold.
   final VoidCallback? onShapesTap;
 
-  /// Long-press on the hidden shapes — starts the same reveal hold as
-  /// [onShapesTap] without any seek (the touch peek gesture).
+  /// Long-press on the hidden shapes to start the peek hold.
   final VoidCallback? onShapesLongPress;
 
   @override

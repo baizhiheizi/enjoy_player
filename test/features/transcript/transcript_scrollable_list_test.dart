@@ -84,9 +84,8 @@ List<Override> _scrollTestOverrides({
       transcriptLineRecordingCountsProvider(
         _mediaId,
       ).overrideWithValue(recordingCounts ?? const {}),
-    transcriptPlaybackHighlightProvider(
-      _mediaId,
-    ).overrideWith((ref) => (cueIndex: highlightIndex, wordIndex: null)),
+    activeCueIndexProvider(_mediaId).overrideWithValue(highlightIndex),
+    activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
   ];
 }
 
@@ -103,10 +102,10 @@ List<Override> _scrollTestOverridesWithMutableHighlight({
       _mediaId,
     ).overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
     transcriptLineRecordingCountsProvider(_mediaId).overrideWithValue(const {}),
-    transcriptPlaybackHighlightProvider(_mediaId).overrideWith(
-      (ref) =>
-          (cueIndex: ref.watch(_testHighlightIndexProvider), wordIndex: null),
-    ),
+    activeCueIndexProvider(
+      _mediaId,
+    ).overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
+    activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
   ];
 }
 
@@ -426,12 +425,10 @@ void main() {
           transcriptLineRecordingCountsProvider(
             _mediaId,
           ).overrideWithValue(const {}),
-          transcriptPlaybackHighlightProvider(_mediaId).overrideWith(
-            (ref) => (
-              cueIndex: ref.watch(_testHighlightIndexProvider),
-              wordIndex: null,
-            ),
-          ),
+          activeCueIndexProvider(
+            _mediaId,
+          ).overrideWith((ref) => ref.watch(_testHighlightIndexProvider)),
+          activeKaraokeWordProvider(_mediaId).overrideWithValue(null),
           autoTranslateCtrlProvider(
             _mediaId,
           ).overrideWith(_ActiveAutoTranslateCtrl.new),

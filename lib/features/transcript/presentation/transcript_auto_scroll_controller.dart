@@ -1,13 +1,12 @@
-/// Auto-follow scroll engine for the scrollable transcript list: keeps the
-/// active cue — or the echo region while echo mode is on — inside the
-/// viewport, and stays out of the way while the user scrolls manually.
+/// Auto-follow scroll engine for the scrollable transcript list.
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
@@ -24,13 +23,20 @@ final _scrollLog = logNamed('TranscriptAutoScroll');
 const double kTranscriptScrollAlignment = 0.42;
 
 /// Fraction of the viewport height subtracted from the jump estimate to avoid
-/// overshoot when the active cue is bootstrapped via raw line index (single-line
-/// tile height) rather than the actual widget height.
+/// overshoot when bootstrapping via raw line index.
 const double kTranscriptScrollEstimateFactor = 0.85;
 
-/// Owns the [ScrollController] and the follow logic for one
-/// [TranscriptScrollableList] element lifetime. Host access is injected as
-/// accessors so every read resolves the host's current value.
+typedef _BuiltLineRange = ({
+  int firstLine,
+  int lastLine,
+  double firstOffset,
+  double lastOffset,
+  double span,
+  int itemCount,
+});
+
+/// Owns the [ScrollController] and follow logic for one
+/// [TranscriptScrollableList] element lifetime.
 final class TranscriptAutoScrollController {
   TranscriptAutoScrollController({
     required this.isMounted,
@@ -39,6 +45,9 @@ final class TranscriptAutoScrollController {
     required this.mediaId,
     required this.lineCount,
   });
+
+  /// Upper bound on post-bootstrap convergence jumps for variable-height lists.
+  static const int maxConvergenceSteps = 8;
 
   final bool Function() isMounted;
   final WidgetRef Function() ref;
@@ -50,34 +59,36 @@ final class TranscriptAutoScrollController {
   int _lastScrolledIndex = -1;
   int _lastEchoScrollStart = -999;
   int _lastEchoScrollEnd = -999;
+  int _lastConvergenceSteps = 0;
 
-  /// Bumped on each scroll request and in [dispose] to drop stale callbacks.
   int _scrollGeneration = 0;
 
-  /// Scroll-target keys are rotated when the target line/echo bounds change so
-  /// the same [GlobalKey] is never reparented across [ListView] slots.
   GlobalKey? _echoRegionScrollKey;
   (int start, int end)? _echoRegionScrollKeyBounds;
   GlobalKey? _activeLineScrollKey;
   int _activeLineScrollKeyIndex = -1;
 
-  /// When true, the user is manually scrolling and auto-follow should not
-  /// force-scroll the viewport back to the active cue.
   bool _suppressAutoScroll = false;
+  double? _expectedConvergenceOffset;
 
   ScrollController get scrollController => _scrollController;
 
+  @visibleForTesting
+  int get debugLastConvergenceSteps => _lastConvergenceSteps;
+
   void dispose() {
     _scrollGeneration++;
+    _expectedConvergenceOffset = null;
     _scrollController.dispose();
   }
 
-  /// Drops follow dedup state and scroll-target keys when the host list is
-  /// repurposed for a different media item.
+  /// Drops follow dedup state and scroll-target keys on media change.
   void resetForMediaChange() {
     _lastScrolledIndex = -1;
     _lastEchoScrollStart = -999;
     _lastEchoScrollEnd = -999;
+    _lastConvergenceSteps = 0;
+    _expectedConvergenceOffset = null;
     _scrollGeneration++;
     _resetScrollTargetKeys();
   }
@@ -120,15 +131,15 @@ final class TranscriptAutoScrollController {
       if (notification.direction == ScrollDirection.idle) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!isMounted()) return;
-          final activeIdx = ref()
-              .read(transcriptPlaybackHighlightProvider(mediaId()))
-              .cueIndex;
+          final activeIdx = ref().read(activeCueIndexProvider(mediaId()));
           if (!_isActiveCueVisible(activeIdx)) {
             _suppressAutoScroll = false;
           }
         });
       } else {
         _suppressAutoScroll = true;
+        _scrollGeneration++;
+        _expectedConvergenceOffset = null;
       }
     }
     return false;
@@ -145,9 +156,7 @@ final class TranscriptAutoScrollController {
     final echo =
         activeEchoForTranscript(ref().read(echoModeProvider), lineCount()) ??
         EchoState.inactive;
-    final activeForUi = ref()
-        .read(transcriptPlaybackHighlightProvider(mediaId()))
-        .cueIndex;
+    final activeForUi = ref().read(activeCueIndexProvider(mediaId()));
 
     if (echo.active) {
       if (!force &&
@@ -174,7 +183,6 @@ final class TranscriptAutoScrollController {
     });
   }
 
-  /// Whether the active cue line is roughly within the visible viewport.
   bool _isActiveCueVisible(int activeLineIndex) {
     if (!_scrollController.hasClients) return true;
     final pos = _scrollController.position;
@@ -194,16 +202,10 @@ final class TranscriptAutoScrollController {
     return (activeLineIndex - focus).abs() <= 2;
   }
 
-  /// Conservative bootstrap scroll before the scroll-target widget is built.
-  ///
-  /// Uses raw line index (single-line tile height) so tall echo cards do not
-  /// inflate the estimate and overshoot off-screen.
   void _jumpToLineIndexEstimate(int lineIndex, {required double alignment}) {
     if (!_scrollController.hasClients || lineIndex < 0) return;
-
     final lineCount = this.lineCount();
     if (lineCount <= 0) return;
-
     final pos = _scrollController.position;
     final ratio = lineIndex / lineCount;
     final estimated = ratio * pos.maxScrollExtent;
@@ -211,6 +213,88 @@ final class TranscriptAutoScrollController {
         alignment * pos.viewportDimension * kTranscriptScrollEstimateFactor;
     _scrollController.jumpTo(
       (estimated - alignmentAdjust).clamp(0.0, pos.maxScrollExtent),
+    );
+    _expectedConvergenceOffset = _scrollController.position.pixels;
+  }
+
+  (int first, int last)? _lineBoundsForElement(Element element, int? slot) {
+    final key = element.widget.key;
+    if (key is ValueKey<String>) {
+      final raw = key.value;
+      if (raw.startsWith('line-')) {
+        final idx = int.tryParse(raw.substring(5));
+        if (idx != null) return (idx, idx);
+      } else if (raw.startsWith('echo-')) {
+        final sep = raw.indexOf('-', 5);
+        if (sep > 5) {
+          final start = int.tryParse(raw.substring(5, sep));
+          final end = int.tryParse(raw.substring(sep + 1));
+          if (start != null && end != null) return (start, end);
+        }
+      }
+    }
+    if (slot != null) return (slot, slot);
+    return null;
+  }
+
+  SliverMultiBoxAdaptorElement? _findSliverElement() {
+    if (!_scrollController.hasClients) return null;
+    final root = _scrollController.position.context.storageContext;
+    if (root is! Element) return null;
+    SliverMultiBoxAdaptorElement? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is SliverMultiBoxAdaptorElement) {
+        found = element;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
+  _BuiltLineRange? _builtLineRange() {
+    final sliverElement = _findSliverElement();
+    if (sliverElement == null) return null;
+    int? firstLine;
+    int? lastLine;
+    var firstOffset = double.infinity;
+    var lastOffset = 0.0;
+    var lastEnd = 0.0;
+    var count = 0;
+
+    sliverElement.visitChildren((child) {
+      final ro = child.renderObject;
+      if (ro is! RenderBox) return;
+      final pd = ro.parentData;
+      if (pd is! SliverMultiBoxAdaptorParentData) return;
+      final offset = pd.layoutOffset;
+      if (offset == null) return;
+      final bounds = _lineBoundsForElement(child, pd.index);
+      if (bounds == null) return;
+      final end = offset + ro.size.height;
+      if (firstLine == null || bounds.$1 < firstLine!) {
+        firstLine = bounds.$1;
+      }
+      if (lastLine == null || bounds.$2 > lastLine!) {
+        lastLine = bounds.$2;
+      }
+      if (offset < firstOffset) firstOffset = offset;
+      if (offset > lastOffset) lastOffset = offset;
+      if (end > lastEnd) lastEnd = end;
+      count++;
+    });
+
+    if (firstLine == null || lastLine == null || count == 0) return null;
+    return (
+      firstLine: firstLine!,
+      lastLine: lastLine!,
+      firstOffset: firstOffset,
+      lastOffset: lastOffset,
+      span: math.max(1.0, lastEnd - firstOffset),
+      itemCount: count,
     );
   }
 
@@ -236,8 +320,106 @@ final class TranscriptAutoScrollController {
     }
   }
 
-  /// Scrolls [key] into view now when built, otherwise bootstraps with a
-  /// line-index estimate and retries once on the next frame.
+  void _convergeToTarget(
+    GlobalKey key, {
+    required int targetLineIndex,
+    required double alignment,
+    required Duration duration,
+    required int generation,
+    required int step,
+    required double? lowBound,
+    required double? highBound,
+  }) {
+    if (!isMounted() || generation != _scrollGeneration) return;
+    final ctx = key.currentContext;
+    if (ctx != null) {
+      _lastConvergenceSteps = step;
+      _ensureVisible(
+        ctx,
+        alignment: alignment,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        generation: generation,
+      );
+      return;
+    }
+    if (step >= maxConvergenceSteps || !_scrollController.hasClients) {
+      _lastConvergenceSteps = step;
+      return;
+    }
+
+    final range = _builtLineRange();
+    if (range == null) {
+      _lastConvergenceSteps = step;
+      return;
+    }
+    if (targetLineIndex >= range.firstLine &&
+        targetLineIndex <= range.lastLine) {
+      _lastConvergenceSteps = step;
+      return;
+    }
+
+    final pos = _scrollController.position;
+    final current = pos.pixels;
+    final expected = _expectedConvergenceOffset;
+    if (expected != null && (current - expected).abs() > 2.0) {
+      _expectedConvergenceOffset = null;
+      _lastConvergenceSteps = step;
+      return;
+    }
+    final maxExtent = pos.maxScrollExtent;
+    final avgHeight = (range.span / range.itemCount).clamp(20.0, 400.0);
+    final alignAdjust =
+        alignment * pos.viewportDimension * kTranscriptScrollEstimateFactor;
+
+    var nextLow = lowBound;
+    var nextHigh = highBound;
+    double rawTarget;
+    if (targetLineIndex < range.firstLine) {
+      nextHigh = nextHigh == null ? current : math.min(nextHigh, current);
+      rawTarget =
+          range.firstOffset -
+          (range.firstLine - targetLineIndex) * avgHeight -
+          alignAdjust;
+    } else {
+      nextLow = nextLow == null ? current : math.max(nextLow, current);
+      rawTarget =
+          range.lastOffset +
+          (targetLineIndex - range.lastLine) * avgHeight -
+          alignAdjust;
+    }
+
+    final lo = (nextLow ?? 0.0).clamp(0.0, maxExtent);
+    final hi = (nextHigh ?? maxExtent).clamp(0.0, maxExtent);
+    if (lo > hi) {
+      _lastConvergenceSteps = step;
+      return;
+    }
+    var target = rawTarget.clamp(lo, hi);
+    if ((target - current).abs() < 1.0 && (hi - lo) >= 2.0) {
+      target = (lo + hi) / 2.0;
+    }
+    if ((target - current).abs() < 1.0) {
+      _lastConvergenceSteps = step;
+      return;
+    }
+
+    _scrollController.jumpTo(target);
+    _expectedConvergenceOffset = _scrollController.position.pixels;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _convergeToTarget(
+        key,
+        targetLineIndex: targetLineIndex,
+        alignment: alignment,
+        duration: duration,
+        generation: generation,
+        step: step + 1,
+        lowBound: nextLow,
+        highBound: nextHigh,
+      );
+    });
+  }
+
   void _ensureTargetVisible(
     GlobalKey key, {
     required int estimateLineIndex,
@@ -247,6 +429,7 @@ final class TranscriptAutoScrollController {
   }) {
     final ctx = key.currentContext;
     if (ctx != null) {
+      _lastConvergenceSteps = 0;
       _ensureVisible(
         ctx,
         alignment: alignment,
@@ -260,15 +443,15 @@ final class TranscriptAutoScrollController {
     _jumpToLineIndexEstimate(estimateLineIndex, alignment: alignment);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isMounted() || generation != _scrollGeneration) return;
-      final ctx2 = key.currentContext;
-      if (ctx2 == null) return;
-      _ensureVisible(
-        ctx2,
+      _convergeToTarget(
+        key,
+        targetLineIndex: estimateLineIndex,
         alignment: alignment,
         duration: duration,
-        curve: Curves.easeOutCubic,
         generation: generation,
+        step: 1,
+        lowBound: null,
+        highBound: null,
       );
     });
   }
@@ -292,9 +475,7 @@ final class TranscriptAutoScrollController {
       return;
     }
 
-    final active = ref()
-        .read(transcriptPlaybackHighlightProvider(mediaId()))
-        .cueIndex;
+    final active = ref().read(activeCueIndexProvider(mediaId()));
     if (active < 0) return;
 
     _ensureTargetVisible(

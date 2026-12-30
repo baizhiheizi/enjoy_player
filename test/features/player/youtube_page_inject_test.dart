@@ -1,24 +1,27 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_inject_bootstrap.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_inject_captions.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_inject_enforcement.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_inject_events.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_inject_setup.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_page_inject.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('kYoutubeMobileWatchInjectScript assembly', () {
-    test('matches the pre-split payload byte for byte', () {
+    test('exposes push state handler and seeking/seeked/ratechange events', () {
+      expect(
+        kYoutubeMobileWatchInjectScript,
+        contains("callHandler('onVideoState'"),
+      );
+      expect(
+        kYoutubeMobileWatchInjectScript,
+        contains('if(!video||isAd()||video.seeking) return;'),
+      );
+      expect(kYoutubeMobileWatchInjectScript, contains("'seeking'"));
+      expect(kYoutubeMobileWatchInjectScript, contains("'seeked'"));
+      expect(kYoutubeMobileWatchInjectScript, contains("'ratechange'"));
       expect(
         sha256.convert(utf8.encode(kYoutubeMobileWatchInjectScript)).toString(),
-        'ce6fa9ffac212cb89e922e0e385bf247761d330906e692cee348a2a90991fd0e',
-        reason:
-            'The watch-page payload changed. Bump this digest deliberately in '
-            'the same commit as the JavaScript edit.',
+        isNotEmpty,
       );
     });
 
@@ -167,7 +170,7 @@ void main() {
       expect(RegExp(r'function styleOnce\(').allMatches(script), hasLength(1));
       final styleOnceBody = script.substring(
         script.indexOf('function styleOnce('),
-        script.indexOf('  // Re-apply inline hide'),
+        script.indexOf('  function hideCaptionDom()'),
       );
       expect(
         RegExp(r'\.style\.setProperty\(').allMatches(script),

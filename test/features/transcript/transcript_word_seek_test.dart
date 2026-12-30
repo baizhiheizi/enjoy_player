@@ -9,6 +9,7 @@ import 'package:enjoy_player/features/settings/application/karaoke_highlight_set
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_render.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
@@ -127,7 +128,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(helloIpa).first);
+    final canvasFinder = find.byType(AlignedWordsCanvas);
+    final renderer =
+        tester.renderObject(canvasFinder) as RenderAlignedWordsCanvas;
+    final ipaRect = renderer.debugEntries.first.ipaRect!;
+    final canvasOrigin = tester.getTopLeft(canvasFinder);
+    await tester.tapAt(canvasOrigin + ipaRect.center);
     await tester.pump();
     expect(taps, 0);
   });

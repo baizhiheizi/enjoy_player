@@ -158,4 +158,36 @@ void main() {
       findsNothing,
     );
   });
+
+  test(
+    'shapeWidthsFor caches 3500+ unique lines without thrashing and keeps monotonic Latin/CJK estimates',
+    () {
+      shapeWidthCache.clear();
+      const fontSize = 16.0;
+      for (var i = 0; i < 3500; i++) {
+        shapeWidthsFor('Cue $i sample text', fontSize, FontWeight.w400);
+      }
+      final first = shapeWidthsFor(
+        'Cue 0 sample text',
+        fontSize,
+        FontWeight.w400,
+      );
+      expect(shapeWidthCache.size, 3500);
+      expect(
+        identical(
+          first,
+          shapeWidthsFor('Cue 0 sample text', fontSize, FontWeight.w400),
+        ),
+        isTrue,
+      );
+
+      final narrow = shapeWidthsFor('ill', fontSize, FontWeight.w400).single;
+      final wide = shapeWidthsFor('WWW', fontSize, FontWeight.w400).single;
+      final cjk = shapeWidthsFor('你好世界', fontSize, FontWeight.w400).single;
+      expect(narrow, greaterThanOrEqualTo(fontSize * 0.5));
+      expect(wide, greaterThan(narrow));
+      expect(cjk, greaterThan(wide));
+      expect(cjk, lessThanOrEqualTo(fontSize * 6.0));
+    },
+  );
 }

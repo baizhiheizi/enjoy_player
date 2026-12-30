@@ -1,12 +1,4 @@
 /// Canonical string protocol between the watch-page JavaScript and Dart.
-///
-/// The Dart↔JS seam is stringly-typed by necessity (one-way
-/// `callHandler` messages out of the page). These constants are the single
-/// spelling of that protocol on the Dart side: the JS sources emit exactly
-/// these names, and [YoutubeWebViewEvents] handles exactly these names.
-/// `youtube_js_protocol_contract_test.dart` pins both directions so a name
-/// added on one side without the other fails CI instead of vanishing into
-/// the (logged) default branch.
 library;
 
 /// Event names carried on the `onVideoEvent` handler.
@@ -38,8 +30,16 @@ abstract final class YoutubeVideoEventName {
   /// Element error.
   static const String error = 'error';
 
-  /// Every name the Dart side switches over — must match the set the JS
-  /// sources emit (see the contract test).
+  /// Seek started (`<video>` `seeking`); second arg carries current time (s).
+  static const String seeking = 'seeking';
+
+  /// Seek finished (`<video>` `seeked`); second arg carries current time (s).
+  static const String seeked = 'seeked';
+
+  /// Playback rate changed (`<video>` `ratechange`); second arg carries rate.
+  static const String ratechange = 'ratechange';
+
+  /// Every name the Dart side switches over.
   static const Set<String> all = {
     play,
     playing,
@@ -50,23 +50,21 @@ abstract final class YoutubeVideoEventName {
     canplay,
     loadedmetadata,
     error,
+    seeking,
+    seeked,
+    ratechange,
   };
 }
 
 /// Handler names registered by [YoutubeWebViewController] via
-/// `addJavaScriptHandler` and called from the page via
-/// `flutter_inappwebview.callHandler`.
+/// `addJavaScriptHandler` and called from the page via `callHandler`.
 abstract final class YoutubeJsHandlerName {
   static const String onVideoEvent = 'onVideoEvent';
+  static const String onVideoState = 'onVideoState';
   static const String onAdReload = 'onAdReload';
 
-  static const Set<String> all = {onVideoEvent, onAdReload};
+  static const Set<String> all = {onVideoEvent, onVideoState, onAdReload};
 }
 
 /// Fired once per mount the first time playback is observed running.
-///
-/// Lives in this leaf module because both producers of the signal need it —
-/// [YoutubeWebViewEvents] on the DOM `playing` event and the poll loop on
-/// the first positive position — and neither may import the other (each is
-/// reachable from the other through [YoutubeSession]).
 typedef YoutubeFirstPlayingFn = void Function();

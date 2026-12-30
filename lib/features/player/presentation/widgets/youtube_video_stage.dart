@@ -35,16 +35,20 @@ class YoutubeVideoStage extends ConsumerWidget {
     required this.maxWidth,
     required this.maxHeight,
     @visibleForTesting this.debugOnWatchdogStarted,
+    @visibleForTesting this.debugWatchdogSampleProvider,
   });
 
   final YoutubePlayerEngine engine;
   final double maxWidth;
   final double maxHeight;
 
-  /// Invoked when the Linux-only frame-stall probe starts; lets tests pin
-  /// the platform gate without observing GPU sampling.
+  /// Invoked when the Linux-only frame-stall probe starts.
   @visibleForTesting
   final VoidCallback? debugOnWatchdogStarted;
+
+  /// Overrides luminance sampling in widget tests without GPU readback.
+  @visibleForTesting
+  final FrameSampleProvider? debugWatchdogSampleProvider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,6 +70,7 @@ class YoutubeVideoStage extends ConsumerWidget {
                 engine: engine,
                 onStalled: () => _handleStall(context, ref),
                 onWatchdogStarted: debugOnWatchdogStarted,
+                debugSampleProvider: debugWatchdogSampleProvider,
                 child: _webViewHost(),
               ),
             _StageBufferingLeaf(engine: engine),
@@ -111,12 +116,14 @@ class _FrameWatchdogLayer extends StatefulWidget {
     required this.engine,
     required this.onStalled,
     required this.onWatchdogStarted,
+    required this.debugSampleProvider,
     required this.child,
   });
 
   final YoutubePlayerEngine engine;
   final Future<void> Function() onStalled;
   final VoidCallback? onWatchdogStarted;
+  final FrameSampleProvider? debugSampleProvider;
   final Widget child;
 
   @override
@@ -182,6 +189,17 @@ class _FrameWatchdogLayerState extends State<_FrameWatchdogLayer> {
   }
 
   Future<FrameSample?> _takeSample() async {
+    final watchdog = _watchdog;
+    if (watchdog == null ||
+        !watchdog.isRunning ||
+        watchdog.livenessConfirmed ||
+        watchdog.verdictFired) {
+      return null;
+    }
+    final override = widget.debugSampleProvider;
+    if (override != null) {
+      return override();
+    }
     final boundary = _boundaryKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary ||
         !boundary.hasSize ||

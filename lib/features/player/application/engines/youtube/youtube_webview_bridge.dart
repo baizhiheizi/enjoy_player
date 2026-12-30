@@ -1,19 +1,83 @@
 /// The YouTube JS protocol: every script Dart evaluates into the watch
 /// page, the decode of every value the page hands back, and the URL/UA
-/// setup the WebView needs — all behind the app-owned [YoutubeJsChannel]
-/// seam (issue #767).
+/// setup the WebView needs behind the [YoutubeJsChannel] seam.
 library;
+
+import 'dart:convert';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'youtube_js_channel.dart';
-import 'youtube_poll_sample.dart';
 
-export 'youtube_poll_sample.dart';
 export 'youtube_webview_settings.dart';
 
 final _log = logNamed('youtube.webview_bridge');
+
+/// One decoded DOM sample from `YoutubeWebViewBridge.pollScript` or an
+/// `onVideoState` push payload.
+typedef YoutubePollSample = ({
+  Duration position,
+  Duration? duration,
+  bool paused,
+  bool ended,
+  double playbackRate,
+});
+
+const double kYoutubeMinPlaybackRate = 0.25;
+const double kYoutubeMaxPlaybackRate = 2.0;
+
+double normalizeYoutubePlaybackRate(double? raw) {
+  if (raw == null || !raw.isFinite || raw <= 0) return 1.0;
+  return raw.clamp(kYoutubeMinPlaybackRate, kYoutubeMaxPlaybackRate);
+}
+
+YoutubePollSample? decodeYoutubePollSample(Object? result) {
+  if (result == null) return null;
+  final Map<String, dynamic> json;
+  try {
+    json = jsonDecode(result.toString()) as Map<String, dynamic>;
+  } on Object {
+    return null;
+  }
+
+  final rawSeconds = json['t'];
+  final rawState = json['s'];
+  if (rawSeconds is! num || rawState is! num) return null;
+  final state = rawState.toInt();
+  const kStatePaused = 0;
+  const kStatePlaying = 1;
+  const kStateEnded = 2;
+  if (state != kStatePaused && state != kStatePlaying && state != kStateEnded) {
+    return null;
+  }
+
+  final seconds = rawSeconds.toDouble();
+  if (!seconds.isFinite || seconds < 0) return null;
+  final position = Duration(milliseconds: (seconds * 1000).round());
+  final jsPaused = state == kStatePaused;
+  final jsEnded = state == kStateEnded;
+
+  Duration? newDuration;
+  final rawDur = json['d'];
+  final dur = rawDur is num ? rawDur.toDouble() : 0;
+  if (dur > 0 && dur.isFinite) {
+    newDuration = Duration(milliseconds: (dur * 1000).round());
+  }
+
+  final rawRate = json['r'];
+  final playbackRate = normalizeYoutubePlaybackRate(
+    rawRate is num ? rawRate.toDouble() : null,
+  );
+
+  return (
+    position: position,
+    duration: newDuration,
+    paused: jsPaused,
+    ended: jsEnded,
+    playbackRate: playbackRate,
+  );
+}
 
 class YoutubeWebViewBridge {
   YoutubeWebViewBridge._();
@@ -24,25 +88,12 @@ class YoutubeWebViewBridge {
       WebUri('https://m.youtube.com/watch?v=$videoId');
 
   /// Locates the `<video>` element inside YouTube's player container.
-  ///
-  /// The ONE spelling of the video locator shared by every bridge script
-  /// and the state poll (issue #767; previously spelled independently in
-  /// three places). The watch-page inject keeps its own `mainVideo()`
-  /// inside the page script — it runs before this module's scripts exist
-  /// as separate concerns on the page side.
   static const String locateVideo = '''
       var p=document.querySelector('.html5-video-player');
       var v=p?p.querySelector('video'):null;
       if(!v) v=document.querySelector('video');
   ''';
 
-  /// Locates the `<video>` element and YouTube's own page player object.
-  ///
-  /// Transport and volume commands must go through the page player
-  /// (`mp.playVideo()` / `mp.unMute()` / …) whenever it is available:
-  /// mutating the raw element (especially `video.muted`) behind the page's
-  /// back lets its autoplay-policy/state machine re-pause the element shortly
-  /// after playback starts — the play-then-pause symptom.
   static const String _findVideoAndPlayer =
       '''
       $locateVideo
@@ -50,16 +101,6 @@ class YoutubeWebViewBridge {
       if(!mp||typeof mp.playVideo!=='function') mp=null;
   ''';
 
-  /// Playback-start body shared by [playScript] and [playOrPauseScript].
-  ///
-  /// Never muting here is the play-then-pause fix: Chromium gives each media
-  /// element a gesture lock that muted starts bypass, and unmuting later
-  /// without fresh user activation pauses the element ("Unmuting failed and
-  /// the element was paused instead"). Every forced mute here used to be
-  /// followed by a programmatic unmute in the volume-restore path, tripping
-  /// exactly that rule. Starts must preserve the current audible state; only
-  /// the per-document volume restore may flip audibility (see
-  /// [YoutubeWebViewEvents]).
   static const String _startPlaybackBody = '''
       var attempt=(window.__enjoyYtPlayAttempt||0)+1;
       window.__enjoyYtPlayAttempt=attempt;
@@ -83,10 +124,6 @@ class YoutubeWebViewBridge {
       }
   ''';
 
-  /// Pause body shared by [pauseScript], [stopScript], and the pause branch
-  /// of [playOrPauseScript]. Bumping `__enjoyYtPlayAttempt` invalidates any
-  /// in-flight play attempt's rejection callback (see [_startPlaybackBody]),
-  /// so a stale play error cannot surface after the pause already won.
   static const String _pauseBody = '''
       window.__enjoyYtPlayAttempt=(window.__enjoyYtPlayAttempt||0)+1;
       if(mp){try{mp.pauseVideo();}catch(e){}}
@@ -102,14 +139,8 @@ class YoutubeWebViewBridge {
     })();
   ''';
 
-  /// Atomic toggle based on the live `<video>` element — never trusts Dart
-  /// [YoutubeSession.playing], which can lag DOM pauses by hundreds of ms.
-  /// State changes are applied through the page player when available.
-  ///
-  /// Reports the direction the DOM actually took — `'play'` / `'pause'`, or
-  /// `null` when no `<video>` was found — so the caller classifies the
-  /// toggle's intent from DOM truth, not from stale session state (which
-  /// lags the very pause the toggle may be reacting to).
+  /// Atomic toggle based on the live `<video>` element; returns `'play'`,
+  /// `'pause'`, or `null` when no `<video>` was found.
   static const String playOrPauseScript =
       '''
     (function(){
@@ -129,8 +160,6 @@ class YoutubeWebViewBridge {
     })();
   ''';
 
-  /// Pause script — routes through the page player when available, falling
-  /// back to the raw element (see [_findVideoAndPlayer]).
   static const String pauseScript =
       '''
     (function(){
@@ -139,7 +168,6 @@ class YoutubeWebViewBridge {
     })();
   ''';
 
-  /// [pauseScript] plus a position reset to the start of the video.
   static const String stopScript =
       '''
     (function(){
@@ -149,12 +177,7 @@ class YoutubeWebViewBridge {
     })();
   ''';
 
-  /// Re-asserts the pinned focus state in the watch page (see the focus pin
-  /// in the watch inject). Used when the video stage unparks — overlays park
-  /// the WebView off-corner (ADR-0066) and Android may clear its view focus,
-  /// which m.youtube.com's player treats as "not user-initiated" and answers
-  /// by pausing programmatic playback — and before each automatic play retry.
-  /// Idempotent; returns the page's (patched) focus reading.
+  /// Re-asserts the pinned focus state in the watch page.
   static const String focusWindowScript = '''
     (function(){
       try{document.hasFocus=function(){return true;};}catch(e){}
@@ -167,16 +190,7 @@ class YoutubeWebViewBridge {
     await channel?.evaluate(focusWindowScript);
   }
 
-  /// Data-gated play for automatic retries (immediate-pause recovery).
-  ///
-  /// Field rounds 3–5: the page player pauses the element when playback
-  /// outruns the buffer (`ctx pstate=3` — buffering — with decoder input
-  /// arriving ~10× slower than realtime on the reporting device). Re-playing
-  /// immediately just burns the tiny re-buffered amount and pauses again; the
-  /// retry therefore waits (≤ ~5 s, 250 ms steps) until the element has
-  /// `readyState ≥ 3` AND ≥ 1 s buffered ahead, then plays. The
-  /// `__enjoyYtPlayAttempt` bump keeps this consistent with the stale-guard
-  /// protocol: any newer transport command supersedes the waiting retry.
+  /// Data-gated play for immediate-pause recovery.
   static const String playWhenReadyScript =
       '''
     (function(){
@@ -222,9 +236,6 @@ class YoutubeWebViewBridge {
     await channel?.evaluate(playScript);
   }
 
-  /// Play when the DOM video is paused/ended; pause when it is playing.
-  /// Returns the DOM-decided direction (`'play'` / `'pause'`) or `null`
-  /// when no video was found (see [playOrPauseScript]).
   static Future<String?> playOrPause(YoutubeJsChannel? channel) async {
     final result = await channel?.evaluate(playOrPauseScript);
     return result is String ? result : null;
@@ -262,14 +273,7 @@ class YoutubeWebViewBridge {
       ''');
   }
 
-  /// Volume/mute script. Prefers the page player API (`unMute` / `mute` /
-  /// `setVolume` 0-100) so unmute does not fight YouTube's gesture-gated
-  /// autoplay policy; element mutation is only the no-API fallback.
-  ///
-  /// Idempotent: when the element already matches the requested state the
-  /// script exits without touching anything. Every skipped `muted=false`
-  /// mutation is one fewer chance for Chromium's gesture lock to pause an
-  /// autoplaying-muted video ("Unmuting failed and the element was paused").
+  /// Idempotent volume/mute script preferring the page player API.
   static String setVolumeScript(double volume) =>
       '''
         (function(){
@@ -331,11 +335,7 @@ class YoutubeWebViewBridge {
       ''');
   }
 
-  /// Polls the HTML5 `<video>` element for position / duration / play state.
-  ///
-  /// Returns null while an ad is showing (`ad-showing` on the player
-  /// container) or when no `<video>` exists — the ad hand-off and reload
-  /// choreography must not sample ad playback.
+  /// Polls the HTML5 `<video>` element for position / duration / state / rate.
   static const String pollScript =
       '''
       (function(){
@@ -346,30 +346,17 @@ class YoutubeWebViewBridge {
         return JSON.stringify({
           t:v.currentTime||0,
           d:(v.duration && isFinite(v.duration))?v.duration:0,
+          r:(v.playbackRate && isFinite(v.playbackRate))?v.playbackRate:1,
           s:s
         });
       })();
     ''';
 
-  /// Decodes a [pollScript] result.
-  ///
-  /// The `s` encoding is the protocol contract: `0` = paused, `1` = playing,
-  /// `2` = ended. `t` / `d` are seconds. Returns null for null, non-JSON,
-  /// non-object results (the WebView may be mid-teardown) — and for SHAPE
-  /// drift: a missing or mistyped `t` / `s`, or an `s` outside 0/1/2 (issue
-  /// #767 review). Defaulting those used to read as "playing at t=0", a
-  /// false-positive the poll loop cannot distinguish from real DOM state;
-  /// a null sample instead just drops the tick (the same swallow `poll`
-  /// applies when the evaluate itself fails) and the next tick re-samples.
-  /// `d` stays lenient — the page sends `0` for "no finite duration yet",
-  /// so absence and zero are the same semantic and cannot fabricate
-  /// transport state.
+  /// Decodes a [pollScript] or `onVideoState` payload.
   static YoutubePollSample? decodePollSample(Object? result) =>
       decodeYoutubePollSample(result);
 
-  /// One poll tick: evaluate [pollScript] and hand the decoded sample to
-  /// [onResult]. No-ops when disposed or the channel is gone; swallows
-  /// evaluation errors (the WebView may be disposed mid-teardown).
+  /// One fallback poll tick. No-ops when disposed or channel is gone.
   static Future<void> poll({
     required bool disposed,
     required YoutubeJsChannel? channel,

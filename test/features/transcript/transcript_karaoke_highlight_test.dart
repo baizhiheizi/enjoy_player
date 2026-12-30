@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_karaoke_underline.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -49,15 +50,6 @@ const _lineOnly = TranscriptLine(
   durationMs: 2000,
 );
 
-bool _spanHasBackground(InlineSpan span) {
-  if (span is TextSpan) {
-    if (span.style?.backgroundColor != null) return true;
-    if (span.style?.decoration == TextDecoration.underline) return true;
-    return span.children?.any(_spanHasBackground) ?? false;
-  }
-  return false;
-}
-
 String? _highlightedPlain(InlineSpan span) {
   final buf = StringBuffer();
   void walk(InlineSpan node) {
@@ -76,19 +68,31 @@ String? _highlightedPlain(InlineSpan span) {
 }
 
 bool _tileHasKaraokeHighlight(WidgetTester tester, Finder tile) {
-  final richTexts = tester.widgetList<RichText>(
-    find.descendant(of: tile, matching: find.byType(RichText)),
+  final underlines = find.descendant(
+    of: tile,
+    matching: find.byType(TranscriptKaraokeUnderline),
   );
-  return richTexts.any((rt) => _spanHasBackground(rt.text));
+  for (final element in underlines.evaluate()) {
+    final ro = element.renderObject;
+    if (ro is RenderTranscriptKaraokeUnderline &&
+        ro.debugHighlightedText != null) {
+      return true;
+    }
+  }
+  return false;
 }
 
 String? _tileHighlightedPlain(WidgetTester tester, Finder tile) {
-  final richTexts = tester.widgetList<RichText>(
-    find.descendant(of: tile, matching: find.byType(RichText)),
+  final underlines = find.descendant(
+    of: tile,
+    matching: find.byType(TranscriptKaraokeUnderline),
   );
-  for (final rt in richTexts) {
-    final hit = _highlightedPlain(rt.text);
-    if (hit != null) return hit;
+  for (final element in underlines.evaluate()) {
+    final ro = element.renderObject;
+    if (ro is RenderTranscriptKaraokeUnderline) {
+      final hit = ro.debugHighlightedText;
+      if (hit != null) return hit;
+    }
   }
   return null;
 }
@@ -133,9 +137,8 @@ void main() {
       await tester.pumpWidget(
         _harness(
           extraOverrides: [
-            transcriptPlaybackHighlightProvider(
-              'test',
-            ).overrideWithValue((cueIndex: 0, wordIndex: 0)),
+            activeCueIndexProvider('test').overrideWithValue(0),
+            activeKaraokeWordProvider('test').overrideWithValue(0),
           ],
           child: Column(
             children: [
@@ -195,9 +198,8 @@ void main() {
     await tester.pumpWidget(
       _harness(
         extraOverrides: [
-          transcriptPlaybackHighlightProvider(
-            'test',
-          ).overrideWithValue((cueIndex: 0, wordIndex: 0)),
+          activeCueIndexProvider('test').overrideWithValue(0),
+          activeKaraokeWordProvider('test').overrideWithValue(0),
         ],
         child: Column(
           children: [
@@ -245,9 +247,10 @@ void main() {
     await tester.pumpWidget(
       _harness(
         extraOverrides: [
-          transcriptPlaybackHighlightProvider('test').overrideWith(
-            (ref) => (cueIndex: 0, wordIndex: ref.watch(_wordIndexProvider)),
-          ),
+          activeCueIndexProvider('test').overrideWithValue(0),
+          activeKaraokeWordProvider(
+            'test',
+          ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
         ],
         child: Builder(
           builder: (context) {
@@ -285,6 +288,67 @@ void main() {
   });
 
   testWidgets(
+    'plain karaoke word ticks leave RichText span identity untouched',
+    (tester) async {
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        _harness(
+          extraOverrides: [
+            activeCueIndexProvider('test').overrideWithValue(0),
+            activeKaraokeWordProvider(
+              'test',
+            ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
+          ],
+          child: Builder(
+            builder: (context) {
+              container = ProviderScope.containerOf(context);
+              return TranscriptLineTile(
+                key: const ValueKey('active'),
+                line: _nested,
+                mediaId: 'test',
+                secondaryText: null,
+                isActive: true,
+                inEcho: false,
+                selectable: true,
+                onLookupRequested: (_) {},
+                onTap: () {},
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final richBefore = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(TranscriptKaraokeUnderline),
+          matching: find.byType(RichText),
+        ),
+      );
+      final spanBefore = richBefore.text;
+      final buildsBefore = transcriptTileBuildCount;
+
+      container.read(_wordIndexProvider.notifier).setIndex(1);
+      await tester.pump();
+
+      final richAfter = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(TranscriptKaraokeUnderline),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(find.byType(SelectionArea), findsOneWidget);
+      expect(find.byType(SelectableText), findsNothing);
+      expect(transcriptTileBuildCount, buildsBefore);
+      expect(identical(richAfter.text, spanBefore), isTrue);
+      expect(
+        _tileHighlightedPlain(tester, find.byType(TranscriptLineTile)),
+        'world',
+      );
+    },
+  );
+
+  testWidgets(
     'selectable aligned IPA line uses one SelectionArea and skips tile rebuilds on word ticks',
     (tester) async {
       late ProviderContainer container;
@@ -292,9 +356,10 @@ void main() {
         _harness(
           ipaOverlayOn: true,
           extraOverrides: [
-            transcriptPlaybackHighlightProvider('test').overrideWith(
-              (ref) => (cueIndex: 0, wordIndex: ref.watch(_wordIndexProvider)),
-            ),
+            activeCueIndexProvider('test').overrideWithValue(0),
+            activeKaraokeWordProvider(
+              'test',
+            ).overrideWith((ref) => ref.watch(_wordIndexProvider)),
           ],
           child: Builder(
             builder: (context) {

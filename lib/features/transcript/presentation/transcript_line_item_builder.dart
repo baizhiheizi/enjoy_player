@@ -108,11 +108,10 @@ class _TranscriptEchoListSlot extends ConsumerWidget {
         ) ??
         scope.echo;
     final activeCueIndex = ref.watch(
-      transcriptPlaybackHighlightProvider(scope.mediaId).select(
-        (h) =>
-            (h.cueIndex >= echo.startLineIndex &&
-                h.cueIndex <= echo.endLineIndex)
-            ? h.cueIndex
+      activeCueIndexProvider(scope.mediaId).select(
+        (cueIndex) =>
+            (cueIndex >= echo.startLineIndex && cueIndex <= echo.endLineIndex)
+            ? cueIndex
             : -1,
       ),
     );
@@ -146,9 +145,9 @@ class _TranscriptLineListSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isActive = ref.watch(
-      transcriptPlaybackHighlightProvider(
+      activeCueIndexProvider(
         scope.mediaId,
-      ).select((h) => h.cueIndex == lineIndex),
+      ).select((cueIndex) => cueIndex == lineIndex),
     );
     final inEcho =
         scope.echo.active &&

@@ -210,12 +210,14 @@ void main() {
         duration: null,
         paused: false,
         ended: false,
+        playbackRate: 1.0,
       ));
       expect(YoutubeWebViewBridge.decodePollSample('{"t":1,"d":"2","s":1}'), (
         position: const Duration(seconds: 1),
         duration: null,
         paused: false,
         ended: false,
+        playbackRate: 1.0,
       ));
       expect(
         YoutubeWebViewBridge.decodePollSample('{"t":1,"d":2,"s":null}'),
