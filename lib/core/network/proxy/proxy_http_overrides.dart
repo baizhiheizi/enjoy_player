@@ -123,6 +123,11 @@ final class SystemProxyCoordinator {
       case ProxyMode.direct:
         return null;
       case ProxyMode.manual:
+        if (resolved.blocked) {
+          return 'your manual proxy address is invalid or unsupported '
+              '(only http:// proxies are supported) - update Settings > '
+              'Network or switch to Direct';
+        }
         return 'requests are failing through your manual proxy '
             '(${resolved.http ?? 'invalid address'}) - check '
             'Settings > Network';

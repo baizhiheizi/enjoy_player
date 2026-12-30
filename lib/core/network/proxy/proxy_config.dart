@@ -36,7 +36,9 @@ ResolvedProxy resolveConfiguredProxy(ProxyConfig config) {
       return const ResolvedProxy(source: 'direct');
     case ProxyMode.manual:
       final endpoint = parseManualProxyUrl(config.url);
-      if (endpoint == null) return const ResolvedProxy(source: 'manual');
+      if (endpoint == null) {
+        return const ResolvedProxy(source: 'manual', blocked: true);
+      }
       return ResolvedProxy(http: endpoint, https: endpoint, source: 'manual');
     case ProxyMode.system:
       return ResolvedProxy.none;

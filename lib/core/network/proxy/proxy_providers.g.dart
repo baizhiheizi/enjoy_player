@@ -130,7 +130,7 @@ final class NetworkProxySettingsProvider
 }
 
 String _$networkProxySettingsHash() =>
-    r'8315146077747d8d70fbda59e63f44196d26b36d';
+    r'614df6dc3bd0f075c20a96bd027e7e4ad284a696';
 
 abstract class _$NetworkProxySettings extends $AsyncNotifier<ProxyConfig> {
   FutureOr<ProxyConfig> build();

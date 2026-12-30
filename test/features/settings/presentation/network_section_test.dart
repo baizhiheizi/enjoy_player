@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.textContaining('SOCKS proxies are not supported'),
-      findsOneWidget,
+      findsNWidgets(2),
     );
 
     await tester.enterText(find.byType(TextField), '10.1.1.1:3128');
@@ -173,4 +173,22 @@ void main() {
       expect(find.text('10.1.1.1:3128 (manual)'), findsOneWidget);
     },
   );
+
+  testWidgets('persisted https manual proxy surfaces error instead of direct', (
+    tester,
+  ) async {
+    await db.settingsDao.setValue(SettingsKeys.networkProxyMode.name, 'manual');
+    await db.settingsDao.setValue(
+      SettingsKeys.networkProxyUrl.name,
+      'https://proxy.example:8443',
+    );
+    await pump(tester);
+
+    expect(find.text('Direct (no proxy)'), findsNothing);
+    expect(
+      find.textContaining('SOCKS proxies are not supported'),
+      findsOneWidget,
+    );
+    expect(coordinator.current.blocked, isTrue);
+  });
 }

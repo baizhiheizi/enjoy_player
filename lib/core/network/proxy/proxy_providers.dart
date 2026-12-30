@@ -136,6 +136,7 @@ class NetworkProxySettings extends _$NetworkProxySettings {
           );
         } else {
           await creds.deleteCredentials();
+          effectiveUrl = strippedUrl;
         }
         await db.settingsDao.writeSetting(
           SettingsKeys.networkProxyUrl,
@@ -162,6 +163,13 @@ class NetworkProxySettings extends _$NetworkProxySettings {
           );
         }
       }
+    }
+
+    if (mode == ProxyMode.manual && endpointKey == null) {
+      _log.warning(
+        'manual proxy setting is invalid or unsupported (only http:// is '
+        'supported); blocking non-loopback traffic until updated',
+      );
     }
 
     final config = ProxyConfig(mode: mode, url: effectiveUrl);

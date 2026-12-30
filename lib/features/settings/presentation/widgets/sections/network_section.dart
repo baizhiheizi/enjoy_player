@@ -91,6 +91,7 @@ class _NetworkSectionBodyState extends ConsumerState<NetworkSectionBody> {
   }
 
   String _effectiveLabel(AppLocalizations l10n, ResolvedProxy resolved) {
+    if (resolved.blocked) return l10n.settingsNetworkProxyUrlInvalid;
     final endpoint = resolved.http ?? resolved.https;
     if (endpoint == null) return l10n.settingsNetworkEffectiveDirect;
     return l10n.settingsNetworkEffectiveProxy(

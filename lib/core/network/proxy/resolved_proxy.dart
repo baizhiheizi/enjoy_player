@@ -43,12 +43,15 @@ final class ProxyEndpoint {
   int get hashCode => Object.hash(host, port, userInfo);
 }
 
+const String kBlockedProxyDirective = 'PROXY 127.0.0.1:0';
+
 final class ResolvedProxy {
   const ResolvedProxy({
     this.http,
     this.https,
     this.bypass = const [],
     this.source = 'none',
+    this.blocked = false,
   });
 
   static const ResolvedProxy none = ResolvedProxy();
@@ -57,8 +60,9 @@ final class ResolvedProxy {
   final ProxyEndpoint? https;
   final List<String> bypass;
   final String source;
+  final bool blocked;
 
-  bool get isEmpty => http == null && https == null;
+  bool get isEmpty => http == null && https == null && !blocked;
 
   ProxyEndpoint? credentialEndpointFor(String host, int port) {
     final target = host.toLowerCase();
@@ -76,6 +80,7 @@ final class ResolvedProxy {
     if (host.isEmpty || isLoopbackHost(host) || bypassesHost(host)) {
       return 'DIRECT';
     }
+    if (blocked) return kBlockedProxyDirective;
     final endpoint = uri.scheme == 'https' ? (https ?? http) : (http ?? https);
     return endpoint == null ? 'DIRECT' : 'PROXY ${endpoint.toDirective()}';
   }
@@ -104,6 +109,7 @@ final class ResolvedProxy {
   }
 
   String describe() {
+    if (blocked) return 'blocked source=$source';
     if (isEmpty) return 'direct source=$source';
     final parts = <String>[
       if (http != null) 'http=$http',
@@ -118,10 +124,12 @@ final class ResolvedProxy {
       other.http == http &&
       other.https == https &&
       other.source == source &&
+      other.blocked == blocked &&
       listEquals(other.bypass, bypass);
 
   @override
-  int get hashCode => Object.hash(http, https, source, Object.hashAll(bypass));
+  int get hashCode =>
+      Object.hash(http, https, source, blocked, Object.hashAll(bypass));
 }
 
 bool isLoopbackHost(String host) {

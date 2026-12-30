@@ -45,20 +45,35 @@ void main() {
       expect(c.findProxy(public), 'PROXY 127.0.0.1:7890');
     });
 
-    test('manual with an invalid or https proxy address is direct', () async {
-      final c = SystemProxyCoordinator(reader: () async => _systemProxy);
-      await c.applyConfig(
-        const ProxyConfig(mode: ProxyMode.manual, url: 'socks5://h:1'),
-      );
-      expect(c.findProxy(public), 'DIRECT');
-      await c.applyConfig(
-        const ProxyConfig(
-          mode: ProxyMode.manual,
-          url: 'https://user:pw@proxy.example:8443',
-        ),
-      );
-      expect(c.findProxy(public), 'DIRECT');
-    });
+    test(
+      'manual with an invalid or https proxy address fails closed for non-loopback',
+      () async {
+        final c = SystemProxyCoordinator(reader: () async => _systemProxy);
+        await c.applyConfig(
+          const ProxyConfig(mode: ProxyMode.manual, url: 'socks5://h:1'),
+        );
+        expect(c.current.blocked, isTrue);
+        expect(c.current.isEmpty, isFalse);
+        expect(c.findProxy(public), kBlockedProxyDirective);
+        expect(c.findProxy(public), isNot('DIRECT'));
+        expect(c.findProxy(Uri.parse('http://localhost:1')), 'DIRECT');
+
+        await c.applyConfig(
+          const ProxyConfig(
+            mode: ProxyMode.manual,
+            url: 'https://user:pw@proxy.example:8443',
+          ),
+        );
+        expect(c.current.blocked, isTrue);
+        expect(c.findProxy(public), kBlockedProxyDirective);
+        expect(c.findProxy(public), isNot('DIRECT'));
+        expect(c.transportFailureHint(), contains('only http://'));
+
+        await c.applyConfig(const ProxyConfig(mode: ProxyMode.direct));
+        expect(c.current.blocked, isFalse);
+        expect(c.findProxy(public), 'DIRECT');
+      },
+    );
 
     test('resolved notifies on config change', () async {
       final c = SystemProxyCoordinator(reader: () async => _systemProxy);

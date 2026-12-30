@@ -245,6 +245,66 @@ void main() {
         );
       },
     );
+
+    test(
+      'persisted https manual proxy fails closed until updated to http or direct',
+      () async {
+        await db.settingsDao.setValue(
+          SettingsKeys.networkProxyMode.name,
+          'manual',
+        );
+        await db.settingsDao.setValue(
+          SettingsKeys.networkProxyUrl.name,
+          'https://alice:pw@proxy.example:8443',
+        );
+        final creds = _InMemoryProxyCredentialStore();
+        final coordinator = SystemProxyCoordinator(
+          reader: () async => ResolvedProxy.none,
+        );
+        final c = ProviderContainer(
+          overrides: [
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            proxyCredentialStoreProvider.overrideWithValue(creds),
+            systemProxyCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+        );
+        addTearDown(c.dispose);
+
+        await c.read(networkProxySettingsProvider.future);
+        expect(coordinator.current.blocked, isTrue);
+        expect(
+          coordinator.findProxy(Uri.parse('https://example.com/data')),
+          kBlockedProxyDirective,
+        );
+        expect(
+          coordinator.findProxy(Uri.parse('https://example.com/data')),
+          isNot('DIRECT'),
+        );
+        expect(
+          coordinator.findProxy(Uri.parse('http://localhost:8080/health')),
+          'DIRECT',
+        );
+        expect(creds.value, isNull);
+        expect(
+          await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
+          'https://proxy.example:8443',
+        );
+
+        await c
+            .read(networkProxySettingsProvider.notifier)
+            .save(
+              const ProxyConfig(
+                mode: ProxyMode.manual,
+                url: 'http://proxy.example:8080',
+              ),
+            );
+        expect(coordinator.current.blocked, isFalse);
+        expect(
+          coordinator.findProxy(Uri.parse('https://example.com/data')),
+          'PROXY proxy.example:8080',
+        );
+      },
+    );
   });
 
   test('proxy settings read A/B (local only)', () async {
