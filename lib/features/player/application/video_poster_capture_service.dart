@@ -137,8 +137,12 @@ class VideoPosterCaptureService {
     required void Function(String absoluteThumbPath) onSessionThumbnail,
   }) async {
     var soughtForPoster = false;
+    int? posterTargetMs;
+    var sawPosterSeekLanding = false;
     var userIntervened = false;
     var userPositionMoved = false;
+    var userScrubbedAfterPosterSeek = false;
+    const posterSeekMatchToleranceMs = 2000;
     StreamSubscription<bool>? playingSub;
     StreamSubscription<Duration>? positionSub;
     final PosterCapture? capture = switch (activeEngine) {
@@ -162,8 +166,22 @@ class VideoPosterCaptureService {
           if (playing) userIntervened = true;
         });
         positionSub = activeEngine.position.listen((pos) {
-          if (!soughtForPoster && pos > const Duration(milliseconds: 500)) {
-            userPositionMoved = true;
+          final targetMs = posterTargetMs;
+          if (targetMs == null) {
+            if (pos > const Duration(milliseconds: 500)) {
+              userPositionMoved = true;
+            }
+            return;
+          }
+          // Ignore only the poster seek's own landing window (and stale ticks
+          // near 0 prior to landing); any other jump is a paused user scrub.
+          final distFromTarget = (pos.inMilliseconds - targetMs).abs();
+          if (distFromTarget <= posterSeekMatchToleranceMs) {
+            sawPosterSeekLanding = true;
+            return;
+          }
+          if (sawPosterSeekLanding || pos > const Duration(milliseconds: 500)) {
+            userScrubbedAfterPosterSeek = true;
           }
         });
       }
@@ -198,6 +216,7 @@ class VideoPosterCaptureService {
 
         if (needSeekToPoster) {
           if (shouldAbortLiveSeek()) return;
+          posterTargetMs = posterMs;
           soughtForPoster = true;
           await activeEngine.seek(Duration(milliseconds: posterMs));
           await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -236,6 +255,7 @@ class VideoPosterCaptureService {
       if (soughtForPoster &&
           gen == currentOpenGeneration() &&
           !userIntervened &&
+          !userScrubbedAfterPosterSeek &&
           !activeEngine.transportSnapshot.playing &&
           !_ref.read(echoModeProvider).active) {
         try {

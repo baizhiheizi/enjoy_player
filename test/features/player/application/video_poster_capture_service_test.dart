@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -240,6 +241,24 @@ void main() {
         expect(fake.seekCalls, isEmpty);
         expect(fake.screenshotCalls, 0);
         expect((await db.videoDao.getById(mediaId))!.thumbnailUrl, isNull);
+      },
+    );
+
+    test(
+      'does not rewind to zero when a paused user scrubs after the poster seek',
+      () async {
+        final originalSeek = Completer<void>();
+        fake.seekGate = originalSeek;
+        final captureFuture = capture(restoredPositionMs: 0);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        expect(fake.seekCalls, [const Duration(seconds: 72)]);
+
+        fake.emitPosition(const Duration(seconds: 72));
+        originalSeek.complete();
+        fake.emitPosition(const Duration(seconds: 180));
+        await captureFuture;
+
+        expect(fake.seekCalls, [const Duration(seconds: 72)]);
       },
     );
   });

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
@@ -161,6 +163,70 @@ void main() {
       expect(result.outcome, FfmpegOutcome.timedOut);
     });
   }, skip: !FfmpegMediaProbe.usesFfmpegCli ? 'FFmpegKit platform' : false);
+
+  group('runFfmpegKitAsync cancellation races', () {
+    test(
+      'cancel while getReturnCode is suspended returns cancelled with no uncaught error',
+      () async {
+        final errors = <Object>[];
+        await runZonedGuarded(() async {
+          final token = _Token();
+          final returnCodeGate = Completer<ReturnCode?>();
+          final cancelledIds = <int>[];
+          final future = runFfmpegKitAsyncWithHooksForTest(
+            failLabel: 'kit-rc',
+            cancellation: token,
+            cancelSession: (id) async => cancelledIds.add(id),
+            executeAsync: (onComplete) async {
+              onComplete(() => returnCodeGate.future, () async => 'stderr');
+              return 7;
+            },
+          );
+          await Future<void>.delayed(Duration.zero);
+          token.cancel();
+          final result = await future;
+          expect(result.outcome, FfmpegOutcome.cancelled);
+          expect(cancelledIds, [7]);
+
+          returnCodeGate.complete(ReturnCode(0));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }, (error, _) => errors.add(error));
+
+        expect(errors, isEmpty);
+      },
+    );
+
+    test(
+      'cancel while getOutput is suspended returns cancelled with no uncaught error',
+      () async {
+        final errors = <Object>[];
+        await runZonedGuarded(() async {
+          final token = _Token();
+          final outputGate = Completer<String?>();
+          final cancelledIds = <int>[];
+          final future = runFfmpegKitAsyncWithHooksForTest(
+            failLabel: 'kit-out',
+            cancellation: token,
+            cancelSession: (id) async => cancelledIds.add(id),
+            executeAsync: (onComplete) async {
+              onComplete(() async => ReturnCode(1), () => outputGate.future);
+              return 9;
+            },
+          );
+          await Future<void>.delayed(Duration.zero);
+          token.cancel();
+          final result = await future;
+          expect(result.outcome, FfmpegOutcome.cancelled);
+          expect(cancelledIds, [9]);
+
+          outputGate.complete('late failure output');
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }, (error, _) => errors.add(error));
+
+        expect(errors, isEmpty);
+      },
+    );
+  });
 }
 
 final class _Token implements FfmpegCancellation {
