@@ -69,7 +69,7 @@ class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
 
       try {
         await relocateAndOpenMedia(
-          ref,
+          ProviderScope.containerOf(context, listen: false),
           widget.info.mediaId,
           XFile(path, name: pick.name),
         );

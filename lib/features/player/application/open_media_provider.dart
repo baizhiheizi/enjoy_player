@@ -62,18 +62,21 @@ final openMediaLaunchProvider = FutureProvider.autoDispose
     }, retry: noProviderRetry);
 
 /// Relocates a local file, re-opens [mediaId], and invalidates launch providers.
+///
+/// Takes the root [ProviderContainer] so relocation and invalidation finish
+/// cleanly even if the calling route unmounts while relocation is pending.
 Future<void> relocateAndOpenMedia(
-  WidgetRef ref,
+  ProviderContainer container,
   String mediaId,
   XFile picked,
 ) async {
-  final lib = ref.read(mediaLibraryRepositoryProvider);
+  final lib = container.read(mediaLibraryRepositoryProvider);
+  final player = container.read(playerControllerProvider.notifier);
   await lib.relocateLocalFile(mediaId: mediaId, picked: picked);
-  final player = ref.read(playerControllerProvider.notifier);
   player.publishSession(null);
   await player.openMedia(mediaId);
-  ref.invalidate(openMediaActionProvider(mediaId));
-  ref.invalidate(
+  container.invalidate(openMediaActionProvider(mediaId));
+  container.invalidate(
     openMediaLaunchProvider(PlayerLaunchRequest(mediaId: mediaId)),
   );
 }
