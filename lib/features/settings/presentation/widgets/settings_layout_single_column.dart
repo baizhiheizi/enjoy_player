@@ -74,7 +74,12 @@ class SettingsLayoutSingleColumn extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(t.space4, t.space12, 0, t.space8),
+            padding: EdgeInsetsDirectional.fromSTEB(
+              t.space4,
+              t.space12,
+              0,
+              t.space8,
+            ),
             child: EnjoyOverline(spec.title(l10n)),
           ),
           section,

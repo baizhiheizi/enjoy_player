@@ -20,6 +20,10 @@ part 'tokens/palette.dart';
 part 'tokens/radius.dart';
 part 'tokens/spaces.dart';
 
+/// Returns [Duration.zero] when the platform requests reduced motion.
+Duration enjoyMotionDuration(BuildContext context, Duration duration) =>
+    MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+
 /// Design tokens; use [EnjoyThemeTokens.of] from widgets.
 @immutable
 class EnjoyThemeTokens extends ThemeExtension<EnjoyThemeTokens> {

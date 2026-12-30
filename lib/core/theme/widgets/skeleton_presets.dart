@@ -107,37 +107,47 @@ class SkeletonMediaGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     return SkeletonTickerHost(
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.all(t.space16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.72,
-        ),
-        itemCount: 6,
-        itemBuilder: (context, index) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    return Skeleton.box(
-                      width: c.maxWidth,
-                      height: c.maxHeight,
-                      borderRadius: BorderRadius.circular(t.radiusXl),
-                    );
-                  },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final padding = EdgeInsets.all(t.space16);
+          const gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.72,
+          );
+          Widget cell(BuildContext context, int index) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      return Skeleton.box(
+                        width: c.maxWidth,
+                        height: c.maxHeight,
+                        borderRadius: BorderRadius.circular(t.radiusXl),
+                      );
+                    },
+                  ),
                 ),
-              ),
-              SizedBox(height: t.space8),
-              Skeleton.line(width: double.infinity, height: 14),
-              SizedBox(height: t.space4),
-              Skeleton.line(width: 120, height: 12),
-            ],
+                SizedBox(height: t.space8),
+                Skeleton.line(width: double.infinity, height: 14),
+                SizedBox(height: t.space4),
+                Skeleton.line(width: 120, height: 12),
+              ],
+            );
+          }
+
+          return GridView.builder(
+            shrinkWrap: !constraints.maxHeight.isFinite,
+            physics: constraints.maxHeight.isFinite
+                ? null
+                : const NeverScrollableScrollPhysics(),
+            padding: padding,
+            gridDelegate: gridDelegate,
+            itemCount: 6,
+            itemBuilder: cell,
           );
         },
       ),

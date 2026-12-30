@@ -1,14 +1,14 @@
 /// Root viewport: keeps a sensible minimum width so mobile layouts are not crushed.
 library;
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
-/// Minimum logical width for the app shell. Narrower host windows scroll horizontally.
+/// Minimum logical width for the app shell. Narrower host windows scale down cleanly.
 const double kMinAppViewportWidth = 360;
 
-/// Wraps the routed subtree so widths below [kMinAppViewportWidth] scroll horizontally.
+/// Wraps the routed subtree so widths below [kMinAppViewportWidth] scale down
+/// proportionally without installing a root horizontal scroll view that would
+/// compete with nested horizontal gestures (such as [TabBarView] or sliders).
 class ConstrainedAppViewport extends StatelessWidget {
   const ConstrainedAppViewport({required this.child, super.key});
 
@@ -25,14 +25,19 @@ class ConstrainedAppViewport extends StatelessWidget {
         final w = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : kMinAppViewportWidth;
+        if (w <= 0 || h <= 0) {
+          return const SizedBox.shrink();
+        }
         if (w >= kMinAppViewportWidth) {
           return SizedBox(width: w, height: h, child: child);
         }
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        final scale = w / kMinAppViewportWidth;
+        return FittedBox(
+          fit: BoxFit.contain,
+          alignment: AlignmentDirectional.topStart,
           child: SizedBox(
             width: kMinAppViewportWidth,
-            height: math.max(h, 0),
+            height: h / scale,
             child: child,
           ),
         );

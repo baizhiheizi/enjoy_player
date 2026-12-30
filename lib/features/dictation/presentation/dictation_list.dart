@@ -29,6 +29,7 @@ class _DictationListState extends State<DictationList> {
     if (widget.attempts.isEmpty) return const SizedBox.shrink();
 
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final count = widget.attempts.length;
 
@@ -52,7 +53,7 @@ class _DictationListState extends State<DictationList> {
                   Text(
                     l10n?.playerDictationPreviousAttempts(count) ??
                         'Previous dictations ($count)',
-                    style: TextStyle(
+                    style: tt.labelMedium?.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: t.ink,
@@ -77,7 +78,7 @@ class _DictationListState extends State<DictationList> {
               child: Column(
                 children: [
                   for (final attempt in widget.attempts)
-                    _buildAttemptTile(attempt, t, l10n),
+                    _buildAttemptTile(attempt, t, tt, l10n),
                 ],
               ),
             ),
@@ -89,6 +90,7 @@ class _DictationListState extends State<DictationList> {
   Widget _buildAttemptTile(
     DictationRow attempt,
     EnjoyThemeTokens t,
+    TextTheme tt,
     AppLocalizations? l10n,
   ) {
     final isSelected = widget.selectedAttempt?.id == attempt.id;
@@ -123,7 +125,7 @@ class _DictationListState extends State<DictationList> {
                   child: Text(
                     l10n?.playerDictationAttemptAccuracy(accuracy) ??
                         '$accuracy%',
-                    style: TextStyle(
+                    style: tt.labelSmall?.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: accuracy >= 80 ? t.originalInk : t.ink,
@@ -132,36 +134,39 @@ class _DictationListState extends State<DictationList> {
                 ),
                 Text(
                   _formatDate(attempt.createdAt),
-                  style: TextStyle(fontSize: 11, color: t.ink3),
+                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.ink3),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               attempt.userInput,
-              style: TextStyle(fontSize: 13, color: t.ink),
+              style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
               children: [
                 Text(
                   l10n?.playerDictationStatsCorrect(attempt.correctWords) ??
                       '${attempt.correctWords} correct',
-                  style: TextStyle(fontSize: 11, color: t.originalInk),
+                  style: tt.labelSmall?.copyWith(
+                    fontSize: 11,
+                    color: t.originalInk,
+                  ),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   l10n?.playerDictationStatsMissed(attempt.missedWords) ??
                       '${attempt.missedWords} missed',
-                  style: TextStyle(fontSize: 11, color: t.danger),
+                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.danger),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   l10n?.playerDictationStatsExtra(attempt.extraWords) ??
                       '${attempt.extraWords} extra',
-                  style: TextStyle(fontSize: 11, color: t.youInk),
+                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.youInk),
                 ),
               ],
             ),

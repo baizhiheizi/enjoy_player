@@ -1,6 +1,7 @@
 /// Helpers to avoid re-entering Flutter's [MouseTracker] device-update phase.
 library;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Runs [action] after the current frame so it cannot re-enter
@@ -14,7 +15,10 @@ import 'package:flutter/widgets.dart';
 void runOutsideMouseTracker(VoidCallback action) {
   final binding = WidgetsBinding.instance;
   binding.addPostFrameCallback((_) => action());
-  binding.scheduleFrame();
+  if (binding.schedulerPhase == SchedulerPhase.idle &&
+      !binding.hasScheduledFrame) {
+    binding.scheduleFrame();
+  }
 }
 
 /// Like [runOutsideMouseTracker], but no-ops when [mounted] is false.

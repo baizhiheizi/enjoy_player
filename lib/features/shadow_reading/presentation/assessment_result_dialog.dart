@@ -137,7 +137,12 @@ class _AssessmentResultDialogState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AssessmentResultHeader(
-              padding: EdgeInsets.fromLTRB(t.space24, t.space20, t.space8, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                t.space24,
+                t.space20,
+                t.space8,
+                0,
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(

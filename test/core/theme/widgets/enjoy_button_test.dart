@@ -84,7 +84,7 @@ void main() {
     expect(button.style?.side?.resolve({})?.color, t.line);
   });
 
-  testWidgets('destructive button is a solid danger fill with a white label', (
+  testWidgets('destructive button is a solid danger fill with onError label', (
     tester,
   ) async {
     for (final brightness in [Brightness.light, Brightness.dark]) {
@@ -99,9 +99,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       final t = _tokens(brightness);
+      final cs = Theme.of(
+        tester.element(find.byType(FilledButton)),
+      ).colorScheme;
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
       expect(button.style?.backgroundColor?.resolve({}), t.danger);
-      expect(button.style?.foregroundColor?.resolve({}), Colors.white);
+      expect(button.style?.foregroundColor?.resolve({}), cs.onError);
     }
   });
 

@@ -25,12 +25,16 @@ class OmarchyThemeWatcher {
     String? hyprlandEventSocketPathOverride,
     this.queryRoundingOverride,
     this.isLinuxOverride,
+    this.environmentOverride,
   }) : _socketPathOverride = hyprlandEventSocketPathOverride;
 
   final Directory? currentDirOverride;
   final String? _socketPathOverride;
   final Future<int?> Function()? queryRoundingOverride;
   final bool? isLinuxOverride;
+  final Map<String, String>? environmentOverride;
+
+  Map<String, String> get _env => environmentOverride ?? Platform.environment;
 
   final StreamController<OmarchyPalette?> _controller =
       StreamController<OmarchyPalette?>.broadcast();
@@ -62,10 +66,8 @@ class OmarchyThemeWatcher {
 
   Directory get _currentDir {
     if (currentDirOverride != null) return currentDirOverride!;
-    final home = Platform.environment['HOME'] ?? '/';
-    final stateHome =
-        Platform.environment['XDG_STATE_HOME'] ??
-        p.join(home, '.local', 'state');
+    final home = _env['HOME'] ?? '/';
+    final stateHome = _env['XDG_STATE_HOME'] ?? p.join(home, '.local', 'state');
     return Directory(p.join(stateHome, 'omarchy', 'current'));
   }
 
@@ -73,8 +75,8 @@ class OmarchyThemeWatcher {
     if (_socketPathOverride != null) {
       return _socketPathOverride.isEmpty ? null : _socketPathOverride;
     }
-    final sig = Platform.environment['HYPRLAND_INSTANCE_SIGNATURE'];
-    final runtimeDir = Platform.environment['XDG_RUNTIME_DIR'];
+    final sig = _env['HYPRLAND_INSTANCE_SIGNATURE'];
+    final runtimeDir = _env['XDG_RUNTIME_DIR'];
     if (sig == null ||
         sig.isEmpty ||
         runtimeDir == null ||
@@ -85,6 +87,9 @@ class OmarchyThemeWatcher {
   }
 
   /// Starts initial loading, filesystem watches, and Hyprland event listening.
+  ///
+  /// When running without an explicit [currentDirOverride], exits immediately
+  /// without arming filesystem watches on non-Omarchy Linux desktops.
   Future<void> start() async {
     if (_started || _disposed) return;
     _started = true;
@@ -93,12 +98,34 @@ class OmarchyThemeWatcher {
       return;
     }
 
+    if (!await _shouldActivate()) {
+      _emitIfChanged(null);
+      return;
+    }
+    if (_disposed) return;
+
     _rounding = await _fetchRounding() ?? 0;
     if (_disposed) return;
     await _reloadPalette();
     if (_disposed) return;
-    _armFileWatches();
+    await _armFileWatches();
+    if (_disposed) return;
     unawaited(_connectEventSocket());
+  }
+
+  /// Number of active filesystem watch subscriptions (for testing).
+  @visibleForTesting
+  int get activeWatchCount => _fsSubs.length;
+
+  Future<bool> _shouldActivate() async {
+    if (currentDirOverride != null) return true;
+    final sig = _env['HYPRLAND_INSTANCE_SIGNATURE'];
+    if (sig != null && sig.isNotEmpty) return true;
+    final home = _env['HOME'] ?? '/';
+    final stateHome = _env['XDG_STATE_HOME'] ?? p.join(home, '.local', 'state');
+    if (await Directory(p.join(stateHome, 'omarchy')).exists()) return true;
+    final configHome = _env['XDG_CONFIG_HOME'] ?? p.join(home, '.config');
+    return Directory(p.join(configHome, 'omarchy')).exists();
   }
 
   Future<void> _reloadPalette() async {
@@ -139,12 +166,18 @@ class OmarchyThemeWatcher {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 80), () {
       if (_disposed) return;
-      _armFileWatches();
-      unawaited(_reloadPalette());
+      unawaited(_reloadAndRearm());
     });
   }
 
-  void _armFileWatches() {
+  Future<void> _reloadAndRearm() async {
+    if (_disposed) return;
+    await _armFileWatches();
+    if (_disposed) return;
+    await _reloadPalette();
+  }
+
+  Future<void> _armFileWatches() async {
     for (final sub in _fsSubs) {
       unawaited(sub.cancel());
     }
@@ -152,21 +185,23 @@ class OmarchyThemeWatcher {
 
     final targets = <String>{};
     final current = _currentDir;
-    final ancestor = _nearestExistingAncestor(current);
+    final ancestor = await _nearestExistingAncestor(current);
+    if (_disposed) return;
     if (ancestor != null) {
       targets.add(ancestor.path);
     }
-    if (current.existsSync()) {
+    if (await current.exists()) {
       targets.add(current.path);
     }
     final themeDir = Directory(p.join(current.path, 'theme'));
-    if (themeDir.existsSync()) {
+    if (await themeDir.exists()) {
       try {
-        targets.add(themeDir.resolveSymbolicLinksSync());
+        targets.add(await themeDir.resolveSymbolicLinks());
       } on FileSystemException {
         targets.add(themeDir.path);
       }
     }
+    if (_disposed) return;
 
     for (final dirPath in targets) {
       try {
@@ -185,9 +220,9 @@ class OmarchyThemeWatcher {
     }
   }
 
-  Directory? _nearestExistingAncestor(Directory target) {
+  Future<Directory?> _nearestExistingAncestor(Directory target) async {
     var cursor = target;
-    while (!cursor.existsSync()) {
+    while (!await cursor.exists()) {
       final parent = cursor.parent;
       if (parent.path == cursor.path) return null;
       cursor = parent;
@@ -200,7 +235,7 @@ class OmarchyThemeWatcher {
     final socketPath = _eventSocketPath;
     if (socketPath == null) return;
     final socketFile = File(socketPath);
-    if (!socketFile.existsSync()) {
+    if (!await socketFile.exists()) {
       _scheduleReconnect();
       return;
     }
@@ -302,7 +337,7 @@ class OmarchyThemeWatcher {
         return null;
       }
     }
-    final sig = Platform.environment['HYPRLAND_INSTANCE_SIGNATURE'];
+    final sig = _env['HYPRLAND_INSTANCE_SIGNATURE'];
     if (sig == null || sig.isEmpty) return null;
     try {
       final result = await Process.run('hyprctl', const [

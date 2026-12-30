@@ -14,7 +14,7 @@ class EnjoyCard extends StatelessWidget {
     this.radius,
     this.color,
     this.elevated = true,
-    this.clip = true,
+    this.clip = false,
   });
 
   final Widget child;
@@ -34,6 +34,7 @@ class EnjoyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final body = Padding(padding: padding ?? EdgeInsets.zero, child: child);
     return DecoratedBox(
       decoration: enjoyCardDecoration(
         context,
@@ -41,14 +42,13 @@ class EnjoyCard extends StatelessWidget {
         color: color,
         elevated: elevated,
       ),
-      child: ClipRSuperellipse(
-        borderRadius: BorderRadius.circular(radius ?? t.radiusCard),
-        clipBehavior: clip ? Clip.antiAlias : Clip.none,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-        ),
-      ),
+      child: clip
+          ? ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(radius ?? t.radiusCard),
+              clipBehavior: Clip.antiAlias,
+              child: body,
+            )
+          : body,
     );
   }
 }

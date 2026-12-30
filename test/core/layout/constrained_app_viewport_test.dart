@@ -23,7 +23,7 @@ void main() {
   });
 
   testWidgets(
-    'narrow windows clamp to the minimum width and scroll horizontally',
+    'narrow windows scale down to keep minimum width without a root horizontal scroll trap',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(300, 600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -34,22 +34,12 @@ void main() {
         ),
       );
 
-      final scroll = tester.widget<SingleChildScrollView>(
-        find.byType(SingleChildScrollView),
-      );
-      expect(scroll.scrollDirection, Axis.horizontal);
-      expect(
-        tester.getSize(find.byKey(childKey)),
-        const Size(kMinAppViewportWidth, 600),
-      );
-
-      final before = tester.getTopLeft(find.byKey(childKey));
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(-120, 0),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(childKey)).dx, lessThan(before.dx));
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.byType(FittedBox), findsOneWidget);
+      final childSize = tester.getSize(find.byKey(childKey));
+      expect(childSize.width, kMinAppViewportWidth);
+      expect(childSize.height, closeTo(720, 0.1));
+      expect(tester.takeException(), isNull);
     },
   );
 

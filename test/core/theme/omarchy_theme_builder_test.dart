@@ -85,8 +85,18 @@ accent = "#81a1c1"
         expect(rounded.tokens.radiusSm, 6);
         expect(rounded.tokens.radiusMd, 8);
         expect(rounded.tokens.radiusCard, 8);
-        expect(rounded.tokens.radiusDialog, 10);
+        expect(
+          rounded.tokens.radiusDialog,
+          lessThanOrEqualTo(rounded.tokens.radiusXl),
+        );
         expect(rounded.tokens.radiusFull, 999);
+
+        final large = buildOmarchySchemeAndTokens(base.copyWith(rounding: 24));
+        expect(large.tokens.radiusLg, lessThanOrEqualTo(large.tokens.radiusXl));
+        expect(
+          large.tokens.radiusXl,
+          lessThanOrEqualTo(large.tokens.radius2xl),
+        );
       },
     );
   });

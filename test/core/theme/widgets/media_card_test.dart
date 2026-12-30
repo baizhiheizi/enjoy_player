@@ -462,6 +462,42 @@ void main() {
       );
     });
 
+    testWidgets('grid renders without overflow at TextScaler.linear(1.8)', (
+      tester,
+    ) async {
+      const scaler = TextScaler.linear(1.8);
+      await tester.pumpWidget(
+        _wrap(
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(400, 800),
+              textScaler: scaler,
+            ),
+            child: SizedBox(
+              width: 400,
+              height: 800,
+              child: GridView.builder(
+                gridDelegate: mediaCardTileGridDelegateForMaxTileWidth(
+                  crossAxisExtent: 400,
+                  maxTileWidth: 200,
+                  textScaler: scaler,
+                ),
+                itemCount: 4,
+                itemBuilder: (context, index) => MediaCardTile(
+                  title: 'Scaled Media Tile $index With Long Title',
+                  subtitle: 'Video · 12:34',
+                  coverSeed: 'seed-$index',
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('hover play glyph is present but invisible while adding', (
       tester,
     ) async {

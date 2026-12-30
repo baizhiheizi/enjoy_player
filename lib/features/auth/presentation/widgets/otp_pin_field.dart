@@ -35,9 +35,14 @@ class OtpPinFieldState extends State<OtpPinField> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _focusNode.addListener(_onFocusChanged);
     if (widget.autofocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focusNode.requestFocus();
@@ -47,6 +52,7 @@ class OtpPinFieldState extends State<OtpPinField> {
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -112,7 +118,10 @@ class OtpPinFieldState extends State<OtpPinField> {
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: t.space4),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
+                          duration: enjoyMotionDuration(
+                            context,
+                            const Duration(milliseconds: 120),
+                          ),
                           height: 52,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
@@ -137,15 +146,23 @@ class OtpPinFieldState extends State<OtpPinField> {
                     );
                   }),
                 ),
-                Opacity(
-                  opacity: 0,
-                  child: SizedBox(
-                    height: 52,
-                    width: constraints.maxWidth,
+                SizedBox(
+                  height: 52,
+                  width: constraints.maxWidth,
+                  child: Theme(
+                    data: Theme.of(context).copyWith(
+                      textSelectionTheme: const TextSelectionThemeData(
+                        selectionColor: Colors.transparent,
+                        selectionHandleColor: Colors.transparent,
+                      ),
+                    ),
                     child: TextField(
                       controller: _controller,
                       focusNode: _focusNode,
                       enabled: widget.enabled,
+                      showCursor: false,
+                      cursorColor: Colors.transparent,
+                      style: const TextStyle(color: Colors.transparent),
                       keyboardType: TextInputType.number,
                       autofillHints: const [AutofillHints.oneTimeCode],
                       textInputAction: TextInputAction.done,
@@ -157,6 +174,7 @@ class OtpPinFieldState extends State<OtpPinField> {
                       decoration: const InputDecoration(
                         border: InputBorder.none,
                         counterText: '',
+                        filled: false,
                       ),
                       onChanged: _handleChanged,
                     ),

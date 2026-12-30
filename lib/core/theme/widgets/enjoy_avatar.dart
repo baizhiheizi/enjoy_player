@@ -4,7 +4,6 @@ library;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 
@@ -66,12 +65,12 @@ class EnjoyAvatar extends StatelessWidget {
       height: size,
       padding: ring ? const EdgeInsets.all(2) : null,
       decoration: ring
-          ? const BoxDecoration(
+          ? BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.logoStart, AppColors.logoEnd],
+                colors: [t.logoStart, t.logoEnd],
               ),
             )
           : BoxDecoration(

@@ -129,21 +129,25 @@ class _DictationBandState extends State<DictationBand> {
       if (_peekTimer != null) {
         final peekStyle =
             widget.textStyle ??
-            Theme.of(context).textTheme.titleMedium ??
-            const TextStyle(fontSize: 18);
+            Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18);
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Semantics(
+            button: true,
             onLongPress: _startPeek,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  for (var i = 0; i < bandWords.length; i++) ...[
-                    if (i > 0) const TextSpan(text: ' '),
-                    TextSpan(text: bandWords[i].text, style: peekStyle),
+            onTap: _startPeek,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: _startPeek,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    for (var i = 0; i < bandWords.length; i++) ...[
+                      if (i > 0) const TextSpan(text: ' '),
+                      TextSpan(text: bandWords[i].text, style: peekStyle),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -152,22 +156,27 @@ class _DictationBandState extends State<DictationBand> {
 
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: Semantics(
+          button: true,
           onLongPress: _startPeek,
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (var i = 0; i < bandWords.length; i++)
-                _buildMaskedWordBlock(
-                  word: bandWords[i],
-                  isActive: i == activeIndex,
-                  isPast: activeIndex != null && i < activeIndex,
-                  t: t,
-                ),
-            ],
+          onTap: _startPeek,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: _startPeek,
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (var i = 0; i < bandWords.length; i++)
+                  _buildMaskedWordBlock(
+                    word: bandWords[i],
+                    isActive: i == activeIndex,
+                    isPast: activeIndex != null && i < activeIndex,
+                    t: t,
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -175,7 +184,7 @@ class _DictationBandState extends State<DictationBand> {
 
     final effectiveStyle =
         widget.textStyle ??
-        Theme.of(context).textTheme.titleMedium ??
+        Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18) ??
         const TextStyle(fontSize: 18);
 
     return Column(
@@ -196,7 +205,7 @@ class _DictationBandState extends State<DictationBand> {
           ),
         ),
         const SizedBox(height: 12),
-        _buildLegend(t, l10n),
+        _buildLegend(context, t, l10n),
       ],
     );
   }
@@ -286,21 +295,29 @@ class _DictationBandState extends State<DictationBand> {
     }
   }
 
-  Widget _buildLegend(EnjoyThemeTokens t, AppLocalizations? l10n) {
-    return Row(
+  Widget _buildLegend(
+    BuildContext context,
+    EnjoyThemeTokens t,
+    AppLocalizations? l10n,
+  ) {
+    final tt = Theme.of(context).textTheme;
+    return Wrap(
+      spacing: 16,
+      runSpacing: 6,
       children: [
         _legendItem(
+          tt: tt,
           color: t.originalInk,
           label: l10n?.playerDictationLegendCorrect ?? 'Correct',
         ),
-        const SizedBox(width: 16),
         _legendItem(
+          tt: tt,
           color: t.danger,
           label: l10n?.playerDictationLegendMissed ?? 'Missed',
           bracket: true,
         ),
-        const SizedBox(width: 16),
         _legendItem(
+          tt: tt,
           color: t.youInk,
           label: l10n?.playerDictationLegendExtra ?? 'Extra',
           lineThrough: true,
@@ -310,6 +327,7 @@ class _DictationBandState extends State<DictationBand> {
   }
 
   Widget _legendItem({
+    required TextTheme tt,
     required Color color,
     required String label,
     bool bracket = false,
@@ -326,7 +344,7 @@ class _DictationBandState extends State<DictationBand> {
         const SizedBox(width: 6),
         Text(
           bracket ? '[$label]' : label,
-          style: TextStyle(
+          style: tt.labelSmall?.copyWith(
             fontSize: 12,
             color: color,
             fontWeight: FontWeight.w500,

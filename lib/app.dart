@@ -315,13 +315,17 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
         ? ref.watch(omarchyPaletteProvider).value
         : null;
     final omarchyTheme = omarchyPalette != null
-        ? buildOmarchyAppTheme(omarchyPalette)
+        ? buildOmarchyAppTheme(omarchyPalette, locale: effectiveLocale)
         : null;
     final lightTheme =
-        overrideTheme ?? omarchyTheme ?? buildAppTheme(Brightness.light);
+        overrideTheme ??
+        omarchyTheme ??
+        buildAppTheme(Brightness.light, effectiveLocale);
     final darkTheme = themeMode == ThemeMode.light
         ? lightTheme
-        : (overrideTheme ?? omarchyTheme ?? buildAppTheme(Brightness.dark));
+        : (overrideTheme ??
+              omarchyTheme ??
+              buildAppTheme(Brightness.dark, effectiveLocale));
 
     if (prefsProj.hasError && !hasResolved) {
       final prefsAsync = ref.read(appPreferencesCtrlProvider);

@@ -159,7 +159,7 @@ class MediaCardRow extends StatelessWidget {
       pressedScale: 0.99,
       builder: (context, hoverListenable) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 16, 12),
           child: Row(
             children: [
               SizedBox(

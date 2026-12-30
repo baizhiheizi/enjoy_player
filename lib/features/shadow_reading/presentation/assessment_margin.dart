@@ -113,7 +113,7 @@ class _MarginFrame extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 8, 12),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 8, 12),
                 child: EnjoyOverline(title),
               ),
             ),

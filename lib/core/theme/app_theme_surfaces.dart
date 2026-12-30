@@ -193,7 +193,7 @@ mixin _AppThemeSurfaces on _AppThemeBase {
 
   BadgeThemeData get badgeTheme => BadgeThemeData(
     backgroundColor: cs.error,
-    textColor: Colors.white,
+    textColor: cs.onError,
     smallSize: 7,
     largeSize: 16,
     textStyle: tt.labelSmall?.copyWith(

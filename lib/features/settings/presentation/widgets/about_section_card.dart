@@ -201,7 +201,7 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
                         ),
                   ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
+                    padding: EdgeInsetsDirectional.fromSTEB(
                       kSettingsRowHorizontalPadding +
                           kSettingsRowLeadingSize +
                           kSettingsRowLeadingGap,

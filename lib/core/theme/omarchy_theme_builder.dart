@@ -213,7 +213,7 @@ _resolveCornerRadii(int rounding) {
     xs: math.min(4.0, r),
     sm: math.min(6.0, r),
     md: r,
-    lg: math.min(r * 1.25, 24.0),
+    lg: math.min(r * 1.15, 20.0),
     xl: math.min(r * 1.25, 22.0),
     xxl: math.min(r * 1.5, 30.0),
   );

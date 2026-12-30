@@ -57,7 +57,7 @@ class EnjoyFilterPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(kEnjoyFilterPillRadius),
       child: _PillChrome(
         height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -155,7 +155,12 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
         child: _PillChrome(
           height: widget.height,
           open: _open,
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 9),
+          padding: const EdgeInsetsDirectional.only(
+            start: 12,
+            end: 9,
+            top: 6,
+            bottom: 6,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -200,7 +205,7 @@ class _PillChrome extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final light = Theme.of(context).brightness == Brightness.light;
     return Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: height),
       padding: padding,
       decoration: ShapeDecoration(
         color: t.paper,

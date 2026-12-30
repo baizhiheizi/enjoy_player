@@ -81,30 +81,43 @@ class _EnjoyIconButtonState extends State<EnjoyIconButton>
       ),
       EnjoyButtonVariant.destructive => (
         t.danger,
-        Colors.white,
+        cs.onError,
         BorderSide.none,
         null,
       ),
     };
+    final enabled = widget.onPressed != null;
+    final disabledFg = cs.onSurface.withValues(alpha: 0.36);
+    final disabledBg = cs.onSurface.withValues(alpha: light ? 0.06 : 0.08);
 
     Widget button = IconButton(
       tooltip: widget.tooltip,
       statesController: _states,
-      onPressed: widget.onPressed == null
-          ? null
-          : () {
+      onPressed: enabled
+          ? () {
               Haptics.selection(context);
               widget.onPressed!();
-            },
+            }
+          : null,
       icon: Icon(widget.icon, size: resolvedSize * 0.48),
       style: ButtonStyle(
         fixedSize: WidgetStatePropertyAll(Size(resolvedSize, resolvedSize)),
         minimumSize: WidgetStatePropertyAll(Size(resolvedSize, resolvedSize)),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-        backgroundColor: WidgetStatePropertyAll(bg),
-        foregroundColor: WidgetStatePropertyAll(fg),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? disabledBg : bg,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? disabledFg : fg,
+        ),
+        iconColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? disabledFg : fg,
+        ),
         side: WidgetStateProperty.resolveWith((s) {
           if (side == BorderSide.none) return BorderSide.none;
+          if (s.contains(WidgetState.disabled)) {
+            return BorderSide(color: t.line);
+          }
           if (s.contains(WidgetState.hovered)) {
             return BorderSide(color: hoverBorder);
           }
@@ -113,7 +126,7 @@ class _EnjoyIconButtonState extends State<EnjoyIconButton>
         shape: WidgetStatePropertyAll(shape),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         splashFactory: NoSplash.splashFactory,
-        backgroundBuilder: builder,
+        backgroundBuilder: enabled ? builder : null,
       ),
     );
 

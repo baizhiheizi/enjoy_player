@@ -76,58 +76,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   Widget _kindSegment(AppLocalizations l10n, LibrarySource source) {
     final controller = _kindControllerFor(source);
-    final counts = source == LibrarySource.local
-        ? ref.watch(libraryKindCountsProvider).asData?.value
-        : null;
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        return EnjoySegmentedControl<int>(
-          value: controller.index,
-          segments: [
-            EnjoySegment(
-              value: 0,
-              label: l10n.libraryTabVideo,
-              count: counts?.video,
-            ),
-            EnjoySegment(
-              value: 1,
-              label: l10n.libraryTabAudio,
-              count: counts?.audio,
-            ),
-          ],
-          onChanged: (i) {
-            if (controller.index != i) _setKindIndex(i);
-          },
-        );
+    return _LibraryKindSegment(
+      controller: controller,
+      source: source,
+      videoLabel: l10n.libraryTabVideo,
+      audioLabel: l10n.libraryTabAudio,
+      onChanged: (i) {
+        if (controller.index != i) _setKindIndex(i);
       },
     );
   }
 
   Widget _cloudSortMenu(AppLocalizations l10n, double height) {
-    final sortOrder = ref.watch(cloudSortOrderProvider);
-    return EnjoyFilterMenu<CloudSortOrder>(
-      key: const ValueKey<String>('cloud-sort-menu'),
-      label: l10n.cloudSortLabel,
-      value: sortOrder,
-      entries: [
-        for (final order in CloudSortOrder.values)
-          (order, _cloudSortOptionLabel(l10n, order)),
-      ],
-      formatLabel: l10n.cloudSortValue,
-      height: height,
-      onChanged: (next) =>
-          ref.read(cloudSortOrderProvider.notifier).setOrder(next),
-    );
+    return _CloudSortMenu(l10n: l10n, height: height);
   }
-
-  String _cloudSortOptionLabel(AppLocalizations l10n, CloudSortOrder order) =>
-      switch (order) {
-        CloudSortOrder.newestFirst => l10n.cloudSortNewestFirst,
-        CloudSortOrder.oldestFirst => l10n.cloudSortOldestFirst,
-        CloudSortOrder.titleAsc => l10n.cloudSortTitleAsc,
-        CloudSortOrder.titleDesc => l10n.cloudSortTitleDesc,
-      };
 
   Widget _discoverSourceButton(AppLocalizations l10n, {required bool compact}) {
     if (compact) {
@@ -270,6 +232,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             EditorialHeader(
+              metrics: metrics,
               widthMode: EditorialHeaderWidthMode.browse,
               overline: isCloud
                   ? l10n.libraryOverlineCloud
@@ -324,6 +287,73 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           ],
         );
       },
+    );
+  }
+}
+
+class _LibraryKindSegment extends ConsumerWidget {
+  const _LibraryKindSegment({
+    required this.controller,
+    required this.source,
+    required this.videoLabel,
+    required this.audioLabel,
+    required this.onChanged,
+  });
+
+  final TabController controller;
+  final LibrarySource source;
+  final String videoLabel;
+  final String audioLabel;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final counts = source == LibrarySource.local
+        ? ref.watch(libraryKindCountsProvider).asData?.value
+        : null;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        return EnjoySegmentedControl<int>(
+          value: controller.index,
+          segments: [
+            EnjoySegment(value: 0, label: videoLabel, count: counts?.video),
+            EnjoySegment(value: 1, label: audioLabel, count: counts?.audio),
+          ],
+          onChanged: onChanged,
+        );
+      },
+    );
+  }
+}
+
+class _CloudSortMenu extends ConsumerWidget {
+  const _CloudSortMenu({required this.l10n, required this.height});
+
+  final AppLocalizations l10n;
+  final double height;
+
+  String _labelFor(CloudSortOrder order) => switch (order) {
+    CloudSortOrder.newestFirst => l10n.cloudSortNewestFirst,
+    CloudSortOrder.oldestFirst => l10n.cloudSortOldestFirst,
+    CloudSortOrder.titleAsc => l10n.cloudSortTitleAsc,
+    CloudSortOrder.titleDesc => l10n.cloudSortTitleDesc,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sortOrder = ref.watch(cloudSortOrderProvider);
+    return EnjoyFilterMenu<CloudSortOrder>(
+      key: const ValueKey<String>('cloud-sort-menu'),
+      label: l10n.cloudSortLabel,
+      value: sortOrder,
+      entries: [
+        for (final order in CloudSortOrder.values) (order, _labelFor(order)),
+      ],
+      formatLabel: l10n.cloudSortValue,
+      height: height,
+      onChanged: (next) =>
+          ref.read(cloudSortOrderProvider.notifier).setOrder(next),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/credits/domain/credits_usage_log.dart';
@@ -275,6 +276,56 @@ void main() {
       greaterThanOrEqualTo(3),
       reason: 'the three numeric columns carry a directional start gutter',
     );
+  });
+
+  testWidgets('EnjoySegmentedControl thumb alignment flips in RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _rtlHost(
+        EnjoySegmentedControl<int>(
+          value: 0,
+          segments: const [
+            EnjoySegment(value: 0, label: 'First'),
+            EnjoySegment(value: 1, label: 'Second'),
+          ],
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final align = tester.widget<AnimatedAlign>(
+      find.descendant(
+        of: find.byType(EnjoySegmentedControl<int>),
+        matching: find.byType(AnimatedAlign),
+      ),
+    );
+    expect(align.alignment, AlignmentDirectional.centerStart);
+
+    final controlCenter = tester.getCenter(
+      find.byType(EnjoySegmentedControl<int>),
+    );
+    final thumbCenter = tester.getCenter(
+      find
+          .descendant(
+            of: find.byType(AnimatedAlign),
+            matching: find.byType(FractionallySizedBox),
+          )
+          .first,
+    );
+    expect(
+      thumbCenter.dx,
+      greaterThan(controlCenter.dx),
+      reason: 'index 0 thumb mirrors to the right (start) side in RTL',
+    );
+  });
+
+  testWidgets('EnjoyBackButton exposes a >=44x44 touch target', (tester) async {
+    await tester.pumpWidget(_rtlHost(EnjoyBackButton(onPressed: () {})));
+    final size = tester.getSize(find.byType(EnjoyBackButton));
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
   });
 }
 

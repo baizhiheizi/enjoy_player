@@ -111,5 +111,34 @@ accent = "#1e66f5"
       },
       skip: !Platform.isLinux,
     );
+
+    test(
+      'stays inactive without arming watches when Omarchy is absent',
+      () async {
+        final emptyHome = Directory.systemTemp.createTempSync(
+          'non_omarchy_home',
+        );
+        addTearDown(() => deleteTempDir(emptyHome));
+
+        final watcher = OmarchyThemeWatcher(
+          isLinuxOverride: true,
+          environmentOverride: {
+            'HOME': emptyHome.path,
+            'XDG_STATE_HOME': p.join(emptyHome.path, '.local', 'state'),
+            'XDG_CONFIG_HOME': p.join(emptyHome.path, '.config'),
+          },
+        );
+        final emissions = <OmarchyPalette?>[];
+        final sub = watcher.stream.listen(emissions.add);
+        addTearDown(() async {
+          await sub.cancel();
+          await watcher.dispose();
+        });
+
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(emissions, [null]);
+        expect(watcher.activeWatchCount, 0);
+      },
+    );
   });
 }

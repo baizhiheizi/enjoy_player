@@ -46,7 +46,7 @@ class EnjoyPressable extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   /// Shape of the hover wash and focus ring. Defaults to [EnjoyThemeTokens.radiusMd].
-  final BorderRadius? borderRadius;
+  final BorderRadiusGeometry? borderRadius;
 
   /// Full outline override for the hover/press wash and focus ring — pass
   /// [CircleBorder] for circular chrome so the wash does not read as a

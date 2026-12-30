@@ -22,10 +22,12 @@ import 'typography_fallbacks.dart';
 export 'transcript_typography_tokens.dart';
 export 'typography_fallbacks.dart'
     show
+        cjkSansFallbacksForLocale,
+        cjkSerifFallbacksForLocale,
+        displaySerifFallbacksForLocale,
+        isZeroLetterSpacingLocale,
         kArabicSansFallbacks,
         kArabicSerifFallbacks,
-        kCjkNotoSansFallbacks,
-        kCjkNotoSerifFallbacks,
         kCjkSansFallbacks,
         kCjkSerifFallbacks,
         kDisplaySerifFallbacks,
@@ -35,6 +37,12 @@ export 'typography_fallbacks.dart'
         kNotoNaskhArabicFamily,
         kNotoSansArabicFamily,
         kNotoSansFamily;
+
+/// Returns `0` for cursive/RTL locales so tracking does not break ligatures.
+double enjoyLetterSpacing(BuildContext context, double value) {
+  final locale = Localizations.maybeLocaleOf(context);
+  return isZeroLetterSpacingLocale(locale) ? 0 : value;
+}
 
 /// Editorial display style at an arbitrary [size] — for hero numbers and
 /// one-off display moments outside the [TextTheme] scale.
@@ -50,11 +58,15 @@ TextStyle enjoyDisplayStyle(
   double? letterSpacing,
 }) {
   final base = Theme.of(context).textTheme.displaySmall ?? const TextStyle();
+  final resolvedTracking = enjoyLetterSpacing(
+    context,
+    letterSpacing ?? -size * 0.018,
+  );
   return base.copyWith(
     fontSize: size,
     fontWeight: FontWeight.w500,
     height: height,
-    letterSpacing: letterSpacing ?? -size * 0.018,
+    letterSpacing: resolvedTracking,
     color: color,
   );
 }
@@ -84,12 +96,22 @@ TextStyle enjoyMonoStyle(
 }
 
 /// Builds the base [TextTheme]: Literata display + Geist UI.
-TextTheme buildBaseTextTheme(TextTheme base, ColorScheme scheme) {
+///
+/// When [locale] is provided, Arabic/RTL scripts receive `letterSpacing: 0`
+/// to preserve cursive ligatures, and CJK fallbacks prioritize the locale's
+/// native script faces.
+TextTheme buildBaseTextTheme(
+  TextTheme base,
+  ColorScheme scheme, {
+  Locale? locale,
+}) {
   final ui = base.apply(
     fontFamily: kGeistFamily,
     bodyColor: scheme.onSurface,
     displayColor: scheme.onSurface,
   );
+  final zeroTracking = isZeroLetterSpacingLocale(locale);
+  double ls(double value) => zeroTracking ? 0 : value;
 
   return ui.copyWith(
     displayLarge: buildDisplayTextStyle(
@@ -97,80 +119,91 @@ TextTheme buildBaseTextTheme(TextTheme base, ColorScheme scheme) {
       size: 56,
       height: 1.0,
       letterSpacing: -1.2,
+      locale: locale,
     ),
     displayMedium: buildDisplayTextStyle(
       ui.displayMedium,
       size: 44,
       height: 1.04,
       letterSpacing: -0.9,
+      locale: locale,
     ),
     displaySmall: buildDisplayTextStyle(
       ui.displaySmall,
       size: 38,
       height: 1.08,
       letterSpacing: -0.7,
+      locale: locale,
     ),
     headlineLarge: buildDisplayTextStyle(
       ui.headlineLarge,
       size: 30,
       height: 1.12,
       letterSpacing: -0.5,
+      locale: locale,
     ),
     headlineMedium: withUiFontFallbacks(
       ui.headlineMedium?.copyWith(
         fontSize: 21,
         fontWeight: FontWeight.w600,
         height: 1.22,
-        letterSpacing: -0.45,
+        letterSpacing: ls(-0.45),
       ),
+      locale: locale,
     ),
     headlineSmall: withUiFontFallbacks(
       ui.headlineSmall?.copyWith(
         fontSize: 18,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.3,
+        letterSpacing: ls(-0.3),
         height: 1.28,
       ),
+      locale: locale,
     ),
     titleLarge: withUiFontFallbacks(
       ui.titleLarge?.copyWith(
         fontSize: 17,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.25,
+        letterSpacing: ls(-0.25),
         height: 1.3,
       ),
+      locale: locale,
     ),
     titleMedium: withUiFontFallbacks(
       ui.titleMedium?.copyWith(
         fontSize: 15,
         fontWeight: FontWeight.w500,
-        letterSpacing: -0.15,
+        letterSpacing: ls(-0.15),
         height: 1.35,
       ),
+      locale: locale,
     ),
     titleSmall: withUiFontFallbacks(
       ui.titleSmall?.copyWith(
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.05,
+        letterSpacing: ls(-0.05),
         height: 1.35,
       ),
+      locale: locale,
     ),
     bodyLarge: withUiFontFallbacks(
       ui.bodyLarge?.copyWith(
         fontSize: 15.5,
         fontWeight: FontWeight.w400,
-        letterSpacing: -0.1,
+        letterSpacing: ls(-0.1),
         height: 1.55,
       ),
+      locale: locale,
     ),
     bodyMedium: withUiFontFallbacks(
       ui.bodyMedium?.copyWith(
         fontSize: 14.5,
         fontWeight: FontWeight.w400,
-        letterSpacing: -0.05,
+        letterSpacing: ls(-0.05),
         height: 1.55,
       ),
+      locale: locale,
     ),
     bodySmall: withUiFontFallbacks(
       ui.bodySmall?.copyWith(
@@ -179,13 +212,15 @@ TextTheme buildBaseTextTheme(TextTheme base, ColorScheme scheme) {
         letterSpacing: 0,
         height: 1.45,
       ),
+      locale: locale,
     ),
     labelLarge: withUiFontFallbacks(
       ui.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.1,
+        letterSpacing: ls(-0.1),
       ),
+      locale: locale,
     ),
     labelMedium: withUiFontFallbacks(
       ui.labelMedium?.copyWith(
@@ -193,14 +228,16 @@ TextTheme buildBaseTextTheme(TextTheme base, ColorScheme scheme) {
         fontWeight: FontWeight.w500,
         letterSpacing: 0,
       ),
+      locale: locale,
     ),
     labelSmall: withUiFontFallbacks(
       ui.labelSmall?.copyWith(
         fontSize: 11.5,
         fontWeight: FontWeight.w500,
-        letterSpacing: 0.1,
+        letterSpacing: ls(0.1),
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
+      locale: locale,
     ),
   );
 }

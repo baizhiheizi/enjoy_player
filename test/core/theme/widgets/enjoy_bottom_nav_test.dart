@@ -314,5 +314,35 @@ void main() {
         );
       },
     );
+
+    testWidgets('renders without overflow at TextScaler.linear(1.8)', (
+      tester,
+    ) async {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            useMaterial3: true,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 800),
+              textScaler: TextScaler.linear(1.8),
+            ),
+            child: Scaffold(
+              bottomNavigationBar: EnjoyBottomNav(
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                destinations: _sampleDestinations(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   });
 }

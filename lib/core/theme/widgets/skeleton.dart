@@ -149,13 +149,15 @@ class Skeleton extends StatelessWidget {
     Color base,
     Color hi,
   ) {
-    return CustomPaint(
-      size: Size(width, height),
-      painter: _ShimmerPainter(
-        progress: animation,
-        baseColor: base,
-        highlightColor: hi,
-        borderRadius: br,
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size(width, height),
+        painter: _ShimmerPainter(
+          progress: animation,
+          baseColor: base,
+          highlightColor: hi,
+          borderRadius: br,
+        ),
       ),
     );
   }
@@ -184,14 +186,11 @@ class _ShimmerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final dx = (progress.value * 2 - 0.5) * size.width;
-    final beginX = dx - size.width * 0.6;
-    final endX = dx + size.width * 0.4;
-    final halfW = size.width * 0.5;
+    final bounds = debugShimmerGradientBounds(progress.value, size);
     final centerY = size.height * 0.5;
     _paint.shader = ui.Gradient.linear(
-      Offset(halfW * (1 + beginX), centerY),
-      Offset(halfW * (1 + endX), centerY),
+      Offset(bounds.beginX, centerY),
+      Offset(bounds.endX, centerY),
       _colors,
       _stops,
     );
@@ -212,6 +211,16 @@ class _ShimmerPainter extends CustomPainter {
       oldDelegate.baseColor != baseColor ||
       oldDelegate.highlightColor != highlightColor ||
       oldDelegate.borderRadius != borderRadius;
+}
+
+/// Computes the horizontal shimmer gradient endpoints proportional to [size.width].
+@visibleForTesting
+({double beginX, double endX}) debugShimmerGradientBounds(
+  double progressValue,
+  Size size,
+) {
+  final center = (progressValue * 2 - 0.5) * size.width;
+  return (beginX: center - size.width * 0.5, endX: center + size.width * 0.5);
 }
 
 @visibleForTesting

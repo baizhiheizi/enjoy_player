@@ -112,7 +112,7 @@ class EnjoySegmentedControl<T> extends StatelessWidget {
     );
 
     final track = Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: height),
       padding: const EdgeInsets.all(2),
       decoration: ShapeDecoration(
         color: enjoySegmentTrackColor(context),
@@ -126,7 +126,10 @@ class EnjoySegmentedControl<T> extends StatelessWidget {
             child: AnimatedAlign(
               duration: instant ? Duration.zero : t.motionMedium,
               curve: EnjoyThemeTokens.emphasized,
-              alignment: Alignment(n == 1 ? 0 : -1 + 2 * index / (n - 1), 0),
+              alignment: AlignmentDirectional(
+                n == 1 ? 0 : -1 + 2 * index / (n - 1),
+                0,
+              ),
               child: FractionallySizedBox(
                 widthFactor: 1 / n,
                 heightFactor: 1,
@@ -164,7 +167,10 @@ class _SegmentButton<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     Widget content = Padding(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 14,
+        vertical: compact ? 4 : 6,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -212,7 +218,7 @@ class _SegmentButton<T> extends StatelessWidget {
       showHoverWash: !selected,
       pressedScale: 0.97,
       mouseCursor: selected ? SystemMouseCursors.basic : null,
-      child: SizedBox.expand(child: Center(child: content)),
+      child: Center(child: content),
     );
   }
 }

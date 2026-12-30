@@ -60,7 +60,12 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
           children: [
             const PaddedSheetDragHandle(),
             AssessmentResultHeader(
-              padding: EdgeInsets.fromLTRB(padH, t.space8, t.space8, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                padH,
+                t.space8,
+                t.space8,
+                0,
+              ),
             ),
             const Divider(height: 1),
             Expanded(

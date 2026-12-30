@@ -72,7 +72,9 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final stats = ref.watch(vocabularyStatsProvider);
-    final itemsAsync = ref.watch(vocabularyItemsProvider);
+    final isInitialLoading = ref.watch(
+      vocabularyItemsProvider.select((a) => a.isLoading && a.value == null),
+    );
 
     return EnjoyPage(
       kind: EnjoyPageKind.browse,
@@ -81,7 +83,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
         final phone = metrics.paneWidth < _kPhoneBelow;
 
         final List<Widget> content;
-        if (itemsAsync.isLoading && itemsAsync.value == null) {
+        if (isInitialLoading) {
           content = const [
             SliverFillRemaining(
               hasScrollBody: false,
@@ -158,6 +160,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: EditorialHeader(
+                  metrics: metrics,
                   widthMode: EditorialHeaderWidthMode.browse,
                   overline: l10n.vocabularyOverline,
                   title: l10n.vocabularyTitle,

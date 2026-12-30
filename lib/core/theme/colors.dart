@@ -121,14 +121,16 @@ abstract final class AppColors {
     final onYou = light ? onYouLight : onYouDark;
     final youSoft = light ? youSoftLight : youSoftDark;
     final youInk = light ? youInkLight : youInkDark;
+    final onPrimary = light ? onPrimaryInkLight : onPrimaryInkDark;
+    final onSecondary = light ? inkLight : onPrimaryInkDark;
     return ColorScheme(
       brightness: brightness,
       primary: brandInk,
-      onPrimary: light ? onPrimaryInkLight : onPrimaryInkDark,
+      onPrimary: onPrimary,
       primaryContainer: light ? brandSoftLight : brandSoftDark,
       onPrimaryContainer: brandInk,
       secondary: original,
-      onSecondary: onYou,
+      onSecondary: onSecondary,
       secondaryContainer: originalSoft,
       onSecondaryContainer: originalInk,
       tertiary: you,
@@ -136,7 +138,7 @@ abstract final class AppColors {
       tertiaryContainer: youSoft,
       onTertiaryContainer: youInk,
       error: danger,
-      onError: onYou,
+      onError: onPrimary,
       errorContainer: danger.withValues(alpha: 0.12),
       onErrorContainer: danger,
       surface: ground,

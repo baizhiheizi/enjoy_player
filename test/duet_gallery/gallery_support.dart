@@ -83,14 +83,8 @@ Future<void> _loadHostCjkFonts() async {
   const dirs = ['/usr/share/fonts/noto-cjk', '/usr/share/fonts/opentype/noto'];
   const scFaceIndex = 2;
   for (final (families, file) in [
-    (
-      [...kCjkNotoSansFallbacks, ...kCjkSansFallbacks, 'Roboto'],
-      'NotoSansCJK-Regular.ttc',
-    ),
-    (
-      [...kCjkNotoSerifFallbacks, ...kCjkSerifFallbacks],
-      'NotoSerifCJK-Regular.ttc',
-    ),
+    ([...kCjkSansFallbacks, 'Roboto'], 'NotoSansCJK-Regular.ttc'),
+    ([...kCjkSerifFallbacks], 'NotoSerifCJK-Regular.ttc'),
   ]) {
     for (final dir in dirs) {
       final font = File('$dir/$file');

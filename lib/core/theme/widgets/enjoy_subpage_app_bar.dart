@@ -56,15 +56,18 @@ class EnjoySubpageAppBar extends StatelessWidget
           leadingWidth: effectiveLeading == null ? 0 : 56,
           toolbarHeight: 64,
           backgroundColor: Colors.transparent,
-          title: Text(
-            title,
-            style: tt.titleMedium?.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.25,
+          title: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: tt.titleMedium?.copyWith(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.25,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           actions: [
             ...?actions,
@@ -100,14 +103,21 @@ class EnjoyBackButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(t.radiusControl),
           pressedScale: 0.93,
           semanticsLabel: tooltip,
-          child: SizedBox(
-            width: 36,
-            height: 36,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: Center(
-              child: Icon(
-                icon ?? EnjoyIcons.backDirectional,
-                size: 20,
-                color: cs.onSurface,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Center(
+                  child: Icon(
+                    icon ?? EnjoyIcons.backDirectional,
+                    size: 20,
+                    color: cs.onSurface,
+                  ),
+                ),
               ),
             ),
           ),

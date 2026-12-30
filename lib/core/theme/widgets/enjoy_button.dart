@@ -219,13 +219,15 @@ class _EnjoyButtonState extends State<EnjoyButton>
                     ? BorderSide(color: t.line)
                     : side,
               ),
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: hPad)),
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(
+            horizontal: hPad,
+            vertical: widget.size == EnjoyButtonSize.small ? 6 : 8,
+          ),
+        ),
         minimumSize: WidgetStatePropertyAll(
           Size(widget.expand ? double.infinity : 48, height),
         ),
-        fixedSize: widget.expand
-            ? WidgetStatePropertyAll(Size.fromHeight(height))
-            : null,
         textStyle: WidgetStatePropertyAll(
           tt.labelLarge?.copyWith(
             fontSize: fontSize,
@@ -237,7 +239,9 @@ class _EnjoyButtonState extends State<EnjoyButton>
         shape: WidgetStatePropertyAll(shape),
         elevation: const WidgetStatePropertyAll(0),
         splashFactory: NoSplash.splashFactory,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        tapTargetSize: widget.size == EnjoyButtonSize.small
+            ? MaterialTapTargetSize.padded
+            : MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
         backgroundBuilder: backgroundBuilder,
       );
@@ -311,7 +315,7 @@ class _EnjoyButtonState extends State<EnjoyButton>
         button = FilledButton(
           onPressed: tap,
           statesController: _states,
-          style: base(background: t.danger, foreground: Colors.white),
+          style: base(background: t.danger, foreground: cs.onError),
           child: label,
         );
     }

@@ -40,8 +40,8 @@ class EnjoyPillBadge extends StatelessWidget {
       ),
     );
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       alignment: fillWidth ? Alignment.center : null,
       decoration: ShapeDecoration(
         color: emphasized ? t.ink : t.sunk,

@@ -45,15 +45,18 @@ void main() {
     expect(tester.widget<Text>(find.byType(Text)).style?.color, t.paper);
   });
 
-  testWidgets('badge is a 24px stadium with 10px horizontal padding', (
+  testWidgets('badge is a min-24px stadium with 10px horizontal padding', (
     tester,
   ) async {
     await _pump(tester, const EnjoyPillBadge(label: 'Auto-renew on'));
 
     final box = tester.widget<Container>(find.byType(Container));
     expect(box.constraints?.minHeight, 24);
-    expect(box.constraints?.maxHeight, 24);
-    expect(box.padding, const EdgeInsets.symmetric(horizontal: 10));
+    expect(box.constraints?.maxHeight, double.infinity);
+    expect(
+      box.padding,
+      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    );
     expect((box.decoration! as ShapeDecoration).shape, isA<StadiumBorder>());
   });
 

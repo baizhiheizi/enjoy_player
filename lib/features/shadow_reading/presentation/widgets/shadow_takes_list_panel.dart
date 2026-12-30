@@ -77,7 +77,6 @@ class ShadowTakesListPanel extends ConsumerWidget {
                 idOf: (r) => r.id,
               );
               return ListView.builder(
-                shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                 itemCount: itemCount,
                 findChildIndexCallback: (key) {
@@ -183,9 +182,8 @@ class _TakeListRow extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           pressedScale: 0.96,
           child: Container(
-            height: 28,
-            constraints: const BoxConstraints(minWidth: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             alignment: Alignment.center,
             decoration: ShapeDecoration(
               color: t.sunk,
@@ -214,8 +212,8 @@ class _TakeListRow extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           pressedScale: 0.96,
           child: Container(
-            height: 28,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             alignment: Alignment.center,
             decoration: ShapeDecoration(
               color: t.sunk,
@@ -240,7 +238,7 @@ class _TakeListRow extends ConsumerWidget {
 
     return Container(
       constraints: const BoxConstraints(minHeight: 46),
-      padding: const EdgeInsets.fromLTRB(6, 4, 4, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 4, 4),
       decoration: ShapeDecoration(
         color: selected ? t.youSoft : Colors.transparent,
         shape: RoundedSuperellipseBorder(
@@ -257,48 +255,55 @@ class _TakeListRow extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10),
               pressedScale: 1,
               semanticsLabel: l10n.takeNumbered(number),
-              child: SizedBox(
-                height: 40,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: selected ? t.you : t.sunk,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: TakePlayGlyph(
-                          row: row,
-                          color: selected ? t.onYou : t.ink2,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: selected ? t.you : t.sunk,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: TakePlayGlyph(
+                            row: row,
+                            color: selected ? t.onYou : t.ink2,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        l10n.takeNumbered(number),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.labelLarge?.copyWith(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: t.ink,
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          l10n.takeNumbered(number),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.labelLarge?.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: t.ink,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        duration,
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: enjoyMonoStyle(context, size: 12, color: t.ink3),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          duration,
+                          maxLines: 1,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
+                          style: enjoyMonoStyle(
+                            context,
+                            size: 12,
+                            color: t.ink3,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -343,8 +348,8 @@ class _PitchToggle extends StatelessWidget {
       selected: on,
       semanticsLabel: l10n.takesPitchOnLoop,
       child: Container(
-        height: 42,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: const BoxConstraints(minHeight: 42),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: ShapeDecoration(
           color: on ? t.youSoft : Colors.transparent,
           shape: RoundedSuperellipseBorder(

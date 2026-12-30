@@ -26,6 +26,7 @@ class _DictationVoiceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final isTranscribing =
         state.status == DictationAttemptStatus.transcribingVoice;
@@ -46,7 +47,7 @@ class _DictationVoiceView extends StatelessWidget {
                       'Listen and retell by voice. Tap Record or press R when ready.'
                 : l10n?.playerDictationVoiceHint ??
                       'Listen and retell by voice. Tap Record when ready.',
-            style: TextStyle(fontSize: 13, color: t.ink2),
+            style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
           ),
           const SizedBox(height: 12),
           if (isTranscribing)
@@ -57,7 +58,7 @@ class _DictationVoiceView extends StatelessWidget {
                 Text(
                   l10n?.playerDictationCheckingVoice ??
                       'Transcribing speech...',
-                  style: TextStyle(fontSize: 13, color: t.ink2),
+                  style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
                 ),
               ],
             )
@@ -67,7 +68,7 @@ class _DictationVoiceView extends StatelessWidget {
               children: [
                 Text(
                   _dictationErrorText(l10n, error),
-                  style: TextStyle(fontSize: 13, color: t.danger),
+                  style: tt.bodySmall?.copyWith(fontSize: 13, color: t.danger),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -131,6 +132,7 @@ class _DictationTextView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final typedCount = countDictationWords(textDraft);
 
@@ -167,7 +169,7 @@ class _DictationTextView extends StatelessWidget {
                       totalWordCount,
                     ) ??
                     '$typedCount of about $totalWordCount words',
-                style: TextStyle(fontSize: 12, color: t.ink3),
+                style: tt.labelSmall?.copyWith(fontSize: 12, color: t.ink3),
               ),
               EnjoyButton.brand(
                 size: EnjoyButtonSize.small,
@@ -196,6 +198,7 @@ class _DictationCheckedSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final accuracy = diff?.accuracy ?? 0;
     final correct = diff?.correctWords ?? 0;
@@ -227,7 +230,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                 ),
                 child: Text(
                   '$accuracy%',
-                  style: TextStyle(
+                  style: tt.titleLarge?.copyWith(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: accuracy >= 80 ? t.originalInk : t.ink,
@@ -243,7 +246,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                     Text(
                       l10n?.playerDictationStatsCorrect(correct) ??
                           '$correct correct',
-                      style: TextStyle(
+                      style: tt.bodySmall?.copyWith(
                         fontSize: 13,
                         color: t.originalInk,
                         fontWeight: FontWeight.w500,
@@ -252,7 +255,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                     Text(
                       l10n?.playerDictationStatsMissed(missed) ??
                           '$missed missed',
-                      style: TextStyle(
+                      style: tt.bodySmall?.copyWith(
                         fontSize: 13,
                         color: t.danger,
                         fontWeight: FontWeight.w500,
@@ -260,7 +263,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                     ),
                     Text(
                       l10n?.playerDictationStatsExtra(extra) ?? '$extra extra',
-                      style: TextStyle(
+                      style: tt.bodySmall?.copyWith(
                         fontSize: 13,
                         color: t.youInk,
                         fontWeight: FontWeight.w500,

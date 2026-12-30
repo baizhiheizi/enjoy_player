@@ -28,7 +28,9 @@ part 'app_theme_surfaces.dart';
 
 ThemeData? _cachedLight;
 ThemeData? _cachedDark;
+final Map<(Brightness, String), ThemeData> _cachedLocalizedThemes = {};
 OmarchyPalette? _cachedOmarchyPalette;
+String? _cachedOmarchyLocaleTag;
 ThemeData? _cachedOmarchyTheme;
 
 /// Continuous-corner shape used across Aurora surfaces.
@@ -39,21 +41,31 @@ RoundedSuperellipseBorder enjoyShape(double radius, {BorderSide? side}) {
   );
 }
 
-/// Builds the Enjoy [ThemeData] for [brightness].
+/// Builds the Enjoy [ThemeData] for [brightness] and optional [locale].
 ///
-/// Results are cached per brightness. Existing call sites that omit
-/// [brightness] still receive dark (historical default).
-ThemeData buildAppTheme([Brightness brightness = Brightness.dark]) {
-  if (brightness == Brightness.light) {
-    return _cachedLight ??= _buildAppThemeImpl(Brightness.light);
+/// Results are cached per brightness (and locale tag when provided). Existing
+/// call sites that omit [brightness] still receive dark (historical default).
+ThemeData buildAppTheme([
+  Brightness brightness = Brightness.dark,
+  Locale? locale,
+]) {
+  if (locale == null) {
+    if (brightness == Brightness.light) {
+      return _cachedLight ??= _buildAppThemeImpl(Brightness.light, null);
+    }
+    return _cachedDark ??= _buildAppThemeImpl(Brightness.dark, null);
   }
-  return _cachedDark ??= _buildAppThemeImpl(Brightness.dark);
+  final key = (brightness, locale.toLanguageTag());
+  return _cachedLocalizedThemes[key] ??= _buildAppThemeImpl(brightness, locale);
 }
 
 /// Builds and caches a [ThemeData] adapted to an Omarchy desktop [palette].
-ThemeData buildOmarchyAppTheme(OmarchyPalette palette) {
+ThemeData buildOmarchyAppTheme(OmarchyPalette palette, {Locale? locale}) {
+  final localeTag = locale?.toLanguageTag();
   final cached = _cachedOmarchyTheme;
-  if (cached != null && _cachedOmarchyPalette == palette) {
+  if (cached != null &&
+      _cachedOmarchyPalette == palette &&
+      _cachedOmarchyLocaleTag == localeTag) {
     return cached;
   }
   final built = buildOmarchySchemeAndTokens(palette);
@@ -61,29 +73,37 @@ ThemeData buildOmarchyAppTheme(OmarchyPalette palette) {
     brightness: palette.brightness,
     cs: built.colorScheme,
     t: built.tokens,
+    locale: locale,
   );
   _cachedOmarchyPalette = palette;
+  _cachedOmarchyLocaleTag = localeTag;
   _cachedOmarchyTheme = theme;
   return theme;
 }
 
-ThemeData _buildAppThemeImpl(Brightness brightness) {
+ThemeData _buildAppThemeImpl(Brightness brightness, Locale? locale) {
   final cs = AppColors.colorScheme(brightness);
   final t = EnjoyThemeTokens.build(cs);
-  return _buildThemeFromSchemeAndTokens(brightness: brightness, cs: cs, t: t);
+  return _buildThemeFromSchemeAndTokens(
+    brightness: brightness,
+    cs: cs,
+    t: t,
+    locale: locale,
+  );
 }
 
 ThemeData _buildThemeFromSchemeAndTokens({
   required Brightness brightness,
   required ColorScheme cs,
   required EnjoyThemeTokens t,
+  Locale? locale,
 }) {
   final baseTheme = ThemeData(
     colorScheme: cs,
     useMaterial3: true,
     brightness: brightness,
   );
-  final tt = buildBaseTextTheme(baseTheme.textTheme, cs);
+  final tt = buildBaseTextTheme(baseTheme.textTheme, cs, locale: locale);
   final light = brightness == Brightness.light;
 
   return _AppTheme(
