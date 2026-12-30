@@ -504,7 +504,11 @@ void main() {
         ],
       );
       await container.read(authCtrlProvider.future);
-      container.read(transcriptFetchCtrlProvider('media-1'));
+      final fetchSub = container.listen(
+        transcriptFetchCtrlProvider('media-1'),
+        (_, _) {},
+      );
+      addTearDown(fetchSub.close);
       await tester.pumpAndSettle();
 
       await _openDialogFromMedia(tester);
