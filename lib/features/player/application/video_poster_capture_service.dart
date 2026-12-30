@@ -139,6 +139,7 @@ class VideoPosterCaptureService {
     var soughtForPoster = false;
     int? posterTargetMs;
     var sawPosterSeekLanding = false;
+    int? landedPositionMs;
     var userIntervened = false;
     var userPositionMoved = false;
     var userScrubbedAfterPosterSeek = false;
@@ -173,14 +174,21 @@ class VideoPosterCaptureService {
             }
             return;
           }
-          // Ignore only the poster seek's own landing window (and stale ticks
-          // near 0 prior to landing); any other jump is a paused user scrub.
+          // After the poster seek lands, any movement away from the landed
+          // frame (even within the initial keyframe tolerance) is a user scrub.
+          if (sawPosterSeekLanding) {
+            if (pos.inMilliseconds != landedPositionMs) {
+              userScrubbedAfterPosterSeek = true;
+            }
+            return;
+          }
           final distFromTarget = (pos.inMilliseconds - targetMs).abs();
           if (distFromTarget <= posterSeekMatchToleranceMs) {
             sawPosterSeekLanding = true;
+            landedPositionMs = pos.inMilliseconds;
             return;
           }
-          if (sawPosterSeekLanding || pos > const Duration(milliseconds: 500)) {
+          if (pos > const Duration(milliseconds: 500)) {
             userScrubbedAfterPosterSeek = true;
           }
         });

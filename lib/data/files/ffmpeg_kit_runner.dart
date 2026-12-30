@@ -116,74 +116,85 @@ Future<FfmpegRunResult> _runKitAsyncWithHooks({
   }
 
   final completer = Completer<FfmpegRunResult>();
+  int? sessionId;
+  var cancelRequested = false;
+
   void completeOnce(FfmpegRunResult result) {
     if (!completer.isCompleted) {
       completer.complete(result);
     }
   }
 
-  final int? sessionId;
-  try {
-    sessionId = await executeAsync((readReturnCode, readOutput) {
-      if (completer.isCompleted) return;
-      unawaited(() async {
-        ReturnCode? code;
-        try {
-          code = await readReturnCode();
-        } on Object catch (e, st) {
-          _log.fine('ffmpeg $failLabel getReturnCode failed', e, st);
-          completeOnce(const FfmpegRunResult(outcome: FfmpegOutcome.failed));
-          return;
-        }
-        if (completer.isCompleted) return;
-        if (ReturnCode.isSuccess(code)) {
-          completeOnce(FfmpegRunResult.success(exitCode: code?.getValue()));
-          return;
-        }
-        String? detail;
-        try {
-          detail = await readOutput();
-        } on Object catch (e, st) {
-          _log.fine('ffmpeg $failLabel getOutput failed', e, st);
-        }
-        completeOnce(
-          FfmpegRunResult(
-            outcome: FfmpegOutcome.failed,
-            exitCode: code?.getValue(),
-            stderr: detail,
-          ),
-        );
-      }());
-    });
-  } on MissingPluginException catch (e, st) {
-    _log.fine('ffmpeg $failLabel: FFmpegKit not registered', e, st);
-    return const FfmpegRunResult(outcome: FfmpegOutcome.unavailable);
+  void abortSession(FfmpegRunResult outcome) {
+    if (completer.isCompleted) return;
+    cancelRequested = true;
+    final id = sessionId;
+    if (id != null) {
+      unawaited(cancelSession(id));
+    }
+    completeOnce(outcome);
   }
 
+  // Arm cancellation and timeout before launching executeAsync so a stalled
+  // platform launch still respects the budget and cancels any late session id.
   cancellation?.onCancel(() {
-    if (completer.isCompleted) return;
-    if (sessionId != null) {
-      unawaited(cancelSession(sessionId));
-    }
-    completeOnce(const FfmpegRunResult(outcome: FfmpegOutcome.cancelled));
+    abortSession(const FfmpegRunResult(outcome: FfmpegOutcome.cancelled));
+  });
+  final timer = Timer(timeout ?? kFfmpegDefaultTimeout, () {
+    _log.fine('ffmpeg $failLabel timed out');
+    abortSession(const FfmpegRunResult(outcome: FfmpegOutcome.timedOut));
   });
 
+  unawaited(() async {
+    try {
+      final launchedId = await executeAsync((readReturnCode, readOutput) {
+        if (completer.isCompleted) return;
+        unawaited(() async {
+          ReturnCode? code;
+          try {
+            code = await readReturnCode();
+          } on Object catch (e, st) {
+            _log.fine('ffmpeg $failLabel getReturnCode failed', e, st);
+            completeOnce(const FfmpegRunResult(outcome: FfmpegOutcome.failed));
+            return;
+          }
+          if (completer.isCompleted) return;
+          if (ReturnCode.isSuccess(code)) {
+            completeOnce(FfmpegRunResult.success(exitCode: code?.getValue()));
+            return;
+          }
+          String? detail;
+          try {
+            detail = await readOutput();
+          } on Object catch (e, st) {
+            _log.fine('ffmpeg $failLabel getOutput failed', e, st);
+          }
+          completeOnce(
+            FfmpegRunResult(
+              outcome: FfmpegOutcome.failed,
+              exitCode: code?.getValue(),
+              stderr: detail,
+            ),
+          );
+        }());
+      });
+      sessionId = launchedId;
+      if (cancelRequested && launchedId != null) {
+        unawaited(cancelSession(launchedId));
+      }
+    } on MissingPluginException catch (e, st) {
+      _log.fine('ffmpeg $failLabel: FFmpegKit not registered', e, st);
+      completeOnce(const FfmpegRunResult(outcome: FfmpegOutcome.unavailable));
+    } on Object catch (e, st) {
+      _log.fine('ffmpeg $failLabel failed', e, st);
+      completeOnce(const FfmpegRunResult(outcome: FfmpegOutcome.failed));
+    }
+  }());
+
   try {
-    return await completer.future.timeout(
-      timeout ?? kFfmpegDefaultTimeout,
-      onTimeout: () {
-        if (sessionId != null) {
-          unawaited(cancelSession(sessionId));
-        }
-        _log.fine('ffmpeg $failLabel timed out');
-        const timedOut = FfmpegRunResult(outcome: FfmpegOutcome.timedOut);
-        completeOnce(timedOut);
-        return timedOut;
-      },
-    );
-  } on Object catch (e, st) {
-    _log.fine('ffmpeg $failLabel failed', e, st);
-    return const FfmpegRunResult(outcome: FfmpegOutcome.failed);
+    return await completer.future;
+  } finally {
+    timer.cancel();
   }
 }
 

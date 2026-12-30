@@ -261,5 +261,23 @@ void main() {
         expect(fake.seekCalls, [const Duration(seconds: 72)]);
       },
     );
+
+    test(
+      'does not rewind to zero on a near-target paused scrub (72s to 73s)',
+      () async {
+        final originalSeek = Completer<void>();
+        fake.seekGate = originalSeek;
+        final captureFuture = capture(restoredPositionMs: 0);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        expect(fake.seekCalls, [const Duration(seconds: 72)]);
+
+        fake.emitPosition(const Duration(seconds: 72));
+        originalSeek.complete();
+        fake.emitPosition(const Duration(seconds: 73));
+        await captureFuture;
+
+        expect(fake.seekCalls, [const Duration(seconds: 72)]);
+      },
+    );
   });
 }

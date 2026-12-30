@@ -226,6 +226,49 @@ void main() {
         expect(errors, isEmpty);
       },
     );
+
+    test(
+      'timeout during suspended executeAsync cancels late session id',
+      () async {
+        final launchGate = Completer<int?>();
+        final cancelledIds = <int>[];
+        final result = await runFfmpegKitAsyncWithHooksForTest(
+          failLabel: 'kit-launch-timeout',
+          timeout: const Duration(milliseconds: 30),
+          cancelSession: (id) async => cancelledIds.add(id),
+          executeAsync: (_) => launchGate.future,
+        );
+        expect(result.outcome, FfmpegOutcome.timedOut);
+        expect(cancelledIds, isEmpty);
+
+        launchGate.complete(42);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(cancelledIds, [42]);
+      },
+    );
+
+    test(
+      'cancel during suspended executeAsync cancels late session id',
+      () async {
+        final token = _Token();
+        final launchGate = Completer<int?>();
+        final cancelledIds = <int>[];
+        final future = runFfmpegKitAsyncWithHooksForTest(
+          failLabel: 'kit-launch-cancel',
+          cancellation: token,
+          cancelSession: (id) async => cancelledIds.add(id),
+          executeAsync: (_) => launchGate.future,
+        );
+        await Future<void>.delayed(Duration.zero);
+        token.cancel();
+        final result = await future;
+        expect(result.outcome, FfmpegOutcome.cancelled);
+
+        launchGate.complete(43);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(cancelledIds, [43]);
+      },
+    );
   });
 }
 
