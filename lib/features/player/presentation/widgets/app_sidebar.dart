@@ -2,12 +2,14 @@
 /// search, nav rows, and the account footer (ADR-0093).
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
@@ -18,15 +20,16 @@ import 'package:enjoy_player/features/auth/presentation/widgets/sidebar_account_
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/app_sidebar_widgets.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/features/library/application/library_search_focus.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/app_sidebar_widgets.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class AppSidebar extends ConsumerStatefulWidget {
-  const AppSidebar({super.key});
+  const AppSidebar({this.branchController, super.key});
+
+  final ShellBranchController? branchController;
 
   @override
   ConsumerState<AppSidebar> createState() => _AppSidebarState();
@@ -75,6 +78,15 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
       ensureLibraryRouteForSearch(GoRouter.of(context));
     };
     node.addListener(_searchFocusListener!);
+  }
+
+  void _goBranch(BuildContext context, ShellBranch branch) {
+    final switcher = widget.branchController;
+    if (switcher != null) {
+      switcher.goToBranch(context, branch);
+      return;
+    }
+    context.go(branch.path);
   }
 
   String _effectiveKey(String hotkeyId, String fallback) {
@@ -172,8 +184,8 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                     EnjoyChromeGlyph.home,
                   ),
                   label: l10n.homeTitle,
-                  selected: path == '/',
-                  onTap: () => context.go('/'),
+                  selected: path == AppRoutes.home,
+                  onTap: () => _goBranch(context, ShellBranch.home),
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.compass,
@@ -182,8 +194,8 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                     EnjoyChromeGlyph.compass,
                   ),
                   label: l10n.discoverTitle,
-                  selected: path.startsWith('/discover'),
-                  onTap: () => context.go('/discover'),
+                  selected: path.startsWith(AppRoutes.discover),
+                  onTap: () => _goBranch(context, ShellBranch.discover),
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.library,
@@ -193,21 +205,22 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                   ),
                   label: l10n.libraryTitle,
                   selected:
-                      path.startsWith('/library') || path.startsWith('/cloud'),
-                  onTap: () => context.go('/library'),
+                      path.startsWith(AppRoutes.library) ||
+                      path.startsWith(AppRoutes.cloud),
+                  onTap: () => _goBranch(context, ShellBranch.library),
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.book,
                   label: l10n.vocabularyTitle,
-                  selected: path.startsWith('/vocabulary'),
-                  onTap: () => context.go('/vocabulary'),
+                  selected: path.startsWith(AppRoutes.vocabulary),
+                  onTap: () => context.go(AppRoutes.vocabulary),
                   trailing: const SidebarVocabularyDueBadge(),
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.edit,
                   label: l10n.craftScreenTitle,
-                  selected: path.startsWith('/craft'),
-                  onTap: () => context.go('/craft'),
+                  selected: path.startsWith(AppRoutes.craft),
+                  onTap: () => context.go(AppRoutes.craft),
                   trailing: isDesktop ? EnjoyKeycap(label: craftKey) : null,
                 ),
 
@@ -221,10 +234,13 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                     EnjoyChromeGlyph.gear,
                   ),
                   label: l10n.settingsTitle,
-                  selected: path.startsWith('/settings'),
-                  onTap: () => context.go('/settings'),
+                  selected: path.startsWith(AppRoutes.settings),
+                  onTap: () => context.go(AppRoutes.settings),
                 ),
-                SidebarAccountChip(selected: path.startsWith('/profile')),
+                SidebarAccountChip(
+                  selected: path.startsWith(AppRoutes.profile),
+                  branchController: widget.branchController,
+                ),
               ],
             ),
           ),

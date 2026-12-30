@@ -153,7 +153,7 @@ class ProfileHeroCard extends ConsumerWidget {
     List<Widget> buttons({required bool expand}) => [
       EnjoyButton.secondary(
         expand: expand,
-        onPressed: () => context.push('/profile/edit'),
+        onPressed: () => context.push(AppRoutes.profileEdit),
         child: Text(l10n.profileEditEntry),
       ),
       if (tier == SubscriptionTier.free)

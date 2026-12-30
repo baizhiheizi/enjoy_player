@@ -1,12 +1,12 @@
-/// go_router configuration with persistent shell (mini player).
+/// go_router configuration with stateful primary tabs and persistent shell chrome.
 library;
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/analytics/analytics.dart';
@@ -18,6 +18,7 @@ import 'package:enjoy_player/core/routing/auth_router_tick.dart';
 import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/core/routing/not_found_screen.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_screen.dart';
@@ -34,7 +35,6 @@ import 'package:enjoy_player/features/discover/presentation/channel_feed_screen.
 import 'package:enjoy_player/features/discover/presentation/discover_screen.dart';
 import 'package:enjoy_player/features/library/presentation/home_screen.dart';
 import 'package:enjoy_player/features/library/presentation/library_screen.dart';
-import 'package:enjoy_player/features/player/application/leave_player_route_observer.dart';
 import 'package:enjoy_player/features/player/application/leave_player_session.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
@@ -60,6 +60,24 @@ part 'app_router_routes.dart';
 final GlobalKey<NavigatorState> enjoyShellNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'shell');
 
+bool _matchesHostPlayer(List<RouteMatchBase> matches) {
+  for (final match in matches) {
+    if (match.matchedLocation.startsWith('/player/')) return true;
+    if (match is ShellRouteMatch && _matchesHostPlayer(match.matches)) {
+      return true;
+    }
+    if (match is ImperativeRouteMatch &&
+        _matchesHostPlayer(match.matches.matches)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Whether [config] still holds any `/player/` route in its active match stack.
+bool routeMatchListHostsPlayer(RouteMatchList config) =>
+    _matchesHostPlayer(config.matches);
+
 String? _resolveAppRedirect(Ref ref, GoRouterState state) {
   final checkoutRedirect = resolveCheckoutReturnRedirect(
     matchedLocation: state.matchedLocation,
@@ -69,33 +87,36 @@ String? _resolveAppRedirect(Ref ref, GoRouterState state) {
   if (checkoutRedirect != null) return checkoutRedirect;
 
   final loc = isNativeAuthCallbackArtifact(state.matchedLocation)
-      ? '/'
+      ? AppRoutes.home
       : state.matchedLocation;
 
-  if (kReleaseMode && loc.startsWith('/settings/ai-playground')) {
-    return '/settings';
+  if (kReleaseMode && loc.startsWith(AppRoutes.settingsAiPlayground)) {
+    return AppRoutes.settings;
   }
-  if (kReleaseMode && loc.startsWith('/settings/developer')) {
-    return '/settings';
+  if (kReleaseMode && loc.startsWith(AppRoutes.settingsDeveloper)) {
+    return AppRoutes.settings;
   }
-  if (loc.startsWith('/settings/keyboard') && !isDesktop) {
-    return '/settings';
+  if (loc.startsWith(AppRoutes.settingsKeyboard) && !isDesktop) {
+    return AppRoutes.settings;
   }
-  if (loc == '/cloud' || loc.startsWith('/cloud/')) {
+  if (loc == AppRoutes.cloud || loc.startsWith('${AppRoutes.cloud}/')) {
     return libraryRouteForSource(LibrarySource.cloud);
   }
-  if (loc == '/settings' &&
+  if (isDesktop &&
+      loc == AppRoutes.settings &&
       state.uri.queryParameters['section'] == 'keyboard') {
-    return isDesktop ? '/settings/keyboard' : null;
+    return AppRoutes.settingsKeyboard;
   }
 
   final auth = ref.read(authCtrlProvider);
-  return resolveAuthRedirect(matchedLocation: loc, auth: auth);
+  return resolveAuthRedirect(matchedLocation: loc, uri: state.uri, auth: auth);
 }
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
   final authTick = ref.watch(authRouterTickProvider);
+  final analytics = ref.read(analyticsProvider);
+  final branchController = ShellBranchController();
   PlayerSurfaceOverlayCoordinator coordinator() =>
       ref.read(playerSurfaceOverlayCoordinatorProvider.notifier);
   final rootOverlayObserver = PlayerSurfaceOverlayNavigatorObserver(
@@ -104,18 +125,10 @@ GoRouter appRouter(Ref ref) {
   final shellOverlayObserver = PlayerSurfaceOverlayNavigatorObserver(
     coordinator: coordinator,
   );
-  final leavePlayerObserver = LeavePlayerRouteObserver(
-    onLeftPlayerRoute: () =>
-        scheduleMicrotask(() => unawaited(clearLivePlaybackSession(ref))),
-  );
-  final rootScreenObserver = AnalyticsScreenObserver(
-    ref.read(analyticsProvider),
-  );
-  final shellScreenObserver = AnalyticsScreenObserver(
-    ref.read(analyticsProvider),
-  );
+  final rootScreenObserver = AnalyticsScreenObserver(analytics);
+  final shellScreenObserver = AnalyticsScreenObserver(analytics);
   final router = GoRouter(
-    initialLocation: '/',
+    initialLocation: AppRoutes.home,
     refreshListenable: authTick,
     observers: [rootOverlayObserver, rootScreenObserver],
     errorBuilder: (context, state) => NotFoundScreen(uri: state.uri),
@@ -124,14 +137,14 @@ GoRouter appRouter(Ref ref) {
       ..._signInRoutes(),
       ShellRoute(
         navigatorKey: enjoyShellNavigatorKey,
-        observers: [
-          shellOverlayObserver,
-          leavePlayerObserver,
-          shellScreenObserver,
-        ],
-        builder: (context, state, child) => RootShell(child: child),
+        observers: [shellOverlayObserver, shellScreenObserver],
+        builder: (context, state, child) =>
+            RootShell(branchController: branchController, child: child),
         routes: [
-          ..._primaryShellRoutes(),
+          ..._primaryShellRoutes(
+            branchController: branchController,
+            analytics: analytics,
+          ),
           ..._playerRoutes(),
           ..._settingsRoutes(),
           ..._profileRoutes(),
@@ -141,14 +154,34 @@ GoRouter appRouter(Ref ref) {
     ],
   );
 
+  var wasOnPlayerRoute = false;
+  void onRouterLocationChanged() {
+    final onPlayer = routeMatchListHostsPlayer(
+      router.routerDelegate.currentConfiguration,
+    );
+    if (wasOnPlayerRoute && !onPlayer) {
+      scheduleMicrotask(() => unawaited(clearLivePlaybackSession(ref)));
+    }
+    wasOnPlayerRoute = onPlayer;
+  }
+
+  router.routerDelegate.addListener(onRouterLocationChanged);
   ref.listen<bool>(
     playerControllerProvider.select((session) => session != null),
     (previous, sessionActive) {
       if (!sessionActive) return;
-      if (router.state.uri.path.startsWith('/player/')) return;
+      if (routeMatchListHostsPlayer(
+        router.routerDelegate.currentConfiguration,
+      )) {
+        return;
+      }
       scheduleMicrotask(() => unawaited(clearLivePlaybackSession(ref)));
     },
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.routerDelegate.removeListener(onRouterLocationChanged);
+    branchController.detach();
+    router.dispose();
+  });
   return router;
 }

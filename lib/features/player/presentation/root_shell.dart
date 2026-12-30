@@ -1,14 +1,14 @@
 /// Application shell: adaptive navigation + page stack + player-route transport.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/notices/root_shell_bottom_inset.dart';
-import 'package:enjoy_player/features/player/application/linux_desktop_player_integration.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/app_background.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_bottom_nav.dart';
@@ -20,8 +20,6 @@ import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
 import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/tier_reconcile_host.dart';
-import 'package:enjoy_player/features/sync/application/sync_controller.dart';
-import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -42,9 +40,10 @@ bool routeHostsPlayerSurface(Uri uri) {
 }
 
 class RootShell extends ConsumerStatefulWidget {
-  const RootShell({required this.child, super.key});
+  const RootShell({required this.child, this.branchController, super.key});
 
   final Widget child;
+  final ShellBranchController? branchController;
 
   @override
   ConsumerState<RootShell> createState() => _RootShellState();
@@ -57,48 +56,54 @@ class _RootShellState extends ConsumerState<RootShell> {
   static const _navAccount = 3;
 
   static const _accountPrefixes = {
-    '/profile',
-    '/settings',
+    AppRoutes.profile,
+    AppRoutes.settings,
     kSubscriptionRoutePath,
     kCreditsRoutePath,
-    '/vocabulary',
+    AppRoutes.vocabulary,
   };
 
   int _navIndexForPath(String path) {
     if (_accountPrefixes.any(path.startsWith)) return _navAccount;
-    if (path.startsWith('/craft')) return _navCraft;
-    if (path.startsWith('/library') ||
-        path.startsWith('/cloud') ||
-        path.startsWith('/discover')) {
+    if (path.startsWith(AppRoutes.craft)) return _navCraft;
+    if (path.startsWith(AppRoutes.library) ||
+        path.startsWith(AppRoutes.cloud) ||
+        path.startsWith(AppRoutes.discover)) {
       return _navLibrary;
     }
     return _navHome;
   }
 
+  void _goBranch(BuildContext context, ShellBranch branch) {
+    final switcher = widget.branchController;
+    if (switcher != null) {
+      switcher.goToBranch(context, branch);
+      return;
+    }
+    context.go(branch.path);
+  }
+
   void _goNavIndex(BuildContext context, int index) {
     switch (index) {
       case _navHome:
-        context.go('/');
+        _goBranch(context, ShellBranch.home);
         return;
       case _navLibrary:
-        context.go('/library');
+        _goBranch(context, ShellBranch.library);
         return;
       case _navCraft:
-        context.go(kCraftBottomNavRoutePath);
+        context.go(AppRoutes.craft);
         return;
       case _navAccount:
-        context.go('/profile');
+        _goBranch(context, ShellBranch.profile);
         return;
       default:
-        context.go('/');
+        _goBranch(context, ShellBranch.home);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(syncCtrlProvider);
-    ref.watch(linuxDesktopIntegrationProvider);
-    ref.watch(discoverFeedRefreshSchedulerProvider);
     final chrome = ref.watch(playerControllerProvider.select(playbackChromeOf));
     final sessionActive = chrome != null;
     final updateBadge = ref.watch(updateAvailableBadgeProvider);
@@ -106,7 +111,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     final uri = GoRouterState.of(context).uri;
     final path = uri.path;
     final onPlayer = path.startsWith('/player/');
-    final onReview = path.startsWith('/vocabulary/review');
+    final onReview = path.startsWith(AppRoutes.vocabularyReview);
     final onContextualCraft = parseCraftReturnContext(uri) != null;
 
     return OnboardingShowcaseHost(
@@ -184,11 +189,6 @@ class _RootShellState extends ConsumerState<RootShell> {
                       )
                     : null;
 
-                /// `/player/...` nests a [Scaffold] inside the route. Keeping transport in a
-                /// [Column] + [Expanded] sibling can yield **zero** body height on some mobile
-                /// frames (nested scaffold / safe-area constraint propagation), which pins the
-                /// bar under the status bar and hides video + transcript. [Scaffold] reserves
-                /// space via [bottomNavigationBar] instead.
                 final playerWithTransport =
                     sessionActive && onPlayer && !onContextualCraft;
 
@@ -245,7 +245,9 @@ class _RootShellState extends ConsumerState<RootShell> {
                                   Semantics(
                                     container: true,
                                     label: l10n.navMainLabel,
-                                    child: const AppSidebar(),
+                                    child: AppSidebar(
+                                      branchController: widget.branchController,
+                                    ),
                                   ),
                                   Expanded(child: widget.child),
                                 ],

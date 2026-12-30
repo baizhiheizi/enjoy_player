@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/routing/library_source.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -98,13 +99,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         icon: EnjoyIcons.compass,
         tooltip: l10n.discoverTitle,
         variant: EnjoyButtonVariant.secondary,
-        onPressed: () => context.push('/discover'),
+        onPressed: () => context.go(AppRoutes.discover),
       );
     }
     return EnjoyButton.secondary(
       key: const ValueKey<String>('library-source-discover'),
       icon: EnjoyIcons.compass,
-      onPressed: () => context.push('/discover'),
+      onPressed: () => context.go(AppRoutes.discover),
       child: Text(l10n.discoverTitle),
     );
   }

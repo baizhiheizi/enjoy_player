@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,10 +22,15 @@ import 'package:enjoy_player/features/update/presentation/update_notification_do
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class SidebarAccountChip extends ConsumerWidget {
-  const SidebarAccountChip({super.key, this.selected = false});
+  const SidebarAccountChip({
+    super.key,
+    this.selected = false,
+    this.branchController,
+  });
 
   /// Pressed-plate state, driven by the shell from the active route.
   final bool selected;
+  final ShellBranchController? branchController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,7 +59,9 @@ class SidebarAccountChip extends ConsumerWidget {
                   : l10n.authWebSignInWaiting,
               titleMaxLines: 2,
               onTap: () => context.push(
-                state is AuthAwaitingOtp ? '/sign-in/email' : '/sign-in',
+                state is AuthAwaitingOtp
+                    ? AppRoutes.signInEmail
+                    : AppRoutes.signIn,
               ),
             );
           }
@@ -95,7 +103,14 @@ class SidebarAccountChip extends ConsumerWidget {
                       size: 14,
                       color: t.ink3,
                     ),
-              onTap: () => context.go('/profile'),
+              onTap: () {
+                final switcher = branchController;
+                if (switcher != null) {
+                  switcher.goToBranch(context, ShellBranch.profile);
+                  return;
+                }
+                context.go(AppRoutes.profile);
+              },
             );
           }
           return _AccountRow(
@@ -112,7 +127,7 @@ class SidebarAccountChip extends ConsumerWidget {
             ),
             title: l10n.settingsAccountSignIn,
             titleStyle: tt.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-            onTap: () => context.push('/sign-in'),
+            onTap: () => context.push(AppRoutes.signIn),
           );
         },
         loading: () => const SizedBox(

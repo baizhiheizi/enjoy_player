@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
@@ -97,7 +98,9 @@ class DiscoverSubscriptionRow extends ConsumerWidget {
       onTap: navigateToFeed
           ? () {
               Haptics.selection(context);
-              unawaited(context.push('/discover/channel/${channel.channelId}'));
+              unawaited(
+                context.push(AppRoutes.discoverChannel(channel.channelId)),
+              );
             }
           : null,
       child: ClipRSuperellipse(

@@ -2,10 +2,12 @@ part of 'app_router.dart';
 
 CustomTransitionPage<void> _shellPage({
   required LocalKey key,
+  required String name,
   required Widget child,
 }) {
   return CustomTransitionPage<void>(
     key: key,
+    name: name,
     child: child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         enjoyFadeSlideTransition(
@@ -23,7 +25,7 @@ CustomTransitionPage<void> _playerPage(GoRouterState state) {
   final launch = PlayerLaunchRequest.fromUri(state.uri, mediaId: id);
   return CustomTransitionPage<void>(
     key: const ValueKey('player-page'),
-    name: state.matchedLocation,
+    name: 'player',
     child: ExpandedPlayerScreen(launch: launch),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(
@@ -39,7 +41,7 @@ CustomTransitionPage<void> _playerPage(GoRouterState state) {
 List<RouteBase> _signInRoutes() => [
   GoRoute(
     name: 'sign-in',
-    path: '/sign-in',
+    path: AppRoutes.signIn,
     builder: (context, state) => const SignInScreen(),
     routes: [
       GoRoute(
@@ -51,40 +53,95 @@ List<RouteBase> _signInRoutes() => [
   ),
 ];
 
-List<RouteBase> _primaryShellRoutes() => [
-  GoRoute(
-    name: 'home',
-    path: '/',
-    pageBuilder: (context, state) => _shellPage(
-      key: const ValueKey<String>('shell-home'),
-      child: const HomeScreen(),
-    ),
-  ),
-  GoRoute(
-    name: 'discover',
-    path: '/discover',
-    pageBuilder: (context, state) => _shellPage(
-      key: const ValueKey<String>('shell-discover'),
-      child: const DiscoverScreen(),
-    ),
-    routes: [
-      GoRoute(
-        name: 'discover-channel',
-        path: 'channel/:channelId',
-        builder: (context, state) {
-          final channelId = state.pathParameters['channelId']!;
-          return ChannelFeedScreen(channelId: channelId);
-        },
+List<RouteBase> _primaryShellRoutes({
+  required ShellBranchController branchController,
+  required Analytics analytics,
+}) => [
+  StatefulShellRoute.indexedStack(
+    builder: (context, state, navigationShell) {
+      branchController.attach(navigationShell);
+      return navigationShell;
+    },
+    branches: [
+      StatefulShellBranch(
+        observers: [AnalyticsScreenObserver(analytics)],
+        routes: [
+          GoRoute(
+            name: 'home',
+            path: AppRoutes.home,
+            pageBuilder: (context, state) => _shellPage(
+              key: const ValueKey<String>('shell-home'),
+              name: 'home',
+              child: const HomeScreen(),
+            ),
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        observers: [AnalyticsScreenObserver(analytics)],
+        routes: [
+          GoRoute(
+            name: 'discover',
+            path: AppRoutes.discover,
+            pageBuilder: (context, state) => _shellPage(
+              key: const ValueKey<String>('shell-discover'),
+              name: 'discover',
+              child: const DiscoverScreen(),
+            ),
+            routes: [
+              GoRoute(
+                name: 'discover-channel',
+                path: 'channel/:channelId',
+                builder: (context, state) {
+                  final channelId = state.pathParameters['channelId']!;
+                  return ChannelFeedScreen(channelId: channelId);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        observers: [AnalyticsScreenObserver(analytics)],
+        routes: [
+          GoRoute(
+            name: 'library',
+            path: AppRoutes.library,
+            pageBuilder: (context, state) => _shellPage(
+              key: const ValueKey<String>('shell-library'),
+              name: 'library',
+              child: const LibraryScreen(),
+            ),
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        observers: [AnalyticsScreenObserver(analytics)],
+        routes: [
+          GoRoute(
+            name: 'profile',
+            path: AppRoutes.profile,
+            pageBuilder: (context, state) => _shellPage(
+              key: const ValueKey<String>('shell-profile'),
+              name: 'profile',
+              child: const ProfileScreen(),
+            ),
+            routes: [
+              GoRoute(
+                name: 'profile-edit',
+                path: 'edit',
+                builder: (context, state) => const ProfileEditScreen(),
+              ),
+              GoRoute(
+                name: 'profile-preferences',
+                path: 'preferences',
+                builder: (context, state) => const ProfilePreferencesScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
-  ),
-  GoRoute(
-    name: 'library',
-    path: '/library',
-    pageBuilder: (context, state) => _shellPage(
-      key: const ValueKey<String>('shell-library'),
-      child: const LibraryScreen(),
-    ),
   ),
 ];
 
@@ -109,7 +166,7 @@ List<RouteBase> _playerRoutes() => [
   ),
   GoRoute(
     name: 'youtube-login',
-    path: '/youtube/login',
+    path: AppRoutes.youtubeLogin,
     builder: (context, state) => const YoutubeLoginScreen(),
   ),
   GoRoute(
@@ -123,85 +180,65 @@ List<RouteBase> _playerRoutes() => [
 List<RouteBase> _settingsRoutes() => [
   GoRoute(
     name: 'settings',
-    path: '/settings',
+    path: AppRoutes.settings,
     builder: (context, state) => const SettingsScreen(),
   ),
   GoRoute(
     name: 'settings-sync',
-    path: '/settings/sync',
+    path: AppRoutes.settingsSync,
     builder: (context, state) => const SyncStatusScreen(),
   ),
   GoRoute(
     name: 'settings-keyboard',
-    path: '/settings/keyboard',
+    path: AppRoutes.settingsKeyboard,
     builder: (context, state) => const HotkeysSettingsScreen(),
   ),
   GoRoute(
     name: 'settings-ai-providers',
-    path: '/settings/ai-providers',
+    path: AppRoutes.settingsAiProviders,
     builder: (context, state) => const AiProvidersScreen(),
   ),
   GoRoute(
     name: 'settings-network',
-    path: '/settings/network',
+    path: AppRoutes.settingsNetwork,
     builder: (context, state) =>
         const SettingsSectionPageScreen(sectionId: SettingsSectionIds.network),
   ),
   GoRoute(
     name: 'settings-appearance-language',
-    path: '/settings/appearance-language',
+    path: AppRoutes.settingsAppearanceLanguage,
     builder: (context, state) => const SettingsSectionPageScreen(
       sectionId: SettingsSectionIds.appearanceLanguage,
     ),
   ),
   GoRoute(
     name: 'settings-recording',
-    path: '/settings/recording',
+    path: AppRoutes.settingsRecording,
     builder: (context, state) => const SettingsSectionPageScreen(
       sectionId: SettingsSectionIds.recording,
     ),
   ),
   GoRoute(
     name: 'settings-developer',
-    path: '/settings/developer',
+    path: AppRoutes.settingsDeveloper,
     builder: (context, state) => const SettingsSectionPageScreen(
       sectionId: SettingsSectionIds.developer,
     ),
   ),
   GoRoute(
     name: 'settings-about',
-    path: '/settings/about',
+    path: AppRoutes.settingsAbout,
     builder: (context, state) =>
         const SettingsSectionPageScreen(sectionId: SettingsSectionIds.about),
   ),
   GoRoute(
     name: 'settings-ai-playground',
-    path: '/settings/ai-playground',
+    path: AppRoutes.settingsAiPlayground,
     builder: (context, state) => const AiPlaygroundScreen(),
   ),
 ];
 
 List<RouteBase> _profileRoutes() => [
-  GoRoute(
-    name: 'profile',
-    path: '/profile',
-    pageBuilder: (context, state) => _shellPage(
-      key: const ValueKey<String>('shell-profile'),
-      child: const ProfileScreen(),
-    ),
-    routes: [
-      GoRoute(
-        name: 'profile-edit',
-        path: 'edit',
-        builder: (context, state) => const ProfileEditScreen(),
-      ),
-      GoRoute(
-        name: 'profile-preferences',
-        path: 'preferences',
-        builder: (context, state) => const ProfilePreferencesScreen(),
-      ),
-    ],
-  ),
   GoRoute(
     name: 'credits',
     path: kCreditsRoutePath,
@@ -222,12 +259,12 @@ List<RouteBase> _profileRoutes() => [
 List<RouteBase> _vocabularyRoutes() => [
   GoRoute(
     name: 'vocabulary',
-    path: '/vocabulary',
+    path: AppRoutes.vocabulary,
     builder: (context, state) => const VocabularyScreen(),
   ),
   GoRoute(
     name: 'vocabulary-review',
-    path: '/vocabulary/review',
+    path: AppRoutes.vocabularyReview,
     onExit: (context, state) {
       final session = ProviderScope.containerOf(
         context,

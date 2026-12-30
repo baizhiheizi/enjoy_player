@@ -1,6 +1,8 @@
 /// Library screen source mode (local Drift vs remote cloud index).
 library;
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
+
 /// Where the unified Library screen loads media from.
 enum LibrarySource { local, cloud }
 
@@ -14,7 +16,7 @@ LibrarySource librarySourceFromUri(Uri uri) {
 /// Shell route for [source] (local omits the query param).
 String libraryRouteForSource(LibrarySource source) {
   return switch (source) {
-    LibrarySource.local => '/library',
-    LibrarySource.cloud => '/library?source=cloud',
+    LibrarySource.local => AppRoutes.library,
+    LibrarySource.cloud => AppRoutes.libraryCloud,
   };
 }

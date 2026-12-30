@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
@@ -43,7 +44,7 @@ class _VocabularyReviewSessionScreenState
       if (!mounted) return;
       final session = ref.read(vocabularyReviewSessionProvider);
       if (!session.hasActiveSession) {
-        context.go('/vocabulary');
+        context.go(AppRoutes.vocabulary);
         return;
       }
       _focusNode.requestFocus();
@@ -60,7 +61,7 @@ class _VocabularyReviewSessionScreenState
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/vocabulary');
+      context.go(AppRoutes.vocabulary);
     }
   }
 
