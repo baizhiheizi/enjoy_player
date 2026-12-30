@@ -17,6 +17,7 @@ class _CountingSettingsDao extends SettingsDao {
 
   int getValueCalls = 0;
   int readSettingsCalls = 0;
+  bool failNextUrlWrite = false;
 
   @override
   Future<String?> getValue(String key) async {
@@ -28,6 +29,15 @@ class _CountingSettingsDao extends SettingsDao {
   Future<Map<String, T>> readSettings<T>(List<SettingKey<T>> keys) async {
     readSettingsCalls++;
     return super.readSettings(keys);
+  }
+
+  @override
+  Future<void> writeSetting<T>(SettingKey<T> key, T value) async {
+    if (failNextUrlWrite && key == SettingsKeys.networkProxyUrl) {
+      failNextUrlWrite = false;
+      throw StateError('simulated SQLite write failure');
+    }
+    return super.writeSetting(key, value);
   }
 }
 
@@ -43,19 +53,19 @@ class _CountingDatabase extends AppDatabase {
 }
 
 class _InMemoryProxyCredentialStore implements ProxyCredentialStoreBase {
-  String? value;
+  StoredProxyCredentials? value;
 
   @override
-  Future<void> deleteUserInfo() async {
+  Future<void> deleteCredentials() async {
     value = null;
   }
 
   @override
-  Future<String?> readUserInfo() async => value;
+  Future<StoredProxyCredentials?> readCredentials() async => value;
 
   @override
-  Future<void> writeUserInfo(String userInfo) async {
-    value = userInfo;
+  Future<void> writeCredentials(StoredProxyCredentials credentials) async {
+    value = credentials;
   }
 }
 
@@ -144,7 +154,13 @@ void main() {
           SettingsKeys.networkProxyUrl,
         );
         expect(storedUrl, 'http://proxy.example:8080');
-        expect(creds.value, 'alice:pw');
+        expect(
+          creds.value,
+          const StoredProxyCredentials(
+            endpoint: 'http://proxy.example:8080',
+            userInfo: 'alice:pw',
+          ),
+        );
 
         final reloaded = _container(db, credentialStore: creds);
         addTearDown(reloaded.dispose);
@@ -160,6 +176,42 @@ void main() {
               ),
             );
         expect(creds.value, isNull);
+      },
+    );
+
+    test(
+      'build rejects credentials bound to a different endpoint after interrupted save',
+      () async {
+        final creds = _InMemoryProxyCredentialStore();
+        final c = _container(db, credentialStore: creds);
+        addTearDown(c.dispose);
+        await c
+            .read(networkProxySettingsProvider.notifier)
+            .save(
+              const ProxyConfig(
+                mode: ProxyMode.manual,
+                url: 'http://alice:old@proxy-a.example:8080',
+              ),
+            );
+
+        db.countingSettingsDao.failNextUrlWrite = true;
+        await expectLater(
+          () => c
+              .read(networkProxySettingsProvider.notifier)
+              .save(
+                const ProxyConfig(
+                  mode: ProxyMode.manual,
+                  url: 'http://bob:new@proxy-b.example:8080',
+                ),
+              ),
+          throwsStateError,
+        );
+
+        final reloaded = _container(db, credentialStore: creds);
+        addTearDown(reloaded.dispose);
+        final config = await reloaded.read(networkProxySettingsProvider.future);
+        expect(config.url, 'http://proxy-a.example:8080');
+        expect(config.url, isNot(contains('bob:new')));
       },
     );
 
@@ -180,7 +232,13 @@ void main() {
 
         final config = await c.read(networkProxySettingsProvider.future);
         expect(config.url, 'http://bob:secret@proxy.example:3128');
-        expect(creds.value, 'bob:secret');
+        expect(
+          creds.value,
+          const StoredProxyCredentials(
+            endpoint: 'http://proxy.example:3128',
+            userInfo: 'bob:secret',
+          ),
+        );
         expect(
           await db.settingsDao.readSetting(SettingsKeys.networkProxyUrl),
           'http://proxy.example:3128',

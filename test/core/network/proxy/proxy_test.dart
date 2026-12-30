@@ -82,8 +82,22 @@ HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settin
       expect(parsed?.toDirective(), 'proxy.example:8080');
       expect(parsed?.toString(), 'proxy.example:8080');
       expect(parseHostPort('socks5://127.0.0.1:1080'), isNull);
+      expect(parseHostPort('https://proxy.example:8443'), isNull);
+      expect(parseHostPort('https://user:pw@proxy.example:8443/'), isNull);
       expect(parseHostPort('nohost'), isNull);
       expect(parseHostPort('h:99999'), isNull);
+    });
+
+    test('normalizes proxy endpoint keys across scheme and casing', () {
+      expect(
+        normalizeProxyEndpointKey('http://PROXY.EXAMPLE:8080/'),
+        'http://proxy.example:8080',
+      );
+      expect(
+        normalizeProxyEndpointKey('alice:pw@proxy.example:8080'),
+        'http://proxy.example:8080',
+      );
+      expect(normalizeProxyEndpointKey('https://proxy.example:8443'), isNull);
     });
 
     test('strips, extracts, and injects proxy URL userInfo', () {

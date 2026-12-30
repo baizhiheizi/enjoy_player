@@ -184,12 +184,26 @@ void main() {
           await File(p.join(dbDir.path, name)).writeAsString('content:$name');
         }
 
+        final unrelatedDb = File(p.join(dbDir.path, 'other_app.sqlite'));
+        final unrelatedWal = File(p.join(dbDir.path, 'other_app.sqlite-wal'));
+        final unrelatedPrefix = File(
+          p.join(dbDir.path, 'enjoy_player2.sqlite'),
+        );
+        await unrelatedDb.writeAsString('foreign-db');
+        await unrelatedWal.writeAsString('foreign-wal');
+        await unrelatedPrefix.writeAsString('foreign-prefix');
+
         final outcome = await resetLocalLibraryWithBackup();
         expect(outcome, RecoveryResetOutcome.success);
 
         for (final name in names) {
           expect(File(p.join(dbDir.path, name)).existsSync(), isFalse);
         }
+        expect(unrelatedDb.existsSync(), isTrue);
+        expect(unrelatedWal.existsSync(), isTrue);
+        expect(unrelatedPrefix.existsSync(), isTrue);
+        expect(unrelatedDb.readAsStringSync(), 'foreign-db');
+        expect(unrelatedWal.readAsStringSync(), 'foreign-wal');
 
         final backupDir = Directory(
           p.join(tmpRoot.path, 'support', 'migrations'),

@@ -142,10 +142,13 @@ Future<bool> _runAndCheck(String exe, List<String> args) async {
 Future<Directory> _localDatabaseDirectory() =>
     getApplicationDocumentsDirectory();
 
+final RegExp _ownedLocalDatabaseFilePattern = RegExp(
+  '^${RegExp.escape(AppDatabase.deviceGlobalDatabaseName)}'
+  r'(?:_[a-zA-Z0-9_-]+)?\.sqlite(?:-(?:wal|shm))?$',
+);
+
 bool _isLocalDatabaseFileName(String name) =>
-    name.endsWith('.sqlite') ||
-    name.endsWith('.sqlite-wal') ||
-    name.endsWith('.sqlite-shm');
+    _ownedLocalDatabaseFilePattern.hasMatch(name);
 
 Future<List<File>> _listLocalDatabaseFiles() async {
   final dbDir = await _localDatabaseDirectory();

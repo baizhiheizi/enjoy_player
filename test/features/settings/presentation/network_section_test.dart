@@ -15,19 +15,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _InMemoryProxyCredentialStore implements ProxyCredentialStoreBase {
-  String? value;
+  StoredProxyCredentials? value;
 
   @override
-  Future<void> deleteUserInfo() async {
+  Future<void> deleteCredentials() async {
     value = null;
   }
 
   @override
-  Future<String?> readUserInfo() async => value;
+  Future<StoredProxyCredentials?> readCredentials() async => value;
 
   @override
-  Future<void> writeUserInfo(String userInfo) async {
-    value = userInfo;
+  Future<void> writeCredentials(StoredProxyCredentials credentials) async {
+    value = credentials;
   }
 }
 

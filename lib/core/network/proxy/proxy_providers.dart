@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/secure_storage_guard.dart';
 import 'package:enjoy_player/data/api/secure_storage_op_lock.dart';
@@ -18,10 +20,47 @@ final _log = logNamed('network.proxy.store');
 
 const _kProxyUserInfoKey = 'enjoy_player.network.proxy_user_info';
 
+final class StoredProxyCredentials {
+  const StoredProxyCredentials({
+    required this.endpoint,
+    required this.userInfo,
+  });
+
+  final String endpoint;
+  final String userInfo;
+
+  String encode() =>
+      jsonEncode(<String, String>{'endpoint': endpoint, 'userInfo': userInfo});
+
+  static StoredProxyCredentials? tryDecode(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final endpoint = decoded['endpoint'];
+      final userInfo = decoded['userInfo'];
+      if (endpoint is! String || endpoint.isEmpty) return null;
+      if (userInfo is! String || userInfo.isEmpty) return null;
+      return StoredProxyCredentials(endpoint: endpoint, userInfo: userInfo);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is StoredProxyCredentials &&
+      other.endpoint == endpoint &&
+      other.userInfo == userInfo;
+
+  @override
+  int get hashCode => Object.hash(endpoint, userInfo);
+}
+
 abstract interface class ProxyCredentialStoreBase {
-  Future<String?> readUserInfo();
-  Future<void> writeUserInfo(String userInfo);
-  Future<void> deleteUserInfo();
+  Future<StoredProxyCredentials?> readCredentials();
+  Future<void> writeCredentials(StoredProxyCredentials credentials);
+  Future<void> deleteCredentials();
 }
 
 class ProxyCredentialStore implements ProxyCredentialStoreBase {
@@ -35,21 +74,24 @@ class ProxyCredentialStore implements ProxyCredentialStoreBase {
   FlutterSecureStorage get storage => _storage;
 
   @override
-  Future<String?> readUserInfo() =>
-      _opLock.run(() => _storage.read(key: _kProxyUserInfoKey));
+  Future<StoredProxyCredentials?> readCredentials() => _opLock.run(() async {
+    final raw = await _storage.read(key: _kProxyUserInfoKey);
+    return StoredProxyCredentials.tryDecode(raw);
+  });
 
   @override
-  Future<void> writeUserInfo(String userInfo) => _opLock.run(
-    () => writeSecureStorageKey(
-      _storage,
-      key: _kProxyUserInfoKey,
-      value: userInfo,
-      log: _log,
-    ),
-  );
+  Future<void> writeCredentials(StoredProxyCredentials credentials) =>
+      _opLock.run(
+        () => writeSecureStorageKey(
+          _storage,
+          key: _kProxyUserInfoKey,
+          value: credentials.encode(),
+          log: _log,
+        ),
+      );
 
   @override
-  Future<void> deleteUserInfo() => _opLock.run(
+  Future<void> deleteCredentials() => _opLock.run(
     () => deleteSecureStorageKey(_storage, key: _kProxyUserInfoKey),
   );
 }
@@ -79,12 +121,22 @@ class NetworkProxySettings extends _$NetworkProxySettings {
     final mode = ProxyMode.parse(values[SettingsKeys.networkProxyMode.name]!);
     final storedUrl = values[SettingsKeys.networkProxyUrl.name]!;
     final legacyUserInfo = extractProxyUrlUserInfo(storedUrl);
+    final endpointKey = normalizeProxyEndpointKey(storedUrl);
     var effectiveUrl = storedUrl;
 
     if (legacyUserInfo != null && legacyUserInfo.isNotEmpty) {
       final strippedUrl = stripProxyUrlUserInfo(storedUrl);
       try {
-        await creds.writeUserInfo(legacyUserInfo);
+        if (endpointKey != null) {
+          await creds.writeCredentials(
+            StoredProxyCredentials(
+              endpoint: endpointKey,
+              userInfo: legacyUserInfo,
+            ),
+          );
+        } else {
+          await creds.deleteCredentials();
+        }
         await db.settingsDao.writeSetting(
           SettingsKeys.networkProxyUrl,
           strippedUrl,
@@ -96,10 +148,19 @@ class NetworkProxySettings extends _$NetworkProxySettings {
           st,
         );
       }
-    } else if (storedUrl.isNotEmpty) {
-      final userInfo = await creds.readUserInfo();
-      if (userInfo != null && userInfo.isNotEmpty) {
-        effectiveUrl = injectProxyUrlUserInfo(storedUrl, userInfo);
+    } else if (endpointKey != null) {
+      final storedCreds = await creds.readCredentials();
+      if (storedCreds != null) {
+        if (storedCreds.endpoint == endpointKey) {
+          effectiveUrl = injectProxyUrlUserInfo(
+            storedUrl,
+            storedCreds.userInfo,
+          );
+        } else {
+          _log.warning(
+            'ignoring stored proxy credentials for mismatched endpoint',
+          );
+        }
       }
     }
 
@@ -113,10 +174,13 @@ class NetworkProxySettings extends _$NetworkProxySettings {
     final creds = ref.read(proxyCredentialStoreProvider);
     final userInfo = extractProxyUrlUserInfo(config.url);
     final strippedUrl = stripProxyUrlUserInfo(config.url);
-    if (userInfo != null && userInfo.isNotEmpty) {
-      await creds.writeUserInfo(userInfo);
+    final endpointKey = normalizeProxyEndpointKey(config.url);
+    if (userInfo != null && userInfo.isNotEmpty && endpointKey != null) {
+      await creds.writeCredentials(
+        StoredProxyCredentials(endpoint: endpointKey, userInfo: userInfo),
+      );
     } else {
-      await creds.deleteUserInfo();
+      await creds.deleteCredentials();
     }
     await dao.writeSetting(SettingsKeys.networkProxyMode, config.mode.name);
     await dao.writeSetting(SettingsKeys.networkProxyUrl, strippedUrl);

@@ -91,7 +91,7 @@ ProxyEndpoint? parseHostPort(String raw) {
   final schemeMatch = _hostPortSchemePattern.firstMatch(value);
   if (schemeMatch != null) {
     final scheme = schemeMatch.group(1)!.toLowerCase();
-    if (scheme != 'http' && scheme != 'https') return null;
+    if (scheme != 'http') return null;
     value = value.substring(schemeMatch.end);
   }
   final slash = value.indexOf('/');
@@ -108,6 +108,12 @@ ProxyEndpoint? parseHostPort(String raw) {
   final port = int.tryParse(value.substring(colon + 1));
   if (port == null || port <= 0 || port > 65535) return null;
   return ProxyEndpoint(host, port, userInfo);
+}
+
+String? normalizeProxyEndpointKey(String raw) {
+  final endpoint = parseHostPort(raw);
+  if (endpoint == null) return null;
+  return 'http://${endpoint.host.toLowerCase()}:${endpoint.port}';
 }
 
 String? extractProxyUrlUserInfo(String raw) {
