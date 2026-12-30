@@ -55,6 +55,8 @@ class _StoreIapHostState extends ConsumerState<StoreIapHost> {
         } else {
           AppNotice.success(context, l10n.creditsPackagePurchaseSuccess);
         }
+      case StoreIapNoticeKind.verificationPending:
+        AppNotice.info(context, l10n.subscriptionVerifyTimeout);
       case StoreIapNoticeKind.restored:
         AppNotice.success(context, l10n.subscriptionRestorePurchasesSuccess);
       case StoreIapNoticeKind.restoreEmpty:

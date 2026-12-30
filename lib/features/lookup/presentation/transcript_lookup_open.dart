@@ -24,7 +24,5 @@ void openTranscriptLookup({
     lines: lines,
     lineIndex: lineIndex,
   );
-  unawaited(
-    ref.read(lookupCoordinatorProvider.notifier).open(context, request),
-  );
+  unawaited(openLookupSheet(context, request));
 }

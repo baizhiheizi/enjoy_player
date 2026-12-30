@@ -133,6 +133,8 @@ void main() {
     });
 
     test('setQuery debounces and trims', () async {
+      final sub = container.listen(vocabularyListFiltersProvider, (_, _) {});
+      addTearDown(sub.close);
       final notifier = container.read(vocabularyListFiltersProvider.notifier);
       notifier.setQuery('  hello  ');
 
@@ -148,6 +150,8 @@ void main() {
     });
 
     test('clearQuery cancels debounce and clears immediately', () async {
+      final sub = container.listen(vocabularyListFiltersProvider, (_, _) {});
+      addTearDown(sub.close);
       final notifier = container.read(vocabularyListFiltersProvider.notifier);
       notifier.setQuery('pending');
       notifier.clearQuery();

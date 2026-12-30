@@ -559,8 +559,7 @@ void main() {
         expect(container.read(storeIapCtrlProvider).busy, isTrue);
 
         gate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           ),
@@ -747,8 +746,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           );
@@ -859,8 +857,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         gate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-1',
           ),
@@ -879,8 +876,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'tx-1',
           );
@@ -1138,8 +1134,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-owner-a',
           );
@@ -1212,8 +1207,7 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final client = _FakeStoreIapClient();
         final repo = _FakeIapRepository()
-          ..nextAppleResult = const IapVerifyResult(
-            kind: 'subscription',
+          ..nextAppleResult = const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'sk2-mid-replay',
           );
@@ -1324,6 +1318,65 @@ void main() {
           ),
         );
         expect(client.buyConsumableCalls, 0);
+      },
+    );
+
+    test(
+      'emits neutral verificationPending notice instead of subscriptionActivated for unknown verify kind',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        final client = _FakeStoreIapClient();
+        final repo = _FakeIapRepository()
+          ..nextAppleResult = const IapUnknownVerifyResult(
+            kind: 'future_kind',
+            productId: 'enjoy_future_sku',
+            transactionId: 'tx-unknown',
+          );
+        final reconcileSpy = _SpyTierReconcileCtrl();
+        addTearDown(client.dispose);
+
+        final container = ProviderContainer(
+          overrides: [
+            authCtrlProvider.overrideWith(
+              () => _SignedInAuthCtrl(
+                const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
+              ),
+            ),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+                iapAccountToken: _serverTokenA,
+              ),
+            ),
+            storeIapClientProvider.overrideWithValue(client),
+            iapRepositoryProvider.overrideWithValue(repo),
+            tierReconcileCtrlProvider.overrideWith(() => reconcileSpy),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(authCtrlProvider.future);
+        await container.read(subscriptionStatusProvider.future);
+        await container.read(storeIapCtrlProvider.notifier).ensureStarted();
+
+        client.emit([
+          _sk2Purchase(
+            productId: 'enjoy_future_sku',
+            status: PurchaseStatus.purchased,
+            appAccountToken: _serverTokenA,
+            purchaseId: 'tx-unknown',
+          ),
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(repo.appleCalls, 1);
+        expect(reconcileSpy.eagerCalls, 0);
+        expect(reconcileSpy.normalCalls, 1);
+        expect(
+          container.read(storeIapCtrlProvider).notice?.kind,
+          StoreIapNoticeKind.verificationPending,
+        );
       },
     );
   });

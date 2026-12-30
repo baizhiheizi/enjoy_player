@@ -78,18 +78,21 @@ class AuthCtrl extends _$AuthCtrl {
     final gen = _flowGate.bump();
     try {
       final idToken = await google.signInForIdToken();
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       if (idToken == null) return;
       final profile = await repo.signInGoogle(idToken: idToken);
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       state = AsyncData(AuthSignedIn(profile: profile));
     } on AuthFailure {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       rethrow;
     } catch (e, st) {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _log.warning('google sign-in failed', e, st);
-      throw AuthFailure('$e', code: AuthFailureCode.unknown);
+      Error.throwWithStackTrace(
+        AuthFailure('$e', code: AuthFailureCode.unknown),
+        st,
+      );
     }
   }
 
@@ -99,29 +102,35 @@ class AuthCtrl extends _$AuthCtrl {
     final gen = _flowGate.bump();
     try {
       final credentials = await apple.signIn();
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       if (credentials == null) return;
       final profile = await repo.signInApple(
         identityToken: credentials.identityToken,
         authorizationCode: credentials.authorizationCode,
         fullName: credentials.fullName,
       );
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       state = AsyncData(AuthSignedIn(profile: profile));
-    } on SignInWithAppleAuthorizationException catch (e) {
+    } on SignInWithAppleAuthorizationException catch (e, st) {
       if (e.code == AuthorizationErrorCode.canceled) return;
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _log.warning(
         'apple sign-in authorization failed: ${e.code} ${e.message}',
       );
-      throw AuthFailure(e.message, code: AuthFailureCode.invalidCredentials);
+      Error.throwWithStackTrace(
+        AuthFailure(e.message, code: AuthFailureCode.invalidCredentials),
+        st,
+      );
     } on AuthFailure {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       rethrow;
     } catch (e, st) {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _log.warning('apple sign-in failed', e, st);
-      throw AuthFailure('$e', code: AuthFailureCode.unknown);
+      Error.throwWithStackTrace(
+        AuthFailure('$e', code: AuthFailureCode.unknown),
+        st,
+      );
     }
   }
 
@@ -130,7 +139,7 @@ class AuthCtrl extends _$AuthCtrl {
     final gen = _flowGate.bump();
     _cancelPkceTimeout();
     final response = await repo.sendOtp(email: email);
-    if (_flowGate.isStale(gen)) return;
+    if (!ref.mounted || _flowGate.isStale(gen)) return;
     state = AsyncData(
       AuthAwaitingOtp(
         requestId: response.requestId,
@@ -153,7 +162,7 @@ class AuthCtrl extends _$AuthCtrl {
       email: current.email,
       code: code,
     );
-    if (_flowGate.isStale(gen)) return;
+    if (!ref.mounted || _flowGate.isStale(gen)) return;
     state = AsyncData(AuthSignedIn(profile: profile));
   }
 
@@ -175,7 +184,7 @@ class AuthCtrl extends _$AuthCtrl {
       codeChallenge: pkce.challenge,
       state: oauthState,
     );
-    if (_flowGate.isStale(gen)) return;
+    if (!ref.mounted || _flowGate.isStale(gen)) return;
     state = AsyncData(
       AuthSigningInWebPkce(
         oauthState: oauthState,
@@ -185,21 +194,31 @@ class AuthCtrl extends _$AuthCtrl {
       ),
     );
     _pkceTimeoutTimer = Timer(_pkceFlowTimeout, () {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       final s = state.value;
       if (s is AuthSigningInWebPkce) {
         state = const AsyncData(AuthSignedOut());
       }
     });
-    if (defaultTargetPlatform == TargetPlatform.linux) {
-      await ensureEnjoyplayerSchemeHandler();
+    final bool launched;
+    try {
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        await ensureEnjoyplayerSchemeHandler();
+        if (!ref.mounted || _flowGate.isStale(gen)) return;
+      }
+      launched = await launchUrl(
+        authorizeUri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (e, st) {
+      if (ref.mounted && !_flowGate.isStale(gen)) {
+        _cancelPkceTimeout();
+        state = const AsyncData(AuthSignedOut());
+      }
+      Error.throwWithStackTrace(e, st);
     }
-    final launched = await launchUrl(
-      authorizeUri,
-      mode: LaunchMode.externalApplication,
-    );
     if (!launched) {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       throw const AuthFailure('Could not open sign-in browser');
@@ -229,20 +248,23 @@ class AuthCtrl extends _$AuthCtrl {
         codeVerifier: current.codeVerifier,
         redirectUri: current.redirectUri,
       );
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = AsyncData(AuthSignedIn(profile: profile));
     } on AuthFailure {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       rethrow;
     } catch (e, st) {
-      if (_flowGate.isStale(gen)) return;
+      if (!ref.mounted || _flowGate.isStale(gen)) return;
       _cancelPkceTimeout();
       state = const AsyncData(AuthSignedOut());
       _log.warning('web PKCE callback failed', e, st);
-      throw AuthFailure('$e', code: AuthFailureCode.unknown);
+      Error.throwWithStackTrace(
+        AuthFailure('$e', code: AuthFailureCode.unknown),
+        st,
+      );
     }
   }
 
@@ -258,9 +280,12 @@ class AuthCtrl extends _$AuthCtrl {
     }
     await repo.clearSession();
     setActiveDefaultAudioCacheScope(null);
-    state = const AsyncData(AuthSignedOut());
+    if (ref.mounted) {
+      state = const AsyncData(AuthSignedOut());
+    }
     unawaited(clearDefaultAccountAudioCaches());
     unawaited(repo.revokeRefreshTokenBestEffort(refreshToken));
+    if (!ref.mounted) return;
     try {
       await ref.read(googleSignInServiceProvider).signOut();
     } catch (e, st) {

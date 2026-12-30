@@ -36,7 +36,7 @@ part 'asr_generation_controller.g.dart';
 
 final Logger _log = logNamed('asr.controller');
 
-@Riverpod(keepAlive: true)
+@riverpod
 class AsrGenerationController extends _$AsrGenerationController {
   Completer<void>? _cancelToken;
   final SingleFlightGate _gate = SingleFlightGate();
@@ -68,6 +68,7 @@ class AsrGenerationController extends _$AsrGenerationController {
     }
     final cancel = Completer<void>();
     _cancelToken = cancel;
+    final keepAlive = ref.keepAlive();
 
     final task = AsrTaskTracker(
       analytics: ref.read(analyticsProvider),
@@ -76,67 +77,102 @@ class AsrGenerationController extends _$AsrGenerationController {
     );
     task.requested();
 
-    final String? fallbackLanguage;
     try {
-      fallbackLanguage = await _resolveLanguage(null, mediaId);
-    } on Object catch (e, st) {
-      _log.warning('ASR language lookup failed', e, st);
-      _setError(
-        'asrErrorGeneric',
-        task: task,
-        reason: asrProviderFailureReason(e),
+      await _gate.run(
+        (() async {
+          final String? fallbackLanguage;
+          try {
+            fallbackLanguage = await _resolveLanguage(null, mediaId);
+          } on Object catch (e, st) {
+            _log.warning('ASR language lookup failed', e, st);
+            _setError(
+              'asrErrorGeneric',
+              task: task,
+              reason: asrProviderFailureReason(e),
+              cancel: cancel,
+            );
+            return;
+          }
+          if (cancel.isCompleted) {
+            _setCancelled(task: task, cancel: cancel);
+            return;
+          }
+          if (fallbackLanguage == null) {
+            _setError('asrErrorGeneric', task: task, cancel: cancel);
+            return;
+          }
+          final effectiveLanguage = autoDetect
+              ? null
+              : (language?.trim().isNotEmpty == true
+                    ? language!.trim()
+                    : fallbackLanguage);
+          final trackFallbackLanguage = effectiveLanguage ?? fallbackLanguage;
+
+          if (!_isCurrentRun(cancel)) {
+            task.failed(AnalyticsFailureReason.cancelled);
+            return;
+          }
+
+          state = AsyncValue.data(
+            AsrGenerationJob(
+              mediaId: mediaId,
+              language: trackFallbackLanguage,
+              phase: AsrGenerationPhase.idle,
+              startedAt: DateTime.now(),
+            ),
+          );
+
+          final pipeline = AsrGenerationPipeline(
+            ref: ref,
+            mediaId: mediaId,
+            onPhase: (phase) => _setPhase(phase, cancel: cancel),
+            onProgress: (p) =>
+                _updateJob((j) => j.copyWith(progress: p), cancel: cancel),
+            onError:
+                (
+                  messageKey, {
+                  required task,
+                  creditsFailure,
+                  required reason,
+                }) => _setError(
+                  messageKey,
+                  task: task,
+                  creditsFailure: creditsFailure,
+                  reason: reason,
+                  cancel: cancel,
+                ),
+            onCancelled: ({required task}) =>
+                _setCancelled(task: task, cancel: cancel),
+            onSuccess:
+                ({
+                  required language,
+                  required detectedLanguage,
+                  required startedAt,
+                  required trackId,
+                  required task,
+                }) => _setSuccess(
+                  language: language,
+                  detectedLanguage: detectedLanguage,
+                  startedAt: startedAt,
+                  trackId: trackId,
+                  task: task,
+                  cancel: cancel,
+                ),
+          );
+
+          await pipeline.run(
+            cancel: cancel,
+            requestedLanguage: effectiveLanguage,
+            fallbackLanguage: trackFallbackLanguage,
+            mediaSourceUri: mediaSourceUri,
+            kind: kind,
+            task: task,
+          );
+        })(),
       );
-      return;
+    } finally {
+      keepAlive.close();
     }
-    if (cancel.isCompleted) {
-      _setCancelled(task: task);
-      return;
-    }
-    if (fallbackLanguage == null) {
-      _setError('asrErrorGeneric', task: task);
-      return;
-    }
-    final effectiveLanguage = autoDetect
-        ? null
-        : (language?.trim().isNotEmpty == true
-              ? language!.trim()
-              : fallbackLanguage);
-    final trackFallbackLanguage = effectiveLanguage ?? fallbackLanguage;
-
-    if (!ref.mounted) {
-      task.failed(AnalyticsFailureReason.cancelled);
-      return;
-    }
-
-    state = AsyncValue.data(
-      AsrGenerationJob(
-        mediaId: mediaId,
-        language: trackFallbackLanguage,
-        phase: AsrGenerationPhase.idle,
-        startedAt: DateTime.now(),
-      ),
-    );
-
-    final pipeline = AsrGenerationPipeline(
-      ref: ref,
-      mediaId: mediaId,
-      onPhase: _setPhase,
-      onProgress: (p) => _updateJob((j) => j.copyWith(progress: p)),
-      onError: _setError,
-      onCancelled: _setCancelled,
-      onSuccess: _setSuccess,
-    );
-
-    await _gate.run(
-      pipeline.run(
-        cancel: cancel,
-        requestedLanguage: effectiveLanguage,
-        fallbackLanguage: trackFallbackLanguage,
-        mediaSourceUri: mediaSourceUri,
-        kind: kind,
-        task: task,
-      ),
-    );
   }
 
   /// Cancels the in-flight job (if any) for [mediaId]. The job's future
@@ -160,10 +196,12 @@ class AsrGenerationController extends _$AsrGenerationController {
     return 'en';
   }
 
-  void _setPhase(AsrGenerationPhase phase) {
-    if (!ref.mounted) return;
-    if (_cancelToken?.isCompleted ?? false) return;
-    _updateJob((j) => j.copyWith(phase: phase));
+  bool _isCurrentRun(Completer<void> cancel) =>
+      ref.mounted && identical(_cancelToken, cancel);
+
+  void _setPhase(AsrGenerationPhase phase, {required Completer<void> cancel}) {
+    if (!_isCurrentRun(cancel) || cancel.isCompleted) return;
+    _updateJob((j) => j.copyWith(phase: phase), cancel: cancel);
   }
 
   void _setError(
@@ -171,8 +209,9 @@ class AsrGenerationController extends _$AsrGenerationController {
     required AsrTaskTracker task,
     CreditsFailure? creditsFailure,
     AnalyticsFailureReason reason = AnalyticsFailureReason.unknown,
+    required Completer<void> cancel,
   }) {
-    if (ref.mounted) {
+    if (_isCurrentRun(cancel)) {
       state = AsyncValue.data(
         AsrGenerationJob(
           mediaId: mediaId,
@@ -187,8 +226,11 @@ class AsrGenerationController extends _$AsrGenerationController {
     task.failed(reason);
   }
 
-  void _setCancelled({required AsrTaskTracker task}) {
-    if (ref.mounted) {
+  void _setCancelled({
+    required AsrTaskTracker task,
+    required Completer<void> cancel,
+  }) {
+    if (_isCurrentRun(cancel)) {
       state = AsyncValue.data(
         AsrGenerationJob(
           mediaId: mediaId,
@@ -207,9 +249,10 @@ class AsrGenerationController extends _$AsrGenerationController {
     required DateTime startedAt,
     required String trackId,
     required AsrTaskTracker task,
+    required Completer<void> cancel,
   }) {
     final firstCueReadyMs = task.stopwatch.elapsedMilliseconds;
-    if (ref.mounted) {
+    if (_isCurrentRun(cancel)) {
       state = AsyncValue.data(
         AsrGenerationJob(
           mediaId: mediaId,
@@ -226,7 +269,11 @@ class AsrGenerationController extends _$AsrGenerationController {
     task.completed(firstCueReadyMs: firstCueReadyMs);
   }
 
-  void _updateJob(AsrGenerationJob Function(AsrGenerationJob) update) {
+  void _updateJob(
+    AsrGenerationJob Function(AsrGenerationJob) update, {
+    required Completer<void> cancel,
+  }) {
+    if (!_isCurrentRun(cancel)) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(update(current));

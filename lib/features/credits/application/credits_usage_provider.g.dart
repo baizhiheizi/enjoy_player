@@ -80,7 +80,7 @@ final class CreditsUsagePageProvider
         argument: null,
         retry: noProviderRetry,
         name: r'creditsUsagePageProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -100,4 +100,4 @@ final class CreditsUsagePageProvider
   }
 }
 
-String _$creditsUsagePageHash() => r'9d156d4fe5e6ea32839bf93aabc4ec20e311bcc6';
+String _$creditsUsagePageHash() => r'd4cb83fc3357fd1991f541fe61d80de43f7d6f32';

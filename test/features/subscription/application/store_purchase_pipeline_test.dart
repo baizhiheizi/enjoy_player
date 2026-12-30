@@ -83,8 +83,7 @@ class _StubIapRepository extends IapRepository {
   int playCalls = 0;
   Completer<IapVerifyResult>? gate;
   Object? error;
-  IapVerifyResult nextResult = const IapVerifyResult(
-    kind: 'subscription',
+  IapVerifyResult nextResult = const IapSubscriptionVerifyResult(
     productId: 'enjoy_pro_yearly',
     transactionId: 'tx-1',
   );
@@ -352,8 +351,7 @@ void main() {
         expect(repo.appleCalls, 1);
 
         verifyGate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'tx-dedupe',
           ),
@@ -401,8 +399,7 @@ void main() {
         userId = 'u2';
         pipeline.onAccountChanged(session = session.transition(userId));
         verifyGate.complete(
-          const IapVerifyResult(
-            kind: 'subscription',
+          const IapSubscriptionVerifyResult(
             productId: 'enjoy_pro_yearly',
             transactionId: 'tx-switch',
           ),

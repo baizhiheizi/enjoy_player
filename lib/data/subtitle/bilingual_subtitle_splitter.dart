@@ -2,7 +2,7 @@
 /// (practice) and translation (overlay) tracks.
 library;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'dart:isolate';
 
 import 'package:enjoy_player/data/subtitle/ass_parser.dart';
 import 'package:enjoy_player/data/subtitle/bilingual_script_heuristics.dart';
@@ -77,11 +77,14 @@ Future<BilingualSplitResult> splitBilingualLinesGated(
       ),
     );
   }
-  return compute(_splitLinesArg, (
-    lines: lines,
-    learningLanguage: learningLanguage,
-    nativeLanguage: nativeLanguage,
-  ), debugLabel: 'bilingual-split-lines');
+  return Isolate.run(
+    () => _splitLinesArg((
+      lines: lines,
+      learningLanguage: learningLanguage,
+      nativeLanguage: nativeLanguage,
+    )),
+    debugName: 'bilingual-split-lines',
+  );
 }
 
 /// [splitBilingualAssEvents] moved off the UI isolate under the same
@@ -100,11 +103,14 @@ Future<BilingualSplitResult> splitBilingualAssEventsGated(
       ),
     );
   }
-  return compute(_splitAssArg, (
-    events: events,
-    learningLanguage: learningLanguage,
-    nativeLanguage: nativeLanguage,
-  ), debugLabel: 'bilingual-split-ass');
+  return Isolate.run(
+    () => _splitAssArg((
+      events: events,
+      learningLanguage: learningLanguage,
+      nativeLanguage: nativeLanguage,
+    )),
+    debugName: 'bilingual-split-ass',
+  );
 }
 
 /// Splits bilingual multi-line cues (`.srt`, `.vtt`, or single-dialogue `.ass`)

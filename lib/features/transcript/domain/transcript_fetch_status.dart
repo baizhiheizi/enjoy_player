@@ -35,6 +35,17 @@ class TranscriptFetchUiState {
     );
   }
 
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TranscriptFetchUiState &&
+          other.status == status &&
+          other.errorMessage == errorMessage &&
+          other.detectedLanguage == detectedLanguage;
+
+  @override
+  int get hashCode => Object.hash(status, errorMessage, detectedLanguage);
+
   static TranscriptFetchStatus fromPersisted(String? raw) {
     switch (raw) {
       case 'success':

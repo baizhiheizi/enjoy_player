@@ -28,7 +28,7 @@ final class SubscriptionPlansProvider
         argument: null,
         retry: null,
         name: r'subscriptionPlansProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -48,4 +48,4 @@ final class SubscriptionPlansProvider
   }
 }
 
-String _$subscriptionPlansHash() => r'0cf8752cf814eb621000141a5df3e928d6db3a30';
+String _$subscriptionPlansHash() => r'96625d4d8e7a06c5539bc973bbeabcd93da9f972';

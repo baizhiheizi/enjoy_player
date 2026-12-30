@@ -17,7 +17,7 @@ import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 
 part 'transcript_fetch_controller.g.dart';
 
-@Riverpod(keepAlive: true)
+@riverpod
 class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   final SingleFlightGate _gate = SingleFlightGate();
   bool _pendingLanguageReload = false;
@@ -69,14 +69,19 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
       return;
     }
 
-    await _gate.run(
-      _executeResolve(
-        signedIn: signedIn,
-        forceCloud: forceCloud,
-        bypassCache: bypassCache,
-        analyticsSource: analyticsSource,
-      ),
-    );
+    final keepAlive = ref.keepAlive();
+    try {
+      await _gate.run(
+        _executeResolve(
+          signedIn: signedIn,
+          forceCloud: forceCloud,
+          bypassCache: bypassCache,
+          analyticsSource: analyticsSource,
+        ),
+      );
+    } finally {
+      keepAlive.close();
+    }
   }
 
   /// Re-resolves transcripts after an explicit content-language change,
@@ -84,12 +89,17 @@ class TranscriptFetchCtrl extends _$TranscriptFetchCtrl {
   Future<void> resolveAfterLanguageChange({required bool signedIn}) async {
     _pendingLanguageReload = true;
     _pendingLanguageReloadSignedIn = signedIn;
-    final pending = _gate.pending;
-    if (pending != null) {
-      await pending;
-      if (!ref.mounted) return;
+    final keepAlive = ref.keepAlive();
+    try {
+      final pending = _gate.pending;
+      if (pending != null) {
+        await pending;
+        if (!ref.mounted) return;
+      }
+      await _drainPendingLanguageReload();
+    } finally {
+      keepAlive.close();
     }
-    await _drainPendingLanguageReload();
   }
 
   Future<void> _drainPendingLanguageReload() async {

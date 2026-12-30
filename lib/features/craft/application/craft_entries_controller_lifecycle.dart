@@ -1,6 +1,28 @@
 part of 'craft_entries_controller.dart';
 
 extension _CraftEntriesLifecycle on CraftEntriesController {
+  Future<void> _disposeResourcesImpl() async {
+    _draftGeneration++;
+    _publishCapturing(false);
+    Future<void> guard(String name, FutureOr<void> Function() action) async {
+      try {
+        await action();
+      } on Object catch (e, st) {
+        _log.warning('dispose $name failed', e, st);
+      }
+    }
+
+    await guard('longAudio', () => _longAudio?.dispose());
+    await guard('miniEcho', () => _miniEcho?.dispose());
+    await guard('streamRunner', () => _streamRunner?.cancel());
+    await guard('capture', () => _capture?.dispose());
+    await guard('playback', () => _playback?.dispose());
+    await guard('tombstones', () {
+      _tombstones?.dispose();
+      _tombstones = null;
+    });
+  }
+
   CraftMiniEchoService _createMiniEchoService() {
     final takes = CraftMiniEchoTakeStore(
       env: _sessionEnv,

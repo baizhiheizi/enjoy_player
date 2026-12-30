@@ -8,7 +8,7 @@ import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart
 
 part 'subscription_plans_provider.g.dart';
 
-@Riverpod(keepAlive: false)
+@Riverpod(keepAlive: true)
 Future<List<SubscriptionPlan>> subscriptionPlans(Ref ref) {
   return ref.watch(subscriptionRepositoryProvider).listPlans();
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/iap_api.dart';
+import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,8 +57,9 @@ void main() {
         expect(sentBody['product_id'], 'enjoy_pro_yearly');
         expect(result.isSubscription, isTrue);
         expect(result.transactionId, '200000012345');
-        expect(result.subscription?.subscriptionTier, SubscriptionTier.pro);
-        expect(result.subscription?.isPro, isTrue);
+        final sub = result as IapSubscriptionVerifyResult;
+        expect(sub.subscription?.subscriptionTier, SubscriptionTier.pro);
+        expect(sub.subscription?.isPro, isTrue);
       },
     );
 
@@ -103,9 +105,10 @@ void main() {
       expect(sentBody['kind'], 'consumable');
       expect(result.isConsumable, isTrue);
       expect(result.transactionId, 'GPA.1234-5678');
-      expect(result.packageId, 'credits_standard');
-      expect(result.creditsGranted, 1700000);
-      expect(result.permanentAvailable, 1750000);
+      final consumable = result as IapConsumableVerifyResult;
+      expect(consumable.packageId, 'credits_standard');
+      expect(consumable.creditsGranted, 1700000);
+      expect(consumable.permanentAvailable, 1750000);
       expect(result.idempotentReplay, isFalse);
     });
 

@@ -13,8 +13,7 @@
 library;
 
 import 'dart:convert';
-
-import 'package:flutter/foundation.dart' show compute;
+import 'dart:isolate';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/data/subtitle/transcript_line.dart';
@@ -34,17 +33,16 @@ List<TranscriptLine> decodeTimelineJson(String timelineJson) {
   return decoded.map(TranscriptLine.fromJson).toList();
 }
 
-/// [decodeTimelineJson] that leaves the UI isolate (via [compute]) when the
+/// [decodeTimelineJson] that leaves the UI isolate (via [Isolate.run]) when the
 /// payload exceeds [kPreloadTimelineJsonBytes] — the gate behind the
 /// repository's line preload, shared with the Craft listing path.
 Future<List<TranscriptLine>> decodeTimelineJsonGated(String timelineJson) {
   if (timelineJson.length <= kPreloadTimelineJsonBytes) {
     return Future.value(decodeTimelineJson(timelineJson));
   }
-  return compute(
-    decodeTimelineJson,
-    timelineJson,
-    debugLabel: 'timeline-json-decode',
+  return Isolate.run(
+    () => decodeTimelineJson(timelineJson),
+    debugName: 'timeline-json-decode',
   );
 }
 
@@ -82,7 +80,10 @@ String encodeTimelineJson(List<TranscriptLine> lines) =>
 /// side now also uses — issue #810 D4), inline otherwise.
 Future<String> encodeTimelineJsonGated(List<TranscriptLine> lines) {
   if (timelineEncodeNeedsIsolate(lines)) {
-    return compute(encodeTimelineJson, lines);
+    return Isolate.run(
+      () => encodeTimelineJson(lines),
+      debugName: 'timeline-json-encode',
+    );
   }
   return Future.value(encodeTimelineJson(lines));
 }

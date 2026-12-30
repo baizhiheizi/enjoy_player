@@ -13,6 +13,7 @@ void main() {
         'currentPeriodEnd': '2026-12-31T00:00:00Z',
         'planId': 7,
       });
+      expect(result, isA<AutoRenewCheckoutRequired>());
       expect(result.id, '42');
       expect(result.provider, 'stripe');
       expect(result.status, 'pending');
@@ -46,6 +47,8 @@ void main() {
           'tier': 'pro_plus',
           'interval': 'year',
         });
+        expect(result, isA<AutoRenewActivated>());
+        expect(result.payUrl, isNull);
         expect(result.priceAmount, 12.50);
         expect(result.priceInterval, 'month');
         expect(result.currency, 'SGD');

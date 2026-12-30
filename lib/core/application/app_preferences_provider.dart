@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -38,7 +39,9 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     final sw = Stopwatch()..start();
     _prefsLog.info('prefs: build start');
 
-    final signedInUserId = ref.watch(accountSessionCtrlProvider).userId;
+    final signedInUserId = ref.watch(
+      accountSessionCtrlProvider.select((s) => s.userId),
+    );
     if (signedInUserId == null) {
       _prefsLog.info(
         'prefs: unsigned — defaults only (${sw.elapsedMilliseconds}ms)',
@@ -48,6 +51,41 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       );
     }
 
+    ref.listen(authCtrlProvider, (previous, next) {
+      final v = next.value;
+      if (v is! AuthSignedIn) {
+        _lastAppliedProfileSignature = null;
+        return;
+      }
+      final sig = _profileSignature(v.profile);
+      if (sig == _lastAppliedProfileSignature) return;
+      _lastAppliedProfileSignature = sig;
+      final scheduledEpoch = ref.read(accountSessionCtrlProvider).epoch;
+      final scheduledProfileId = v.profile.id;
+      final prevSignedIn = previous?.value;
+      final localeChangedOnProfile =
+          prevSignedIn is! AuthSignedIn ||
+          prevSignedIn.profile.id != v.profile.id ||
+          prevSignedIn.profile.locale != v.profile.locale;
+      unawaited(
+        Future<void>.microtask(() {
+          if (!ref.mounted) return Future<void>.value();
+          final curSession = ref.read(accountSessionCtrlProvider);
+          final curAuth = ref.read(authCtrlProvider).value;
+          if (curSession.epoch != scheduledEpoch ||
+              curAuth is! AuthSignedIn ||
+              curAuth.profile.id != scheduledProfileId) {
+            return Future<void>.value();
+          }
+          return applyFromUserProfile(
+            v.profile,
+            applyLocale: localeChangedOnProfile,
+            expectedAccountEpoch: scheduledEpoch,
+          );
+        }),
+      );
+    }, fireImmediately: true);
+
     final db = ref.watch(appDatabaseProvider);
     final stored = await db.settingsDao.readSettings([
       SettingsKeys.prefsLocale,
@@ -55,6 +93,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       SettingsKeys.prefsNativeLanguage,
       SettingsKeys.prefsThemeMode,
     ]);
+    if (!ref.mounted) return AppPreferencesState.initial;
     final localeRaw = stored[SettingsKeys.prefsLocale.name];
     final learnRaw = stored[SettingsKeys.prefsLearningLanguage.name];
     final nativeRaw = stored[SettingsKeys.prefsNativeLanguage.name];
@@ -103,30 +142,6 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       themeMode: themeMode,
     );
 
-    ref.listen(authCtrlProvider, (previous, next) {
-      final v = next.value;
-      if (v is! AuthSignedIn) {
-        _lastAppliedProfileSignature = null;
-        return;
-      }
-      final sig = _profileSignature(v.profile);
-      if (sig == _lastAppliedProfileSignature) return;
-      _lastAppliedProfileSignature = sig;
-      final prevSignedIn = previous?.value;
-      final localeChangedOnProfile =
-          prevSignedIn is! AuthSignedIn ||
-          prevSignedIn.profile.id != v.profile.id ||
-          prevSignedIn.profile.locale != v.profile.locale;
-      unawaited(
-        Future<void>.microtask(
-          () => applyFromUserProfile(
-            v.profile,
-            applyLocale: localeChangedOnProfile,
-          ),
-        ),
-      );
-    }, fireImmediately: true);
-
     _prefsLog.info('prefs: build done in ${sw.elapsedMilliseconds}ms');
     return out;
   }
@@ -139,12 +154,14 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
         ? kAppDefaultDisplayLocale
         : displayLocaleFromRawOrDefault(localeToBcp47(locale));
     final next = (await future).copyWith(locale: resolved);
+    if (!ref.mounted) return;
     state = AsyncData(next);
     final tag = localeToBcp47(resolved);
     await ref
         .read(appDatabaseProvider)
         .settingsDao
         .writeSetting(SettingsKeys.prefsLocale, tag);
+    if (!ref.mounted) return;
     await ref
         .read(authCtrlProvider.notifier)
         .syncLocaleToServerIfSignedIn(resolved);
@@ -157,6 +174,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       return;
     }
     final prev = await future;
+    if (!ref.mounted) return;
     final nativeCoerced = coerceNativeIfEqualsLearning(
       prev.nativeLanguage,
       canonical,
@@ -171,6 +189,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       SettingsKeys.prefsLearningLanguage: canonical,
       SettingsKeys.prefsNativeLanguage: nativeCoerced,
     });
+    if (!ref.mounted) return;
     await _syncLanguageFieldsToServerIfSignedIn(
       learningLanguage: canonical,
       nativeLanguage: nativeCoerced,
@@ -179,6 +198,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
 
   Future<void> setNativeLanguage(String tag) async {
     final prev = await future;
+    if (!ref.mounted) return;
     final learn = prev.effectiveLearningLanguage;
     final allowed = allowedNativeTags(learn);
     if (!allowed.any((t) => tagsEqual(t, tag))) {
@@ -197,6 +217,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
         .read(appDatabaseProvider)
         .settingsDao
         .writeSetting(SettingsKeys.prefsNativeLanguage, canonical);
+    if (!ref.mounted) return;
     await _syncLanguageFieldsToServerIfSignedIn(
       learningLanguage: learn,
       nativeLanguage: canonical,
@@ -205,6 +226,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     final next = (await future).copyWith(themeMode: mode);
+    if (!ref.mounted) return;
     state = AsyncData(next);
     final auth = ref.read(authCtrlProvider).value;
     if (auth is! AuthSignedIn) return;
@@ -218,6 +240,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     LanguagePreferenceChangePlan plan,
   ) async {
     final prev = await future;
+    if (!ref.mounted) return;
     final nextLocale = displayLocaleFromRawOrDefault(
       localeToBcp47(plan.nextLocale),
     );
@@ -276,6 +299,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       SettingsKeys.prefsLearningLanguage: nextLearn,
       SettingsKeys.prefsNativeLanguage: canonicalNative,
     });
+    if (!ref.mounted) return;
 
     final cur = ref.read(authCtrlProvider).value;
     if (cur is! AuthSignedIn) return;
@@ -294,8 +318,20 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   Future<void> applyFromUserProfile(
     UserProfile profile, {
     bool applyLocale = true,
+    int? expectedAccountEpoch,
   }) async {
+    bool isExpectedAccount() {
+      if (!ref.mounted) return false;
+      if (expectedAccountEpoch == null) return true;
+      final curSession = ref.read(accountSessionCtrlProvider);
+      final curAuth = ref.read(authCtrlProvider).value;
+      return curSession.epoch == expectedAccountEpoch &&
+          curAuth is AuthSignedIn &&
+          curAuth.profile.id == profile.id;
+    }
+
     final prev = await future;
+    if (!isExpectedAccount()) return;
     Locale? nextLocale = prev.locale;
     if (applyLocale &&
         profile.locale != null &&
@@ -333,6 +369,7 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
       };
       if (updates.isNotEmpty) {
         await ref.read(appDatabaseProvider).settingsDao.writeSettings(updates);
+        if (!isExpectedAccount()) return;
       }
     }
 
@@ -343,9 +380,12 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
     final needsPatchNative =
         serverNative != null && !tagsEqual(serverNative, nativeCoerced);
     if (needsPatchLearn || needsPatchNative) {
+      if (!isExpectedAccount()) return;
       await _syncLanguageFieldsToServerIfSignedIn(
         learningLanguage: learnCanonical,
         nativeLanguage: nativeCoerced,
+        expectedAccountEpoch: expectedAccountEpoch,
+        expectedUserId: expectedAccountEpoch == null ? null : profile.id,
       );
     }
   }
@@ -353,9 +393,17 @@ class AppPreferencesCtrl extends _$AppPreferencesCtrl {
   Future<void> _syncLanguageFieldsToServerIfSignedIn({
     String? learningLanguage,
     String? nativeLanguage,
+    int? expectedAccountEpoch,
+    String? expectedUserId,
   }) async {
+    if (!ref.mounted) return;
+    if (expectedAccountEpoch != null &&
+        ref.read(accountSessionCtrlProvider).epoch != expectedAccountEpoch) {
+      return;
+    }
     final cur = ref.read(authCtrlProvider).value;
     if (cur is! AuthSignedIn) return;
+    if (expectedUserId != null && cur.profile.id != expectedUserId) return;
     await ref
         .read(authCtrlProvider.notifier)
         .updateProfile(

@@ -21,12 +21,24 @@ import 'package:enjoy_player/features/subscription/application/tier_reconcile_pr
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
+import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
 
 export 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
 
 part 'store_iap_controller.g.dart';
 
 final Logger _log = logNamed('subscription.iap');
+
+final class StoreProductQueryException implements Exception {
+  const StoreProductQueryException(this.message, {this.code});
+
+  final String message;
+  final String? code;
+
+  @override
+  String toString() =>
+      code == null ? message : 'StoreProductQueryException($code): $message';
+}
 
 @Riverpod(keepAlive: true)
 StoreIapClient storeIapClient(Ref ref) => FlutterStoreIapClient();
@@ -43,7 +55,10 @@ Future<Map<String, ProductDetails>> storeProducts(Ref ref) async {
   }
   final response = await client.queryProductDetails(kIapAllProductIds);
   if (response.error != null) {
-    throw StateError(response.error!.message);
+    throw StoreProductQueryException(
+      response.error!.message,
+      code: response.error!.code,
+    );
   }
   final map = <String, ProductDetails>{};
   for (final product in response.productDetails) {
@@ -70,6 +85,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     readStoreClient: () => ref.read(storeIapClientProvider),
   );
   int _noticeCounter = 0;
+  Future<void>? _ensureStartedInFlight;
 
   @visibleForTesting
   Duration restoreSettleDuration = const Duration(milliseconds: 250);
@@ -103,6 +119,23 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       }
       return;
     }
+    final existing = _ensureStartedInFlight;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+    final future = _doEnsureStarted();
+    _ensureStartedInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_ensureStartedInFlight, future)) {
+        _ensureStartedInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _doEnsureStarted() async {
     final available = await _client.isAvailable();
     if (!ref.mounted) return;
     if (!available) {
@@ -113,7 +146,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
       (purchases) => unawaited(handlePurchaseUpdates(purchases)),
       onError: (Object error, StackTrace stackTrace) {
         _log.warning('purchaseStream error', error, stackTrace);
-        _emitNotice(StoreIapNoticeKind.error, message: error.toString());
+        if (ref.mounted) {
+          _emitNotice(StoreIapNoticeKind.error, message: error.toString());
+        }
       },
     );
     state = state.copyWith(started: true, available: true);
@@ -131,6 +166,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
     Future<bool> Function() launch,
   ) async {
     await ensureStarted();
+    if (!ref.mounted) return false;
     state = state.copyWith(busy: true);
     try {
       final launched = await launch();
@@ -150,6 +186,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<bool> purchaseSubscription({required ProductDetails product}) async {
     if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
+    if (!ref.mounted) return false;
     final status = ref.read(subscriptionStatusViewProvider).value;
     if (status != null &&
         status.hasActiveAutoRenewPlan &&
@@ -186,6 +223,7 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<bool> purchaseConsumable({required ProductDetails product}) async {
     if (!MembershipActions.current().storeIap) return false;
     final accountToken = await _pipeline.requireAccountToken();
+    if (!ref.mounted) return false;
     return _launchStorePurchase(
       'purchaseConsumable',
       () => _client.buyConsumable(
@@ -198,7 +236,9 @@ class StoreIapCtrl extends _$StoreIapCtrl {
   Future<void> restorePurchases() async {
     if (!MembershipActions.current().storeIap) return;
     final accountToken = await _pipeline.requireAccountToken();
+    if (!ref.mounted) return;
     await ensureStarted();
+    if (!ref.mounted) return;
     state = state.copyWith(busy: true);
     final result = await _restoreCoordinator.run(
       launch: () => _client.restorePurchases(applicationUserName: accountToken),
@@ -287,13 +327,18 @@ class StoreIapCtrl extends _$StoreIapCtrl {
         }
         if (purchase.status == PurchaseStatus.restored) {
           _emitNotice(StoreIapNoticeKind.restored);
-        } else if (result.isConsumable) {
-          _emitNotice(
-            StoreIapNoticeKind.creditsGranted,
-            creditsGranted: result.creditsGranted,
-          );
         } else {
-          _emitNotice(StoreIapNoticeKind.subscriptionActivated);
+          switch (result) {
+            case IapConsumableVerifyResult(:final creditsGranted):
+              _emitNotice(
+                StoreIapNoticeKind.creditsGranted,
+                creditsGranted: creditsGranted,
+              );
+            case IapSubscriptionVerifyResult():
+              _emitNotice(StoreIapNoticeKind.subscriptionActivated);
+            case IapUnknownVerifyResult():
+              _emitNotice(StoreIapNoticeKind.verificationPending);
+          }
         }
       }
     } catch (e, st) {

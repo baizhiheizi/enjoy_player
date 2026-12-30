@@ -185,4 +185,29 @@ class DictationSessionState {
         : this.lastVoiceRecording,
     error: error != null ? error() : this.error,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DictationSessionState &&
+          other.mode == mode &&
+          other.status == status &&
+          other.textDraft == textDraft &&
+          other.activeDiff == activeDiff &&
+          other.selectedTake == selectedTake &&
+          other.selectedHistoricalAttempt == selectedHistoricalAttempt &&
+          other.lastVoiceRecording == lastVoiceRecording &&
+          other.error == error;
+
+  @override
+  int get hashCode => Object.hash(
+    mode,
+    status,
+    textDraft,
+    activeDiff,
+    selectedTake,
+    selectedHistoricalAttempt,
+    lastVoiceRecording,
+    error,
+  );
 }

@@ -20,7 +20,7 @@ final class WordPracticeSessionProvider
   }) : super(
          retry: null,
          name: r'wordPracticeSessionProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -59,7 +59,7 @@ final class WordPracticeSessionProvider
 }
 
 String _$wordPracticeSessionHash() =>
-    r'5a7f260ec13babf8795d3b40765d229da22219f1';
+    r'441665b4ed33798cb37b7094946322b900a0caa7';
 
 final class WordPracticeSessionFamily extends $Family
     with
@@ -76,7 +76,7 @@ final class WordPracticeSessionFamily extends $Family
         name: r'wordPracticeSessionProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   WordPracticeSessionProvider call(String mediaId) =>

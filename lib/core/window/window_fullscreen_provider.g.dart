@@ -56,7 +56,7 @@ final class WindowFullscreenProvider
   }
 }
 
-String _$windowFullscreenHash() => r'2bb74344d600a6d61e810331ddbaa976d75e94e7';
+String _$windowFullscreenHash() => r'4138d7feee04cb7e7e07152f56084d74223a2b70';
 
 /// Tracks and controls the OS fullscreen state of the application window.
 ///

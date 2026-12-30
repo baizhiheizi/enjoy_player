@@ -110,8 +110,8 @@ RecordingRow? resolveSelectedTake(
 /// Yields the stream rather than a `StreamProvider` so the panel's existing
 /// `StreamBuilder` keeps owning subscribe/cancel and one drift query is shared
 /// per window (drift's `.watch()` streams are broadcast).
-final echoRegionRecordingsProvider =
-    Provider.family<Stream<List<RecordingRow>>, EchoRegionRecordingsQuery>((
+final echoRegionRecordingsProvider = Provider.autoDispose
+    .family<Stream<List<RecordingRow>>, EchoRegionRecordingsQuery>((
       ref,
       query,
     ) {

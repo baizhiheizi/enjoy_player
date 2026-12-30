@@ -150,6 +150,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     try {
       markPurchasePending();
       final confirmed = await reconcile(eager: true);
+      if (!ref.mounted) return;
       if (confirmed == null) {
         ref.invalidate(subscriptionStatusProvider);
       }
@@ -177,6 +178,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     }
     onVerifying?.call(pendingKind);
     final confirmed = await reconcile(eager: true);
+    if (!ref.mounted) return TierResumeResult.none;
     return resolveTierResumeResult(
       pendingKind: pendingKind,
       confirmed: confirmed,
@@ -209,7 +211,9 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
           onTimeout: () {},
         );
       }
-      if (_reconcileGate.inFlight || !_pending.hasPendingPurchase) {
+      if (!ref.mounted ||
+          _reconcileGate.inFlight ||
+          !_pending.hasPendingPurchase) {
         _log.fine('eager reconcile skipped after wait (busy or already done)');
         return null;
       }
@@ -233,14 +237,14 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
           final confirmed = kind == PendingPurchaseKind.creditsPackage
               ? await _pollUntilPackageOrTimeout(epoch)
               : await _pollUntilPaidOrTimeout(epoch);
-          if (epoch != _accountEpoch) {
+          if (!ref.mounted || epoch != _accountEpoch) {
             return;
           }
           _pending.clear();
           outcome = confirmed;
         } else {
           await _refreshOnce();
-          if (epoch != _accountEpoch) {
+          if (!ref.mounted || epoch != _accountEpoch) {
             return;
           }
           outcome = true;
@@ -304,10 +308,10 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     required String timeoutLog,
   }) async {
     final deadline = now().add(_eagerPollTimeout);
-    while (epoch == _accountEpoch && now().isBefore(deadline)) {
+    while (ref.mounted && epoch == _accountEpoch && now().isBefore(deadline)) {
       invalidateCurrent();
       final confirmed = await probe();
-      if (epoch != _accountEpoch) return false;
+      if (!ref.mounted || epoch != _accountEpoch) return false;
       if (confirmed) return true;
       await Future<void>.delayed(_eagerPollInterval);
     }
@@ -318,6 +322,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   Future<bool> _pollPaidOnce() async {
     try {
       final status = await ref.read(subscriptionStatusProvider.future);
+      if (!ref.mounted) return false;
       if (!_pending.confirmSubscriptionStatus(status)) {
         return false;
       }
@@ -325,6 +330,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
         'reconcile: profile refresh failed',
         () => ref.read(authCtrlProvider.notifier).refreshProfile(),
       );
+      if (!ref.mounted) return false;
       _analytics.capture(
         AnalyticsEvents.subscriptionPurchaseCompleted,
         properties: AnalyticsEvents.purchaseCompleted(
@@ -352,6 +358,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     var confirmed = false;
     try {
       final summary = await ref.read(creditsSummaryProvider.future);
+      if (!ref.mounted) return false;
       confirmed = _pending.confirmPackageBalance(summary.permanentAvailable);
     } catch (e, st) {
       _log.warning('eager package reconcile: summary fetch failed', e, st);

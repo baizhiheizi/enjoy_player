@@ -176,7 +176,7 @@ final class DiscoverRecommendedShowAllLanguagesProvider
         argument: null,
         retry: null,
         name: r'discoverRecommendedShowAllLanguagesProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -200,7 +200,7 @@ final class DiscoverRecommendedShowAllLanguagesProvider
 }
 
 String _$discoverRecommendedShowAllLanguagesHash() =>
-    r'eb8a9ae4970137b1b8863d44923e41eab4389979';
+    r'869cac80493639e13b5addd37d045a46c84c1053';
 
 /// When false, recommended channels are filtered to the user's focus learning language.
 
@@ -242,7 +242,7 @@ final class FilteredRecommendedChannelsProvider
         argument: null,
         retry: null,
         name: r'filteredRecommendedChannelsProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -263,7 +263,7 @@ final class FilteredRecommendedChannelsProvider
 }
 
 String _$filteredRecommendedChannelsHash() =>
-    r'fc42e4fd29328c934136ddb13d5af8444639c9a2';
+    r'68a739962950c2cfc8eb2a8d19b09f4217c90524';
 
 @ProviderFor(discoverSubscriptions)
 final discoverSubscriptionsProvider = DiscoverSubscriptionsProvider._();
@@ -401,7 +401,7 @@ final class DiscoverChannelFeedItemsProvider
   }) : super(
          retry: null,
          name: r'discoverChannelFeedItemsProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -441,7 +441,7 @@ final class DiscoverChannelFeedItemsProvider
 }
 
 String _$discoverChannelFeedItemsHash() =>
-    r'aab7243418e681d88bae5c01b1ff23db67264e7d';
+    r'898aa44ac946cfc35e4d96eba30927425bdf2983';
 
 /// Channel feed with library membership and channel display fields already
 /// resolved — the same join as [discoverFeedItemsProvider], so a
@@ -456,7 +456,7 @@ final class DiscoverChannelFeedItemsFamily extends $Family
         name: r'discoverChannelFeedItemsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   /// Channel feed with library membership and channel display fields already
@@ -550,7 +550,7 @@ final class RecommendedChannelAvatarProvider
   }) : super(
          retry: null,
          name: r'recommendedChannelAvatarProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -589,7 +589,7 @@ final class RecommendedChannelAvatarProvider
 }
 
 String _$recommendedChannelAvatarHash() =>
-    r'57bff51434897f95c57577790b51a2c6c336dbf2';
+    r'40dd5fd61516377e5698d3a156a27909dc734fc0';
 
 /// Channel profile photo for recommended row: subscription avatar, bundled
 /// URL, then a one-time fetch from the public channel page.
@@ -602,7 +602,7 @@ final class RecommendedChannelAvatarFamily extends $Family
         name: r'recommendedChannelAvatarProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   /// Channel profile photo for recommended row: subscription avatar, bundled
@@ -648,7 +648,7 @@ final class DiscoverRefreshStateProvider
 }
 
 String _$discoverRefreshStateHash() =>
-    r'2db94f83eb32dc36c15fe760f76ae5016557a942';
+    r'a00019a8380d16e74529221bbea2852828ef9941';
 
 abstract class _$DiscoverRefreshState extends $Notifier<bool> {
   bool build();
@@ -702,7 +702,7 @@ final class DiscoverFeedRefreshSchedulerProvider
 }
 
 String _$discoverFeedRefreshSchedulerHash() =>
-    r'986f56cc4400e5a85b917cb27cb96f7d2880afd7';
+    r'6b1716766e950ca68cae10404b002ae29c34b925';
 
 abstract class _$DiscoverFeedRefreshScheduler extends $Notifier<int> {
   int build();

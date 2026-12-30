@@ -61,6 +61,31 @@ final class CraftMiniEchoFeedback {
   final AzurePronunciationAssessmentResult? detail;
   final String? takePath;
   final String? referenceText;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CraftMiniEchoFeedback &&
+          other.entryId == entryId &&
+          other.score == score &&
+          mapEquals(other.wordScores, wordScores) &&
+          other.variant == variant &&
+          other.detail == detail &&
+          other.takePath == takePath &&
+          other.referenceText == referenceText;
+
+  @override
+  int get hashCode => Object.hash(
+    entryId,
+    score,
+    Object.hashAllUnordered(
+      wordScores.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    variant,
+    detail,
+    takePath,
+    referenceText,
+  );
 }
 
 CraftMiniEchoFeedback craftMiniEchoFeedbackFromDetail({
@@ -351,4 +376,79 @@ final class CraftEntriesState {
     failure: clearFailure ? null : (failure ?? this.failure),
     assessmentRequestTick: assessmentRequestTick ?? this.assessmentRequestTick,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CraftEntriesState &&
+          other.targetLanguage == targetLanguage &&
+          other.selectedVoiceId == selectedVoiceId &&
+          listEquals(other.voices, voices) &&
+          other.proUnlocked == proUnlocked &&
+          other.capabilities == capabilities &&
+          other.streamingEntry == streamingEntry &&
+          other.streamingStatus == streamingStatus &&
+          other.isCapturing == isCapturing &&
+          other.isStartingCapture == isStartingCapture &&
+          other.isVoicePaused == isVoicePaused &&
+          other.isVoiceLimitReached == isVoiceLimitReached &&
+          other.playingEntryId == playingEntryId &&
+          other.playingSpeed == playingSpeed &&
+          other.loadingAudioEntryId == loadingAudioEntryId &&
+          other.recordingEchoEntryId == recordingEchoEntryId &&
+          other.startingEchoEntryId == startingEchoEntryId &&
+          other.assessingEchoEntryId == assessingEchoEntryId &&
+          other.playingTakeEntryId == playingTakeEntryId &&
+          other.focusedEntryId == focusedEntryId &&
+          mapEquals(other.echoFeedbackByEntry, echoFeedbackByEntry) &&
+          listEquals(other.dailyEchoIds, dailyEchoIds) &&
+          other.dailyEchoIndex == dailyEchoIndex &&
+          other.longTextPhase == longTextPhase &&
+          other.isPreparingDraft == isPreparingDraft &&
+          other.longAudioPhase == longAudioPhase &&
+          other.hasPendingLongAudio == hasPendingLongAudio &&
+          other.draftReview == draftReview &&
+          other.longPassageAction == longPassageAction &&
+          other.showIpa == showIpa &&
+          other.reviewBeforeCraft == reviewBeforeCraft &&
+          other.failure == failure &&
+          other.assessmentRequestTick == assessmentRequestTick;
+
+  @override
+  int get hashCode => Object.hashAll([
+    targetLanguage,
+    selectedVoiceId,
+    Object.hashAll(voices),
+    proUnlocked,
+    capabilities,
+    streamingEntry,
+    streamingStatus,
+    isCapturing,
+    isStartingCapture,
+    isVoicePaused,
+    isVoiceLimitReached,
+    playingEntryId,
+    playingSpeed,
+    loadingAudioEntryId,
+    recordingEchoEntryId,
+    startingEchoEntryId,
+    assessingEchoEntryId,
+    playingTakeEntryId,
+    focusedEntryId,
+    Object.hashAllUnordered(
+      echoFeedbackByEntry.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAll(dailyEchoIds),
+    dailyEchoIndex,
+    longTextPhase,
+    isPreparingDraft,
+    longAudioPhase,
+    hasPendingLongAudio,
+    draftReview,
+    longPassageAction,
+    showIpa,
+    reviewBeforeCraft,
+    failure,
+    assessmentRequestTick,
+  ]);
 }

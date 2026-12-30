@@ -143,6 +143,7 @@ class ApiBaseUrl extends _$ApiBaseUrl {
       input,
       _normalizeBase,
     );
+    if (!ref.mounted) return;
     state = AsyncData(normalized);
     ref.invalidate(apiClientProvider);
   }
@@ -163,6 +164,7 @@ class AiApiBaseUrl extends _$AiApiBaseUrl {
       input,
       normalizeAiApiBaseUrl,
     );
+    if (!ref.mounted) return;
     state = AsyncData(normalized);
     ref.invalidate(aiApiClientProvider);
   }
@@ -171,7 +173,10 @@ class AiApiBaseUrl extends _$AiApiBaseUrl {
   Future<void> clearOverride() async {
     final db = ref.read(deviceGlobalAppDatabaseProvider);
     await db.settingsDao.deleteSetting(SettingsKeys.apiAiBaseUrl);
-    state = AsyncData(await ref.read(apiBaseUrlProvider.future));
+    if (!ref.mounted) return;
+    final fallback = await ref.read(apiBaseUrlProvider.future);
+    if (!ref.mounted) return;
+    state = AsyncData(fallback);
     ref.invalidate(aiApiClientProvider);
   }
 }

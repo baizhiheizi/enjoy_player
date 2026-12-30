@@ -57,6 +57,7 @@ class OnboardingController extends _$OnboardingController {
     _lastHomeCtx = ctx;
     if (_active) return;
     final progress = await ref.read(onboardingProgressProvider.future);
+    if (!ref.mounted) return;
     if (!TipEligibility.homeEntriesEligible(ctx, progress)) return;
     final tips = TipEligibility.pendingHomeTips(progress);
     if (tips.isEmpty) return;
@@ -67,6 +68,7 @@ class OnboardingController extends _$OnboardingController {
     if (_active) return;
     if (ctx.hasTranscript) return;
     final progress = await ref.read(onboardingProgressProvider.future);
+    if (!ref.mounted) return;
     if (!TipEligibility.emptyTranscriptEligible(ctx, progress)) return;
     final tip = TipEligibility.emptyTranscriptTip(isYoutube: ctx.isYoutube);
     _activeMediaId = ctx.mediaId;
@@ -77,12 +79,15 @@ class OnboardingController extends _$OnboardingController {
     _lastPracticeCtx = ctx;
     if (_active) return;
     var progress = await ref.read(onboardingProgressProvider.future);
+    if (!ref.mounted) return;
 
     if (TipEligibility.shouldSoftCompleteEcho(ctx, progress)) {
       await ref
           .read(onboardingProgressProvider.notifier)
           .markGlobal(OnboardingTipId.playerEcho, TipStatus.completed);
+      if (!ref.mounted) return;
       progress = await ref.read(onboardingProgressProvider.future);
+      if (!ref.mounted) return;
     }
 
     var tip = TipEligibility.nextPracticeTipToShow(ctx, progress);
@@ -91,7 +96,9 @@ class OnboardingController extends _$OnboardingController {
       await ref
           .read(onboardingProgressProvider.notifier)
           .markGlobal(OnboardingTipId.playerEcho, TipStatus.completed);
+      if (!ref.mounted) return;
       progress = await ref.read(onboardingProgressProvider.future);
+      if (!ref.mounted) return;
       tip = TipEligibility.nextPracticeTipToShow(ctx, progress);
       if (tip == null) return;
     }
@@ -103,6 +110,7 @@ class OnboardingController extends _$OnboardingController {
     await ref
         .read(onboardingProgressProvider.notifier)
         .markEmptyTranscript(mediaId, TipStatus.completed);
+    if (!ref.mounted) return;
     if (_active &&
         _activeTip?.isPerMedia == true &&
         _activeMediaId == mediaId) {
@@ -122,6 +130,7 @@ class OnboardingController extends _$OnboardingController {
     if (_active) return;
 
     final mounted = await _waitForTarget(tip);
+    if (!ref.mounted) return;
     if (!mounted) {
       _log.fine('defer startShowCase ${tip.id}: target not mounted');
       return;
@@ -235,15 +244,18 @@ class OnboardingController extends _$OnboardingController {
               ? TipStatus.pending
               : await progress.statusOfEmptyTranscript(mediaId))
         : progress.statusOfGlobal(tip);
+    if (!ref.mounted) return;
 
     if (!already.isResolved) {
       final status = treatedComplete ? TipStatus.completed : TipStatus.skipped;
       if (tip.isPerMedia) {
         if (mediaId != null) {
           await progress.markEmptyTranscript(mediaId, status);
+          if (!ref.mounted) return;
         }
       } else {
         await progress.markGlobal(tip, status);
+        if (!ref.mounted) return;
       }
     }
 
@@ -252,6 +264,7 @@ class OnboardingController extends _$OnboardingController {
       for (final homeTip in kHomeEntriesOrder) {
         if (!progress.statusOfGlobal(homeTip).isResolved) {
           await progress.markGlobal(homeTip, TipStatus.skipped);
+          if (!ref.mounted) return;
         }
       }
       return;

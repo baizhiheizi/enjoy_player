@@ -42,4 +42,21 @@ class PlayerPreferences {
           : (videoTranscriptSplitWidthPx ?? this.videoTranscriptSplitWidthPx),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlayerPreferences &&
+          other.volume == volume &&
+          other.playbackRate == playbackRate &&
+          other.repeatMode == repeatMode &&
+          other.videoTranscriptSplitWidthPx == videoTranscriptSplitWidthPx;
+
+  @override
+  int get hashCode => Object.hash(
+    volume,
+    playbackRate,
+    repeatMode,
+    videoTranscriptSplitWidthPx,
+  );
 }

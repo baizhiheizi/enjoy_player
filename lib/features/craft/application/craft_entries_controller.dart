@@ -285,17 +285,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
   }
 
   String? _currentUserId() => ref.read(accountSessionCtrlProvider).userId;
-  Future<void> _disposeResources() async {
-    _draftGeneration++;
-    _publishCapturing(false);
-    await _longAudio?.dispose();
-    await _miniEcho?.dispose();
-    await _streamRunner?.cancel();
-    await _capture?.dispose();
-    await _playback?.dispose();
-    _tombstones?.dispose();
-    _tombstones = null;
-  }
+  Future<void> _disposeResources() => _disposeResourcesImpl();
 
   void focusEntry(String entryId) {
     if (state.focusedEntryId == entryId) return;

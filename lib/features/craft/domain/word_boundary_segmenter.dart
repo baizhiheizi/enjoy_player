@@ -9,8 +9,7 @@
 library;
 
 import 'dart:convert';
-
-import 'package:flutter/foundation.dart' show compute;
+import 'dart:isolate';
 
 import 'package:enjoy_player/core/application/cjk_language.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
@@ -324,10 +323,13 @@ Future<String?> buildCraftPrimaryTimelineJsonGated(
       buildCraftPrimaryTimelineJson(wordBoundaries, language: language),
     );
   }
-  return compute(_buildCraftPrimaryTimelineJsonArg, (
-    wordBoundaries: wordBoundaries,
-    language: language,
-  ), debugLabel: 'craft-primary-timeline');
+  return Isolate.run(
+    () => _buildCraftPrimaryTimelineJsonArg((
+      wordBoundaries: wordBoundaries,
+      language: language,
+    )),
+    debugName: 'craft-primary-timeline',
+  );
 }
 
 /// Builds Craft primary `timelineJson` when timings are solid.

@@ -26,6 +26,7 @@ class WindowFullscreen extends _$WindowFullscreen with WindowListener {
 
     unawaited(
       getWindowFullscreen().then((v) {
+        if (!ref.mounted) return;
         if (state != v) state = v;
       }),
     );
@@ -41,6 +42,7 @@ class WindowFullscreen extends _$WindowFullscreen with WindowListener {
 
   Future<void> setFullscreen(bool value) async {
     await setWindowFullscreen(value);
+    if (!ref.mounted) return;
     state = value;
   }
 

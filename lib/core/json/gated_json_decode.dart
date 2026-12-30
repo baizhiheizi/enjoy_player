@@ -2,8 +2,8 @@
 library;
 
 import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 /// Payloads longer than this many UTF-16 code units ([String.length], not
 /// UTF-8 bytes) are decoded in a background isolate.
@@ -22,7 +22,7 @@ Object? _decodeUtf8JsonBytes(Uint8List bytes) =>
     _utf8JsonDecoder.convert(bytes);
 
 /// Decodes [body] with [decode] (plain [jsonDecode] by default), hopping to a
-/// background isolate via [compute] when the payload exceeds
+/// background isolate via [Isolate.run] when the payload exceeds
 /// [kGatedJsonDecodeChars]. Decoder exceptions propagate unchanged on both
 /// paths.
 Future<Object?> decodeJsonGated(
@@ -33,11 +33,11 @@ Future<Object?> decodeJsonGated(
   if (body.length <= kGatedJsonDecodeChars) {
     return Future<Object?>.value(decoder(body));
   }
-  return compute(decoder, body, debugLabel: 'gated-json-decode');
+  return Isolate.run(() => decoder(body), debugName: 'gated-json-decode');
 }
 
 /// Decodes UTF-8 JSON [bytes] with [decode], hopping to a background isolate via
-/// [compute] when `bytes.length` exceeds [kGatedJsonDecodeChars].
+/// [Isolate.run] when `bytes.length` exceeds [kGatedJsonDecodeChars].
 Future<Object?> decodeJsonBytesGated(
   Uint8List bytes, {
   Object? Function(Uint8List bytes)? decode,
@@ -46,5 +46,8 @@ Future<Object?> decodeJsonBytesGated(
   if (bytes.length <= kGatedJsonDecodeChars) {
     return Future<Object?>.value(decoder(bytes));
   }
-  return compute(decoder, bytes, debugLabel: 'gated-json-bytes-decode');
+  return Isolate.run(
+    () => decoder(bytes),
+    debugName: 'gated-json-bytes-decode',
+  );
 }

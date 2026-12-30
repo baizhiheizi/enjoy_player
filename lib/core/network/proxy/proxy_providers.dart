@@ -173,6 +173,7 @@ class NetworkProxySettings extends _$NetworkProxySettings {
     }
 
     final config = ProxyConfig(mode: mode, url: effectiveUrl);
+    if (!ref.mounted) return config;
     await ref.read(systemProxyCoordinatorProvider).applyConfig(config);
     return config;
   }
@@ -192,7 +193,9 @@ class NetworkProxySettings extends _$NetworkProxySettings {
     }
     await dao.writeSetting(SettingsKeys.networkProxyMode, config.mode.name);
     await dao.writeSetting(SettingsKeys.networkProxyUrl, strippedUrl);
+    if (!ref.mounted) return;
     await ref.read(systemProxyCoordinatorProvider).applyConfig(config);
+    if (!ref.mounted) return;
     state = AsyncData(config);
   }
 }

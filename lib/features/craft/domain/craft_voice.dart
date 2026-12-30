@@ -33,6 +33,22 @@ final class CraftVoiceSpec {
   final bool proRequired;
 
   bool get isPro => tier == 'pro' || proRequired;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CraftVoiceSpec &&
+          other.id == id &&
+          other.label == label &&
+          other.locale == locale &&
+          other.provider == provider &&
+          other.tier == tier &&
+          other.gender == gender &&
+          other.proRequired == proRequired;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, label, locale, provider, tier, gender, proRequired);
 }
 
 final class CraftVoicesCapabilities {

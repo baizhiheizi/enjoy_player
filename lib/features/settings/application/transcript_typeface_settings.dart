@@ -24,7 +24,7 @@ class TranscriptTypefaceSettings extends _$TranscriptTypefaceSettings {
   }
 
   Future<void> select(TranscriptTypeface typeface) async {
-    state = await AsyncValue.guard(() async {
+    final next = await AsyncValue.guard(() async {
       final db = ref.read(deviceGlobalAppDatabaseProvider);
       await db.settingsDao.writeSetting(
         SettingsKeys.transcriptCleanTypeface,
@@ -32,5 +32,7 @@ class TranscriptTypefaceSettings extends _$TranscriptTypefaceSettings {
       );
       return typeface;
     });
+    if (!ref.mounted) return;
+    state = next;
   }
 }

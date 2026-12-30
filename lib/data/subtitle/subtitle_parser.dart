@@ -1,7 +1,7 @@
 /// Strategy interface + dispatcher for subtitle formats.
 library;
 
-import 'package:flutter/foundation.dart' show compute;
+import 'dart:isolate';
 
 import 'ass_parser.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart'
@@ -176,10 +176,10 @@ class SubtitleParserFacade {
     if (content.length <= kParseSubtitleComputeBytes) {
       return Future.value(parseWithHint(content, fileName: fileName));
     }
-    return compute(_parseWithHintArg, (
-      content: content,
-      fileName: fileName,
-    ), debugLabel: 'subtitle-parse');
+    return Isolate.run(
+      () => _parseWithHintArg((content: content, fileName: fileName)),
+      debugName: 'subtitle-parse',
+    );
   }
 
   static List<AssDialogueEvent> _parseAssEventsArg(String content) =>
@@ -193,7 +193,10 @@ class SubtitleParserFacade {
     if (content.length <= kParseSubtitleComputeBytes) {
       return Future.value(ass.parseEvents(content));
     }
-    return compute(_parseAssEventsArg, content, debugLabel: 'ass-parse');
+    return Isolate.run(
+      () => _parseAssEventsArg(content),
+      debugName: 'ass-parse',
+    );
   }
 
   List<TranscriptLine> parseWithHint(String content, {String? fileName}) {

@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// (the Settings registry is tiny, so filtering on every keystroke is cheap;
 /// see research.md decision #1).
 final settingsSearchQueryProvider =
-    NotifierProvider<SettingsSearchQueryNotifier, String>(
+    NotifierProvider.autoDispose<SettingsSearchQueryNotifier, String>(
       SettingsSearchQueryNotifier.new,
     );
 

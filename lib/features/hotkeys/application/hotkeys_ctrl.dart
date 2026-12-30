@@ -97,6 +97,7 @@ class HotkeysCtrl extends _$HotkeysCtrl {
     if (!isValidHotkeyBindingString(binding)) return false;
 
     final current = await future;
+    if (!ref.mounted) return false;
     for (final other in hotkeyDefinitions) {
       if (other.id == actionId) continue;
       final otherBinding = current[other.id] ?? other.defaultKeys;
@@ -108,6 +109,7 @@ class HotkeysCtrl extends _$HotkeysCtrl {
     final next = Map<String, String>.from(current);
     next[actionId] = binding;
     await _persist(next);
+    if (!ref.mounted) return false;
     _bindingsRevision++;
     state = AsyncData(next);
     return true;
@@ -117,15 +119,18 @@ class HotkeysCtrl extends _$HotkeysCtrl {
     final def = hotkeyDefinitionMap[actionId];
     if (def == null || !def.customizable) return;
     final current = await future;
+    if (!ref.mounted) return;
     if (!current.containsKey(actionId)) return;
     final next = Map<String, String>.from(current)..remove(actionId);
     await _persist(next);
+    if (!ref.mounted) return;
     _bindingsRevision++;
     state = AsyncData(next);
   }
 
   Future<void> resetAllBindings() async {
     await _persist({});
+    if (!ref.mounted) return;
     _bindingsRevision++;
     state = const AsyncData({});
   }

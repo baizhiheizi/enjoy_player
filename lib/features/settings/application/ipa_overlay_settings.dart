@@ -26,6 +26,7 @@ class IpaOverlaySettings extends _$IpaOverlaySettings {
       SettingsKeys.transcriptIpaOverlay,
       enabled,
     );
+    if (!ref.mounted) return;
     state = AsyncData(enabled);
   }
 }

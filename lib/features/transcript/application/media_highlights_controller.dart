@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/transcript/application/highlight_clip_ffmp
 import 'package:enjoy_player/features/transcript/application/highlight_clip_service.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
 import 'package:enjoy_player/features/transcript/application/highlight_clip_rebase.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
@@ -83,6 +84,31 @@ final class MediaHighlightsState {
     batchIndex: batchIndex ?? this.batchIndex,
     selectedIds: selectedIds ?? this.selectedIds,
     isSavingClip: isSavingClip ?? this.isSavingClip,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MediaHighlightsState &&
+          other.isOpen == isOpen &&
+          other.isLoading == isLoading &&
+          other.hasError == hasError &&
+          other.requiresSignIn == requiresSignIn &&
+          other.response == response &&
+          other.batchIndex == batchIndex &&
+          setEquals(other.selectedIds, selectedIds) &&
+          other.isSavingClip == isSavingClip;
+
+  @override
+  int get hashCode => Object.hash(
+    isOpen,
+    isLoading,
+    hasError,
+    requiresSignIn,
+    response,
+    batchIndex,
+    Object.hashAllUnordered(selectedIds),
+    isSavingClip,
   );
 }
 

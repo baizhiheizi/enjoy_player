@@ -4,9 +4,8 @@ library;
 
 import 'dart:convert';
 import 'dart:io' show zlib;
+import 'dart:isolate';
 import 'dart:typed_data';
-
-import 'package:flutter/foundation.dart' show compute;
 
 import 'gb18030_table.dart';
 
@@ -131,7 +130,10 @@ Future<DecodedSubtitle> decodeSubtitleBytesGated(Uint8List bytes) {
   if (bytes.length <= kDecodeSubtitleComputeBytes) {
     return Future.value(decodeSubtitleBytes(bytes));
   }
-  return compute(decodeSubtitleBytes, bytes, debugLabel: 'subtitle-decode');
+  return Isolate.run(
+    () => decodeSubtitleBytes(bytes),
+    debugName: 'subtitle-decode',
+  );
 }
 
 /// Decodes GBK / GB18030 [bytes] (1-byte ASCII, 2-byte GBK, and 4-byte

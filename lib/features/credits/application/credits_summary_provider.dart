@@ -9,7 +9,7 @@ import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 
 part 'credits_summary_provider.g.dart';
 
-@Riverpod(keepAlive: false)
+@Riverpod(keepAlive: true)
 Future<CreditsSummary> creditsSummary(Ref ref) {
   ref.watch(accountSessionCtrlProvider);
   return ref.watch(creditsApiProvider).getSummary();

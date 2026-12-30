@@ -24,7 +24,7 @@ final class AsrGenerationControllerProvider
   }) : super(
          retry: null,
          name: r'asrGenerationControllerProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -66,7 +66,7 @@ final class AsrGenerationControllerProvider
 }
 
 String _$asrGenerationControllerHash() =>
-    r'da5bf3c83e7409b71ae73f81d78bd14dbc10e09c';
+    r'517c13bab8d09ae2413840d1bb322a3f9f6c0122';
 
 final class AsrGenerationControllerFamily extends $Family
     with
@@ -83,7 +83,7 @@ final class AsrGenerationControllerFamily extends $Family
         name: r'asrGenerationControllerProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   AsrGenerationControllerProvider call(String mediaId) =>
