@@ -377,7 +377,8 @@ void main() {
 
       expect(find.text('DICTATION — LISTEN & RETELL'), findsOneWidget);
       expect(find.text('First dictation line'), findsNothing);
-      expect(find.text('Record retelling'), findsOneWidget);
+      expect(find.textContaining('Listen and retell by voice'), findsOneWidget);
+      expect(find.text('Record retelling'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));

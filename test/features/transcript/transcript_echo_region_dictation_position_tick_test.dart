@@ -133,13 +133,16 @@ int _activeDictationWordIndex(WidgetTester tester) {
             .descendant(
               of: find.byType(DictationBand),
               matching: find.byWidgetPredicate(
-                (w) => w is Container && w.decoration is BoxDecoration,
+                (w) => w is Container && w.decoration is ShapeDecoration,
               ),
             )
             .evaluate())
-      (element.widget as Container).decoration! as BoxDecoration,
+      (element.widget as Container).decoration! as ShapeDecoration,
   ];
-  return decorations.indexWhere((d) => d.border != null);
+  return decorations.indexWhere((d) {
+    final shape = d.shape;
+    return shape is OutlinedBorder && shape.side != BorderSide.none;
+  });
 }
 
 int _bandPlaybackMs(WidgetTester tester) =>

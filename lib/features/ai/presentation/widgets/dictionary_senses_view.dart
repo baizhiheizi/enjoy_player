@@ -44,10 +44,10 @@ class DictionarySensesView extends StatelessWidget {
               if (hasIpa)
                 Text(
                   ipa,
-                  style: tt.bodySmall?.copyWith(
-                    fontFamily: kNotoSansFamily,
+                  style: enjoyIpaStyle(
+                    context,
+                    size: tt.bodySmall?.fontSize ?? 12,
                     color: t.ink2,
-                    letterSpacing: enjoyLetterSpacing(context, 0.2),
                   ),
                 ),
               if (showLemma)

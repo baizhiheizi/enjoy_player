@@ -14,7 +14,6 @@ import 'package:enjoy_player/features/craft/application/craft_entries_state.dart
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -446,10 +445,11 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
               child: Text(
                 ipa,
                 softWrap: true,
-                style: transcriptIpaTextStyle(
-                  wordStyle,
-                  flagged ? t.youInk : t.ink3.withValues(alpha: 0.85),
-                  fontSize: ipaSize,
+                style: enjoyIpaStyle(
+                  context,
+                  size: ipaSize,
+                  height: 1.15,
+                  color: flagged ? t.youInk : t.ink3.withValues(alpha: 0.85),
                 ),
               ),
             ),

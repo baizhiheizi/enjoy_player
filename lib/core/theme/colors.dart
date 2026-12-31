@@ -15,9 +15,6 @@ abstract final class AppColors {
   /// High-legibility iris ink on midnight (7.9:1 on page).
   static const brandOnDark = Color(0xFFA99BFF);
 
-  /// Echo fill — coral, white icons ≥ 3.9:1.
-  static const echoActive = Color(0xFFE0512B);
-
   static const scoreGoodLight = Color(0xFF0B6E44);
   static const scoreWarnLight = Color(0xFF8F5200);
   static const scoreGoodDark = Color(0xFF3DD68C);
