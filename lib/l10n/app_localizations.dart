@@ -200,25 +200,25 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyAudioTitle.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t find any audio'**
+  /// **'No audio yet'**
   String get libraryEmptyAudioTitle;
 
   /// No description provided for @libraryEmptyAudioHint.
   ///
   /// In en, this message translates to:
-  /// **'Your library doesn\'t contain any audio content.'**
+  /// **'Import an audio file or podcast to start practicing.'**
   String get libraryEmptyAudioHint;
 
   /// No description provided for @libraryEmptyVideoTitle.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t find any videos'**
+  /// **'No videos yet'**
   String get libraryEmptyVideoTitle;
 
   /// No description provided for @libraryEmptyVideoHint.
   ///
   /// In en, this message translates to:
-  /// **'Your library doesn\'t contain any video content.'**
+  /// **'Import a video file or YouTube link to start practicing.'**
   String get libraryEmptyVideoHint;
 
   /// No description provided for @librarySearchNoMatchesTitle.
@@ -472,12 +472,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This may take a while'**
   String get asrLongMediaConfirmTitle;
-
-  /// No description provided for @asrLongMediaConfirmContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get asrLongMediaConfirmContinue;
 
   /// No description provided for @asrLongMediaConfirmCancel.
   ///
@@ -7919,18 +7913,6 @@ abstract class AppLocalizations {
   /// **'Generate AI transcript?'**
   String get asrPreflightTitle;
 
-  /// No description provided for @asrPreflightBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.'**
-  String asrPreflightBody(String eta, int credits);
-
-  /// No description provided for @asrPreflightBodyLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?'**
-  String asrPreflightBodyLong(int minutes, String eta, int credits);
-
   /// No description provided for @asrPreflightLocalSubtitlesFound.
   ///
   /// In en, this message translates to:
@@ -9178,6 +9160,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to sync your vocabulary.'**
   String get vocabularySyncRequiresSignIn;
+
+  /// No description provided for @asrGenerateCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate transcript'**
+  String get asrGenerateCta;
+
+  /// No description provided for @asrPreflightEtaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. time'**
+  String get asrPreflightEtaLabel;
+
+  /// No description provided for @asrPreflightCreditsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. credits'**
+  String get asrPreflightCreditsLabel;
+
+  /// No description provided for @asrPreflightBalanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance: {credits} credits'**
+  String asrPreflightBalanceNote(String credits);
+
+  /// No description provided for @asrPreflightLongNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This {minutes}-minute recording may take several minutes.'**
+  String asrPreflightLongNote(int minutes);
+
+  /// No description provided for @cloudLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load cloud library. Check your connection and try again.'**
+  String get cloudLoadFailed;
+
+  /// No description provided for @cloudLoadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more items.'**
+  String get cloudLoadMoreFailed;
+
+  /// No description provided for @importBatchCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {imported} of {total} items before cancelling.'**
+  String importBatchCancelled(int imported, int total);
+
+  /// No description provided for @importBatchCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling after current file…'**
+  String get importBatchCancelling;
+
+  /// No description provided for @mediaMoreActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get mediaMoreActionsTooltip;
 }
 
 class _AppLocalizationsDelegate

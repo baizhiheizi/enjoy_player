@@ -135,8 +135,8 @@ Widget mediaCardHeroArtworkShell(String? mediaId, Widget child) {
   );
 }
 
-/// Meta block under 16:9 artwork: 10 top + 20 title + 2 + 20 meta + 6 air.
-const double mediaCardTileMetaHeight = 72;
+/// Meta block under 16:9 artwork: 10 top + 2-line title + 4 + 22 meta/actions.
+const double mediaCardTileMetaHeight = 76;
 
 /// Extra vertical allowance around the tile (artwork shadow / press scale).
 const double mediaCardTileBorderInset = 3;

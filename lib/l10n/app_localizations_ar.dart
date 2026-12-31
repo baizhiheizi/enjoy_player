@@ -62,16 +62,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get libraryTabVideo => 'فيديو';
 
   @override
-  String get libraryEmptyAudioTitle => 'تعذّر العثور على أي صوت';
+  String get libraryEmptyAudioTitle => 'لا توجد ملفات صوتية بعد';
 
   @override
-  String get libraryEmptyAudioHint => 'لا تحتوي مكتبتك على أي محتوى صوتي.';
+  String get libraryEmptyAudioHint =>
+      'استورد ملفًا صوتيًا أو بودكاست لبدء التدريب.';
 
   @override
-  String get libraryEmptyVideoTitle => 'تعذّر العثور على أي فيديو';
+  String get libraryEmptyVideoTitle => 'لا توجد فيديوهات بعد';
 
   @override
-  String get libraryEmptyVideoHint => 'لا تحتوي مكتبتك على أي محتوى فيديو.';
+  String get libraryEmptyVideoHint =>
+      'استورد ملف فيديو أو رابط YouTube لبدء التدريب.';
 
   @override
   String get librarySearchNoMatchesTitle => 'لا نتائج';
@@ -219,9 +221,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => 'قد يستغرق هذا بعض الوقت';
-
-  @override
-  String get asrLongMediaConfirmContinue => 'متابعة';
 
   @override
   String get asrLongMediaConfirmCancel => 'إلغاء';
@@ -4445,16 +4444,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5201,4 +5190,41 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get vocabularySyncRequiresSignIn => 'سجّل الدخول لمزامنة مفرداتك.';
+
+  @override
+  String get asrGenerateCta => 'إنشاء النص';
+
+  @override
+  String get asrPreflightEtaLabel => 'الوقت المقدر';
+
+  @override
+  String get asrPreflightCreditsLabel => 'الرصيد المقدر';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return 'الرصيد الحالي: $credits رصيد';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return 'قد يستغرق تفريغ هذا التسجيل ($minutes دقيقة) عدة دقائق.';
+  }
+
+  @override
+  String get cloudLoadFailed =>
+      'تعذّر تحميل المكتبة السحابية. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get cloudLoadMoreFailed => 'تعذّر تحميل المزيد من العناصر.';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return 'تم استيراد $imported من $total قبل الإلغاء.';
+  }
+
+  @override
+  String get importBatchCancelling => 'جارٍ الإلغاء بعد الملف الحالي…';
+
+  @override
+  String get mediaMoreActionsTooltip => 'مزيد من الخيارات';
 }

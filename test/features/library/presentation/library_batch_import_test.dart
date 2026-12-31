@@ -303,4 +303,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'shows determinate batch progress bar and cancels remaining files cleanly',
+    (tester) async {
+      final gate = Completer<void>();
+      final repo = _StubLibraryRepo(gate: gate);
+
+      await tester.pumpWidget(
+        _wrap(
+          repo: repo,
+          onTap: (context, ref) => importMediaFromPicker(
+            context,
+            ref,
+            pickFiles: () async => const [
+              (path: '/tmp/a.mp4', name: 'a.mp4'),
+              (path: '/tmp/b.mp3', name: 'b.mp3'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('import-batch-progress-fill')),
+        findsOneWidget,
+      );
+      expect(find.text('1/2'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(find.text('Cancelling after current file…'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.importedNames, orderedEquals(['a.mp4']));
+      expect(
+        find.text('Imported 1 of 2 items before cancelling.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'per-file timeout escapes into failure dialog with recovery rows in content',
+    (tester) async {
+      final neverCompletes = Completer<void>();
+      final repo = _StubLibraryRepo(gate: neverCompletes);
+
+      await tester.pumpWidget(
+        _wrap(
+          repo: repo,
+          onTap: (context, ref) => importMediaFromPicker(
+            context,
+            ref,
+            perFileTimeout: const Duration(milliseconds: 50),
+            pickFiles: () async => const [
+              (path: '/tmp/hung.mp4', name: 'hung.mp4'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try sample clip'), findsOneWidget);
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.actions, hasLength(2));
+    },
+  );
 }

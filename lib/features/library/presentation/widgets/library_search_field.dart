@@ -3,10 +3,10 @@
 /// answers the `/` focus request.
 library;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
@@ -45,7 +45,10 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
     final l10n = AppLocalizations.of(context)!;
     final query = ref.watch(librarySearchProvider);
     final focusNode = ref.watch(libraryCompactSearchFocusNodeProvider);
-    final hasSidebar = MediaQuery.sizeOf(context).width >= t.breakpointCompact;
+    final width = MediaQuery.sizeOf(context).width;
+    final hasSidebar = width >= t.breakpointRail;
+    final phone = width < t.breakpointCompact;
+    final fieldHeight = phone ? t.iconButtonSizePhone : _kSearchHeight;
 
     ref.listen(librarySearchProvider, (previous, next) {
       if (_controller.text != next) {
@@ -60,10 +63,9 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
     });
 
     return SizedBox(
-      height: _kSearchHeight,
+      height: fieldHeight,
       child: TextField(
-        expands: true,
-        maxLines: null,
+        maxLines: 1,
         focusNode: focusNode,
         controller: _controller,
         onChanged: (v) => ref.read(librarySearchProvider.notifier).setQuery(v),
@@ -74,12 +76,20 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
         decoration: InputDecoration(
           hintText: l10n.librarySearchHint,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
           prefixIcon: Icon(EnjoyIcons.search, color: t.ink3, size: 16),
           prefixIconConstraints: const BoxConstraints(minWidth: 38),
-          suffixIconConstraints: const BoxConstraints(minWidth: 36),
+          suffixIconConstraints: query.isEmpty
+              ? const BoxConstraints(minWidth: 36)
+              : BoxConstraints.tightFor(
+                  width: fieldHeight,
+                  height: fieldHeight,
+                ),
           suffixIcon: query.isEmpty
-              ? (isDesktop
+              ? (isDesktop && !hasSidebar
                     ? const Padding(
                         padding: EdgeInsetsDirectional.only(end: 10),
                         child: Center(
@@ -88,14 +98,13 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
                         ),
                       )
                     : null)
-              : Tooltip(
-                  message: l10n.librarySearchClear,
-                  child: EnjoyPressable(
-                    onTap: () =>
-                        ref.read(librarySearchProvider.notifier).clear(),
-                    borderRadius: BorderRadius.circular(7),
-                    child: Icon(EnjoyIcons.close, size: 15, color: t.ink3),
-                  ),
+              : EnjoyIconButton(
+                  icon: EnjoyIcons.close,
+                  variant: EnjoyButtonVariant.ghost,
+                  size: fieldHeight,
+                  tooltip: l10n.librarySearchClear,
+                  onPressed: () =>
+                      ref.read(librarySearchProvider.notifier).clear(),
                 ),
         ),
       ),

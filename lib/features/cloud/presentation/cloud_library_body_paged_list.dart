@@ -8,6 +8,7 @@ class _CloudPagedList {
   int resetGeneration = 0;
   bool loading = false;
   bool done = false;
+  Object? error;
   bool _singlePage = true;
   int _generation = 0;
 
@@ -22,6 +23,7 @@ class _CloudPagedList {
     final generation = ++_generation;
     setState(() {
       loading = true;
+      error = null;
     });
     final requestPage = reset ? 1 : nextPage;
     try {
@@ -55,6 +57,9 @@ class _CloudPagedList {
       });
     } on Object catch (e, st) {
       _log.warning('Cloud library page fetch failed', e, st);
+      if (isMounted() && generation == _generation) {
+        setState(() => error = e);
+      }
     } finally {
       if (isMounted() && generation == _generation) {
         setState(() => loading = false);

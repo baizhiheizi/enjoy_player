@@ -73,11 +73,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     context.go(libraryRouteForSource(next));
   }
 
-  Widget _kindSegment(AppLocalizations l10n, LibrarySource source) {
+  Widget _kindSegment(
+    AppLocalizations l10n,
+    LibrarySource source, {
+    bool compact = false,
+  }) {
     final controller = _kindControllerFor(source);
     return _LibraryKindSegment(
       controller: controller,
       source: source,
+      compact: compact,
       videoLabel: l10n.libraryTabVideo,
       audioLabel: l10n.libraryTabAudio,
       onChanged: (i) {
@@ -111,21 +116,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   Widget _sourceControls(
     AppLocalizations l10n,
     LibrarySource source, {
-    required bool compact,
+    required bool showDiscover,
   }) {
+    if (!showDiscover) return _sourceSegment(l10n, source);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _sourceSegment(l10n, source),
-        _discoverSourceButton(l10n, compact: compact),
+        _discoverSourceButton(l10n, compact: false),
       ],
     );
   }
 
-  Widget _sourceSegment(AppLocalizations l10n, LibrarySource source) {
+  Widget _sourceSegment(
+    AppLocalizations l10n,
+    LibrarySource source, {
+    bool compact = false,
+  }) {
     return EnjoySegmentedControl<LibrarySource>(
+      compact: compact,
       value: source,
       segments: [
         EnjoySegment(
@@ -146,6 +157,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   Widget _sourceBody({
     required LibrarySource source,
     required bool reduceMotion,
+    required EnjoyPageMetrics metrics,
   }) {
     final duration = reduceMotion
         ? Duration.zero
@@ -155,10 +167,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       LibrarySource.local => LocalLibraryTabView(
         key: const ValueKey('library-local-body'),
         tabController: _localKindController,
+        horizontalInset: metrics.horizontalInset,
+        paneWidth: metrics.paneWidth,
       ),
       LibrarySource.cloud => CloudLibraryBody(
         key: _cloudBodyKey,
         tabController: _cloudKindController,
+        horizontalInset: metrics.horizontalInset,
+        paneWidth: metrics.paneWidth,
       ),
     };
 
@@ -183,7 +199,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       body: (context, metrics) {
         final inset = metrics.horizontalInset;
         final phone = metrics.paneWidth < t.breakpointCompact;
-        final kind = _kindSegment(l10n, source);
+        final showSourceInHeader = metrics.paneWidth >= t.breakpointMedium;
+        final showDiscover = metrics.paneWidth < t.breakpointRail;
+        final kind = _kindSegment(l10n, source, compact: phone);
         const search = LibrarySearchField();
 
         final refreshButton = EnjoyIconButton(
@@ -191,40 +209,109 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           tooltip: l10n.cloudRefreshTooltip,
           onPressed: () => _cloudBodyKey.currentState?.refreshActiveTab(),
         );
-        final Widget titleAccessory;
-        final Widget? trailing;
-        if (isCloud && phone) {
-          titleAccessory = Row(
+        final importButton = phone
+            ? EnjoyIconButton(
+                icon: EnjoyIcons.add,
+                tooltip: l10n.actionImport,
+                variant: EnjoyButtonVariant.brand,
+                onPressed: () => showImportChooser(context, ref),
+              )
+            : Builder(
+                builder: (anchor) => EnjoyButton.brand(
+                  icon: EnjoyIcons.add,
+                  onPressed: () =>
+                      showImportChooser(context, ref, anchor: anchor),
+                  child: Text(l10n.actionImport),
+                ),
+              );
+
+        final Widget? titleAccessory;
+        final Widget trailing;
+        if (showSourceInHeader) {
+          titleAccessory = _sourceControls(
+            l10n,
+            source,
+            showDiscover: showDiscover,
+          );
+          trailing = isCloud ? refreshButton : importButton;
+        } else {
+          titleAccessory = null;
+          trailing = Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _sourceSegment(l10n, source),
-              SizedBox(width: t.space8),
-              _discoverSourceButton(l10n, compact: true),
-              SizedBox(width: t.space8),
-              refreshButton,
+              if (showDiscover) ...[
+                _discoverSourceButton(l10n, compact: true),
+                SizedBox(width: t.space8),
+              ],
+              isCloud ? refreshButton : importButton,
             ],
           );
-          trailing = null;
-        } else if (isCloud) {
-          titleAccessory = _sourceControls(l10n, source, compact: false);
-          trailing = refreshButton;
-        } else {
-          titleAccessory = _sourceControls(l10n, source, compact: phone);
-          trailing = metrics.paneWidth < t.breakpointCompact
-              ? EnjoyIconButton(
-                  icon: EnjoyIcons.add,
-                  tooltip: l10n.actionImport,
-                  variant: EnjoyButtonVariant.brand,
-                  onPressed: () => showImportChooser(context, ref),
+        }
+
+        final Widget toolbar;
+        if (showSourceInHeader) {
+          toolbar = isCloud
+              ? Row(
+                  children: [
+                    kind,
+                    const Spacer(),
+                    _cloudSortMenu(l10n, t.segmentHeight),
+                  ],
                 )
-              : Builder(
-                  builder: (anchor) => EnjoyButton.brand(
-                    icon: EnjoyIcons.add,
-                    onPressed: () =>
-                        showImportChooser(context, ref, anchor: anchor),
-                    child: Text(l10n.actionImport),
-                  ),
+              : Row(
+                  children: [
+                    kind,
+                    const Spacer(),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: _kSearchMaxWidth,
+                        ),
+                        child: search,
+                      ),
+                    ),
+                  ],
                 );
+        } else if (isCloud) {
+          toolbar = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _sourceSegment(l10n, source, compact: phone),
+              ),
+              SizedBox(height: t.space8),
+              Row(
+                children: [
+                  kind,
+                  SizedBox(width: t.space8),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _cloudSortMenu(l10n, phone ? 32 : t.segmentHeight),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        } else {
+          toolbar = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: t.space8,
+                runSpacing: t.space8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _sourceSegment(l10n, source, compact: phone),
+                  kind,
+                ],
+              ),
+              const SizedBox(height: 10),
+              search,
+            ],
+          );
         }
 
         return Column(
@@ -241,47 +328,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
               trailing: trailing,
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(inset, 8, inset, 18),
-              child: isCloud
-                  ? (phone
-                        ? Wrap(
-                            spacing: 12,
-                            runSpacing: 10,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              kind,
-                              _cloudSortMenu(l10n, t.segmentHeight),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              kind,
-                              const Spacer(),
-                              _cloudSortMenu(l10n, t.segmentHeight),
-                            ],
-                          ))
-                  : phone
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [kind, const SizedBox(height: 12), search],
-                    )
-                  : Row(
-                      children: [
-                        kind,
-                        const Spacer(),
-                        Flexible(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: _kSearchMaxWidth,
-                            ),
-                            child: search,
-                          ),
-                        ),
-                      ],
-                    ),
+              padding: EdgeInsets.fromLTRB(
+                inset,
+                phone ? 4 : 8,
+                inset,
+                phone ? 14 : 18,
+              ),
+              child: toolbar,
             ),
             Expanded(
-              child: _sourceBody(source: source, reduceMotion: reduceMotion),
+              child: _sourceBody(
+                source: source,
+                reduceMotion: reduceMotion,
+                metrics: metrics,
+              ),
             ),
           ],
         );
@@ -294,6 +354,7 @@ class _LibraryKindSegment extends ConsumerWidget {
   const _LibraryKindSegment({
     required this.controller,
     required this.source,
+    required this.compact,
     required this.videoLabel,
     required this.audioLabel,
     required this.onChanged,
@@ -301,6 +362,7 @@ class _LibraryKindSegment extends ConsumerWidget {
 
   final TabController controller;
   final LibrarySource source;
+  final bool compact;
   final String videoLabel;
   final String audioLabel;
   final ValueChanged<int> onChanged;
@@ -314,6 +376,7 @@ class _LibraryKindSegment extends ConsumerWidget {
       animation: controller,
       builder: (context, _) {
         return EnjoySegmentedControl<int>(
+          compact: compact,
           value: controller.index,
           segments: [
             EnjoySegment(value: 0, label: videoLabel, count: counts?.video),
@@ -346,6 +409,7 @@ class _CloudSortMenu extends ConsumerWidget {
       key: const ValueKey<String>('cloud-sort-menu'),
       label: l10n.cloudSortLabel,
       value: sortOrder,
+      active: sortOrder != CloudSortOrder.defaultOrder,
       entries: [
         for (final order in CloudSortOrder.values) (order, _labelFor(order)),
       ],

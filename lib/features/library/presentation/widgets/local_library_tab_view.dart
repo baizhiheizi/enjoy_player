@@ -1,6 +1,8 @@
 /// Local Drift library lists (audio rows / video grid).
 library;
 
+import 'dart:async';
+
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -12,6 +14,7 @@ import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
+import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/library_media_card.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -20,9 +23,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// Tab bodies for local library media, driven by a shared [TabController].
 class LocalLibraryTabView extends ConsumerWidget {
-  const LocalLibraryTabView({required this.tabController, super.key});
+  const LocalLibraryTabView({
+    required this.tabController,
+    this.horizontalInset,
+    this.paneWidth,
+    super.key,
+  });
 
   final TabController tabController;
+  final double? horizontalInset;
+  final double? paneWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,11 +50,15 @@ class LocalLibraryTabView extends ConsumerWidget {
               items: lists.video,
               searchQuery: query,
               totalInLibraryOfKind: counts?.video ?? 0,
+              horizontalInset: horizontalInset,
+              paneWidth: paneWidth,
             ),
             LocalAudioLibraryBody(
               items: lists.audio,
               searchQuery: query,
               totalInLibraryOfKind: counts?.audio ?? 0,
+              horizontalInset: horizontalInset,
+              paneWidth: paneWidth,
             ),
           ],
         );
@@ -69,12 +83,16 @@ class LocalAudioLibraryBody extends StatelessWidget {
     required this.items,
     required this.searchQuery,
     required this.totalInLibraryOfKind,
+    this.horizontalInset,
+    this.paneWidth,
     super.key,
   });
 
   final List<Media> items;
   final String searchQuery;
   final int totalInLibraryOfKind;
+  final double? horizontalInset;
+  final double? paneWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +103,8 @@ class LocalAudioLibraryBody extends StatelessWidget {
       totalInLibraryOfKind: totalInLibraryOfKind,
       emptyTitle: l10n.libraryEmptyAudioTitle,
       emptyHint: l10n.libraryEmptyAudioHint,
+      horizontalInset: horizontalInset,
+      paneWidth: paneWidth,
       contentSliver: (context, items, _) {
         final t = EnjoyThemeTokens.of(context);
         return DecoratedSliver(
@@ -133,6 +153,8 @@ class _LocalLibraryBody extends ConsumerWidget {
     required this.emptyTitle,
     required this.emptyHint,
     required this.contentSliver,
+    this.horizontalInset,
+    this.paneWidth,
   });
 
   final List<Media> items;
@@ -140,6 +162,8 @@ class _LocalLibraryBody extends ConsumerWidget {
   final int totalInLibraryOfKind;
   final String emptyTitle;
   final String emptyHint;
+  final double? horizontalInset;
+  final double? paneWidth;
   final Widget Function(
     BuildContext context,
     List<Media> items,
@@ -165,30 +189,32 @@ class _LocalLibraryBody extends ConsumerWidget {
           actionLabel: l10n.librarySearchClear,
         );
       }
-      return EmptyState(title: emptyTitle, subtitle: emptyHint);
+      return EmptyState(
+        title: emptyTitle,
+        subtitle: emptyHint,
+        action: () => unawaited(showImportChooser(context, ref)),
+        actionLabel: l10n.actionImport,
+      );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final inset = libraryBodyInset(context, constraints.maxWidth);
-        return CustomScrollView(
-          slivers: [
-            if (searchQuery.isNotEmpty)
-              LibrarySearchResultLine(
-                count: items.length,
-                query: searchQuery,
-                inset: inset,
-              ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, t.space4, inset, t.space32),
-              sliver: contentSliver(context, items, (
-                inset: inset,
-                maxWidth: constraints.maxWidth,
-              )),
-            ),
-          ],
-        );
-      },
+    final resolvedWidth = paneWidth ?? MediaQuery.sizeOf(context).width;
+    final inset = horizontalInset ?? libraryBodyInset(context, resolvedWidth);
+    return CustomScrollView(
+      slivers: [
+        if (searchQuery.isNotEmpty)
+          LibrarySearchResultLine(
+            count: items.length,
+            query: searchQuery,
+            inset: inset,
+          ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, t.space4, inset, t.space32),
+          sliver: contentSliver(context, items, (
+            inset: inset,
+            maxWidth: resolvedWidth,
+          )),
+        ),
+      ],
     );
   }
 }
@@ -259,12 +285,16 @@ class LocalVideoLibraryBody extends StatelessWidget {
     required this.items,
     required this.searchQuery,
     required this.totalInLibraryOfKind,
+    this.horizontalInset,
+    this.paneWidth,
     super.key,
   });
 
   final List<Media> items;
   final String searchQuery;
   final int totalInLibraryOfKind;
+  final double? horizontalInset;
+  final double? paneWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -275,11 +305,17 @@ class LocalVideoLibraryBody extends StatelessWidget {
       totalInLibraryOfKind: totalInLibraryOfKind,
       emptyTitle: l10n.libraryEmptyVideoTitle,
       emptyHint: l10n.libraryEmptyVideoHint,
+      horizontalInset: horizontalInset,
+      paneWidth: paneWidth,
       contentSliver: (context, items, geometry) {
-        final crossAxisExtent = geometry.maxWidth - geometry.inset * 2;
+        final crossAxisExtent = (geometry.maxWidth - geometry.inset * 2).clamp(
+          160.0,
+          double.infinity,
+        );
         return SliverGrid(
           gridDelegate: mediaCardTileGridDelegateForMinTileWidth(
             crossAxisExtent: crossAxisExtent,
+            textScaler: MediaQuery.textScalerOf(context),
           ),
           delegate: mediaCardKeyedDelegate(
             items: items,

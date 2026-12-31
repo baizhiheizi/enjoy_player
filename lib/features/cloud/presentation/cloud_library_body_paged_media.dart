@@ -6,6 +6,7 @@ mixin _CloudInfiniteScroll<W extends ConsumerStatefulWidget>
 
   bool get cloudDone;
   bool get cloudLoading;
+  bool get cloudHasError;
   Future<void> Function() get cloudLoadMore;
 
   @override
@@ -24,6 +25,7 @@ mixin _CloudInfiniteScroll<W extends ConsumerStatefulWidget>
   void _onScroll() {
     if (!cloudDone &&
         !cloudLoading &&
+        !cloudHasError &&
         scroll.hasClients &&
         scroll.position.pixels > scroll.position.maxScrollExtent - 200) {
       unawaited(cloudLoadMore());
@@ -61,6 +63,7 @@ typedef _CloudPageContent = Widget Function(
   BuildContext context,
   ScrollController scroll,
   _CloudPagedList page,
+  Future<void> Function() onLoadMore,
 );
 
 class _CloudPagedMedia extends ConsumerStatefulWidget {
@@ -106,12 +109,34 @@ class _CloudPagedMediaState extends ConsumerState<_CloudPagedMedia>
   bool get cloudLoading => widget.page.loading;
 
   @override
+  bool get cloudHasError => widget.page.error != null;
+
+  @override
   Future<void> Function() get cloudLoadMore => widget.onLoadMore;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     if (widget.page.items.isEmpty && widget.page.loading) {
       return widget.skeleton;
+    }
+
+    if (widget.page.items.isEmpty && widget.page.error != null) {
+      return EnjoyRefreshIndicator(
+        onRefresh: widget.onRefresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorState(
+                message: l10n.cloudLoadFailed,
+                onRetry: () => unawaited(widget.onRefresh()),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     if (widget.page.items.isEmpty && widget.page.done) {
@@ -124,7 +149,12 @@ class _CloudPagedMediaState extends ConsumerState<_CloudPagedMedia>
 
     return EnjoyRefreshIndicator(
       onRefresh: widget.onRefresh,
-      child: widget.contentBuilder(context, scroll, widget.page),
+      child: widget.contentBuilder(
+        context,
+        scroll,
+        widget.page,
+        widget.onLoadMore,
+      ),
     );
   }
 }

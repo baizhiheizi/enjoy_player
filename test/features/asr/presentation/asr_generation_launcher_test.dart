@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
@@ -13,6 +14,8 @@ import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.d
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -40,6 +43,7 @@ Widget _wrap({
   return UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
+      theme: buildAppTheme(Brightness.light),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -74,6 +78,16 @@ ProviderContainer _containerFor(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+      creditsSummaryProvider.overrideWith(
+        (ref) async => const CreditsSummary(
+          tier: 'free',
+          dailyUsed: 0,
+          dailyLimit: 5000,
+          dailyRemaining: 4200,
+          permanentAvailable: 0,
+          resetAt: 0,
+        ),
+      ),
       transcriptRepositoryProvider.overrideWithValue(repo),
       asrCapabilityProvider.overrideWithValue(capability),
     ],
@@ -243,7 +257,7 @@ void main() {
     },
   );
 
-  group('refresh after language dialog', () {
+  group('unified preflight dialog', () {
     setUp(() async {
       for (final name in ['refresh.mp4', 'deleted.mp4']) {
         await File('${tempDir.path}/$name')
@@ -284,31 +298,32 @@ void main() {
       return container;
     }
 
-    testWidgets('a duration backfilled while the dialog is open is picked up', (
-      tester,
-    ) async {
-      await _insertVideo(
-        db,
-        id: 'refresh-1',
-        vid: 'local-fingerprint-deadbeefcafebabe1234567890abcdef',
-        localUri: '${tempDir.path}/refresh.mp4',
-        durationSeconds: 0,
-      );
+    testWidgets(
+      'opens a single unified dialog with language dropdown, estimate, and Generate transcript CTA',
+      (tester) async {
+        await _insertVideo(
+          db,
+          id: 'refresh-1',
+          vid: 'local-fingerprint-deadbeefcafebabe1234567890abcdef',
+          localUri: '${tempDir.path}/refresh.mp4',
+          durationSeconds: 1200,
+        );
 
-      await pumpTapAndDialog(tester, 'refresh-1');
+        await pumpTapAndDialog(tester, 'refresh-1');
 
-      final row = await db.videoDao.getById('refresh-1');
-      await db.videoDao.insertRow(row!.copyWith(durationSeconds: 1200));
+        expect(find.text('This may take a while'), findsOneWidget);
+        expect(find.text('Current balance: 4,200 credits'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('asr-language-dropdown')),
+          findsOneWidget,
+        );
+        expect(find.text('Generate transcript'), findsOneWidget);
 
-      await tapAndPumpUntilFound(
-        tester,
-        tapTarget: find.text('OK'),
-        expected: find.text('This may take a while'),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('This may take a while'), findsOneWidget);
-    });
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
 
     testWidgets(
       'a row deleted while the dialog is open surfaces an error notice',
@@ -328,13 +343,12 @@ void main() {
         const unsupported = "This source isn't supported";
         await tapAndPumpUntilFound(
           tester,
-          tapTarget: find.text('OK'),
+          tapTarget: find.text('Generate transcript'),
           expected: find.text(unsupported),
         );
         await tester.pumpAndSettle();
 
         expect(find.text(unsupported), findsOneWidget);
-        expect(find.text('This may take a while'), findsNothing);
         expect(
           container.read(asrGenerationControllerProvider('gone-1')).value,
           isNull,

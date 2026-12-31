@@ -34,10 +34,10 @@
   "homeEmptyHint": "Import media or drop a file here to start.",
   "libraryTabAudio": "Audio",
   "libraryTabVideo": "Video",
-  "libraryEmptyAudioTitle": "We couldn't find any audio",
-  "libraryEmptyAudioHint": "Your library doesn't contain any audio content.",
-  "libraryEmptyVideoTitle": "We couldn't find any videos",
-  "libraryEmptyVideoHint": "Your library doesn't contain any video content.",
+  "libraryEmptyAudioTitle": "No audio yet",
+  "libraryEmptyAudioHint": "Import an audio file or podcast to start practicing.",
+  "libraryEmptyVideoTitle": "No videos yet",
+  "libraryEmptyVideoHint": "Import a video file or YouTube link to start practicing.",
   "librarySearchNoMatchesTitle": "No matches",
   "librarySearchNoMatchesHint": "Nothing in your library matches this search.",
   "librarySearchHint": "Search library",
@@ -97,7 +97,6 @@
   "asrErrorNetwork": "Network error. Please check your connection and retry.",
   "asrErrorNoSpeech": "No speech detected in this audio",
   "asrLongMediaConfirmTitle": "This may take a while",
-  "asrLongMediaConfirmContinue": "Continue",
   "asrLongMediaConfirmCancel": "Cancel",
   "actionImport": "Import",
   "importFromFile": "From file…",
@@ -3022,31 +3021,6 @@
   "subtitlesImportSameLanguageError": "Choose different languages for practice and translation tracks.",
   "subtitlesImportPreviewHint": "Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.",
   "asrPreflightTitle": "Generate AI transcript?",
-  "asrPreflightBody": "Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.",
-  "@asrPreflightBody": {
-    "placeholders": {
-      "eta": {
-        "type": "String"
-      },
-      "credits": {
-        "type": "int"
-      }
-    }
-  },
-  "asrPreflightBodyLong": "Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?",
-  "@asrPreflightBodyLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      },
-      "eta": {
-        "type": "String"
-      },
-      "credits": {
-        "type": "int"
-      }
-    }
-  },
   "asrPreflightLocalSubtitlesFound": "{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}",
   "@asrPreflightLocalSubtitlesFound": {
     "placeholders": {
@@ -3570,5 +3544,39 @@
     }
   },
   "vocabularyDueReviewBodyTouch": "Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.",
-  "vocabularySyncRequiresSignIn": "Sign in to sync your vocabulary."
+  "vocabularySyncRequiresSignIn": "Sign in to sync your vocabulary.",
+  "asrGenerateCta": "Generate transcript",
+  "asrPreflightEtaLabel": "Est. time",
+  "asrPreflightCreditsLabel": "Est. credits",
+  "asrPreflightBalanceNote": "Current balance: {credits} credits",
+  "@asrPreflightBalanceNote": {
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "asrPreflightLongNote": "This {minutes}-minute recording may take several minutes.",
+  "@asrPreflightLongNote": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLoadFailed": "Couldn't load cloud library. Check your connection and try again.",
+  "cloudLoadMoreFailed": "Couldn't load more items.",
+  "importBatchCancelled": "Imported {imported} of {total} items before cancelling.",
+  "@importBatchCancelled": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchCancelling": "Cancelling after current file…",
+  "mediaMoreActionsTooltip": "More options"
 }

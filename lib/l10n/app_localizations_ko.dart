@@ -62,16 +62,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get libraryTabVideo => '비디오';
 
   @override
-  String get libraryEmptyAudioTitle => '오디오를 찾을 수 없습니다.';
+  String get libraryEmptyAudioTitle => '아직 오디오가 없습니다';
 
   @override
-  String get libraryEmptyAudioHint => '라이브러리에 오디오 콘텐츠가 없습니다.';
+  String get libraryEmptyAudioHint => '오디오 파일이나 팟캐스트를 가져와 연습을 시작하세요.';
 
   @override
-  String get libraryEmptyVideoTitle => '동영상을 찾을 수 없습니다.';
+  String get libraryEmptyVideoTitle => '아직 동영상이 없습니다';
 
   @override
-  String get libraryEmptyVideoHint => '라이브러리에 비디오 콘텐츠가 없습니다.';
+  String get libraryEmptyVideoHint => '동영상 파일이나 YouTube 링크를 가져와 연습을 시작하세요.';
 
   @override
   String get librarySearchNoMatchesTitle => '일치하는 항목 없음';
@@ -210,9 +210,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => '시간이 좀 걸릴 수 있습니다.';
-
-  @override
-  String get asrLongMediaConfirmContinue => '계속';
 
   @override
   String get asrLongMediaConfirmCancel => '취소';
@@ -4314,16 +4311,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asrPreflightTitle => 'AI 자막을 생성할까요?';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return '예상 시간: $eta · 예상 크레딧: $credits. 클라우드 전사 크레딧을 사용합니다.';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return '$minutes분 오디오의 자막 생성에는 몇 분(예상 $eta)이 걸리며 약 $credits 크레딧을 사용할 수 있습니다. 계속할까요?';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5041,4 +5028,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vocabularySyncRequiresSignIn => '단어장을 동기화하려면 로그인하세요.';
+
+  @override
+  String get asrGenerateCta => '자막 생성';
+
+  @override
+  String get asrPreflightEtaLabel => '예상 시간';
+
+  @override
+  String get asrPreflightCreditsLabel => '예상 크레딧';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return '현재 잔액: $credits 크레딧';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return '이 $minutes분 분량의 미디어는 전사에 몇 분이 걸릴 수 있습니다.';
+  }
+
+  @override
+  String get cloudLoadFailed => '클라우드 라이브러리를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get cloudLoadMoreFailed => '항목을 더 불러오지 못했습니다.';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return '취소하기 전에 $total개 중 $imported개를 가져왔습니다.';
+  }
+
+  @override
+  String get importBatchCancelling => '현재 파일 완료 후 취소 중…';
+
+  @override
+  String get mediaMoreActionsTooltip => '더 많은 옵션';
 }

@@ -62,16 +62,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryTabVideo => '视频';
 
   @override
-  String get libraryEmptyAudioTitle => '未找到任何音频';
+  String get libraryEmptyAudioTitle => '暂无音频';
 
   @override
-  String get libraryEmptyAudioHint => '资料库中暂无音频。';
+  String get libraryEmptyAudioHint => '导入本地音频或播客即可开始练习。';
 
   @override
-  String get libraryEmptyVideoTitle => '未找到任何视频';
+  String get libraryEmptyVideoTitle => '暂无视频';
 
   @override
-  String get libraryEmptyVideoHint => '资料库中暂无视频。';
+  String get libraryEmptyVideoHint => '导入本地视频或 YouTube 链接即可开始练习。';
 
   @override
   String get librarySearchNoMatchesTitle => '没有匹配结果';
@@ -209,9 +209,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => '这可能需要一些时间';
-
-  @override
-  String get asrLongMediaConfirmContinue => '继续';
 
   @override
   String get asrLongMediaConfirmCancel => '取消';
@@ -4238,16 +4235,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrPreflightTitle => '生成 AI 字幕？';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4957,4 +4944,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vocabularySyncRequiresSignIn => '登录后即可同步生词本。';
+
+  @override
+  String get asrGenerateCta => '开始生成字幕';
+
+  @override
+  String get asrPreflightEtaLabel => '预计耗时';
+
+  @override
+  String get asrPreflightCreditsLabel => '预计消耗';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return '当前余额：$credits 积分';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return '这段 $minutes 分钟的媒体可能需要数分钟完成转写。';
+  }
+
+  @override
+  String get cloudLoadFailed => '无法加载云端资料库，请检查网络后重试。';
+
+  @override
+  String get cloudLoadMoreFailed => '加载更多失败。';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return '已取消，取消前导入了 $imported/$total 项。';
+  }
+
+  @override
+  String get importBatchCancelling => '当前文件完成后取消…';
+
+  @override
+  String get mediaMoreActionsTooltip => '更多选项';
 }

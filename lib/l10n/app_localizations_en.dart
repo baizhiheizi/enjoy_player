@@ -62,18 +62,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryTabVideo => 'Video';
 
   @override
-  String get libraryEmptyAudioTitle => 'We couldn\'t find any audio';
+  String get libraryEmptyAudioTitle => 'No audio yet';
 
   @override
   String get libraryEmptyAudioHint =>
-      'Your library doesn\'t contain any audio content.';
+      'Import an audio file or podcast to start practicing.';
 
   @override
-  String get libraryEmptyVideoTitle => 'We couldn\'t find any videos';
+  String get libraryEmptyVideoTitle => 'No videos yet';
 
   @override
   String get libraryEmptyVideoHint =>
-      'Your library doesn\'t contain any video content.';
+      'Import a video file or YouTube link to start practicing.';
 
   @override
   String get librarySearchNoMatchesTitle => 'No matches';
@@ -224,9 +224,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => 'This may take a while';
-
-  @override
-  String get asrLongMediaConfirmContinue => 'Continue';
 
   @override
   String get asrLongMediaConfirmCancel => 'Cancel';
@@ -4456,16 +4453,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrPreflightTitle => 'Generate AI transcript?';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return 'Estimated time: $eta · Estimated credits: $credits. This uses cloud transcription credits.';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return 'Generating a transcript for $minutes minutes of audio may take several minutes (estimated $eta) and use about $credits credits. Continue?';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5218,4 +5205,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabularySyncRequiresSignIn => 'Sign in to sync your vocabulary.';
+
+  @override
+  String get asrGenerateCta => 'Generate transcript';
+
+  @override
+  String get asrPreflightEtaLabel => 'Est. time';
+
+  @override
+  String get asrPreflightCreditsLabel => 'Est. credits';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return 'Current balance: $credits credits';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return 'This $minutes-minute recording may take several minutes.';
+  }
+
+  @override
+  String get cloudLoadFailed =>
+      'Couldn\'t load cloud library. Check your connection and try again.';
+
+  @override
+  String get cloudLoadMoreFailed => 'Couldn\'t load more items.';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return 'Imported $imported of $total items before cancelling.';
+  }
+
+  @override
+  String get importBatchCancelling => 'Cancelling after current file…';
+
+  @override
+  String get mediaMoreActionsTooltip => 'More options';
 }

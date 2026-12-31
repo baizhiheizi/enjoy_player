@@ -7,11 +7,13 @@ import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/artwork_stack.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/media_card_sync_badge.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/mono_chips.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/pressable.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/tile_overlays.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +33,8 @@ class MediaCardRow extends StatelessWidget {
     this.isVideo = false,
     this.accentColor,
     this.trailing,
+    this.onMoreActions,
+    this.moreActionsTooltip,
     this.onDelete,
     this.deleteTooltip,
     this.onLanguageTap,
@@ -68,8 +72,13 @@ class MediaCardRow extends StatelessWidget {
   final Color? accentColor;
   final Widget? trailing;
 
-  /// When non-null (and [trailing] is null): delete beside the chevron on pointer platforms;
-  /// on Android / iOS, long-press opens a bottom sheet with delete.
+  /// Overflow actions (`⋯`) shown visibly on touch/compact widths and on hover
+  /// on desktop, and invoked on mobile long-press when [trailing] is null.
+  final VoidCallback? onMoreActions;
+  final String? moreActionsTooltip;
+
+  /// When non-null (and [trailing] / [onMoreActions] are null): delete beside
+  /// the chevron on pointer platforms; mobile long-press opens delete sheet.
   final VoidCallback? onDelete;
 
   /// Label for hover tooltip and mobile delete sheet when [onDelete] is non-null.
@@ -109,24 +118,31 @@ class MediaCardRow extends StatelessWidget {
                 ),
               ),
     ];
+    final compactViewport =
+        isMobilePlatform ||
+        MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final Widget? action;
     if (trailing != null) {
       action = trailing;
+    } else if (onMoreActions != null) {
+      action = MediaCardMoreTrigger(
+        alwaysVisible: compactViewport,
+        hoverListenable: hoverListenable,
+        tooltip: moreActionsTooltip,
+        onPressed: onMoreActions!,
+        size: compactViewport ? t.iconButtonSizePhone : 34,
+      );
     } else if (onDelete != null && showMediaCardPointerDeleteButton()) {
       action = ValueListenableBuilder<bool>(
         valueListenable: hoverListenable,
         builder: (context, hover, child) =>
             MediaCardHoverReveal(hover: hover, child: child!),
-        child: IconButton(
-          iconSize: 17,
-          style: IconButton.styleFrom(
-            fixedSize: const Size(34, 34),
-            minimumSize: const Size(34, 34),
-            padding: EdgeInsets.zero,
-          ),
+        child: EnjoyIconButton(
+          icon: EnjoyIcons.delete,
+          variant: EnjoyButtonVariant.ghost,
+          size: 34,
           tooltip: mediaCardDeleteTooltip(context, deleteTooltip),
           onPressed: onDelete,
-          icon: Icon(EnjoyIcons.delete, color: t.ink3),
         ),
       );
     } else {
@@ -152,6 +168,7 @@ class MediaCardRow extends StatelessWidget {
 
     return MediaCardPressable(
       onTap: onTap,
+      onMoreActions: trailing == null ? onMoreActions : null,
       onDelete: trailing == null ? onDelete : null,
       deleteTooltip: deleteTooltip,
       borderRadius: BorderRadius.circular(t.radiusTile),

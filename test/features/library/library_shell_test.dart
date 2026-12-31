@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
@@ -166,21 +167,69 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final refreshRows = find
-          .ancestor(
-            of: find.byTooltip('Refresh this tab'),
-            matching: find.byType(Row),
-          )
-          .evaluate();
-      final segmentRows = find
-          .ancestor(of: find.text('Cloud').first, matching: find.byType(Row))
-          .evaluate();
+      final titleRect = tester.getRect(find.text('Library'));
+      final refreshRect = tester.getRect(find.byTooltip('Refresh this tab'));
       expect(
-        refreshRows.where(segmentRows.contains),
-        isNotEmpty,
-        reason: 'refresh button and source toggle share one row',
+        (titleRect.center.dy - refreshRect.center.dy).abs(),
+        lessThan(24),
+        reason: 'refresh button stays aligned with Library title on row 1',
       );
+      expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'mobile local Import button shares title row without orphan row and desktop hides Discover + duplicate / keycap',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final router = GoRouter(
+          initialLocation: '/library',
+          routes: [
+            GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          _themedRouter(
+            router: router,
+            overrides: [
+              authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+              libraryFilteredListsProvider.overrideWith(
+                (ref) => Stream.value((audio: <Media>[], video: <Media>[])),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final titleRect = tester.getRect(find.text('Library'));
+        final importRect = tester.getRect(find.byTooltip('Import'));
+        final discoverRect = tester.getRect(
+          find.byKey(const ValueKey<String>('library-source-discover')),
+        );
+        expect(
+          (titleRect.center.dy - importRect.center.dy).abs(),
+          lessThan(24),
+        );
+        expect(
+          (titleRect.center.dy - discoverRect.center.dy).abs(),
+          lessThan(24),
+        );
+
+        tester.view.physicalSize = const Size(1280, 800);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('library-source-discover')),
+          findsNothing,
+        );
+        expect(find.byType(EnjoyKeycap), findsNothing);
+      },
+    );
 
     testWidgets('source toggle navigates to cloud query', (tester) async {
       final router = GoRouter(

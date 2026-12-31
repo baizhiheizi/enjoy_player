@@ -21,7 +21,7 @@ class MediaCardDurationBadge extends StatelessWidget {
 /// (Home) or beside the title (Library).
 enum MediaCardLanguagePlacement { cover, title }
 
-/// Mono ink3 language code beside a tile title (Library).
+/// 22px sunk mono language pill beside a tile title (Library / Cloud).
 class MediaCardTitleLanguage extends StatelessWidget {
   const MediaCardTitleLanguage({
     super.key,
@@ -36,19 +36,14 @@ class MediaCardTitleLanguage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: Text(
-        label,
-        style: enjoyMonoStyle(
-          context,
-          size: 11,
-          weight: FontWeight.w600,
-          color: EnjoyThemeTokens.of(context).ink3,
-        ),
-      ),
+    final t = EnjoyThemeTokens.of(context);
+    return MediaCardMonoChip(
+      label: label,
+      fillColor: t.sunk,
+      textColor: t.ink2,
+      onTap: onTap,
+      tooltip: tooltip,
     );
-    return mediaCardTappableChip(onTap, text, tooltip: tooltip);
   }
 }
 

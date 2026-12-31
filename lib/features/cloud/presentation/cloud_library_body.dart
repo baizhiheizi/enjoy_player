@@ -4,16 +4,20 @@ library;
 import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/generative_media_cover.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
@@ -45,9 +49,16 @@ final activePlaybackMediaIdProvider = Provider<String?>((ref) => null);
 
 /// Paginated cloud catalog mounted inside the unified Library shell.
 class CloudLibraryBody extends ConsumerStatefulWidget {
-  const CloudLibraryBody({required this.tabController, super.key});
+  const CloudLibraryBody({
+    required this.tabController,
+    this.horizontalInset,
+    this.paneWidth,
+    super.key,
+  });
 
   final TabController tabController;
+  final double? horizontalInset;
+  final double? paneWidth;
 
   @override
   ConsumerState<CloudLibraryBody> createState() => CloudLibraryBodyState();
@@ -125,6 +136,15 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final resolvedPaneWidth =
+        widget.paneWidth ?? MediaQuery.sizeOf(context).width;
+    final resolvedInset =
+        widget.horizontalInset ??
+        EnjoyPageMetrics.of(
+          context,
+          kind: EnjoyPageKind.browse,
+          paneWidth: resolvedPaneWidth,
+        ).horizontalInset;
     ref.listen<CloudSortOrder>(cloudSortOrderProvider, (previous, next) {
       if (previous != next) unawaited(_loadInitial());
     });
@@ -142,7 +162,15 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
             skeleton: const SkeletonMediaGrid(),
             emptyTitle: l10n.cloudEmptyVideoTitle,
             emptySubtitle: l10n.cloudEmptyVideoSubtitle,
-            contentBuilder: _cloudVideoPageContent,
+            contentBuilder: (context, scroll, page, onLoadMore) =>
+                _cloudVideoPageContent(
+                  context,
+                  scroll,
+                  page,
+                  inset: resolvedInset,
+                  paneWidth: resolvedPaneWidth,
+                  onRetryLoadMore: onLoadMore,
+                ),
           ),
           _CloudPagedMedia(
             page: _audios,
@@ -152,7 +180,14 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
             skeleton: const SkeletonMediaList(),
             emptyTitle: l10n.cloudEmptyAudioTitle,
             emptySubtitle: l10n.cloudEmptyAudioSubtitle,
-            contentBuilder: _cloudAudioPageContent,
+            contentBuilder: (context, scroll, page, onLoadMore) =>
+                _cloudAudioPageContent(
+                  context,
+                  scroll,
+                  page,
+                  inset: resolvedInset,
+                  onRetryLoadMore: onLoadMore,
+                ),
           ),
         ],
       ),
@@ -163,85 +198,129 @@ class CloudLibraryBodyState extends ConsumerState<CloudLibraryBody> {
 const _kCloudVideoKeyPrefix = 'cloud-video-';
 const _kCloudAudioKeyPrefix = 'cloud-audio-';
 
+Widget _cloudPaginationFooterSliver(
+  BuildContext context,
+  _CloudPagedList page,
+  Future<void> Function() onRetryLoadMore,
+) {
+  final t = EnjoyThemeTokens.of(context);
+  final l10n = AppLocalizations.of(context)!;
+  if (page.loading && !page.done) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: t.space16),
+        child: const Center(child: LoadingIcon(size: 20)),
+      ),
+    );
+  }
+  if (page.error != null) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: t.space12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                l10n.cloudLoadMoreFailed,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: t.ink2),
+              ),
+            ),
+            SizedBox(width: t.space8),
+            EnjoyButton.ghost(
+              size: EnjoyButtonSize.small,
+              onPressed: () => unawaited(onRetryLoadMore()),
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  return const SliverToBoxAdapter(child: SizedBox.shrink());
+}
+
 Widget _cloudVideoPageContent(
   BuildContext context,
   ScrollController scroll,
-  _CloudPagedList page,
-) {
+  _CloudPagedList page, {
+  required double inset,
+  required double paneWidth,
+  required Future<void> Function() onRetryLoadMore,
+}) {
   final t = EnjoyThemeTokens.of(context);
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      final crossAxisExtent = constraints.maxWidth - t.space16 * 2;
-      return GridView.builder(
-        controller: scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(t.space16),
-        gridDelegate: mediaCardTileGridDelegateForMaxTileWidth(
-          crossAxisExtent: crossAxisExtent,
+  final crossAxisExtent = (paneWidth - inset * 2).clamp(160.0, double.infinity);
+  return CustomScrollView(
+    controller: scroll,
+    physics: const AlwaysScrollableScrollPhysics(),
+    slivers: [
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(inset, t.space4, inset, t.space32),
+        sliver: SliverGrid(
+          gridDelegate: mediaCardTileGridDelegateForMinTileWidth(
+            crossAxisExtent: crossAxisExtent,
+            textScaler: MediaQuery.textScalerOf(context),
+          ),
+          delegate: mediaCardKeyedDelegate(
+            items: page.items,
+            keyPrefix: _kCloudVideoKeyPrefix,
+            idOf: (item) => item.id,
+            tileBuilder: (context, item) => _CloudVideoTile(item: item),
+          ),
         ),
-        itemCount: page.items.length + (page.loading && !page.done ? 1 : 0),
-        findChildIndexCallback: (key) => findSliverIndexByPrefixedId(
-          items: page.items,
-          key: key,
-          prefix: _kCloudVideoKeyPrefix,
-          idOf: (item) => item.id,
-        ),
-        itemBuilder: (context, index) {
-          if (index >= page.items.length) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.all(t.space24),
-                child: Skeleton.circle(diameter: 32),
-              ),
-            );
-          }
-          final item = page.items[index];
-          return Align(
-            key: ValueKey<String>('$_kCloudVideoKeyPrefix${item.id}'),
-            alignment: Alignment.topCenter,
-            child: _CloudVideoTile(item: item),
-          );
-        },
-      );
-    },
+      ),
+      _cloudPaginationFooterSliver(context, page, onRetryLoadMore),
+    ],
   );
 }
 
 Widget _cloudAudioPageContent(
   BuildContext context,
   ScrollController scroll,
-  _CloudPagedList page,
-) {
+  _CloudPagedList page, {
+  required double inset,
+  required Future<void> Function() onRetryLoadMore,
+}) {
   final t = EnjoyThemeTokens.of(context);
-  return ListView.custom(
+  return CustomScrollView(
     controller: scroll,
     physics: const AlwaysScrollableScrollPhysics(),
-    padding: EdgeInsets.fromLTRB(t.space16, t.space8, t.space16, t.space24),
-    childrenDelegate: SliverChildBuilderDelegate(
-      (context, index) {
-        if (index == page.items.length * 2) {
-          if (page.loading) {
-            return Padding(
-              padding: EdgeInsets.all(t.space16),
-              child: Center(child: Skeleton.circle(diameter: 28)),
-            );
-          }
-          return const SizedBox.shrink();
-        }
-        if (index.isOdd) return SizedBox(height: t.space8);
-        final item = page.items[index ~/ 2];
-        return _CloudAudioRow(
-          key: ValueKey<String>('$_kCloudAudioKeyPrefix${item.id}'),
-          item: item,
-        );
-      },
-      childCount: page.items.length * 2 + 1,
-      findChildIndexCallback: sliverPrefixedIdLookup<RemoteLibraryItem>(
-        items: page.items,
-        prefix: _kCloudAudioKeyPrefix,
-        idOf: (item) => item.id,
-        indexMapper: (itemIndex) => itemIndex * 2,
+    slivers: [
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(inset, t.space4, inset, t.space32),
+        sliver: DecoratedSliver(
+          decoration: ShapeDecoration(
+            color: t.paper,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusCard),
+              side: BorderSide(color: t.line),
+            ),
+          ),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                if (index.isOdd) {
+                  return Divider(height: 1, thickness: 1, color: t.line);
+                }
+                final item = page.items[index ~/ 2];
+                return _CloudAudioRow(
+                  key: ValueKey<String>('$_kCloudAudioKeyPrefix${item.id}'),
+                  item: item,
+                );
+              },
+              childCount: page.items.isEmpty ? 0 : page.items.length * 2 - 1,
+              findChildIndexCallback: sliverPrefixedIdLookup<RemoteLibraryItem>(
+                items: page.items,
+                prefix: _kCloudAudioKeyPrefix,
+                idOf: (item) => item.id,
+                indexMapper: (itemIndex) => itemIndex * 2,
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
+      _cloudPaginationFooterSliver(context, page, onRetryLoadMore),
+    ],
   );
 }

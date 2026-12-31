@@ -155,44 +155,54 @@ class _EditMediaDetailsDialogState
               ),
             ),
             SizedBox(height: t.space12),
-            EnjoyPressable(
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              pressedScale: 1,
-              washColor: t.sunk,
-              semanticsLabel: l10n.mediaLanguagePickerTitle,
-              onTap: Haptics.wrapTap(context, _pickLanguage),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: t.space12,
-                  vertical: t.space12,
+            DecoratedBox(
+              key: const ValueKey('edit-media-language-selector'),
+              decoration: ShapeDecoration(
+                color: t.paper,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(t.radiusControl),
+                  side: BorderSide(color: t.line),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.mediaLanguagePickerTitle,
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: t.ink2),
-                          ),
-                          SizedBox(height: t.space4),
-                          Text(
-                            focusLanguageLabel(l10n, _language),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                        ],
+              ),
+              child: EnjoyPressable(
+                borderRadius: BorderRadius.circular(t.radiusControl),
+                pressedScale: 1,
+                washColor: t.sunk,
+                semanticsLabel: l10n.mediaLanguagePickerTitle,
+                onTap: Haptics.wrapTap(context, _pickLanguage),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.space12,
+                    vertical: t.space12,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.mediaLanguagePickerTitle,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: t.ink2),
+                            ),
+                            SizedBox(height: t.space4),
+                            Text(
+                              focusLanguageLabel(l10n, _language),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      EnjoyIcons.chevronRightDirectional,
-                      size: 18,
-                      color: t.ink3,
-                    ),
-                  ],
+                      Icon(
+                        EnjoyIcons.chevronRightDirectional,
+                        size: 18,
+                        color: t.ink3,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

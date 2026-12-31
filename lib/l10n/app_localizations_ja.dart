@@ -62,16 +62,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryTabVideo => 'ビデオ';
 
   @override
-  String get libraryEmptyAudioTitle => '音声が見つかりませんでした';
+  String get libraryEmptyAudioTitle => '音声はまだありません';
 
   @override
-  String get libraryEmptyAudioHint => 'ライブラリにはオーディオ コンテンツが含まれていません。';
+  String get libraryEmptyAudioHint => '音声ファイルやポッドキャストをインポートして練習を始めましょう。';
 
   @override
-  String get libraryEmptyVideoTitle => '動画が見つかりませんでした';
+  String get libraryEmptyVideoTitle => '動画はまだありません';
 
   @override
-  String get libraryEmptyVideoHint => 'ライブラリにはビデオ コンテンツが含まれていません。';
+  String get libraryEmptyVideoHint => '動画ファイルや YouTube リンクをインポートして練習を始めましょう。';
 
   @override
   String get librarySearchNoMatchesTitle => '一致しません';
@@ -211,9 +211,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => 'しばらく時間がかかる場合があります';
-
-  @override
-  String get asrLongMediaConfirmContinue => '続く';
 
   @override
   String get asrLongMediaConfirmCancel => 'キャンセル';
@@ -4317,16 +4314,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get asrPreflightTitle => 'AI 字幕を生成しますか？';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5042,4 +5029,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vocabularySyncRequiresSignIn => '単語帳を同期するにはサインインしてください。';
+
+  @override
+  String get asrGenerateCta => '字幕を生成';
+
+  @override
+  String get asrPreflightEtaLabel => '推定時間';
+
+  @override
+  String get asrPreflightCreditsLabel => '推定クレジット';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return '現在の残高：$credits クレジット';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return 'この $minutes 分のメディアは文字起こしに数分かかる場合があります。';
+  }
+
+  @override
+  String get cloudLoadFailed => 'クラウドライブラリを読み込めませんでした。接続を確認して再試行してください。';
+
+  @override
+  String get cloudLoadMoreFailed => 'さらに読み込めませんでした。';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return 'キャンセル前に $total 件中 $imported 件をインポートしました。';
+  }
+
+  @override
+  String get importBatchCancelling => '現在のファイル完了後にキャンセルします…';
+
+  @override
+  String get mediaMoreActionsTooltip => 'その他のオプション';
 }
