@@ -54,10 +54,10 @@ class EnjoyAvatar extends StatelessWidget {
             height: size,
             fit: BoxFit.cover,
             memCacheWidth: (size * 3).round(),
-            errorWidget: (_, _, _) => _initialsFace(start, end),
-            placeholder: (_, _) => _initialsFace(start, end),
+            errorWidget: (_, _, _) => _initialsFace(context, start, end),
+            placeholder: (_, _) => _initialsFace(context, start, end),
           )
-        : _initialsFace(start, end);
+        : _initialsFace(context, start, end);
 
     return Container(
       width: size,
@@ -80,7 +80,7 @@ class EnjoyAvatar extends StatelessWidget {
     );
   }
 
-  Widget _initialsFace(Color start, Color end) {
+  Widget _initialsFace(BuildContext context, Color start, Color end) {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -97,7 +97,7 @@ class EnjoyAvatar extends StatelessWidget {
             fontSize: size * 0.38,
             fontWeight: FontWeight.w600,
             height: 1,
-            letterSpacing: -0.2,
+            letterSpacing: enjoyLetterSpacing(context, -0.2),
           ),
         ),
       ),
@@ -178,8 +178,8 @@ class EnjoyTierBadge extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: fg,
                 fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
+                fontWeight: FontWeight.w600,
+                letterSpacing: enjoyLetterSpacing(context, 0.2),
                 height: 1.3,
               ),
             ),

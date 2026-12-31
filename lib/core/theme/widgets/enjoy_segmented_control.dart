@@ -99,7 +99,7 @@ class EnjoySegmentedControl<T> extends StatelessWidget {
               textStyle: tt.labelMedium?.copyWith(
                 fontSize: compact ? 12.5 : 13.5,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.05,
+                letterSpacing: enjoyLetterSpacing(context, -0.05),
                 color: i == index ? t.ink : t.ink2,
               ),
               onTap: onChanged == null || i == index

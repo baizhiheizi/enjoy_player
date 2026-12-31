@@ -38,37 +38,76 @@ class SidebarSearchBox extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
-
-    OutlineInputBorder searchBorder(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusControl - 1),
-          borderSide: BorderSide(color: color, width: width),
-        );
+    final light = Theme.of(context).brightness == Brightness.light;
+    final radius = BorderRadius.circular(t.radiusControl - 1);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Tooltip(
         message: tooltip,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(t.radiusControl - 1),
-            ),
-            shadows: Theme.of(context).brightness == Brightness.light
-                ? t.shadowLift
-                : const [],
-          ),
-          child: SizedBox(
-            height: 38,
-            child: ListenableBuilder(
-              listenable: Listenable.merge([focusNode, controller]),
-              builder: (context, _) {
-                final showKeycap =
-                    isDesktop &&
-                    searchKeys.isNotEmpty &&
-                    !focusNode.hasFocus &&
-                    controller.text.isEmpty;
-                return TextField(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([focusNode, controller]),
+          builder: (context, _) {
+            final focused = focusNode.hasFocus;
+            final hasText = controller.text.isNotEmpty;
+            final showKeycap =
+                isDesktop && searchKeys.isNotEmpty && !focused && !hasText;
+
+            Widget? suffix;
+            if (hasText) {
+              suffix = Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: Center(
+                  widthFactor: 1,
+                  child: Tooltip(
+                    message: l10n.librarySearchClear,
+                    child: EnjoyPressable(
+                      onTap: () {
+                        controller.clear();
+                        ref.read(librarySearchProvider.notifier).clear();
+                      },
+                      borderRadius: BorderRadius.circular(t.radiusFull),
+                      semanticsLabel: l10n.librarySearchClear,
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Center(
+                          child: Icon(
+                            EnjoyIcons.close,
+                            size: 14,
+                            color: t.ink3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            } else if (showKeycap) {
+              suffix = Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Center(
+                  widthFactor: 1,
+                  child: EnjoyKeycap(label: searchKeys),
+                ),
+              );
+            }
+
+            return DecoratedBox(
+              decoration: ShapeDecoration(
+                color: t.paper,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: radius,
+                  side: BorderSide(
+                    color: focused ? t.original : t.line,
+                    width: focused ? 1.5 : 1,
+                  ),
+                ),
+                shadows: light ? t.shadowLift : const [],
+              ),
+              child: SizedBox(
+                height: 38,
+                child: TextField(
                   focusNode: focusNode,
                   controller: controller,
                   onTap: () =>
@@ -94,28 +133,19 @@ class SidebarSearchBox extends ConsumerWidget {
                       minWidth: 36,
                       minHeight: 38,
                     ),
-                    suffixIcon: showKeycap
-                        ? Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: Center(
-                              widthFactor: 1,
-                              child: EnjoyKeycap(label: searchKeys),
-                            ),
-                          )
-                        : null,
+                    suffixIcon: suffix,
                     suffixIconConstraints: const BoxConstraints(minHeight: 38),
-                    filled: true,
-                    fillColor: t.paper,
-                    border: searchBorder(Colors.transparent),
-                    enabledBorder: searchBorder(t.line),
-                    focusedBorder: searchBorder(t.original, 1.5),
-                    contentPadding: EdgeInsets.zero,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsetsDirectional.only(end: 10),
                     isDense: true,
                   ),
-                );
-              },
-            ),
-          ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -188,6 +218,12 @@ class SidebarSyncStatusLine extends ConsumerWidget {
         ? l10n.syncSettingsTileSubtitleUpToDate
         : l10n.syncSettingsTileSubtitleCounts(pending, failed);
 
+    final (IconData icon, Color iconColor, Color textColor) = failed > 0
+        ? (EnjoyIcons.warning, t.danger, t.danger)
+        : pending > 0
+        ? (EnjoyIcons.refresh, t.ink2, t.ink2)
+        : (EnjoyIcons.check, t.originalInk, t.ink3);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: EnjoyPressable(
@@ -199,11 +235,7 @@ class SidebarSyncStatusLine extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
-                Icon(
-                  EnjoyIcons.check,
-                  size: 14,
-                  color: upToDate ? t.originalInk : t.ink3,
-                ),
+                Icon(icon, size: 14, color: iconColor),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -211,7 +243,7 @@ class SidebarSyncStatusLine extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontSize: 12.5, color: t.ink3),
+                        ?.copyWith(fontSize: 12.5, color: textColor),
                   ),
                 ),
               ],

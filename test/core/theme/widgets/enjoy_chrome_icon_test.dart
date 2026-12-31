@@ -32,4 +32,27 @@ void main() {
     expect(find.byIcon(EnjoyChromeGlyph.home.filledIcon), findsOneWidget);
     expect(EnjoyChromeGlyph.home.filledIcon, isNot(EnjoyChromeGlyph.home.icon));
   });
+
+  testWidgets('omits raw English semanticLabel so parent labels govern a11y', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(Brightness.dark),
+        home: const Scaffold(
+          body: Center(
+            child: EnjoyChromeIcon(EnjoyChromeGlyph.vocabulary, filled: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final icon = tester.widget<Icon>(find.byType(Icon));
+    expect(icon.semanticLabel, isNull);
+    expect(icon.icon, EnjoyChromeGlyph.vocabulary.filledIcon);
+    expect(
+      EnjoyChromeGlyph.vocabulary.filledIcon,
+      isNot(EnjoyChromeGlyph.vocabulary.icon),
+    );
+  });
 }

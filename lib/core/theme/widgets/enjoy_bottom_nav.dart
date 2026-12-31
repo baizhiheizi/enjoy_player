@@ -4,9 +4,12 @@
 /// brandSoft pill, a filled glyph in brandInk, and a 600 label.
 library;
 
+import 'dart:math' as math;
+
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EnjoyBottomNavDestination {
@@ -57,13 +60,14 @@ class EnjoyBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomPad = math.max(6.0, bottomInset);
 
     return Container(
       decoration: BoxDecoration(
         color: t.paper,
         border: Border(top: BorderSide(color: t.line)),
       ),
-      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomInset),
+      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPad),
       constraints: BoxConstraints(minHeight: contentHeight + bottomInset),
       child: Row(
         children: [
@@ -164,7 +168,7 @@ class _EnjoyBottomNavItem extends StatelessWidget {
               height: 1.2,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: color,
-              letterSpacing: 0.05,
+              letterSpacing: enjoyLetterSpacing(context, 0.05),
             ),
           ),
         ],

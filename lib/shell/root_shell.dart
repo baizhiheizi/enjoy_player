@@ -58,6 +58,7 @@ class _RootShellState extends ConsumerState<RootShell> {
     AppRoutes.settings,
     kSubscriptionRoutePath,
     kCreditsRoutePath,
+    kPronunciationRoutePath,
     AppRoutes.vocabulary,
   };
 
@@ -145,7 +146,7 @@ class _RootShellState extends ConsumerState<RootShell> {
                           ),
                           EnjoyBottomNavDestination(
                             icon: EnjoyIcons.library,
-                            selectedIcon: EnjoyIcons.library,
+                            selectedIcon: EnjoyIcons.libraryNavFill,
                             iconWidget: const EnjoyChromeIcon(
                               EnjoyChromeGlyph.library,
                             ),
@@ -198,7 +199,7 @@ class _RootShellState extends ConsumerState<RootShell> {
                   if (playerWithTransport) {
                     return Scaffold(
                       backgroundColor: Colors.transparent,
-                      extendBody: true,
+                      extendBody: false,
                       body: SafeArea(
                         bottom: false,
                         child: SizedBox.expand(child: widget.child),
@@ -217,7 +218,13 @@ class _RootShellState extends ConsumerState<RootShell> {
                       child: Padding(
                         key: const ValueKey<String>('root-shell-content'),
                         padding: EdgeInsets.only(bottom: bottomClearance),
-                        child: widget.child,
+                        child: Builder(
+                          builder: (bodyContext) => MediaQuery.removePadding(
+                            context: bodyContext,
+                            removeBottom: bottomClearance > 0,
+                            child: widget.child,
+                          ),
+                        ),
                       ),
                     ),
                     bottomNavigationBar: bottomNav == null

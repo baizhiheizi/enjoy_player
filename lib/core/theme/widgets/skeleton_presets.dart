@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton_primitives.dart'
     show Skeleton, SkeletonTickerHost;
 import 'package:material_ui/material_ui.dart';
@@ -109,31 +112,36 @@ class SkeletonMediaGrid extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final padding = EdgeInsets.all(t.space16);
-          const gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.72,
+          final maxWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 600.0;
+          final crossAxisExtent = math.max(120.0, maxWidth - t.space16 * 2);
+          final gridDelegate = mediaCardTileGridDelegateForMaxTileWidth(
+            crossAxisExtent: crossAxisExtent,
+            textScaler: MediaQuery.textScalerOf(context),
           );
           Widget cell(BuildContext context, int index) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, c) {
-                      return Skeleton.box(
-                        width: c.maxWidth,
-                        height: c.maxHeight,
-                        borderRadius: BorderRadius.circular(t.radiusXl),
-                      );
-                    },
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Skeleton.box(
+                    width: double.infinity,
+                    height: double.infinity,
+                    borderRadius: BorderRadius.circular(t.radiusTile),
                   ),
                 ),
                 SizedBox(height: t.space8),
                 Skeleton.line(width: double.infinity, height: 14),
                 SizedBox(height: t.space4),
-                Skeleton.line(width: 120, height: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: Skeleton.line(width: double.infinity, height: 12),
+                  ),
+                ),
               ],
             );
           }

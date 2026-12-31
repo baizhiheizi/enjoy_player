@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/colors.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,5 +91,80 @@ void main() {
     final darkTheme = buildAppTheme(Brightness.dark);
     final cs = darkTheme.colorScheme;
     expect(_contrastRatio(cs.onError, cs.error), greaterThanOrEqualTo(4.5));
+  });
+
+  test(
+    'SnackBar actionTextColor and closeIconColor meet WCAG AA in both themes',
+    () {
+      for (final brightness in Brightness.values) {
+        final theme = buildAppTheme(brightness);
+        final sb = theme.snackBarTheme;
+        expect(
+          _contrastRatio(sb.actionTextColor!, sb.backgroundColor!),
+          greaterThanOrEqualTo(4.5),
+          reason: '${brightness.name} SnackBar actionTextColor on background',
+        );
+        expect(
+          _contrastRatio(sb.closeIconColor!, sb.backgroundColor!),
+          greaterThanOrEqualTo(4.5),
+          reason: '${brightness.name} SnackBar closeIconColor on background',
+        );
+      }
+    },
+  );
+
+  test('scoreGood and scoreWarn meet WCAG AA on paper, ground, and sunk', () {
+    for (final brightness in Brightness.values) {
+      final t = EnjoyThemeTokens.build(AppColors.colorScheme(brightness));
+      for (final surface in [t.paper, t.ground, t.sunk]) {
+        expect(
+          _contrastRatio(t.scoreGood, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '${brightness.name} scoreGood against $surface',
+        );
+        expect(
+          _contrastRatio(t.scoreWarn, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '${brightness.name} scoreWarn against $surface',
+        );
+      }
+    }
+  });
+
+  test('vocab status swatches meet >= 3:1 UI contrast on paper and sunk', () {
+    for (final brightness in Brightness.values) {
+      final t = EnjoyThemeTokens.build(AppColors.colorScheme(brightness));
+      final swatches = [
+        t.vocabNew,
+        t.vocabLearning,
+        t.vocabReviewing,
+        t.vocabMastered,
+      ];
+      for (final swatch in swatches) {
+        expect(
+          _contrastRatio(swatch, t.paper),
+          greaterThanOrEqualTo(3.0),
+          reason: '${brightness.name} swatch $swatch against paper',
+        );
+        expect(
+          _contrastRatio(swatch, t.sunk),
+          greaterThanOrEqualTo(3.0),
+          reason: '${brightness.name} swatch $swatch against sunk',
+        );
+      }
+    }
+  });
+
+  test('slider thumb fill avoids glaring white in dark theme', () {
+    final lightTheme = buildAppTheme(Brightness.light);
+    final darkTheme = buildAppTheme(Brightness.dark);
+    final darkTokens = darkTheme.extension<EnjoyThemeTokens>()!;
+
+    expect(lightTheme.sliderTheme.thumbColor, Colors.white);
+    expect(darkTheme.sliderTheme.thumbColor, darkTokens.raised);
+    final darkPaints = debugSliderThumbCachedPaints(
+      darkTheme.sliderTheme.thumbShape,
+    )!;
+    expect(darkPaints[1].color.toARGB32(), darkTokens.raised.toARGB32());
   });
 }

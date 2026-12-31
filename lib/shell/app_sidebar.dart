@@ -6,6 +6,7 @@ import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
@@ -158,7 +159,7 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                             style: tt.titleSmall?.copyWith(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
+                              letterSpacing: enjoyLetterSpacing(context, -0.2),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -178,9 +179,11 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
 
                 NavItemPill(
                   icon: EnjoyIcons.home,
+                  selectedIcon: EnjoyIcons.homeFill,
                   iconWidget: const EnjoyChromeIcon(EnjoyChromeGlyph.home),
                   selectedIconWidget: const EnjoyChromeIcon(
                     EnjoyChromeGlyph.home,
+                    filled: true,
                   ),
                   label: l10n.homeTitle,
                   selected: path == AppRoutes.home,
@@ -188,9 +191,11 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.compass,
+                  selectedIcon: EnjoyIcons.compassFill,
                   iconWidget: const EnjoyChromeIcon(EnjoyChromeGlyph.compass),
                   selectedIconWidget: const EnjoyChromeIcon(
                     EnjoyChromeGlyph.compass,
+                    filled: true,
                   ),
                   label: l10n.discoverTitle,
                   selected: path.startsWith(AppRoutes.discover),
@@ -198,9 +203,11 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.library,
+                  selectedIcon: EnjoyIcons.libraryNavFill,
                   iconWidget: const EnjoyChromeIcon(EnjoyChromeGlyph.library),
                   selectedIconWidget: const EnjoyChromeIcon(
                     EnjoyChromeGlyph.library,
+                    filled: true,
                   ),
                   label: l10n.libraryTitle,
                   selected:
@@ -210,13 +217,27 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                 ),
                 NavItemPill(
                   icon: EnjoyIcons.book,
+                  selectedIcon: EnjoyIcons.bookFill,
+                  iconWidget: const EnjoyChromeIcon(
+                    EnjoyChromeGlyph.vocabulary,
+                  ),
+                  selectedIconWidget: const EnjoyChromeIcon(
+                    EnjoyChromeGlyph.vocabulary,
+                    filled: true,
+                  ),
                   label: l10n.vocabularyTitle,
                   selected: path.startsWith(AppRoutes.vocabulary),
                   onTap: () => context.go(AppRoutes.vocabulary),
                   trailing: const SidebarVocabularyDueBadge(),
                 ),
                 NavItemPill(
-                  icon: EnjoyIcons.edit,
+                  icon: EnjoyIcons.sparkle,
+                  selectedIcon: EnjoyIcons.sparkleFill,
+                  iconWidget: const EnjoyChromeIcon(EnjoyChromeGlyph.craft),
+                  selectedIconWidget: const EnjoyChromeIcon(
+                    EnjoyChromeGlyph.craft,
+                    filled: true,
+                  ),
                   label: l10n.craftScreenTitle,
                   selected: path.startsWith(AppRoutes.craft),
                   onTap: () => context.go(AppRoutes.craft),
@@ -228,9 +249,11 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                 const SidebarSyncStatusLine(),
                 NavItemPill(
                   icon: EnjoyIcons.gear,
+                  selectedIcon: EnjoyIcons.gearFill,
                   iconWidget: const EnjoyChromeIcon(EnjoyChromeGlyph.gear),
                   selectedIconWidget: const EnjoyChromeIcon(
                     EnjoyChromeGlyph.gear,
+                    filled: true,
                   ),
                   label: l10n.settingsTitle,
                   selected: path.startsWith(AppRoutes.settings),

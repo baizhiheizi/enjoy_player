@@ -87,7 +87,10 @@ class _LoadingIconState extends State<LoadingIcon>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? Theme.of(context).colorScheme.primary;
+    final color =
+        widget.color ??
+        IconTheme.of(context).color ??
+        Theme.of(context).colorScheme.primary;
     _syncPaints(color, widget.strokeWidth);
     return Semantics(
       label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,

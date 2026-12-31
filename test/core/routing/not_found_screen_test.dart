@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-GoRouter _router() {
+GoRouter _router({String initialLocation = '/missing'}) {
   return GoRouter(
-    initialLocation: '/missing',
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/',
@@ -20,7 +20,7 @@ GoRouter _router() {
   );
 }
 
-Widget _harness() {
+Widget _harness({GoRouter? router}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   return MaterialApp.router(
     theme: ThemeData(
@@ -31,7 +31,7 @@ Widget _harness() {
     locale: const Locale('en', 'US'),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    routerConfig: _router(),
+    routerConfig: router ?? _router(),
   );
 }
 
@@ -45,9 +45,96 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EnjoyLogoMark), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(EnjoyLogoMark),
+        matching: find.byType(ExcludeSemantics),
+      ),
+      findsWidgets,
+    );
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(find.text('Page not found'), findsOneWidget);
     expect(find.textContaining('/missing'), findsOneWidget);
     expect(find.text('Back to home'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+  });
+
+  testWidgets(
+    'sanitizes query parameters and fragments from the displayed path',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          router: _router(initialLocation: '/secret/path?token=abc123#frag'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('/secret/path'), findsOneWidget);
+      expect(find.textContaining('token'), findsNothing);
+      expect(find.textContaining('abc123'), findsNothing);
+      expect(find.textContaining('frag'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'scales title to 32px on narrow viewports and scrolls without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 260);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_harness());
+      await tester.pumpAndSettle();
+
+      final title = tester.widget<Text>(find.text('Page not found'));
+      expect(title.style?.fontSize, 32);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('shows a secondary Back button when the navigator can pop', (
+    tester,
+  ) async {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          colorScheme: scheme,
+          useMaterial3: true,
+          extensions: [EnjoyThemeTokens.build(scheme)],
+        ),
+        locale: const Locale('en', 'US'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        NotFoundScreen(uri: Uri.parse('/deep?secret=1')),
+                  ),
+                );
+              },
+              child: const Text('push-missing'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('push-missing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page not found'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('push-missing'), findsOneWidget);
+    expect(find.text('Page not found'), findsNothing);
   });
 
   testWidgets('tapping the back-home button routes to "/"', (tester) async {

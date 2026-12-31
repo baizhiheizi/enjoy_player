@@ -1,4 +1,7 @@
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,5 +139,69 @@ void main() {
         t.radiusControl,
       );
     }
+  });
+
+  testWidgets(
+    'LoadingIcon inside brand and primary buttons inherits IconTheme foreground',
+    (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final t = _tokens(brightness);
+        await tester.pumpWidget(
+          _host(
+            brightness: brightness,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EnjoyButton.brand(
+                  onPressed: () {},
+                  child: const LoadingIcon(
+                    key: ValueKey<String>('brand-spinner'),
+                    value: 0.5,
+                  ),
+                ),
+                EnjoyButton.primary(
+                  onPressed: () {},
+                  child: const LoadingIcon(
+                    key: ValueKey<String>('primary-spinner'),
+                    value: 0.5,
+                  ),
+                ),
+                EnjoyButton.brand(
+                  onPressed: () {},
+                  child: const LoadingIcon(
+                    key: ValueKey<String>('explicit-spinner'),
+                    color: Colors.amber,
+                    value: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Color iconThemeOf(String key) =>
+            IconTheme.of(tester.element(find.byKey(ValueKey<String>(key))))
+                .color!;
+
+        expect(iconThemeOf('brand-spinner'), Colors.white);
+        expect(iconThemeOf('primary-spinner'), t.onPrimary);
+        final explicit = tester.widget<LoadingIcon>(
+          find.byKey(const ValueKey<String>('explicit-spinner')),
+        );
+        expect(explicit.color, Colors.amber);
+      }
+    },
+  );
+
+  testWidgets('SectionLabel uses bundled FontWeight.w600', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        brightness: Brightness.light,
+        child: const SectionLabel(icon: EnjoyIcons.gear, text: 'Provider'),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('Provider'));
+    expect(text.style?.fontWeight, FontWeight.w600);
   });
 }

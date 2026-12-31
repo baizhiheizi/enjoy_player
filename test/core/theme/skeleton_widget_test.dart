@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -205,6 +206,48 @@ void main() {
     expect(find.byType(SkeletonMediaGrid), findsOneWidget);
     expect(find.byType(GridView), findsOneWidget);
   });
+
+  testWidgets(
+    'SkeletonMediaGrid uses 16:9 tiles at radiusTile, responsive columns, and no nested LayoutBuilder',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(width: 900, height: 600, child: SkeletonMediaGrid()),
+        ),
+      );
+
+      final grid = tester.widget<GridView>(find.byType(GridView));
+      final delegate =
+          grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(delegate.crossAxisCount, greaterThan(2));
+
+      expect(
+        find.descendant(
+          of: find.byType(GridView),
+          matching: find.byType(LayoutBuilder),
+        ),
+        findsNothing,
+      );
+
+      final aspect = find.descendant(
+        of: find.byType(SkeletonMediaGrid),
+        matching: find.byType(AspectRatio),
+      );
+      expect(aspect, findsWidgets);
+      final thumbSize = tester.getSize(aspect.first);
+      expect(thumbSize.width / thumbSize.height, closeTo(16 / 9, 0.05));
+
+      final t = EnjoyThemeTokens.of(
+        tester.element(find.byType(SkeletonMediaGrid)),
+      );
+      final thumbSkeleton = tester.widget<Skeleton>(
+        find
+            .descendant(of: aspect.first, matching: find.byType(Skeleton))
+            .first,
+      );
+      expect(thumbSkeleton.borderRadius, BorderRadius.circular(t.radiusTile));
+    },
+  );
 
   testWidgets('SkeletonSettingsList renders the requested number of rows', (
     tester,
