@@ -13,6 +13,7 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_compact_p
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_more_menu.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_notes_section.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_playback_controls.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_source_header.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hero_expression_text.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_streaming_placeholder.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -50,6 +51,7 @@ class CraftEntryCard extends StatefulWidget {
     required this.onViewAssessment,
     this.onTapSentence,
     this.onTapSentenceSlow,
+    this.onTapSentenceWithSpeed,
     required this.onFocus,
     required this.onSaveChunk,
     this.onSaveToLibrary,
@@ -89,6 +91,7 @@ class CraftEntryCard extends StatefulWidget {
   final ValueChanged<int?> onViewAssessment;
   final ValueChanged<Duration>? onTapSentence;
   final ValueChanged<Duration>? onTapSentenceSlow;
+  final void Function(Duration offset, double speed)? onTapSentenceWithSpeed;
   final VoidCallback onFocus;
   final Future<bool> Function(CraftHighlight highlight) onSaveChunk;
   final Future<void> Function()? onSaveToLibrary;
@@ -103,13 +106,17 @@ class CraftEntryCard extends StatefulWidget {
 
 class _CraftEntryCardState extends State<CraftEntryCard> {
   late bool _notesExpanded = widget.defaultNotesExpanded;
-  double _preferredSpeed = kCraftNormalSpeed;
+  late double _preferredSpeed = widget.isPlaying
+      ? normalizeCraftPlaybackSpeed(widget.playingSpeed)
+      : kCraftNormalSpeed;
   final Set<String> _savedPhrases = {};
 
   @override
   void didUpdateWidget(CraftEntryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isPlaying && !oldWidget.isPlaying) {
+    if (widget.isPlaying &&
+        (!oldWidget.isPlaying ||
+            widget.playingSpeed != oldWidget.playingSpeed)) {
       _preferredSpeed = normalizeCraftPlaybackSpeed(widget.playingSpeed);
     }
   }
@@ -154,12 +161,23 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
   }
 
   ValueChanged<Duration>? _resolveSentenceTapHandler() {
+    final onTapWithSpeed = widget.onTapSentenceWithSpeed;
     final onTap = widget.onTapSentence;
     final onTapSlow = widget.onTapSentenceSlow;
-    if (onTap == null && onTapSlow == null) return null;
-    if (!widget.isPlaying &&
-        isCraftSlowSpeed(_preferredSpeed) &&
-        onTapSlow != null) {
+    if (onTapWithSpeed == null && onTap == null && onTapSlow == null) {
+      return null;
+    }
+    if (widget.isPlaying) {
+      if (onTap != null) return onTap;
+      if (onTapWithSpeed != null) {
+        return (offset) => onTapWithSpeed(offset, widget.playingSpeed);
+      }
+      return onTapSlow;
+    }
+    if (onTapWithSpeed != null) {
+      return (offset) => onTapWithSpeed(offset, _preferredSpeed);
+    }
+    if (isCraftSlowSpeed(_preferredSpeed) && onTapSlow != null) {
       return onTapSlow;
     }
     return onTap ?? onTapSlow;
@@ -215,10 +233,8 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
     }
 
     final t = EnjoyThemeTokens.of(context);
-    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     final activeText = entry.activeText;
-    final contextNote = entry.contextNote?.trim() ?? '';
     final hasTake =
         (entry.lastTakePath != null && entry.lastTakePath!.isNotEmpty) ||
         (widget.miniEchoFeedback?.takePath != null &&
@@ -242,80 +258,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
         ? 1.5
         : 1.0;
 
-    final sourceContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (entry.inputMode == CraftInputMode.l2Polish) ...[
-              Container(
-                margin: const EdgeInsetsDirectional.only(top: 1, end: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: ShapeDecoration(
-                  color: t.brandSoft,
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(t.radiusXs),
-                  ),
-                ),
-                child: Text(
-                  l10n.craftUpgradeDiffLabel,
-                  style: tt.labelSmall?.copyWith(
-                    color: t.brandInk,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ] else if (entry.inputKind == CraftInputKind.voice) ...[
-              Padding(
-                padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
-                child: Icon(EnjoyIcons.mic, size: 13, color: t.ink3),
-              ),
-            ],
-            Expanded(
-              child: Text(
-                entry.sourceText,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: tt.bodySmall?.copyWith(
-                  color: t.ink3,
-                  decoration: entry.inputMode == CraftInputMode.l2Polish
-                      ? TextDecoration.lineThrough
-                      : null,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (contextNote.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Container(
-            key: ValueKey('craft-context-note-${entry.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: ShapeDecoration(
-              color: t.sunk,
-              shape: const StadiumBorder(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(EnjoyIcons.tag, size: 11, color: t.ink3),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    contextNote,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.labelSmall?.copyWith(color: t.ink2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
+    final sourceContent = CraftEntrySourceHeader(entry: entry);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

@@ -273,6 +273,9 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                     onTapSentenceSlow: (offset) => unawaited(
                       ctrl.playFromOffset(entry, offset, speed: 0.85),
                     ),
+                    onTapSentenceWithSpeed: (offset, speed) => unawaited(
+                      ctrl.playFromOffset(entry, offset, speed: speed),
+                    ),
                     onSaveChunk: (h) => ctrl.saveHighlightChunk(entry, h),
                     onSaveToLibrary: () async {
                       final mediaId = await ctrl.saveEntryToLibrary(entry);
