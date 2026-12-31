@@ -107,7 +107,9 @@ class _VocabularyWordDetailSheetState
     try {
       await ref.read(vocabularyRepositoryProvider).deleteItem(widget.item.id);
       if (!mounted) return;
-      Navigator.of(context).pop();
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -193,7 +195,9 @@ class _VocabularyWordDetailSheetState
                     variant: EnjoyButtonVariant.ghost,
                     size: widget.isSheet ? t.iconButtonSizePhone : 36,
                     tooltip: l10n.lookupClose,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _deleting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -334,7 +338,9 @@ class _VocabularyWordDetailSheetState
                   ),
                   const Spacer(),
                   EnjoyButton.secondary(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _deleting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     child: Text(l10n.vocabularyDone),
                   ),
                 ],

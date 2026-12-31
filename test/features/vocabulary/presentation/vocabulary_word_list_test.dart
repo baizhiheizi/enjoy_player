@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -5,6 +7,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
@@ -157,4 +160,125 @@ void main() {
 
     await disposeHarness(tester);
   });
+
+  testWidgets(
+    'dismissing detail sheet during in-flight delete does not pop underlying route',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final delayedRepo = _DelayedDeleteRepository(db);
+      final added = await delayedRepo.addWithContext(
+        word: 'relic',
+        language: 'en-US',
+        targetLanguage: 'zh',
+        text: 'an ancient relic',
+        sourceType: VocabularySourceType.video,
+        sourceId: 'v1',
+        mediaLocator: const MediaLocator(start: 0, duration: 1000),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            vocabularyRepositoryProvider.overrideWithValue(delayedRepo),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(Brightness.light),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (rootCtx) => Scaffold(
+                body: Center(
+                  child: EnjoyButton.primary(
+                    onPressed: () => Navigator.of(rootCtx).push(
+                      MaterialPageRoute<void>(
+                        builder: (pageCtx) => Scaffold(
+                          body: Column(
+                            children: [
+                              const Text('underlying-page'),
+                              EnjoyButton.secondary(
+                                onPressed: () => showVocabularyWordDetailSheet(
+                                  pageCtx,
+                                  item: added.item,
+                                ),
+                                child: const Text('open-detail'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: const Text('root-page'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('root-page'));
+      await tester.pumpAndSettle();
+      expect(find.text('underlying-page'), findsOneWidget);
+
+      await tester.tap(find.text('open-detail'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VocabularyWordDetailSheet), findsOneWidget);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pump();
+      await delayedRepo.deleteStarted.future;
+      await tester.pump();
+
+      final doneBtn = tester.widget<EnjoyButton>(
+        find.ancestor(
+          of: find.text('Done'),
+          matching: find.byType(EnjoyButton),
+        ),
+      );
+      expect(doneBtn.onPressed, isNull);
+
+      final closeBtn = tester.widget<EnjoyIconButton>(
+        find.ancestor(
+          of: find.byIcon(EnjoyIcons.close),
+          matching: find.byType(EnjoyIconButton),
+        ),
+      );
+      expect(closeBtn.onPressed, isNull);
+
+      Navigator.of(tester.element(find.byType(VocabularyWordDetailSheet)))
+          .pop();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(VocabularyWordDetailSheet), findsOneWidget);
+
+      delayedRepo.deleteCompleter.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VocabularyWordDetailSheet), findsNothing);
+      expect(find.text('underlying-page'), findsOneWidget);
+      expect(find.text('root-page'), findsNothing);
+
+      await disposeHarness(tester);
+    },
+  );
+}
+
+class _DelayedDeleteRepository extends VocabularyRepository {
+  _DelayedDeleteRepository(super.db);
+
+  final Completer<void> deleteStarted = Completer<void>();
+  final Completer<void> deleteCompleter = Completer<void>();
+
+  @override
+  Future<void> deleteItem(String id) async {
+    if (!deleteStarted.isCompleted) deleteStarted.complete();
+    await deleteCompleter.future;
+    await super.deleteItem(id);
+  }
 }

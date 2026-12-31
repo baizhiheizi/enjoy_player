@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
@@ -23,6 +24,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+final _log = logNamed('VocabularyReviewSessionScreen');
 
 class VocabularyReviewSessionScreen extends ConsumerStatefulWidget {
   const VocabularyReviewSessionScreen({super.key});
@@ -76,16 +79,29 @@ class _VocabularyReviewSessionScreenState
       return;
     }
     _ratedHistory.add((itemId, rating));
-    unawaited(ref.read(vocabularyReviewSessionProvider.notifier).rate(rating));
+    unawaited(_runRate(rating));
+  }
+
+  Future<void> _runRate(VocabularyRating rating) async {
+    try {
+      await ref.read(vocabularyReviewSessionProvider.notifier).rate(rating);
+    } on Object catch (e, st) {
+      _log.warning('rate failed: $e', e, st);
+    }
   }
 
   void _undo() {
     final session = ref.read(vocabularyReviewSessionProvider);
     if (!session.canUndo || session.practiceSheetOpen) return;
-    if (_ratedHistory.isNotEmpty) {
-      _ratedHistory.removeLast();
+    unawaited(_runUndo());
+  }
+
+  Future<void> _runUndo() async {
+    try {
+      await ref.read(vocabularyReviewSessionProvider.notifier).undo();
+    } on Object catch (e, st) {
+      _log.warning('undo failed: $e', e, st);
     }
-    unawaited(ref.read(vocabularyReviewSessionProvider.notifier).undo());
   }
 
   int _tallyFor(VocabularyRating rating) {

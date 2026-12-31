@@ -63,6 +63,15 @@ class _AuthSignedOutCtrl extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedOut();
 }
 
+class _FailingUndoRepository extends VocabularyRepository {
+  _FailingUndoRepository(super.db);
+
+  @override
+  Future<VocabularyItem?> undoLatestReview(String itemId) async {
+    throw StateError('undo failed');
+  }
+}
+
 GoRouter _buildRouter() {
   return GoRouter(
     initialLocation: '/vocabulary/review',
@@ -385,4 +394,63 @@ void main() {
       },
     );
   }
+
+  testWidgets('failed undo preserves saved rating in completion breakdown', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await seedWords(2);
+    final failingRepo = _FailingUndoRepository(db);
+    final failingContainer = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        vocabularyRepositoryProvider.overrideWithValue(failingRepo),
+        authCtrlProvider.overrideWith(_AuthSignedOutCtrl.new),
+      ],
+    );
+    addTearDown(failingContainer.dispose);
+    final localRouter = _buildRouter();
+    addTearDown(localRouter.dispose);
+
+    await failingContainer
+        .read(vocabularyReviewSessionProvider.notifier)
+        .start(
+          const ReviewSelectionOptions(mode: VocabularyReviewMode.all),
+          now: DateTime.utc(2030, 1, 1),
+        );
+
+    await tester.pumpWidget(
+      _wrap(
+        container: failingContainer,
+        router: localRouter,
+        theme: buildAppTheme(Brightness.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Know'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      failingContainer.read(vocabularyReviewSessionProvider).ratedStack,
+      hasLength(1),
+    );
+
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Know Well'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Review complete'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('0'), findsOneWidget);
+  });
 }
