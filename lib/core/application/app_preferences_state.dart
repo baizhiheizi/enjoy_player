@@ -19,6 +19,8 @@ final deviceLocalesProvider = Provider<List<Locale>>(
   ),
 );
 
+const Object _unset = Object();
+
 class AppPreferencesState {
   const AppPreferencesState({
     required this.locale,
@@ -59,15 +61,19 @@ class AppPreferencesState {
   Locale get effectiveDisplayLocale => locale ?? kAppDefaultDisplayLocale;
 
   AppPreferencesState copyWith({
-    Locale? locale,
-    String? learningLanguage,
-    String? nativeLanguage,
+    Object? locale = _unset,
+    Object? learningLanguage = _unset,
+    Object? nativeLanguage = _unset,
     ThemeMode? themeMode,
   }) {
     return AppPreferencesState(
-      locale: locale ?? this.locale,
-      learningLanguage: learningLanguage ?? this.learningLanguage,
-      nativeLanguage: nativeLanguage ?? this.nativeLanguage,
+      locale: identical(locale, _unset) ? this.locale : locale as Locale?,
+      learningLanguage: identical(learningLanguage, _unset)
+          ? this.learningLanguage
+          : learningLanguage as String?,
+      nativeLanguage: identical(nativeLanguage, _unset)
+          ? this.nativeLanguage
+          : nativeLanguage as String?,
       themeMode: themeMode ?? this.themeMode,
     );
   }

@@ -71,6 +71,7 @@ class DiscoverScreen extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: EditorialHeader(
+                metrics: metrics,
                 widthMode: EditorialHeaderWidthMode.browse,
                 overline: l10n.discoverOverline,
                 title: l10n.discoverTitle,

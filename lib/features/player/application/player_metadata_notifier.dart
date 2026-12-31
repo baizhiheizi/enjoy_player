@@ -46,11 +46,13 @@ class PlayerMetadataService {
     final session = ref.read(playerControllerProvider);
     if (session?.mediaId != mediaId) return;
     controller.applySessionPatch(
-      session!.copyWith(
-        mediaTitle: title,
-        thumbnailUrl: thumbnailUrl,
-        language: language,
-      ),
+      thumbnailUrl == null
+          ? session!.copyWith(mediaTitle: title, language: language)
+          : session!.copyWith(
+              mediaTitle: title,
+              thumbnailUrl: thumbnailUrl,
+              language: language,
+            ),
     );
   }
 

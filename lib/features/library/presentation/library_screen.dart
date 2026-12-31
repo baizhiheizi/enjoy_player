@@ -25,7 +25,6 @@ import 'package:enjoy_player/features/library/presentation/widgets/local_library
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 const double _kSearchMaxWidth = 320;
-const double _kPhoneBelow = 600;
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -184,7 +183,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       kind: EnjoyPageKind.browse,
       body: (context, metrics) {
         final inset = metrics.horizontalInset;
-        final phone = metrics.paneWidth < _kPhoneBelow;
+        final phone = metrics.paneWidth < t.breakpointCompact;
         final kind = _kindSegment(l10n, source);
         const search = LibrarySearchField();
 

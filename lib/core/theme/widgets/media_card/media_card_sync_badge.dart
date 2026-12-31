@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import 'glass_overlays.dart';
+import 'overlay_colors.dart';
 
 /// State of the cloud-sync indicator for a library item.
 enum MediaCardSyncBadge {
@@ -55,15 +56,16 @@ class MediaCardSyncBadgePill extends StatelessWidget {
   };
 
   Color _backgroundFor(ColorScheme cs) => switch (state) {
-    MediaCardSyncBadge.synced => const Color(0xE616A36A),
-    MediaCardSyncBadge.pending => const Color(0x99000000),
-    MediaCardSyncBadge.localOnly => const Color(0x99000000),
+    MediaCardSyncBadge.synced => MediaCardOverlayColors.syncBadgeSyncedFill,
+    MediaCardSyncBadge.pending => MediaCardOverlayColors.glassPillFill,
+    MediaCardSyncBadge.localOnly => MediaCardOverlayColors.glassPillFill,
   };
 
   Color _foregroundFor(ColorScheme cs) => switch (state) {
-    MediaCardSyncBadge.synced => Colors.white,
-    MediaCardSyncBadge.pending => Colors.white,
-    MediaCardSyncBadge.localOnly => Colors.white.withValues(alpha: 0.8),
+    MediaCardSyncBadge.synced => MediaCardOverlayColors.foreground,
+    MediaCardSyncBadge.pending => MediaCardOverlayColors.foreground,
+    MediaCardSyncBadge.localOnly =>
+      MediaCardOverlayColors.foreground.withValues(alpha: 0.8),
   };
 
   String _tooltipFor(BuildContext context) {

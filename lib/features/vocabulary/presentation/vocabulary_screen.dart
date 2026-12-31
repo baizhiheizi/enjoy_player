@@ -14,6 +14,7 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
@@ -36,8 +37,6 @@ import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 enum _VocabularyTab { words, review }
-
-const double _kPhoneBelow = 600;
 
 class VocabularyScreen extends ConsumerStatefulWidget {
   const VocabularyScreen({super.key});
@@ -71,6 +70,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
     final stats = ref.watch(vocabularyStatsProvider);
     final isInitialLoading = ref.watch(
       vocabularyItemsProvider.select((a) => a.isLoading && a.value == null),
@@ -80,7 +80,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
       kind: EnjoyPageKind.browse,
       body: (context, metrics) {
         final inset = metrics.horizontalInset;
-        final phone = metrics.paneWidth < _kPhoneBelow;
+        final phone = metrics.paneWidth < t.breakpointCompact;
 
         final List<Widget> content;
         if (isInitialLoading) {
@@ -253,7 +253,6 @@ class _HeaderActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -282,21 +281,11 @@ class _HeaderActions extends ConsumerWidget {
               children: [
                 Text(l10n.vocabularyExportToAnki),
                 const SizedBox(width: 8),
-                Container(
-                  height: 20,
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(
-                    gradient: t.brand,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    l10n.vocabularyProBadge,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
+                EnjoyTierBadge(
+                  label: l10n.vocabularyProBadge,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
                   ),
                 ),
               ],

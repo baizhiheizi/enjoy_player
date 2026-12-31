@@ -190,7 +190,8 @@ class _PracticePosterPreviewSheetState
                   child: Text(
                     l10n.practicePosterLoadError,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: cs.error),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: cs.error),
                   ),
                 )
               else if (data == null)

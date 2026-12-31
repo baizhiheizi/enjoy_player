@@ -72,6 +72,16 @@ class VocabularyPracticeEchoBody extends ConsumerWidget {
       backgroundColor: cs.primary.withValues(alpha: 0.18),
     );
 
+    final fallbackBase = tt.bodyLarge ?? DefaultTextStyle.of(context).style;
+    final resolvedReadingBase = readingBase ?? fallbackBase;
+    final resolvedReadingHighlight =
+        readingHighlight ??
+        resolvedReadingBase.copyWith(
+          fontWeight: FontWeight.w700,
+          color: cs.onSurface,
+          backgroundColor: cs.primary.withValues(alpha: 0.18),
+        );
+
     return Padding(
       padding: EdgeInsets.only(bottom: t.space8),
       child: Column(
@@ -80,8 +90,8 @@ class VocabularyPracticeEchoBody extends ConsumerWidget {
           VocabularyEchoReadingText(
             text: contextItem.text,
             word: word,
-            baseStyle: readingBase ?? const TextStyle(),
-            highlightStyle: readingHighlight ?? const TextStyle(),
+            baseStyle: resolvedReadingBase,
+            highlightStyle: resolvedReadingHighlight,
           ),
           SizedBox(height: t.space16),
           buildVocabularyEchoRecorder(

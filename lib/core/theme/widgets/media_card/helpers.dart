@@ -18,6 +18,8 @@ import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
+import 'overlay_colors.dart';
+
 /// Hairline edge painted over clipped artwork ([MediaCardTile] /
 /// [MediaCardRow]).
 Widget mediaCardArtworkHairlineOverlay({
@@ -31,8 +33,8 @@ Widget mediaCardArtworkHairlineOverlay({
           borderRadius: borderRadius,
           side: BorderSide(
             color: light
-                ? const Color(0x1416161D)
-                : Colors.white.withValues(alpha: 0.07),
+                ? MediaCardOverlayColors.hairlineLight
+                : MediaCardOverlayColors.foreground.withValues(alpha: 0.07),
           ),
         ),
       ),

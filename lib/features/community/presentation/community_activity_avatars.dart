@@ -113,7 +113,7 @@ class OverlappingAvatarStack extends StatelessWidget {
                   ),
                   child: Text(
                     '+$extra',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: cs.onSurfaceVariant,

@@ -4,7 +4,9 @@ part of 'home_screen.dart';
 /// with the Craft + Import actions (icon-only on narrow panes). Shared by the
 /// loaded and loading scroll views so both stay in sync.
 class _HomeHeader extends ConsumerWidget {
-  const _HomeHeader();
+  const _HomeHeader({required this.metrics});
+
+  final EnjoyPageMetrics metrics;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,6 +30,7 @@ class _HomeHeader extends ConsumerWidget {
         : name.split(_homeNameWhitespaceRegExp).first;
     final locale = Localizations.localeOf(context).toLanguageTag();
     return EditorialHeader(
+      metrics: metrics,
       widthMode: EditorialHeaderWidthMode.browse,
       overline: cachedDateFormat('MMMMEEEEd', locale).format(now),
       title: firstName == null

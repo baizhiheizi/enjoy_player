@@ -332,10 +332,8 @@ class _CountStepper extends StatelessWidget {
             child: Center(
               child: Text(
                 glyph,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: enabled ? t.ink2 : t.ink3,
-                ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(fontSize: 16, color: enabled ? t.ink2 : t.ink3),
               ),
             ),
           ),

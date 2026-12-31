@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -108,9 +109,54 @@ void main() {
       final l10n = lookupAppLocalizations(const Locale('en'));
       expect(find.text(l10n.settingsCheckForUpdatesTitle), findsOneWidget);
       expect(find.text(l10n.settingsCheckForUpdatesSubtitle), findsOneWidget);
+      expect(find.text(l10n.settingsAboutVersion('0.3.1')), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('reads app version from packageInfoProvider override', (
+    tester,
+  ) async {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF7B61FF),
+      brightness: Brightness.dark,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          appDatabaseProvider.overrideWithValue(db),
+          updateAvailableBadgeProvider.overrideWith((ref) => false),
+          packageInfoProvider.overrideWith(
+            (ref) async => PackageInfo(
+              appName: 'Enjoy Player',
+              packageName: 'com.enjoy.player.override',
+              version: '9.8.7',
+              buildNumber: '123',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en', 'US'),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: AboutSectionCard()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(l10n.settingsAboutVersion('9.8.7')), findsOneWidget);
   });
 
   testWidgets('shows generic error notice when launching GitHub URL fails', (

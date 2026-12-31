@@ -22,7 +22,6 @@ import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kCellGutter = 16;
-const double _kLogsWideBreakpoint = 720;
 
 Widget creditsUsageLogsSliverGroup(
   BuildContext context, {
@@ -47,7 +46,7 @@ Widget creditsUsageLogsSliverGroup(
       const SliverToBoxAdapter(child: SizedBox(height: 14)),
       SliverLayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.crossAxisExtent >= _kLogsWideBreakpoint) {
+          if (constraints.crossAxisExtent >= t.breakpointMedium) {
             return SliverToBoxAdapter(
               child: EnjoyCard(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
@@ -95,7 +94,7 @@ Widget creditsUsageLogsSliverGroup(
             onPressed: !page.hasMore ? null : ctrl.goToNextPage,
             child: Text(l10n.creditsUsageNext),
           );
-          if (constraints.crossAxisExtent < _kLogsWideBreakpoint) {
+          if (constraints.crossAxisExtent < t.breakpointMedium) {
             return SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

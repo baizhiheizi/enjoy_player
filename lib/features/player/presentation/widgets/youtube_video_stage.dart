@@ -316,7 +316,8 @@ class _YoutubeTapToPlayHint extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 16),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: Colors.white70, fontSize: 16),
               ),
             ],
           ),

@@ -18,10 +18,9 @@ class ConstrainedAppViewport extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final mq = MediaQuery.sizeOf(context);
         final h = constraints.maxHeight.isFinite
             ? constraints.maxHeight
-            : mq.height;
+            : MediaQuery.sizeOf(context).height;
         final w = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : kMinAppViewportWidth;

@@ -38,6 +38,7 @@ const _doubleSentinels = <String, double>{
   'strokeLoopBracket': 1041.5,
   'strokeRulerTrack': 1042.5,
   'breakpointCompact': 1043.5,
+  'breakpointMedium': 1044.0,
   'breakpointRail': 1044.5,
   'breakpointMarginDrawer': 1046.5,
   'hubMaxWidth': 1049.5,
@@ -181,6 +182,7 @@ const _elevationTokenNames = <String>[
 
 const _layoutTokenNames = <String>[
   'breakpointCompact',
+  'breakpointMedium',
   'breakpointRail',
   'breakpointMarginDrawer',
   'hubMaxWidth',
@@ -335,7 +337,7 @@ void main() {
           0,
           (total, names) => total + names.length,
         ),
-        112,
+        113,
       );
 
       for (final entry in _tokenGroups.entries) {
@@ -510,6 +512,7 @@ void main() {
         shadowBrandButton: _shadowSentinels['shadowBrandButton'],
         shadowRecordButton: _shadowSentinels['shadowRecordButton'],
         breakpointCompact: _doubleSentinels['breakpointCompact'],
+        breakpointMedium: _doubleSentinels['breakpointMedium'],
         breakpointRail: _doubleSentinels['breakpointRail'],
         breakpointMarginDrawer: _doubleSentinels['breakpointMarginDrawer'],
         hubMaxWidth: _doubleSentinels['hubMaxWidth'],
@@ -624,6 +627,7 @@ void main() {
       expect(copy.shadowBrandButton, _shadowSentinels['shadowBrandButton']);
       expect(copy.shadowRecordButton, _shadowSentinels['shadowRecordButton']);
       expect(copy.breakpointCompact, _doubleSentinels['breakpointCompact']);
+      expect(copy.breakpointMedium, _doubleSentinels['breakpointMedium']);
       expect(copy.breakpointRail, _doubleSentinels['breakpointRail']);
       expect(
         copy.breakpointMarginDrawer,
@@ -751,6 +755,7 @@ void main() {
       expect(copy.shadowBrandButton, tokens.shadowBrandButton);
       expect(copy.shadowRecordButton, tokens.shadowRecordButton);
       expect(copy.breakpointCompact, tokens.breakpointCompact);
+      expect(copy.breakpointMedium, tokens.breakpointMedium);
       expect(copy.breakpointRail, tokens.breakpointRail);
       expect(copy.breakpointMarginDrawer, tokens.breakpointMarginDrawer);
       expect(copy.hubMaxWidth, tokens.hubMaxWidth);

@@ -235,7 +235,8 @@ class _DrillTile extends StatelessWidget {
                   if (segment.highlighted)
                     TextSpan(
                       text: segment.text,
-                      style: TextStyle(
+                      style: tt.bodyLarge?.copyWith(
+                        height: 1.5,
                         backgroundColor: t.originalSoft,
                         color: t.originalInk,
                         fontWeight: FontWeight.w600,

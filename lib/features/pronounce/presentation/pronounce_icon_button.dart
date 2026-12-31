@@ -132,10 +132,8 @@ class PronounceIconButton extends ConsumerWidget {
           style: TextButton.styleFrom(
             foregroundColor: foreground,
             minimumSize: const Size(44, 44),
-            textStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            textStyle: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
       );

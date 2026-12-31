@@ -184,6 +184,73 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'resizing across the rail breakpoint preserves search text, selection, '
+      'and focus',
+      (tester) async {
+        tester.view.physicalSize = const Size(700, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(_harness(db: db));
+        await tester.pumpAndSettle();
+
+        final fieldFinder = find.byType(TextField);
+        await tester.tap(fieldFinder);
+        await tester.pumpAndSettle();
+        await tester.enterText(fieldFinder, 'playground');
+        await tester.pumpAndSettle();
+
+        final initialField = tester.widget<TextField>(fieldFinder);
+        final controller = initialField.controller!;
+        controller.selection = const TextSelection.collapsed(offset: 4);
+        await tester.pumpAndSettle();
+        expect(
+          initialField.focusNode?.hasFocus ??
+              FocusManager.instance.primaryFocus != null,
+          isTrue,
+        );
+
+        tester.view.physicalSize = const Size(1200, 900);
+        await tester.pumpAndSettle();
+
+        final wideField = tester.widget<TextField>(fieldFinder);
+        expect(wideField.controller!.text, 'playground');
+        expect(
+          wideField.controller!.selection,
+          const TextSelection.collapsed(offset: 4),
+        );
+        expect(
+          tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .widget
+              .focusNode
+              .hasFocus,
+          isTrue,
+        );
+
+        tester.view.physicalSize = const Size(700, 900);
+        await tester.pumpAndSettle();
+
+        final narrowField = tester.widget<TextField>(fieldFinder);
+        expect(narrowField.controller!.text, 'playground');
+        expect(
+          narrowField.controller!.selection,
+          const TextSelection.collapsed(offset: 4),
+        );
+        expect(
+          tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .widget
+              .focusNode
+              .hasFocus,
+          isTrue,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('SettingsScreen sections', () {

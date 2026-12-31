@@ -197,11 +197,14 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                                   ),
                                   child: Text(
                                     '$score',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: t.ink2,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: t.ink2,
+                                        ),
                                   ),
                                 ),
                               ),

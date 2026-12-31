@@ -77,7 +77,7 @@ class PracticePosterWidget extends StatelessWidget {
                   const Spacer(),
                   Text(
                     labels.tagline,
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.brandOnDark.withValues(alpha: 0.85),
@@ -113,7 +113,7 @@ class PracticePosterWidget extends StatelessWidget {
                 data.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   height: 1.28,

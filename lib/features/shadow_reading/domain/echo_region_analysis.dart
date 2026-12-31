@@ -3,6 +3,8 @@ library;
 
 import 'waveform_envelope.dart';
 
+const Object _unset = Object();
+
 class EchoRegionSeriesPoint {
   const EchoRegionSeriesPoint({
     required this.t,
@@ -28,16 +30,20 @@ class EchoRegionSeriesPoint {
   EchoRegionSeriesPoint copyWith({
     double? t,
     double? ampRef,
-    double? pitchRefHz,
+    Object? pitchRefHz = _unset,
     double? ampUser,
-    double? pitchUserHz,
+    Object? pitchUserHz = _unset,
   }) {
     return EchoRegionSeriesPoint(
       t: t ?? this.t,
       ampRef: ampRef ?? this.ampRef,
-      pitchRefHz: pitchRefHz ?? this.pitchRefHz,
+      pitchRefHz: identical(pitchRefHz, _unset)
+          ? this.pitchRefHz
+          : (pitchRefHz as num?)?.toDouble(),
       ampUser: ampUser ?? this.ampUser,
-      pitchUserHz: pitchUserHz ?? this.pitchUserHz,
+      pitchUserHz: identical(pitchUserHz, _unset)
+          ? this.pitchUserHz
+          : (pitchUserHz as num?)?.toDouble(),
     );
   }
 

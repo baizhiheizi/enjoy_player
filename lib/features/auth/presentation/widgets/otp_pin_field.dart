@@ -162,7 +162,8 @@ class OtpPinFieldState extends State<OtpPinField> {
                       enabled: widget.enabled,
                       showCursor: false,
                       cursorColor: Colors.transparent,
-                      style: const TextStyle(color: Colors.transparent),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: Colors.transparent),
                       keyboardType: TextInputType.number,
                       autofillHints: const [AutofillHints.oneTimeCode],
                       textInputAction: TextInputAction.done,

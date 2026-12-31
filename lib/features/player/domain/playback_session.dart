@@ -1,6 +1,8 @@
 /// In-memory playback session (maps web `PlaybackSession` / echo session slice).
 library;
 
+const Object _unset = Object();
+
 class PlaybackSession {
   const PlaybackSession({
     required this.mediaId,
@@ -37,28 +39,32 @@ class PlaybackSession {
     String? dexieTargetType,
     String? mediaType,
     String? mediaTitle,
-    String? thumbnailUrl,
+    Object? thumbnailUrl = _unset,
     double? durationSeconds,
     double? currentTimeSeconds,
     int? currentSegmentIndex,
     String? language,
     DateTime? startedAt,
     DateTime? lastActiveAt,
-    String? transcriptId,
+    Object? transcriptId = _unset,
   }) {
     return PlaybackSession(
       mediaId: mediaId ?? this.mediaId,
       dexieTargetType: dexieTargetType ?? this.dexieTargetType,
       mediaType: mediaType ?? this.mediaType,
       mediaTitle: mediaTitle ?? this.mediaTitle,
-      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      thumbnailUrl: identical(thumbnailUrl, _unset)
+          ? this.thumbnailUrl
+          : thumbnailUrl as String?,
       durationSeconds: durationSeconds ?? this.durationSeconds,
       currentTimeSeconds: currentTimeSeconds ?? this.currentTimeSeconds,
       currentSegmentIndex: currentSegmentIndex ?? this.currentSegmentIndex,
       language: language ?? this.language,
       startedAt: startedAt ?? this.startedAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
-      transcriptId: transcriptId ?? this.transcriptId,
+      transcriptId: identical(transcriptId, _unset)
+          ? this.transcriptId
+          : transcriptId as String?,
     );
   }
 

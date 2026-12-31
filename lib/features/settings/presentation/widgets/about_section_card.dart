@@ -5,13 +5,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostic_export_flow.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostics_verbose_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -30,21 +30,8 @@ import 'package:enjoy_player/features/update/presentation/update_notification_do
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-class AboutSectionCard extends ConsumerStatefulWidget {
+class AboutSectionCard extends ConsumerWidget {
   const AboutSectionCard({super.key});
-
-  @override
-  ConsumerState<AboutSectionCard> createState() => _AboutSectionCardState();
-}
-
-class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
-  late final Future<PackageInfo> _packageInfoFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _packageInfoFuture = PackageInfo.fromPlatform();
-  }
 
   Future<void> _openGitHub(BuildContext context) async {
     final uri = Uri.parse(kEnjoyPlayerGitHubUrl);
@@ -76,10 +63,13 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final appVersion = ref.watch(
+      packageInfoProvider.select((p) => p.value?.version),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,18 +99,10 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
                           ),
                         ),
                         SizedBox(width: t.space8),
-                        FutureBuilder<PackageInfo>(
-                          future: _packageInfoFuture,
-                          builder: (context, snapshot) {
-                            final version = snapshot.data?.version;
-                            if (version == null || version.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            return _AboutVersionPill(
-                              label: l10n.settingsAboutVersion(version),
-                            );
-                          },
-                        ),
+                        if (appVersion != null && appVersion.isNotEmpty)
+                          _AboutVersionPill(
+                            label: l10n.settingsAboutVersion(appVersion),
+                          ),
                       ],
                     ),
                     SizedBox(height: t.space8),
@@ -224,7 +206,10 @@ class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
                 leadingIcon: EnjoyIcons.archive,
                 title: l10n.settingsDiagnosticsExportTitle,
                 subtitle: l10n.settingsDiagnosticsExportSubtitle,
-                onTap: () => exportDiagnosticReport(context),
+                onTap: () => exportDiagnosticReport(
+                  context,
+                  packageInfoLoader: loadPackageInfo,
+                ),
                 responsive: false,
               ),
               const SettingsRowDivider(),

@@ -113,7 +113,8 @@ class DeleteAccountButton extends StatelessWidget {
             Flexible(
               child: Text(
                 l10n.authDeleteAccount,
-                style: TextStyle(color: color),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: color),
               ),
             ),
           ],

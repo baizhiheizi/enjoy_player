@@ -193,7 +193,9 @@ class SpeechDnaController extends Notifier<SpeechDnaActionState> {
     final updatedDrills = [
       for (final drill in round.drills)
         if (drill.index == target.index)
-          drill.copyWith(completed: nextCompleted, score: score)
+          score == null
+              ? drill.copyWith(completed: nextCompleted)
+              : drill.copyWith(completed: nextCompleted, score: score)
         else
           drill,
     ];

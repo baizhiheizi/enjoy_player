@@ -184,12 +184,16 @@ class _TypefaceTile extends StatelessWidget {
             children: [
               Text(
                 'Ag',
-                style: TextStyle(
-                  fontFamily: serif ? kLiterataFamily : kGeistFamily,
-                  fontSize: 22,
-                  height: 1.1,
-                  color: t.ink,
-                ),
+                style:
+                    (serif
+                            ? Theme.of(context).textTheme.displaySmall
+                            : Theme.of(context).textTheme.bodyLarge)
+                        ?.copyWith(
+                          fontFamily: serif ? kLiterataFamily : kGeistFamily,
+                          fontSize: 22,
+                          height: 1.1,
+                          color: t.ink,
+                        ),
               ),
               const SizedBox(height: 2),
               Text(

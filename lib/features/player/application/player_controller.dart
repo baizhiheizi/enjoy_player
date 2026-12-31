@@ -129,11 +129,13 @@ class PlayerController extends _$PlayerController {
       final current = state;
       if (current?.mediaId != mediaId) return;
       applySessionPatch(
-        current!.copyWith(
-          mediaTitle: title,
-          thumbnailUrl: thumbnailUrl,
-          language: language,
-        ),
+        thumbnailUrl == null
+            ? current!.copyWith(mediaTitle: title, language: language)
+            : current!.copyWith(
+                mediaTitle: title,
+                thumbnailUrl: thumbnailUrl,
+                language: language,
+              ),
       );
     }
 

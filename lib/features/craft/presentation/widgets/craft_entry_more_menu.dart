@@ -75,7 +75,8 @@ Future<void> showCraftEntryMoreMenu(
               leading: Icon(EnjoyIcons.delete, color: t.danger),
               title: Text(
                 l10n.craftDeleteAction,
-                style: TextStyle(color: t.danger),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: t.danger),
               ),
               onTap: () => Navigator.of(sheetCtx).pop('delete'),
             ),
