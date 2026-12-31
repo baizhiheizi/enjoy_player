@@ -78,11 +78,8 @@ void main() {
         .read(onboardingProgressProvider.notifier)
         .markEmptyTranscript('media-a', TipStatus.skipped);
 
-    await tester.scrollUntilVisible(
-      find.text(l10n.settingsResetProductTipsTitle),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.text(l10n.settingsDiagnosticsTipsTitle));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.settingsResetProductTipsTitle));
     await tester.pumpAndSettle();
 
@@ -129,11 +126,8 @@ void main() {
         .read(onboardingProgressProvider.notifier)
         .markEmptyTranscript('media-a', TipStatus.completed);
 
-    await tester.scrollUntilVisible(
-      find.text(l10n.settingsResetProductTipsTitle),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.text(l10n.settingsDiagnosticsTipsTitle));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.settingsResetProductTipsTitle));
     await tester.pumpAndSettle();
 

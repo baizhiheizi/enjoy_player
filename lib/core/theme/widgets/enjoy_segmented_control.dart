@@ -26,7 +26,6 @@ ShapeDecoration enjoySegmentThumbDecoration(
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(radius),
     ),
-    shadows: t.shadowLift,
   );
 }
 

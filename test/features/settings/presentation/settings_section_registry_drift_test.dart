@@ -95,15 +95,12 @@ void main() {
 
     test('every SettingsSectionIds constant is a registered section', () {
       const declaredIds = <String>{
-        SettingsSectionIds.account,
-        SettingsSectionIds.cloudSync,
-        SettingsSectionIds.appearanceLanguage,
-        SettingsSectionIds.aiProviders,
-        SettingsSectionIds.network,
-        SettingsSectionIds.recording,
-        SettingsSectionIds.keyboardShortcuts,
+        SettingsSectionIds.learningLanguage,
+        SettingsSectionIds.appearanceDevice,
+        SettingsSectionIds.syncServices,
+        SettingsSectionIds.accountSecurity,
+        SettingsSectionIds.privacyAbout,
         SettingsSectionIds.developer,
-        SettingsSectionIds.about,
       };
       expect(
         declaredIds,

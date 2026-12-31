@@ -23,6 +23,11 @@ abstract final class AppRoutes {
   static const settingsSync = '/settings/sync';
   static const settingsKeyboard = '/settings/keyboard';
   static const settingsAiProviders = '/settings/ai-providers';
+  static const settingsLearningLanguage = '/settings/learning-language';
+  static const settingsAppearanceDevice = '/settings/appearance-device';
+  static const settingsSyncServices = '/settings/sync-services';
+  static const settingsAccountSecurity = '/settings/account-security';
+  static const settingsPrivacyAbout = '/settings/privacy-about';
   static const settingsNetwork = '/settings/network';
   static const settingsAppearanceLanguage = '/settings/appearance-language';
   static const settingsRecording = '/settings/recording';

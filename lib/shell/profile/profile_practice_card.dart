@@ -1,6 +1,8 @@
-/// Profile Practice statistics card.
+/// Profile Practice statistics card with optional daily goal quick-pick trigger.
 library;
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -34,9 +36,16 @@ List<({String text, bool isUnit})> profileDurationSegments(
 }
 
 class ProfilePracticeCard extends StatelessWidget {
-  const ProfilePracticeCard({super.key, required this.stats});
+  const ProfilePracticeCard({
+    super.key,
+    required this.stats,
+    this.goalMinutes,
+    this.onEditGoal,
+  });
 
   final LearningStatistics? stats;
+  final int? goalMinutes;
+  final VoidCallback? onEditGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -45,15 +54,25 @@ class ProfilePracticeCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final s = stats;
+    final todayMs = s?.today.recordingDurationMs ?? 0;
     final totalMs =
-        (s?.today.recordingDurationMs ?? 0) +
+        todayMs +
         (s?.week.recordingDurationMs ?? 0) +
         (s?.month.recordingDurationMs ?? 0);
+    final goal = goalMinutes;
+    final showGoalProgress = goal != null && goal > 0;
+    final progress = showGoalProgress
+        ? ((todayMs / 60000) / goal).clamp(0.0, 1.0)
+        : 0.0;
     final cells = [
       (l10n.profileStatTodayTitle, s?.today.recordingDurationMs),
       (l10n.profileStatWeekTitle, s?.week.recordingDurationMs),
       (l10n.profileStatMonthTitle, s?.month.recordingDurationMs),
     ];
+    final goalLabel = showGoalProgress
+        ? l10n.profileDailyGoalBadge(goal)
+        : l10n.profileSetDailyGoal;
+
     return EnjoyCard(
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -67,18 +86,60 @@ class ProfilePracticeCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: EnjoyOverline(l10n.profileSectionPractice)),
-                Flexible(
-                  child: Text(
-                    l10n.profileSyncedFromAccount,
-                    maxLines: 1,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.bodySmall?.copyWith(
-                      fontSize: 12.5,
-                      color: t.ink3,
+                if (onEditGoal != null)
+                  EnjoyPressable(
+                    key: const ValueKey<String>('profile-daily-goal-trigger'),
+                    onTap: onEditGoal,
+                    borderRadius: BorderRadius.circular(t.radiusFull),
+                    semanticsLabel: goalLabel,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: t.brandSoft,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              goalLabel,
+                              style: tt.labelSmall?.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: t.brandInk,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              EnjoyIcons.chevronRightDirectional,
+                              size: 13,
+                              color: t.brandInk,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: Text(
+                      l10n.profileSyncedFromAccount,
+                      maxLines: 1,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: t.ink3,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 18),
@@ -110,6 +171,33 @@ class ProfilePracticeCard extends StatelessWidget {
                 ],
               ],
             ),
+            if (showGoalProgress) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 6,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: ColoredBox(color: t.sunk)),
+                      FractionallySizedBox(
+                        widthFactor: progress,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          key: const ValueKey<String>(
+                            'profile-practice-goal-bar',
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: t.logo,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (totalMs == 0) ...[
               const SizedBox(height: 14),
               Text(

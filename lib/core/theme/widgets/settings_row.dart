@@ -285,12 +285,20 @@ class SettingsValuePill extends StatelessWidget {
     this.icon,
     required this.label,
     this.foregroundColor,
+    this.backgroundColor,
+    this.mono = false,
+    this.fontWeight,
+    this.showStatusDot = false,
     this.maxWidth = kSettingsRowValueTextMaxWidth,
   });
 
   final IconData? icon;
   final String label;
   final Color? foregroundColor;
+  final Color? backgroundColor;
+  final bool mono;
+  final FontWeight? fontWeight;
+  final bool showStatusDot;
   final double maxWidth;
 
   @override
@@ -303,7 +311,7 @@ class SettingsValuePill extends StatelessWidget {
     Widget? leading;
     if (icon != null) {
       leading = Icon(icon, size: 16, color: fg);
-    } else if (foregroundColor != null) {
+    } else if (showStatusDot && foregroundColor != null) {
       leading = Container(
         width: 6,
         height: 6,
@@ -314,26 +322,52 @@ class SettingsValuePill extends StatelessWidget {
       );
     }
 
+    final textStyle = mono
+        ? enjoyMonoStyle(
+            context,
+            size: 13,
+            weight: fontWeight ?? FontWeight.w500,
+            color: fg,
+          )
+        : tt.bodyMedium?.copyWith(
+            fontSize: 13.5,
+            fontWeight: fontWeight ?? FontWeight.w400,
+            color: fg,
+          );
+
+    Widget content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (leading != null) ...[leading, SizedBox(width: t.space4)],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: leading != null ? TextAlign.start : TextAlign.end,
+            style: textStyle,
+          ),
+        ),
+      ],
+    );
+
+    final bg = backgroundColor;
+    if (bg != null) {
+      content = DecoratedBox(
+        decoration: ShapeDecoration(color: bg, shape: const StadiumBorder()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: content,
+        ),
+      );
+    }
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth, minHeight: 30),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (leading != null) ...[leading, SizedBox(width: t.space4)],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: leading != null ? TextAlign.start : TextAlign.end,
-              style: tt.bodyMedium?.copyWith(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w400,
-                color: fg,
-              ),
-            ),
-          ),
-        ],
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        widthFactor: 1,
+        child: content,
       ),
     );
   }

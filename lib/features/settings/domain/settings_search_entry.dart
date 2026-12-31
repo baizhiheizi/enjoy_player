@@ -6,15 +6,12 @@ library;
 
 /// Stable section identifiers, in Settings hub display order.
 abstract final class SettingsSectionIds {
-  static const account = 'account';
-  static const cloudSync = 'cloudSync';
-  static const appearanceLanguage = 'appearanceLanguage';
-  static const aiProviders = 'aiProviders';
-  static const network = 'network';
-  static const recording = 'recording';
-  static const keyboardShortcuts = 'keyboardShortcuts';
+  static const learningLanguage = 'learningLanguage';
+  static const appearanceDevice = 'appearanceDevice';
+  static const syncServices = 'syncServices';
+  static const accountSecurity = 'accountSecurity';
+  static const privacyAbout = 'privacyAbout';
   static const developer = 'developer';
-  static const about = 'about';
 }
 
 /// Identity of one section header or row, before localization.
@@ -70,90 +67,114 @@ List<SettingsSearchEntry> filterSettingsEntries(
 
 /// Single source of truth for what is discoverable in Settings.
 const List<SettingsEntryDescriptor> kSettingsRegistry = [
-  SettingsEntryDescriptor(sectionId: SettingsSectionIds.account),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.account,
-    rowId: 'editProfile',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.account,
-    rowId: 'subscription',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.account,
-    rowId: 'creditsUsage',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.account,
-    rowId: 'signOut',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.cloudSync,
+    sectionId: SettingsSectionIds.learningLanguage,
     collapsedByDefault: true,
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.cloudSync,
-    rowId: 'syncStatus',
+    sectionId: SettingsSectionIds.learningLanguage,
+    rowId: 'dailyGoal',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.appearanceLanguage,
-    collapsedByDefault: true,
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.appearanceLanguage,
-    rowId: 'theme',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.appearanceLanguage,
-    rowId: 'displayLanguage',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.appearanceLanguage,
+    sectionId: SettingsSectionIds.learningLanguage,
     rowId: 'learningLanguage',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.appearanceLanguage,
+    sectionId: SettingsSectionIds.learningLanguage,
     rowId: 'nativeLanguage',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.aiProviders,
+    sectionId: SettingsSectionIds.learningLanguage,
+    rowId: 'displayLanguage',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.appearanceDevice,
     collapsedByDefault: true,
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.aiProviders,
-    rowId: 'aiProviders',
+    sectionId: SettingsSectionIds.appearanceDevice,
+    rowId: 'theme',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.network,
-    collapsedByDefault: true,
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.network,
-    rowId: 'proxyMode',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.network,
-    rowId: 'testConnection',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.recording,
-    collapsedByDefault: true,
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.recording,
+    sectionId: SettingsSectionIds.appearanceDevice,
     rowId: 'micPicker',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.keyboardShortcuts,
-    collapsedByDefault: true,
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.keyboardShortcuts,
+    sectionId: SettingsSectionIds.appearanceDevice,
     rowId: 'openCheatsheet',
   ),
   SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.keyboardShortcuts,
+    sectionId: SettingsSectionIds.appearanceDevice,
     rowId: 'customize',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.syncServices,
+    collapsedByDefault: true,
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.syncServices,
+    rowId: 'syncStatus',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.syncServices,
+    rowId: 'aiProviders',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.syncServices,
+    rowId: 'proxyMode',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.syncServices,
+    rowId: 'testConnection',
+  ),
+  SettingsEntryDescriptor(sectionId: SettingsSectionIds.accountSecurity),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.accountSecurity,
+    rowId: 'editProfile',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.accountSecurity,
+    rowId: 'signOut',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.accountSecurity,
+    rowId: 'deleteAccount',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    collapsedByDefault: true,
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'analyticsCapture',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'diagnosticsTips',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'diagnosticLogging',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'exportDiagnostics',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'resetProductTips',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'checkForUpdates',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'openSource',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.privacyAbout,
+    rowId: 'contact',
   ),
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.developer,
@@ -170,38 +191,5 @@ const List<SettingsEntryDescriptor> kSettingsRegistry = [
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.developer,
     rowId: 'aiPlayground',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    collapsedByDefault: true,
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'checkForUpdates',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'resetProductTips',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'diagnosticLogging',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'exportDiagnostics',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'openSource',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'contact',
-  ),
-  SettingsEntryDescriptor(
-    sectionId: SettingsSectionIds.about,
-    rowId: 'analyticsCapture',
-    collapsedByDefault: true,
   ),
 ];

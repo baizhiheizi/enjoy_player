@@ -11,13 +11,15 @@ Section content lives in one file per section under `lib/features/settings/prese
 | Path | Purpose |
 |------|---------|
 | `/settings` | Hub screen |
-| `/settings/appearance-language` | Appearance & Language section page (hub drill-in) |
-| `/settings/network` | Network section page (hub drill-in) |
-| `/settings/recording` | Recording section page (hub drill-in) |
+| `/settings/learning-language` | Learning & Language section page (hub drill-in) |
+| `/settings/appearance-device` | Appearance & Device section page (hub drill-in) |
+| `/settings/sync-services` | Sync & Services section page (hub drill-in) |
+| `/settings/account-security` | Account & Security section page (hub drill-in) |
+| `/settings/privacy-about` | Privacy & About section page (hub drill-in) |
 | `/settings/developer` | Developer section page (hub drill-in; non-release builds only) |
-| `/settings/about` | About section page (hub drill-in) |
-| `/settings/keyboard` | Keyboard shortcuts editor (sub-screen) |
+| `/settings/keyboard` | Keyboard shortcuts editor (sub-screen; desktop only) |
 | `/settings/sync` | Cloud metadata sync status (sub-screen) |
+| `/profile/preferences` | Redirects to `/settings` (legacy deep link compatibility) |
 
 ## Search
 
@@ -42,16 +44,12 @@ Every settings row is a `SettingsRow` (icon, title, subtitle, value badge, optio
 
 ## Sections
 
-- **Cloud sync** (`sections/cloud_sync_section.dart`) — status pill (synced / queued / error) read from the sync queue snapshot; links to `/settings/sync`.
-- **Account** (`sections/account_section.dart`) — renders its own card (the section opts out of `wrapInCard`): the identity row (logo-ring avatar, name, email, tier chip), then **Edit profile**, **Subscription** (tier value) and **Credits usage** (`{used} / {limit} today`) rows, with a neutral **Sign out** button below the card (confirm via `showEnjoyConfirmDialog`).
-- **Profile identity** is shared: [`SettingsProfileIdentityRow`](../../lib/features/settings/presentation/widgets/profile_identity.dart) owns the logo-ring avatar (`AccountAvatar`), the name over the secondary line, and the optional trailing affordance, so the Account card and the phone hub card cannot drift typographically. Each surface keeps its own secondary line — the Account card shows the email, the hub card shows `tier · email`.
-- **Appearance & Language** (`sections/appearance_language_section.dart`) — an inline **System / Light / Dark** `EnjoySegmentedControl` on the Theme row (one tap, no sheet; the row stacks the control under its title below 460 px × text scale via `SettingsRow.stackBelowWidth`), then display, learning, and native language pickers (`language_choice_sheet.dart`). Each pick updates its row's value badge immediately with no need to leave the hub. Native language is capability-gated to the choices that remain after excluding the current learning language.
-- **AI providers** (`sections/ai_providers_section.dart`) — per-modality BYOK provider configuration entry point.
-- **Network** (`sections/network_section.dart`) — proxy mode selector (**System** / **Manual** / **Direct**), the effective proxy (endpoint + source), and a **Test connection** button that re-resolves and probes the Enjoy API base and YouTube, reporting each route's latency; when every InnerTube caption profile fails at the transport level, caption errors gain a `Hint:` naming the mode. Settings persist device-scope as `network.proxyMode` / `network.proxyUrl`. Default-collapsed. See [`network-proxy.md`](network-proxy.md).
-- **Recording** (`sections/recording_section.dart`) — microphone picker dialog (auto + every input device returned by `AudioRecorder.listInputDevices()`; see [`echo-mode.md`](echo-mode.md) for the virtual-device skip list). An empty device list still renders an explanatory subtitle rather than a blank row.
-- **Keyboard shortcuts** (`sections/keyboard_shortcuts_section.dart`) — link to `/settings/keyboard` (full editor); desktop-only.
+- **Learning & Language** (`sections/learning_language_section.dart`) — daily learning goal (shared instant-save [`daily_goal_sheet.dart`](../../lib/features/settings/presentation/widgets/daily_goal_sheet.dart) synced with Profile), plus instant-apply learning, native, and display language pickers (`language_choice_sheet.dart`). Native language is capability-gated to the choices that remain after excluding the current learning language.
+- **Appearance & Device** (`sections/appearance_device_section.dart`) — inline **System / Light / Dark** borderless `EnjoySegmentedControl` on the Theme row, direct recording microphone picker (`sections/recording_section.dart`, opens `showRecordingMicPicker` directly without an extra subpage), and desktop-only keyboard shortcuts (`sections/keyboard_shortcuts_section.dart`, hidden on mobile and excluded from mobile hints/search).
+- **Sync & Services** (`sections/sync_services_section.dart`) — composes Cloud sync (`sections/cloud_sync_section.dart`), AI providers (`sections/ai_providers_section.dart`), and Network & proxy (`sections/network_section.dart`, see [`network-proxy.md`](network-proxy.md)).
+- **Account & Security** (`sections/account_section.dart`) — signed-in identity row (logo-ring avatar, name, email, tier badge), **Edit profile**, **Sign out**, and **Delete account** (moved off the main Profile tab). Phone hub lists this as a section row instead of a circular AccountCard back to `/profile`.
+- **Privacy & About** (`sections/about_section.dart`, wrapping `about_section_card.dart`) — app identity card with version, inline **Usage analytics** toggle (`analytics_capture_toggle_row.dart`, see [`analytics.md`](analytics.md)), **Diagnostics & tips** sub-sheet (`diagnostics_tips_sheet.dart`: verbose logging, export diagnostics, reset product tips), **Check for updates** on direct distribution channel (`update.md`), open source link, and developer contact sheet (`developer_contact_sheet.dart`). Default-collapsed in search/inline layouts.
 - **Developer** (`sections/developer_section.dart`) — API base URL editors for the **Worker** and the **AI gateway**, plus a link to the AI playground (see [`ai.md`](ai.md)); visible only in debug builds; default-collapsed.
-- **About / update** (`sections/about_section.dart`, wrapping `about_section_card.dart`) — gradient About card, a link into the update prompt flow (see [`update.md`](update.md)), a "Contact the developer" row that opens `developer_contact_sheet.dart`, a bottom sheet listing Email/WeChat/Mixin (tapping any row copies the value to the clipboard and shows an `AppNotice.success` confirmation), and the **Usage analytics** opt-out switch (`analytics_capture_toggle_row.dart`, see [`analytics.md`](analytics.md)). Default-collapsed.
 
 ## Sub-screens
 
@@ -103,8 +101,9 @@ Confirmation dialog explains cloud-side consequences (per-target recordings will
 | Section card | [`lib/features/settings/presentation/widgets/settings_section_card.dart`](../../lib/features/settings/presentation/widgets/settings_section_card.dart) |
 | Section content | [`lib/features/settings/presentation/widgets/sections/`](../../lib/features/settings/presentation/widgets/sections/) |
 | Profile identity row (avatar + name + secondary line) | [`lib/features/settings/presentation/widgets/profile_identity.dart`](../../lib/features/settings/presentation/widgets/profile_identity.dart) |
-| Profile tab body (replaces the old in-Settings account section) | [`lib/shell/profile/profile_content.dart`](../../lib/shell/profile/profile_content.dart) |
-| Profile preferences sub-screen | [`lib/shell/profile/profile_preferences_screen.dart`](../../lib/shell/profile/profile_preferences_screen.dart) |
+| Profile tab body (Me Hub) | [`lib/shell/profile/profile_content.dart`](../../lib/shell/profile/profile_content.dart) |
+| Shared instant-save daily goal sheet | [`lib/features/settings/presentation/widgets/daily_goal_sheet.dart`](../../lib/features/settings/presentation/widgets/daily_goal_sheet.dart) |
+| Diagnostics & tips sheet | [`lib/features/settings/presentation/widgets/diagnostics_tips_sheet.dart`](../../lib/features/settings/presentation/widgets/diagnostics_tips_sheet.dart) |
 | Search registry + filter | [`lib/features/settings/domain/settings_search_entry.dart`](../../lib/features/settings/domain/settings_search_entry.dart) |
 | Section specs (icon/l10n/visibility/body per section) + shared visible-section helper | [`lib/features/settings/presentation/settings_section_spec.dart`](../../lib/features/settings/presentation/settings_section_spec.dart) |
 | Search/selection/collapse providers | [`lib/features/settings/application/`](../../lib/features/settings/application/) |

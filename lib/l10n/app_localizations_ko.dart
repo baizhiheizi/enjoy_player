@@ -401,9 +401,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get retry => '다시 시도';
 
   @override
-  String get settingsSectionAbout => '정보';
-
-  @override
   String get settingsAboutSubtitle => 'Enjoy Player — 로컬 대본 및 그림자 읽기.';
 
   @override
@@ -682,9 +679,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSectionAi => 'AI';
 
   @override
-  String get settingsSectionAiHint => 'Enjoy AI를 선택하거나 나만의 API 키를 사용하세요.';
-
-  @override
   String get settingsAiProvidersTileTitle => 'AI 제공자';
 
   @override
@@ -873,12 +867,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get byokValidationAzureKindRequired =>
       '평가 BYOK에는 Azure Speech가 필요합니다.';
-
-  @override
-  String get settingsSectionRecording => '녹음';
-
-  @override
-  String get settingsSectionRecordingHint => '쉐도잉 테이크에 사용하는 마이크입니다.';
 
   @override
   String get transcriptKaraokeUnavailableRemoteHint =>
@@ -1309,12 +1297,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileFieldGoal => '일일 목표 (분)';
 
   @override
-  String get profileFieldLearningLanguage => '학습 언어';
-
-  @override
-  String get profileFieldNativeLanguage => '모국어';
-
-  @override
   String get profileFieldRequired => '필수';
 
   @override
@@ -1349,9 +1331,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get profileSectionPreferences => '환경 설정';
-
-  @override
-  String get profileSectionPreferencesHint => '일일 목표와 언어 설정';
 
   @override
   String get profileSignOutConfirmTitle => '로그아웃할까요?';
@@ -1644,16 +1623,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSectionSyncHint => '업로드 대기열, 오프라인 상태, 수동 동기화';
 
   @override
-  String get settingsSectionAppearanceLanguageHint => '테마와 읽고 배우고 말하는 언어';
-
-  @override
   String get hotkeysSectionKeyboardHint => '단축키 참조 및 사용자 지정';
 
   @override
   String get settingsSectionDeveloperHint => '진단과 내부 도구';
-
-  @override
-  String get settingsSectionAboutHint => '버전, 라이선스, 링크';
 
   @override
   String get settingsSectionSync => '클라우드 동기화';
@@ -2000,9 +1973,6 @@ class AppLocalizationsKo extends AppLocalizations {
       '계정을 새로고침할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.';
 
   @override
-  String get settingsSectionAppearanceLanguage => '모양 및 언어';
-
-  @override
   String get settingsAppearanceTheme => '테마';
 
   @override
@@ -2134,19 +2104,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get settingsNativeMustDifferHint => '학습 언어와 달라야 합니다.';
-
-  @override
   String get settingsLanguagePickerTitleDisplay => '표시 언어';
 
   @override
   String get settingsLanguagePickerTitleNative => '모국어';
-
-  @override
-  String get profileFieldDisplayLanguage => '표시 언어';
-
-  @override
-  String get profileLearningLanguageReadOnly => '학습 중인 언어를 선택하세요.';
 
   @override
   String get settingsKeyboardOpenCheatsheet => '단축키 치트시트 열기';
@@ -3371,22 +3332,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileMinutesUnit => '분';
 
   @override
-  String get profileSettingsHint => '모양, AI 제공자, 녹음, 단축키';
-
-  @override
   String vocabularyReviewDueValue(int count) {
     return '복습 예정 $count개';
-  }
-
-  @override
-  String get settingsSectionAccount => '계정';
-
-  @override
-  String get settingsSectionAccountHint => '내 Enjoy 신원과 로그아웃';
-
-  @override
-  String settingsAccountCreditsTodayValue(String used, String limit) {
-    return '오늘 $used / $limit';
   }
 
   @override
@@ -3781,9 +3728,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSectionNetwork => '네트워크';
-
-  @override
-  String get settingsSectionNetworkHint => '프록시와 VPN 라우팅';
 
   @override
   String get settingsNetworkProxyModeTitle => '프록시 모드';
@@ -5100,13 +5044,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get profileLanguagesApplyImmediately => '언어 설정은 즉시 적용됩니다.';
-
-  @override
   String get profileSectionGoal => '연습 목표';
-
-  @override
-  String get profileSectionLanguages => '언어';
 
   @override
   String get profileCopyId => 'Enjoy ID 복사';
@@ -5215,4 +5153,74 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aiPlaygroundOutputEmpty => '기능을 실행하면 여기에 결과가 표시됩니다.';
+
+  @override
+  String get profileGroupLearningAssets => '학습 자산';
+
+  @override
+  String get profileGroupMembershipBilling => '멤버십 및 결제';
+
+  @override
+  String profileDailyGoalBadge(int minutes) {
+    return '목표 $minutes분';
+  }
+
+  @override
+  String get profileSetDailyGoal => '목표 설정';
+
+  @override
+  String get dailyGoalInstantSaveHint => '변경 사항은 자동으로 저장되며 프로필과 동기화됩니다.';
+
+  @override
+  String dailyGoalUpdatedNotice(int minutes) {
+    return '일일 목표가 $minutes분으로 업데이트되었습니다';
+  }
+
+  @override
+  String get settingsDailyGoalSubtitle => '프로필의 연습 링과 동기화';
+
+  @override
+  String get settingsSectionLearningLanguage => '학습 및 언어';
+
+  @override
+  String get settingsSectionLearningLanguageHint => '일일 목표와 언어 설정 (즉시 적용)';
+
+  @override
+  String get settingsSectionAppearanceDevice => '모양 및 기기';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintDesktop => '테마, 마이크, 키보드 단축키';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintMobile => '테마 및 녹음 마이크';
+
+  @override
+  String get settingsSectionSyncServices => '동기화 및 서비스';
+
+  @override
+  String get settingsSectionSyncServicesHint => '클라우드 동기화, AI 제공업체 및 네트워크 프록시';
+
+  @override
+  String get settingsSectionAccountSecurity => '계정 및 보안';
+
+  @override
+  String get settingsSectionAccountSecurityHint => '프로필 편집, 로그아웃 및 계정 삭제';
+
+  @override
+  String get settingsSectionPrivacyAbout => '개인정보 및 정보';
+
+  @override
+  String get settingsSectionPrivacyAboutHint => '분석, 진단, 업데이트 및 앱 정보';
+
+  @override
+  String get settingsDiagnosticsTipsTitle => '진단 및 팁';
+
+  @override
+  String get settingsDiagnosticsTipsSubtitle => '상세 로그, 진단 내보내기 및 제품 팁 초기화';
+
+  @override
+  String get settingsDiagnosticsLoggingOn => '켜짐';
+
+  @override
+  String get settingsDiagnosticsLoggingOff => '꺼짐';
 }

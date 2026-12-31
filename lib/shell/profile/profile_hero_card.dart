@@ -11,7 +11,6 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/utils/avatar_url.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
@@ -179,7 +178,14 @@ class ProfileHeroCard extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < _kHeroCompactBelow) {
-          return EnjoyCard(
+          return DecoratedBox(
+            decoration: ShapeDecoration(
+              color: t.paper,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(t.radiusCard),
+              ),
+              shadows: t.shadowLift,
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
               child: Column(
@@ -209,8 +215,14 @@ class ProfileHeroCard extends ConsumerWidget {
             ),
           );
         }
-        return EnjoyCard(
-          radius: t.radiusSheet,
+        return DecoratedBox(
+          decoration: ShapeDecoration(
+            color: t.paper,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusSheet),
+            ),
+            shadows: t.shadowLift,
+          ),
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Row(

@@ -62,15 +62,12 @@ void main() {
   group('kSettingsRegistry', () {
     test('only references section ids that still exist', () {
       const knownSectionIds = {
-        SettingsSectionIds.account,
-        SettingsSectionIds.cloudSync,
-        SettingsSectionIds.appearanceLanguage,
-        SettingsSectionIds.aiProviders,
-        SettingsSectionIds.network,
-        SettingsSectionIds.recording,
-        SettingsSectionIds.keyboardShortcuts,
+        SettingsSectionIds.learningLanguage,
+        SettingsSectionIds.appearanceDevice,
+        SettingsSectionIds.syncServices,
+        SettingsSectionIds.accountSecurity,
+        SettingsSectionIds.privacyAbout,
         SettingsSectionIds.developer,
-        SettingsSectionIds.about,
       };
       for (final d in kSettingsRegistry) {
         expect(

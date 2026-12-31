@@ -2,32 +2,23 @@
 library;
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
-import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
 import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
-import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
-import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
 import 'package:enjoy_player/features/settings/application/settings_search_query_provider.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_spec.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/profile_identity.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_language_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_device_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/cloud_sync_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_single_column.dart';
-import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
@@ -50,28 +41,20 @@ class SettingsLayoutHub extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final sections = visibleSettingsSections(l10n, '');
-    final hubSections = sections
-        .where((spec) => spec.sectionId != SettingsSectionIds.account)
-        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (sections.any(
-          (spec) => spec.sectionId == SettingsSectionIds.account,
-        ))
-          const _AccountEntry(),
-        SizedBox(height: t.space16),
-        if (hubSections.isNotEmpty)
+        if (sections.isNotEmpty)
           EnjoyCard(
             padding: EdgeInsets.zero,
             clip: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < hubSections.length; i++) ...[
-                  _HubSectionRow(spec: hubSections[i]),
-                  if (i < hubSections.length - 1) const SettingsRowDivider(),
+                for (var i = 0; i < sections.length; i++) ...[
+                  _HubSectionRow(spec: sections[i]),
+                  if (i < sections.length - 1) const SettingsRowDivider(),
                 ],
               ],
             ),
@@ -80,57 +63,6 @@ class SettingsLayoutHub extends ConsumerWidget {
         const _VersionFooter(),
         SizedBox(height: t.space32),
       ],
-    );
-  }
-}
-
-class _AccountEntry extends ConsumerWidget {
-  const _AccountEntry();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(
-      authCtrlProvider.select((a) {
-        final v = a.value;
-        return v is AuthSignedIn ? v.profile : null;
-      }),
-    );
-    if (profile == null) return const AccountSection();
-    return _AccountCard(profile: profile);
-  }
-}
-
-class _AccountCard extends ConsumerWidget {
-  const _AccountCard({required this.profile});
-
-  final UserProfile profile;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = EnjoyThemeTokens.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final tier = subscriptionTierLabel(l10n, ref.watch(currentTierProvider));
-
-    return EnjoyCard(
-      padding: EdgeInsets.zero,
-      clip: true,
-      child: EnjoyPressable(
-        onTap: () => context.go('/profile'),
-        borderRadius: BorderRadius.circular(t.radiusCard),
-        child: Padding(
-          padding: EdgeInsets.all(t.space16),
-          child: SettingsProfileIdentityRow(
-            name: profile.name,
-            avatarUrl: profile.avatarUrl,
-            secondaryText: '$tier · ${profile.email}',
-            trailing: Icon(
-              EnjoyIcons.chevronRightDirectional,
-              size: 16,
-              color: t.ink3,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -147,7 +79,7 @@ class _HubSectionRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final value = _value(ref, l10n);
     final showUpdateDot =
-        spec.sectionId == SettingsSectionIds.about &&
+        spec.sectionId == SettingsSectionIds.privacyAbout &&
         isDirectDistributionChannel &&
         ref.watch(updateAvailableBadgeProvider);
 
@@ -182,8 +114,8 @@ class _HubSectionRow extends ConsumerWidget {
     return SettingsRow(
       leadingIcon: spec.icon,
       leadingIconTone: switch (spec.sectionId) {
-        SettingsSectionIds.cloudSync => EnjoyIconTileTone.original,
-        SettingsSectionIds.aiProviders => EnjoyIconTileTone.brand,
+        SettingsSectionIds.syncServices => EnjoyIconTileTone.original,
+        SettingsSectionIds.learningLanguage => EnjoyIconTileTone.brand,
         _ => EnjoyIconTileTone.neutral,
       },
       title: spec.title(l10n),
@@ -194,7 +126,21 @@ class _HubSectionRow extends ConsumerWidget {
 
   String? _value(WidgetRef ref, AppLocalizations l10n) {
     switch (spec.sectionId) {
-      case SettingsSectionIds.cloudSync:
+      case SettingsSectionIds.learningLanguage:
+        final goal = ref.watch(
+          authCtrlProvider.select((a) {
+            final v = a.value;
+            return v is AuthSignedIn ? v.profile.goal : null;
+          }),
+        );
+        return goal != null ? l10n.profileGoalPresetMinutes(goal) : null;
+      case SettingsSectionIds.appearanceDevice:
+        final themeMode = ref.watch(
+          appPreferencesCtrlProvider.select((p) => p.value?.themeMode),
+        );
+        if (themeMode == null) return null;
+        return appearanceThemeModeLabel(l10n, themeMode);
+      case SettingsSectionIds.syncServices:
         final signedIn = ref.watch(
           authCtrlProvider.select((a) => a.value is AuthSignedIn),
         );
@@ -213,50 +159,13 @@ class _HubSectionRow extends ConsumerWidget {
           permanentlyFailed: counts.failed,
           l10n: l10n,
         ).label;
-      case SettingsSectionIds.appearanceLanguage:
-        final themeMode = ref.watch(
-          appPreferencesCtrlProvider.select((p) => p.value?.themeMode),
+      case SettingsSectionIds.accountSecurity:
+        final signedIn = ref.watch(
+          authCtrlProvider.select((a) => a.value is AuthSignedIn),
         );
-        if (themeMode == null) return null;
-        return appearanceThemeModeLabel(l10n, themeMode);
-      case SettingsSectionIds.aiProviders:
-        final byok = ref.watch(
-          aiModalityConfigCtrlProvider.select(
-            (configs) =>
-                configs.asr.provider == AIProvider.byok ||
-                configs.tts.provider == AIProvider.byok ||
-                configs.llm.provider == AIProvider.byok ||
-                configs.translation.provider == AIProvider.byok ||
-                configs.dictionary.provider == AIProvider.byok ||
-                configs.assessment.provider == AIProvider.byok,
-          ),
-        );
-        return byok
-            ? l10n.settingsAiProvidersByok
-            : l10n.settingsAiProvidersEnjoyAi;
-      case SettingsSectionIds.network:
-        final mode = ref.watch(
-          networkProxySettingsProvider.select((s) => s.value?.mode),
-        );
-        return switch (mode) {
-          ProxyMode.system => l10n.settingsNetworkProxyModeSystem,
-          ProxyMode.manual => l10n.settingsNetworkProxyModeManual,
-          ProxyMode.direct => l10n.settingsNetworkProxyModeDirect,
-          null => null,
-        };
-      case SettingsSectionIds.recording:
-        final deviceState = ref.watch(
-          recordingInputDeviceCtrlProvider.select((s) {
-            final v = s.value;
-            return v == null
-                ? null
-                : (autoPicked: v.autoPicked, label: v.selectedDevice?.label);
-          }),
-        );
-        if (deviceState == null) return null;
-        if (deviceState.autoPicked) return l10n.settingsRecordingMicAutoShort;
-        return deviceState.label;
-      case SettingsSectionIds.about:
+        if (!signedIn) return null;
+        return subscriptionTierLabel(l10n, ref.watch(currentTierProvider));
+      case SettingsSectionIds.privacyAbout:
         return ref.watch(packageInfoProvider.select((p) => p.value?.version));
       case _:
         return null;
@@ -265,15 +174,13 @@ class _HubSectionRow extends ConsumerWidget {
 
   String _routeFor(String sectionId) {
     return switch (sectionId) {
-      SettingsSectionIds.cloudSync => '/settings/sync',
-      SettingsSectionIds.appearanceLanguage => '/settings/appearance-language',
-      SettingsSectionIds.aiProviders => '/settings/ai-providers',
-      SettingsSectionIds.network => '/settings/network',
-      SettingsSectionIds.recording => '/settings/recording',
-      SettingsSectionIds.keyboardShortcuts => '/settings/keyboard',
-      SettingsSectionIds.developer => '/settings/developer',
-      SettingsSectionIds.about => '/settings/about',
-      _ => '/settings',
+      SettingsSectionIds.learningLanguage => AppRoutes.settingsLearningLanguage,
+      SettingsSectionIds.appearanceDevice => AppRoutes.settingsAppearanceDevice,
+      SettingsSectionIds.syncServices => AppRoutes.settingsSyncServices,
+      SettingsSectionIds.accountSecurity => AppRoutes.settingsAccountSecurity,
+      SettingsSectionIds.privacyAbout => AppRoutes.settingsPrivacyAbout,
+      SettingsSectionIds.developer => AppRoutes.settingsDeveloper,
+      _ => AppRoutes.settings,
     };
   }
 }

@@ -171,7 +171,6 @@
   "miniPlayerMediaVideo": "Video",
   "miniPlayerMediaAudio": "Audio",
   "retry": "Retry",
-  "settingsSectionAbout": "About",
   "settingsAboutSubtitle": "Enjoy Player — local transcripts and shadow reading.",
   "settingsThemeDarkLocked": "Follows your system appearance.",
   "play": "Play",
@@ -370,10 +369,6 @@
   "settingsSectionAi": "AI",
   "@settingsSectionAi": {
     "description": "Header for the AI provider settings section."
-  },
-  "settingsSectionAiHint": "Choose Enjoy AI or bring your own API keys.",
-  "@settingsSectionAiHint": {
-    "description": "Subtitle under the AI settings section header."
   },
   "settingsAiProvidersTileTitle": "AI providers",
   "@settingsAiProvidersTileTitle": {
@@ -619,14 +614,6 @@
   "byokValidationAzureKindRequired": "Assessment BYOK requires Azure Speech.",
   "@byokValidationAzureKindRequired": {
     "description": "BYOK validation: assessment must use Azure Speech."
-  },
-  "settingsSectionRecording": "Recording",
-  "@settingsSectionRecording": {
-    "description": "Header for the recording settings section."
-  },
-  "settingsSectionRecordingHint": "Microphone used for shadow-reading takes.",
-  "@settingsSectionRecordingHint": {
-    "description": "Subtitle under the recording section header."
   },
   "transcriptKaraokeUnavailableRemoteHint": "Karaoke needs word timings from a local file.",
   "@transcriptKaraokeUnavailableRemoteHint": {
@@ -900,8 +887,6 @@
   "profileAvatarUploadFailed": "Could not upload avatar. Try again.",
   "profileCopied": "Copied",
   "profileFieldGoal": "Daily goal (minutes)",
-  "profileFieldLearningLanguage": "Learning language",
-  "profileFieldNativeLanguage": "Native language",
   "profileFieldRequired": "Required",
   "profileSave": "Save",
   "profileSaveSuccess": "Profile saved",
@@ -914,7 +899,6 @@
   "profileCreditsUsageTile": "Credits usage",
   "profileCreditsUsageSubtitle": "View AI credits consumption from your account",
   "profileSectionPreferences": "Preferences",
-  "profileSectionPreferencesHint": "Daily goal and language settings",
   "profileSignOutConfirmTitle": "Sign out?",
   "profileSignOutConfirmMessage": "You will need to sign in again to sync and use AI features.",
   "profileSubscriptionTile": "Subscription",
@@ -1045,10 +1029,8 @@
   "creditsServiceTypeLlm": "LLM",
   "creditsServiceTypeAssessment": "Assessment",
   "settingsSectionSyncHint": "Upload queue, offline state, and manual sync",
-  "settingsSectionAppearanceLanguageHint": "Theme, and the languages you read, learn, and speak",
   "hotkeysSectionKeyboardHint": "Reference and customize shortcuts",
   "settingsSectionDeveloperHint": "Diagnostics and internal tooling",
-  "settingsSectionAboutHint": "Version, licenses, and links",
   "settingsSectionSync": "Cloud sync",
   "syncSettingsTileTitle": "Sync status",
   "syncSettingsTileSubtitleSignedOut": "Sign in to sync library and recordings",
@@ -1253,7 +1235,6 @@
   "aiPlaygroundSectionTtsAssessment": "TTS / Assessment",
   "youtubePasteFromClipboard": "Paste",
   "settingsAuthLoadFailed": "We couldn't refresh your account. Check your connection and try again.",
-  "settingsSectionAppearanceLanguage": "Appearance & Language",
   "settingsAppearanceTheme": "Theme",
   "settingsAppearanceThemeSystem": "System",
   "settingsAppearanceThemeLight": "Light",
@@ -1328,11 +1309,8 @@
       }
     }
   },
-  "settingsNativeMustDifferHint": "Must differ from your learning language.",
   "settingsLanguagePickerTitleDisplay": "Display language",
   "settingsLanguagePickerTitleNative": "Native language",
-  "profileFieldDisplayLanguage": "Display language",
-  "profileLearningLanguageReadOnly": "Choose the language you are learning.",
   "settingsKeyboardOpenCheatsheet": "Open shortcuts cheatsheet",
   "settingsKeyboardOpenCheatsheetSubtitle": "Browse and customize every shortcut",
   "settingsKeyboardCustomizeTitle": "Customize shortcuts",
@@ -2103,10 +2081,6 @@
   "@profileMinutesUnit": {
     "description": "Unit after a minute figure on the Profile practice card."
   },
-  "profileSettingsHint": "Appearance, AI providers, recording, shortcuts",
-  "@profileSettingsHint": {
-    "description": "Profile list: Settings row hint."
-  },
   "vocabularyReviewDueValue": "{count} due",
   "@vocabularyReviewDueValue": {
     "description": "Profile list: due words value beside Vocabulary.",
@@ -2115,26 +2089,6 @@
         "type": "int"
       }
     }
-  },
-  "settingsSectionAccount": "Account",
-  "@settingsSectionAccount": {
-    "description": "Settings rail/section: the account section."
-  },
-  "settingsSectionAccountHint": "Your Enjoy identity and sign-out",
-  "settingsAccountCreditsTodayValue": "{used} / {limit} today",
-  "@settingsAccountCreditsTodayValue": {
-    "description": "Settings → Account: credits used today out of the daily limit, beside Credits usage.",
-    "placeholders": {
-      "used": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
-  "@settingsSectionAccountHint": {
-    "description": "Settings account section hint."
   },
   "discoverOverline": "YouTube channels you follow",
   "@discoverOverline": {
@@ -2683,7 +2637,6 @@
     }
   },
   "settingsSectionNetwork": "Network",
-  "settingsSectionNetworkHint": "Proxy and VPN routing",
   "settingsNetworkProxyModeTitle": "Proxy mode",
   "settingsNetworkProxyModeSystem": "System",
   "settingsNetworkProxyModeManual": "Manual",
@@ -3630,9 +3583,7 @@
       }
     }
   },
-  "profileLanguagesApplyImmediately": "Language changes take effect right away.",
   "profileSectionGoal": "Practice goal",
-  "profileSectionLanguages": "Languages",
   "profileCopyId": "Copy Enjoy ID",
   "profileCopyField": "Copy {field}",
   "@profileCopyField": {
@@ -3747,5 +3698,43 @@
   "aiPlaygroundOutputEmpty": "Run any modality to see output here.",
   "@aiPlaygroundOutputEmpty": {
     "description": "Empty-state caption in the AI playground console"
-  }
+  },
+  "profileGroupLearningAssets": "Learning assets",
+  "profileGroupMembershipBilling": "Membership & billing",
+  "profileDailyGoalBadge": "Goal {minutes} min",
+  "@profileDailyGoalBadge": {
+    "description": "Compact daily practice goal trigger badge on Profile practice card.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "profileSetDailyGoal": "Set goal",
+  "dailyGoalInstantSaveHint": "Changes save automatically and stay in sync with your profile.",
+  "dailyGoalUpdatedNotice": "Daily goal updated to {minutes} min",
+  "@dailyGoalUpdatedNotice": {
+    "description": "Confirmation toast after updating the daily learning goal.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDailyGoalSubtitle": "Synced with the practice ring on your profile",
+  "settingsSectionLearningLanguage": "Learning & Language",
+  "settingsSectionLearningLanguageHint": "Daily goal and languages, applied immediately",
+  "settingsSectionAppearanceDevice": "Appearance & Device",
+  "settingsSectionAppearanceDeviceHintDesktop": "Theme, microphone, and keyboard shortcuts",
+  "settingsSectionAppearanceDeviceHintMobile": "Theme and recording microphone",
+  "settingsSectionSyncServices": "Sync & Services",
+  "settingsSectionSyncServicesHint": "Cloud sync, AI providers, and network proxy",
+  "settingsSectionAccountSecurity": "Account & Security",
+  "settingsSectionAccountSecurityHint": "Edit profile, sign out, or delete your account",
+  "settingsSectionPrivacyAbout": "Privacy & About",
+  "settingsSectionPrivacyAboutHint": "Analytics, diagnostics, updates, and app info",
+  "settingsDiagnosticsTipsTitle": "Diagnostics & tips",
+  "settingsDiagnosticsTipsSubtitle": "Verbose logging, diagnostic export, and reset product tips",
+  "settingsDiagnosticsLoggingOn": "On",
+  "settingsDiagnosticsLoggingOff": "Off"
 }

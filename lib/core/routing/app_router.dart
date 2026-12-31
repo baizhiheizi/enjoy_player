@@ -44,7 +44,6 @@ import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_s
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_session_screen.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
 import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
 import 'package:enjoy_player/shell/profile/profile_screen.dart';
 import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:flutter/foundation.dart';
@@ -95,6 +94,10 @@ String? _resolveAppRedirect(Ref ref, GoRouterState state) {
     return AppRoutes.settings;
   }
   if (loc.startsWith(AppRoutes.settingsKeyboard) && !isDesktop) {
+    return AppRoutes.settings;
+  }
+  if (loc == AppRoutes.profilePreferences ||
+      loc.startsWith('${AppRoutes.profilePreferences}/')) {
     return AppRoutes.settings;
   }
   if (loc == AppRoutes.cloud || loc.startsWith('${AppRoutes.cloud}/')) {

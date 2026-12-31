@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
 import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -16,9 +17,9 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_page.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_language_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/network_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/recording_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_device_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/learning_language_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/sync_services_section.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
@@ -36,6 +37,7 @@ const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
   name: 'Reader',
+  goal: 30,
 );
 
 class _SignedInAuthCtrl extends AuthCtrl {
@@ -49,31 +51,29 @@ class _StaticPrefsCtrl extends AppPreferencesCtrl {
 }
 
 GoRouter _router() => GoRouter(
-  initialLocation: '/settings',
+  initialLocation: AppRoutes.settings,
   routes: [
     GoRoute(
-      path: '/settings',
+      path: AppRoutes.settings,
       builder: (_, _) => const SettingsScreen(),
-      routes: [
-        GoRoute(
-          path: 'appearance-language',
-          builder: (_, _) => const SettingsSectionPageScreen(
-            sectionId: SettingsSectionIds.appearanceLanguage,
-          ),
-        ),
-        GoRoute(
-          path: 'recording',
-          builder: (_, _) => const SettingsSectionPageScreen(
-            sectionId: SettingsSectionIds.recording,
-          ),
-        ),
-        GoRoute(
-          path: 'network',
-          builder: (_, _) => const SettingsSectionPageScreen(
-            sectionId: SettingsSectionIds.network,
-          ),
-        ),
-      ],
+    ),
+    GoRoute(
+      path: AppRoutes.settingsLearningLanguage,
+      builder: (_, _) => const SettingsSectionPageScreen(
+        sectionId: SettingsSectionIds.learningLanguage,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.settingsAppearanceDevice,
+      builder: (_, _) => const SettingsSectionPageScreen(
+        sectionId: SettingsSectionIds.appearanceDevice,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.settingsSyncServices,
+      builder: (_, _) => const SettingsSectionPageScreen(
+        sectionId: SettingsSectionIds.syncServices,
+      ),
     ),
   ],
 );
@@ -153,49 +153,67 @@ void main() {
     await db.close();
   });
 
+  testWidgets('hub omits the circular AccountCard loop to /profile', (
+    tester,
+  ) async {
+    final l10n = await _pumpHub(tester, db);
+
+    expect(find.text(_fakeProfile.name), findsNothing);
+    expect(find.textContaining(_fakeProfile.email), findsNothing);
+    expect(find.text(l10n.settingsSectionAccountSecurity), findsOneWidget);
+  });
+
   testWidgets(
-    'tapping Appearance & Language pushes the section page with its rows',
+    'tapping Learning & Language pushes the section page with goal and language rows',
     (tester) async {
       final l10n = await _pumpHub(tester, db);
 
-      expect(find.text(l10n.settingsSectionAppearanceLanguage), findsOneWidget);
+      expect(find.text(l10n.settingsSectionLearningLanguage), findsOneWidget);
       expect(find.text(l10n.settingsAppearanceDisplayLanguage), findsNothing);
 
-      await tester.tap(find.text(l10n.settingsSectionAppearanceLanguage));
+      await tester.tap(find.text(l10n.settingsSectionLearningLanguage));
       await tester.pumpAndSettle();
 
       expect(find.byType(SettingsSectionPageScreen), findsOneWidget);
-      expect(find.byType(AppearanceLanguageSectionBody), findsOneWidget);
+      expect(find.byType(LearningLanguageSectionBody), findsOneWidget);
+      expect(find.text(l10n.profileSectionGoal), findsOneWidget);
       expect(find.text(l10n.settingsAppearanceDisplayLanguage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('tapping Recording pushes the section page with the mic row', (
+  testWidgets(
+    'tapping Appearance & Device shows theme and opens mic picker directly',
+    (tester) async {
+      final l10n = await _pumpHub(tester, db);
+
+      await tester.tap(find.text(l10n.settingsSectionAppearanceDevice));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppearanceDeviceSectionBody), findsOneWidget);
+      expect(find.text(l10n.settingsAppearanceTheme), findsOneWidget);
+      expect(find.text(l10n.settingsRecordingMicTitle), findsOneWidget);
+      await tester.tap(find.text(l10n.settingsRecordingMicTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.settingsRecordingMicDialogTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('tapping Sync & Services shows sync, AI, and proxy rows', (
     tester,
   ) async {
     final l10n = await _pumpHub(tester, db);
 
-    await tester.tap(find.text(l10n.settingsSectionRecording));
-    await tester.pumpAndSettle();
+    expect(find.text(l10n.settingsSectionSyncServices), findsOneWidget);
 
-    expect(find.byType(RecordingSectionBody), findsOneWidget);
-    expect(find.text(l10n.settingsRecordingMicTitle), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('tapping Network pushes the section page with the proxy rows', (
-    tester,
-  ) async {
-    final l10n = await _pumpHub(tester, db);
-
-    expect(find.text(l10n.settingsSectionNetwork), findsOneWidget);
-
-    await tester.tap(find.text(l10n.settingsSectionNetwork));
+    await tester.tap(find.text(l10n.settingsSectionSyncServices));
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsSectionPageScreen), findsOneWidget);
-    expect(find.byType(NetworkSectionBody), findsOneWidget);
+    expect(find.byType(SyncServicesSectionBody), findsOneWidget);
+    expect(find.text(l10n.syncSettingsTileTitle), findsOneWidget);
+    expect(find.text(l10n.settingsAiProvidersTileTitle), findsOneWidget);
     expect(find.text(l10n.settingsNetworkProxyModeTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -215,7 +215,7 @@ void main() {
         addTearDown(container.dispose);
         container
             .read(settingsSelectedSectionProvider.notifier)
-            .select(SettingsSectionIds.recording);
+            .select(SettingsSectionIds.appearanceDevice);
 
         final scheme = ColorScheme.fromSeed(
           seedColor: const Color(0xFF7B61FF),
@@ -248,7 +248,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
           container.read(settingsSelectedSectionProvider),
-          SettingsSectionIds.recording,
+          SettingsSectionIds.appearanceDevice,
         );
       },
     );
@@ -336,7 +336,7 @@ void main() {
 
         final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
-        expect(find.text(l10n.settingsSectionSync), findsOneWidget);
+        expect(find.text(l10n.settingsSectionSyncServices), findsOneWidget);
         expect(find.text(l10n.settingsAppearanceDisplayLanguage), findsNothing);
 
         await tester.enterText(find.byType(TextField), 'playground');
@@ -373,6 +373,17 @@ void main() {
         await tester.enterText(find.byType(TextField), 'sign out');
         await tester.pumpAndSettle();
         expect(find.byType(AccountSection), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'delete');
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountSection), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'goal');
+        await tester.pumpAndSettle();
+        expect(
+          find.text(l10n.settingsAppearanceDisplayLanguage),
+          findsOneWidget,
+        );
 
         expect(tester.takeException(), isNull);
       },

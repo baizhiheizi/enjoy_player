@@ -1,22 +1,17 @@
 import 'dart:async';
 
-import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
-import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
-import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
-import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
-import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:enjoy_player/shell/profile/profile_content.dart';
-import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,15 +24,6 @@ const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
   name: 'Reader',
-);
-
-const _emptyVocabStats = VocabularyStats(
-  total: 0,
-  due: 0,
-  newCount: 0,
-  learningCount: 0,
-  reviewingCount: 0,
-  masteredCount: 0,
 );
 
 const _freeStatus = SubscriptionStatus(
@@ -68,11 +54,16 @@ Widget _harness({
     brightness: Brightness.dark,
   );
   final router = GoRouter(
-    initialLocation: '/profile',
+    initialLocation: '/settings/account-security',
     routes: [
       GoRoute(
-        path: '/profile',
-        builder: (_, _) => const Scaffold(body: ProfileContent()),
+        path: '/settings/account-security',
+        builder: (_, _) => const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(24),
+            child: AccountSection(),
+          ),
+        ),
       ),
       GoRoute(
         path: '/sign-in',
@@ -83,11 +74,6 @@ Widget _harness({
   return ProviderScope(
     overrides: [
       authCtrlProvider.overrideWith(() => authCtrl),
-      appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
-      profilePracticeStatsProvider.overrideWith(
-        (ref) async => LearningStatistics.empty(),
-      ),
-      vocabularyStatsProvider.overrideWithValue(_emptyVocabStats),
       subscriptionStatusProvider.overrideWith(
         (ref) async => subscriptionStatus,
       ),
@@ -107,28 +93,16 @@ Widget _harness({
   );
 }
 
-Future<void> _scrollUntilVisible(WidgetTester tester, Finder finder) async {
-  final scrollable = find.byType(Scrollable).first;
-  for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(scrollable, const Offset(0, -300));
-    await tester.pump();
-  }
-  await tester.pumpAndSettle();
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('ProfileContent cancel leaves user signed in', (tester) async {
+  testWidgets('AccountSection cancel leaves user signed in', (tester) async {
     final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
     await tester.pumpWidget(_harness(authCtrl: authCtrl));
     await tester.pumpAndSettle();
 
     final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
-    final deleteFinder = find.text(l10n.authDeleteAccount);
-    await _scrollUntilVisible(tester, deleteFinder);
-
-    await tester.tap(deleteFinder);
+    await tester.tap(find.text(l10n.authDeleteAccount));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.authDeleteAccountConfirmTitle), findsOneWidget);
@@ -139,11 +113,11 @@ void main() {
 
     expect(authCtrl.deleteCalls(), 0);
     expect(find.text('SIGN_IN_PAGE'), findsNothing);
-    expect(find.byType(ProfileContent), findsOneWidget);
+    expect(find.byType(AccountSection), findsOneWidget);
   });
 
   testWidgets(
-    'ProfileContent confirm deletes account and navigates to /sign-in',
+    'AccountSection confirm deletes account and navigates to /sign-in',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
@@ -152,10 +126,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(
         const Locale('en', 'US'),
       );
-      final deleteFinder = find.text(l10n.authDeleteAccount);
-      await _scrollUntilVisible(tester, deleteFinder);
-
-      await tester.tap(deleteFinder);
+      await tester.tap(find.text(l10n.authDeleteAccount));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
@@ -166,7 +137,7 @@ void main() {
   );
 
   testWidgets(
-    'ProfileContent shows error notice and stays signed in on failure',
+    'AccountSection shows error notice and stays signed in on failure',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(
         profile: _fakeProfile,
@@ -182,10 +153,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(
         const Locale('en', 'US'),
       );
-      final deleteFinder = find.text(l10n.authDeleteAccount);
-      await _scrollUntilVisible(tester, deleteFinder);
-
-      await tester.tap(deleteFinder);
+      await tester.tap(find.text(l10n.authDeleteAccount));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
@@ -197,7 +165,7 @@ void main() {
   );
 
   testWidgets(
-    'ProfileContent shows Apple subscription warning when active Apple sub exists',
+    'AccountSection shows Apple subscription warning when active Apple sub exists',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
@@ -208,10 +176,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(
         const Locale('en', 'US'),
       );
-      final deleteFinder = find.text(l10n.authDeleteAccount);
-      await _scrollUntilVisible(tester, deleteFinder);
-
-      await tester.tap(deleteFinder);
+      await tester.tap(find.text(l10n.authDeleteAccount));
       await tester.pumpAndSettle();
 
       expect(
@@ -241,10 +206,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(
         const Locale('en', 'US'),
       );
-      final deleteFinder = find.text(l10n.authDeleteAccount);
-      await _scrollUntilVisible(tester, deleteFinder);
-
-      await tester.tap(deleteFinder);
+      await tester.tap(find.text(l10n.authDeleteAccount));
       await tester.pumpAndSettle();
 
       expect(
@@ -260,7 +222,7 @@ void main() {
     }
   });
 
-  testWidgets('ProfileContent disables delete button while request is active', (
+  testWidgets('AccountSection disables delete row while request is active', (
     tester,
   ) async {
     final completer = Completer<void>();
@@ -273,20 +235,19 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
-    final deleteFinder = find.text(l10n.authDeleteAccount);
-    await _scrollUntilVisible(tester, deleteFinder);
-
-    await tester.tap(deleteFinder);
+    await tester.tap(find.text(l10n.authDeleteAccount));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final button = tester.widget<DeleteAccountButton>(
-      find.byType(DeleteAccountButton),
+    final pressable = tester.widget<EnjoyPressable>(
+      find.ancestor(
+        of: find.text(l10n.authDeleteAccount),
+        matching: find.byType(EnjoyPressable),
+      ),
     );
-    expect(button.busy, isTrue);
-    expect(button.onPressed, isNull);
+    expect(pressable.onTap, isNull);
     expect(find.byType(LoadingIcon), findsOneWidget);
 
     completer.complete();
@@ -296,7 +257,7 @@ void main() {
   });
 
   testWidgets(
-    'ProfileContent redirects to /sign-in on 401 sessionRevoked failure',
+    'AccountSection redirects to /sign-in on 401 sessionRevoked failure',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(
         profile: _fakeProfile,
@@ -312,10 +273,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(
         const Locale('en', 'US'),
       );
-      final deleteFinder = find.text(l10n.authDeleteAccount);
-      await _scrollUntilVisible(tester, deleteFinder);
-
-      await tester.tap(deleteFinder);
+      await tester.tap(find.text(l10n.authDeleteAccount));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();

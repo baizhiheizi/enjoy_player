@@ -99,7 +99,7 @@ String resolvePostSignInPath(String? from) {
     case 'profile_edit':
       return AppRoutes.profileEdit;
     case 'profile_preferences':
-      return AppRoutes.profilePreferences;
+      return AppRoutes.settings;
     default:
       final decoded = Uri.decodeComponent(trimmed);
       if (decoded.startsWith('/') &&

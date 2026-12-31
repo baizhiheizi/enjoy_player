@@ -821,12 +821,6 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
-  /// No description provided for @settingsSectionAbout.
-  ///
-  /// In en, this message translates to:
-  /// **'About'**
-  String get settingsSectionAbout;
-
   /// No description provided for @settingsAboutSubtitle.
   ///
   /// In en, this message translates to:
@@ -1331,12 +1325,6 @@ abstract class AppLocalizations {
   /// **'AI'**
   String get settingsSectionAi;
 
-  /// Subtitle under the AI settings section header.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose Enjoy AI or bring your own API keys.'**
-  String get settingsSectionAiHint;
-
   /// Settings tile title for AI provider configuration.
   ///
   /// In en, this message translates to:
@@ -1696,18 +1684,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Assessment BYOK requires Azure Speech.'**
   String get byokValidationAzureKindRequired;
-
-  /// Header for the recording settings section.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording'**
-  String get settingsSectionRecording;
-
-  /// Subtitle under the recording section header.
-  ///
-  /// In en, this message translates to:
-  /// **'Microphone used for shadow-reading takes.'**
-  String get settingsSectionRecordingHint;
 
   /// Hint when karaoke stays off for YouTube or other non-extractable media.
   ///
@@ -2513,18 +2489,6 @@ abstract class AppLocalizations {
   /// **'Daily goal (minutes)'**
   String get profileFieldGoal;
 
-  /// No description provided for @profileFieldLearningLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning language'**
-  String get profileFieldLearningLanguage;
-
-  /// No description provided for @profileFieldNativeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Native language'**
-  String get profileFieldNativeLanguage;
-
   /// No description provided for @profileFieldRequired.
   ///
   /// In en, this message translates to:
@@ -2596,12 +2560,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preferences'**
   String get profileSectionPreferences;
-
-  /// No description provided for @profileSectionPreferencesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily goal and language settings'**
-  String get profileSectionPreferencesHint;
 
   /// No description provided for @profileSignOutConfirmTitle.
   ///
@@ -3161,12 +3119,6 @@ abstract class AppLocalizations {
   /// **'Upload queue, offline state, and manual sync'**
   String get settingsSectionSyncHint;
 
-  /// No description provided for @settingsSectionAppearanceLanguageHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme, and the languages you read, learn, and speak'**
-  String get settingsSectionAppearanceLanguageHint;
-
   /// No description provided for @hotkeysSectionKeyboardHint.
   ///
   /// In en, this message translates to:
@@ -3178,12 +3130,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics and internal tooling'**
   String get settingsSectionDeveloperHint;
-
-  /// No description provided for @settingsSectionAboutHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Version, licenses, and links'**
-  String get settingsSectionAboutHint;
 
   /// No description provided for @settingsSectionSync.
   ///
@@ -3821,12 +3767,6 @@ abstract class AppLocalizations {
   /// **'We couldn\'t refresh your account. Check your connection and try again.'**
   String get settingsAuthLoadFailed;
 
-  /// No description provided for @settingsSectionAppearanceLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance & Language'**
-  String get settingsSectionAppearanceLanguage;
-
   /// No description provided for @settingsAppearanceTheme.
   ///
   /// In en, this message translates to:
@@ -4079,12 +4019,6 @@ abstract class AppLocalizations {
   /// **'Stop following {name}? Videos you already added to your library will stay.'**
   String discoverUnsubscribeConfirmMessage(String name);
 
-  /// No description provided for @settingsNativeMustDifferHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Must differ from your learning language.'**
-  String get settingsNativeMustDifferHint;
-
   /// No description provided for @settingsLanguagePickerTitleDisplay.
   ///
   /// In en, this message translates to:
@@ -4096,18 +4030,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Native language'**
   String get settingsLanguagePickerTitleNative;
-
-  /// No description provided for @profileFieldDisplayLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Display language'**
-  String get profileFieldDisplayLanguage;
-
-  /// No description provided for @profileLearningLanguageReadOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the language you are learning.'**
-  String get profileLearningLanguageReadOnly;
 
   /// No description provided for @settingsKeyboardOpenCheatsheet.
   ///
@@ -6308,35 +6230,11 @@ abstract class AppLocalizations {
   /// **'min'**
   String get profileMinutesUnit;
 
-  /// Profile list: Settings row hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance, AI providers, recording, shortcuts'**
-  String get profileSettingsHint;
-
   /// Profile list: due words value beside Vocabulary.
   ///
   /// In en, this message translates to:
   /// **'{count} due'**
   String vocabularyReviewDueValue(int count);
-
-  /// Settings rail/section: the account section.
-  ///
-  /// In en, this message translates to:
-  /// **'Account'**
-  String get settingsSectionAccount;
-
-  /// Settings account section hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Enjoy identity and sign-out'**
-  String get settingsSectionAccountHint;
-
-  /// Settings → Account: credits used today out of the daily limit, beside Credits usage.
-  ///
-  /// In en, this message translates to:
-  /// **'{used} / {limit} today'**
-  String settingsAccountCreditsTodayValue(String used, String limit);
 
   /// Overline above the Discover title.
   ///
@@ -7009,12 +6907,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network'**
   String get settingsSectionNetwork;
-
-  /// No description provided for @settingsSectionNetworkHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Proxy and VPN routing'**
-  String get settingsSectionNetworkHint;
 
   /// No description provided for @settingsNetworkProxyModeTitle.
   ///
@@ -9284,23 +9176,11 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String profileGoalPresetMinutes(int minutes);
 
-  /// No description provided for @profileLanguagesApplyImmediately.
-  ///
-  /// In en, this message translates to:
-  /// **'Language changes take effect right away.'**
-  String get profileLanguagesApplyImmediately;
-
   /// No description provided for @profileSectionGoal.
   ///
   /// In en, this message translates to:
   /// **'Practice goal'**
   String get profileSectionGoal;
-
-  /// No description provided for @profileSectionLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Languages'**
-  String get profileSectionLanguages;
 
   /// No description provided for @profileCopyId.
   ///
@@ -9487,6 +9367,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run any modality to see output here.'**
   String get aiPlaygroundOutputEmpty;
+
+  /// No description provided for @profileGroupLearningAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning assets'**
+  String get profileGroupLearningAssets;
+
+  /// No description provided for @profileGroupMembershipBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership & billing'**
+  String get profileGroupMembershipBilling;
+
+  /// Compact daily practice goal trigger badge on Profile practice card.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal {minutes} min'**
+  String profileDailyGoalBadge(int minutes);
+
+  /// No description provided for @profileSetDailyGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set goal'**
+  String get profileSetDailyGoal;
+
+  /// No description provided for @dailyGoalInstantSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes save automatically and stay in sync with your profile.'**
+  String get dailyGoalInstantSaveHint;
+
+  /// Confirmation toast after updating the daily learning goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal updated to {minutes} min'**
+  String dailyGoalUpdatedNotice(int minutes);
+
+  /// No description provided for @settingsDailyGoalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with the practice ring on your profile'**
+  String get settingsDailyGoalSubtitle;
+
+  /// No description provided for @settingsSectionLearningLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning & Language'**
+  String get settingsSectionLearningLanguage;
+
+  /// No description provided for @settingsSectionLearningLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal and languages, applied immediately'**
+  String get settingsSectionLearningLanguageHint;
+
+  /// No description provided for @settingsSectionAppearanceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & Device'**
+  String get settingsSectionAppearanceDevice;
+
+  /// No description provided for @settingsSectionAppearanceDeviceHintDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, microphone, and keyboard shortcuts'**
+  String get settingsSectionAppearanceDeviceHintDesktop;
+
+  /// No description provided for @settingsSectionAppearanceDeviceHintMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and recording microphone'**
+  String get settingsSectionAppearanceDeviceHintMobile;
+
+  /// No description provided for @settingsSectionSyncServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync & Services'**
+  String get settingsSectionSyncServices;
+
+  /// No description provided for @settingsSectionSyncServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync, AI providers, and network proxy'**
+  String get settingsSectionSyncServicesHint;
+
+  /// No description provided for @settingsSectionAccountSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Security'**
+  String get settingsSectionAccountSecurity;
+
+  /// No description provided for @settingsSectionAccountSecurityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile, sign out, or delete your account'**
+  String get settingsSectionAccountSecurityHint;
+
+  /// No description provided for @settingsSectionPrivacyAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & About'**
+  String get settingsSectionPrivacyAbout;
+
+  /// No description provided for @settingsSectionPrivacyAboutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics, diagnostics, updates, and app info'**
+  String get settingsSectionPrivacyAboutHint;
+
+  /// No description provided for @settingsDiagnosticsTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics & tips'**
+  String get settingsDiagnosticsTipsTitle;
+
+  /// No description provided for @settingsDiagnosticsTipsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verbose logging, diagnostic export, and reset product tips'**
+  String get settingsDiagnosticsTipsSubtitle;
+
+  /// No description provided for @settingsDiagnosticsLoggingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsDiagnosticsLoggingOn;
+
+  /// No description provided for @settingsDiagnosticsLoggingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsDiagnosticsLoggingOff;
 }
 
 class _AppLocalizationsDelegate

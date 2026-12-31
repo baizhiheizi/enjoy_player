@@ -420,9 +420,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
-  String get settingsSectionAbout => 'حول';
-
-  @override
   String get settingsAboutSubtitle => 'Enjoy Player — نصوص محلية وقراءة ظلية.';
 
   @override
@@ -704,10 +701,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsSectionAi => 'AI';
 
   @override
-  String get settingsSectionAiHint =>
-      'اختر Enjoy AI أو استخدم مفاتيح API الخاصة بك.';
-
-  @override
   String get settingsAiProvidersTileTitle => 'مزوّدو الذكاء الاصطناعي';
 
   @override
@@ -903,13 +896,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get byokValidationAzureKindRequired =>
       'BYOK التقييم يتطلب Azure Speech.';
-
-  @override
-  String get settingsSectionRecording => 'التسجيل';
-
-  @override
-  String get settingsSectionRecordingHint =>
-      'الميكروفون المستخدم لمحاولات القراءة الظلية.';
 
   @override
   String get transcriptKaraokeUnavailableRemoteHint =>
@@ -1351,12 +1337,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileFieldGoal => 'الهدف اليومي (بالدقائق)';
 
   @override
-  String get profileFieldLearningLanguage => 'لغة التعلم';
-
-  @override
-  String get profileFieldNativeLanguage => 'اللغة الأم';
-
-  @override
   String get profileFieldRequired => 'مطلوب';
 
   @override
@@ -1392,9 +1372,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileSectionPreferences => 'التفضيلات';
-
-  @override
-  String get profileSectionPreferencesHint => 'الهدف اليومي وإعدادات اللغة';
 
   @override
   String get profileSignOutConfirmTitle => 'تسجيل الخروج؟';
@@ -1691,17 +1668,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'قائمة الرفع وحالة عدم الاتصال والمزامنة اليدوية';
 
   @override
-  String get settingsSectionAppearanceLanguageHint =>
-      'السمة واللغات التي تقرأها وتتعلمها وتتحدثها';
-
-  @override
   String get hotkeysSectionKeyboardHint => 'مرجع الاختصارات وتخصيصها';
 
   @override
   String get settingsSectionDeveloperHint => 'التشخيصات والأدوات الداخلية';
-
-  @override
-  String get settingsSectionAboutHint => 'الإصدار والتراخيص والروابط';
 
   @override
   String get settingsSectionSync => 'مزامنة السحابة';
@@ -2060,9 +2030,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر تحديث حسابك. تحقق من اتصالك وحاول مرة أخرى.';
 
   @override
-  String get settingsSectionAppearanceLanguage => 'المظهر واللغة';
-
-  @override
   String get settingsAppearanceTheme => 'السمة';
 
   @override
@@ -2197,19 +2164,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get settingsNativeMustDifferHint => 'يجب أن تختلف عن لغة تعلّمك.';
-
-  @override
   String get settingsLanguagePickerTitleDisplay => 'لغة العرض';
 
   @override
   String get settingsLanguagePickerTitleNative => 'اللغة الأم';
-
-  @override
-  String get profileFieldDisplayLanguage => 'لغة العرض';
-
-  @override
-  String get profileLearningLanguageReadOnly => 'اختر اللغة التي تتعلمها.';
 
   @override
   String get settingsKeyboardOpenCheatsheet =>
@@ -3477,23 +3435,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileMinutesUnit => 'دقيقة';
 
   @override
-  String get profileSettingsHint =>
-      'المظهر ومزوّدو الذكاء الاصطناعي والتسجيل والاختصارات';
-
-  @override
   String vocabularyReviewDueValue(int count) {
     return '$count مستحق';
-  }
-
-  @override
-  String get settingsSectionAccount => 'الحساب';
-
-  @override
-  String get settingsSectionAccountHint => 'هويتك في Enjoy وتسجيل خروجك';
-
-  @override
-  String settingsAccountCreditsTodayValue(String used, String limit) {
-    return '$used / $limit اليوم';
   }
 
   @override
@@ -3904,9 +3847,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsSectionNetwork => 'الشبكة';
-
-  @override
-  String get settingsSectionNetworkHint => 'توجيه البروكسي وVPN';
 
   @override
   String get settingsNetworkProxyModeTitle => 'وضع البروكسي';
@@ -5263,13 +5203,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get profileLanguagesApplyImmediately => 'تُطبَّق تغييرات اللغة فورًا.';
-
-  @override
   String get profileSectionGoal => 'هدف التدريب';
-
-  @override
-  String get profileSectionLanguages => 'اللغات';
 
   @override
   String get profileCopyId => 'نسخ معرّف Enjoy';
@@ -5380,4 +5314,83 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aiPlaygroundOutputEmpty => 'شغّل أي ميزة لعرض المخرجات هنا.';
+
+  @override
+  String get profileGroupLearningAssets => 'مواد التعلم';
+
+  @override
+  String get profileGroupMembershipBilling => 'العضوية والفواتير';
+
+  @override
+  String profileDailyGoalBadge(int minutes) {
+    return 'الهدف $minutes د';
+  }
+
+  @override
+  String get profileSetDailyGoal => 'تعيين الهدف';
+
+  @override
+  String get dailyGoalInstantSaveHint =>
+      'تُحفظ التغييرات تلقائيًا وتُزامَن مع ملفك الشخصي.';
+
+  @override
+  String dailyGoalUpdatedNotice(int minutes) {
+    return 'تم تحديث الهدف اليومي إلى $minutes د';
+  }
+
+  @override
+  String get settingsDailyGoalSubtitle =>
+      'متزامن مع حلقة التدريب في ملفك الشخصي';
+
+  @override
+  String get settingsSectionLearningLanguage => 'التعلم واللغة';
+
+  @override
+  String get settingsSectionLearningLanguageHint =>
+      'الهدف اليومي واللغات، وتُطبَّق فورًا';
+
+  @override
+  String get settingsSectionAppearanceDevice => 'المظهر والجهاز';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintDesktop =>
+      'المظهر والميكروفون واختصارات لوحة المفاتيح';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintMobile =>
+      'المظهر وميكروفون التسجيل';
+
+  @override
+  String get settingsSectionSyncServices => 'المزامنة والخدمات';
+
+  @override
+  String get settingsSectionSyncServicesHint =>
+      'المزامنة السحابية ومزوّدو الذكاء الاصطناعي ووكيل الشبكة';
+
+  @override
+  String get settingsSectionAccountSecurity => 'الحساب والأمان';
+
+  @override
+  String get settingsSectionAccountSecurityHint =>
+      'تعديل الملف الشخصي أو تسجيل الخروج أو حذف الحساب';
+
+  @override
+  String get settingsSectionPrivacyAbout => 'الخصوصية وحول التطبيق';
+
+  @override
+  String get settingsSectionPrivacyAboutHint =>
+      'التحليلات والتشخيص والتحديثات ومعلومات التطبيق';
+
+  @override
+  String get settingsDiagnosticsTipsTitle => 'التشخيص والنصائح';
+
+  @override
+  String get settingsDiagnosticsTipsSubtitle =>
+      'سجلات مفصّلة وتصدير التشخيص وإعادة تعيين نصائح المنتج';
+
+  @override
+  String get settingsDiagnosticsLoggingOn => 'مفعّل';
+
+  @override
+  String get settingsDiagnosticsLoggingOff => 'متوقف';
 }

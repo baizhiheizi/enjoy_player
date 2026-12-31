@@ -100,9 +100,14 @@ void main() {
     await tester.pumpWidget(_harness(const ProfileScreen(), authCtrl));
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey<String>('profile-speech-dna-entry')),
-      findsOneWidget,
+    final entry = find.byKey(
+      const ValueKey<String>('profile-speech-dna-entry'),
     );
+    await tester.scrollUntilVisible(
+      entry,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(entry, findsOneWidget);
   });
 }

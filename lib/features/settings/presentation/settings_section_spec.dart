@@ -6,13 +6,10 @@ import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/about_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/ai_providers_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_language_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/cloud_sync_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_device_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/developer_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/keyboard_shortcuts_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/network_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/recording_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/learning_language_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/sync_services_section.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,11 +20,13 @@ class SettingsRowSpec {
     required this.rowId,
     required this.title,
     this.searchableText,
+    this.isVisible = _alwaysVisible,
   });
 
   final String rowId;
   final String Function(AppLocalizations l10n) title;
   final List<String> Function(AppLocalizations l10n)? searchableText;
+  final bool Function() isVisible;
 }
 
 /// Presentation shape of one top-level Settings section.
@@ -66,72 +65,46 @@ bool _alwaysVisible() => true;
 /// `kSettingsRegistry`.
 final List<SettingsSectionSpec> kSettingsSectionSpecs = [
   SettingsSectionSpec(
-    sectionId: SettingsSectionIds.account,
-    icon: EnjoyIcons.person,
-    title: (l10n) => l10n.settingsSectionAccount,
-    hint: (l10n) => l10n.settingsSectionAccountHint,
+    sectionId: SettingsSectionIds.learningLanguage,
+    icon: EnjoyIcons.language,
+    title: (l10n) => l10n.settingsSectionLearningLanguage,
+    hint: (l10n) => l10n.settingsSectionLearningLanguageHint,
     rows: [
       SettingsRowSpec(
-        rowId: 'editProfile',
-        title: (l10n) => l10n.profileEditEntry,
+        rowId: 'dailyGoal',
+        title: (l10n) => l10n.profileSectionGoal,
         searchableText: (l10n) => const [
-          'profile',
-          'name',
-          'avatar',
-          '资料',
-          '头像',
+          'goal',
+          'daily',
+          'minutes',
+          '目标',
+          '分钟',
+          '每日',
         ],
       ),
       SettingsRowSpec(
-        rowId: 'subscription',
-        title: (l10n) => l10n.profileSubscriptionTile,
-        searchableText: (l10n) => const ['pro', 'plan', 'billing', '订阅', '会员'],
+        rowId: 'learningLanguage',
+        title: (l10n) => l10n.settingsAppearanceLearningLanguage,
       ),
       SettingsRowSpec(
-        rowId: 'creditsUsage',
-        title: (l10n) => l10n.profileCreditsUsageTile,
-        searchableText: (l10n) => const [
-          'credits',
-          'usage',
-          'balance',
-          '积分',
-          '额度',
-        ],
+        rowId: 'nativeLanguage',
+        title: (l10n) => l10n.settingsAppearanceNativeLanguage,
       ),
       SettingsRowSpec(
-        rowId: 'signOut',
-        title: (l10n) => l10n.authSignOut,
-        searchableText: (l10n) => const [
-          'sign out',
-          'logout',
-          'log out',
-          '退出登录',
-          '登出',
-        ],
+        rowId: 'displayLanguage',
+        title: (l10n) => l10n.settingsAppearanceDisplayLanguage,
       ),
     ],
-    body: () => const AccountSection(),
-    wrapInCard: false,
-  ),
-  SettingsSectionSpec(
-    sectionId: SettingsSectionIds.cloudSync,
-    icon: EnjoyIcons.cloudSync,
-    title: (l10n) => l10n.settingsSectionSync,
-    hint: (l10n) => l10n.settingsSectionSyncHint,
-    rows: [
-      SettingsRowSpec(
-        rowId: 'syncStatus',
-        title: (l10n) => l10n.syncSettingsTileTitle,
-      ),
-    ],
-    body: () => const CloudSyncSectionBody(),
+    body: () => const LearningLanguageSectionBody(),
     collapsedByDefault: true,
   ),
   SettingsSectionSpec(
-    sectionId: SettingsSectionIds.appearanceLanguage,
+    sectionId: SettingsSectionIds.appearanceDevice,
     icon: EnjoyIcons.palette,
-    title: (l10n) => l10n.settingsSectionAppearanceLanguage,
-    hint: (l10n) => l10n.settingsSectionAppearanceLanguageHint,
+    title: (l10n) => l10n.settingsSectionAppearanceDevice,
+    hint: (l10n) => isDesktop
+        ? l10n.settingsSectionAppearanceDeviceHintDesktop
+        : l10n.settingsSectionAppearanceDeviceHintMobile,
     rows: [
       SettingsRowSpec(
         rowId: 'theme',
@@ -150,47 +123,62 @@ final List<SettingsSectionSpec> kSettingsSectionSpecs = [
         ],
       ),
       SettingsRowSpec(
-        rowId: 'displayLanguage',
-        title: (l10n) => l10n.settingsAppearanceDisplayLanguage,
+        rowId: 'micPicker',
+        title: (l10n) => l10n.settingsRecordingMicTitle,
+        searchableText: (l10n) => const ['mic', 'microphone', '麦克风', '录音'],
       ),
       SettingsRowSpec(
-        rowId: 'learningLanguage',
-        title: (l10n) => l10n.settingsAppearanceLearningLanguage,
+        rowId: 'openCheatsheet',
+        title: (l10n) => l10n.settingsKeyboardOpenCheatsheet,
+        isVisible: () => isDesktop,
+        searchableText: (l10n) => [
+          l10n.hotkeysSectionKeyboard,
+          'keyboard shortcuts',
+          'shortcuts',
+          'hotkeys',
+          '快捷键',
+        ],
       ),
       SettingsRowSpec(
-        rowId: 'nativeLanguage',
-        title: (l10n) => l10n.settingsAppearanceNativeLanguage,
+        rowId: 'customize',
+        title: (l10n) => l10n.settingsKeyboardCustomizeTitle,
+        isVisible: () => isDesktop,
+        searchableText: (l10n) => [
+          l10n.hotkeysSectionKeyboard,
+          'keyboard shortcuts',
+          'shortcuts',
+          'hotkeys',
+          '快捷键',
+        ],
       ),
     ],
-    body: () => const AppearanceLanguageSectionBody(),
+    body: () => const AppearanceDeviceSectionBody(),
     collapsedByDefault: true,
   ),
   SettingsSectionSpec(
-    sectionId: SettingsSectionIds.aiProviders,
-    icon: EnjoyIcons.sparkle,
-    title: (l10n) => l10n.settingsSectionAi,
-    hint: (l10n) => l10n.settingsSectionAiHint,
+    sectionId: SettingsSectionIds.syncServices,
+    icon: EnjoyIcons.cloudSync,
+    title: (l10n) => l10n.settingsSectionSyncServices,
+    hint: (l10n) => l10n.settingsSectionSyncServicesHint,
+    searchableText: (l10n) => [
+      l10n.settingsSectionSyncServicesHint,
+      l10n.settingsSectionSync,
+      l10n.settingsSectionAi,
+      l10n.settingsSectionNetwork,
+      'proxy',
+      'vpn',
+      '代理',
+      '同步',
+    ],
     rows: [
+      SettingsRowSpec(
+        rowId: 'syncStatus',
+        title: (l10n) => l10n.syncSettingsTileTitle,
+      ),
       SettingsRowSpec(
         rowId: 'aiProviders',
         title: (l10n) => l10n.settingsAiProvidersTileTitle,
       ),
-    ],
-    body: () => const AiProvidersSectionBody(),
-    collapsedByDefault: true,
-  ),
-  SettingsSectionSpec(
-    sectionId: SettingsSectionIds.network,
-    icon: EnjoyIcons.server,
-    title: (l10n) => l10n.settingsSectionNetwork,
-    hint: (l10n) => l10n.settingsSectionNetworkHint,
-    searchableText: (l10n) => [
-      l10n.settingsSectionNetworkHint,
-      'proxy',
-      'vpn',
-      '代理',
-    ],
-    rows: [
       SettingsRowSpec(
         rowId: 'proxyMode',
         title: (l10n) => l10n.settingsNetworkProxyModeTitle,
@@ -201,91 +189,92 @@ final List<SettingsSectionSpec> kSettingsSectionSpecs = [
         title: (l10n) => l10n.settingsNetworkTestButton,
       ),
     ],
-    body: () => const NetworkSectionBody(),
+    body: () => const SyncServicesSectionBody(),
     collapsedByDefault: true,
   ),
   SettingsSectionSpec(
-    sectionId: SettingsSectionIds.recording,
-    icon: EnjoyIcons.mic,
-    title: (l10n) => l10n.settingsSectionRecording,
-    hint: (l10n) => l10n.settingsSectionRecordingHint,
+    sectionId: SettingsSectionIds.accountSecurity,
+    icon: EnjoyIcons.shield,
+    title: (l10n) => l10n.settingsSectionAccountSecurity,
+    hint: (l10n) => l10n.settingsSectionAccountSecurityHint,
     rows: [
       SettingsRowSpec(
-        rowId: 'micPicker',
-        title: (l10n) => l10n.settingsRecordingMicTitle,
-        searchableText: (l10n) => const ['mic', '麦克风'],
-      ),
-    ],
-    body: () => const RecordingSectionBody(),
-    collapsedByDefault: true,
-  ),
-  SettingsSectionSpec(
-    sectionId: SettingsSectionIds.keyboardShortcuts,
-    icon: EnjoyIcons.keyboard,
-    title: (l10n) => l10n.hotkeysSectionKeyboard,
-    hint: (l10n) => l10n.hotkeysSectionKeyboardHint,
-    isVisible: () => isDesktop,
-    rows: [
-      SettingsRowSpec(
-        rowId: 'openCheatsheet',
-        title: (l10n) => l10n.settingsKeyboardOpenCheatsheet,
-      ),
-      SettingsRowSpec(
-        rowId: 'customize',
-        title: (l10n) => l10n.settingsKeyboardCustomizeTitle,
-      ),
-    ],
-    body: () => const KeyboardShortcutsSectionBody(),
-    collapsedByDefault: true,
-  ),
-  SettingsSectionSpec(
-    sectionId: SettingsSectionIds.developer,
-    icon: EnjoyIcons.developer,
-    title: (l10n) => l10n.settingsSectionDeveloper,
-    hint: (l10n) => l10n.settingsSectionDeveloperHint,
-    isVisible: () => !kReleaseMode,
-    rows: [
-      SettingsRowSpec(
-        rowId: 'apiBaseUrl',
-        title: (l10n) => l10n.settingsApiBaseUrl,
-      ),
-      SettingsRowSpec(
-        rowId: 'aiApiBaseUrl',
-        title: (l10n) => l10n.settingsAiApiBaseUrl,
-      ),
-      SettingsRowSpec(
-        rowId: 'aiPlayground',
-        title: (l10n) => l10n.settingsAiPlaygroundTileTitle,
-      ),
-    ],
-    body: () => const DeveloperSectionBody(),
-    collapsedByDefault: true,
-  ),
-  SettingsSectionSpec(
-    sectionId: SettingsSectionIds.about,
-    icon: EnjoyIcons.info,
-    title: (l10n) => l10n.settingsSectionAbout,
-    hint: (l10n) => l10n.settingsSectionAboutHint,
-    rows: [
-      SettingsRowSpec(
-        rowId: 'checkForUpdates',
-        title: (l10n) => l10n.settingsCheckForUpdatesTitle,
+        rowId: 'editProfile',
+        title: (l10n) => l10n.profileEditEntry,
         searchableText: (l10n) => const [
-          'update',
-          'version',
-          'upgrade',
-          '更新',
-          '版本',
-          '检查更新',
+          'profile',
+          'name',
+          'avatar',
+          '资料',
+          '头像',
         ],
       ),
       SettingsRowSpec(
-        rowId: 'resetProductTips',
-        title: (l10n) => l10n.settingsResetProductTipsTitle,
+        rowId: 'signOut',
+        title: (l10n) => l10n.authSignOut,
         searchableText: (l10n) => const [
+          'sign out',
+          'logout',
+          'log out',
+          '退出登录',
+          '登出',
+        ],
+      ),
+      SettingsRowSpec(
+        rowId: 'deleteAccount',
+        title: (l10n) => l10n.authDeleteAccount,
+        searchableText: (l10n) => const [
+          'delete',
+          'remove',
+          'account',
+          '删除',
+          '注销',
+          '删除账号',
+        ],
+      ),
+    ],
+    body: () => const AccountSection(),
+    wrapInCard: false,
+  ),
+  SettingsSectionSpec(
+    sectionId: SettingsSectionIds.privacyAbout,
+    icon: EnjoyIcons.info,
+    title: (l10n) => l10n.settingsSectionPrivacyAbout,
+    hint: (l10n) => l10n.settingsSectionPrivacyAboutHint,
+    rows: [
+      SettingsRowSpec(
+        rowId: 'analyticsCapture',
+        title: (l10n) => l10n.settingsAnalyticsCaptureTitle,
+        searchableText: (l10n) => const [
+          'analytics',
+          '分析',
+          'usage',
+          '使用',
+          'privacy',
+          '隐私',
+          'telemetry',
+          '遥测',
+          'posthog',
+          '数据',
+        ],
+      ),
+      SettingsRowSpec(
+        rowId: 'diagnosticsTips',
+        title: (l10n) => l10n.settingsDiagnosticsTipsTitle,
+        searchableText: (l10n) => const [
+          'log',
+          'logs',
+          'debug',
+          'diagnostics',
+          'export',
+          'zip',
+          'report',
           'tips',
           'onboarding',
           'guide',
+          '日志',
+          '诊断',
+          '导出',
           '提示',
           '引导',
         ],
@@ -317,6 +306,29 @@ final List<SettingsSectionSpec> kSettingsSectionSpecs = [
         ],
       ),
       SettingsRowSpec(
+        rowId: 'resetProductTips',
+        title: (l10n) => l10n.settingsResetProductTipsTitle,
+        searchableText: (l10n) => const [
+          'tips',
+          'onboarding',
+          'guide',
+          '提示',
+          '引导',
+        ],
+      ),
+      SettingsRowSpec(
+        rowId: 'checkForUpdates',
+        title: (l10n) => l10n.settingsCheckForUpdatesTitle,
+        searchableText: (l10n) => const [
+          'update',
+          'version',
+          'upgrade',
+          '更新',
+          '版本',
+          '检查更新',
+        ],
+      ),
+      SettingsRowSpec(
         rowId: 'openSource',
         title: (l10n) => l10n.settingsAboutOpenSourceTitle,
         searchableText: (l10n) => const ['github', 'license', 'source', '开源'],
@@ -336,25 +348,32 @@ final List<SettingsSectionSpec> kSettingsSectionSpecs = [
           'bug',
         ],
       ),
-      SettingsRowSpec(
-        rowId: 'analyticsCapture',
-        title: (l10n) => l10n.settingsAnalyticsCaptureTitle,
-        searchableText: (l10n) => const [
-          'analytics',
-          '分析',
-          'usage',
-          '使用',
-          'privacy',
-          '隐私',
-          'telemetry',
-          '遥测',
-          'posthog',
-          '数据',
-        ],
-      ),
     ],
     body: () => const AboutSectionBody(),
     wrapInCard: false,
+    collapsedByDefault: true,
+  ),
+  SettingsSectionSpec(
+    sectionId: SettingsSectionIds.developer,
+    icon: EnjoyIcons.developer,
+    title: (l10n) => l10n.settingsSectionDeveloper,
+    hint: (l10n) => l10n.settingsSectionDeveloperHint,
+    isVisible: () => !kReleaseMode,
+    rows: [
+      SettingsRowSpec(
+        rowId: 'apiBaseUrl',
+        title: (l10n) => l10n.settingsApiBaseUrl,
+      ),
+      SettingsRowSpec(
+        rowId: 'aiApiBaseUrl',
+        title: (l10n) => l10n.settingsAiApiBaseUrl,
+      ),
+      SettingsRowSpec(
+        rowId: 'aiPlayground',
+        title: (l10n) => l10n.settingsAiPlaygroundTileTitle,
+      ),
+    ],
+    body: () => const DeveloperSectionBody(),
     collapsedByDefault: true,
   ),
 ];
@@ -366,26 +385,11 @@ final Map<String, SettingsSectionSpec> _specsById = {
 SettingsSectionSpec? settingsSectionSpecById(String sectionId) =>
     _specsById[sectionId];
 
-final Expando<List<SettingsSearchEntry>> _localizedRegistryCache = Expando(
-  'localizedSettingsRegistry',
-);
-
 List<SettingsSearchEntry> localizedSettingsRegistry(AppLocalizations l10n) {
-  return _localizedRegistryCache[l10n] ??= _buildLocalizedSettingsRegistry(
-    l10n,
-  );
-}
-
-List<SettingsSearchEntry> _buildLocalizedSettingsRegistry(
-  AppLocalizations l10n,
-) {
   final entries = <SettingsSearchEntry>[];
   for (final d in kSettingsRegistry) {
     final spec = _specsById[d.sectionId];
-    if (spec == null) {
-      entries.add(SettingsSearchEntry(descriptor: d, title: ''));
-      continue;
-    }
+    if (spec == null || !spec.isVisible()) continue;
     if (d.isSectionHeader) {
       entries.add(
         SettingsSearchEntry(
@@ -398,13 +402,16 @@ List<SettingsSearchEntry> _buildLocalizedSettingsRegistry(
     }
     var title = '';
     var searchableText = const <String>[];
+    var rowVisible = true;
     for (final row in spec.rows) {
       if (row.rowId == d.rowId) {
+        rowVisible = row.isVisible();
         title = row.title(l10n);
         searchableText = row.searchableText?.call(l10n) ?? const <String>[];
         break;
       }
     }
+    if (!rowVisible) continue;
     entries.add(
       SettingsSearchEntry(
         descriptor: d,

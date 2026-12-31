@@ -9,7 +9,7 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/sections/appearance_language_section.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/learning_language_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_hub.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_two_pane.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_card.dart';
@@ -32,6 +32,7 @@ const _fakeProfile = UserProfile(
   id: 'user-1',
   email: 'reader@example.com',
   name: 'Reader',
+  goal: 30,
 );
 
 class _SignedInAuthCtrl extends AuthCtrl {
@@ -39,7 +40,6 @@ class _SignedInAuthCtrl extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
 }
 
-/// Avoids real hardware/FFI microphone enumeration during widget tests.
 Widget _themedApp({required List<Override> overrides, required Widget home}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
@@ -61,9 +61,6 @@ Widget _themedApp({required List<Override> overrides, required Widget home}) {
   );
 }
 
-/// One harness for both layouts: the width picks the layout (two-pane rail at
-/// ≥660px, phone hub below it), and the override set is identical for both so
-/// a test can compare the two surfaces in one run.
 Widget _settingsHarness(AppDatabase db) {
   return _themedApp(
     overrides: [
@@ -106,8 +103,7 @@ void main() {
   });
 
   testWidgets(
-    'the two-pane Account tab renders the profile inline (no navigation, '
-    'no AccountHeroSection push-button)',
+    'the two-pane Account & Security tab shows edit profile, sign out, and delete account without duplicate billing rows',
     (tester) async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -121,27 +117,30 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
       expect(find.byType(SettingsLayoutTwoPane), findsOneWidget);
-      expect(find.byType(AppearanceLanguageSectionBody), findsOneWidget);
+      expect(find.byType(LearningLanguageSectionBody), findsOneWidget);
       expect(find.byType(SettingsSectionRailItem), findsWidgets);
       expect(find.byType(AccountSection), findsNothing);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Account'));
+      await tester.tap(find.text(l10n.settingsSectionAccountSecurity));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(AccountSection), findsOneWidget);
-      expect(find.text('Sign out'), findsOneWidget);
-      expect(find.text('Edit profile'), findsOneWidget);
-      expect(find.text('Subscription'), findsOneWidget);
-      expect(find.text('Credits usage'), findsOneWidget);
+      expect(find.text(l10n.profileEditEntry), findsOneWidget);
+      expect(find.text(l10n.authSignOut), findsOneWidget);
+      expect(find.text(l10n.authDeleteAccount), findsOneWidget);
+      expect(find.text(l10n.profileSubscriptionTile), findsNothing);
+      expect(find.text(l10n.profileCreditsUsageTile), findsNothing);
       expect(find.byType(SettingsSectionCard), findsNothing);
     },
   );
 
   testWidgets(
-    'the single-column (mobile) layout renders the Account section first',
+    'the mobile hub renders Account & Security row instead of circular account card',
     (tester) async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -154,47 +153,13 @@ void main() {
       await tester.pumpWidget(_settingsHarness(db));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
       expect(find.byType(SettingsLayoutHub), findsOneWidget);
-      expect(find.text(_fakeProfile.name), findsOneWidget);
+      expect(find.text(_fakeProfile.name), findsNothing);
+      expect(find.text(l10n.settingsSectionAccountSecurity), findsOneWidget);
       expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'the profile name renders with the same style in the Account section and '
-    'in the hub account card',
-    (tester) async {
-      final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(db.close);
-
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_settingsHarness(db));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      await tester.tap(find.text('Account'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text(_fakeProfile.name), findsOneWidget);
-      final sectionStyle = tester
-          .widget<Text>(find.text(_fakeProfile.name))
-          .style;
-
-      tester.view.physicalSize = const Size(540, 1400);
-      await tester.pumpWidget(_settingsHarness(db));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text(_fakeProfile.name), findsOneWidget);
-      final hubStyle = tester.widget<Text>(find.text(_fakeProfile.name)).style;
-
-      expect(hubStyle, sectionStyle);
     },
   );
 }

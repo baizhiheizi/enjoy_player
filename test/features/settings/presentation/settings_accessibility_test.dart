@@ -128,7 +128,7 @@ void main() {
 
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
-      expect(find.text(l10n.settingsSectionSync), findsOneWidget);
+      expect(find.text(l10n.settingsSectionSyncServices), findsOneWidget);
 
       final scrollable = find.byType(Scrollable).first;
       for (var i = 0; i < 15; i++) {
