@@ -4981,4 +4981,25 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       'シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。';
+
+  @override
+  String get todayFivePlayOriginalAction => 'お手本を再生';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes分$seconds秒';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get homeEmptyHintMobile => 'サンプルを聴くか、クラフトで表現を作るか、メディアをインポートして始めましょう。';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return '今日の目標、$percent%、$goal$unit中$done$unit';
+  }
 }

@@ -4980,4 +4980,25 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       '섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요.';
+
+  @override
+  String get todayFivePlayOriginalAction => '원음 듣기';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes분 $seconds초';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds초';
+  }
+
+  @override
+  String get homeEmptyHintMobile => '샘플로 시작하거나, 크래프트로 문장을 만들거나, 미디어를 가져와 보세요.';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return '오늘의 목표, $percent%, $goal$unit 중 $done$unit';
+  }
 }

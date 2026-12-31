@@ -1,5 +1,7 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_blind_recall_view.dart';
@@ -337,18 +339,169 @@ void main() {
         await tester.pumpWidget(
           buildMasked(hintUsed: true, isRecording: true, micUnavailable: true),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 200));
 
         expect(find.text('Chunk: push it back'), findsOneWidget);
         expect(find.text('Stop & reveal'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('today-five-recording-dot')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('today-five-recording-timer')),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Microphone unavailable. Peek or switch to listen-only mode.',
           ),
           findsOneWidget,
         );
+        final peekButton = tester.widget<EnjoyButton>(
+          find.byKey(const ValueKey<String>('today-five-blind-peek')),
+        );
+        expect(peekButton.onPressed, isNull);
+        final frame = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey<String>('today-five-prompt-frame')),
+        );
+        final frameBorder =
+            (frame.decoration as ShapeDecoration).shape
+                as RoundedSuperellipseBorder;
+        expect(frameBorder.side.color, _buildTokens().youLine);
       },
     );
+
+    testWidgets(
+      'renders 5-segment progress bar, Play Original states, and fits 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final tokens = _buildTokens();
+        var originalTaps = 0;
+
+        Widget buildStep({
+          required bool isLoadingOriginal,
+          required bool isPlayingOriginal,
+        }) => MaterialApp(
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF7B61FF),
+            ),
+            extensions: [tokens],
+          ),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: TodayFiveStepView(
+                item: const TodayFiveItem(
+                  id: 'long-1',
+                  slot: TodayFiveSlotKind.yesterday,
+                  text: 'Could we push our afternoon check-in back by half an hour so everyone has time to review the draft?',
+                  secondaryText: '我们能把下午的同步推迟半小时，让大家有时间看完草稿吗？',
+                  sourceLabel: 'Team standup · Episode 12',
+                  score: 78,
+                  mediaId: 'm1',
+                ),
+                stepIndex: 2,
+                totalSteps: 5,
+                mode: TodayFivePracticeMode.speaking,
+                isLoadingOriginal: isLoadingOriginal,
+                isPlayingOriginal: isPlayingOriginal,
+                onTogglePlayOriginal: () => originalTaps++,
+                onModeChanged: (_) {},
+                onOpenSource: () {},
+                onRecordAndAdvance: (_) {},
+                onClose: () {},
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          buildStep(isLoadingOriginal: false, isPlayingOriginal: false),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final bar = find.byKey(
+          const ValueKey<String>('today-five-progress-bar'),
+        );
+        expect(bar, findsOneWidget);
+        final segments = tester
+            .widgetList<Container>(
+              find.descendant(of: bar, matching: find.byType(Container)),
+            )
+            .toList();
+        expect(segments, hasLength(5));
+        expect(
+          (segments[0].decoration! as ShapeDecoration).color,
+          tokens.brandInk,
+        );
+        expect(
+          (segments[1].decoration! as ShapeDecoration).color,
+          tokens.brandInk,
+        );
+        expect((segments[2].decoration! as ShapeDecoration).color, tokens.ink);
+        expect((segments[3].decoration! as ShapeDecoration).color, tokens.line);
+        expect((segments[4].decoration! as ShapeDecoration).color, tokens.line);
+
+        final closeSize = tester.getSize(find.byTooltip('Close'));
+        expect(closeSize.width, greaterThanOrEqualTo(40));
+        expect(closeSize.height, greaterThanOrEqualTo(40));
+
+        final playOriginalFinder = find.byKey(
+          const ValueKey<String>('today-five-play-original'),
+        );
+        expect(find.text('Play original'), findsOneWidget);
+        expect(
+          tester.getSize(playOriginalFinder).height,
+          greaterThanOrEqualTo(tokens.iconButtonSizePhone),
+        );
+        final scoreText = tester.widget<Text>(find.text('Previous score: 78'));
+        expect(scoreText.style?.fontFamily, isNot(kGeistMonoFamily));
+        expect(
+          scoreText.style?.fontFeatures,
+          contains(const FontFeature.tabularFigures()),
+        );
+        await tester.ensureVisible(playOriginalFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(playOriginalFinder);
+        await tester.pump();
+        expect(originalTaps, 1);
+
+        await tester.pumpWidget(
+          buildStep(isLoadingOriginal: false, isPlayingOriginal: true),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Pause'), findsOneWidget);
+      },
+    );
+
+    testWidgets('blind recall mask bars use shape token and superellipse', (
+      tester,
+    ) async {
+      final tokens = _buildTokens();
+      await tester.pumpWidget(
+        _wrap(const TodayFiveBlindRecallMask(targetText: 'Push it back.')),
+      );
+      await tester.pumpAndSettle();
+
+      final bar = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byKey(const ValueKey<String>('today-five-blind-mask')),
+              matching: find.byType(Container),
+            ),
+          )
+          .first;
+      final dec = bar.decoration! as ShapeDecoration;
+      expect(dec.color, tokens.shape);
+      expect(dec.shape, isA<RoundedSuperellipseBorder>());
+    });
 
     testWidgets(
       'revealed blind recall renders chunk pill, take play/stop button, and outcome bar',
@@ -476,6 +629,45 @@ void main() {
           find.text('Finished in 42s. Keep the streak going tomorrow.'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'localizes summary elapsed duration in zh and uses radiusTile',
+      (tester) async {
+        final tokens = _buildTokens();
+        final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('zh'),
+            theme: ThemeData(colorScheme: scheme, extensions: [tokens]),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: TodayFiveSummaryView(
+                summary: const TodayFiveSummary(
+                  completedCount: 2,
+                  listenedCount: 1,
+                  skippedCount: 0,
+                  totalCount: 3,
+                  elapsedSeconds: 125,
+                  mode: TodayFivePracticeMode.speaking,
+                ),
+                onDone: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('2 分 05 秒'), findsOneWidget);
+        final metricCards = tester.widgetList<EnjoyCard>(
+          find.byType(EnjoyCard),
+        );
+        expect(metricCards, hasLength(3));
+        for (final card in metricCards) {
+          expect(card.radius, tokens.radiusTile);
+        }
       },
     );
   });

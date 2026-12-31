@@ -5139,4 +5139,26 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       'احفظ أو شارك بطاقة ملصق تتضمن اقتباس الترديد وإحصاءات التدريب.';
+
+  @override
+  String get todayFivePlayOriginalAction => 'تشغيل الصوت الأصلي';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes د $seconds ث';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get homeEmptyHintMobile =>
+      'ابدأ بمقطع تجريبي أو اصنع عبارة في كرافت أو استورد وسائطك.';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return 'هدف اليوم، $percent%، $done من $goal $unit';
+  }
 }

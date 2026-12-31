@@ -1553,5 +1553,10 @@
   "highlightsClipModeAction": "클립",
   "transcriptJumpToCurrentLine": "현재 문장으로",
   "remixAudioGenerating": "오디오 생성 중…",
-  "practicePosterPreviewSubtitle": "섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요."
+  "practicePosterPreviewSubtitle": "섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요.",
+  "todayFivePlayOriginalAction": "원음 듣기",
+  "todayFiveDurationMinutesSeconds": "{minutes}분 {seconds}초",
+  "todayFiveDurationSeconds": "{seconds}초",
+  "homeEmptyHintMobile": "샘플로 시작하거나, 크래프트로 문장을 만들거나, 미디어를 가져와 보세요.",
+  "homeGoalSemantics": "오늘의 목표, {percent}%, {goal}{unit} 중 {done}{unit}"
 }

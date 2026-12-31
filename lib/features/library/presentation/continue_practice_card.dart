@@ -10,6 +10,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -24,7 +25,10 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _kCoverWidth = 320;
+const double _kDefaultCoverWidth = 260;
+const double _kMinCoverWidth = 200;
+const double _kMaxCoverWidth = 300;
+const double _kCoverShare = 0.42;
 const double _kCoverMinHeight = 230;
 
 /// For cues in start order, returns the last started cue, the first cue
@@ -40,12 +44,16 @@ class ContinuePracticeCard extends ConsumerWidget {
     super.key,
     required this.resume,
     this.stacked = false,
+    this.availableWidth,
   });
 
   final PracticeResume resume;
 
   /// Cover above the text (phones) instead of beside it.
   final bool stacked;
+
+  /// Available width for sizing the horizontal cover proportionally.
+  final double? availableWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,6 +66,12 @@ class ContinuePracticeCard extends ConsumerWidget {
         const <TranscriptLine>[];
     final lineIndex = resumeLineIndex(lines, resume.positionMs);
     final progress = resume.progress;
+    final coverWidth = availableWidth != null
+        ? (availableWidth! * _kCoverShare).clamp(
+            _kMinCoverWidth,
+            _kMaxCoverWidth,
+          )
+        : _kDefaultCoverWidth;
     final meta = [
       media.kind == MediaKind.video
           ? l10n.miniPlayerMediaVideo
@@ -76,7 +90,7 @@ class ContinuePracticeCard extends ConsumerWidget {
     }
 
     final details = Padding(
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
+      padding: EdgeInsets.all(stacked ? t.space16 : t.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: stacked ? MainAxisSize.min : MainAxisSize.max,
@@ -90,7 +104,7 @@ class ContinuePracticeCard extends ConsumerWidget {
             style: tt.titleLarge?.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.18,
+              letterSpacing: enjoyLetterSpacing(context, -0.18),
               color: t.ink,
             ),
           ),
@@ -135,13 +149,7 @@ class ContinuePracticeCard extends ConsumerWidget {
         showHoverWash: false,
         pressedScale: 0.99,
         child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: t.paper,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(t.radiusCardLarge),
-              side: BorderSide(color: t.line),
-            ),
-          ),
+          decoration: enjoyCardDecoration(context, radius: t.radiusCardLarge),
           child: ClipRSuperellipse(
             borderRadius: BorderRadius.circular(t.radiusCardLarge),
             child: stacked
@@ -164,10 +172,10 @@ class ContinuePracticeCard extends ConsumerWidget {
                             minHeight: _kCoverMinHeight,
                           ),
                           child: SizedBox(
-                            width: _kCoverWidth,
+                            width: coverWidth,
                             child: _ContinueCover(
                               resume: resume,
-                              width: _kCoverWidth,
+                              width: coverWidth,
                             ),
                           ),
                         ),
@@ -208,6 +216,24 @@ class _ContinueCover extends ConsumerWidget {
               coverSeed: media.coverSeed,
               isVideo: media.kind == MediaKind.video,
               cs: cs,
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                key: const ValueKey<String>('continue-cover-scrim'),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.35, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.44),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           const Center(child: MediaCardPlayGlyph(size: 58)),

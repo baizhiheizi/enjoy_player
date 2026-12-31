@@ -3488,5 +3488,52 @@
   "practicePosterPreviewSubtitle": "Save or share a poster card of your shadow-reading quote and practice stats.",
   "@practicePosterPreviewSubtitle": {
     "description": "Subtitle inside the desktop share practice poster preview modal."
+  },
+  "todayFivePlayOriginalAction": "Play original",
+  "@todayFivePlayOriginalAction": {
+    "description": "Inline button inside a Today's 5 minutes prompt card to play the original reference audio."
+  },
+  "todayFiveDurationMinutesSeconds": "{minutes}m {seconds}s",
+  "@todayFiveDurationMinutesSeconds": {
+    "description": "Localized elapsed duration with minutes and zero-padded seconds for the Today's 5 minutes completion summary.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveDurationSeconds": "{seconds}s",
+  "@todayFiveDurationSeconds": {
+    "description": "Localized elapsed duration in seconds for the Today's 5 minutes completion summary.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEmptyHintMobile": "Choose a starter lesson, Craft a phrase, or import your own media.",
+  "@homeEmptyHintMobile": {
+    "description": "Mobile-specific subtitle on the Home empty-library card (omits desktop drag-and-drop copy)."
+  },
+  "homeGoalSemantics": "Today's goal, {percent}%, {done} of {goal} {unit}",
+  "@homeGoalSemantics": {
+    "description": "Screen-reader summary for the Today's goal card on Home.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
   }
 }

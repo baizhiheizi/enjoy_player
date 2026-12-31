@@ -2804,7 +2804,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSearchClear => '清除搜索';
 
   @override
-  String get importCraftFromText => 'Craft…';
+  String get importCraftFromText => '随口练…';
 
   @override
   String get homeCraftAction => '随口练';
@@ -4897,4 +4897,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get practicePosterPreviewSubtitle => '保存或分享包含跟读金句与练习统计的海报卡片。';
+
+  @override
+  String get todayFivePlayOriginalAction => '听原声';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get homeEmptyHintMobile => '先试听精选片段、用随口练造句，或导入你自己的音视频。';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return '今日目标，$percent%，已完成 $done / $goal $unit';
+  }
 }

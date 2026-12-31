@@ -5150,4 +5150,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       'Save or share a poster card of your shadow-reading quote and practice stats.';
+
+  @override
+  String get todayFivePlayOriginalAction => 'Play original';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get homeEmptyHintMobile =>
+      'Choose a starter lesson, Craft a phrase, or import your own media.';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return 'Today\'s goal, $percent%, $done of $goal $unit';
+  }
 }

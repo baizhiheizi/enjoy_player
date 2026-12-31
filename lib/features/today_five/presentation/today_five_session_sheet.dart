@@ -5,20 +5,20 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
-import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
-import 'package:enjoy_player/domain/player_launch_request.dart';
-import 'package:enjoy_player/features/sample/presentation/starter_sample_actions.dart';
+import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
+import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/today_five/application/today_five_blind_recall_recorder.dart';
 import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
+import 'package:enjoy_player/features/today_five/presentation/today_five_original_audio.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_session_views.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showTodayFiveSession(
@@ -26,41 +26,13 @@ Future<void> showTodayFiveSession(
   WidgetRef ref,
   TodayFivePlan plan,
 ) async {
-  final selected = await showEnjoySheet<TodayFiveItem?>(
+  final selected = await showEnjoyAdaptiveSheet<TodayFiveItem?>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => TodayFiveSessionSheet(plan: plan),
   );
   if (selected == null || !context.mounted) return;
-  await _openTodayFiveSource(context, ref, selected);
-}
-
-Future<void> _openTodayFiveSource(
-  BuildContext context,
-  WidgetRef ref,
-  TodayFiveItem item,
-) async {
-  if (item.isSample) {
-    await launchStarterSample(context, ref);
-    return;
-  }
-  if (item.mediaId case final mediaId?) {
-    openPlayerLaunch(
-      context,
-      PlayerLaunchRequest(
-        mediaId: mediaId,
-        startSec: item.startSec,
-        endSec: item.endSec,
-        autoplay: true,
-        activateClipWindow: item.startSec != null && item.endSec != null,
-        restoreSession: false,
-      ),
-    );
-    return;
-  }
-  if (item.craftEntryId != null) {
-    await context.push('/craft');
-  }
+  await openTodayFiveSource(context, ref, selected);
 }
 
 class TodayFiveSessionSheet extends ConsumerStatefulWidget {
@@ -76,6 +48,7 @@ class TodayFiveSessionSheet extends ConsumerStatefulWidget {
 class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   late final DateTime _startedAt;
   late final TodayFiveBlindRecallRecorder _recorder;
+  late final TodayFiveOriginalAudioPlayer _originalAudio;
   late List<TodayFiveItem> _items;
   int _index = 0;
   TodayFivePracticeMode _mode = TodayFivePracticeMode.speaking;
@@ -88,6 +61,12 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   bool _isRecording = false;
   bool _micUnavailable = false;
   bool _isPlayingTake = false;
+  bool _isLoadingSampleOriginal = false;
+  bool _isPlayingSampleOriginal = false;
+
+  DateTime? _recordingStartedAt;
+  Duration _recordingElapsed = Duration.zero;
+  Timer? _recordingTimer;
 
   String _analyticsMode(TodayFivePracticeMode mode) =>
       mode == TodayFivePracticeMode.listenOnly
@@ -106,13 +85,26 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
     super.initState();
     _startedAt = DateTime.now();
     _items = List<TodayFiveItem>.of(widget.plan.items);
+    final captureDir = ref.read(todayFiveCaptureDirProvider);
     _recorder = TodayFiveBlindRecallRecorder(
       micFactory: ref.read(micCaptureSessionFactoryProvider),
-      resolveCaptureDir: ref.read(todayFiveCaptureDirProvider),
+      resolveCaptureDir: captureDir,
       readPreviewPlayer: () => ref.read(recordingPreviewPlayerProvider),
       onPlayingChanged: (playing) {
         if (!mounted || _isPlayingTake == playing) return;
         setState(() => _isPlayingTake = playing);
+      },
+    );
+    _originalAudio = createTodayFiveOriginalAudioPlayer(
+      ref,
+      readPreviewPlayer: () => ref.read(recordingPreviewPlayerProvider),
+      resolveCaptureDir: captureDir,
+      onSampleStateChanged: ({required loading, required playing}) {
+        if (!mounted) return;
+        setState(() {
+          _isLoadingSampleOriginal = loading;
+          _isPlayingSampleOriginal = playing;
+        });
       },
     );
     logTodayFiveEvent(
@@ -136,16 +128,39 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
 
   @override
   void dispose() {
+    _stopRecordingTimer();
+    _originalAudio.dispose();
     _recorder.dispose();
     super.dispose();
   }
 
+  void _startRecordingTimer() {
+    _stopRecordingTimer();
+    _recordingStartedAt = DateTime.now();
+    _recordingElapsed = Duration.zero;
+    _recordingTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (!mounted || !_isRecording || _recordingStartedAt == null) return;
+      final next = DateTime.now().difference(_recordingStartedAt!);
+      if (next.inSeconds != _recordingElapsed.inSeconds) {
+        setState(() => _recordingElapsed = next);
+      }
+    });
+  }
+
+  void _stopRecordingTimer() {
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    _recordingStartedAt = null;
+  }
+
   void _resetBlindAttemptState() {
+    _stopRecordingTimer();
     _isRevealed = false;
     _hintUsed = false;
     _recorded = false;
     _revealReported = false;
     _isRecording = false;
+    _recordingElapsed = Duration.zero;
     _micUnavailable = false;
     _isPlayingTake = false;
   }
@@ -193,21 +208,39 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
     setState(() => _isRevealed = true);
   }
 
+  Future<void> _handlePeek(TodayFiveItem item) async {
+    if (_isRecording) {
+      _stopRecordingTimer();
+      await _recorder.discard();
+      if (!mounted) return;
+      setState(() {
+        _isRecording = false;
+        _recordingElapsed = Duration.zero;
+      });
+    }
+    _revealBlind(item, AnalyticsEvents.revealMethodPeek);
+  }
+
   Future<void> _toggleRecord(TodayFiveItem item) async {
     if (_isRecording) {
+      _stopRecordingTimer();
       final stopped = await _recorder.stopCapture();
       if (!mounted || !stopped) return;
       setState(() {
         _isRecording = false;
+        _recordingElapsed = Duration.zero;
         _recorded = true;
       });
       _revealBlind(item, AnalyticsEvents.revealMethodRecord);
       return;
     }
+    await _originalAudio.stopAll();
+    if (!mounted) return;
     setState(() => _micUnavailable = false);
     final result = await _recorder.startCapture();
     if (!mounted) return;
     if (result.started) {
+      _startRecordingTimer();
       setState(() => _isRecording = true);
     } else if (result.micUnavailable) {
       setState(() {
@@ -222,6 +255,8 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
       await _recorder.stopPreview();
       return;
     }
+    await _originalAudio.stopAll();
+    if (!mounted) return;
     final playing = await _recorder.playTake();
     if (!mounted) return;
     setState(() => _isPlayingTake = playing);
@@ -252,6 +287,7 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
 
   void _handleRetry(TodayFiveItem item) {
     _captureBlindCompleted(item, AnalyticsEvents.blindRecallOutcomeRetry);
+    unawaited(_originalAudio.stopAll());
     unawaited(_recorder.discard());
     setState(_resetBlindAttemptState);
   }
@@ -265,10 +301,12 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
 
   void _handleModeChanged(TodayFivePracticeMode nextMode) {
     if (nextMode == TodayFivePracticeMode.listenOnly && _isRecording) {
+      _stopRecordingTimer();
       unawaited(_recorder.discard());
       setState(() {
         _mode = nextMode;
         _isRecording = false;
+        _recordingElapsed = Duration.zero;
       });
       return;
     }
@@ -276,6 +314,7 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   }
 
   void _recordAndAdvance(TodayFiveOutcome outcome) {
+    unawaited(_originalAudio.stopAll());
     unawaited(_recorder.discard());
     final updated = List<TodayFiveItem>.of(_items);
     updated[_index] = updated[_index].copyWith(outcome: outcome);
@@ -319,6 +358,7 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   }
 
   void _openSource(BuildContext context, TodayFiveItem item) {
+    unawaited(_originalAudio.stopAll());
     unawaited(_recorder.discard());
     Navigator.of(context).pop(item);
   }
@@ -326,50 +366,93 @@ class _TodayFiveSessionSheetState extends ConsumerState<TodayFiveSessionSheet> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.width < t.breakpointCompact;
+    final maxHeight = size.height * 0.88;
     final currentItem = _items[_index];
     final isBlindActive = _isBlindActiveFor(currentItem);
-
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(t.space20, 0, t.space20, t.space20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const PaddedSheetDragHandle(),
-            if (_summary case final summary?)
-              TodayFiveSummaryView(
-                summary: summary,
-                onDone: () => Navigator.of(context).pop(),
-              )
-            else
-              TodayFiveStepView(
-                item: currentItem,
-                stepIndex: _index,
-                totalSteps: _items.length,
-                mode: _mode,
-                isBlindActive: isBlindActive,
-                isBlindRevealed: _isRevealed,
-                hintUsed: _hintUsed,
-                isRecording: _isRecording,
-                micUnavailable: _micUnavailable,
-                hasRecordedTake: _recorder.hasTake,
-                isPlayingTake: _isPlayingTake,
-                onModeChanged: _handleModeChanged,
-                onHint: () => _handleHint(currentItem),
-                onToggleRecord: () => unawaited(_toggleRecord(currentItem)),
-                onPeek: () =>
-                    _revealBlind(currentItem, AnalyticsEvents.revealMethodPeek),
-                onTogglePlayTake: () => unawaited(_togglePlayTake()),
-                onRetry: () => _handleRetry(currentItem),
-                onRemembered: () => _handleRemembered(currentItem),
-                onOpenSource: () => _openSource(context, currentItem),
-                onRecordAndAdvance: _recordAndAdvance,
-                onClose: () => Navigator.of(context).pop(),
-              ),
-          ],
-        ),
+    final learningLang = ref.watch(
+      appPreferencesCtrlProvider.select(
+        (a) => a.asData?.value.effectiveLearningLanguage ?? 'en-US',
       ),
+    );
+    final pronounceState = ref.watch(pronouncePlaybackControllerProvider);
+    final pronounceTarget = PronounceTarget.tryCreate(
+      text: currentItem.text,
+      localeTag: learningLang,
+      surfaceId: PronounceSurfaceId.flashcard,
+    );
+    final canPlayOriginal = currentItem.isSample || pronounceTarget != null;
+    final isLoadingOriginal =
+        _isLoadingSampleOriginal ||
+        (pronounceTarget != null &&
+            pronounceState.isLoadingFor(pronounceTarget));
+    final isPlayingOriginal =
+        _isPlayingSampleOriginal ||
+        (pronounceTarget != null &&
+            pronounceState.isPlayingFor(pronounceTarget));
+
+    final content = Padding(
+      padding: compact
+          ? EdgeInsets.fromLTRB(t.space20, 0, t.space20, t.space20)
+          : EdgeInsets.all(t.space24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (compact) const PaddedSheetDragHandle(),
+          Flexible(
+            child: _summary != null
+                ? SingleChildScrollView(
+                    child: TodayFiveSummaryView(
+                      summary: _summary!,
+                      onDone: () => Navigator.of(context).pop(),
+                    ),
+                  )
+                : TodayFiveStepView(
+                    item: currentItem,
+                    stepIndex: _index,
+                    totalSteps: _items.length,
+                    mode: _mode,
+                    isBlindActive: isBlindActive,
+                    isBlindRevealed: _isRevealed,
+                    hintUsed: _hintUsed,
+                    isRecording: _isRecording,
+                    recordingElapsed: _recordingElapsed,
+                    micUnavailable: _micUnavailable,
+                    hasRecordedTake: _recorder.hasTake,
+                    isPlayingTake: _isPlayingTake,
+                    isPlayingOriginal: isPlayingOriginal,
+                    isLoadingOriginal: isLoadingOriginal,
+                    onModeChanged: _handleModeChanged,
+                    onHint: () => _handleHint(currentItem),
+                    onToggleRecord: () => unawaited(_toggleRecord(currentItem)),
+                    onPeek: () => unawaited(_handlePeek(currentItem)),
+                    onTogglePlayTake: () => unawaited(_togglePlayTake()),
+                    onTogglePlayOriginal: canPlayOriginal
+                        ? () => unawaited(
+                            _originalAudio.toggle(
+                              context: context,
+                              item: currentItem,
+                              learningLang: learningLang,
+                              stopTakePreview: _recorder.stopPreview,
+                            ),
+                          )
+                        : null,
+                    onRetry: () => _handleRetry(currentItem),
+                    onRemembered: () => _handleRemembered(currentItem),
+                    onOpenSource: () => _openSource(context, currentItem),
+                    onRecordAndAdvance: _recordAndAdvance,
+                    onClose: () => Navigator.of(context).pop(),
+                  ),
+          ),
+        ],
+      ),
+    );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: compact ? SafeArea(top: false, child: content) : content,
     );
   }
 }

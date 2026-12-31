@@ -1212,7 +1212,7 @@
   "settingsSearchNoResultsTitle": "没有匹配的设置",
   "settingsSearchNoResultsHint": "换个关键词试试，或清除搜索以浏览全部设置。",
   "settingsSearchClear": "清除搜索",
-  "importCraftFromText": "Craft…",
+  "importCraftFromText": "随口练…",
   "homeCraftAction": "随口练",
   "craftTargetLanguageLabel": "学习语言",
   "craftPasteFromClipboard": "从剪贴板粘贴",
@@ -2012,5 +2012,10 @@
   "highlightsClipModeAction": "剪辑",
   "transcriptJumpToCurrentLine": "回到当前句",
   "remixAudioGenerating": "正在生成音频…",
-  "practicePosterPreviewSubtitle": "保存或分享包含跟读金句与练习统计的海报卡片。"
+  "practicePosterPreviewSubtitle": "保存或分享包含跟读金句与练习统计的海报卡片。",
+  "todayFivePlayOriginalAction": "听原声",
+  "todayFiveDurationMinutesSeconds": "{minutes} 分 {seconds} 秒",
+  "todayFiveDurationSeconds": "{seconds} 秒",
+  "homeEmptyHintMobile": "先试听精选片段、用随口练造句，或导入你自己的音视频。",
+  "homeGoalSemantics": "今日目标，{percent}%，已完成 {done} / {goal} {unit}"
 }

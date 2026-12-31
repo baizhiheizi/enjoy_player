@@ -9082,6 +9082,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save or share a poster card of your shadow-reading quote and practice stats.'**
   String get practicePosterPreviewSubtitle;
+
+  /// Inline button inside a Today's 5 minutes prompt card to play the original reference audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play original'**
+  String get todayFivePlayOriginalAction;
+
+  /// Localized elapsed duration with minutes and zero-padded seconds for the Today's 5 minutes completion summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds);
+
+  /// Localized elapsed duration in seconds for the Today's 5 minutes completion summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String todayFiveDurationSeconds(int seconds);
+
+  /// Mobile-specific subtitle on the Home empty-library card (omits desktop drag-and-drop copy).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a starter lesson, Craft a phrase, or import your own media.'**
+  String get homeEmptyHintMobile;
+
+  /// Screen-reader summary for the Today's goal card on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s goal, {percent}%, {done} of {goal} {unit}'**
+  String homeGoalSemantics(int percent, int done, int goal, String unit);
 }
 
 class _AppLocalizationsDelegate

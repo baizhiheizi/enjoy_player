@@ -161,5 +161,53 @@ void main() {
     expect(box.size.height.isFinite, isTrue);
     expect(box.size.height, greaterThanOrEqualTo(230));
     expect(find.byType(MediaCardThumbnail), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('continue-cover-scrim')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('proportional cover width clamps between 200 and 300', (
+    tester,
+  ) async {
+    final thumbnail = File('${tmp.path}/thumb.png');
+    thumbnail.writeAsBytesSync(base64Decode(_png1x1Base64), flush: true);
+    final media = _mediaWithThumbnail(thumbnail.path);
+    final resume = PracticeResume(
+      media: media,
+      positionMs: 42000,
+      echoActive: false,
+      lastActiveAt: DateTime.utc(2026, 10, 1),
+      sessionId: 's1',
+    );
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF003366));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          transcriptLinesForMediaProvider(media.id)
+              .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+          localThumbnailFileProvider(localThumbnailPathForMedia(media))
+              .overrideWith((ref) async => thumbnail),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Center(
+            child: SizedBox(
+              width: 540,
+              child: ContinuePracticeCard(resume: resume, availableWidth: 540),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final thumbSize = tester.getSize(find.byType(MediaCardThumbnail));
+    expect(thumbSize.width, closeTo(540 * 0.42, 0.5));
   });
 }

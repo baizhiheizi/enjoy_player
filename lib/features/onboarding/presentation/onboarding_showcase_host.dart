@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -49,10 +50,14 @@ class _OnboardingShowcaseHostState
       },
       globalFloatingActionWidget: (context) {
         final l10n = AppLocalizations.of(context);
-        return FloatingActionWidget(
-          right: 16,
-          bottom: 24,
-          child: TextButton(
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+        return FloatingActionWidget.directional(
+          textDirection: Directionality.of(context),
+          end: 16,
+          bottom: bottomInset + 24,
+          child: EnjoyButton.secondary(
+            key: const ValueKey<String>('onboarding-skip-button'),
+            size: EnjoyButtonSize.small,
             onPressed: () {
               try {
                 ShowcaseView.get().dismiss();

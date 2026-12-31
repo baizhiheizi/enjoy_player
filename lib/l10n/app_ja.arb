@@ -1553,5 +1553,10 @@
   "highlightsClipModeAction": "クリップ",
   "transcriptJumpToCurrentLine": "現在の文へ",
   "remixAudioGenerating": "音声を生成中…",
-  "practicePosterPreviewSubtitle": "シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。"
+  "practicePosterPreviewSubtitle": "シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。",
+  "todayFivePlayOriginalAction": "お手本を再生",
+  "todayFiveDurationMinutesSeconds": "{minutes}分{seconds}秒",
+  "todayFiveDurationSeconds": "{seconds}秒",
+  "homeEmptyHintMobile": "サンプルを聴くか、クラフトで表現を作るか、メディアをインポートして始めましょう。",
+  "homeGoalSemantics": "今日の目標、{percent}%、{goal}{unit}中{done}{unit}"
 }
