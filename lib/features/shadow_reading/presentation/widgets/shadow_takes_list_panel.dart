@@ -11,6 +11,8 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
@@ -32,6 +34,8 @@ class ShadowTakesListPanel extends ConsumerWidget {
     required this.onPlayOrPause,
     required this.onDelete,
     this.showPitchToggle = true,
+    this.isSheet = false,
+    this.scrollController,
     super.key,
   });
 
@@ -40,6 +44,8 @@ class ShadowTakesListPanel extends ConsumerWidget {
   final void Function(RecordingRow row) onPlayOrPause;
   final Future<void> Function(RecordingRow row) onDelete;
   final bool showPitchToggle;
+  final bool isSheet;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,18 +57,47 @@ class ShadowTakesListPanel extends ConsumerWidget {
     final pitchOn = ref.watch(
       echoPracticeSessionProvider.select((s) => s.pitchContourVisible),
     );
+    final title = isMobilePlatform || isSheet
+        ? l10n.takesMarginTitleTap
+        : l10n.takesMarginTitleClick;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Column(
       key: const ValueKey('takes-list-panel'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PlayerMarginHeader(
-          title: isMobilePlatform
-              ? l10n.takesMarginTitleTap
-              : l10n.takesMarginTitleClick,
-          youVoice: true,
-          onClose: onClose,
-        ),
+        if (isSheet) ...[
+          const PaddedSheetDragHandle(),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: enjoyLetterSpacing(context, 11 * 0.08),
+                      color: t.youInk,
+                    ),
+                  ),
+                ),
+                EnjoyIconButton(
+                  key: const ValueKey('takes-sheet-close'),
+                  icon: EnjoyIcons.close,
+                  variant: EnjoyButtonVariant.ghost,
+                  size: t.iconButtonSizePhone,
+                  tooltip: l10n.lookupClose,
+                  onPressed: onClose,
+                ),
+              ],
+            ),
+          ),
+        ] else
+          PlayerMarginHeader(title: title, youVoice: true, onClose: onClose),
         Flexible(
           child: StreamBuilder<List<RecordingRow>>(
             stream: ref.watch(echoRegionRecordingsProvider(query)),
@@ -76,7 +111,8 @@ class ShadowTakesListPanel extends ConsumerWidget {
                 idOf: (r) => r.id,
               );
               return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                controller: scrollController,
+                padding: EdgeInsets.fromLTRB(14, 6, 14, 24 + bottomInset),
                 itemCount: itemCount,
                 findChildIndexCallback: (key) {
                   if (key is ValueKey<String> &&
@@ -152,14 +188,17 @@ class _TakeListRow extends ConsumerWidget {
         .isRunning;
     final canScore = takeCanBeScored(ref, row);
     final duration = takeDurationLabel(row);
+    final hitMinHeight = isMobilePlatform ? t.iconButtonSizePhone : 36.0;
 
-    void assess() => unawaited(
+    void assess({bool forceRun = false}) => unawaited(
       triggerRecordingAssessment(
         context: context,
         ref: ref,
         l10n: l10n,
         row: row,
+        forceRun: forceRun,
         marginWhenWide: true,
+        takeNumber: number,
       ),
     );
 
@@ -178,25 +217,30 @@ class _TakeListRow extends ConsumerWidget {
         child: EnjoyPressable(
           key: ValueKey('take-score-${row.id}'),
           onTap: canScore ? assess : null,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           pressedScale: 0.96,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 28),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: t.sunk,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              '$score',
-              style: enjoyMonoStyle(
-                context,
-                size: 13,
-                weight: FontWeight.w600,
-                color: t.ink,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: 44, minHeight: hitMinHeight),
+            child: Center(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: t.sunk,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+                child: Text(
+                  '$score',
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 13.5,
+                    weight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
               ),
             ),
           ),
@@ -208,24 +252,29 @@ class _TakeListRow extends ConsumerWidget {
         child: EnjoyPressable(
           key: ValueKey('take-run-score-${row.id}'),
           onTap: assess,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           pressedScale: 0.96,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 28),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: t.sunk,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              l10n.assessmentScoreAction,
-              style: tt.labelMedium?.copyWith(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: t.ink2,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: hitMinHeight),
+            child: Center(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: t.sunk,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+                child: Text(
+                  l10n.assessmentScoreAction,
+                  style: tt.labelMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink2,
+                  ),
+                ),
               ),
             ),
           ),
@@ -236,7 +285,7 @@ class _TakeListRow extends ConsumerWidget {
     }
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 46),
+      constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 4, 4),
       decoration: ShapeDecoration(
         color: selected ? t.youSoft : Colors.transparent,
@@ -255,7 +304,7 @@ class _TakeListRow extends ConsumerWidget {
               pressedScale: 1,
               semanticsLabel: l10n.takeNumbered(number),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -308,19 +357,56 @@ class _TakeListRow extends ConsumerWidget {
             ),
           ),
           trailing,
-          IconButton(
-            key: ValueKey('take-delete-${row.id}'),
-            tooltip: l10n.shadowRecordingDelete,
-            iconSize: 16,
-            color: t.ink3,
-            icon: const Icon(EnjoyIcons.delete),
-            onPressed: () => confirmShadowDeleteTake(
-              context: context,
-              scheme: Theme.of(context).colorScheme,
-              l10n: l10n,
-              takeSummary: '${l10n.takeNumbered(number)} · $duration',
-              onConfirmed: () => unawaited(onDelete()),
-            ),
+          PopupMenuButton<String>(
+            key: ValueKey('take-more-${row.id}'),
+            tooltip: l10n.shadowRecordingChooseTake,
+            icon: Icon(EnjoyIcons.more, size: 18, color: t.ink3),
+            constraints: BoxConstraints(minWidth: hitMinHeight),
+            onSelected: (value) {
+              if (value == kShadowReassessTakeToken) {
+                assess(forceRun: true);
+                return;
+              }
+              if (value == kShadowDeleteTakeToken) {
+                unawaited(
+                  confirmShadowDeleteTake(
+                    context: context,
+                    scheme: Theme.of(context).colorScheme,
+                    l10n: l10n,
+                    takeSummary: '${l10n.takeNumbered(number)} · $duration',
+                    onConfirmed: () => unawaited(onDelete()),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (context) => [
+              if (score != null && canScore && !scoring)
+                PopupMenuItem<String>(
+                  key: ValueKey('take-reassess-${row.id}'),
+                  value: kShadowReassessTakeToken,
+                  child: Row(
+                    children: [
+                      Icon(EnjoyIcons.refresh, size: 18, color: t.ink2),
+                      const SizedBox(width: 10),
+                      Text(l10n.assessmentReassess),
+                    ],
+                  ),
+                ),
+              PopupMenuItem<String>(
+                key: ValueKey('take-delete-${row.id}'),
+                value: kShadowDeleteTakeToken,
+                child: Row(
+                  children: [
+                    Icon(EnjoyIcons.delete, size: 18, color: t.danger),
+                    const SizedBox(width: 10),
+                    Text(
+                      l10n.shadowRecordingDelete,
+                      style: TextStyle(color: t.danger),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

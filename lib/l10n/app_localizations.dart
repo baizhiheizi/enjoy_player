@@ -2081,12 +2081,6 @@ abstract class AppLocalizations {
   /// **'Pronunciation assessment'**
   String get assessmentTitle;
 
-  /// No description provided for @assessmentDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Detailed scoring for your reading.'**
-  String get assessmentDescription;
-
   /// No description provided for @assessmentRun.
   ///
   /// In en, this message translates to:
@@ -7184,18 +7178,6 @@ abstract class AppLocalizations {
   /// **'Record again'**
   String get playerDictationRecordAgain;
 
-  /// Voice-mode CTA in the Dictation panel (touch platforms have no keyboard shortcuts).
-  ///
-  /// In en, this message translates to:
-  /// **'Record retelling'**
-  String get playerDictationRecordRetelling;
-
-  /// Voice-mode CTA in the Dictation panel on desktop, where the R hotkey works.
-  ///
-  /// In en, this message translates to:
-  /// **'Record retelling (R)'**
-  String get playerDictationRecordRetellingHotkey;
-
   /// No description provided for @playerDictationHeaderListen.
   ///
   /// In en, this message translates to:
@@ -9016,6 +8998,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get craftDiscardUpload;
+
+  /// Two-voice pill label for playing the original model pronunciation of a word.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get assessmentVoiceOriginal;
+
+  /// Two-voice pill label for playing the learner's own recorded clip of a word.
+  ///
+  /// In en, this message translates to:
+  /// **'My take'**
+  String get assessmentVoiceMyTake;
+
+  /// Calm empty state inside the pitch contour card when no voiced pitch frames were detected.
+  ///
+  /// In en, this message translates to:
+  /// **'No voiced pitch detected'**
+  String get pitchContourEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -1115,9 +1115,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assessmentTitle => 'تقييم النطق';
 
   @override
-  String get assessmentDescription => 'تقييم مفصّل لقراءتك.';
-
-  @override
   String get assessmentRun => 'تشغيل تقييم النطق';
 
   @override
@@ -4007,12 +4004,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerDictationRecordAgain => 'تسجيل مرة أخرى';
 
   @override
-  String get playerDictationRecordRetelling => 'تسجيل الإعادة';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'تسجيل الإعادة (R)';
-
-  @override
   String get playerDictationHeaderListen => 'إملاء — استمع وأعد';
 
   @override
@@ -5089,4 +5080,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'تجاهل';
+
+  @override
+  String get assessmentVoiceOriginal => 'الأصلي';
+
+  @override
+  String get assessmentVoiceMyTake => 'تسجيلي';
+
+  @override
+  String get pitchContourEmpty => 'لم يتم اكتشاف نبرة صوتية';
 }

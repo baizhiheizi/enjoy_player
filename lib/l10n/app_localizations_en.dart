@@ -1125,9 +1125,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assessmentTitle => 'Pronunciation assessment';
 
   @override
-  String get assessmentDescription => 'Detailed scoring for your reading.';
-
-  @override
   String get assessmentRun => 'Run pronunciation assessment';
 
   @override
@@ -4015,12 +4012,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerDictationRecordAgain => 'Record again';
 
   @override
-  String get playerDictationRecordRetelling => 'Record retelling';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'Record retelling (R)';
-
-  @override
   String get playerDictationHeaderListen => 'DICTATION — LISTEN & RETELL';
 
   @override
@@ -5104,4 +5095,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'Discard';
+
+  @override
+  String get assessmentVoiceOriginal => 'Original';
+
+  @override
+  String get assessmentVoiceMyTake => 'My take';
+
+  @override
+  String get pitchContourEmpty => 'No voiced pitch detected';
 }

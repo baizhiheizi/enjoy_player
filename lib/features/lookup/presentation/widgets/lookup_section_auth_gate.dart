@@ -1,36 +1,57 @@
 /// Shared auth gate for lookup sheet sections.
 library;
 
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_shimmer.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What the gate should render for the current [AuthCtrl] state. The
-/// mapping preserves the pre-#831 `AsyncValue.when` defaults exactly:
-/// shimmer for a reload without a previous value but not for a refresh
-/// with one, and the callout for **every** terminal error — including one
-/// that carries a cached [AuthSignedIn] as its previous value.
-enum _AuthGatePhase { loading, error, signedIn, signedOut }
+/// Marks a lookup subtree whose signed-out CTA is already lifted to the
+/// top-level auth banner so individual sections never duplicate brand buttons.
+class LookupAuthScope extends InheritedWidget {
+  const LookupAuthScope({
+    required this.handledByBanner,
+    required super.child,
+    super.key,
+  });
 
-_AuthGatePhase _authGatePhase(AsyncValue<AuthState> auth) {
-  if (auth.isLoading && !auth.isRefreshing) return _AuthGatePhase.loading;
-  if (auth.hasError) return _AuthGatePhase.error;
+  final bool handledByBanner;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<LookupAuthScope>()
+          ?.handledByBanner ??
+      false;
+
+  @override
+  bool updateShouldNotify(LookupAuthScope oldWidget) =>
+      handledByBanner != oldWidget.handledByBanner;
+}
+
+/// Auth resolution phase for lookup gating.
+enum LookupAuthGatePhase { loading, error, signedIn, signedOut }
+
+/// Maps [authCtrlProvider] state into a lookup auth gate phase.
+///
+/// Treats any terminal error as gated even if a previous [AuthSignedIn]
+/// value is still cached on the [AsyncValue].
+LookupAuthGatePhase lookupAuthGatePhase(AsyncValue<AuthState> auth) {
+  if (auth.isLoading && !auth.isRefreshing) return LookupAuthGatePhase.loading;
+  if (auth.hasError) return LookupAuthGatePhase.error;
   return auth.value is AuthSignedIn
-      ? _AuthGatePhase.signedIn
-      : _AuthGatePhase.signedOut;
+      ? LookupAuthGatePhase.signedIn
+      : LookupAuthGatePhase.signedOut;
 }
 
 /// Guards a lookup section body behind the signed-in check.
 ///
-/// Renders [AuthRequiredCallout] (compact) when [authCtrlProvider] is not in the
-/// [AuthSignedIn] state — covering signed-out, loading, and the outer error path
-/// — so each section widget only has to describe its signed-in body. The shared
-/// shimmer is shown while auth is resolving; a failed auth resolution falls back
-/// to the same callout as an explicit sign-out, even when the failed refresh
-/// still carries a previously signed-in value.
+/// When [LookupAuthScope.of] reports that the parent sheet already mounts
+/// [LookupAuthBanner], signed-out sections render quiet helper copy instead
+/// of repeating brand sign-in buttons across cards.
 class LookupSectionAuthGate extends ConsumerWidget {
   const LookupSectionAuthGate({
     required this.surface,
@@ -44,20 +65,27 @@ class LookupSectionAuthGate extends ConsumerWidget {
   /// Rendered only when the user is [AuthSignedIn].
   final Widget child;
 
+  Widget _signedOutFallback(BuildContext context) {
+    if (LookupAuthScope.of(context)) {
+      final t = EnjoyThemeTokens.of(context);
+      final l10n = AppLocalizations.of(context)!;
+      return Text(
+        l10n.lookupCloudRequiresSignIn,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: t.ink3, height: 1.4),
+      );
+    }
+    return AuthRequiredCallout(surface: surface, compact: true);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final phase = ref.watch(authCtrlProvider.select(_authGatePhase));
+    final phase = ref.watch(authCtrlProvider.select(lookupAuthGatePhase));
     return switch (phase) {
-      _AuthGatePhase.loading => const LookupSectionShimmer(),
-      _AuthGatePhase.signedIn => child,
-      _AuthGatePhase.error => AuthRequiredCallout(
-        surface: surface,
-        compact: true,
-      ),
-      _AuthGatePhase.signedOut => AuthRequiredCallout(
-        surface: surface,
-        compact: true,
-      ),
+      LookupAuthGatePhase.loading => const LookupSectionShimmer(),
+      LookupAuthGatePhase.signedIn => child,
+      LookupAuthGatePhase.error => _signedOutFallback(context),
+      LookupAuthGatePhase.signedOut => _signedOutFallback(context),
     };
   }
 }

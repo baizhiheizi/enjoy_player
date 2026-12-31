@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_playback_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_summary.dart';
@@ -28,6 +29,7 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
     required this.layoutCompact,
     this.initialSelectedWord,
     this.initialSelectedWordIndex,
+    this.onReassess,
     super.key,
   });
 
@@ -35,9 +37,8 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
   final String localeTag;
   final String? recordingPath;
 
-  /// When `true`, the overall score ring stacks above the score bars
-  /// (used by the narrow modal sheet); when `false`, ring and bars are
-  /// laid out side-by-side (used by the wide Material dialog).
+  /// When `true`, renders the compact hero + 2×2 score grid (sheet & margin);
+  /// when `false`, renders the wide dialog summary.
   final bool layoutCompact;
 
   /// Optional word text to pre-select in the per-word breakdown on open.
@@ -45,6 +46,9 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
 
   /// Optional 0-based index into `nBest.words` to pre-select on open.
   final int? initialSelectedWordIndex;
+
+  /// Optional callback to re-run pronunciation assessment for the take.
+  final VoidCallback? onReassess;
 
   @override
   ConsumerState<AssessmentResultBody> createState() =>
@@ -54,6 +58,7 @@ class AssessmentResultBody extends ConsumerStatefulWidget {
 final RegExp _initialWordStripPattern = RegExp(r'[^\p{L}\p{N}]', unicode: true);
 
 class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
+  final GlobalKey _selectedWordPanelKey = GlobalKey();
   AzureWordAssessment? _selected;
 
   late final AssessmentPlaybackController _playback =
@@ -70,23 +75,39 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
     final idx = widget.initialSelectedWordIndex;
     if (idx != null && idx >= 0 && idx < widget.nBest.words.length) {
       _selected = widget.nBest.words[idx];
-      return;
-    }
-    final target = widget.initialSelectedWord
-        ?.toLowerCase()
-        .replaceAll(_initialWordStripPattern, '')
-        .trim();
-    if (target != null && target.isNotEmpty) {
-      for (final word in widget.nBest.words) {
-        final normalized = word.word.toLowerCase().replaceAll(
-          _initialWordStripPattern,
-          '',
-        );
-        if (normalized == target) {
-          _selected = word;
-          break;
+    } else {
+      final target = widget.initialSelectedWord
+          ?.toLowerCase()
+          .replaceAll(_initialWordStripPattern, '')
+          .trim();
+      if (target != null && target.isNotEmpty) {
+        for (final word in widget.nBest.words) {
+          final normalized = word.word.toLowerCase().replaceAll(
+            _initialWordStripPattern,
+            '',
+          );
+          if (normalized == target) {
+            _selected = word;
+            break;
+          }
         }
       }
+    }
+    if (_selected != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final panelContext = _selectedWordPanelKey.currentContext;
+        if (panelContext == null) return;
+        final t = EnjoyThemeTokens.of(panelContext);
+        unawaited(
+          Scrollable.ensureVisible(
+            panelContext,
+            duration: enjoyMotionDuration(panelContext, t.motionMedium),
+            curve: Curves.easeOutCubic,
+            alignment: 0.2,
+          ),
+        );
+      });
     }
   }
 
@@ -146,15 +167,16 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
               readPronounce: _readPronounce,
             ),
           ),
+          onReassess: widget.onReassess,
         ),
-        const SizedBox(height: 28),
+        SizedBox(height: widget.layoutCompact ? 16 : 24),
         Text(
           l10n.assessmentPronunciationAnalysis,
           style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         const AssessmentWordLegend(),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         ValueListenableBuilder<int?>(
           valueListenable: _playback.karaokeWordIndex,
           builder: (context, karaokeWordIndex, _) => Wrap(
@@ -173,8 +195,9 @@ class _AssessmentResultBodyState extends ConsumerState<AssessmentResultBody> {
           ),
         ),
         if (_selected != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           SelectedWordPanel(
+            key: _selectedWordPanelKey,
             word: _selected!,
             localeTag: widget.localeTag,
             l10n: l10n,

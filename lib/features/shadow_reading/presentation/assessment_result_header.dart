@@ -6,40 +6,39 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Title, description and close affordance shared by the wide
-/// [AssessmentResultDialog] and the narrow [AssessmentResultSheet].
-///
-/// Both adaptive surfaces mount this widget so the header strings, styles and
-/// spacing have one owner (ADR-0093). [padding] stays per surface because the
-/// sheet reserves room above the header for its drag handle.
+/// Title and close affordance shared by the wide [AssessmentResultDialog]
+/// and the narrow [AssessmentResultSheet].
 class AssessmentResultHeader extends StatelessWidget {
-  const AssessmentResultHeader({required this.padding, super.key});
+  const AssessmentResultHeader({
+    required this.padding,
+    this.takeNumber,
+    super.key,
+  });
 
   final EdgeInsetsGeometry padding;
+  final int? takeNumber;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    final number = takeNumber;
+    final title = number != null
+        ? l10n.takeAssessmentTitle(number)
+        : l10n.assessmentTitle;
 
     return Padding(
       padding: padding,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.assessmentTitle, style: tt.titleLarge),
-                SizedBox(height: t.space4),
-                Text(
-                  l10n.assessmentDescription,
-                  style: tt.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ],
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.titleLarge?.copyWith(color: t.ink),
             ),
           ),
           IconButton(
@@ -49,7 +48,7 @@ class AssessmentResultHeader extends StatelessWidget {
               fixedSize: const Size.square(48),
             ),
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(EnjoyIcons.close),
+            icon: Icon(EnjoyIcons.close, color: t.ink2),
           ),
         ],
       ),

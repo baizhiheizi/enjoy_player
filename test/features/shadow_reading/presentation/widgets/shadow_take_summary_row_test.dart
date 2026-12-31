@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -193,8 +194,73 @@ void main() {
 
     expect(find.textContaining('Take 2'), findsOneWidget);
     expect(find.textContaining('· 92'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('takes-summary-score-meter')),
+      findsOneWidget,
+    );
     expect(find.text(l10n.assessmentLevelExcellent), findsOneWidget);
     expect(find.text('2 takes'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('takes-summary-play'))),
+      const Size(44, 44),
+    );
+  });
+
+  testWidgets('score meter bar count matches score_level thresholds', (
+    tester,
+  ) async {
+    int countFilled(WidgetTester t) {
+      final tokens = EnjoyThemeTokens.of(
+        t.element(find.byKey(const ValueKey('takes-summary-score-meter'))),
+      );
+      final bars = t.widgetList<Container>(
+        find.descendant(
+          of: find.byKey(const ValueKey('takes-summary-score-meter')),
+          matching: find.byType(Container),
+        ),
+      );
+      return bars
+          .where((c) => (c.decoration! as BoxDecoration).color == tokens.ink)
+          .length;
+    }
+
+    for (final (score, expectedBars) in [(92, 4), (90, 3), (78, 2), (50, 1)]) {
+      final row = _row(
+        id: 't-$score',
+        localPath: '/tmp/t.wav',
+        assessmentJson:
+            '{"NBest":[{"PronunciationAssessment":{"PronScore":$score}}]}',
+      );
+      await pumpSummary(tester, takes: [row], selected: row);
+      expect(countFilled(tester), expectedBars, reason: 'score=$score');
+    }
+  });
+
+  testWidgets('exposes pitch toggle pill even when takes is empty', (
+    tester,
+  ) async {
+    var toggled = 0;
+    final l10n = await _loadL10n();
+    await tester.pumpWidget(
+      _wrap(
+        db: db,
+        preview: preview,
+        child: ShadowTakeSummaryRow(
+          takes: const [],
+          selected: null,
+          onPlayOrPause: (_) {},
+          onOpenList: () {},
+          onTogglePitch: () => toggled++,
+          hasMedia: true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.pitchContourTitle), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('takes-summary-pitch-toggle')));
+    await tester.pump();
+    expect(toggled, 1);
   });
 
   testWidgets('unscored take says it is not scored yet', (tester) async {

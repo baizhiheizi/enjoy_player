@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_body.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_header.dart';
@@ -32,7 +33,7 @@ class _NoResultAlertDialog extends StatelessWidget {
       title: Text(l10n.assessmentTitle),
       content: Text(l10n.assessmentNoResultSummary),
       actions: [
-        TextButton(
+        EnjoyButton.ghost(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
@@ -55,6 +56,8 @@ Future<void> showAssessmentResultDialog({
   String? recordingPath,
   String? initialSelectedWord,
   int? initialSelectedWordIndex,
+  int? takeNumber,
+  VoidCallback? onReassess,
 }) {
   final nBest = assessment.primaryNBest;
   if (nBest == null) {
@@ -76,6 +79,13 @@ Future<void> showAssessmentResultDialog({
         recordingPath: recordingPath,
         initialSelectedWord: initialSelectedWord,
         initialSelectedWordIndex: initialSelectedWordIndex,
+        takeNumber: takeNumber,
+        onReassess: onReassess == null
+            ? null
+            : () {
+                Navigator.of(ctx).pop();
+                onReassess();
+              },
       ),
     );
   }
@@ -89,6 +99,13 @@ Future<void> showAssessmentResultDialog({
       recordingPath: recordingPath,
       initialSelectedWord: initialSelectedWord,
       initialSelectedWordIndex: initialSelectedWordIndex,
+      takeNumber: takeNumber,
+      onReassess: onReassess == null
+          ? null
+          : () {
+              Navigator.of(ctx).pop();
+              onReassess();
+            },
     ),
   );
 }
@@ -100,6 +117,8 @@ class AssessmentResultDialog extends ConsumerStatefulWidget {
     this.recordingPath,
     this.initialSelectedWord,
     this.initialSelectedWordIndex,
+    this.takeNumber,
+    this.onReassess,
     super.key,
   });
 
@@ -108,6 +127,8 @@ class AssessmentResultDialog extends ConsumerStatefulWidget {
   final String? recordingPath;
   final String? initialSelectedWord;
   final int? initialSelectedWordIndex;
+  final int? takeNumber;
+  final VoidCallback? onReassess;
 
   @override
   ConsumerState<AssessmentResultDialog> createState() =>
@@ -135,13 +156,15 @@ class _AssessmentResultDialogState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AssessmentResultHeader(
+              takeNumber: widget.takeNumber,
               padding: EdgeInsetsDirectional.fromSTEB(
                 t.space24,
-                t.space20,
+                t.space12,
                 t.space8,
-                0,
+                t.space4,
               ),
             ),
+            Divider(height: 1, color: t.line),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -152,6 +175,7 @@ class _AssessmentResultDialogState
                   layoutCompact: false,
                   initialSelectedWord: widget.initialSelectedWord,
                   initialSelectedWordIndex: widget.initialSelectedWordIndex,
+                  onReassess: widget.onReassess,
                 ),
               ),
             ),

@@ -1,7 +1,9 @@
 library;
 
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/latched_retry_state.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,21 +32,22 @@ class _LookupRefreshIconButtonState extends State<LookupRefreshIconButton>
   @override
   Widget build(BuildContext context) {
     final busy = retryBusy;
-    final scheme = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
+    final hitSize = isMobilePlatform ? t.iconButtonSizePhone : 36.0;
 
     return IconButton(
       style: IconButton.styleFrom(
-        visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: EdgeInsets.zero,
-        minimumSize: Size.zero,
-        iconSize: 20,
+        minimumSize: Size(hitSize, hitSize),
+        fixedSize: Size(hitSize, hitSize),
+        iconSize: 18,
       ),
       tooltip: busy ? null : widget.l10n.lookupRefresh,
       onPressed: busy ? null : retry,
       icon: busy
-          ? LoadingIcon(size: 20, color: scheme.primary)
-          : const Icon(EnjoyIcons.refresh, size: 20),
+          ? LoadingIcon(size: 16, color: t.brandInk)
+          : Icon(EnjoyIcons.refresh, size: 18, color: t.ink2),
     );
   }
 }

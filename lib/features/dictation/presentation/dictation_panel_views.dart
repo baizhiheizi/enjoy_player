@@ -12,6 +12,15 @@ String _dictationErrorText(AppLocalizations? l10n, DictationError error) =>
             'Something went wrong. Please try again.',
     };
 
+(Color fg, Color bg) _dictationAccuracyColors(
+  EnjoyThemeTokens t,
+  int accuracy,
+) {
+  if (accuracy >= 80) return (t.scoreGood, t.scoreGoodContainer);
+  if (accuracy >= 60) return (t.scoreWarn, t.scoreWarnContainer);
+  return (t.danger, t.scoreBadContainer);
+}
+
 class _DictationVoiceView extends StatelessWidget {
   const _DictationVoiceView({
     required this.state,
@@ -33,31 +42,29 @@ class _DictationVoiceView extends StatelessWidget {
     final error = state.error;
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.all(14),
+      decoration: ShapeDecoration(
         color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusTile),
+          side: BorderSide(color: t.line),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            isDesktop
-                ? l10n?.playerDictationVoiceHintHotkey ?? 'Listen and retell by voice. Tap Record or press R when ready.'
-                : l10n?.playerDictationVoiceHint ??
-                      'Listen and retell by voice. Tap Record when ready.',
-            style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
-          ),
-          const SizedBox(height: 12),
           if (isTranscribing)
             Row(
               children: [
-                const LoadingIcon(size: 16, strokeWidth: 2),
+                LoadingIcon(size: 16, strokeWidth: 2, color: t.youInk),
                 const SizedBox(width: 8),
-                Text(
-                  l10n?.playerDictationCheckingVoice ??
-                      'Transcribing speech...',
-                  style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
+                Expanded(
+                  child: Text(
+                    l10n?.playerDictationCheckingVoice ??
+                        'Transcribing speech...',
+                    style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
+                  ),
                 ),
               ],
             )
@@ -69,8 +76,10 @@ class _DictationVoiceView extends StatelessWidget {
                   _dictationErrorText(l10n, error),
                   style: tt.bodySmall?.copyWith(fontSize: 13, color: t.danger),
                 ),
-                const SizedBox(height: 8),
-                Row(
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     EnjoyButton.secondary(
                       size: EnjoyButtonSize.small,
@@ -80,8 +89,7 @@ class _DictationVoiceView extends StatelessWidget {
                             'Retry transcription',
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    EnjoyButton.brand(
+                    EnjoyButton.secondary(
                       size: EnjoyButtonSize.small,
                       onPressed: onRecordToggle,
                       icon: EnjoyIcons.mic,
@@ -94,16 +102,27 @@ class _DictationVoiceView extends StatelessWidget {
               ],
             )
           else
-            EnjoyButton.brand(
-              onPressed: onRecordToggle,
-              icon: EnjoyIcons.mic,
-              child: Text(
-                isDesktop
-                    ? l10n?.playerDictationRecordRetellingHotkey ??
-                          'Record retelling (R)'
-                    : l10n?.playerDictationRecordRetelling ??
-                          'Record retelling',
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(EnjoyIcons.mic, size: 15, color: t.youInk),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isDesktop
+                        ? l10n?.playerDictationVoiceHintHotkey ?? 'Listen and retell by voice. Tap Record or press R when ready.'
+                        : l10n?.playerDictationVoiceHint ?? 'Listen and retell by voice. Tap Record when ready.',
+                    style: tt.bodySmall?.copyWith(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: t.ink2,
+                    ),
+                  ),
+                ),
+              ],
             ),
         ],
       ),
@@ -117,6 +136,7 @@ class _DictationTextView extends StatelessWidget {
     required this.totalWordCount,
     required this.textEditingController,
     required this.textFocusNode,
+    required this.keyboardOpen,
     required this.onChanged,
     required this.onCheckAnswer,
   });
@@ -125,6 +145,7 @@ class _DictationTextView extends StatelessWidget {
   final int totalWordCount;
   final TextEditingController textEditingController;
   final FocusNode textFocusNode;
+  final bool keyboardOpen;
   final ValueChanged<String> onChanged;
   final VoidCallback onCheckAnswer;
 
@@ -135,49 +156,78 @@ class _DictationTextView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final typedCount = countDictationWords(textDraft);
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: textEditingController,
-            focusNode: textFocusNode,
-            onChanged: onChanged,
-            maxLines: 3,
-            minLines: 2,
-            decoration: InputDecoration(
-              hintText:
-                  l10n?.playerDictationTextPlaceholder ??
-                  'Type what you hear...',
-              border: InputBorder.none,
-              isDense: true,
+    return ListenableBuilder(
+      listenable: textFocusNode,
+      builder: (context, child) {
+        final focused = textFocusNode.hasFocus;
+        return DecoratedBox(
+          decoration: ShapeDecoration(
+            color: t.paper,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusControl),
+              side: BorderSide(
+                color: focused ? t.you : t.line,
+                width: focused ? 1.5 : 1,
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n?.playerDictationWordCountProgress(
-                      typedCount,
-                      totalWordCount,
-                    ) ??
-                    '$typedCount of about $totalWordCount words',
-                style: tt.labelSmall?.copyWith(fontSize: 12, color: t.ink3),
+          child: child,
+        );
+      },
+      child: Padding(
+        padding: EdgeInsets.all(keyboardOpen ? 8 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textEditingController,
+              focusNode: textFocusNode,
+              onChanged: onChanged,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (textDraft.trim().isNotEmpty) onCheckAnswer();
+              },
+              maxLines: keyboardOpen ? 2 : 3,
+              minLines: keyboardOpen ? 1 : 2,
+              decoration: InputDecoration(
+                hintText:
+                    l10n?.playerDictationTextPlaceholder ??
+                    'Type what you hear...',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
               ),
-              EnjoyButton.brand(
-                size: EnjoyButtonSize.small,
-                onPressed: textDraft.trim().isNotEmpty ? onCheckAnswer : null,
-                child: Text(l10n?.playerDictationCheckAnswer ?? 'Check answer'),
-              ),
-            ],
-          ),
-        ],
+            ),
+            SizedBox(height: keyboardOpen ? 6 : 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n?.playerDictationWordCountProgress(
+                          typedCount,
+                          totalWordCount,
+                        ) ??
+                        '$typedCount of about $totalWordCount words',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.labelSmall?.copyWith(fontSize: 12, color: t.ink3),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                EnjoyButton.brand(
+                  size: EnjoyButtonSize.small,
+                  onPressed: textDraft.trim().isNotEmpty ? onCheckAnswer : null,
+                  child: Text(
+                    l10n?.playerDictationCheckAnswer ?? 'Check answer',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -203,12 +253,16 @@ class _DictationCheckedSummary extends StatelessWidget {
     final correct = diff?.correctWords ?? 0;
     final missed = diff?.missedWords ?? 0;
     final extra = diff?.extraWords ?? 0;
+    final (accFg, accBg) = _dictationAccuracyColors(t, accuracy);
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
+      decoration: ShapeDecoration(
+        color: t.paper,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusTile),
+          side: BorderSide(color: t.line),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,23 +274,24 @@ class _DictationCheckedSummary extends StatelessWidget {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: accuracy >= 80 ? t.originalSoft : t.sunk,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: accuracy >= 80 ? t.original : t.line,
+                decoration: ShapeDecoration(
+                  color: accBg,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(t.radiusSm),
+                    side: BorderSide(color: accFg.withValues(alpha: 0.3)),
                   ),
                 ),
                 child: Text(
                   '$accuracy%',
-                  style: tt.titleLarge?.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: accuracy >= 80 ? t.originalInk : t.ink,
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 17,
+                    weight: FontWeight.w600,
+                    color: accFg,
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Wrap(
                   spacing: 12,
@@ -247,7 +302,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                           '$correct correct',
                       style: tt.bodySmall?.copyWith(
                         fontSize: 13,
-                        color: t.originalInk,
+                        color: t.scoreGood,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -264,7 +319,7 @@ class _DictationCheckedSummary extends StatelessWidget {
                       l10n?.playerDictationStatsExtra(extra) ?? '$extra extra',
                       style: tt.bodySmall?.copyWith(
                         fontSize: 13,
-                        color: t.youInk,
+                        color: t.scoreWarn,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -273,15 +328,16 @@ class _DictationCheckedSummary extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               EnjoyButton.secondary(
                 onPressed: onTryAgain,
                 child: Text(l10n?.playerDictationTryAgain ?? 'Try again'),
               ),
-              const SizedBox(width: 8),
               EnjoyButton.brand(
                 onPressed: onNextLine,
                 child: Text(l10n?.playerDictationNextLine ?? 'Next line'),

@@ -11,6 +11,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_body.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_header.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,8 @@ class AssessmentResultSheet extends ConsumerStatefulWidget {
     this.recordingPath,
     this.initialSelectedWord,
     this.initialSelectedWordIndex,
+    this.takeNumber,
+    this.onReassess,
     super.key,
   });
 
@@ -29,6 +32,8 @@ class AssessmentResultSheet extends ConsumerStatefulWidget {
   final String? recordingPath;
   final String? initialSelectedWord;
   final int? initialSelectedWordIndex;
+  final int? takeNumber;
+  final VoidCallback? onReassess;
 
   @override
   ConsumerState<AssessmentResultSheet> createState() =>
@@ -39,7 +44,8 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final nBest = widget.assessment.nBest.first;
+    final l10n = AppLocalizations.of(context)!;
+    final nBest = widget.assessment.primaryNBest;
     final padH = t.space16 + t.space4;
     final bottomInset = MediaQuery.paddingOf(context).bottom + t.space24;
 
@@ -48,7 +54,7 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
           (widget.initialSelectedWordIndex != null ||
               widget.initialSelectedWord != null)
           ? 0.78
-          : 0.58,
+          : 0.62,
       minChildSize: 0.35,
       maxChildSize: 0.92,
       expand: false,
@@ -58,35 +64,47 @@ class _AssessmentResultSheetState extends ConsumerState<AssessmentResultSheet> {
           children: [
             const PaddedSheetDragHandle(),
             AssessmentResultHeader(
+              takeNumber: widget.takeNumber,
               padding: EdgeInsetsDirectional.fromSTEB(
                 padH,
+                t.space4,
                 t.space8,
-                t.space8,
-                0,
+                t.space4,
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: t.line),
             Expanded(
-              child: ListView(
-                controller: scrollCtrl,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  padH,
-                  t.space16,
-                  padH,
-                  bottomInset,
-                ),
-                children: [
-                  AssessmentResultBody(
-                    nBest: nBest,
-                    localeTag: widget.localeTag,
-                    recordingPath: widget.recordingPath,
-                    layoutCompact: true,
-                    initialSelectedWord: widget.initialSelectedWord,
-                    initialSelectedWordIndex: widget.initialSelectedWordIndex,
-                  ),
-                ],
-              ),
+              child: nBest == null
+                  ? Padding(
+                      padding: EdgeInsets.all(padH),
+                      child: Text(
+                        l10n.assessmentNoResultSummary,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: t.ink2),
+                      ),
+                    )
+                  : ListView(
+                      controller: scrollCtrl,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        padH,
+                        t.space12,
+                        padH,
+                        bottomInset,
+                      ),
+                      children: [
+                        AssessmentResultBody(
+                          nBest: nBest,
+                          localeTag: widget.localeTag,
+                          recordingPath: widget.recordingPath,
+                          layoutCompact: true,
+                          initialSelectedWord: widget.initialSelectedWord,
+                          initialSelectedWordIndex:
+                              widget.initialSelectedWordIndex,
+                          onReassess: widget.onReassess,
+                        ),
+                      ],
+                    ),
             ),
           ],
         );

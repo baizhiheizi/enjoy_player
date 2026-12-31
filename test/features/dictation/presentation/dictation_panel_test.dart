@@ -55,7 +55,7 @@ void main() {
   }
 
   testWidgets(
-    'DictationPanel renders Voice mode CTA and the checked summary after an answer',
+    'DictationPanel defers idle voice recording to dock and renders checked summary',
     (tester) async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
@@ -65,25 +65,17 @@ void main() {
       addTearDown(container.dispose);
       container.listen(provider, (_, _) {});
       var nextLineCalls = 0;
-      var recordToggleCalls = 0;
 
       await tester.pumpWidget(
-        panel(
-          container,
-          onNextLine: () => nextLineCalls++,
-          onRecordToggle: () => recordToggleCalls++,
-        ),
+        panel(container, onNextLine: () => nextLineCalls++),
       );
 
-      expect(find.text('Record retelling'), findsOneWidget);
+      expect(find.text('Record retelling'), findsNothing);
       expect(find.text('Record retelling (R)'), findsNothing);
       expect(
         find.text('Listen and retell by voice. Tap Record when ready.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Record retelling'));
-      await tester.pump();
-      expect(recordToggleCalls, 1);
 
       final ctrl = container.read(provider.notifier);
       ctrl.setInputMode(DictationInputMode.text);
@@ -104,7 +96,7 @@ void main() {
     },
   );
 
-  testWidgets('desktop shows the R hotkey variants of the voice copy', (
+  testWidgets('desktop shows the R hotkey variant of the voice hint', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
@@ -120,7 +112,7 @@ void main() {
       await tester.pumpWidget(panel(container));
       await tester.pump();
 
-      expect(find.text('Record retelling (R)'), findsOneWidget);
+      expect(find.text('Record retelling (R)'), findsNothing);
       expect(
         find.text(
           'Listen and retell by voice. Tap Record or press R when ready.',
@@ -248,5 +240,92 @@ void main() {
       find.text('Something went wrong. Please try again.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('narrow 360px views and open mobile keyboard do not overflow', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+    container.listen(provider, (_, _) {});
+    final ctrl = container.read(provider.notifier);
+
+    Widget wrapNarrow(Widget child, {bool resize = false}) =>
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 640),
+                viewInsets: EdgeInsets.only(bottom: 280),
+              ),
+              child: Scaffold(
+                resizeToAvoidBottomInset: resize,
+                body: SizedBox(width: 320, child: child),
+              ),
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(
+      wrapNarrow(
+        DictationPanel(
+          state: const DictationSessionState(
+            status: DictationAttemptStatus.failed,
+            error: DictationError.transcriptionFailed,
+          ),
+          controller: ctrl,
+          onNextLine: () {},
+          onRecordToggle: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      wrapNarrow(
+        DictationPanel(
+          state: const DictationSessionState(
+            mode: DictationInputMode.text,
+            textDraft: 'hello',
+          ),
+          controller: ctrl,
+          onNextLine: () {},
+          onRecordToggle: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.textInputAction, TextInputAction.done);
+    expect(field.minLines, 1);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      wrapNarrow(
+        DictationPanel(
+          state: const DictationSessionState(
+            mode: DictationInputMode.text,
+            textDraft: 'hello',
+          ),
+          controller: ctrl,
+          onNextLine: () {},
+          onRecordToggle: () {},
+        ),
+        resize: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<TextField>(find.byType(TextField)).minLines, 1);
   });
 }

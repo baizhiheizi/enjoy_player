@@ -5,8 +5,10 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_pitch_analysis_service.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
@@ -37,6 +39,9 @@ class PitchContourSection extends ConsumerStatefulWidget {
 
     /// When false, only the expandable body (chart + chips) is rendered — no chevron row.
     this.showHeader = true,
+
+    /// Optional explicit canvas height; defaults to [TranscriptLensMetrics.pitchHeight].
+    this.height,
     super.key,
   });
 
@@ -54,6 +59,8 @@ class PitchContourSection extends ConsumerStatefulWidget {
   final VoidCallback? onToggleExpanded;
 
   final bool showHeader;
+
+  final double? height;
 
   @override
   ConsumerState<PitchContourSection> createState() =>
@@ -300,6 +307,8 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
 
     final merged = _merged();
     final refDur = widget.endSec - widget.startSec;
+    final chartHeight =
+        widget.height ?? TranscriptLensMetrics.of(context).pitchHeight;
     double? progress;
     final rel = widget.currentTimeRelativeSec;
     if (rel != null && refDur > 0) {
@@ -309,34 +318,49 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
     final body = effectiveExpanded
         ? [
             if (_loading) ...[
-              const PitchContourChartSkeleton(),
+              PitchContourChartSkeleton(height: chartHeight),
               const SizedBox(height: 8),
               Text(
                 l10n.pitchContourAnalyzing,
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                    ?.copyWith(color: tok.ink2),
               ),
             ] else if (_error != null)
               Text(
                 l10n.pitchContourError,
                 style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: scheme.error),
+                    ?.copyWith(color: tok.danger),
               )
             else ...[
-              PitchContourChart(
+              PitchContourChartCard(
                 points: merged,
                 referenceColor: refColor,
                 userColor: userColor,
                 visibility: _vis,
+                chartHeight: chartHeight,
+                durationSec: refDur,
+                emptyLabel: l10n.pitchContourEmpty,
                 progress: progress,
                 progressListenable:
                     widget.currentTimeRelativeSecListenable != null
                     ? _progressNotifier
                     : null,
+                hasReference: _reference != null,
               ),
               if (_loadingUser) ...[
                 const SizedBox(height: 6),
-                const LinearProgressIndicator(minHeight: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LoadingIcon(size: 13, strokeWidth: 1.8, color: tok.you),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.pitchContourAnalyzing,
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(fontSize: 11.5, color: tok.youInk),
+                    ),
+                  ],
+                ),
               ],
               const SizedBox(height: 8),
               Wrap(

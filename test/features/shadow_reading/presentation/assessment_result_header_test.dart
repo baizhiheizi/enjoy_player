@@ -39,7 +39,7 @@ void main() {
 
     expect(find.byType(AssessmentResultHeader), findsOneWidget);
     expect(find.text(l10n.assessmentTitle), findsOneWidget);
-    expect(find.text(l10n.assessmentDescription), findsOneWidget);
+    expect(find.text('Detailed scoring for your reading.'), findsNothing);
     expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
 
     await tester.pumpWidget(
@@ -47,14 +47,14 @@ void main() {
         AssessmentResultSheet(
           assessment: parseAssessmentResult(kAssessmentResultJson),
           localeTag: 'en-US',
+          takeNumber: 3,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(AssessmentResultHeader), findsOneWidget);
-    expect(find.text(l10n.assessmentTitle), findsOneWidget);
-    expect(find.text(l10n.assessmentDescription), findsOneWidget);
+    expect(find.text(l10n.takeAssessmentTitle(3)), findsOneWidget);
     expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
   });
 

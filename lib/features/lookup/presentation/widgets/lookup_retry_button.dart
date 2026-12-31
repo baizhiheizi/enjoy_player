@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,12 +13,12 @@ enum LookupRetryButtonVariant { inline, callout }
 extension _LookupRetryButtonVariantMetrics on LookupRetryButtonVariant {
   double get loadingIconSize => switch (this) {
     LookupRetryButtonVariant.inline => 14,
-    LookupRetryButtonVariant.callout => 18,
+    LookupRetryButtonVariant.callout => 16,
   };
 
   double get refreshIconSize => switch (this) {
-    LookupRetryButtonVariant.inline => 16,
-    LookupRetryButtonVariant.callout => 20,
+    LookupRetryButtonVariant.inline => 15,
+    LookupRetryButtonVariant.callout => 16,
   };
 }
 
@@ -36,36 +37,30 @@ class LookupRetryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
-    final icon = busy
-        ? LoadingIcon(size: variant.loadingIconSize, color: scheme.primary)
-        : Icon(EnjoyIcons.refresh, size: variant.refreshIconSize);
-    final label = Text(l10n.lookupErrorRetry);
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (busy)
+          LoadingIcon(size: variant.loadingIconSize, color: t.brandInk)
+        else
+          Icon(EnjoyIcons.refresh, size: variant.refreshIconSize),
+        SizedBox(width: t.space8 - 2),
+        Text(l10n.lookupErrorRetry),
+      ],
+    );
 
     return switch (variant) {
-      LookupRetryButtonVariant.inline => TextButton.icon(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.symmetric(horizontal: t.space8),
-          minimumSize: const Size(0, 36),
-        ),
+      LookupRetryButtonVariant.inline => EnjoyButton.ghost(
+        size: EnjoyButtonSize.small,
         onPressed: busy ? null : onPressed,
-        icon: icon,
-        label: label,
+        child: child,
       ),
-      LookupRetryButtonVariant.callout => FilledButton.tonalIcon(
-        style: FilledButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.symmetric(
-            horizontal: t.space16,
-            vertical: t.space8,
-          ),
-        ),
+      LookupRetryButtonVariant.callout => EnjoyButton.secondary(
+        size: EnjoyButtonSize.small,
         onPressed: busy ? null : onPressed,
-        icon: icon,
-        label: label,
+        child: child,
       ),
     };
   }

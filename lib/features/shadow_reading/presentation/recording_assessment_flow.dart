@@ -1,12 +1,15 @@
 /// Shared assessment trigger (toolbar button, hotkey, take menu).
 library;
 
+import 'dart:async';
+
 import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_controller.dart';
@@ -62,12 +65,11 @@ String? _pronounceLocaleForAssessment(WidgetRef ref, RecordingRow row) {
   );
 }
 
-/// Opens stored results, or runs assessment when [forceRun] is true or there is
-/// no stored JSON yet.
 bool _assessmentUsesMargin(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 600;
+    MediaQuery.sizeOf(context).width >=
+    EnjoyThemeTokens.of(context).breakpointCompact;
 
-/// Shows [assessment] in the wide margin surface, else the centered dialog.
+/// Shows [assessment] in the wide margin surface, else the centered dialog/sheet.
 Future<void> _revealAssessment(
   BuildContext context, {
   required AzurePronunciationAssessmentResult assessment,
@@ -75,6 +77,7 @@ Future<void> _revealAssessment(
   required String? recordingPath,
   required bool marginWhenWide,
   required int? takeNumber,
+  VoidCallback? onReassess,
 }) async {
   if (marginWhenWide && _assessmentUsesMargin(context)) {
     await showAssessmentMargin(
@@ -83,6 +86,7 @@ Future<void> _revealAssessment(
       localeTag: localeTag,
       recordingPath: recordingPath,
       takeNumber: takeNumber,
+      onReassess: onReassess,
     );
     return;
   }
@@ -91,6 +95,8 @@ Future<void> _revealAssessment(
     assessment: assessment,
     localeTag: localeTag,
     recordingPath: recordingPath,
+    takeNumber: takeNumber,
+    onReassess: onReassess,
   );
 }
 
@@ -109,6 +115,22 @@ Future<void> triggerRecordingAssessment({
     'lang=${row.language} path=${row.localPath}',
   );
   final pronounceLocale = _pronounceLocaleForAssessment(ref, row);
+
+  void reassess() {
+    if (!context.mounted) return;
+    unawaited(
+      triggerRecordingAssessment(
+        context: context,
+        ref: ref,
+        l10n: l10n,
+        row: row,
+        forceRun: true,
+        marginWhenWide: marginWhenWide,
+        takeNumber: takeNumber,
+      ),
+    );
+  }
+
   if (!forceRun) {
     final stored = row.assessmentJson?.trim();
     if (stored != null && stored.isNotEmpty) {
@@ -125,6 +147,7 @@ Future<void> triggerRecordingAssessment({
         recordingPath: row.localPath,
         marginWhenWide: marginWhenWide,
         takeNumber: takeNumber,
+        onReassess: reassess,
       );
       return;
     }
@@ -145,6 +168,7 @@ Future<void> triggerRecordingAssessment({
         recordingPath: row.localPath,
         marginWhenWide: marginWhenWide,
         takeNumber: takeNumber,
+        onReassess: reassess,
       );
     case RecordingAssessmentFailure(
       :final kind,
@@ -152,17 +176,20 @@ Future<void> triggerRecordingAssessment({
       :final creditsFailure,
     ):
       final router = GoRouter.of(context);
-      AppNotice.error(
-        context,
-        recordingAssessmentFailureMessage(
-          l10n,
-          kind,
-          debugMessage: debugMessage,
-          creditsFailure: creditsFailure,
-        ),
-        action: kind == RecordingAssessmentFailureKind.credits
-            ? creditsCtaAction(router, l10n)
-            : null,
+      final message = recordingAssessmentFailureMessage(
+        l10n,
+        kind,
+        debugMessage: debugMessage,
+        creditsFailure: creditsFailure,
       );
+      if (kind == RecordingAssessmentFailureKind.credits) {
+        AppNotice.info(
+          context,
+          message,
+          action: creditsCtaAction(router, l10n),
+        );
+      } else {
+        AppNotice.error(context, message);
+      }
   }
 }

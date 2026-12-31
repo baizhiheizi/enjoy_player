@@ -1059,9 +1059,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assessmentTitle => '发音评测';
 
   @override
-  String get assessmentDescription => '为你的朗读提供详细评分。';
-
-  @override
   String get assessmentRun => '运行发音评测';
 
   @override
@@ -3815,12 +3812,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerDictationRecordAgain => '重新录音';
 
   @override
-  String get playerDictationRecordRetelling => '录音复述';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => '录音复述 (R)';
-
-  @override
   String get playerDictationHeaderListen => '听写 — 聆听并复述';
 
   @override
@@ -4860,4 +4851,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '丢弃';
+
+  @override
+  String get assessmentVoiceOriginal => '原声';
+
+  @override
+  String get assessmentVoiceMyTake => '我的录音';
+
+  @override
+  String get pitchContourEmpty => '未检测到有效音高';
 }

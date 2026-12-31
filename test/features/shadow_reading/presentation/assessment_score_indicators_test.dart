@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_progress_ring.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_indicators.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -7,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
-    'OverallScoreRing uses determinate CircularProgressIndicator with level track',
+    'OverallScoreRing uses EnjoyProgressRingPainter with level track and color',
     (tester) async {
       final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
       final theme = ThemeData.from(colorScheme: scheme)
@@ -30,16 +31,20 @@ void main() {
         ),
       );
 
-      final indicator = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      final paint = tester.widget<CustomPaint>(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is EnjoyProgressRingPainter,
+        ),
       );
-      expect(indicator.value, closeTo(0.84, 1e-6));
+      final painter = paint.painter! as EnjoyProgressRingPainter;
+      expect(painter.progress, closeTo(0.84, 1e-6));
       expect(
-        indicator.backgroundColor,
+        painter.trackColor,
         assessmentScoreBackground(tokens, AssessmentScoreLevel.good),
       );
       expect(
-        indicator.color,
+        painter.progressColor,
         assessmentScoreColor(tokens, AssessmentScoreLevel.good),
       );
     },

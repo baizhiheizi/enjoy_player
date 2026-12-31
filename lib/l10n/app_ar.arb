@@ -347,7 +347,6 @@
   "hotkeysDescLibrarySearch": "التركيز على البحث",
   "hotkeysDescCloseModal": "إغلاق التراكب، أو الخروج من ملء الشاشة، أو إلغاء التسجيل",
   "assessmentTitle": "تقييم النطق",
-  "assessmentDescription": "تقييم مفصّل لقراءتك.",
   "assessmentRun": "تشغيل تقييم النطق",
   "assessmentView": "عرض تقييم النطق",
   "assessmentReassess": "إعادة التقييم",
@@ -1240,8 +1239,6 @@
   "playerDictationPreviousAttempts": "إملاءات سابقة ({count})",
   "playerDictationAttemptAccuracy": "دقة {accuracy}%",
   "playerDictationRecordAgain": "تسجيل مرة أخرى",
-  "playerDictationRecordRetelling": "تسجيل الإعادة",
-  "playerDictationRecordRetellingHotkey": "تسجيل الإعادة (R)",
   "playerDictationHeaderListen": "إملاء — استمع وأعد",
   "playerDictationHeaderChecked": "إملاء — تم التحقق",
   "playerDictationNoSpeechDetected": "لم يتم اكتشاف كلام",
@@ -1542,5 +1539,8 @@
   "craftTranscribingLongAudio": "جارٍ تفريغ التسجيل الطويل…",
   "craftLongAudioUploadFailed": "تعذر رفع التسجيل أو تفريغه. يمكنك إعادة المحاولة دون إعادة التسجيل.",
   "craftRetryUpload": "إعادة رفع التسجيل",
-  "craftDiscardUpload": "تجاهل"
+  "craftDiscardUpload": "تجاهل",
+  "assessmentVoiceOriginal": "الأصلي",
+  "assessmentVoiceMyTake": "تسجيلي",
+  "pitchContourEmpty": "لم يتم اكتشاف نبرة صوتية"
 }

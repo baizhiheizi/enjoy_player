@@ -1,5 +1,8 @@
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
@@ -41,13 +44,24 @@ void main() {
     );
   }
 
-  Widget harness(LookupRequest req) {
+  Widget harness(
+    LookupRequest req, {
+    bool asPill = false,
+    bool expand = false,
+  }) {
     return ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
+        theme: buildAppTheme(Brightness.light),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: AddToVocabularyControl(request: req)),
+        home: Scaffold(
+          body: AddToVocabularyControl(
+            request: req,
+            asPill: asPill,
+            expand: expand,
+          ),
+        ),
       ),
     );
   }
@@ -104,5 +118,72 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Add to Vocabulary'), findsOneWidget);
+  });
+
+  testWidgets('asPill renders Save, Saved, and distinctly tinted Add Context', (
+    tester,
+  ) async {
+    final tokens = buildAppTheme(Brightness.light)
+        .extension<EnjoyThemeTokens>()!;
+
+    await tester.pumpWidget(harness(request(start: 1000), asPill: true));
+    expect(find.text('Save'), findsOneWidget);
+    final loadingPressable = tester.widget<EnjoyPressable>(
+      find.descendant(
+        of: find.byType(AddToVocabularyControl),
+        matching: find.byType(EnjoyPressable),
+      ),
+    );
+    expect(loadingPressable.onTap, isNull);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save'), findsOneWidget);
+    final saveBox = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(AddToVocabularyControl),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect((saveBox.decoration as ShapeDecoration).color, tokens.sunk);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saved'), findsOneWidget);
+    final savedBox = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(AddToVocabularyControl),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final savedDeco = savedBox.decoration as ShapeDecoration;
+    expect(savedDeco.color, tokens.brandSoft);
+    expect(
+      (savedDeco.shape as RoundedSuperellipseBorder).side,
+      BorderSide.none,
+    );
+
+    await tester.pumpWidget(harness(request(start: 5000), asPill: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Context'), findsOneWidget);
+    final ctxBox = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(AddToVocabularyControl),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final ctxDeco = ctxBox.decoration as ShapeDecoration;
+    expect(ctxDeco.color, tokens.brandSoft);
+    expect(
+      (ctxDeco.shape as RoundedSuperellipseBorder).side.color,
+      tokens.brandInk.withValues(alpha: 0.35),
+    );
   });
 }

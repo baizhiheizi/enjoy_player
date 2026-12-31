@@ -507,7 +507,6 @@
   "hotkeysDescLibrarySearch": "聚焦搜索框",
   "hotkeysDescCloseModal": "关闭浮层、退出全屏或取消录音",
   "assessmentTitle": "发音评测",
-  "assessmentDescription": "为你的朗读提供详细评分。",
   "assessmentRun": "运行发音评测",
   "assessmentView": "查看发音评测",
   "assessmentReassess": "重新评测",
@@ -1646,8 +1645,6 @@
     }
   },
   "playerDictationRecordAgain": "重新录音",
-  "playerDictationRecordRetelling": "录音复述",
-  "playerDictationRecordRetellingHotkey": "录音复述 (R)",
   "playerDictationHeaderListen": "听写 — 聆听并复述",
   "playerDictationHeaderChecked": "听写 — 已核对",
   "playerDictationNoSpeechDetected": "未检测到语音",
@@ -2001,5 +1998,8 @@
   "craftTranscribingLongAudio": "正在转录长录音…",
   "craftLongAudioUploadFailed": "上传或转录失败，无需重录，可直接重试。",
   "craftRetryUpload": "重试上传",
-  "craftDiscardUpload": "丢弃"
+  "craftDiscardUpload": "丢弃",
+  "assessmentVoiceOriginal": "原声",
+  "assessmentVoiceMyTake": "我的录音",
+  "pitchContourEmpty": "未检测到有效音高"
 }

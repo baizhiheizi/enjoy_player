@@ -29,6 +29,9 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
     required this.selected,
     required this.onPlayOrPause,
     required this.onOpenList,
+    this.onTogglePitch,
+    this.pitchExpanded = false,
+    this.hasMedia = false,
     super.key,
   });
 
@@ -37,6 +40,9 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
   final RecordingRow? selected;
   final void Function(RecordingRow row) onPlayOrPause;
   final VoidCallback onOpenList;
+  final VoidCallback? onTogglePitch;
+  final bool pitchExpanded;
+  final bool hasMedia;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,29 +51,43 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final row = selected;
 
-    if (row == null && isMobilePlatform) {
-      return Text(
-        l10n.shadowRecordingEmpty,
-        key: const ValueKey('takes-summary-empty'),
-        style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
-      );
-    }
     if (row == null) {
-      return Wrap(
-        key: const ValueKey('takes-summary-empty'),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        children: [
-          Text(
-            l10n.shadowTakesEmptyPrefix,
-            style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
-          ),
-          const EnjoyKeycap(label: 'R'),
-          Text(
-            l10n.shadowTakesEmptySuffix,
-            style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
-          ),
-        ],
+      final Widget hint = isMobilePlatform
+          ? Text(
+              l10n.shadowRecordingEmpty,
+              key: const ValueKey('takes-summary-empty'),
+              style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
+            )
+          : Wrap(
+              key: const ValueKey('takes-summary-empty'),
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Text(
+                  l10n.shadowTakesEmptyPrefix,
+                  style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
+                ),
+                const EnjoyKeycap(label: 'R'),
+                Text(
+                  l10n.shadowTakesEmptySuffix,
+                  style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink3),
+                ),
+              ],
+            );
+
+      final showPitch = onTogglePitch != null && hasMedia;
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: isMobilePlatform ? 16 : 0),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            hint,
+            if (showPitch)
+              _EmptyPitchTogglePill(on: pitchExpanded, onTap: onTogglePitch!),
+          ],
+        ),
       );
     }
 
@@ -89,7 +109,7 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
       constraints: const BoxConstraints(maxWidth: _kSummaryMaxWidth),
       child: Container(
         key: const ValueKey('takes-summary'),
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 8, 4),
         decoration: ShapeDecoration(
           color: t.paper,
           shape: RoundedSuperellipseBorder(
@@ -107,20 +127,26 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
                 shape: const CircleBorder(),
                 pressedScale: 0.94,
                 semanticsLabel: l10n.takeNumbered(number),
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: t.you,
-                    shape: BoxShape.circle,
-                  ),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
                   child: Center(
-                    child: TakePlayGlyph(row: row, color: t.onYou),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: t.you,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: TakePlayGlyph(row: row, color: t.onYou),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 6),
             Expanded(
               child: EnjoyPressable(
                 key: const ValueKey('takes-summary-score'),
@@ -132,50 +158,66 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
                           l10n: l10n,
                           row: row,
                           marginWhenWide: true,
+                          takeNumber: number,
                         ),
                       )
                     : null,
                 borderRadius: BorderRadius.circular(8),
                 pressedScale: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        text: l10n.takeNumbered(number),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
                         children: [
-                          if (score != null)
-                            TextSpan(
-                              text: ' · $score',
-                              style: enjoyMonoStyle(
-                                context,
-                                size: 14,
-                                weight: FontWeight.w600,
+                          Flexible(
+                            child: Text.rich(
+                              TextSpan(
+                                text: l10n.takeNumbered(number),
+                                children: [
+                                  if (score != null)
+                                    TextSpan(
+                                      text: ' · $score',
+                                      style: enjoyMonoStyle(
+                                        context,
+                                        size: 14,
+                                        weight: FontWeight.w600,
+                                        color: t.ink,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.labelLarge?.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                                 color: t.ink,
                               ),
                             ),
+                          ),
+                          if (score != null) ...[
+                            const SizedBox(width: 8),
+                            _ScoreFourBarMeter(score: score),
+                          ],
                         ],
                       ),
-                      style: tt.labelLarge?.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink,
-                      ),
-                    ),
-                    if (note.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        note,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.bodySmall?.copyWith(
-                          fontSize: 12.5,
-                          color: t.ink3,
+                      if (note.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          note,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                            color: t.ink3,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -186,7 +228,7 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
               washColor: t.sunk,
               semanticsLabel: l10n.takesCount(takes.length),
               child: SizedBox(
-                height: 40,
+                height: 44,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
@@ -208,6 +250,81 @@ class ShadowTakeSummaryRow extends ConsumerWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScoreFourBarMeter extends StatelessWidget {
+  const _ScoreFourBarMeter({required this.score});
+
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final filled = score <= 0 ? 0 : 4 - assessmentScoreLevel(score).index;
+    return Row(
+      key: const ValueKey('takes-summary-score-meter'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 4; i++) ...[
+          if (i > 0) const SizedBox(width: 2.5),
+          Container(
+            width: 8,
+            height: 3.5,
+            decoration: BoxDecoration(
+              color: i < filled ? t.ink : t.line,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _EmptyPitchTogglePill extends StatelessWidget {
+  const _EmptyPitchTogglePill({required this.on, required this.onTap});
+
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final fg = on ? t.youInk : t.ink2;
+    return EnjoyPressable(
+      key: const ValueKey('takes-summary-pitch-toggle'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(t.radiusFull),
+      selected: on,
+      semanticsLabel: l10n.pitchContourTitle,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: ShapeDecoration(
+          color: on ? t.youSoft : t.paper,
+          shape: StadiumBorder(
+            side: BorderSide(color: on ? t.youLine : t.line),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(EnjoyIcons.waveform, size: 15, color: fg),
+            const SizedBox(width: 6),
+            Text(
+              l10n.pitchContourTitle,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: fg,
               ),
             ),
           ],

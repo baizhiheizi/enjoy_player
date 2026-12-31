@@ -1087,9 +1087,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get assessmentTitle => '発音評価';
 
   @override
-  String get assessmentDescription => '読書に対する詳細なスコアリング。';
-
-  @override
   String get assessmentRun => '発音評価を実行する';
 
   @override
@@ -3888,12 +3885,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerDictationRecordAgain => '再度録音する';
 
   @override
-  String get playerDictationRecordRetelling => '記録の語り直し';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'レコードリテリング(R)';
-
-  @override
   String get playerDictationHeaderListen => 'ディクテーション — 聞いて言い直す';
 
   @override
@@ -4942,4 +4933,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '破棄';
+
+  @override
+  String get assessmentVoiceOriginal => 'お手本';
+
+  @override
+  String get assessmentVoiceMyTake => '自分の録音';
+
+  @override
+  String get pitchContourEmpty => '有声ピッチが検出されませんでした';
 }

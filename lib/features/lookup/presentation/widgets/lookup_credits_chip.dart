@@ -6,7 +6,6 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
@@ -23,7 +22,9 @@ import 'package:material_ui/material_ui.dart';
 /// offline lookup has no quota context to show, and a stale/failed balance
 /// must not claim one.
 class LookupCreditsChip extends ConsumerWidget {
-  const LookupCreditsChip({super.key});
+  const LookupCreditsChip({this.inline = false, super.key});
+
+  final bool inline;
 
   static const double _hPad = 20;
 
@@ -46,39 +47,50 @@ class LookupCreditsChip extends ConsumerWidget {
     final label = isLow
         ? l10n.lookupCreditsRunningLowLabel(count)
         : l10n.lookupCreditsRemainingLabel(count);
-    final tone = isLow ? t.danger : t.ink2;
+    final tone = isLow ? t.scoreWarn : t.ink2;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_hPad, 0, _hPad, 6),
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: EnjoyPressable(
-          shape: const StadiumBorder(),
-          semanticsLabel: label,
-          onTap: () =>
-              context.push(isLow ? kSubscriptionRoutePath : kCreditsRoutePath),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: t.space8, vertical: 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(EnjoyIcons.wallet, size: 14, color: tone),
-                SizedBox(width: t.space4),
-                Text(
+    final chip = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: isLow ? t.scoreWarnContainer : t.sunk,
+        shape: const StadiumBorder(),
+      ),
+      child: EnjoyPressable(
+        shape: const StadiumBorder(),
+        semanticsLabel: label,
+        onTap: () =>
+            context.push(isLow ? kSubscriptionRoutePath : kCreditsRoutePath),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: t.space8, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(EnjoyIcons.wallet, size: 13, color: tone),
+              SizedBox(width: t.space4),
+              Flexible(
+                child: Text(
                   label,
-                  style: enjoyMonoStyle(
-                    context,
-                    size: 11.5,
-                    weight: FontWeight.w600,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: tone,
                     height: 1.2,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+
+    if (inline) return chip;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_hPad, 0, _hPad, 6),
+      child: Align(alignment: AlignmentDirectional.centerEnd, child: chip),
     );
   }
 }

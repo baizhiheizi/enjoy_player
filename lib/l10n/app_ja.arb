@@ -347,7 +347,6 @@
   "hotkeysDescLibrarySearch": "フォーカス検索",
   "hotkeysDescCloseModal": "オーバーレイを閉じる、全画面表示を終了する、または録画をキャンセルする",
   "assessmentTitle": "発音評価",
-  "assessmentDescription": "読書に対する詳細なスコアリング。",
   "assessmentRun": "発音評価を実行する",
   "assessmentView": "発音評価を見る",
   "assessmentReassess": "再評価",
@@ -1240,8 +1239,6 @@
   "playerDictationPreviousAttempts": "以前のディクテーション ({count})",
   "playerDictationAttemptAccuracy": "{accuracy}% の精度",
   "playerDictationRecordAgain": "再度録音する",
-  "playerDictationRecordRetelling": "記録の語り直し",
-  "playerDictationRecordRetellingHotkey": "レコードリテリング(R)",
   "playerDictationHeaderListen": "ディクテーション — 聞いて言い直す",
   "playerDictationHeaderChecked": "ディクテーション — チェック済み",
   "playerDictationNoSpeechDetected": "音声が検出されませんでした",
@@ -1542,5 +1539,8 @@
   "craftTranscribingLongAudio": "長い録音を文字起こし中…",
   "craftLongAudioUploadFailed": "アップロードまたは文字起こしに失敗しました。録り直さずに再試行できます。",
   "craftRetryUpload": "アップロードを再試行",
-  "craftDiscardUpload": "破棄"
+  "craftDiscardUpload": "破棄",
+  "assessmentVoiceOriginal": "お手本",
+  "assessmentVoiceMyTake": "自分の録音",
+  "pitchContourEmpty": "有声ピッチが検出されませんでした"
 }

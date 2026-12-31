@@ -3,9 +3,12 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
@@ -17,11 +20,19 @@ import 'package:material_ui/material_ui.dart';
 
 final _log = logNamed('Vocabulary');
 
-/// Icon control matching the lookup sheet copy/close chrome.
+/// Lookup-sheet control: renders either a compact icon button or a Duet
+/// labeled semantic pill (`asPill: true`).
 class AddToVocabularyControl extends ConsumerStatefulWidget {
-  const AddToVocabularyControl({required this.request, super.key});
+  const AddToVocabularyControl({
+    required this.request,
+    this.asPill = false,
+    this.expand = false,
+    super.key,
+  });
 
   final LookupRequest request;
+  final bool asPill;
+  final bool expand;
 
   @override
   ConsumerState<AddToVocabularyControl> createState() =>
@@ -168,16 +179,105 @@ class _AddToVocabularyControlState
     VocabularyCtaKind.notInBook || null => EnjoyIcons.bookmarkAdd,
   };
 
+  String _pillLabel(AppLocalizations l10n) => switch (_kind) {
+    VocabularyCtaKind.alreadyInVocabulary => l10n.craftChunkSavedAction,
+    VocabularyCtaKind.addContext => l10n.vocabularyAddContext,
+    VocabularyCtaKind.notInBook || null => l10n.craftSaveChunkAction,
+  };
+
   @override
   Widget build(BuildContext context) {
-    if (_unavailable || _kind == null) {
+    if (_unavailable) {
       return const SizedBox.shrink();
     }
+    final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
     final label = _label(l10n);
+    final loading = _kind == null;
     final inBook = _kind == VocabularyCtaKind.alreadyInVocabulary;
-    final foreground = inBook ? scheme.primary : scheme.onSurfaceVariant;
+    final isAddContext = _kind == VocabularyCtaKind.addContext;
+
+    if (widget.asPill) {
+      final fg = loading
+          ? t.ink3
+          : (inBook || isAddContext)
+          ? t.brandInk
+          : t.ink;
+      final bg = (inBook || isAddContext) ? t.brandSoft : t.sunk;
+      final border = isAddContext
+          ? BorderSide(color: t.brandInk.withValues(alpha: 0.35))
+          : BorderSide.none;
+      final minHeight = widget.expand || isMobilePlatform
+          ? t.iconButtonSizePhone
+          : 36.0;
+      final radius = BorderRadius.circular(t.radiusControl);
+      final icon = _busy
+          ? LoadingIcon(size: 16, strokeWidth: 2, color: fg)
+          : Icon(_icon, size: 16, color: fg);
+
+      return Tooltip(
+        message: label,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: bg,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: radius,
+              side: border,
+            ),
+          ),
+          child: ClipRSuperellipse(
+            borderRadius: radius,
+            child: EnjoyPressable(
+              borderRadius: radius,
+              onTap: (_busy || loading) ? null : () => unawaited(_onPrimary()),
+              semanticsLabel: label,
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: minHeight),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.space12,
+                    vertical: t.space8 - 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: widget.expand
+                        ? MainAxisSize.max
+                        : MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      icon,
+                      SizedBox(width: t.space8 - 2),
+                      Flexible(
+                        child: Text(
+                          _pillLabel(l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: fg,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (loading) {
+      return const SizedBox.shrink();
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = (inBook || isAddContext)
+        ? t.brandInk
+        : scheme.onSurfaceVariant;
 
     return IconButton(
       style: IconButton.styleFrom(
