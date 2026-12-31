@@ -54,10 +54,7 @@ void main() {
     test('shorthand targets', () {
       expect(resolvePostSignInPath('profile'), '/profile');
       expect(resolvePostSignInPath('profile_edit'), '/profile/edit');
-      expect(
-        resolvePostSignInPath('profile_preferences'),
-        '/profile/preferences',
-      );
+      expect(resolvePostSignInPath('profile_preferences'), AppRoutes.settings);
       expect(resolvePostSignInPath('credits'), '/credits');
       expect(resolvePostSignInPath('subscription'), '/subscription');
     });
@@ -76,7 +73,7 @@ void main() {
         resolvePostSignInPath(
           AuthRequiredSurface.profilePreferences.fromQueryParam,
         ),
-        '/profile/preferences',
+        AppRoutes.settings,
       );
     });
 
@@ -430,6 +427,34 @@ void main() {
         expect(find.text('sign-in:credits'), findsOneWidget);
       },
     );
+
+    testWidgets('GoRouter redirects /profile/preferences to /settings', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: AppRoutes.profilePreferences,
+        redirect: (_, state) {
+          if (state.matchedLocation == AppRoutes.profilePreferences ||
+              state.matchedLocation.startsWith(
+                '${AppRoutes.profilePreferences}/',
+              )) {
+            return AppRoutes.settings;
+          }
+          return null;
+        },
+        routes: [
+          GoRoute(
+            path: AppRoutes.settings,
+            builder: (_, _) => const Text('settings-page'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.text('settings-page'), findsOneWidget);
+    });
 
     test(
       'AppRoutes preserves from query without double-encoding and encodes IDs',

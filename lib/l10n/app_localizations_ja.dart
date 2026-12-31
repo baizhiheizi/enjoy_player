@@ -402,9 +402,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get retry => 'リトライ';
 
   @override
-  String get settingsSectionAbout => 'について';
-
-  @override
   String get settingsAboutSubtitle => 'Enjoy Player — ローカルトランスクリプトとシャドウリーディング。';
 
   @override
@@ -684,9 +681,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionAi => 'AI';
 
   @override
-  String get settingsSectionAiHint => 'Enjoy AI を選択するか、独自の API キーを持参してください。';
-
-  @override
   String get settingsAiProvidersTileTitle => 'AIプロバイダー';
 
   @override
@@ -877,12 +871,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get byokValidationAzureKindRequired =>
       '評価 BYOK には Azure Speech が必要です。';
-
-  @override
-  String get settingsSectionRecording => '録音';
-
-  @override
-  String get settingsSectionRecordingHint => 'シャドウリーディングテイクに使用されるマイク。';
 
   @override
   String get transcriptKaraokeUnavailableRemoteHint =>
@@ -1313,12 +1301,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileFieldGoal => '毎日の目標 (分)';
 
   @override
-  String get profileFieldLearningLanguage => '言語の学習';
-
-  @override
-  String get profileFieldNativeLanguage => '母国語';
-
-  @override
   String get profileFieldRequired => '必須';
 
   @override
@@ -1353,9 +1335,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileSectionPreferences => '設定';
-
-  @override
-  String get profileSectionPreferencesHint => '毎日の目標と言語の設定';
 
   @override
   String get profileSignOutConfirmTitle => 'サインアウト？';
@@ -1649,16 +1628,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionSyncHint => 'アップロードキュー、オフライン状態、手動同期';
 
   @override
-  String get settingsSectionAppearanceLanguageHint => 'テーマと、読み、学び、話す言語';
-
-  @override
   String get hotkeysSectionKeyboardHint => 'ショートカットの参照とカスタマイズ';
 
   @override
   String get settingsSectionDeveloperHint => '診断と内部ツール';
-
-  @override
-  String get settingsSectionAboutHint => 'バージョン、ライセンス、リンク';
 
   @override
   String get settingsSectionSync => 'クラウド同期';
@@ -2005,9 +1978,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAuthLoadFailed => 'アカウントを更新できませんでした。接続を確認して、もう一度試してください。';
 
   @override
-  String get settingsSectionAppearanceLanguage => '外見と言語';
-
-  @override
   String get settingsAppearanceTheme => 'テーマ';
 
   @override
@@ -2137,19 +2107,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get settingsNativeMustDifferHint => '学習言語とは異なる必要があります。';
-
-  @override
   String get settingsLanguagePickerTitleDisplay => '表示言語';
 
   @override
   String get settingsLanguagePickerTitleNative => '母国語';
-
-  @override
-  String get profileFieldDisplayLanguage => '表示言語';
-
-  @override
-  String get profileLearningLanguageReadOnly => '学習している言語を選択してください。';
 
   @override
   String get settingsKeyboardOpenCheatsheet => 'ショートカットのチートシートを開く';
@@ -3376,22 +3337,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileMinutesUnit => '分';
 
   @override
-  String get profileSettingsHint => '外観、AIプロバイダー、録音、ショートカット';
-
-  @override
   String vocabularyReviewDueValue(int count) {
     return '$count期限';
-  }
-
-  @override
-  String get settingsSectionAccount => 'アカウント';
-
-  @override
-  String get settingsSectionAccountHint => 'Enjoy ID とサインアウト';
-
-  @override
-  String settingsAccountCreditsTodayValue(String used, String limit) {
-    return '今日の $used / $limit';
   }
 
   @override
@@ -3786,9 +3733,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSectionNetwork => 'ネットワーク';
-
-  @override
-  String get settingsSectionNetworkHint => 'プロキシとVPNルーティング';
 
   @override
   String get settingsNetworkProxyModeTitle => 'プロキシモード';
@@ -5102,13 +5046,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get profileLanguagesApplyImmediately => '言語の変更はすぐに反映されます。';
-
-  @override
   String get profileSectionGoal => '練習目標';
-
-  @override
-  String get profileSectionLanguages => '言語';
 
   @override
   String get profileCopyId => 'Enjoy ID をコピー';
@@ -5218,4 +5156,75 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aiPlaygroundOutputEmpty => 'いずれかの機能を実行すると結果がここに表示されます。';
+
+  @override
+  String get profileGroupLearningAssets => '学習アセット';
+
+  @override
+  String get profileGroupMembershipBilling => 'メンバーシップと請求';
+
+  @override
+  String profileDailyGoalBadge(int minutes) {
+    return '目標 $minutes 分';
+  }
+
+  @override
+  String get profileSetDailyGoal => '目標を設定';
+
+  @override
+  String get dailyGoalInstantSaveHint => '変更は自動で保存され、プロフィールと同期されます。';
+
+  @override
+  String dailyGoalUpdatedNotice(int minutes) {
+    return '毎日の目標を $minutes 分に更新しました';
+  }
+
+  @override
+  String get settingsDailyGoalSubtitle => 'プロフィールの練習リングと同期';
+
+  @override
+  String get settingsSectionLearningLanguage => '学習と言語';
+
+  @override
+  String get settingsSectionLearningLanguageHint => '毎日の目標と言語設定（即時反映）';
+
+  @override
+  String get settingsSectionAppearanceDevice => '外観とデバイス';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintDesktop =>
+      'テーマ、マイク、キーボードショートカット';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintMobile => 'テーマと録音マイク';
+
+  @override
+  String get settingsSectionSyncServices => '同期とサービス';
+
+  @override
+  String get settingsSectionSyncServicesHint => 'クラウド同期、AI プロバイダー、ネットワークプロキシ';
+
+  @override
+  String get settingsSectionAccountSecurity => 'アカウントとセキュリティ';
+
+  @override
+  String get settingsSectionAccountSecurityHint => 'プロフィール編集、サインアウト、アカウント削除';
+
+  @override
+  String get settingsSectionPrivacyAbout => 'プライバシーと情報';
+
+  @override
+  String get settingsSectionPrivacyAboutHint => '分析、診断、アップデート、アプリ情報';
+
+  @override
+  String get settingsDiagnosticsTipsTitle => '診断とヒント';
+
+  @override
+  String get settingsDiagnosticsTipsSubtitle => '詳細ログ、診断データのエクスポート、ヒントのリセット';
+
+  @override
+  String get settingsDiagnosticsLoggingOn => 'オン';
+
+  @override
+  String get settingsDiagnosticsLoggingOff => 'オフ';
 }

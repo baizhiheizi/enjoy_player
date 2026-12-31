@@ -159,7 +159,7 @@ void main() {
       final settingsCard = tester.getTopLeft(
         find
             .ancestor(
-              of: find.text(l10n.settingsSectionSync),
+              of: find.text(l10n.settingsSectionSyncServices),
               matching: find.byType(EnjoyCard),
             )
             .first,

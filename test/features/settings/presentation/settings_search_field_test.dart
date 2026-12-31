@@ -105,14 +105,14 @@ void main() {
   ) async {
     final l10n = await pumpSettingsScreen(tester);
 
-    expect(find.text(l10n.settingsSectionSync), findsOneWidget);
+    expect(find.text(l10n.settingsSectionSyncServices), findsOneWidget);
     expect(find.text(l10n.settingsAppearanceDisplayLanguage), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'playground');
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.settingsAiPlaygroundTileTitle), findsOneWidget);
-    expect(find.text(l10n.settingsSectionSync), findsNothing);
+    expect(find.text(l10n.settingsSectionSyncServices), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -129,13 +129,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.settingsSearchNoResultsTitle), findsOneWidget);
-      expect(find.text(l10n.settingsSectionSync), findsNothing);
+      expect(find.text(l10n.settingsSectionSyncServices), findsNothing);
 
       await tester.tap(find.text(l10n.settingsSearchClear));
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.settingsSearchNoResultsTitle), findsNothing);
-      expect(find.text(l10n.settingsSectionSync), findsOneWidget);
+      expect(find.text(l10n.settingsSectionSyncServices), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -158,6 +158,24 @@ void main() {
       }
     },
   );
+
+  testWidgets('store builds exclude Check for updates from Settings search', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final l10n = await pumpSettingsScreen(tester);
+
+      await tester.enterText(find.byType(TextField), 'check for updates');
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.settingsSearchNoResultsTitle), findsOneWidget);
+      expect(find.text(l10n.settingsCheckForUpdatesTitle), findsNothing);
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 
   testWidgets('clear button is at least 44x44 on compact phone widths', (
     tester,

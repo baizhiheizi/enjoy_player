@@ -135,7 +135,7 @@ List<RouteBase> _primaryShellRoutes({
               GoRoute(
                 name: 'profile-preferences',
                 path: 'preferences',
-                builder: (context, state) => const ProfilePreferencesScreen(),
+                redirect: (_, _) => AppRoutes.settings,
               ),
             ],
           ),
@@ -199,24 +199,54 @@ List<RouteBase> _settingsRoutes() => [
     builder: (context, state) => const AiProvidersScreen(),
   ),
   GoRoute(
+    name: 'settings-learning-language',
+    path: AppRoutes.settingsLearningLanguage,
+    builder: (context, state) => const SettingsSectionPageScreen(
+      sectionId: SettingsSectionIds.learningLanguage,
+    ),
+  ),
+  GoRoute(
+    name: 'settings-appearance-device',
+    path: AppRoutes.settingsAppearanceDevice,
+    builder: (context, state) => const SettingsSectionPageScreen(
+      sectionId: SettingsSectionIds.appearanceDevice,
+    ),
+  ),
+  GoRoute(
+    name: 'settings-sync-services',
+    path: AppRoutes.settingsSyncServices,
+    builder: (context, state) => const SettingsSectionPageScreen(
+      sectionId: SettingsSectionIds.syncServices,
+    ),
+  ),
+  GoRoute(
+    name: 'settings-account-security',
+    path: AppRoutes.settingsAccountSecurity,
+    builder: (context, state) => const SettingsSectionPageScreen(
+      sectionId: SettingsSectionIds.accountSecurity,
+    ),
+  ),
+  GoRoute(
+    name: 'settings-privacy-about',
+    path: AppRoutes.settingsPrivacyAbout,
+    builder: (context, state) => const SettingsSectionPageScreen(
+      sectionId: SettingsSectionIds.privacyAbout,
+    ),
+  ),
+  GoRoute(
     name: 'settings-network',
     path: AppRoutes.settingsNetwork,
-    builder: (context, state) =>
-        const SettingsSectionPageScreen(sectionId: SettingsSectionIds.network),
+    redirect: (_, _) => AppRoutes.settingsSyncServices,
   ),
   GoRoute(
     name: 'settings-appearance-language',
     path: AppRoutes.settingsAppearanceLanguage,
-    builder: (context, state) => const SettingsSectionPageScreen(
-      sectionId: SettingsSectionIds.appearanceLanguage,
-    ),
+    redirect: (_, _) => AppRoutes.settingsLearningLanguage,
   ),
   GoRoute(
     name: 'settings-recording',
     path: AppRoutes.settingsRecording,
-    builder: (context, state) => const SettingsSectionPageScreen(
-      sectionId: SettingsSectionIds.recording,
-    ),
+    redirect: (_, _) => AppRoutes.settingsAppearanceDevice,
   ),
   GoRoute(
     name: 'settings-developer',
@@ -228,8 +258,7 @@ List<RouteBase> _settingsRoutes() => [
   GoRoute(
     name: 'settings-about',
     path: AppRoutes.settingsAbout,
-    builder: (context, state) =>
-        const SettingsSectionPageScreen(sectionId: SettingsSectionIds.about),
+    redirect: (_, _) => AppRoutes.settingsPrivacyAbout,
   ),
   GoRoute(
     name: 'settings-ai-playground',

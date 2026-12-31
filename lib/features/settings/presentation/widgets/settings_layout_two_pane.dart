@@ -73,7 +73,8 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
                     selected: railSpec.sectionId == effectiveSelected,
                     trailing:
                         hasUpdate &&
-                            railSpec.sectionId == SettingsSectionIds.about
+                            railSpec.sectionId ==
+                                SettingsSectionIds.privacyAbout
                         ? UpdateNotificationDot(
                             ringColor: railSpec.sectionId == effectiveSelected
                                 ? t.paper

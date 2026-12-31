@@ -29,7 +29,6 @@ import 'package:enjoy_player/features/update/presentation/update_prompt_dialog.d
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_session_screen.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
 import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
 import 'package:enjoy_player/shell/profile/profile_screen.dart';
 import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,10 +179,7 @@ GoRouter _router(String initial) => GoRouter(
           path: '/profile/edit',
           builder: (_, _) => const ProfileEditScreen(),
         ),
-        GoRoute(
-          path: '/profile/preferences',
-          builder: (_, _) => const ProfilePreferencesScreen(),
-        ),
+        GoRoute(path: '/profile/preferences', redirect: (_, _) => '/settings'),
         GoRoute(
           path: '/credits',
           builder: (_, _) => const CreditsUsageScreen(),

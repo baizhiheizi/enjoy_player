@@ -391,9 +391,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retry => '重试';
 
   @override
-  String get settingsSectionAbout => '关于';
-
-  @override
   String get settingsAboutSubtitle => 'Enjoy 播放器 — 本地字幕与跟读练习';
 
   @override
@@ -666,9 +663,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionAi => 'AI';
 
   @override
-  String get settingsSectionAiHint => '选择 Enjoy AI 或自备 API 密钥。';
-
-  @override
   String get settingsAiProvidersTileTitle => 'AI 提供商';
 
   @override
@@ -853,12 +847,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get byokValidationAzureKindRequired => '发音评估 BYOK 需要使用 Azure Speech。';
-
-  @override
-  String get settingsSectionRecording => '录音';
-
-  @override
-  String get settingsSectionRecordingHint => '跟读录音所使用的麦克风';
 
   @override
   String get transcriptKaraokeUnavailableRemoteHint => '卡拉 OK 高亮需要本地文件的逐词时间。';
@@ -1283,12 +1271,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileFieldGoal => '每日目标（分钟）';
 
   @override
-  String get profileFieldLearningLanguage => '学习语言';
-
-  @override
-  String get profileFieldNativeLanguage => '母语';
-
-  @override
   String get profileFieldRequired => '必填';
 
   @override
@@ -1323,9 +1305,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileSectionPreferences => '偏好设置';
-
-  @override
-  String get profileSectionPreferencesHint => '每日目标与语言设置';
 
   @override
   String get profileSignOutConfirmTitle => '退出登录？';
@@ -1616,16 +1595,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionSyncHint => '上传队列、离线状态与手动同步';
 
   @override
-  String get settingsSectionAppearanceLanguageHint => '主题，以及界面、学习与母语语言';
-
-  @override
   String get hotkeysSectionKeyboardHint => '查看并自定义快捷键';
 
   @override
   String get settingsSectionDeveloperHint => '诊断与内部工具';
-
-  @override
-  String get settingsSectionAboutHint => '版本、许可与链接';
 
   @override
   String get settingsSectionSync => '云端同步';
@@ -1970,9 +1943,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAuthLoadFailed => '无法刷新账户信息，请检查网络后重试。';
 
   @override
-  String get settingsSectionAppearanceLanguage => '外观与语言';
-
-  @override
   String get settingsAppearanceTheme => '主题';
 
   @override
@@ -2101,19 +2071,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsNativeMustDifferHint => '不能与学习语言相同。';
-
-  @override
   String get settingsLanguagePickerTitleDisplay => '显示语言';
 
   @override
   String get settingsLanguagePickerTitleNative => '母语';
-
-  @override
-  String get profileFieldDisplayLanguage => '显示语言';
-
-  @override
-  String get profileLearningLanguageReadOnly => '选择你正在学习的语言。';
 
   @override
   String get settingsKeyboardOpenCheatsheet => '打开快捷键速查';
@@ -3306,22 +3267,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileMinutesUnit => '分钟';
 
   @override
-  String get profileSettingsHint => '外观、AI 服务、录音、快捷键';
-
-  @override
   String vocabularyReviewDueValue(int count) {
     return '$count 个到期';
-  }
-
-  @override
-  String get settingsSectionAccount => '账户';
-
-  @override
-  String get settingsSectionAccountHint => '你的 Enjoy 身份与退出登录';
-
-  @override
-  String settingsAccountCreditsTodayValue(String used, String limit) {
-    return '今日 $used / $limit';
   }
 
   @override
@@ -3713,9 +3660,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSectionNetwork => '网络';
-
-  @override
-  String get settingsSectionNetworkHint => '代理与 VPN 路由';
 
   @override
   String get settingsNetworkProxyModeTitle => '代理模式';
@@ -5017,13 +4961,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get profileLanguagesApplyImmediately => '语言设置会立即生效。';
-
-  @override
   String get profileSectionGoal => '练习目标';
-
-  @override
-  String get profileSectionLanguages => '语言';
 
   @override
   String get profileCopyId => '复制 Enjoy ID';
@@ -5128,4 +5066,74 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiPlaygroundOutputEmpty => '运行任意功能后，结果将显示在此处。';
+
+  @override
+  String get profileGroupLearningAssets => '学习资产';
+
+  @override
+  String get profileGroupMembershipBilling => '会员与账单';
+
+  @override
+  String profileDailyGoalBadge(int minutes) {
+    return '目标 $minutes 分钟';
+  }
+
+  @override
+  String get profileSetDailyGoal => '设置目标';
+
+  @override
+  String get dailyGoalInstantSaveHint => '修改会自动保存，并与个人资料练习环实时同步。';
+
+  @override
+  String dailyGoalUpdatedNotice(int minutes) {
+    return '已更新每日目标为 $minutes 分钟';
+  }
+
+  @override
+  String get settingsDailyGoalSubtitle => '与个人资料练习环实时同步';
+
+  @override
+  String get settingsSectionLearningLanguage => '学习与语言';
+
+  @override
+  String get settingsSectionLearningLanguageHint => '每日学习目标与语言偏好，修改后即时生效';
+
+  @override
+  String get settingsSectionAppearanceDevice => '外观与设备';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintDesktop => '外观主题、录音麦克风与键盘快捷键';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintMobile => '外观主题与录音麦克风';
+
+  @override
+  String get settingsSectionSyncServices => '同步与服务';
+
+  @override
+  String get settingsSectionSyncServicesHint => '云同步、AI 服务与网络代理';
+
+  @override
+  String get settingsSectionAccountSecurity => '账号与安全';
+
+  @override
+  String get settingsSectionAccountSecurityHint => '编辑资料、退出登录与账号安全';
+
+  @override
+  String get settingsSectionPrivacyAbout => '隐私与关于';
+
+  @override
+  String get settingsSectionPrivacyAboutHint => '匿名分析、诊断排障、检查更新与版本信息';
+
+  @override
+  String get settingsDiagnosticsTipsTitle => '诊断与提示';
+
+  @override
+  String get settingsDiagnosticsTipsSubtitle => '详细诊断日志、导出诊断包与重置新手引导';
+
+  @override
+  String get settingsDiagnosticsLoggingOn => '开';
+
+  @override
+  String get settingsDiagnosticsLoggingOff => '关';
 }

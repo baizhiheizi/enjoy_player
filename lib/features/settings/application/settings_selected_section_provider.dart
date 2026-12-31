@@ -14,7 +14,7 @@ final settingsSelectedSectionProvider =
 
 class SettingsSelectedSectionNotifier extends Notifier<String> {
   @override
-  String build() => SettingsSectionIds.appearanceLanguage;
+  String build() => SettingsSectionIds.learningLanguage;
 
   void select(String sectionId) => state = sectionId;
 }

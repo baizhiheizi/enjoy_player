@@ -12,10 +12,11 @@ void main() {
       final state = container.read(settingsSectionCollapseProvider);
 
       expect(state[SettingsSectionIds.developer], isTrue);
-      expect(state[SettingsSectionIds.about], isTrue);
-      expect(state[SettingsSectionIds.cloudSync], isTrue);
-      expect(state[SettingsSectionIds.appearanceLanguage], isTrue);
-      expect(state[SettingsSectionIds.account], isFalse);
+      expect(state[SettingsSectionIds.privacyAbout], isTrue);
+      expect(state[SettingsSectionIds.syncServices], isTrue);
+      expect(state[SettingsSectionIds.learningLanguage], isTrue);
+      expect(state[SettingsSectionIds.appearanceDevice], isTrue);
+      expect(state[SettingsSectionIds.accountSecurity], isFalse);
       expect(
         state.keys,
         unorderedEquals(
@@ -35,7 +36,7 @@ void main() {
 
       final state = container.read(settingsSectionCollapseProvider);
       expect(state[SettingsSectionIds.developer], isFalse);
-      expect(state[SettingsSectionIds.about], isTrue);
+      expect(state[SettingsSectionIds.privacyAbout], isTrue);
     });
 
     test('setCollapsed is idempotent and only notifies on change', () {
@@ -49,12 +50,12 @@ void main() {
         (previous, next) => notifications++,
       );
 
-      notifier.setCollapsed(SettingsSectionIds.about, true);
+      notifier.setCollapsed(SettingsSectionIds.privacyAbout, true);
       expect(notifications, 0);
 
-      notifier.setCollapsed(SettingsSectionIds.about, false);
+      notifier.setCollapsed(SettingsSectionIds.privacyAbout, false);
       expect(notifications, 1);
-      expect(notifier.isCollapsed(SettingsSectionIds.about), isFalse);
+      expect(notifier.isCollapsed(SettingsSectionIds.privacyAbout), isFalse);
     });
   });
 }

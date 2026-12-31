@@ -92,7 +92,7 @@ void main() {
       final l10n = lookupAppLocalizations(const Locale('en'));
       expect(find.text(l10n.settingsCheckForUpdatesTitle), findsNothing);
       expect(find.text(l10n.settingsCheckForUpdatesSubtitle), findsNothing);
-      expect(find.text(l10n.settingsResetProductTipsTitle), findsOneWidget);
+      expect(find.text(l10n.settingsDiagnosticsTipsTitle), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

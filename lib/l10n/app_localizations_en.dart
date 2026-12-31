@@ -421,9 +421,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
-  String get settingsSectionAbout => 'About';
-
-  @override
   String get settingsAboutSubtitle =>
       'Enjoy Player — local transcripts and shadow reading.';
 
@@ -709,10 +706,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionAi => 'AI';
 
   @override
-  String get settingsSectionAiHint =>
-      'Choose Enjoy AI or bring your own API keys.';
-
-  @override
   String get settingsAiProvidersTileTitle => 'AI providers';
 
   @override
@@ -911,13 +904,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get byokValidationAzureKindRequired =>
       'Assessment BYOK requires Azure Speech.';
-
-  @override
-  String get settingsSectionRecording => 'Recording';
-
-  @override
-  String get settingsSectionRecordingHint =>
-      'Microphone used for shadow-reading takes.';
 
   @override
   String get transcriptKaraokeUnavailableRemoteHint =>
@@ -1360,12 +1346,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileFieldGoal => 'Daily goal (minutes)';
 
   @override
-  String get profileFieldLearningLanguage => 'Learning language';
-
-  @override
-  String get profileFieldNativeLanguage => 'Native language';
-
-  @override
   String get profileFieldRequired => 'Required';
 
   @override
@@ -1401,10 +1381,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSectionPreferences => 'Preferences';
-
-  @override
-  String get profileSectionPreferencesHint =>
-      'Daily goal and language settings';
 
   @override
   String get profileSignOutConfirmTitle => 'Sign out?';
@@ -1703,17 +1679,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Upload queue, offline state, and manual sync';
 
   @override
-  String get settingsSectionAppearanceLanguageHint =>
-      'Theme, and the languages you read, learn, and speak';
-
-  @override
   String get hotkeysSectionKeyboardHint => 'Reference and customize shortcuts';
 
   @override
   String get settingsSectionDeveloperHint => 'Diagnostics and internal tooling';
-
-  @override
-  String get settingsSectionAboutHint => 'Version, licenses, and links';
 
   @override
   String get settingsSectionSync => 'Cloud sync';
@@ -2069,9 +2038,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t refresh your account. Check your connection and try again.';
 
   @override
-  String get settingsSectionAppearanceLanguage => 'Appearance & Language';
-
-  @override
   String get settingsAppearanceTheme => 'Theme';
 
   @override
@@ -2206,21 +2172,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsNativeMustDifferHint =>
-      'Must differ from your learning language.';
-
-  @override
   String get settingsLanguagePickerTitleDisplay => 'Display language';
 
   @override
   String get settingsLanguagePickerTitleNative => 'Native language';
-
-  @override
-  String get profileFieldDisplayLanguage => 'Display language';
-
-  @override
-  String get profileLearningLanguageReadOnly =>
-      'Choose the language you are learning.';
 
   @override
   String get settingsKeyboardOpenCheatsheet => 'Open shortcuts cheatsheet';
@@ -3490,23 +3445,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileMinutesUnit => 'min';
 
   @override
-  String get profileSettingsHint =>
-      'Appearance, AI providers, recording, shortcuts';
-
-  @override
   String vocabularyReviewDueValue(int count) {
     return '$count due';
-  }
-
-  @override
-  String get settingsSectionAccount => 'Account';
-
-  @override
-  String get settingsSectionAccountHint => 'Your Enjoy identity and sign-out';
-
-  @override
-  String settingsAccountCreditsTodayValue(String used, String limit) {
-    return '$used / $limit today';
   }
 
   @override
@@ -3911,9 +3851,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSectionNetwork => 'Network';
-
-  @override
-  String get settingsSectionNetworkHint => 'Proxy and VPN routing';
 
   @override
   String get settingsNetworkProxyModeTitle => 'Proxy mode';
@@ -5279,14 +5216,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profileLanguagesApplyImmediately =>
-      'Language changes take effect right away.';
-
-  @override
   String get profileSectionGoal => 'Practice goal';
-
-  @override
-  String get profileSectionLanguages => 'Languages';
 
   @override
   String get profileCopyId => 'Copy Enjoy ID';
@@ -5397,4 +5327,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiPlaygroundOutputEmpty => 'Run any modality to see output here.';
+
+  @override
+  String get profileGroupLearningAssets => 'Learning assets';
+
+  @override
+  String get profileGroupMembershipBilling => 'Membership & billing';
+
+  @override
+  String profileDailyGoalBadge(int minutes) {
+    return 'Goal $minutes min';
+  }
+
+  @override
+  String get profileSetDailyGoal => 'Set goal';
+
+  @override
+  String get dailyGoalInstantSaveHint =>
+      'Changes save automatically and stay in sync with your profile.';
+
+  @override
+  String dailyGoalUpdatedNotice(int minutes) {
+    return 'Daily goal updated to $minutes min';
+  }
+
+  @override
+  String get settingsDailyGoalSubtitle =>
+      'Synced with the practice ring on your profile';
+
+  @override
+  String get settingsSectionLearningLanguage => 'Learning & Language';
+
+  @override
+  String get settingsSectionLearningLanguageHint =>
+      'Daily goal and languages, applied immediately';
+
+  @override
+  String get settingsSectionAppearanceDevice => 'Appearance & Device';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintDesktop =>
+      'Theme, microphone, and keyboard shortcuts';
+
+  @override
+  String get settingsSectionAppearanceDeviceHintMobile =>
+      'Theme and recording microphone';
+
+  @override
+  String get settingsSectionSyncServices => 'Sync & Services';
+
+  @override
+  String get settingsSectionSyncServicesHint =>
+      'Cloud sync, AI providers, and network proxy';
+
+  @override
+  String get settingsSectionAccountSecurity => 'Account & Security';
+
+  @override
+  String get settingsSectionAccountSecurityHint =>
+      'Edit profile, sign out, or delete your account';
+
+  @override
+  String get settingsSectionPrivacyAbout => 'Privacy & About';
+
+  @override
+  String get settingsSectionPrivacyAboutHint =>
+      'Analytics, diagnostics, updates, and app info';
+
+  @override
+  String get settingsDiagnosticsTipsTitle => 'Diagnostics & tips';
+
+  @override
+  String get settingsDiagnosticsTipsSubtitle =>
+      'Verbose logging, diagnostic export, and reset product tips';
+
+  @override
+  String get settingsDiagnosticsLoggingOn => 'On';
+
+  @override
+  String get settingsDiagnosticsLoggingOff => 'Off';
 }

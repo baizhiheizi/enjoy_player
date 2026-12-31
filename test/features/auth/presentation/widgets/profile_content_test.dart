@@ -8,12 +8,14 @@ import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:enjoy_player/shell/profile/profile_content.dart';
 import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,7 @@ const _fakeProfile = UserProfile(
   email: 'reader@example.com',
   name: 'Reader',
   balance: 12.5,
+  goal: 30,
 );
 
 const _emptyVocabStats = VocabularyStats(
@@ -41,6 +44,7 @@ Widget _harness(
   Widget child, {
   required FakeAuthCtrl authCtrl,
   VocabularyStats vocabStats = _emptyVocabStats,
+  bool hasUpdate = false,
   List<Override> extraOverrides = const [],
 }) {
   final scheme = ColorScheme.fromSeed(
@@ -55,6 +59,7 @@ Widget _harness(
         (ref) async => LearningStatistics.empty(),
       ),
       vocabularyStatsProvider.overrideWithValue(vocabStats),
+      updateAvailableBadgeProvider.overrideWith((ref) => hasUpdate),
       ...extraOverrides,
     ],
     child: MaterialApp(
@@ -72,8 +77,6 @@ Widget _harness(
   );
 }
 
-/// Scrolls the nearest [Scrollable] until [finder] is on-screen. The profile
-/// list is long enough that the sign-out button starts below the fold.
 Future<void> _scrollUntilVisible(WidgetTester tester, Finder finder) async {
   final scrollable = find.byType(Scrollable).first;
   for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
@@ -87,9 +90,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'ProfileContent renders with RefreshIndicator and scrollable list, '
-    'suitable for the Profile tab',
+    'ProfileContent shows two clean nav groups without Preferences, Settings row, sign out, or delete account',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(const ProfileContent(), authCtrl: authCtrl),
@@ -102,35 +109,84 @@ void main() {
 
       expect(find.byType(RefreshIndicator), findsOneWidget);
       expect(find.byType(ListView), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('profile-settings-gear-button')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(EnjoyIcons.settings), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('profile-daily-goal-trigger')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.profileDailyGoalBadge(30)), findsOneWidget);
 
-      await _scrollUntilVisible(tester, find.text(l10n.authSignOut));
-      expect(find.text(l10n.authSignOut), findsOneWidget);
+      await _scrollUntilVisible(
+        tester,
+        find.text(l10n.profileCreditsUsageTile),
+      );
+      expect(
+        find.text(l10n.profileGroupLearningAssets.toUpperCase()),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.profileGroupMembershipBilling.toUpperCase()),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.profileSectionPreferences), findsNothing);
+      expect(find.text(l10n.settingsTitle), findsNothing);
+      expect(find.text(l10n.authSignOut), findsNothing);
+      expect(find.text(l10n.authDeleteAccount), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'ProfileContent shows Settings entry tile with gear icon and navigates '
-    'to /settings',
-    (tester) async {
+  testWidgets('ProfileContent hides mobile header gear on desktop widths', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
+    await tester.pumpWidget(
+      _harness(const ProfileContent(), authCtrl: authCtrl),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('profile-settings-gear-button')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('ProfileContent renders update dot on mobile gear button', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
-        _harness(const ProfileContent(), authCtrl: authCtrl),
+        _harness(const ProfileContent(), authCtrl: authCtrl, hasUpdate: true),
       );
       await tester.pumpAndSettle();
 
-      final l10n = await AppLocalizations.delegate.load(
-        const Locale('en', 'US'),
+      expect(
+        find.byKey(const ValueKey<String>('profile-settings-update-dot')),
+        findsOneWidget,
       );
-
-      await _scrollUntilVisible(tester, find.text(l10n.settingsTitle));
-      expect(find.text(l10n.settingsTitle), findsWidgets);
-      expect(find.byIcon(EnjoyIcons.settings), findsWidgets);
-    },
-  );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 
   testWidgets(
-    'ProfileContent shows due-review count pill on Vocabulary when due > 0',
+    'ProfileContent shows plain due-review count on Vocabulary when due > 0',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
