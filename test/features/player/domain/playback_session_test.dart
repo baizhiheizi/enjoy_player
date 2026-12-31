@@ -72,8 +72,8 @@ void main() {
 
     test('not equal to non-PlaybackSession object', () {
       final s = _session();
-      // ignore: unrelated_type_equality_checks
-      expect(s == 'string', isFalse);
+      const Object other = 'string';
+      expect(s == other, isFalse);
     });
   });
 

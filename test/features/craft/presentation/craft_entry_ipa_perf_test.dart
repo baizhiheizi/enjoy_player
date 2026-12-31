@@ -1,6 +1,7 @@
 @Tags(['perf'])
 library;
 
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';
@@ -150,8 +151,7 @@ void main() {
       medians.add(samples[samples.length ~/ 2]);
     }
 
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'craft IPA derivation bench: '
       '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/rebuild '
       '($_kEntries entries) sink=$sink',

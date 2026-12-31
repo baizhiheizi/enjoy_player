@@ -13,6 +13,9 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+
+import '../../fakes/fakes.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
@@ -51,18 +54,6 @@ const _kAssessmentJson = '''
     }
   ]
 }''';
-
-final class _FakeAssessmentCapability implements AssessmentCapability {
-  String? lastLanguage;
-
-  @override
-  Future<AssessmentResult> assess(AssessmentRequest request) async {
-    lastLanguage = request.language;
-    final map = jsonDecode(_kAssessmentJson) as Map<String, dynamic>;
-    final detail = AzurePronunciationAssessmentResult.fromJson(map);
-    return AssessmentResult(detail: detail, rawJson: map);
-  }
-}
 
 /// Always rejected as credits-exhausted (the /azure/tokens 402 path).
 final class _CreditsExhaustedCapability implements AssessmentCapability {
@@ -111,7 +102,13 @@ void main() {
     );
 
     var enqueued = 0;
-    final fake = _FakeAssessmentCapability();
+    final fake = FakeAssessmentCapability(
+      result: () {
+        final map = jsonDecode(_kAssessmentJson) as Map<String, dynamic>;
+        final detail = AzurePronunciationAssessmentResult.fromJson(map);
+        return AssessmentResult(detail: detail, rawJson: map);
+      }(),
+    );
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
@@ -177,7 +174,13 @@ void main() {
       ),
     );
 
-    final fake = _FakeAssessmentCapability();
+    final fake = FakeAssessmentCapability(
+      result: () {
+        final map = jsonDecode(_kAssessmentJson) as Map<String, dynamic>;
+        final detail = AzurePronunciationAssessmentResult.fromJson(map);
+        return AssessmentResult(detail: detail, rawJson: map);
+      }(),
+    );
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),

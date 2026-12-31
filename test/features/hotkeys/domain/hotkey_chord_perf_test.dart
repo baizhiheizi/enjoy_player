@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,8 +120,7 @@ void main() {
         }
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'hotkeyMatchesBinding 10k x ${bindings.length}: '
         '${sw.elapsedMilliseconds}ms (parses=$debugHotkeyParseCount, hits=$matched)',
       );

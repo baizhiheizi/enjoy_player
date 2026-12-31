@@ -54,7 +54,9 @@ void main() {
     if (tempRoot.existsSync()) {
       try {
         deleteTempDir(tempRoot);
-      } on FileSystemException {} // ignore: empty_catches
+      } on FileSystemException catch (error) {
+        stderr.writeln('setup_logging_test cleanup skipped: $error');
+      }
     }
   });
 

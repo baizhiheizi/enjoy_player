@@ -6,7 +6,6 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
-import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
@@ -22,21 +21,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../fakes/fakes.dart';
-
-class _FakeCraftEntriesApi extends CraftEntriesApi {
-  _FakeCraftEntriesApi(super.client, {this.onUpdate});
-
-  final Future<void> Function()? onUpdate;
-
-  @override
-  Future<Map<String, dynamic>> update(
-    String id,
-    Map<String, dynamic> craftEntry,
-  ) async {
-    if (onUpdate != null) await onUpdate!();
-    return {'id': id, 'updatedAt': '2026-12-08T10:00:00.000Z'};
-  }
-}
 
 ApiClient _client(MockClient mock) => ApiClient(
   httpClient: mock,
@@ -421,12 +405,16 @@ void main() {
         final client = _client(
           MockClient((_) async => http.Response('{}', 200)),
         );
-        final craftApi = _FakeCraftEntriesApi(
-          client,
+        final craftApi = FakeCraftEntriesApi(
+          client: client,
           onUpdate: () => db.craftEntryDao.markTombstone(
             'ce-tomb',
             deletedAt: _baseTime.add(const Duration(seconds: 5)),
           ),
+          updateResponse: {
+            'id': 'ce-tomb',
+            'updatedAt': '2026-12-08T10:00:00.000Z',
+          },
         );
         final upload = SyncUploadService(
           db: db,

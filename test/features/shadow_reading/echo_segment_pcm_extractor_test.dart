@@ -294,8 +294,7 @@ void main() {
 
       final legacyMs = swLegacy.elapsedMicroseconds / passes / 1000.0;
       final fastMs = swFast.elapsedMicroseconds / passes / 1000.0;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'decodeF32leBytes (220.5k floats): '
         'legacy=${legacyMs.toStringAsFixed(4)} ms/pass, '
         'fast=${fastMs.toStringAsFixed(6)} ms/pass '

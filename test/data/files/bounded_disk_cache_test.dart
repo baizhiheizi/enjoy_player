@@ -17,22 +17,18 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import '../../helpers/temp_dir_cleanup.dart';
 import '../../support/test_path_provider.dart';
-
-final class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl(this._initial);
-
-  final AuthState _initial;
-
-  @override
-  Future<AuthState> build() async => _initial;
-
-  void emitState(AuthState next) {
-    state = AsyncData(next);
-  }
-}
+import '../../fakes/fakes.dart';
 
 UserProfile _profile(String id) =>
     UserProfile(id: id, name: 'User $id', email: '$id@example.test');
+
+Future<void> _waitUntilDeleted(List<File> files) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 2));
+  while (files.any((f) => f.existsSync()) &&
+      DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -115,7 +111,7 @@ void main() {
       expect(f2.existsSync(), isFalse);
       expect(f3.existsSync(), isTrue);
 
-      final authCtrl = _FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
+      final authCtrl = FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
       final container = ProviderContainer(
         overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
       );
@@ -128,8 +124,8 @@ void main() {
             ..createSync(recursive: true)
             ..writeAsBytesSync([1, 2, 3]);
       expect(defaultFile.existsSync(), isTrue);
-      authCtrl.emitState(const AuthSignedOut());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      authCtrl.emit(const AuthSignedOut());
+      await _waitUntilDeleted([defaultFile]);
       expect(defaultFile.existsSync(), isFalse);
       await defaultCache.clear();
     },
@@ -168,7 +164,7 @@ void main() {
       expect(f2.existsSync(), isFalse);
       expect(f3.existsSync(), isTrue);
 
-      final authCtrl = _FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
+      final authCtrl = FakeAuthCtrl(AuthSignedIn(profile: _profile('u1')));
       final container = ProviderContainer(
         overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
       );
@@ -184,8 +180,8 @@ void main() {
             ..writeAsBytesSync([1, 2, 3]);
       expect(defaultFile.existsSync(), isTrue);
 
-      authCtrl.emitState(const AuthSignedOut());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      authCtrl.emit(const AuthSignedOut());
+      await _waitUntilDeleted([defaultFile]);
       expect(defaultFile.existsSync(), isFalse);
     },
   );
@@ -218,9 +214,7 @@ void main() {
           ..createSync(recursive: true)
           ..writeAsBytesSync([4, 5, 6]);
 
-    final authCtrl = _FakeAuthCtrl(
-      AuthSignedIn(profile: _profile('prev_user')),
-    );
+    final authCtrl = FakeAuthCtrl(AuthSignedIn(profile: _profile('prev_user')));
     final container = ProviderContainer(
       overrides: [authCtrlProvider.overrideWith(() => authCtrl)],
     );
@@ -228,8 +222,8 @@ void main() {
     await container.read(authCtrlProvider.future);
 
     container.read(accountAudioCachePurgeProvider);
-    authCtrl.emitState(const AuthSignedOut());
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    authCtrl.emit(const AuthSignedOut());
+    await _waitUntilDeleted([craftFile, speechFile]);
 
     expect(craftFile.existsSync(), isFalse);
     expect(speechFile.existsSync(), isFalse);
@@ -241,11 +235,14 @@ void main() {
     final craftDir = Directory(p.join(root.path, 'craft'));
     final speechDir = Directory(p.join(root.path, 'speech'));
 
+    final craftStarted = Completer<void>();
+    final speechStarted = Completer<void>();
     final craftGate = Completer<void>();
     final speechGate = Completer<void>();
 
     final craftCache = CraftAudioCache(
       httpClient: MockClient((_) async {
+        if (!craftStarted.isCompleted) craftStarted.complete();
         await craftGate.future;
         return http.Response.bytes([1, 2, 3, 4], 200);
       }),
@@ -254,6 +251,7 @@ void main() {
     );
     final speechCache = SpeechDnaAudioCache(
       httpClient: MockClient((_) async {
+        if (!speechStarted.isCompleted) speechStarted.complete();
         await speechGate.future;
         return http.Response.bytes([5, 6, 7, 8], 200);
       }),
@@ -271,7 +269,7 @@ void main() {
     final craftExpectation = expectLater(craftFuture, throwsStateError);
     final speechExpectation = expectLater(speechFuture, throwsStateError);
 
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future.wait([craftStarted.future, speechStarted.future]);
     craftCache.setAccountScope(null);
     speechCache.setAccountScope(null);
     await craftCache.clear();
@@ -431,7 +429,7 @@ void main() {
       final speechCache = SpeechDnaAudioCache(
         httpClient: MockClient((req) async {
           if (req.url.path.endsWith('1.wav')) {
-            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await pumpEventQueue();
             return http.Response.bytes(List<int>.filled(32, 3), 200);
           }
           return http.Response.bytes(List<int>.filled(32, 4), 200);
@@ -579,7 +577,7 @@ void main() {
     final firstShared = craftCache.acquireLease(
       'https://example.test/shared.mp3',
     );
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await pumpEventQueue();
     final secondShared = craftCache.acquireLease(
       'https://example.test/shared.mp3',
     );
@@ -731,7 +729,7 @@ void main() {
     final second = cache.sweepAbandonedOversizedOnce().then((_) {
       secondReturned = true;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await pumpEventQueue();
     expect(secondReturned, isFalse);
     expect(resolveCalls, 1);
 

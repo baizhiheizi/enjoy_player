@@ -13,18 +13,9 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
 import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/assessment_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/dictionary_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/llm_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/translation_capability.dart';
 import 'package:enjoy_player/features/ai/domain/chat_message.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
-import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,113 +26,13 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeAsr implements AsrCapability {
-  int calls = 0;
-  bool throwOnTranscribe = false;
-
-  @override
-  Future<AsrResult> transcribe(AsrRequest request) async {
-    calls++;
-    if (throwOnTranscribe) {
-      throw StateError('asr boom');
-    }
-    return const AsrResult(text: 'fake asr transcription');
-  }
-}
-
-class _FakeLlm implements LlmCapability {
-  int calls = 0;
-  bool throwOnComplete = false;
-  Completer<String>? gate;
-
-  @override
-  Future<String> generateChatCompletion({
-    required List<ChatMessage> messages,
-    double? temperature,
-    int? maxTokens,
-    Map<String, dynamic>? responseFormat,
-  }) async {
-    calls++;
-    final pending = gate;
-    if (pending != null) await pending.future;
-    if (throwOnComplete) {
-      throw StateError('chat boom');
-    }
-    return 'fake chat reply';
-  }
-
-  @override
-  Future<String> generateText({
-    String? systemPrompt,
-    required String userPrompt,
-    double? temperature,
-    int? maxTokens,
-  }) async {
-    return 'fake text';
-  }
-}
-
-class _FakeTranslation implements TranslationCapability {
-  int calls = 0;
-  bool throwOnTranslate = false;
-
-  @override
-  Future<TranslationResult> translate({
-    required String text,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) async {
-    calls++;
-    if (throwOnTranslate) {
-      throw StateError('translate boom');
-    }
-    return const TranslationResult(
-      translatedText: 'fake translation',
-      targetLanguage: 'zh',
-    );
-  }
-}
-
-class _FakeDictionary implements DictionaryCapability {
-  int calls = 0;
-  bool throwOnLookup = false;
-
-  @override
-  Future<DictionaryResult> lookupDictionary({
-    required String word,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) async {
-    calls++;
-    if (throwOnLookup) {
-      throw StateError('dictionary boom');
-    }
-    return const DictionaryResult(
-      word: 'fake',
-      sourceLanguage: 'en',
-      targetLanguage: 'zh',
-      senses: <DictionarySense>[],
-    );
-  }
-}
-
-class _FakeAssessment implements AssessmentCapability {
-  int calls = 0;
-
-  @override
-  Future<AssessmentResult> assess(AssessmentRequest request) async {
-    calls++;
-    throw UnimplementedError('not exercised directly in widget tests');
-  }
-}
+import '../../../fakes/fakes.dart';
 
 ProviderContainer _buildContainer({
-  required _FakeAsr asr,
-  required _FakeLlm llm,
-  required _FakeTranslation translation,
-  required _FakeDictionary dictionary,
+  required FakeAsrCapability asr,
+  required FakeLlmCapability llm,
+  required FakeTranslationCapability translation,
+  required FakeDictionaryCapability dictionary,
 }) {
   return ProviderContainer(
     overrides: [
@@ -152,7 +43,9 @@ ProviderContainer _buildContainer({
       llmCapabilityProvider.overrideWithValue(llm),
       translationCapabilityProvider.overrideWithValue(translation),
       dictionaryCapabilityProvider.overrideWithValue(dictionary),
-      assessmentCapabilityProvider.overrideWithValue(_FakeAssessment()),
+      assessmentCapabilityProvider.overrideWithValue(
+        FakeAssessmentCapability(),
+      ),
     ],
   );
 }
@@ -161,10 +54,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AiPlaygroundScreen widget', () {
-    late _FakeAsr fakeAsr;
-    late _FakeLlm fakeLlm;
-    late _FakeTranslation fakeTranslation;
-    late _FakeDictionary fakeDictionary;
+    late FakeAsrCapability fakeAsr;
+    late FakeLlmCapability fakeLlm;
+    late FakeTranslationCapability fakeTranslation;
+    late FakeDictionaryCapability fakeDictionary;
     late ProviderContainer container;
 
     Widget wrap() {
@@ -184,10 +77,13 @@ void main() {
     }
 
     setUp(() {
-      fakeAsr = _FakeAsr();
-      fakeLlm = _FakeLlm();
-      fakeTranslation = _FakeTranslation();
-      fakeDictionary = _FakeDictionary();
+      fakeAsr = FakeAsrCapability();
+      fakeLlm = FakeLlmCapability();
+      fakeTranslation = FakeTranslationCapability(
+        fixedText: 'fake translation',
+        fixedTargetLanguage: 'zh',
+      );
+      fakeDictionary = FakeDictionaryCapability();
       container = _buildContainer(
         asr: fakeAsr,
         llm: fakeLlm,
@@ -484,7 +380,7 @@ void main() {
 
   group('Capability fakes', () {
     test('AsrCapability.transcribe returns fake result', () async {
-      final asr = _FakeAsr();
+      final asr = FakeAsrCapability();
       final r = await asr.transcribe(
         AsrRequest(
           audioBytes: Uint8List.fromList(const [1, 2, 3]),
@@ -496,7 +392,7 @@ void main() {
     });
 
     test('AsrCapability throws when configured', () async {
-      final asr = _FakeAsr()..throwOnTranscribe = true;
+      final asr = FakeAsrCapability()..throwOnTranscribe = true;
       await expectLater(
         () => asr.transcribe(
           AsrRequest(
@@ -509,7 +405,7 @@ void main() {
     });
 
     test('LlmCapability.generateChatCompletion returns fake text', () async {
-      final llm = _FakeLlm();
+      final llm = FakeLlmCapability();
       final r = await llm.generateChatCompletion(
         messages: const <ChatMessage>[],
       );
@@ -518,13 +414,13 @@ void main() {
     });
 
     test('LlmCapability.generateText returns fake text', () async {
-      final llm = _FakeLlm();
+      final llm = FakeLlmCapability();
       final r = await llm.generateText(userPrompt: 'hi');
       expect(r, 'fake text');
     });
 
     test('LlmCapability throws when configured', () async {
-      final llm = _FakeLlm()..throwOnComplete = true;
+      final llm = FakeLlmCapability()..throwOnComplete = true;
       await expectLater(
         () => llm.generateChatCompletion(messages: const <ChatMessage>[]),
         throwsA(isA<StateError>()),
@@ -532,18 +428,24 @@ void main() {
     });
 
     test('TranslationCapability.translate returns fake result', () async {
-      final t = _FakeTranslation();
+      final t = FakeTranslationCapability(
+        fixedText: 'fake translation',
+        fixedTargetLanguage: 'zh',
+      );
       final r = await t.translate(
         text: 'hi',
         sourceLanguage: 'en',
         targetLanguage: 'zh',
       );
       expect(r.translatedText, 'fake translation');
-      expect(t.calls, 1);
+      expect(t.calls, hasLength(1));
     });
 
     test('TranslationCapability throws when configured', () async {
-      final t = _FakeTranslation()..throwOnTranslate = true;
+      final t = FakeTranslationCapability(
+        fixedText: 'fake translation',
+        fixedTargetLanguage: 'zh',
+      )..throwOnTranslate = true;
       await expectLater(
         () =>
             t.translate(text: 'hi', sourceLanguage: 'en', targetLanguage: 'zh'),
@@ -552,7 +454,7 @@ void main() {
     });
 
     test('DictionaryCapability.lookupDictionary returns fake result', () async {
-      final d = _FakeDictionary();
+      final d = FakeDictionaryCapability();
       final r = await d.lookupDictionary(
         word: 'hi',
         sourceLanguage: 'en',
@@ -563,7 +465,7 @@ void main() {
     });
 
     test('DictionaryCapability throws when configured', () async {
-      final d = _FakeDictionary()..throwOnLookup = true;
+      final d = FakeDictionaryCapability()..throwOnLookup = true;
       await expectLater(
         () => d.lookupDictionary(
           word: 'hi',
@@ -575,7 +477,7 @@ void main() {
     });
 
     test('AssessmentCapability.assess throws UnimplementedError', () async {
-      final a = _FakeAssessment();
+      final a = FakeAssessmentCapability();
       await expectLater(
         () => a.assess(
           AssessmentRequest(

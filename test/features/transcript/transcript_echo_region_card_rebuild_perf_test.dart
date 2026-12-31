@@ -241,8 +241,7 @@ void main() {
       final builds = transcriptTileBuildCount - buildsBefore;
 
       final perChange = watch.elapsedMicroseconds / changes / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'echo card cue-change ($mode): ${perChange.toStringAsFixed(3)} '
         'ms/change over $lineCount loop lines, '
         '${(builds / changes).toStringAsFixed(1)} tile builds/change',

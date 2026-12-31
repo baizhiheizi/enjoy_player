@@ -135,8 +135,8 @@ void main() {
       expect(state.aiTranscriptId, isNotNull);
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(1);
+      await pumpEventQueue();
 
       expect(fake.calls, ['Hello']);
       final aiRow = await repo.transcriptRowById(state.aiTranscriptId!);
@@ -152,7 +152,7 @@ void main() {
       );
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, ['Hello']);
     });
 
@@ -218,11 +218,12 @@ void main() {
       await ctrl.selectAutoTranslate();
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(1);
+      await pumpEventQueue();
       expect(fake.calls, ['Hello']);
 
       ctrl.requestTranslateLine(1);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, ['Hello']);
 
       final aiId = container
@@ -253,7 +254,8 @@ void main() {
       );
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(1);
+      await pumpEventQueue();
       expect(fake.calls, ['Hello']);
       final cue = repo.linesForRow((await repo.transcriptRowById(aiId))!)[0];
       expect(cue.text, 'ZH:Hello');
@@ -278,7 +280,7 @@ void main() {
       expect(fake.calls, ['Hello']);
 
       gate.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, ['Hello']);
     });
 
@@ -304,12 +306,12 @@ void main() {
       );
 
       g0.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(3);
       expect(fake.calls.length, 3);
 
       g1.complete();
       g2.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
     });
 
     test('waiting queue prefers lines near playback highlight', () async {
@@ -343,12 +345,12 @@ void main() {
 
       ctrl.requestTranslateLine(2);
       g0.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(3);
       expect(fake.calls.last, 'Again');
 
       g1.complete();
       g2.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
     });
   });
 }

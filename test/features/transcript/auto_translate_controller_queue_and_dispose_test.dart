@@ -104,7 +104,7 @@ void main() {
       for (final g in gates) {
         g.complete();
       }
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await pumpEventQueue();
 
       expect(fake.calls, isNot(contains('Line 50')));
     });
@@ -132,7 +132,12 @@ void main() {
         await ctrl.selectAutoTranslate();
 
         ctrl.requestTranslateLine(50);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await fake.waitForCallCount(1);
+        await waitForAutoTranslateState(
+          container,
+          mediaId,
+          (s) => s.inFlightIndexes.isEmpty,
+        );
 
         expect(fake.calls, contains('Line 50'));
         final state = container.read(autoTranslateCtrlProvider(mediaId));
@@ -164,11 +169,21 @@ void main() {
         await ctrl.selectAutoTranslate();
 
         ctrl.requestTranslateLine(50);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await fake.waitForCallCount(1);
+        await waitForAutoTranslateState(
+          container,
+          mediaId,
+          (s) => s.inFlightIndexes.isEmpty,
+        );
         expect(fake.calls, ['Line 50']);
 
         await ctrl.retranslateLine(50);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await fake.waitForCallCount(2);
+        await waitForAutoTranslateState(
+          container,
+          mediaId,
+          (s) => s.inFlightIndexes.isEmpty,
+        );
 
         expect(fake.calls, ['Line 50', 'Line 50']);
         final state = container.read(autoTranslateCtrlProvider(mediaId));
@@ -219,7 +234,12 @@ void main() {
           autoTranslateCtrlProvider(mediaId).notifier,
         );
         ctrl.requestTranslateLine(0);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await fake.waitForCallCount(1);
+        await waitForAutoTranslateState(
+          container,
+          mediaId,
+          (s) => s.inFlightIndexes.isEmpty,
+        );
 
         final midRow = await db.transcriptDao.getById(aiId);
         expect(repo.linesForRow(midRow!)[0].text, 'ZH:Hello');
@@ -293,7 +313,12 @@ void main() {
           );
 
           ctrl.requestTranslateLine(0);
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await fake.waitForCallCount(1);
+          await waitForAutoTranslateState(
+            container,
+            mediaId,
+            (s) => s.inFlightIndexes.isEmpty,
+          );
           final bufferedA = await dbA.transcriptDao.getById(aiId);
           expect(
             ((jsonDecode(bufferedA!.timelineJson) as List).first
@@ -303,7 +328,12 @@ void main() {
 
           container.updateOverrides(overridesFor(dbB));
           ctrl.requestTranslateLine(1);
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await fake.waitForCallCount(2);
+          await waitForAutoTranslateState(
+            container,
+            mediaId,
+            (s) => s.inFlightIndexes.isEmpty,
+          );
           final bufferedB = await dbB.transcriptDao.getById(aiId);
           expect(
             ((jsonDecode(bufferedB!.timelineJson) as List)[1] as Map)['text'],
@@ -382,18 +412,20 @@ void main() {
       expect(fake.calls.length, kAutoTranslateMaxConcurrency);
 
       g0.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(3);
       expect(fake.calls.length, 3);
 
       g1.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await fake.waitForCallCount(4);
       expect(fake.calls.length, 4);
 
       g2.complete();
       g3.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
       expect(state.inFlightIndexes, isEmpty);
       expect(fake.calls.length, 4);
     });
@@ -415,9 +447,11 @@ void main() {
 
       g0.complete();
       g1.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.failedLineIndexes.isNotEmpty,
+      );
       expect(state.failedLineIndexes, isNotEmpty);
     });
   });

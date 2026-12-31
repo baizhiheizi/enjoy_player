@@ -111,7 +111,7 @@ AudioRow _audio() {
 Future<void> _settleEmissions(List<List<TranscriptLine>> emissions) async {
   var previous = emissions.length;
   for (var attempt = 0; attempt < 200; attempt++) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await pumpEventQueue();
     if (emissions.length == previous && emissions.isNotEmpty) return;
     previous = emissions.length;
   }
@@ -218,7 +218,7 @@ void main() {
             updatedAt: Value(DateTime.utc(2026, 6, 28, 12)),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           emissions,
           isEmpty,
@@ -238,7 +238,7 @@ void main() {
         )..where((t) => t.id.equals(_inactiveTranscriptId))).write(
           TranscriptsCompanion(updatedAt: Value(DateTime.utc(2026, 6, 28, 13))),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           emissions,
           isEmpty,
@@ -260,7 +260,7 @@ void main() {
           updatedAt: DateTime.utc(2026, 6, 28, 14),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, isNotEmpty);
       expect(emissions.last.single.text, 'goodbye');
     });
@@ -277,7 +277,7 @@ void main() {
             updatedAt: Value(DateTime.utc(2026, 6, 28, 15)),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(emissions, isNotEmpty);
         expect(emissions.last.single.text, 'unused');
       },
@@ -326,7 +326,7 @@ void main() {
 
       final deadline = DateTime.now().add(const Duration(seconds: 2));
       while (emissions.isEmpty && DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
       }
       expect(
         emissions,

@@ -10,7 +10,6 @@ import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/dictionary_capability.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/dictionary_lookup_section.dart';
@@ -23,33 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-class _AuthSignedInCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'tester', email: 't@example.com', name: 'Tester'),
-  );
-}
-
-class _AuthSignedOutCtrl extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedOut();
-}
-
-class _FakeDictionaryCapability implements DictionaryCapability {
-  _FakeDictionaryCapability(this._resultOrError);
-  final Object _resultOrError;
-
-  @override
-  Future<DictionaryResult> lookupDictionary({
-    required String word,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) async {
-    if (_resultOrError is Exception) throw _resultOrError;
-    return _resultOrError as DictionaryResult;
-  }
-}
+import '../../../../fakes/fakes.dart';
 
 const _fullDictionaryResult = DictionaryResult(
   word: 'run',
@@ -121,7 +94,15 @@ void main() {
   );
 
   List<Override> baseOverrides({DictionaryCapability? capability}) => [
-    authCtrlProvider.overrideWith(_AuthSignedInCtrl.new),
+    authCtrlProvider.overrideWith(
+      () => FakeAuthCtrl.signedIn(
+        profile: const UserProfile(
+          id: 'tester',
+          email: 't@example.com',
+          name: 'Tester',
+        ),
+      ),
+    ),
     appDatabaseProvider.overrideWithValue(db),
     aiDictionaryCacheProvider.overrideWithValue(dictCache),
     if (capability != null)
@@ -134,7 +115,7 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: baseOverrides(
-          capability: _FakeDictionaryCapability(_fullDictionaryResult),
+          capability: FakeDictionaryCapability(result: _fullDictionaryResult),
         ),
         child: const DictionaryLookupSection(request: request),
       ),
@@ -160,7 +141,9 @@ void main() {
     );
     await tester.pumpWidget(
       _harness(
-        overrides: baseOverrides(capability: _FakeDictionaryCapability(result)),
+        overrides: baseOverrides(
+          capability: FakeDictionaryCapability(result: result),
+        ),
         child: const DictionaryLookupSection(
           request: LookupRequest(
             selectedText: 'hello',
@@ -188,7 +171,9 @@ void main() {
     );
     await tester.pumpWidget(
       _harness(
-        overrides: baseOverrides(capability: _FakeDictionaryCapability(result)),
+        overrides: baseOverrides(
+          capability: FakeDictionaryCapability(result: result),
+        ),
         child: const DictionaryLookupSection(
           request: LookupRequest(
             selectedText: 'hello',
@@ -209,11 +194,11 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: [
-          authCtrlProvider.overrideWith(_AuthSignedOutCtrl.new),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedOut),
           appDatabaseProvider.overrideWithValue(db),
           aiDictionaryCacheProvider.overrideWithValue(dictCache),
           dictionaryCapabilityProvider.overrideWithValue(
-            _FakeDictionaryCapability(const AuthFailure('nope')),
+            FakeDictionaryCapability(error: const AuthFailure('nope')),
           ),
         ],
         child: const DictionaryLookupSection(request: request),
@@ -230,8 +215,8 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: baseOverrides(
-          capability: _FakeDictionaryCapability(
-            const CreditsFailure('out of credits'),
+          capability: FakeDictionaryCapability(
+            error: const CreditsFailure('out of credits'),
           ),
         ),
         child: const DictionaryLookupSection(request: request),
@@ -257,8 +242,8 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: baseOverrides(
-          capability: _FakeDictionaryCapability(
-            const CreditsFailure(
+          capability: FakeDictionaryCapability(
+            error: const CreditsFailure(
               'HTTP 402',
               requiredCredits: 750,
               usedCredits: 800,
@@ -280,8 +265,8 @@ void main() {
     await tester.pumpWidget(
       _harness(
         overrides: baseOverrides(
-          capability: _FakeDictionaryCapability(
-            const NetworkFailure('boom', statusCode: 500),
+          capability: FakeDictionaryCapability(
+            error: const NetworkFailure('boom', statusCode: 500),
           ),
         ),
         child: const DictionaryLookupSection(request: request),

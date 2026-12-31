@@ -1,7 +1,6 @@
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
@@ -14,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../fakes/fakes.dart';
 
 const _fakeProfile = UserProfile(
   id: 'user-1',
@@ -40,27 +41,8 @@ const _activeAppleStatus = SubscriptionStatus(
   ),
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl({this.deleteError});
-
-  final Object? deleteError;
-  int deleteCalls = 0;
-
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
-
-  @override
-  Future<void> deleteAccount() async {
-    deleteCalls++;
-    if (deleteError != null) {
-      throw deleteError!;
-    }
-    state = const AsyncData(AuthSignedOut());
-  }
-}
-
 Widget _harness({
-  required _FakeAuthCtrl authCtrl,
+  required FakeAuthCtrl authCtrl,
   SubscriptionStatus subscriptionStatus = _freeStatus,
 }) {
   final scheme = ColorScheme.fromSeed(
@@ -111,7 +93,7 @@ void main() {
   testWidgets(
     'AccountSection shows Delete account and cancel preserves session',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
       await tester.pumpAndSettle();
 
@@ -134,7 +116,7 @@ void main() {
   testWidgets(
     'AccountSection confirm deletes account and navigates to /sign-in',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(authCtrl: authCtrl, subscriptionStatus: _activeAppleStatus),
       );
@@ -166,7 +148,8 @@ void main() {
   testWidgets('AccountSection keeps user signed in on deletion failure', (
     tester,
   ) async {
-    final authCtrl = _FakeAuthCtrl(
+    final authCtrl = FakeAuthCtrl.signedIn(
+      profile: _fakeProfile,
       deleteError: const AuthFailure('boom', code: AuthFailureCode.serverError),
     );
     await tester.pumpWidget(_harness(authCtrl: authCtrl));

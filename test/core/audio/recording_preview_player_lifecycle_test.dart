@@ -5,177 +5,19 @@ import 'package:audio_session/audio_session.dart';
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:media_kit/media_kit.dart' as mk;
 
-final class _FakeAudioSession implements AudioSessionAdapter {
-  final interruptionsController =
-      StreamController<AudioInterruptionEvent>.broadcast();
-  final noisyController = StreamController<void>.broadcast();
-  final events = <String>[];
-
-  @override
-  Future<void> configurePlayback() async => events.add('configurePlayback');
-
-  @override
-  Future<void> configureRecording() async => events.add('configureRecording');
-
-  @override
-  Future<bool> setActive(bool active) async {
-    events.add('setActive($active)');
-    return true;
-  }
-
-  @override
-  Stream<AudioInterruptionEvent> get interruptions =>
-      interruptionsController.stream;
-
-  @override
-  Stream<void> get becomingNoisy => noisyController.stream;
-
-  @override
-  Future<void> dispose() async {
-    await interruptionsController.close();
-    await noisyController.close();
-  }
-}
-
-final class _FakeMkPlayer implements mk.Player {
-  _FakeMkPlayer() {
-    stream = mk.PlayerStream(
-      const Stream.empty(),
-      playingController.stream,
-      completedController.stream,
-      positionController.stream,
-      durationController.stream,
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-    );
-  }
-
-  final positionController = StreamController<Duration>.broadcast();
-  final durationController = StreamController<Duration>.broadcast();
-  final playingController = StreamController<bool>.broadcast();
-  final completedController = StreamController<bool>.broadcast();
-
-  bool _playing = false;
-  int openCalls = 0;
-  int playCalls = 0;
-  int pauseCalls = 0;
-  int stopCalls = 0;
-  int disposeCalls = 0;
-  int failPauseCount = 0;
-  Completer<void>? openGate;
-  Completer<void>? openEntered;
-  Completer<void>? playGate;
-  Completer<void>? playEntered;
-  Completer<void>? stopCalled;
-  Completer<void>? disposeCalled;
-
-  @override
-  mk.PlayerState get state => mk.PlayerState(playing: _playing);
-
-  @override
-  late final mk.PlayerStream stream;
-
-  @override
-  Future<void> open(mk.Playable playable, {bool play = true}) async {
-    openCalls++;
-    openEntered?.complete();
-    final gate = openGate;
-    if (gate != null) {
-      openGate = null;
-      await gate.future;
-    }
-  }
-
-  @override
-  Future<void> play() async {
-    playCalls++;
-    playEntered?.complete();
-    final gate = playGate;
-    if (gate != null) {
-      playGate = null;
-      await gate.future;
-    }
-    _playing = true;
-    playingController.add(true);
-  }
-
-  @override
-  Future<void> pause() async {
-    pauseCalls++;
-    if (failPauseCount > 0) {
-      failPauseCount--;
-      throw StateError('pause-boom');
-    }
-    _playing = false;
-    playingController.add(false);
-  }
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    _playing = false;
-    playingController.add(false);
-    final signal = stopCalled;
-    if (signal != null && !signal.isCompleted) {
-      signal.complete();
-    }
-  }
-
-  void emitCompleted() {
-    _playing = false;
-    playingController.add(false);
-    completedController.add(true);
-  }
-
-  @override
-  Future<void> dispose() async {
-    disposeCalls++;
-    final signal = disposeCalled;
-    if (signal != null && !signal.isCompleted) {
-      signal.complete();
-    }
-    await Future.wait([
-      positionController.close(),
-      durationController.close(),
-      playingController.close(),
-      completedController.close(),
-    ]);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../../fakes/fakes.dart';
 
 void main() {
   test('allocates lazily after init and releases after idle timeout on stop/complete', () async {
     final events = <String>[];
-    final created = <_FakeMkPlayer>[];
+    final created = <FakeMkPlayer>[];
     final player = RecordingPreviewPlayer(
       idleTimeout: const Duration(milliseconds: 80),
       ensureInitialized: () => events.add('init'),
       playerFactory: () {
         events.add('create');
-        final fake = _FakeMkPlayer();
+        final fake = FakeMkPlayer();
         created.add(fake);
         return fake;
       },
@@ -246,7 +88,7 @@ void main() {
       ensureInitialized: () {},
       playerFactory: () {
         createCalls++;
-        return _FakeMkPlayer();
+        return FakeMkPlayer();
       },
     );
     addTearDown(player.dispose);
@@ -263,13 +105,13 @@ void main() {
 
   test('new play cancels armed idle timer', () async {
     var createCalls = 0;
-    final created = <_FakeMkPlayer>[];
+    final created = <FakeMkPlayer>[];
     final player = RecordingPreviewPlayer(
       idleTimeout: const Duration(milliseconds: 120),
       ensureInitialized: () {},
       playerFactory: () {
         createCalls++;
-        final fake = _FakeMkPlayer();
+        final fake = FakeMkPlayer();
         created.add(fake);
         return fake;
       },
@@ -291,11 +133,11 @@ void main() {
   test(
     'rejects playback during capture and stops if capture starts during open',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter(closeOnDispose: true);
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(coordinator.dispose);
 
-      final fake = _FakeMkPlayer();
+      final fake = FakeMkPlayer();
       var createCalls = 0;
       final player = RecordingPreviewPlayer(
         audioFocus: coordinator,
@@ -333,7 +175,7 @@ void main() {
   test(
     'preserves clip end boundary across interruption pause and resume',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter(closeOnDispose: true);
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(coordinator.dispose);
 
@@ -343,7 +185,7 @@ void main() {
         if (await tmp.exists()) await tmp.delete(recursive: true);
       });
 
-      final fake = _FakeMkPlayer();
+      final fake = FakeMkPlayer();
       final player = RecordingPreviewPlayer(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -382,11 +224,11 @@ void main() {
   );
 
   test('stale delayed playUrl A does not stop or release focus for superseding playUrl B', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter(closeOnDispose: true);
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(coordinator.dispose);
 
-    final fake = _FakeMkPlayer();
+    final fake = FakeMkPlayer();
     final player = RecordingPreviewPlayer(
       audioFocus: coordinator,
       ensureInitialized: () {},
@@ -416,11 +258,11 @@ void main() {
   });
 
   test('capture stays denied on retry when preview pause throws and playback continues', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter(closeOnDispose: true);
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(coordinator.dispose);
 
-    final fake = _FakeMkPlayer();
+    final fake = FakeMkPlayer();
     final player = RecordingPreviewPlayer(
       audioFocus: coordinator,
       ensureInitialized: () {},
@@ -448,7 +290,7 @@ void main() {
   test(
     'failed focus pause restores clip end watcher while playback stays active',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter(closeOnDispose: true);
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(coordinator.dispose);
 
@@ -458,7 +300,7 @@ void main() {
         if (await tmp.exists()) await tmp.delete(recursive: true);
       });
 
-      final fake = _FakeMkPlayer();
+      final fake = FakeMkPlayer();
       final player = RecordingPreviewPlayer(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -487,11 +329,11 @@ void main() {
   test(
     'playback handoff aborts when preview pause throws and succeeds on retry',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter(closeOnDispose: true);
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(coordinator.dispose);
 
-      final fake = _FakeMkPlayer();
+      final fake = FakeMkPlayer();
       final player = RecordingPreviewPlayer(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -520,7 +362,7 @@ void main() {
   );
 
   test('stale delayed open A throwing after open B leaves B loaded, focused, bounded, and undisposed', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter(closeOnDispose: true);
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(coordinator.dispose);
 
@@ -530,7 +372,7 @@ void main() {
       if (await tmp.exists()) await tmp.delete(recursive: true);
     });
 
-    final fake = _FakeMkPlayer();
+    final fake = FakeMkPlayer();
     final player = RecordingPreviewPlayer(
       idleTimeout: const Duration(milliseconds: 40),
       audioFocus: coordinator,
@@ -587,7 +429,7 @@ void main() {
   });
 
   test('stale delayed resume throwing after open B leaves B loaded, focused, and undisposed', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter(closeOnDispose: true);
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(coordinator.dispose);
 
@@ -597,7 +439,7 @@ void main() {
       if (await tmp.exists()) await tmp.delete(recursive: true);
     });
 
-    final fake = _FakeMkPlayer();
+    final fake = FakeMkPlayer();
     final player = RecordingPreviewPlayer(
       idleTimeout: const Duration(milliseconds: 40),
       audioFocus: coordinator,

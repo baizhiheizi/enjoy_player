@@ -29,7 +29,9 @@ void main() {
   tearDown(() {
     try {
       ShowcaseView.get().unregister();
-    } on Object {} // ignore: empty_catches
+    } on Object catch (_) {
+      return;
+    }
   });
 
   testWidgets('shows AI transcript CTA when enabled', (tester) async {

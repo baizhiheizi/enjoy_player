@@ -113,8 +113,7 @@ int _runPasses(
     }
   }
   sw.stop();
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     'auto-translate source key ($mode, ${sweep ? 'sweep' : 'window'}): '
     '${(sw.elapsedMicroseconds / measuredPasses / 1000).toStringAsFixed(3)} '
     'ms/pass ($_kWindowRows rows, sink=$sink)',

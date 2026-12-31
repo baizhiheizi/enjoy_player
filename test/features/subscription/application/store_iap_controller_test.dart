@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:enjoy_player/core/errors/app_failure.dart';
-import 'package:enjoy_player/data/api/api_client.dart';
-import 'package:enjoy_player/data/api/services/iap_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -20,7 +18,9 @@ import 'package:enjoy_player/features/subscription/domain/subscription_status.da
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
+
+import '../../../fakes/fakes.dart';
+
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -78,145 +78,6 @@ class _SpyTierReconcileCtrl extends TierReconcileCtrl {
       normalCalls++;
     }
     return true;
-  }
-}
-
-class _FakeStoreIapClient implements StoreIapClient {
-  final StreamController<List<PurchaseDetails>> _stream =
-      StreamController<List<PurchaseDetails>>.broadcast();
-
-  bool available = true;
-  bool nextBuySubscriptionResult = true;
-  bool nextBuyConsumableResult = true;
-  Object? nextRestoreError;
-  int isAvailableCalls = 0;
-  int queryCalls = 0;
-  int buySubscriptionCalls = 0;
-  int buyConsumableCalls = 0;
-  int completeCalls = 0;
-  int restoreCalls = 0;
-  String? lastApplicationUserName;
-  GooglePlayPurchaseDetails? oldSubscriptionToReturn;
-  GooglePlayPurchaseDetails? lastOldSubscription;
-  ReplacementMode? lastReplacementMode;
-  List<ProductDetails> productsToReturn = const [];
-  Future<void> Function()? onRestore;
-
-  @override
-  Stream<List<PurchaseDetails>> get purchaseStream => _stream.stream;
-
-  void emit(List<PurchaseDetails> purchases) => _stream.add(purchases);
-
-  @override
-  Future<bool> isAvailable() async {
-    isAvailableCalls++;
-    return available;
-  }
-
-  @override
-  Future<ProductDetailsResponse> queryProductDetails(
-    Set<String> identifiers,
-  ) async {
-    queryCalls++;
-    return ProductDetailsResponse(
-      productDetails: productsToReturn,
-      notFoundIDs: const [],
-    );
-  }
-
-  @override
-  Future<bool> buySubscription({
-    required ProductDetails productDetails,
-    required String applicationUserName,
-    GooglePlayPurchaseDetails? oldSubscription,
-    ReplacementMode? replacementMode,
-  }) async {
-    buySubscriptionCalls++;
-    lastApplicationUserName = applicationUserName;
-    lastOldSubscription = oldSubscription;
-    lastReplacementMode = replacementMode;
-    return nextBuySubscriptionResult;
-  }
-
-  @override
-  Future<bool> buyConsumable({
-    required ProductDetails productDetails,
-    required String applicationUserName,
-  }) async {
-    buyConsumableCalls++;
-    lastApplicationUserName = applicationUserName;
-    return nextBuyConsumableResult;
-  }
-
-  @override
-  Future<void> completePurchase(PurchaseDetails purchase) async {
-    completeCalls++;
-  }
-
-  @override
-  Future<void> restorePurchases({String? applicationUserName}) async {
-    restoreCalls++;
-    lastApplicationUserName = applicationUserName;
-    if (nextRestoreError != null) throw nextRestoreError!;
-    await onRestore?.call();
-  }
-
-  @override
-  Future<GooglePlayPurchaseDetails?> findActiveGooglePlaySubscription({
-    String? applicationUserName,
-  }) async {
-    lastApplicationUserName = applicationUserName;
-    return oldSubscriptionToReturn;
-  }
-
-  void dispose() {
-    unawaited(_stream.close());
-  }
-}
-
-class _FakeIapRepository extends IapRepository {
-  _FakeIapRepository()
-    : super(
-        IapApi(
-          ApiClient(
-            httpClient: http.Client(),
-            getBaseUrl: () async => 'https://enjoy.bot',
-            getAccessToken: () async => null,
-          ),
-        ),
-      );
-
-  IapVerifyResult? nextAppleResult;
-  IapVerifyResult? nextPlayResult;
-  Object? nextError;
-  Completer<IapVerifyResult>? verifyGate;
-  int appleCalls = 0;
-  int playCalls = 0;
-  String? lastKind;
-
-  @override
-  Future<IapVerifyResult> verifyApple({
-    String? signedTransaction,
-    String? transactionId,
-    String? productId,
-  }) async {
-    appleCalls++;
-    if (verifyGate != null) return verifyGate!.future;
-    if (nextError != null) throw nextError!;
-    return nextAppleResult!;
-  }
-
-  @override
-  Future<IapVerifyResult> verifyGooglePlay({
-    required String productId,
-    required String purchaseToken,
-    String? kind,
-  }) async {
-    playCalls++;
-    lastKind = kind;
-    if (verifyGate != null) return verifyGate!.future;
-    if (nextError != null) throw nextError!;
-    return nextPlayResult!;
   }
 }
 
@@ -364,7 +225,7 @@ void main() {
   group('StoreIapCtrl channel gating', () {
     test('is a complete no-op on externalCheckout platforms', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      final client = _FakeStoreIapClient();
+      final client = FakeStoreIapClient();
       addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
@@ -386,8 +247,8 @@ void main() {
   group('StoreIapCtrl on storeIap platforms', () {
     test('passes server-issued iapAccountToken on purchase and restore and blocks when absent', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository();
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository();
       addTearDown(client.dispose);
       String? serverToken;
       final container = ProviderContainer(
@@ -455,7 +316,7 @@ void main() {
 
     test('!launched throws store_purchase_launch_failed, clears busy, and does not emit duplicate controller notice', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient()
+      final client = FakeStoreIapClient()
         ..nextBuySubscriptionResult = false
         ..nextBuyConsumableResult = false;
       addTearDown(client.dispose);
@@ -510,8 +371,8 @@ void main() {
 
     test('restorePurchases emits restoreEmpty when zero items arrive and holds busy until async verification finishes', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository();
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository();
       final reconcileSpy = _SpyTierReconcileCtrl();
       addTearDown(client.dispose);
 
@@ -563,7 +424,7 @@ void main() {
       };
 
       final restoreFuture = ctrl.restorePurchases();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
       expect(container.read(storeIapCtrlProvider).busy, isTrue);
 
       gate.complete(
@@ -582,7 +443,7 @@ void main() {
 
     test('blocks store subscription when active Stripe subscription exists without duplicate notice, allows consumables', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
+      final client = FakeStoreIapClient();
       addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
@@ -633,7 +494,7 @@ void main() {
 
     test('Android upgrade/downgrade passes ChangeSubscriptionParam with ReplacementMode', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final client = _FakeStoreIapClient()
+      final client = FakeStoreIapClient()
         ..oldSubscriptionToReturn = _playSubscription(
           'enjoy_lite_monthly',
           obfuscatedAccountId: _serverTokenA,
@@ -692,8 +553,8 @@ void main() {
       'ignores SK2 and Play transactions owned by a different iapAccountToken',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        final client = _FakeStoreIapClient();
-        final repo = _FakeIapRepository();
+        final client = FakeStoreIapClient();
+        final repo = FakeIapRepository();
         addTearDown(client.dispose);
         final container = ProviderContainer(
           overrides: [
@@ -746,8 +607,8 @@ void main() {
 
     test('defers signed-out stream purchase without latching busy and replays on sign-in', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextAppleResult = const IapSubscriptionVerifyResult(
           productId: 'enjoy_pro_yearly',
           transactionId: 'sk2-1',
@@ -795,7 +656,7 @@ void main() {
           profile: UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
 
       expect(repo.appleCalls, 1);
       expect(client.completeCalls, 1);
@@ -807,9 +668,9 @@ void main() {
 
     test('guards mid-flight user switch during verification without reconciling into new session', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
+      final client = FakeStoreIapClient();
       final gate = Completer<IapVerifyResult>();
-      final repo = _FakeIapRepository()..verifyGate = gate;
+      final repo = FakeIapRepository()..verifyGate = gate;
       final authCtrl = _ControllableAuthCtrl(
         const AuthSignedIn(
           profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
@@ -863,7 +724,7 @@ void main() {
           transactionId: 'sk2-1',
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
 
       expect(reconcileSpy.eagerCalls, 0);
       expect(container.read(storeIapCtrlProvider).notice, isNull);
@@ -872,8 +733,8 @@ void main() {
 
     test('calls completePurchase and marks pending with real TierReconcileCtrl even alongside concurrent resume reconcile', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextAppleResult = const IapSubscriptionVerifyResult(
           productId: 'enjoy_pro_yearly',
           transactionId: 'tx-1',
@@ -943,7 +804,7 @@ void main() {
           status: PurchaseStatus.purchased,
         ),
       ]);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
       expect(repo.appleCalls, 1);
       expect(client.completeCalls, 1);
 
@@ -955,7 +816,7 @@ void main() {
         ),
       );
       await concurrentResume;
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
 
       final refreshedStatus = await container.read(
         subscriptionStatusProvider.future,
@@ -971,8 +832,8 @@ void main() {
 
     test('does NOT call completePurchase when backend verification fails (e.g. 503/409)', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextError = const NetworkFailure(
           'Service unavailable',
           statusCode: 503,
@@ -1026,8 +887,8 @@ void main() {
       'ignores pending, canceled, error, and empty productID emissions',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        final client = _FakeStoreIapClient();
-        final repo = _FakeIapRepository();
+        final client = FakeStoreIapClient();
+        final repo = FakeIapRepository();
         addTearDown(client.dispose);
 
         final container = ProviderContainer(
@@ -1075,7 +936,7 @@ void main() {
 
     test('account switch invalidates cached iapAccountToken and binds purchases per active user', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
+      final client = FakeStoreIapClient();
       final authCtrl = _ControllableAuthCtrl(
         const AuthSignedIn(
           profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
@@ -1121,8 +982,8 @@ void main() {
 
     test('retains token-mismatched deferred purchase across wrong-user login and completes when owner signs in', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextAppleResult = const IapSubscriptionVerifyResult(
           productId: 'enjoy_pro_yearly',
           transactionId: 'sk2-owner-a',
@@ -1171,7 +1032,7 @@ void main() {
           profile: UserProfile(id: '99', email: 'b@b.com', name: 'B'),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
       expect(repo.appleCalls, 0);
       expect(client.completeCalls, 0);
 
@@ -1180,7 +1041,7 @@ void main() {
           profile: UserProfile(id: '42', email: 'a@b.com', name: 'A'),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
 
       expect(repo.appleCalls, 1);
       expect(client.completeCalls, 1);
@@ -1192,8 +1053,8 @@ void main() {
 
     test('ignores stale AsyncError status on auth switch and replays deferred purchase when owner signs in mid-replay', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextAppleResult = const IapSubscriptionVerifyResult(
           productId: 'enjoy_pro_yearly',
           transactionId: 'sk2-mid-replay',
@@ -1275,7 +1136,7 @@ void main() {
           iapAccountToken: _serverTokenB,
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(repo.appleCalls, 1);
       expect(client.completeCalls, 1);
@@ -1310,8 +1171,8 @@ void main() {
 
     test('emits neutral verificationPending notice instead of subscriptionActivated for unknown verify kind', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final client = _FakeStoreIapClient();
-      final repo = _FakeIapRepository()
+      final client = FakeStoreIapClient();
+      final repo = FakeIapRepository()
         ..nextAppleResult = const IapUnknownVerifyResult(
           kind: 'future_kind',
           productId: 'enjoy_future_sku',
@@ -1354,7 +1215,7 @@ void main() {
           purchaseId: 'tx-unknown',
         ),
       ]);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
 
       expect(repo.appleCalls, 1);
       expect(reconcileSpy.eagerCalls, 0);

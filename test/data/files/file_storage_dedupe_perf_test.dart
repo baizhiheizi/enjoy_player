@@ -45,8 +45,9 @@ void main() {
     );
     sw.stop();
     expect(second.localPath, first.localPath);
-    // ignore: avoid_print
-    print('file_storage duplicate 16MB import: ${sw.elapsedMilliseconds}ms');
+    stdout.writeln(
+      'file_storage duplicate 16MB import: ${sw.elapsedMilliseconds}ms',
+    );
     expect(sw.elapsedMilliseconds, lessThan(2000));
   }, skip: 'Local-only microbenchmark; run with --run-skipped.');
 }

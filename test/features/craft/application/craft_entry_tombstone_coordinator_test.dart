@@ -1,42 +1,13 @@
-import 'dart:async';
-
 import 'package:enjoy_player/features/craft/application/craft_entry_tombstone_coordinator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeTimer implements Timer {
-  _FakeTimer(this.duration, this.callback);
-
-  final Duration duration;
-  final void Function() callback;
-  int cancelCount = 0;
-  bool _active = true;
-  bool fired = false;
-
-  void fire() {
-    if (!_active) return;
-    _active = false;
-    fired = true;
-    callback();
-  }
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() {
-    cancelCount++;
-    _active = false;
-  }
-
-  @override
-  bool get isActive => _active;
-}
+import '../../../fakes/fakes.dart';
 
 void main() {
   late final markers = <String>[];
   late final restores = <String>[];
   late final deletes = <String>[];
-  late final timers = <_FakeTimer>[];
+  late final timers = <FakeTimer>[];
   late CraftEntryTombstoneCoordinator coordinator;
 
   setUp(() {
@@ -49,7 +20,7 @@ void main() {
       restoreTombstone: (id) async => restores.add(id),
       enqueueDelete: (id) async => deletes.add(id),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },
@@ -123,7 +94,7 @@ void main() {
       enqueueDelete: (id) async => deletes.add(id),
       onDeleteFinalized: (id) async => finalized.add(id),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },
@@ -144,7 +115,7 @@ void main() {
       enqueueDelete: (id) async => deletes.add(id),
       onDeleteFinalized: (id) async => finalized.add(id),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },
@@ -165,7 +136,7 @@ void main() {
       enqueueDelete: (id) async => deletes.add(id),
       onDeleteFinalized: (id) async => finalized.add(id),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },
@@ -184,7 +155,7 @@ void main() {
       enqueueDelete: (id) async => deletes.add(id),
       debounce: const Duration(milliseconds: 250),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },
@@ -201,7 +172,7 @@ void main() {
       enqueueDelete: (_) async => throw StateError('signed out'),
       onDeleteFinalized: (id) async => finalized.add(id),
       timerFactory: (duration, callback) {
-        final timer = _FakeTimer(duration, callback);
+        final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
       },

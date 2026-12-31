@@ -17,22 +17,10 @@ import 'package:enjoy_player/features/hotkeys/presentation/widgets/kbd_chip.dart
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
-class _FakeHotkeysCtrl extends HotkeysCtrl {
-  _FakeHotkeysCtrl(this._bindings);
-
-  final Map<String, String> _bindings;
-
-  @override
-  Future<Map<String, String>> build() async => Map.of(_bindings);
-
-  @override
-  Future<void> resetBinding(String actionId) async {
-    state = AsyncData(Map.of(_bindings)..remove(actionId));
-  }
-}
+import '../../fakes/fakes.dart';
 
 Override _override(Map<String, String> bindings) {
-  return hotkeysCtrlProvider.overrideWith(() => _FakeHotkeysCtrl(bindings));
+  return hotkeysCtrlProvider.overrideWith(() => FakeHotkeysCtrl(bindings));
 }
 
 const _surface = Size(1000, 1600);

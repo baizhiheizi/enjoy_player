@@ -1,68 +1,16 @@
 import 'dart:io';
 
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
-import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:record/record.dart';
 
 import '../../helpers/temp_dir_cleanup.dart';
-
-class _FakeMicRecorder implements MicRecorder {
-  _FakeMicRecorder();
-
-  bool permissionGranted = true;
-  Object? startError;
-  RecordConfig? lastConfig;
-  String? lastPath;
-  String? stopResult;
-  int stopCalls = 0;
-  int disposeCalls = 0;
-
-  @override
-  Future<bool> hasPermission() async => permissionGranted;
-
-  @override
-  Future<void> start(RecordConfig config, {required String path}) async {
-    if (startError != null) {
-      throw startError!;
-    }
-    lastConfig = config;
-    lastPath = path;
-  }
-
-  @override
-  Future<String?> stop() async {
-    stopCalls++;
-    return stopResult;
-  }
-
-  @override
-  Future<void> pause() async {
-    pauseCalls++;
-  }
-
-  @override
-  Future<void> resume() async {
-    resumeCalls++;
-  }
-
-  int pauseCalls = 0;
-  int resumeCalls = 0;
-
-  @override
-  Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
-      const Stream<Amplitude>.empty();
-
-  @override
-  Future<void> dispose() async {
-    disposeCalls++;
-  }
-}
+import '../../fakes/fakes.dart';
 
 void main() {
   late Directory tempDir;
-  late List<_FakeMicRecorder> recorders;
+  late List<FakeMicRecorder> recorders;
   late MicCaptureSession session;
 
   setUp(() async {
@@ -70,7 +18,7 @@ void main() {
     recorders = [];
     session = MicCaptureSession(
       recorderFactory: () {
-        final r = _FakeMicRecorder();
+        final r = FakeMicRecorder();
         recorders.add(r);
         return r;
       },
@@ -94,7 +42,7 @@ void main() {
         throwsA(isA<MicPermissionDeniedException>()),
       );
 
-      expect(recorders.single.lastPath, isNull);
+      expect(recorders.single.startedPaths.lastOrNull, isNull);
       expect(session.isActive, isFalse);
     },
   );
@@ -111,7 +59,10 @@ void main() {
       );
 
       expect(await captureDir().exists(), isTrue);
-      expect(recorders.single.lastPath, p.join(captureDir().path, 'take.wav'));
+      expect(
+        recorders.single.startedPaths.lastOrNull,
+        p.join(captureDir().path, 'take.wav'),
+      );
       final config = recorders.single.lastConfig!;
       expect(config.encoder, AudioEncoder.wav);
       expect(config.sampleRate, 16000);
@@ -137,18 +88,21 @@ void main() {
 
     expect(recorders, hasLength(2));
     expect(recorders[1].disposeCalls, 0);
-    expect(recorders[1].lastPath, p.join(captureDir().path, 'x.wav'));
+    expect(
+      recorders[1].startedPaths.lastOrNull,
+      p.join(captureDir().path, 'x.wav'),
+    );
     expect(session.isActive, isTrue);
   });
 
   test('stop returns the written path and recreates the recorder', () async {
     await session.start(directory: captureDir(), filename: 'take.wav');
     final first = recorders.single;
-    first.stopResult = first.lastPath;
+    first.stopResult = () => first.startedPaths.lastOrNull;
 
     final path = await session.stop();
 
-    expect(path, first.lastPath);
+    expect(path, first.startedPaths.lastOrNull);
     expect(first.disposeCalls, 1);
     expect(recorders, hasLength(2));
     expect(identical(recorders[0], recorders[1]), isFalse);
@@ -162,9 +116,9 @@ void main() {
 
   test('cancel deletes the captured wav', () async {
     await session.start(directory: captureDir(), filename: 'take.wav');
-    final path = recorders.single.lastPath!;
+    final path = recorders.single.startedPaths.lastOrNull!;
     await File(path).writeAsBytes([1, 2, 3]);
-    recorders.single.stopResult = path;
+    recorders.single.stopResult = () => path;
 
     await session.cancel();
 
@@ -174,9 +128,9 @@ void main() {
 
   test('dispose deletes a pending capture and releases the recorder', () async {
     await session.start(directory: captureDir(), filename: 'take.wav');
-    final path = recorders.single.lastPath!;
+    final path = recorders.single.startedPaths.lastOrNull!;
     await File(path).writeAsBytes([1, 2, 3]);
-    recorders.single.stopResult = path;
+    recorders.single.stopResult = () => path;
 
     await session.dispose();
 

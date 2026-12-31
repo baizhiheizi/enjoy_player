@@ -333,8 +333,7 @@ void main() {
       }
       sw.stop();
       final medianMs = sw.elapsedMicroseconds / runs / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'R=500, D=500 dedupe counts: ${medianMs.toStringAsFixed(3)} ms/pass (sink=$sink)',
       );
       expect(medianMs, lessThan(200));
@@ -373,8 +372,7 @@ void main() {
         sw.stop();
 
         final medianMs = sw.elapsedMicroseconds / runs / 1000;
-        // ignore: avoid_print
-        print(
+        stdout.writeln(
           'recording overlap counts ($mode): '
           '${medianMs.toStringAsFixed(3)} ms/pass '
           '($lineCount lines x $recordingCount recordings, sink=$sink)',

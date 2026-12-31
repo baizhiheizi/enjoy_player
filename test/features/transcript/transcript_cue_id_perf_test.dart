@@ -101,8 +101,7 @@ double _benchWindow(String Function(TranscriptLine) derive) {
     samples.sort();
     roundMedians.add(samples[samples.length ~/ 2]);
   }
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     'cue-id window rounds: '
     '${roundMedians.map((m) => m.toStringAsFixed(4)).join(' / ')} ms/pass '
     '(${window.length} lines, 200 derivations/pass, sink=$sink)',
@@ -130,8 +129,7 @@ double _benchSweep(String Function(TranscriptLine) derive) {
     samples.sort();
     rounds.add(samples[samples.length ~/ 2]);
   }
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     'cue-id sweep rounds: '
     '${rounds.map((m) => m.toStringAsFixed(3)).join(' / ')} ms/sweep '
     '($_kSweepLines fresh lines, sink=$sink)',
@@ -175,13 +173,8 @@ void main() {
       startMs: 99000,
       durationMs: 1000,
     );
-    final b =
-        // ignore: prefer_const_constructors
-        TranscriptLine(
-          text: 'memo identity probe',
-          startMs: 99000,
-          durationMs: 1000,
-        );
+    final probeText = String.fromCharCodes('memo identity probe'.codeUnits);
+    final b = TranscriptLine(text: probeText, startMs: 99000, durationMs: 1000);
     expect(a, isNot(same(b)));
     final before = cueIdDerivationCount;
     expect(cueIdFor(a), cueIdFor(b));

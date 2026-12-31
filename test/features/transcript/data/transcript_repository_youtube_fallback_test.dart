@@ -20,7 +20,6 @@ import 'package:cross_file/cross_file.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
-import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/transcript_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -43,80 +42,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-class _FakeTranscriptsApi implements YoutubeTranscriptsClient {
-  _FakeTranscriptsApi({
-    Map<String, Map<String, dynamic>>? cacheHits,
-    Map<String, List<Map<String, dynamic>>>? listedTracks,
-    this.uploadShouldFail = false,
-    this.onGetCached,
-  }) : cacheHits = cacheHits ?? <String, Map<String, dynamic>>{},
-       listedTracks = listedTracks ?? <String, List<Map<String, dynamic>>>{};
-
-  final Map<String, Map<String, dynamic>> cacheHits;
-  final Map<String, List<Map<String, dynamic>>> listedTracks;
-  bool uploadShouldFail;
-  final Future<void> Function(String videoId, String language)? onGetCached;
-
-  final List<({String videoId, String language})> getCalls = [];
-  final List<String> listCalls = [];
-
-  final List<({String videoId, String language, String source, int lineCount})>
-  uploads = [];
-
-  /// Completes the moment the first `uploadTranscript` call records into
-  /// [uploads]. Lets a test await the producer-side fire-and-forget upload
-  /// instead of polling `DateTime.now()` against a wall-clock deadline
-  /// (issue #774 flake-debt class).
-  final Completer<void> firstUpload = Completer<void>();
-
-  @override
-  Future<Map<String, dynamic>?> getCachedTranscript({
-    required String videoId,
-    required String language,
-  }) async {
-    getCalls.add((videoId: videoId, language: language));
-    if (onGetCached != null) {
-      await onGetCached!(videoId, language);
-    }
-    final key = '$videoId/$language';
-    return cacheHits[key];
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> listCachedTranscripts({
-    required String videoId,
-  }) async {
-    listCalls.add(videoId);
-    final explicit = listedTracks[videoId];
-    if (explicit != null) return explicit;
-    return [
-      for (final entry in cacheHits.entries)
-        if (entry.key.startsWith('$videoId/')) entry.value,
-    ];
-  }
-
-  @override
-  Future<bool> uploadTranscript({
-    required String videoId,
-    required String language,
-    required String source,
-    required List<Map<String, dynamic>> timeline,
-    Map<String, dynamic>? metadata,
-  }) async {
-    uploads.add((
-      videoId: videoId,
-      language: language,
-      source: source,
-      lineCount: timeline.length,
-    ));
-    if (!firstUpload.isCompleted) firstUpload.complete();
-    return !uploadShouldFail;
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchClientProfiles() async =>
-      <Map<String, dynamic>>[];
-}
+import '../../../fakes/fakes.dart';
 
 class _StubYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
   _StubYoutubeCaptionFetcher({required AllCaptionsResult result})
@@ -230,7 +156,7 @@ void main() {
     test('F1: Tier 2 still runs when videos.language is "und"', () async {
       const mediaId = 'v-und';
       await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
-      final api = _FakeTranscriptsApi();
+      final api = FakeTranscriptsApi();
       final fetcher = _StubYoutubeCaptionFetcher(
         result: AllCaptionsResult(
           results: [
@@ -258,7 +184,7 @@ void main() {
     test('F1: empty language skips Tier 1 worker GET, runs Tier 2', () async {
       const mediaId = 'v-empty';
       await db.videoDao.insertRow(_video(id: mediaId, language: ''));
-      final api = _FakeTranscriptsApi();
+      final api = FakeTranscriptsApi();
       final fetcher = _StubYoutubeCaptionFetcher(
         result: AllCaptionsResult(results: [_track(language: 'ja')]),
       );
@@ -279,7 +205,7 @@ void main() {
       () async {
         const mediaId = 'v-pick-video';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-        final api = _FakeTranscriptsApi();
+        final api = FakeTranscriptsApi();
         final fetcher = _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(
             results: [
@@ -316,7 +242,7 @@ void main() {
       () async {
         const mediaId = 'v-pick-learn';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'ko-KR'));
-        final api = _FakeTranscriptsApi();
+        final api = FakeTranscriptsApi();
         final fetcher = _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(
             results: [
@@ -353,7 +279,7 @@ void main() {
       () async {
         const mediaId = 'v-pick-source';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'ko-KR'));
-        final api = _FakeTranscriptsApi();
+        final api = FakeTranscriptsApi();
         final fetcher = _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(
             results: [
@@ -389,7 +315,7 @@ void main() {
       () async {
         const mediaId = 'v-user-pick';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-        final api = _FakeTranscriptsApi();
+        final api = FakeTranscriptsApi();
         final fetcher = _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(
             results: [
@@ -433,7 +359,7 @@ void main() {
     test('F3: failed worker upload enqueues a sync_queue retry row', () async {
       const mediaId = 'v-retry';
       await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-      final api = _FakeTranscriptsApi(uploadShouldFail: true);
+      final api = FakeTranscriptsApi(uploadShouldFail: true);
       final fetcher = _StubYoutubeCaptionFetcher(
         result: AllCaptionsResult(results: [_track(language: 'en')]),
       );
@@ -470,7 +396,7 @@ void main() {
     test('F3: repeated failed uploads dedup to one queue row, latest timeline wins', () async {
       const mediaId = 'v-retry-dedup';
       await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-      final api = _FakeTranscriptsApi(uploadShouldFail: true);
+      final api = FakeTranscriptsApi(uploadShouldFail: true);
       final queue = SyncQueueRepository(db);
 
       for (final text in ['stale', 'fresh']) {
@@ -508,7 +434,7 @@ void main() {
         'dropping the retry', () async {
       const mediaId = 'v-retry-unwired';
       await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-      final api = _FakeTranscriptsApi(uploadShouldFail: true);
+      final api = FakeTranscriptsApi(uploadShouldFail: true);
       final fetcher = _StubYoutubeCaptionFetcher(
         result: AllCaptionsResult(results: [_track(language: 'en')]),
       );
@@ -544,7 +470,7 @@ void main() {
       () async {
         const mediaId = 'v-empty-t2';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-        final api = _FakeTranscriptsApi(uploadShouldFail: true);
+        final api = FakeTranscriptsApi(uploadShouldFail: true);
         final fetcher = _StubYoutubeCaptionFetcher(
           result: const AllCaptionsResult(results: []),
         );
@@ -572,7 +498,7 @@ void main() {
       () async {
         const mediaId = 'v-und-list-hit';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -626,7 +552,7 @@ void main() {
         await db.videoDao.insertRow(
           _video(id: mediaId, language: 'und', syncStatus: 'synced'),
         );
-        final api = _FakeTranscriptsApi();
+        final api = FakeTranscriptsApi();
         final fetcher = _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(
             results: [_track(language: 'ja', text: 'こんにちは')],
@@ -663,7 +589,7 @@ void main() {
       () async {
         const mediaId = 'v-broad-list-hit';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -703,7 +629,7 @@ void main() {
       () async {
         const mediaId = 'v-fallback-cache';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -741,7 +667,7 @@ void main() {
       () async {
         const mediaId = 'v-bypass-cache';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           cacheHits: {
             'tIgO_Sjh3tQ/en': {
               'language': 'en',
@@ -787,7 +713,7 @@ void main() {
       await db.videoDao.insertRow(
         _video(id: mediaId, language: 'und', syncStatus: 'synced'),
       );
-      final api = _FakeTranscriptsApi();
+      final api = FakeTranscriptsApi();
       final fetcher = _DynamicYoutubeCaptionFetcher((_) async {
         await MediaRegistry(db).updateLanguage(mediaId, 'es-ES');
         return AllCaptionsResult(
@@ -832,7 +758,7 @@ void main() {
         'upgrades primary once requested language arrives', () async {
       const mediaId = 'v-partial-fallback-upgrade';
       await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-      final api = _FakeTranscriptsApi(
+      final api = FakeTranscriptsApi(
         listedTracks: {
           'tIgO_Sjh3tQ': [
             {
@@ -894,7 +820,7 @@ void main() {
       () async {
         const mediaId = 'v-fallback-user-pick';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -941,7 +867,7 @@ void main() {
         await db.videoDao.insertRow(_video(id: mediaId, language: 'en-US'));
         final enStarted = Completer<void>();
         final enRelease = Completer<void>();
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           cacheHits: {
             'tIgO_Sjh3tQ/en': {
               'language': 'en',
@@ -1003,7 +929,7 @@ void main() {
       () async {
         const mediaId = 'v-explicit-pick-mid-retry';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'es-ES'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1064,7 +990,7 @@ void main() {
       () async {
         const mediaId = 'v-unsupported-tag';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1095,7 +1021,7 @@ void main() {
         const zhMediaId = 'v-backfill-zh';
         await db.videoDao.insertRow(_video(id: deMediaId, language: 'und'));
         await db.videoDao.insertRow(_video(id: zhMediaId, language: 'und'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1118,7 +1044,7 @@ void main() {
           'de-DE',
         );
 
-        final zhApi = _FakeTranscriptsApi(
+        final zhApi = FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1148,7 +1074,7 @@ void main() {
       () async {
         const mediaId = 'v-fallback-prefer-primary';
         await db.videoDao.insertRow(_video(id: mediaId, language: 'fr-FR'));
-        final api = _FakeTranscriptsApi(
+        final api = FakeTranscriptsApi(
           cacheHits: {
             'tIgO_Sjh3tQ/fr': {
               'language': 'fr',
@@ -1209,7 +1135,7 @@ void main() {
       await db.videoDao.insertRow(_video(id: tier1Media, language: 'und'));
       final tier1Repo = TranscriptRepository(
         db,
-        youtubeTranscripts: _FakeTranscriptsApi(
+        youtubeTranscripts: FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1234,7 +1160,7 @@ void main() {
       await db.videoDao.insertRow(_video(id: tier2Media, language: 'und'));
       final tier2Repo = TranscriptRepository(
         db,
-        youtubeTranscripts: _FakeTranscriptsApi(),
+        youtubeTranscripts: FakeTranscriptsApi(),
         youtubeFetcher: _StubYoutubeCaptionFetcher(
           result: AllCaptionsResult(results: [_track(language: 'es')]),
         ),
@@ -1250,7 +1176,7 @@ void main() {
       await db.videoDao.insertRow(_video(id: fallbackMedia, language: 'fr-FR'));
       final fallbackRepo = TranscriptRepository(
         db,
-        youtubeTranscripts: _FakeTranscriptsApi(
+        youtubeTranscripts: FakeTranscriptsApi(
           listedTracks: {
             'tIgO_Sjh3tQ': [
               {
@@ -1308,7 +1234,7 @@ void main() {
           mediaLibraryRepositoryProvider.overrideWithValue(libraryRepo),
           transcriptApiProvider.overrideWithValue(TranscriptApi(dummyClient)),
           youtubeTranscriptsClientProvider.overrideWithValue(
-            _FakeTranscriptsApi(
+            FakeTranscriptsApi(
               listedTracks: {
                 'tIgO_Sjh3tQ': [
                   {
@@ -1348,7 +1274,7 @@ void main() {
         await db.videoDao.insertRow(_video(id: mediaId, language: 'und'));
         final repo = TranscriptRepository(
           db,
-          youtubeTranscripts: _FakeTranscriptsApi(
+          youtubeTranscripts: FakeTranscriptsApi(
             listedTracks: {
               'tIgO_Sjh3tQ': [
                 {

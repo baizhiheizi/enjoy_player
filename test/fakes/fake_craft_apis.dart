@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
@@ -125,13 +126,20 @@ class ScriptedCraftAiApi extends CraftAiApi {
 /// Offline [CraftEntriesApi] recording list/update/delete calls and returning
 /// canned synthesize payloads.
 class FakeCraftEntriesApi extends CraftEntriesApi {
-  FakeCraftEntriesApi({this.serverList = const []})
-    : super(createTestApiClient(accessToken: 'test-craft-session'));
+  FakeCraftEntriesApi({
+    this.serverList = const [],
+    ApiClient? client,
+    this.onUpdate,
+    this.updateResponse,
+  }) : super(client ?? createTestApiClient(accessToken: 'test-craft-session'));
 
   List<Map<String, dynamic>> serverList;
+  final Future<void> Function()? onUpdate;
+  final Map<String, dynamic>? updateResponse;
   final Completer<void> started = Completer<void>();
   Completer<void>? pause;
   int calls = 0;
+  int synthesizeCalls = 0;
   String? lastUpdatedAfter;
   bool? lastIncludeDeleted;
   String? patchedId;
@@ -158,7 +166,9 @@ class FakeCraftEntriesApi extends CraftEntriesApi {
   ) async {
     patchedId = id;
     patchedBody = craftEntry;
-    return {'id': id, 'updatedAt': '2026-12-07T10:00:00.000000Z'};
+    if (onUpdate != null) await onUpdate!();
+    return updateResponse ??
+        {'id': id, 'updatedAt': '2026-12-07T10:00:00.000000Z'};
   }
 
   @override
@@ -173,9 +183,12 @@ class FakeCraftEntriesApi extends CraftEntriesApi {
     required String variant,
     String? voice,
     double speed = 1.0,
-  }) async => {
-    'variant': variant,
-    'audioUrl': 'https://enjoy.test/audio/$variant.mp3',
-    'durationMs': 800,
-  };
+  }) async {
+    synthesizeCalls++;
+    return {
+      'variant': variant,
+      'audioUrl': 'https://enjoy.test/audio/$variant.mp3',
+      'durationMs': 800,
+    };
+  }
 }

@@ -72,8 +72,11 @@ class _TestShowcaseHostState extends ConsumerState<_TestShowcaseHost> {
     _controller.detachDriver(_driver);
     try {
       ShowcaseView.get().unregister();
-    } on Object {} // ignore: empty_catches
-    super.dispose();
+    } on Object catch (_) {
+      return;
+    } finally {
+      super.dispose();
+    }
   }
 
   @override

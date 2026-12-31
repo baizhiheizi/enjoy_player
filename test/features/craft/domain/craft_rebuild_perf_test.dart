@@ -224,8 +224,7 @@ void main() {
       medians.add(samples[samples.length ~/ 2]);
     }
 
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'craft fromRow bench ($mode): '
       '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/emission '
       'sink=$sink',
@@ -264,8 +263,7 @@ void main() {
       medians.add(samples[samples.length ~/ 2]);
     }
 
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'craft tokenize bench ($mode): '
       '${medians.map((m) => m.toStringAsFixed(2)).join("/")} us/rebuild '
       'sink=$sink',

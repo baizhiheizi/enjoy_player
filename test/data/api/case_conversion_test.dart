@@ -3,6 +3,8 @@
 /// Dart codebase's snake_case domain types.
 library;
 
+import 'dart:io';
+
 import 'package:enjoy_player/data/api/case_conversion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -331,8 +333,7 @@ void main() {
         sink += (converted['items'] as List<dynamic>).length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'case_conversion 500x50-item page: ${sw.elapsedMilliseconds}ms ($sink)',
       );
       expect(sw.elapsedMilliseconds, lessThan(2000));

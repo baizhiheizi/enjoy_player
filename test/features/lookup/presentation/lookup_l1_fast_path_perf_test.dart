@@ -512,8 +512,7 @@ void main() {
       }
       sw.stop();
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'LOOKUP_L1_BENCH[$mode]: ${sw.elapsedMicroseconds} us for $iterations lookups '
         '(${(sw.elapsedMicroseconds / iterations).toStringAsFixed(1)} us/lookup, '
         'remoteCalls=${cap.calls})',

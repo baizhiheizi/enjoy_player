@@ -10,7 +10,6 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
-import 'package:enjoy_player/features/discover/data/discover_repository.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
@@ -23,6 +22,8 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../fakes/fakes.dart';
 
 const _channelId = 'UC_sub_001';
 const _otherChannelId = 'UC_sub_002';
@@ -63,27 +64,8 @@ final _entries = [
   ),
 ];
 
-class _FakeDiscoverRepository extends DiscoverRepository {
-  _FakeDiscoverRepository(super.db, {required super.libraryRepository});
-
-  int unsubscribeCalls = 0;
-
-  @override
-  Stream<List<DiscoverChannel>> watchSubscriptions() =>
-      Stream.value(_subscriptions);
-
-  @override
-  Stream<List<FeedEntry>> watchChannelFeed(String channelId) =>
-      Stream.value(_entries);
-
-  @override
-  Future<void> unsubscribe(String channelId) async {
-    unsubscribeCalls++;
-  }
-}
-
 late AppDatabase _db;
-late _FakeDiscoverRepository _repo;
+late FakeDiscoverRepository _repo;
 
 Widget _wrap({
   required Stream<List<DiscoverChannel>> subscriptions,
@@ -91,9 +73,11 @@ Widget _wrap({
   bool useRealRepo = true,
   List<Override> extraOverrides = const <Override>[],
 }) {
-  _repo = _FakeDiscoverRepository(
+  _repo = FakeDiscoverRepository(
     _db,
     libraryRepository: MediaLibraryRepository(_db, FileStorage()),
+    subscriptionsStream: Stream.value(_subscriptions),
+    channelFeedStream: Stream.value(_entries),
   );
   return ProviderScope(
     overrides: [

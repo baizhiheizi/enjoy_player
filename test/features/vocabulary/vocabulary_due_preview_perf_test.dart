@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:math';
 
@@ -119,8 +120,7 @@ List<double> _benchRounds(void Function() pass, String tag) {
     samples.sort();
     medians.add(samples[samples.length ~/ 2]);
   }
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '$tag rounds: ${medians.map((m) => m.toStringAsFixed(3)).join(' / ')} '
     'ms/pass (sink=$_benchSink)',
   );

@@ -8,7 +8,6 @@ import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/shell/profile/profile_content.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
@@ -39,21 +38,9 @@ const _emptyVocabStats = VocabularyStats(
   masteredCount: 0,
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  int refreshCount = 0;
-
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
-
-  @override
-  Future<void> refreshProfile() async {
-    refreshCount++;
-  }
-}
-
 Widget _harness(
   Widget child, {
-  required _FakeAuthCtrl authCtrl,
+  required FakeAuthCtrl authCtrl,
   VocabularyStats vocabStats = _emptyVocabStats,
   List<Override> extraOverrides = const [],
 }) {
@@ -104,7 +91,7 @@ void main() {
     'ProfileContent renders with RefreshIndicator and scrollable list, '
     'suitable for the Profile tab',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(const ProfileContent(), authCtrl: authCtrl),
       );
@@ -127,7 +114,7 @@ void main() {
     'ProfileContent shows Settings entry tile with gear icon and navigates '
     'to /settings',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(const ProfileContent(), authCtrl: authCtrl),
       );
@@ -146,7 +133,7 @@ void main() {
   testWidgets(
     'ProfileContent shows due-review count pill on Vocabulary when due > 0',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(
           const ProfileContent(),
@@ -176,7 +163,7 @@ void main() {
   testWidgets('ProfileContent hides the due value when due is 0', (
     tester,
   ) async {
-    final authCtrl = _FakeAuthCtrl();
+    final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
     await tester.pumpWidget(
       _harness(
         const ProfileContent(),
@@ -204,7 +191,7 @@ void main() {
     'free tier at 95% daily credits surfaces the running-low caption and '
     'upgrade CTA end to end',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(
           const ProfileContent(),
@@ -235,7 +222,7 @@ void main() {
   testWidgets(
     'pro tier at the same usage gets neither the caption nor the CTA',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(
           const ProfileContent(),

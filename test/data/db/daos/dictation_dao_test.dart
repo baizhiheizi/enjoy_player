@@ -199,24 +199,3 @@ void main() {
     });
   });
 }
-
-extension on DictationRow {
-  // ignore: unused_element
-  DictationRow copyWith({DateTime? createdAt}) => DictationRow(
-    id: id,
-    targetType: targetType,
-    targetId: targetId,
-    referenceStartMs: referenceStartMs,
-    referenceDurationMs: referenceDurationMs,
-    referenceText: referenceText,
-    language: language,
-    userInput: userInput,
-    accuracy: accuracy,
-    correctWords: correctWords,
-    missedWords: missedWords,
-    extraWords: extraWords,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt,
-    serverUpdatedAt: serverUpdatedAt,
-  );
-}

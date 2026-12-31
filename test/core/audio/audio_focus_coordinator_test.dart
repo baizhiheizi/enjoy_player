@@ -6,63 +6,7 @@ import 'package:enjoy_player/core/audio/media_kit_init.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _FakeAudioSessionAdapter implements AudioSessionAdapter {
-  final interruptionsController =
-      StreamController<AudioInterruptionEvent>.broadcast();
-  final noisyController = StreamController<void>.broadcast();
-  final events = <String>[];
-  bool setActiveResult = true;
-  Completer<bool>? pendingSetActiveTrue;
-  Completer<void>? setActiveTrueEntered;
-  Completer<void>? pendingConfigureRecording;
-  Completer<void>? configureRecordingEntered;
-
-  @override
-  Future<void> configurePlayback() async {
-    events.add('configurePlayback');
-  }
-
-  @override
-  Future<void> configureRecording() async {
-    events.add('configureRecording');
-    configureRecordingEntered?.complete();
-    final pending = pendingConfigureRecording;
-    if (pending != null) {
-      pendingConfigureRecording = null;
-      await pending.future;
-    }
-  }
-
-  @override
-  Future<bool> setActive(bool active) async {
-    events.add('setActive($active)');
-    if (active) {
-      setActiveTrueEntered?.complete();
-      final pending = pendingSetActiveTrue;
-      if (pending != null) {
-        pendingSetActiveTrue = null;
-        return pending.future;
-      }
-      return setActiveResult;
-    }
-    return true;
-  }
-
-  @override
-  Stream<AudioInterruptionEvent> get interruptions =>
-      interruptionsController.stream;
-
-  @override
-  Stream<void> get becomingNoisy => noisyController.stream;
-
-  @override
-  Future<void> dispose() async {}
-
-  Future<void> close() async {
-    await interruptionsController.close();
-    await noisyController.close();
-  }
-}
+import '../../fakes/fakes.dart';
 
 void main() {
   group('ensureMediaKitInitialized', () {
@@ -90,11 +34,11 @@ void main() {
   });
 
   group('AudioFocusCoordinator', () {
-    late _FakeAudioSessionAdapter session;
+    late FakeAudioSessionAdapter session;
     late AudioFocusCoordinator coordinator;
 
     setUp(() {
-      session = _FakeAudioSessionAdapter();
+      session = FakeAudioSessionAdapter();
       coordinator = AudioFocusCoordinator(sessionAdapter: session);
     });
 
@@ -361,7 +305,7 @@ void main() {
     );
 
     test('provider claims lazily bootstrapped process coordinator', () async {
-      final bootstrapSession = _FakeAudioSessionAdapter();
+      final bootstrapSession = FakeAudioSessionAdapter();
       addTearDown(() async {
         await AudioFocusCoordinator.resetProcessActiveForTesting();
         await bootstrapSession.close();

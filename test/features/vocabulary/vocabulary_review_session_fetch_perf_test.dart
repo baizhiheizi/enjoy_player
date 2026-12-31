@@ -162,8 +162,7 @@ Future<void> _benchStartFetch(
     rounds.add(samples[samples.length ~/ 2]);
   }
   await db.close();
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '$label [${arm.name}] rounds: ${rounds.map((m) => m.toStringAsFixed(3)).join(' / ')} '
     'ms/fetch (sink=$_sink, rowsFetched=$_rowsFetched of $kBenchItems)',
   );

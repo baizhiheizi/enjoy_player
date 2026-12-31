@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
@@ -159,8 +160,7 @@ void main() {
       for (var i = 0; i < benchPasses; i++) {
         sink += runRatePass(benchRates, legacyFormatRateCore);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
       );
     },
@@ -176,8 +176,7 @@ void main() {
       for (var i = 0; i < benchPasses; i++) {
         sink += runRatePass(benchRates, formatRateCore);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'scan rounds ms ${rounds.map((m) => m.toStringAsFixed(4))} sink $sink',
       );
     },

@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -25,53 +24,8 @@ import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 
-import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
-
-class _NoopInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-
-  @override
-  Future<void> refresh() async {}
-}
-
-class _FakePreviewPlayer implements RecordingPreviewPlayback {
-  @override
-  String? get loadedPath => null;
-
-  @override
-  Stream<bool> get playing => const Stream<bool>.empty();
-
-  @override
-  Stream<Duration> get position => const Stream<Duration>.empty();
-
-  @override
-  Stream<Duration> get duration => const Stream<Duration>.empty();
-
-  @override
-  Future<void> play(String path) async {}
-
-  @override
-  Future<void> seek(Duration position) async {}
-
-  @override
-  Future<void> playClip(String path, Duration start, Duration end) async {}
-
-  @override
-  Future<void> playOrPauseTake(String path) async {}
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
+import '../../../fakes/fakes.dart';
 
 class _TestStoreFactory extends ShadowTakeStoreFactory {
   _TestStoreFactory({
@@ -118,13 +72,13 @@ void main() {
   late AppDatabase db;
   late Directory tempDir;
   late FakeMicRecorder recorder;
-  late _FakePreviewPlayer preview;
+  late FakeRecordingPreviewPlayer preview;
 
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory());
     tempDir = await Directory.systemTemp.createTemp('panel_single_consume');
     recorder = FakeMicRecorder();
-    preview = _FakePreviewPlayer();
+    preview = FakeRecordingPreviewPlayer();
   });
 
   tearDown(() async {
@@ -188,7 +142,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           recordingPreviewPlayerProvider.overrideWithValue(preview),
           recordingInputDeviceCtrlProvider.overrideWith(
-            _NoopInputDeviceCtrl.new,
+            FakeRecordingInputDeviceCtrl.new,
           ),
           mediaAnalysisInputProvider('m-loop').overrideWith((ref) => null),
           mediaAnalysisInputProvider('m-vocab').overrideWith((ref) => null),

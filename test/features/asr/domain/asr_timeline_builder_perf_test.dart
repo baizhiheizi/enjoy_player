@@ -601,8 +601,7 @@ void main() {
         samples.sort();
         rounds.add(samples[samples.length ~/ 2]);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'asr-timeline word-path (${legacy ? 'legacy' : 'incremental'}): '
         '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
         '($_kWordCount words, sink=$warm)',
@@ -651,8 +650,7 @@ void main() {
         samples.sort();
         rounds.add(samples[samples.length ~/ 2]);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'asr-timeline segment-path (${legacy ? 'legacy' : 'incremental'}): '
         '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
         '($_kSegmentCount segments, sink=$warm)',
@@ -701,8 +699,7 @@ void main() {
         samples.sort();
         rounds.add(samples[samples.length ~/ 2]);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'asr-timeline plain-text (${legacy ? 'legacy' : 'incremental'}): '
         '${rounds.map((m) => m.toStringAsFixed(2)).join(' / ')} ms per build '
         '($_kPlainTextChars chars, sink=$warm)',

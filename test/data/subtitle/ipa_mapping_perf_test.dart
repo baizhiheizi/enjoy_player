@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/domain/subtitle/ipa_mapping.dart';
@@ -292,8 +294,7 @@ void main() {
         sw.stop();
 
         final medianMs = sw.elapsedMicroseconds / runs / 1000;
-        // ignore: avoid_print
-        print(
+        stdout.writeln(
           'familiar IPA: ${medianMs.toStringAsFixed(2)} ms/pass (2400 words)',
         );
         expect(medianMs, lessThan(100));

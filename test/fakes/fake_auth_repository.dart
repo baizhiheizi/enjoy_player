@@ -31,6 +31,7 @@ class FakeAuthRepository extends AuthRepository {
     this.secondaryProfile = kTestSecondaryUserProfile,
     this.baseUrl = 'https://enjoy.bot',
     this.deleteAccountError,
+    this.deleteCompleter,
   }) : super(
          authApi: () {
            final client = createTestApiClient(baseUrl: baseUrl);
@@ -59,6 +60,7 @@ class FakeAuthRepository extends AuthRepository {
   final UserProfile secondaryProfile;
   final String baseUrl;
   final Object? deleteAccountError;
+  final Completer<void>? deleteCompleter;
 
   String? lastOtpEmail;
   String? lastVerifyCode;
@@ -69,6 +71,7 @@ class FakeAuthRepository extends AuthRepository {
   String? lastAvatarContentType;
   bool clearSessionCalled = false;
   bool deleteAccountCalled = false;
+  int deleteCalls = 0;
 
   @override
   Future<AuthState> loadInitialAuthState() async {
@@ -172,6 +175,8 @@ class FakeAuthRepository extends AuthRepository {
   @override
   Future<void> deleteAccount() async {
     deleteAccountCalled = true;
+    deleteCalls++;
+    await deleteCompleter?.future;
     if (deleteAccountError != null) throw deleteAccountError!;
   }
 }

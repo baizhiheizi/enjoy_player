@@ -43,8 +43,7 @@ void main() {
       }
     }
     richSw.stop();
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'subtitle markup bench ($mode): '
       'plain5000x10=${plainSw.elapsedMilliseconds}ms '
       'rich1000x10=${richSw.elapsedMilliseconds}ms sink=$sink',

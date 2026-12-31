@@ -109,7 +109,7 @@ void main() {
         container.listen(playerIsPlayingProvider, (_, n) {
           if (n.hasValue) last = n.requireValue;
         }, fireImmediately: true);
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pumpEventQueue();
         expect(last, isFalse);
       },
     );
@@ -124,11 +124,11 @@ void main() {
       }, fireImmediately: true);
 
       fake.emitPosition(const Duration(milliseconds: 430));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(last, const Duration(milliseconds: 400));
 
       fake.emitPosition(const Duration(milliseconds: 850));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(last, const Duration(milliseconds: 800));
 
       sub.close();

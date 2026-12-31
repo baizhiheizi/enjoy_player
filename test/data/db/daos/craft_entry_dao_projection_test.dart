@@ -125,16 +125,16 @@ void main() {
         final sub = db.craftEntryDao.watchActiveEntrySummaries().listen(
           emissions.add,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final baseline = emissions.length;
         expect(baseline, greaterThanOrEqualTo(1));
 
         await db.craftEntryDao.updateAlignmentJson('e1', '[{"word":"b"}]');
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await pumpEventQueue();
         expect(emissions.length, baseline);
 
         await db.craftEntryDao.updateAlignmentJson('e1', null);
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await pumpEventQueue();
         expect(emissions.length, greaterThan(baseline));
         expect(emissions.last.single.hasAlignment, isFalse);
 
@@ -168,7 +168,7 @@ void main() {
           )
           .listen(regionEmissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final targetBase = targetEmissions.length;
       final regionBase = regionEmissions.length;
       expect(targetEmissions.last.single.hasAssessment, isTrue);
@@ -180,7 +180,7 @@ void main() {
         assessmentJson: '{"NBest":[{"Display":"updated"}]}',
         updatedAt: DateTime.utc(2026, 6, 1),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(targetEmissions.length, targetBase);
       expect(regionEmissions.length, regionBase);
 
@@ -190,7 +190,7 @@ void main() {
         assessmentJson: '{"NBest":[{"Display":"updated"}]}',
         updatedAt: DateTime.utc(2026, 6, 1),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(targetEmissions.length, greaterThan(targetBase));
       expect(regionEmissions.length, greaterThan(regionBase));
       expect(targetEmissions.last.single.pronunciationScore, 95);

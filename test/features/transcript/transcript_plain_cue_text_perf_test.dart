@@ -162,8 +162,7 @@ void main() {
 
       final windowMs = windowWatch.elapsedMicroseconds / windowRuns / 1000;
       final sweepMs = sweepWatch.elapsedMicroseconds / sweepRuns / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'plain cue text ($mode): window ${windowMs.toStringAsFixed(4)} '
         'ms/pass (40 rows), sweep ${sweepMs.toStringAsFixed(4)} '
         'ms/sweep (512 rows), sink=$windowSink/$sweepSink',

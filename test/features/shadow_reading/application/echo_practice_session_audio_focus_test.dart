@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:audio_session/audio_session.dart';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
@@ -16,43 +15,8 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_sto
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
-
-final class _FakeAudioSession implements AudioSessionAdapter {
-  final interruptionsController =
-      StreamController<AudioInterruptionEvent>.broadcast();
-  final noisyController = StreamController<void>.broadcast();
-  final events = <String>[];
-  bool setActiveResult = true;
-
-  @override
-  Future<void> configurePlayback() async => events.add('configurePlayback');
-
-  @override
-  Future<void> configureRecording() async => events.add('configureRecording');
-
-  @override
-  Future<bool> setActive(bool active) async {
-    events.add('setActive($active)');
-    return !active || setActiveResult;
-  }
-
-  @override
-  Stream<AudioInterruptionEvent> get interruptions =>
-      interruptionsController.stream;
-
-  @override
-  Stream<void> get becomingNoisy => noisyController.stream;
-
-  @override
-  Future<void> dispose() async {}
-
-  Future<void> close() async {
-    await interruptionsController.close();
-    await noisyController.close();
-  }
-}
+import '../../../fakes/fakes.dart';
 
 final class _TestInputDeviceCtrl extends RecordingInputDeviceCtrl {
   @override
@@ -94,7 +58,7 @@ void main() {
   test('EchoPracticeSession acquires capture focus before start and restores playback on stop', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
     final tempDir = await Directory.systemTemp.createTemp('echo_focus_test_');
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter();
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(() async {
       await coordinator.dispose();
@@ -164,7 +128,7 @@ void main() {
     () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
       final tempDir = await Directory.systemTemp.createTemp('echo_deny_test_');
-      final session = _FakeAudioSession()..setActiveResult = false;
+      final session = FakeAudioSessionAdapter()..setActiveResult = false;
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();
@@ -227,7 +191,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'echo_cancel_test_',
       );
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();
@@ -310,7 +274,7 @@ void main() {
       final tempDir = await Directory.systemTemp.createTemp(
         'echo_cancel_throw_test_',
       );
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();

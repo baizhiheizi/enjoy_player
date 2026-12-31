@@ -92,8 +92,7 @@ void main() {
       }
       sw.stop();
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'UPDATE_IO_BENCH[$mode]: ${sw.elapsedMicroseconds} us for $iterations updates '
         '(${(sw.elapsedMicroseconds / iterations).toStringAsFixed(1)} us/op)',
       );

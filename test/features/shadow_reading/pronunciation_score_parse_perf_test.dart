@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -390,11 +391,10 @@ void main() {
         sink += panelPass(rows);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy panel rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -424,11 +424,10 @@ void main() {
         sink += panelPass(rows);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized panel rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -452,11 +451,10 @@ void main() {
         sink += copyKeyPanelPass(rows, scoreOf);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy copy-key panel rebuild: '
         '${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -479,11 +477,10 @@ void main() {
         sink += copyKeyPanelPass(rows, pronunciationScoreFromRecording);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized copy-key panel rebuild: '
         '${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 }

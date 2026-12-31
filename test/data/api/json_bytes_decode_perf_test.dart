@@ -88,8 +88,7 @@ void main() {
       sw.stop();
       rounds.add(sw.elapsedMicroseconds / 1000.0);
     }
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'json decode+camel ($mode, 2000 rows x10): '
       '(${rounds.map((v) => v.toStringAsFixed(2)).join(', ')}) ms sink=$sink',
     );

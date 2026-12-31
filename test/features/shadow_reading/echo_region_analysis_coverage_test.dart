@@ -73,8 +73,8 @@ void main() {
 
     test('is not equal to a non-EchoRegionSeriesPoint object', () {
       const a = EchoRegionSeriesPoint(t: 0, ampRef: 0.5);
-      // ignore: unrelated_type_equality_checks
-      expect(a == 'not a point', isFalse);
+      const Object other = 'not a point';
+      expect(a == other, isFalse);
     });
 
     test('identical instance is equal to itself', () {

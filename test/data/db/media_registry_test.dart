@@ -246,7 +246,7 @@ void main() {
 
       final emissions = <Set<String>>[];
       final sub = registry.watchYoutubeVideoIds().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, {'vid-a', 'vid-c'});
@@ -257,7 +257,7 @@ void main() {
     test('emits an empty set for an empty library', () async {
       final emissions = <Set<String>>[];
       final sub = registry.watchYoutubeVideoIds().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, isEmpty);
@@ -275,7 +275,7 @@ void main() {
       final second = <Set<String>>[];
       final subA = stream.listen(first.add);
       final subB = stream.listen(second.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(first, hasLength(1));
       expect(first.single, {'vid-a'});
@@ -299,7 +299,7 @@ void main() {
       final second = <Set<String>>[];
       final subA = registry.watchYoutubeVideoIds().listen(first.add);
       final subB = registry.watchYoutubeVideoIds().listen(second.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(first.single, {'vid-a'});
       expect(second.single, {'vid-a'});
@@ -311,13 +311,13 @@ void main() {
     test('a library write reaches an existing subscriber', () async {
       final emissions = <Set<String>>[];
       final sub = registry.watchYoutubeVideoIds().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions.single, isEmpty);
 
       await db.videoDao.insertRow(
         _video(id: 'a', vid: 'vid-a', provider: 'youtube'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions.last, {'vid-a'});
 
@@ -327,11 +327,11 @@ void main() {
     test('an audio-only write does not re-emit', () async {
       final emissions = <Set<String>>[];
       final sub = registry.watchYoutubeVideoIds().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
 
       await db.audioDao.insertRow(_audio(id: 'x', title: 't'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1), reason: 'videos table did not change');
 
@@ -343,13 +343,13 @@ void main() {
       final second = <Set<String>>[];
       final subA = registry.watchYoutubeVideoIds().listen(first.add);
       final subB = registry.watchYoutubeVideoIds().listen(second.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       await subA.cancel();
       await db.videoDao.insertRow(
         _video(id: 'a', vid: 'vid-a', provider: 'youtube'),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(first, hasLength(1), reason: 'cancelled subscriber stopped');
       expect(second.last, {'vid-a'});
@@ -362,7 +362,7 @@ void main() {
     test('emits once for an empty library', () async {
       final emissions = <List<Media>>[];
       final sub = registry.watchAll().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, isEmpty);
@@ -375,16 +375,16 @@ void main() {
 
       final emissions = <List<Media>>[];
       final sub = registry.watchAll().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
       expect(emissions.first, hasLength(1));
 
       await db.audioDao.insertRow(_audio(id: 'dup-1', title: 'x'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
 
       await db.audioDao.insertRow(_audio(id: 'dup-1', title: 'renamed'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(2));
       expect(emissions.last.single.title, 'renamed');
 
@@ -404,7 +404,7 @@ void main() {
 
       final emissions = <List<Media>>[];
       final sub = registry.watchAll().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions.last.map((m) => m.id), ['a-new', 'v-mid', 'v-old']);
 
@@ -436,7 +436,7 @@ void main() {
           await subReg.cancel();
         });
 
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           daoEvents.keys,
           unorderedEquals(<String>['video', 'audio']),
@@ -448,7 +448,7 @@ void main() {
         emissionTurns.clear();
 
         await db.videoDao.insertRow(_video(id: 'v-single'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final singleDaoEvents = {
           for (final e in daoEvents.entries) e.key: List<int>.of(e.value),
         };
@@ -464,7 +464,7 @@ void main() {
         await db.audioDao.insertRow(
           _audio(id: 'a-both', createdAt: DateTime(2026, 7, 3)),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final bothDaoEvents = {
           for (final e in daoEvents.entries) e.key: List<int>.of(e.value),
         };
@@ -630,7 +630,7 @@ void main() {
             .watchRecentByUpdatedAt(10)
             .map(_mediaIds)
             .listen(all.add);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
 
         expect(top3.last, ['v-new', 'a-mid', 'v-old']);
         expect(all.last, ['v-new', 'a-mid', 'v-old', 'a-stale']);
@@ -654,7 +654,7 @@ void main() {
           .watchRecentByUpdatedAt(2)
           .map(_mediaIds)
           .listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
       expect(emissions.single, ['v-1']);
 
@@ -664,7 +664,7 @@ void main() {
           createdAt: base,
         ).copyWith(updatedAt: base.add(const Duration(hours: 2))),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(2));
       expect(emissions.last, ['v-2', 'v-1']);
 
@@ -680,7 +680,7 @@ void main() {
 
       final emissions = <({int audio, int video})>[];
       final sub = registry.watchKindCounts().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions.last, (video: 2, audio: 1));
 
@@ -690,7 +690,7 @@ void main() {
     test('empty library still produces a first emission', () async {
       final emissions = <({int audio, int video})>[];
       final sub = registry.watchKindCounts().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, (video: 0, audio: 0));
@@ -704,7 +704,7 @@ void main() {
 
       final emissions = <({int audio, int video})>[];
       final sub = registry.watchKindCounts().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
 
       await db.videoDao.insertRow(
@@ -713,7 +713,7 @@ void main() {
           title: 'Renamed',
         ).copyWith(updatedAt: DateTime(2026, 7, 2)),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, (video: 2, audio: 0));
@@ -724,14 +724,14 @@ void main() {
     test('counts follow inserts and deletes', () async {
       final emissions = <({int audio, int video})>[];
       final sub = registry.watchKindCounts().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       await db.audioDao.insertRow(_audio(id: 'a-1'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions.last, (video: 0, audio: 1));
 
       await db.audioDao.deleteId('a-1');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions.last, (video: 0, audio: 0));
 
       await sub.cancel();

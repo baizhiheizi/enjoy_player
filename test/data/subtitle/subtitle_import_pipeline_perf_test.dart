@@ -1,8 +1,8 @@
 @Tags(['perf'])
 library;
 
+import 'dart:io';
 import 'dart:convert';
-import 'dart:io' show zlib;
 import 'dart:typed_data';
 
 import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
@@ -116,8 +116,7 @@ void main() {
 }
 
 void _printRow(int cues, String stage, int payloadBytes, double medianMs) {
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '[cues=$cues] $stage payload=${(payloadBytes / 1024).round()}KiB '
     'median=${medianMs.toStringAsFixed(2)}ms',
   );

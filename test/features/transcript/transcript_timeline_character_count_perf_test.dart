@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,8 +58,7 @@ void main() {
       sw.stop();
 
       final medianMs = sw.elapsedMilliseconds / runs;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'timeline character count: ${medianMs.toStringAsFixed(2)} ms/run '
         '(20000 cues)',
       );

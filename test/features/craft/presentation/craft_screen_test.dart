@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
@@ -13,11 +12,9 @@ import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
-import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
@@ -54,13 +51,6 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../fakes/fakes.dart';
-
-class _SignedInAuth extends AuthCtrl {
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'u1', email: 'u1@example.com', name: 'U1'),
-  );
-}
 
 class _StubCraftPrefs extends CraftPreferencesCtrl {
   @override
@@ -163,30 +153,6 @@ class _FakeCraftAiApi extends CraftAiApi {
   }
 }
 
-class _FakeCraftEntriesApi extends CraftEntriesApi {
-  _FakeCraftEntriesApi()
-    : super(
-        ApiClient(
-          httpClient: http.Client(),
-          getBaseUrl: () async => 'https://enjoy.test',
-          getAccessToken: () async => 'tok',
-        ),
-      );
-
-  int synthesizeCalls = 0;
-
-  @override
-  Future<Map<String, dynamic>> synthesize(
-    String id, {
-    required String variant,
-    String? voice,
-    double speed = 1.0,
-  }) async {
-    synthesizeCalls++;
-    return super.synthesize(id, variant: variant, voice: voice, speed: speed);
-  }
-}
-
 void main() {
   testWidgets(
     'CraftScreen renders Duet single-screen workbench, inspiration chips, streaming card, and Pro gate',
@@ -201,7 +167,15 @@ void main() {
         ProviderScope(
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
-            authCtrlProvider.overrideWith(_SignedInAuth.new),
+            authCtrlProvider.overrideWith(
+              () => FakeAuthCtrl.signedIn(
+                profile: const UserProfile(
+                  id: 'u1',
+                  email: 'u1@example.com',
+                  name: 'U1',
+                ),
+              ),
+            ),
             appPreferencesCtrlProvider.overrideWith(
               () => FakeAppPreferencesCtrl(
                 initial: const AppPreferencesState(
@@ -213,7 +187,7 @@ void main() {
             ),
             craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
             craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
-            craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+            craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
             craftAudioCacheProvider.overrideWithValue(
               CraftAudioCache(
                 httpClient: MockClient(
@@ -325,7 +299,15 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        authCtrlProvider.overrideWith(_SignedInAuth.new),
+        authCtrlProvider.overrideWith(
+          () => FakeAuthCtrl.signedIn(
+            profile: const UserProfile(
+              id: 'u1',
+              email: 'u1@example.com',
+              name: 'U1',
+            ),
+          ),
+        ),
         appPreferencesCtrlProvider.overrideWith(
           () => FakeAppPreferencesCtrl(
             initial: const AppPreferencesState(
@@ -337,7 +319,7 @@ void main() {
         ),
         craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
         craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
-        craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+        craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
         craftAudioCacheProvider.overrideWithValue(
           CraftAudioCache(
             httpClient: MockClient(
@@ -397,9 +379,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 50 && ctrl.state.recordingEchoEntryId != null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
     }
 
@@ -437,7 +417,15 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        authCtrlProvider.overrideWith(_SignedInAuth.new),
+        authCtrlProvider.overrideWith(
+          () => FakeAuthCtrl.signedIn(
+            profile: const UserProfile(
+              id: 'u1',
+              email: 'u1@example.com',
+              name: 'U1',
+            ),
+          ),
+        ),
         appPreferencesCtrlProvider.overrideWith(
           () => FakeAppPreferencesCtrl(
             initial: const AppPreferencesState(
@@ -449,7 +437,7 @@ void main() {
         ),
         craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
         craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
-        craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+        craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
         craftAudioCacheProvider.overrideWithValue(
           CraftAudioCache(
             httpClient: MockClient(
@@ -513,9 +501,7 @@ void main() {
 
     recorder.startGate.complete();
     for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
     }
 
@@ -556,13 +542,21 @@ void main() {
       );
       await db.craftEntryDao.insertRow(entry.toRow());
       final recorder = GatedFakeMicRecorder();
-      final preview = _FakeScreenTakePreview();
+      final preview = FakeRecordingPreviewPlayer(emitPlayingOnActions: true);
       addTearDown(preview.dispose);
 
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(
+              profile: const UserProfile(
+                id: 'u1',
+                email: 'u1@example.com',
+                name: 'U1',
+              ),
+            ),
+          ),
           appPreferencesCtrlProvider.overrideWith(
             () => FakeAppPreferencesCtrl(
               initial: const AppPreferencesState(
@@ -574,7 +568,7 @@ void main() {
           ),
           craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
           craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
-          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
           craftAudioCacheProvider.overrideWithValue(
             CraftAudioCache(
               httpClient: MockClient(
@@ -629,7 +623,7 @@ void main() {
       await tester.runAsync(() async {
         unawaited(ctrl.startVoiceCapture());
         while (recorder.startedPaths.isEmpty) {
-          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await pumpEventQueue();
         }
       });
       await tester.pump();
@@ -645,9 +639,7 @@ void main() {
 
       recorder.startGate.complete();
       for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
 
@@ -686,7 +678,15 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(
+              profile: const UserProfile(
+                id: 'u1',
+                email: 'u1@example.com',
+                name: 'U1',
+              ),
+            ),
+          ),
           appPreferencesCtrlProvider.overrideWith(
             () => FakeAppPreferencesCtrl(
               initial: const AppPreferencesState(
@@ -698,7 +698,7 @@ void main() {
           ),
           craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
           craftAiApiProvider.overrideWithValue(voiceApi),
-          craftEntriesApiProvider.overrideWithValue(_FakeCraftEntriesApi()),
+          craftEntriesApiProvider.overrideWithValue(FakeCraftEntriesApi()),
           craftAudioCacheProvider.overrideWithValue(
             CraftAudioCache(
               httpClient: MockClient(
@@ -753,9 +753,7 @@ void main() {
       final gesture = await tester.startGesture(tester.getCenter(holdButton));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
       for (var i = 0; i < 20 && timers.isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       expect(timers, hasLength(1));
@@ -769,7 +767,7 @@ void main() {
       await tester.runAsync(() async {
         timers.single.fire();
         for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await pumpEventQueue();
         }
       });
       await tester.pump();
@@ -791,9 +789,7 @@ void main() {
                 voiceFile.existsSync());
         i++
       ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
 
@@ -843,13 +839,21 @@ void main() {
       );
       await tester.runAsync(() => db.craftEntryDao.insertRow(entry.toRow()));
 
-      final entriesApi = _FakeCraftEntriesApi();
+      final entriesApi = FakeCraftEntriesApi();
       final engine = FakeCraftCardAudioEngine();
       addTearDown(engine.dispose);
       final container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          authCtrlProvider.overrideWith(_SignedInAuth.new),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(
+              profile: const UserProfile(
+                id: 'u1',
+                email: 'u1@example.com',
+                name: 'U1',
+              ),
+            ),
+          ),
           appPreferencesCtrlProvider.overrideWith(
             () => FakeAppPreferencesCtrl(
               initial: const AppPreferencesState(
@@ -911,9 +915,7 @@ void main() {
 
       final card = tester.widget<CraftEntryCard>(find.byType(CraftEntryCard));
       card.onTapSentence!(const Duration(milliseconds: 1100));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
       await tester.pump();
 
@@ -938,9 +940,7 @@ void main() {
           .toList();
       expect(sentenceSpans, hasLength(2));
       (sentenceSpans[0].recognizer! as TapGestureRecognizer).onTap!();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
       await tester.pump();
 
@@ -951,53 +951,6 @@ void main() {
       expect(container.read(craftEntriesControllerProvider).playingSpeed, 0.85);
     },
   );
-}
-
-class _FakeScreenTakePreview implements RecordingPreviewPlayback {
-  final _playing = StreamController<bool>.broadcast();
-  String? _loadedPath;
-  int stopCalls = 0;
-
-  @override
-  String? get loadedPath => _loadedPath;
-
-  @override
-  Stream<Duration> get position => const Stream.empty();
-
-  @override
-  Stream<Duration> get duration => const Stream.empty();
-
-  @override
-  Stream<bool> get playing => _playing.stream;
-
-  @override
-  Future<void> play(String path) async {
-    _loadedPath = path;
-    _playing.add(true);
-  }
-
-  @override
-  Future<void> playOrPauseTake(String path) async {
-    _playing.add(false);
-  }
-
-  @override
-  Future<void> playClip(String path, Duration start, Duration end) async {}
-
-  @override
-  Future<void> seek(Duration position) async {}
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    _loadedPath = null;
-    _playing.add(false);
-  }
-
-  @override
-  Future<void> dispose() async {
-    await _playing.close();
-  }
 }
 
 class _VoiceCountingCraftAiApi extends _FakeCraftAiApi {

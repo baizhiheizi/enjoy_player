@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
@@ -285,11 +286,10 @@ void main() {
         sink += runThumbPass(thumbs, legacyRemoteThumbnailForCard);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy discover rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -309,11 +309,10 @@ void main() {
         sink += runThumbPass(thumbs, remoteThumbnailForCard);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized discover rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -335,11 +334,10 @@ void main() {
         sink += runThumbPass(thumbs, copyCall);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized copy-key discover rebuild: '
         '${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -372,11 +370,10 @@ void main() {
         );
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy tuple rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -409,11 +406,10 @@ void main() {
         );
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized tuple rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -446,11 +442,10 @@ void main() {
         );
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized copy-key rebuild: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -483,10 +478,9 @@ void main() {
         );
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy sweep: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -519,10 +513,9 @@ void main() {
         );
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'memoized sweep: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 }

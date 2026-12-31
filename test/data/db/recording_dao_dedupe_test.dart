@@ -63,14 +63,14 @@ void main() {
           .watchByTarget('Video', 'media-1')
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
       await db.recordingDao.insertRow(
         recording(id: 'rec-1', createdAt: DateTime.utc(2024, 6, 1)),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -87,7 +87,7 @@ void main() {
           .watchByTarget('Video', 'media-1')
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
       expect(emissions.last, hasLength(1));
@@ -95,7 +95,7 @@ void main() {
       await db.recordingDao.insertRow(
         recording(id: 'rec-2', createdAt: DateTime.utc(2024, 6, 2)),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last, hasLength(2));
@@ -116,12 +116,12 @@ void main() {
           .watchByTarget('Video', 'media-1')
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(emissions.last, hasLength(2));
 
       await db.recordingDao.deleteId('rec-2');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last, hasLength(1));
@@ -140,7 +140,7 @@ void main() {
           .watchByTarget('Video', 'media-1')
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
       expect(emissions.last.first.pronunciationScore, isNull);
@@ -151,7 +151,7 @@ void main() {
         assessmentJson: '{"score":85}',
         updatedAt: DateTime.utc(2024, 6, 3),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last.first.pronunciationScore, 85);
@@ -173,7 +173,7 @@ void main() {
           .watchByTarget('Video', 'media-1')
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(emissions.last, hasLength(1));
 
@@ -184,7 +184,7 @@ void main() {
           createdAt: DateTime.utc(2024, 6, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -212,7 +212,7 @@ void main() {
           )
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
@@ -224,7 +224,7 @@ void main() {
           createdAt: DateTime.utc(2024, 6, 1),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -252,7 +252,7 @@ void main() {
           )
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(emissions.last, hasLength(1));
 
@@ -264,7 +264,7 @@ void main() {
           createdAt: DateTime.utc(2024, 6, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last, hasLength(2));
@@ -295,7 +295,7 @@ void main() {
             )
             .listen(emissions.add);
 
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final baseline = emissions.length;
         expect(emissions.last, hasLength(1));
 
@@ -307,7 +307,7 @@ void main() {
             createdAt: DateTime.utc(2024, 6, 2),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await pumpEventQueue();
 
         expect(emissions.length, baseline);
 
@@ -336,7 +336,7 @@ void main() {
           )
           .listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(emissions.last, hasLength(1));
 
@@ -349,7 +349,7 @@ void main() {
           createdAt: DateTime.utc(2024, 6, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -373,7 +373,7 @@ void main() {
             .watchTimingsByTarget('Video', 'media-1')
             .listen(emissions.add);
 
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final baseline = emissions.length;
         expect(baseline, greaterThanOrEqualTo(1));
         expect(emissions.last, [
@@ -390,7 +390,7 @@ void main() {
           assessmentJson: '{"score":92,"words":[]}',
           updatedAt: DateTime.utc(2024, 6, 2),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await pumpEventQueue();
 
         expect(emissions.length, baseline);
 
@@ -402,7 +402,7 @@ void main() {
             createdAt: DateTime.utc(2024, 6, 3),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await pumpEventQueue();
 
         expect(emissions.length, greaterThan(baseline));
         expect(emissions.last, hasLength(2));

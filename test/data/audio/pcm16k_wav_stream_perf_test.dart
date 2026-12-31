@@ -71,8 +71,7 @@ void main() {
       if (rss > peakRss) peakRss = rss;
     }
     sw.stop();
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       'pcm16k wav bench ($mode, 11.5MB 48kHz stereo x3): '
       '${sw.elapsedMilliseconds}ms rssDeltaMiB='
       '${((peakRss - beforeRss) / (1024 * 1024)).toStringAsFixed(2)} sink=$sink',

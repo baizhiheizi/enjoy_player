@@ -9,28 +9,7 @@ import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/llm_capability.dart';
 import 'package:enjoy_player/features/ai/domain/chat_message.dart';
 
-final class _FakeLlm implements LlmCapability {
-  const _FakeLlm();
-  @override
-  Future<String> generateChatCompletion({
-    required List<ChatMessage> messages,
-    double? temperature,
-    int? maxTokens,
-    Map<String, dynamic>? responseFormat,
-  }) async {
-    return 'echo:${messages.last.content}';
-  }
-
-  @override
-  Future<String> generateText({
-    String? systemPrompt,
-    required String userPrompt,
-    double? temperature,
-    int? maxTokens,
-  }) async {
-    return 'echo:$userPrompt';
-  }
-}
+import '../../fakes/fakes.dart';
 
 final class _ThrowingLlm implements LlmCapability {
   const _ThrowingLlm(this._statusCode);
@@ -67,7 +46,11 @@ void main() {
 
   test('ChatService uses overridden LlmCapability', () async {
     final container = ProviderContainer(
-      overrides: [llmCapabilityProvider.overrideWithValue(const _FakeLlm())],
+      overrides: [
+        llmCapabilityProvider.overrideWithValue(
+          FakeLlmCapability(echoPrompt: true),
+        ),
+      ],
     );
     addTearDown(container.dispose);
 

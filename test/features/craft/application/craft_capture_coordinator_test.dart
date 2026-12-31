@@ -9,72 +9,11 @@ import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
-import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
-import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
-import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
-
-final class _FakeSessionEnv implements CraftSessionEnv {
-  _FakeSessionEnv(this.db, {this.userId = 'u1'})
-    : state = const CraftEntriesState();
-  @override
-  int get accountEpoch => 0;
-
-  final AppDatabase db;
-  String? userId;
-  bool mounted = true;
-  CraftEntriesState state;
-
-  @override
-  bool get isMounted => mounted;
-
-  @override
-  String? get currentUserId => userId;
-
-  @override
-  AppDatabase readDatabase() => db;
-
-  @override
-  void patchState(CraftEntriesState Function(CraftEntriesState current) patch) {
-    state = patch(state);
-  }
-
-  @override
-  Future<void> enqueueSync(
-    SyncEntityType type,
-    String id,
-    SyncAction action,
-  ) async {}
-}
-
-final class _FakeTimer implements Timer {
-  _FakeTimer(this.duration, this.callback);
-
-  final Duration duration;
-  final void Function() callback;
-  bool _active = true;
-
-  void fire() {
-    if (!_active) return;
-    _active = false;
-    callback();
-  }
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() {
-    _active = false;
-  }
-
-  @override
-  bool get isActive => _active;
-}
+import '../../../fakes/fakes.dart';
 
 final class _GatedStopRecorder extends FakeMicRecorder {
   _GatedStopRecorder(this.stopGate);
@@ -110,7 +49,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('craft_cap_mutex_');
     addTearDown(() => deleteTempDir(root));
 
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final voiceRec = FakeMicRecorder();
     final echoRec = FakeMicRecorder();
     var recIndex = 0;
@@ -176,12 +115,12 @@ void main() {
       final root = await Directory.systemTemp.createTemp('craft_cap_limit_');
       addTearDown(() => deleteTempDir(root));
 
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final stopGate = Completer<void>();
       final clip = File(p.join(root.path, 'voice_limit.wav'))
         ..writeAsBytesSync(List<int>.filled(256, 5));
       final rec = _GatedStopRecorder(stopGate)..stopResult = () => clip.path;
-      final timers = <_FakeTimer>[];
+      final timers = <FakeTimer>[];
       final submitted = <String>[];
 
       final coordinator = CraftCaptureCoordinator(
@@ -195,7 +134,7 @@ void main() {
         publishCaptureActive: (_) {},
         focusEntry: (_) {},
         readTimerFactory: () => (d, cb) {
-          final t = _FakeTimer(d, cb);
+          final t = FakeTimer(d, cb);
           timers.add(t);
           return t;
         },
@@ -237,7 +176,7 @@ void main() {
         publishCaptureActive: (_) {},
         focusEntry: (_) {},
         readTimerFactory: () => (d, cb) {
-          final t = _FakeTimer(d, cb);
+          final t = FakeTimer(d, cb);
           timers.add(t);
           return t;
         },
@@ -262,7 +201,7 @@ void main() {
       final root = await Directory.systemTemp.createTemp('craft_cap_switch_');
       addTearDown(() => deleteTempDir(root));
 
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final stopGate1 = Completer<void>();
       final voiceClip = File(p.join(root.path, 'u1_voice.wav'))
         ..writeAsBytesSync(List<int>.filled(256, 3));
@@ -327,7 +266,7 @@ void main() {
   test('startVoice sets CraftSignInRequiredFailure when signed out', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
-    final env = _FakeSessionEnv(db, userId: null);
+    final env = FakeCraftSessionEnv(db, userId: null);
     final coordinator = CraftCaptureCoordinator(
       env: env,
       newCaptureChannel: CraftCaptureSession.new,
@@ -353,8 +292,8 @@ void main() {
     final clip = File(p.join(root.path, 'long_take.wav'))
       ..writeAsBytesSync(List<int>.filled(512, 9));
     final rec = FakeMicRecorder()..stopResult = () => clip.path;
-    final timers = <_FakeTimer>[];
-    final env = _FakeSessionEnv(db);
+    final timers = <FakeTimer>[];
+    final env = FakeCraftSessionEnv(db);
 
     final coordinator = CraftCaptureCoordinator(
       env: env,
@@ -369,7 +308,7 @@ void main() {
       readMaxVoiceDuration: () => const Duration(seconds: 600),
       clock: () => now,
       readTimerFactory: () => (d, cb) {
-        final t = _FakeTimer(d, cb);
+        final t = FakeTimer(d, cb);
         timers.add(t);
         return t;
       },

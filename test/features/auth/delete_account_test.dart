@@ -22,6 +22,7 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/temp_dir_cleanup.dart';
+import '../../fakes/fakes.dart';
 
 const _signedInProfile = UserProfile(
   id: 'user-42',
@@ -38,43 +39,6 @@ ApiClient _buildClient(
     getBaseUrl: () async => 'https://enjoy.bot',
     getAccessToken: token,
   );
-}
-
-class _FakeAuthRepository extends AuthRepository {
-  _FakeAuthRepository({this.deleteError, this.deleteCompleter})
-    : super(
-        authApi: () {
-          final c = _buildClient(http.Client(), () async => 'access-1');
-          return AuthApi(authClient: c, userClient: c);
-        }(),
-        directUploadsApi: DirectUploadsApi(
-          _buildClient(http.Client(), () async => 'access-1'),
-        ),
-        tokenStore: SecureTokenStore(const FlutterSecureStorage()),
-        getBaseUrl: () async => 'https://enjoy.bot',
-      );
-
-  final Object? deleteError;
-  final Completer<void>? deleteCompleter;
-  int deleteCalls = 0;
-
-  @override
-  Future<AuthState> loadInitialAuthState() async =>
-      const AuthSignedIn(profile: _signedInProfile);
-
-  @override
-  Future<void> deleteAccount() async {
-    deleteCalls++;
-    if (deleteCompleter != null) {
-      await deleteCompleter!.future;
-    }
-    if (deleteError != null) {
-      throw deleteError!;
-    }
-  }
-
-  @override
-  Future<void> clearSession() async {}
 }
 
 class _RecordingGoogleSignInService extends GoogleSignInService {
@@ -332,7 +296,9 @@ void main() {
 
   group('AuthCtrl.deleteAccount', () {
     test('throws AuthFailure when signed out', () async {
-      final repo = _FakeAuthRepository();
+      final repo = FakeAuthRepository(
+        initialState: const AuthSignedIn(profile: _signedInProfile),
+      );
       final container = ProviderContainer(
         overrides: [authRepositoryProvider.overrideWithValue(repo)],
       );
@@ -359,7 +325,9 @@ void main() {
     test(
       'transitions to AuthSignedOut and signs out Google on success',
       () async {
-        final repo = _FakeAuthRepository();
+        final repo = FakeAuthRepository(
+          initialState: const AuthSignedIn(profile: _signedInProfile),
+        );
         final google = _RecordingGoogleSignInService();
         final container = ProviderContainer(
           overrides: [
@@ -379,7 +347,9 @@ void main() {
     );
 
     test('stays signed out when Google sign-out throws after delete', () async {
-      final repo = _FakeAuthRepository();
+      final repo = FakeAuthRepository(
+        initialState: const AuthSignedIn(profile: _signedInProfile),
+      );
       final google = _RecordingGoogleSignInService(shouldThrow: true);
       final container = ProviderContainer(
         overrides: [
@@ -397,8 +367,9 @@ void main() {
     });
 
     test('keeps user signed in when backend deletion fails', () async {
-      final repo = _FakeAuthRepository(
-        deleteError: const AuthFailure(
+      final repo = FakeAuthRepository(
+        initialState: const AuthSignedIn(profile: _signedInProfile),
+        deleteAccountError: const AuthFailure(
           'Too many requests',
           code: AuthFailureCode.rateLimited,
         ),
@@ -433,8 +404,9 @@ void main() {
     test(
       'transitions to AuthSignedOut and rethrows on 401 sessionRevoked',
       () async {
-        final repo = _FakeAuthRepository(
-          deleteError: const AuthFailure(
+        final repo = FakeAuthRepository(
+          initialState: const AuthSignedIn(profile: _signedInProfile),
+          deleteAccountError: const AuthFailure(
             'Unauthorized',
             code: AuthFailureCode.sessionRevoked,
           ),
@@ -471,7 +443,10 @@ void main() {
       'slow deleteAccount success does not overwrite a newer session',
       () async {
         final completer = Completer<void>();
-        final repo = _FakeAuthRepository(deleteCompleter: completer);
+        final repo = FakeAuthRepository(
+          initialState: const AuthSignedIn(profile: _signedInProfile),
+          deleteCompleter: completer,
+        );
         final google = _RecordingGoogleSignInService();
         final container = ProviderContainer(
           overrides: [
@@ -508,9 +483,10 @@ void main() {
 
     test('slow deleteAccount 401 does not overwrite a newer session', () async {
       final completer = Completer<void>();
-      final repo = _FakeAuthRepository(
+      final repo = FakeAuthRepository(
+        initialState: const AuthSignedIn(profile: _signedInProfile),
         deleteCompleter: completer,
-        deleteError: const AuthFailure(
+        deleteAccountError: const AuthFailure(
           'Unauthorized',
           code: AuthFailureCode.sessionRevoked,
         ),

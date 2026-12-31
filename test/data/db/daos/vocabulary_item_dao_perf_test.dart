@@ -1,6 +1,7 @@
 @Tags(['perf'])
 library;
 
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart' hide isNull;
@@ -99,8 +100,7 @@ Future<void> _printBench(
   final sink = [0];
   await runPass(db, sink);
   await db.close();
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '$label ($count-row table) rounds ms '
     '${rounds.map((m) => m.toStringAsFixed(3))} sink ${sink[0]}',
   );
