@@ -18,8 +18,8 @@ abstract final class AppColors {
   /// Echo fill — coral, white icons ≥ 3.9:1.
   static const echoActive = Color(0xFFE0512B);
 
-  static const scoreGoodLight = Color(0xFF0E8050);
-  static const scoreWarnLight = Color(0xFFA35F00);
+  static const scoreGoodLight = Color(0xFF0B6E44);
+  static const scoreWarnLight = Color(0xFF8F5200);
   static const scoreGoodDark = Color(0xFF3DD68C);
   static const scoreWarnDark = Color(0xFFF5B83D);
 
@@ -61,10 +61,10 @@ abstract final class AppColors {
   static const Color tickLight = Color.fromRGBO(18, 20, 26, 0.26);
   static const Color scrimLight = Color.fromRGBO(18, 20, 26, 0.32);
   static const videoLight = Color(0xFF0B0D11);
-  static const vocabNewLight = Color(0xFFC7D2FE);
-  static const vocabLearningLight = Color(0xFFA5B4FC);
-  static const vocabReviewingLight = Color(0xFF6366F1);
-  static const vocabMasteredLight = Color(0xFF3730A3);
+  static const vocabNewLight = Color(0xFF727AF4);
+  static const vocabLearningLight = Color(0xFF5B5EEF);
+  static const vocabReviewingLight = Color(0xFF4338CA);
+  static const vocabMasteredLight = Color(0xFF312E81);
 
   static const groundDark = Color(0xFF0E1014);
   static const paperDark = Color(0xFF16191F);
@@ -92,9 +92,9 @@ abstract final class AppColors {
   static const Color tickDark = Color.fromRGBO(238, 240, 244, 0.28);
   static const Color scrimDark = Color.fromRGBO(0, 0, 0, 0.55);
   static const videoDark = Color(0xFF000000);
-  static const vocabNewDark = Color(0xFF312E81);
-  static const vocabLearningDark = Color(0xFF4338CA);
-  static const vocabReviewingDark = Color(0xFF818CF8);
+  static const vocabNewDark = Color(0xFF6366F1);
+  static const vocabLearningDark = Color(0xFF818CF8);
+  static const vocabReviewingDark = Color(0xFFA5B4FC);
   static const vocabMasteredDark = Color(0xFFC7D2FE);
 
   static const brandStart = Color(0xFF2563EB);

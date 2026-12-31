@@ -9,6 +9,7 @@ library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NavItemPill extends StatelessWidget {
@@ -112,7 +113,7 @@ class NavItemPill extends StatelessWidget {
                   style: tt.labelLarge?.copyWith(
                     fontSize: 14,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    letterSpacing: -0.1,
+                    letterSpacing: enjoyLetterSpacing(context, -0.1),
                     color: selected ? t.ink : t.ink2,
                   ),
                 ),

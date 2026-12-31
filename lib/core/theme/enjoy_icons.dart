@@ -42,6 +42,7 @@ abstract final class EnjoyIcons {
   static const IconData bolt = IconData(0xe2de, fontFamily: _reg);
   static const IconData boltFill = IconData(0xe2de, fontFamily: _fill);
   static const IconData book = IconData(0xe8f2, fontFamily: _reg);
+  static const IconData bookFill = IconData(0xe8f2, fontFamily: _fill);
   static const IconData bookmarkAdd = IconData(0xe0ea, fontFamily: _reg);
   static const IconData bookmarkFill = IconData(0xe0ea, fontFamily: _fill);
   static const IconData bug = IconData(0xe5f4, fontFamily: _reg);

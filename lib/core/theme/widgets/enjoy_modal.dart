@@ -46,11 +46,16 @@ Future<T?> showEnjoySheet<T>({
     clipBehavior: Clip.antiAlias,
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius2xl)),
-      side: light
-          ? BorderSide.none
-          : BorderSide(color: Colors.white.withValues(alpha: 0.07)),
     ),
-    builder: builder,
+    builder: light
+        ? builder
+        : (sheetContext) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: t.line)),
+            ),
+            child: builder(sheetContext),
+          ),
   );
 }
 

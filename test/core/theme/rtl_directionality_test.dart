@@ -4,9 +4,12 @@ import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_bottom_nav.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
+import 'package:enjoy_player/core/theme/widgets/nav_item_pill.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/credits/domain/credits_usage_log.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_log_views.dart';
@@ -387,6 +390,103 @@ void main() {
       expect(
         tester.widget<Text>(find.text('Section')).style?.letterSpacing,
         lessThan(0),
+      );
+    },
+  );
+
+  testWidgets(
+    'dialogTheme and chrome primitives zero letterSpacing in Arabic and keep it in English',
+    (tester) async {
+      final arTheme = buildAppTheme(Brightness.light, _arEG);
+      final enTheme = buildAppTheme(Brightness.light, const Locale('en', 'US'));
+      expect(arTheme.dialogTheme.titleTextStyle?.letterSpacing, 0);
+      expect(enTheme.dialogTheme.titleTextStyle?.letterSpacing, lessThan(0));
+
+      Widget buildChrome() => Scaffold(
+        appBar: const EnjoySubpageAppBar(title: 'Subpage'),
+        body: Column(
+          children: [
+            const SettingsRow(title: 'RowTitle', onTap: _noop),
+            EnjoyButton.secondary(onPressed: _noop, child: const Text('Btn')),
+            EnjoySegmentedControl<int>(
+              value: 0,
+              segments: const [
+                EnjoySegment(value: 0, label: 'SegA'),
+                EnjoySegment(value: 1, label: 'SegB'),
+              ],
+              onChanged: (_) {},
+            ),
+            const NavItemPill(
+              icon: EnjoyIcons.home,
+              label: 'NavRow',
+              selected: true,
+              onTap: _noop,
+            ),
+          ],
+        ),
+        bottomNavigationBar: EnjoyBottomNav(
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          destinations: const [
+            EnjoyBottomNavDestination(
+              icon: EnjoyIcons.home,
+              selectedIcon: EnjoyIcons.homeFill,
+              label: 'TabHome',
+            ),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(_localizedHost(_arEG, buildChrome()));
+      expect(tester.widget<Text>(find.text('Subpage')).style?.letterSpacing, 0);
+      expect(
+        tester.widget<Text>(find.text('RowTitle')).style?.letterSpacing,
+        0,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byType(FilledButton))
+            .style
+            ?.textStyle
+            ?.resolve({})
+            ?.letterSpacing,
+        0,
+      );
+      expect(tester.widget<Text>(find.text('SegA')).style?.letterSpacing, 0);
+      expect(tester.widget<Text>(find.text('NavRow')).style?.letterSpacing, 0);
+      expect(tester.widget<Text>(find.text('TabHome')).style?.letterSpacing, 0);
+
+      await tester.pumpWidget(
+        _localizedHost(const Locale('en', 'US'), buildChrome()),
+      );
+      expect(
+        tester.widget<Text>(find.text('Subpage')).style?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('RowTitle')).style?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byType(FilledButton))
+            .style
+            ?.textStyle
+            ?.resolve({})
+            ?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('SegA')).style?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('NavRow')).style?.letterSpacing,
+        lessThan(0),
+      );
+      expect(
+        tester.widget<Text>(find.text('TabHome')).style?.letterSpacing,
+        greaterThan(0),
       );
     },
   );

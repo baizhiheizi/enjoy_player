@@ -259,11 +259,15 @@ class EnjoySectionHeader extends StatelessWidget {
                 ),
                 if (caption != null) ...[
                   SizedBox(width: t.space8),
-                  Text(
-                    caption!,
-                    style: tt.bodySmall?.copyWith(
-                      color: t.ink3,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  Flexible(
+                    child: Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodySmall?.copyWith(
+                        color: t.ink3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],

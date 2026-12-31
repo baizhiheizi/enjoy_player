@@ -34,6 +34,7 @@ class EnjoyFilterPill extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.value,
+    this.active = false,
     this.height = kEnjoyFilterPillHeight,
   });
 
@@ -42,6 +43,9 @@ class EnjoyFilterPill extends StatelessWidget {
 
   /// The picked value, shown in mono after the label.
   final String? value;
+
+  /// Whether an active non-default filter is set on this control.
+  final bool active;
 
   final VoidCallback onTap;
 
@@ -56,22 +60,33 @@ class EnjoyFilterPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(kEnjoyFilterPillRadius),
       child: _PillChrome(
         height: height,
+        active: active,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: tt.labelMedium?.copyWith(
                 fontSize: kEnjoyFilterPillLabelSize,
-                color: t.ink3,
+                color: active ? t.brandInk : t.ink3,
               ),
             ),
             if (value != null && value!.isNotEmpty) ...[
               const SizedBox(width: 10),
-              Text(
-                value!,
-                style: enjoyMonoStyle(context, size: 13, color: t.ink),
+              Flexible(
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 13,
+                    color: active ? t.brandInk : t.ink,
+                  ),
+                ),
               ),
             ],
           ],
@@ -90,6 +105,7 @@ class EnjoyFilterMenu<T> extends StatefulWidget {
     required this.entries,
     required this.onChanged,
     this.formatLabel,
+    this.active = false,
     this.height = kEnjoyFilterPillHeight,
   });
 
@@ -107,6 +123,9 @@ class EnjoyFilterMenu<T> extends StatefulWidget {
   /// Formats the pill's text. Defaults to `label` and the current entry
   /// separated by two spaces.
   final String Function(String label, String current)? formatLabel;
+
+  /// Whether an active non-default filter is set on this menu.
+  final bool active;
 
   final double height;
 
@@ -128,10 +147,10 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
           orElse: () => widget.entries.first,
         )
         .$2;
-    final text =
-        widget.formatLabel?.call(widget.label, current) ??
-        '${widget.label}  $current';
     final light = Theme.of(context).brightness == Brightness.light;
+    final labelColor = widget.active ? t.brandInk : t.ink3;
+    final valueColor = widget.active ? t.brandInk : t.ink;
+
     return MenuAnchor(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(t.raised),
@@ -170,6 +189,7 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
         child: _PillChrome(
           height: widget.height,
           open: _open,
+          active: widget.active,
           padding: const EdgeInsetsDirectional.only(
             start: 12,
             end: 9,
@@ -179,20 +199,55 @@ class _EnjoyFilterMenuState<T> extends State<EnjoyFilterMenu<T>> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                text,
-                style: tt.labelMedium?.copyWith(
-                  fontSize: kEnjoyFilterPillLabelSize,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink2,
-                ),
+              Flexible(
+                child: widget.formatLabel != null
+                    ? Text(
+                        widget.formatLabel!(widget.label, current),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.labelMedium?.copyWith(
+                          fontSize: kEnjoyFilterPillLabelSize,
+                          fontWeight: FontWeight.w600,
+                          color: valueColor,
+                        ),
+                      )
+                    : Text.rich(
+                        TextSpan(
+                          style: tt.labelMedium?.copyWith(
+                            fontSize: kEnjoyFilterPillLabelSize,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: widget.label,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                color: labelColor,
+                              ),
+                            ),
+                            const TextSpan(text: '  '),
+                            TextSpan(
+                              text: current,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: valueColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
               ),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: _open ? 0.5 : 0,
                 duration: instant ? Duration.zero : t.motionFast,
                 curve: EnjoyThemeTokens.ease,
-                child: Icon(EnjoyIcons.chevronDown, size: 14, color: t.ink3),
+                child: Icon(
+                  EnjoyIcons.chevronDown,
+                  size: 14,
+                  color: widget.active ? t.brandInk : t.ink3,
+                ),
               ),
             ],
           ),
@@ -208,30 +263,34 @@ class _PillChrome extends StatelessWidget {
     required this.padding,
     required this.child,
     this.open = false,
+    this.active = false,
   });
 
   final double height;
   final EdgeInsetsGeometry padding;
   final Widget child;
   final bool open;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final light = Theme.of(context).brightness == Brightness.light;
+    final borderSide = open
+        ? BorderSide(color: t.original, width: 1.5)
+        : active
+        ? BorderSide(color: t.brandInk.withValues(alpha: 0.35))
+        : BorderSide(color: t.line);
     return Container(
       constraints: BoxConstraints(minHeight: height),
       padding: padding,
       decoration: ShapeDecoration(
-        color: t.paper,
+        color: active ? t.brandSoft : t.paper,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(kEnjoyFilterPillRadius),
-          side: BorderSide(
-            color: open ? t.original : t.line,
-            width: open ? 1.5 : 1,
-          ),
+          side: borderSide,
         ),
-        shadows: light ? t.shadowLift : const [],
+        shadows: light && !active ? t.shadowLift : const [],
       ),
       child: child,
     );

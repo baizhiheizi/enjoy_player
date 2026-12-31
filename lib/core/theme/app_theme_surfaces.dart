@@ -50,9 +50,11 @@ mixin _AppThemeSurfaces on _AppThemeBase {
     ),
     backgroundColor: t.ink,
     contentTextStyle: tt.bodyMedium?.copyWith(color: t.ground),
-    actionTextColor: t.originalInk,
+    actionTextColor: light
+        ? AppColors.originalDark
+        : AppColors.originalInkLight,
     showCloseIcon: false,
-    closeIconColor: light ? AppColors.onSurfaceDark : cs.onSurface,
+    closeIconColor: t.ground,
     dismissDirection: DismissDirection.horizontal,
     insetPadding: EdgeInsets.all(t.space16),
   );
@@ -94,7 +96,7 @@ mixin _AppThemeSurfaces on _AppThemeBase {
       fontSize: 22,
       fontWeight: FontWeight.w500,
       height: 1.25,
-      letterSpacing: -0.4,
+      letterSpacing: ls(-0.4),
       color: cs.onSurface,
     ),
     contentTextStyle: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
@@ -121,7 +123,7 @@ mixin _AppThemeSurfaces on _AppThemeBase {
     headerHeadlineStyle: tt.headlineLarge?.copyWith(color: t.ink),
     headerHelpStyle: tt.labelSmall?.copyWith(
       color: t.ink3,
-      letterSpacing: 0.9,
+      letterSpacing: ls(0.9),
       fontWeight: FontWeight.w600,
     ),
     dividerColor: t.line,

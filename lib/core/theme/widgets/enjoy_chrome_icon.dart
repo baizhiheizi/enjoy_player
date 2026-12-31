@@ -11,6 +11,7 @@ enum EnjoyChromeGlyph {
   home,
   compass,
   library,
+  vocabulary,
   craft,
   user,
   cc,
@@ -25,6 +26,7 @@ extension EnjoyChromeGlyphIcon on EnjoyChromeGlyph {
     EnjoyChromeGlyph.home => EnjoyIcons.home,
     EnjoyChromeGlyph.compass => EnjoyIcons.compassNav,
     EnjoyChromeGlyph.library => EnjoyIcons.libraryNav,
+    EnjoyChromeGlyph.vocabulary => EnjoyIcons.book,
     EnjoyChromeGlyph.craft => EnjoyIcons.sparkle,
     EnjoyChromeGlyph.user => EnjoyIcons.personNav,
     EnjoyChromeGlyph.cc => EnjoyIcons.subtitles,
@@ -38,6 +40,7 @@ extension EnjoyChromeGlyphIcon on EnjoyChromeGlyph {
     EnjoyChromeGlyph.home => EnjoyIcons.homeFill,
     EnjoyChromeGlyph.compass => EnjoyIcons.compassNavFill,
     EnjoyChromeGlyph.library => EnjoyIcons.libraryNavFill,
+    EnjoyChromeGlyph.vocabulary => EnjoyIcons.bookFill,
     EnjoyChromeGlyph.craft => EnjoyIcons.sparkleFill,
     EnjoyChromeGlyph.user => EnjoyIcons.personNavFill,
     EnjoyChromeGlyph.cc => EnjoyIcons.subtitlesFill,
@@ -70,7 +73,6 @@ class EnjoyChromeIcon extends StatelessWidget {
       filled ? glyph.filledIcon : glyph.icon,
       size: size,
       color: color,
-      semanticLabel: glyph.name,
     );
   }
 }

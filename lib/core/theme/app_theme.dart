@@ -107,6 +107,7 @@ ThemeData _buildThemeFromSchemeAndTokens({
 
   return _AppTheme(
     brightness: brightness,
+    locale: locale,
     cs: cs,
     t: t,
     tt: tt,
@@ -122,6 +123,7 @@ ThemeData _buildThemeFromSchemeAndTokens({
 abstract class _AppThemeBase {
   _AppThemeBase({
     required this.brightness,
+    required this.locale,
     required this.cs,
     required this.t,
     required this.tt,
@@ -133,6 +135,7 @@ abstract class _AppThemeBase {
   });
 
   final Brightness brightness;
+  final Locale? locale;
   final ColorScheme cs;
   final EnjoyThemeTokens t;
   final TextTheme tt;
@@ -143,6 +146,8 @@ abstract class _AppThemeBase {
   final Color disabledBg;
 
   bool get light => brightness == Brightness.light;
+
+  double ls(double value) => isZeroLetterSpacingLocale(locale) ? 0 : value;
 
   WidgetStateProperty<Color?> overlay({
     Color? hoverColor,
@@ -167,6 +172,7 @@ final class _AppTheme extends _AppThemeBase
         _AppThemeSurfaces {
   _AppTheme({
     required super.brightness,
+    required super.locale,
     required super.cs,
     required super.t,
     required super.tt,
@@ -249,9 +255,7 @@ SystemUiOverlayStyle enjoySystemUiOverlayStyle(Brightness brightness) {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
     statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-    systemNavigationBarColor: dark
-        ? AppColors.groundDark
-        : AppColors.groundLight,
+    systemNavigationBarColor: dark ? AppColors.paperDark : AppColors.paperLight,
     systemNavigationBarIconBrightness: dark
         ? Brightness.light
         : Brightness.dark,
